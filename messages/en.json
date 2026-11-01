@@ -18614,7 +18614,7 @@
       "dayByDayHint": "{period}.",
       "when": {
         "title": "When people convert",
-        "hint": "Conversions at each hour of the day, a line for each day of the week, added up over the dates shown. Untick a day to hide its line.",
+        "hint": "Conversions or visits at each hour of the day, a line for each day of the week, added up over the dates shown. Untick a day to hide its line.",
         "hours": "{from} to {to}, every day in the dates shown",
         "conversions": "Conversions",
         "compare": "Compare",

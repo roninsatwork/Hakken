@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { moduleAction } from "./tenantFunctions";
@@ -9,9 +9,9 @@ import { isTrackedHold } from "./utils/websitePairing";
 import { mainConsoleCountry } from "./searchConsoleCountries";
 import { appError } from "./utils/appError";
 import { askFunnel, collectPeriod, conversionTargetOf, countryIdOf, openSession, perVisitOf, siteOrigin, slotKey, type CollectTarget } from "./googleAnalyticsCollect";
-import { PAGE_LISTS } from "./googleAnalyticsJobs";
+import { FINISHED, PAGE_LISTS, dueJobs, fetchedKey } from "./googleAnalyticsJobs";
 import { LIVE_PARTS, emptyRow, packList } from "./googleAnalyticsLists";
-import { analyticsPackedRows, analyticsPeriodValidator, customPeriodKey, customRangeOf } from "./googleAnalyticsSchema";
+import { analyticsListValidator, analyticsPackedRows, analyticsPeriodValidator, customPeriodKey, customRangeOf } from "./googleAnalyticsSchema";
 import { CUSTOM_LISTS_KEPT_MS, keptCountry } from "./googleAnalyticsCountries";
 
 /**
@@ -209,5 +209,33 @@ export const prepareAnalyticsCustom = moduleAction({
       }
     }
     return { building: true, problem: null };
+  },
+});
+
+/**
+ * One list filled now for one website, for every period the screens offer, from the command line (Anthony,
+ * 2026-11-01: "run that single collection now"): a list added to the nightly run fills here without waiting for the
+ * night. The main home country only; the run fills the rest. Inside the website's allowance (openSession); the first
+ * refusal stops it and is said, never retried.
+ */
+export const fillListNow = internalAction({
+  args: { connectionId: v.id("googleAnalyticsConnections"), list: analyticsListValidator },
+  returns: v.object({ jobs: v.number(), rows: v.number(), requests: v.number(), problem: v.union(v.null(), v.string()) }),
+  handler: async (ctx, args): Promise<{ jobs: number; rows: number; requests: number; problem: string | null }> => {
+    const target: CollectTarget | null = await ctx.runQuery(internal.googleAnalyticsCollect.collectTarget, { connectionId: args.connectionId });
+    if (!target?.owned || target.status !== "CONNECTED" || target.clearing || !target.property || !target.newestDay) {
+      return { jobs: 0, rows: 0, requests: 0, problem: "This website has no ready Analytics connection." };
+    }
+    const opened = await openSession(ctx, args.connectionId);
+    if (!opened.ok) return { jobs: 0, rows: 0, requests: 0, problem: opened.problem };
+    const jobs = dueJobs({ weeklyPeriodsAt: undefined, shop: target.shop }, Date.now(), [], target.newestDay, FINISHED.map((period) => fetchedKey(period)))
+      .filter((job) => job.list === args.list);
+    let rows = 0;
+    for (const job of jobs) {
+      const step = await collectPeriod(ctx, opened.session, args.connectionId, target, job, target.newestDay);
+      if (!step.ok) return { jobs: jobs.length, rows, requests: opened.session.requests, problem: step.busy ? "GOOGLE_BUSY" : "GOOGLE_REFUSED" };
+      rows += step.rows;
+    }
+    return { jobs: jobs.length, rows, requests: opened.session.requests, problem: null };
   },
 });

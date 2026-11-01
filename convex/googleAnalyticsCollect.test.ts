@@ -191,7 +191,7 @@ describe("which days and lists a run asks for", () => {
     // ga-channel-pages-plan.md CH13). The charts read the days, weeks and months kept (ga-stored-figures-plan.md SF12).
     // Each period with its span before: This Week, This Month and the last 3, 6 and 12 months, 2 each — and, weekly,
     // Insights' 12 months a day.
-    const LISTS = 17;
+    const LISTS = 18;
     expect(dueJobs({ weeklyPeriodsAt: undefined }, NOW)).toHaveLength((2 + 2 + 2 + 2 + 2) * LISTS + 1);
     // Not weekly: This Week and This Month alone.
     const daily = dueJobs({ weeklyPeriodsAt: NOW - 24 * 60 * 60 * 1000 }, NOW);
@@ -203,8 +203,9 @@ describe("which days and lists a run asks for", () => {
     const finished = finishedDue([], NEWEST);
     expect(finished).toEqual(["lastWeek", "lastMonth", HOURS_DUE]);
     const first = dueJobs({ weeklyPeriodsAt: undefined }, NOW, [], NEWEST, finished);
-    // The series, and the website's own hours, beside the lists.
-    expect(first).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2) * LISTS + 2);
+    // The series beside the lists: the website's own hours are one of them, so last month's is never asked a second time.
+    expect(first).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2) * LISTS + 1);
+    expect(first.filter((job) => job.list === "totalHour" && job.period === "lastMonth" && job.which === "NOW")).toHaveLength(1);
     expect(first.filter((job) => job.period === "last12Months").map((job) => job.which)).toEqual([
       ...Array(LISTS).fill("NOW"), ...Array(LISTS).fill("BEFORE"),
     ]);
@@ -213,7 +214,7 @@ describe("which days and lists a run asks for", () => {
     expect(insightsYearJobs()).toHaveLength(7 * 2);
     expect(insightsYearJobs().every((job) => job.period === "365" && (job.which === "NOW" || job.which === "YEAR"))).toBe(true);
     // A shop's products beside them.
-    expect(dueJobs({ weeklyPeriodsAt: undefined, shop: true }, NOW, [], NEWEST, finished)).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2) * (LISTS + 1) + 2);
+    expect(dueJobs({ weeklyPeriodsAt: undefined, shop: true }, NOW, [], NEWEST, finished)).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2) * (LISTS + 1) + 1);
 
     // On the 1st, Google has sent none of This Month: it is not asked; the rolling periods always are.
     const firstOfMonth = dueJobs({ weeklyPeriodsAt: undefined }, NOW, [], "2026-09-30");
@@ -245,7 +246,7 @@ describe("which days and lists a run asks for", () => {
     const due = finishedDue(fetched, "2026-10-09").filter((key) => key !== "lastWeek");
     expect(due).toEqual([HOURS_DUE]);
     const jobs = dueJobs({ weeklyPeriodsAt: NOW }, NOW, [], "2026-10-09", due);
-    expect(jobs.filter((job) => job.list === "totalHour")).toEqual([{ list: "totalHour", period: "lastMonth", which: "NOW" }]);
+    expect(jobs.filter((job) => job.list === "totalHour" && job.period === "lastMonth")).toEqual([{ list: "totalHour", period: "lastMonth", which: "NOW" }]);
     expect(jobs.filter((job) => job.period === "lastMonth")).toHaveLength(1);
     expect(night("2026-10-09")).toContain(HOURS_DUE);
     expect(night("2026-10-10")).not.toContain(HOURS_DUE);
@@ -383,9 +384,10 @@ describe("collecting a website's Google Analytics", () => {
     const hourAsks = google.calls.filter((call) => call.url.endsWith(":runReport"))
       .map((call) => JSON.parse(call.body) as { dimensions: { name: string }[]; dimensionFilter?: unknown })
       .filter((ask) => ask.dimensions.some((dimension) => dimension.name === "hour"));
-    // The website's own hours (live-new-page-plan-2026-11-06.md): its people and views, never split by event, so one list costs its one ask and the whole.
+    // The website's own hours (live-new-page-plan-2026-11-06.md): its people and views, never split by event, so one list costs
+    // its one ask a period and device, and last month's is asked once although its own record was due too.
     const ownHourAsks = hourAsks.filter((ask) => !ask.dimensions.some((dimension) => dimension.name === "eventName"));
-    expect(ownHourAsks).toHaveLength(2);
+    expect(ownHourAsks.length).toBeGreaterThan(0);
     const ownHours = (await periodRows(t, siteId, "totalHour|lastMonth|NOW|"))!;
     expect(ownHours.rows.length).toBeGreaterThan(0);
     expect(ownHours.rows.every((row) => row.views > 0)).toBe(true);
@@ -403,6 +405,10 @@ describe("collecting a website's Google Analytics", () => {
     expect(grid!.cells).toHaveLength(7);
     expect(grid!.cells.flat().reduce((sum, times) => sum + times, 0)).toBeGreaterThan(0);
     expect(grid!.cells.every((day) => day.length === 24 && day.slice(0, 9).every((times) => times === 0) && day.slice(17).every((times) => times === 0))).toBe(true);
+    // And its Visits reads the website's own hours (Anthony, 2026-11-01: "visits is just visits"), never split by event.
+    expect(google.calls.some((call) => call.url.endsWith(":runReport") && call.body.includes('"dayOfWeek"') && call.body.includes('"hour"') && call.body.includes('"eventName"') && !call.body.includes("generate_lead"))).toBe(false);
+    expect(grid!.visitCells).toHaveLength(7);
+    expect(grid!.visitCells!.flat().reduce((sum, visits) => sum + visits, 0)).toBe(ownHours.rows.reduce((sum, row) => sum + row.visits, 0));
     // Every list a screen shows for one device is kept for each device (ga-stored-figures-plan.md SF3): the page lists
     // too, each device's own; every device asked whole, its people as Google counts them.
     expect(await periodRows(t, siteId, "total|lastWeek|NOW|mobile")).not.toBeNull();

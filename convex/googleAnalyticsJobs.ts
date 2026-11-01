@@ -110,7 +110,9 @@ export function fetchedKey(period: CalendarPeriod, country?: string): string {
  * The website's people and views by the day of the week and the hour, for Live's usual half hour at this time of the week
  * (live-new-page-plan-2026-11-06.md, question 1): last month's, for the main home country. It's recorded on the connection and
  * asked as a finished period is, so it costs two asks when a month ends and two when its figures settle, and a website that
- * has none yet gets it on its next run. Never a list of every period: nothing else reads it.
+ * has none yet gets it on its next run. Since 2026-11-11 it's also one of `PAGE_LISTS`, asked for every period like the rest,
+ * for "When people convert"'s Visits (Anthony, 2026-11-01: "visits is just visits"); this record only fills last month
+ * for a website that has none yet, never a second ask of it.
  */
 const HOURS_PERIOD = "lastMonth" satisfies CalendarPeriod;
 export const HOURS_DUE = `${HOURS_PERIOD}|hours`;
@@ -174,6 +176,8 @@ export const PAGE_LISTS: readonly AnalyticsList[] = [
   "total", "channel", "page", "landing", "event",
   // When people convert (conversions-and-agents-build-plan-2026-10-30.md, phase 3): the counted events by weekday and hour.
   "eventHour",
+  // And every visit by weekday and hour, for its Visits (Anthony, 2026-11-01), the same list Live's usual reads.
+  "totalHour",
   "campaign", "adKeyword", ...VISITOR_LISTS,
   // Insights' two (insights-analyst-plan.md I35, §8): the channel that first brought each person, and each landing page by channel.
   "firstChannel", "landingChannel",
@@ -219,6 +223,8 @@ export function dueJobs(
     }
     if (weekly && !country) jobs.push({ list: "series", period: SERIES_PERIOD, which: "NOW" });
   }
-  if (finished.includes(HOURS_DUE)) jobs.push({ list: "totalHour", period: HOURS_PERIOD, which: "NOW" });
+  // Already asked with last month's other lists when that month is due: asked again only for a website that has none yet.
+  const hoursAsked = jobs.some((job) => job.list === "totalHour" && job.period === HOURS_PERIOD && job.which === "NOW" && !job.country);
+  if (finished.includes(HOURS_DUE) && !hoursAsked) jobs.push({ list: "totalHour", period: HOURS_PERIOD, which: "NOW" });
   return jobs;
 }

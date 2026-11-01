@@ -252,7 +252,7 @@ export function ConversionsByHourCard({ event }: { event: string }) {
       words={{ hours: (from, to) => t("hours", { from, to }), conversions: t(`counts.${count}`), csvHour: t("csvHour") }}
       exportName={`google-analytics-${event}-by-hour`}
       caption={status?.host}
-      emptyText={grid === undefined ? undefined : grid === null || !grid.held || grid.live ? t("collecting", { platformName }) : te("empty")}
+      emptyText={grid === undefined ? undefined : grid === null || !grid.held || grid.live || (count === "visits" && grid.visitCells === null) ? t("collecting", { platformName }) : te("empty")}
     />
   );
 }

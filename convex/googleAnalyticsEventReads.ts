@@ -7,7 +7,7 @@ import { slotKey } from "./googleAnalyticsCollect";
 import { keptCountry } from "./googleAnalyticsCountries";
 import { titlesOf } from "./pageTitles";
 import { funnelAsk } from "./googleAnalyticsLive";
-import { splitEventHourKey, type ListRow } from "./googleAnalyticsLists";
+import { splitEventHourKey, splitTotalHourKey, type ListRow } from "./googleAnalyticsLists";
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import type { Doc } from "./_generated/dataModel";
 import { readDayPoints } from "./googleAnalyticsHistory";
@@ -303,6 +303,17 @@ export const hourGrid = (rows: readonly ListRow[], event: string): { times: numb
   return { times, visits };
 };
 
+/** Every visit by the day of the week and the hour (`totalHour`), Sunday first, midnight first. */
+export const visitHourGrid = (rows: readonly ListRow[]): number[][] => {
+  const visits = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => 0));
+  for (const row of rows) {
+    const { dayOfWeek, hour } = splitTotalHourKey(row.key);
+    if (dayOfWeek < 0 || dayOfWeek > 6 || hour < 0 || hour > 23) continue;
+    visits[dayOfWeek][hour] += row.visits;
+  }
+  return visits;
+};
+
 /**
  * When people convert (conversions-and-agents-build-plan-2026-10-30.md, phase
  * 3; the canvas "Conversions page, three ways", board "Conversion"): one
@@ -320,8 +331,11 @@ export const analyticsEventHours = moduleQuery({
     live: v.boolean(),
     /** `cells[dayOfWeek][hour]`, Sunday first as Google counts (0), midnight first: the times it happened. */
     cells: v.array(v.array(v.number())),
-    /** The same cells in visits that did it, for the Count menu. */
-    visitCells: v.array(v.array(v.number())),
+    /**
+     * Every visit at each hour, for the Count menu's Visits (Anthony, 2026-11-01: "visits is just visits"), from the
+     * website's own hours (`totalHour`, the list Live's usual reads); null until it is collected.
+     */
+    visitCells: v.union(v.null(), v.array(v.array(v.number()))),
     before: v.union(v.null(), v.array(v.array(v.number()))),
     visitsBefore: v.union(v.null(), v.array(v.array(v.number()))),
   })),
@@ -337,13 +351,15 @@ export const analyticsEventHours = moduleQuery({
     const beforeRows = before && before !== "LIVE" ? before.rows : null;
     const grid = hourGrid(rows ?? [], args.event);
     const gridBefore = beforeRows ? hourGrid(beforeRows, args.event) : null;
+    const visitsNow = await readFor(ctx, holdId, "totalHour", args.period, "NOW", args.device, undefined, country);
+    const visitsThen = await readFor(ctx, holdId, "totalHour", args.period, "BEFORE", args.device, undefined, country);
     return {
       held: rows !== null,
       live: now === "LIVE",
       cells: grid.times,
-      visitCells: grid.visits,
+      visitCells: visitsNow && visitsNow !== "LIVE" ? visitHourGrid(visitsNow.rows) : null,
       before: gridBefore?.times ?? null,
-      visitsBefore: gridBefore?.visits ?? null,
+      visitsBefore: visitsThen && visitsThen !== "LIVE" ? visitHourGrid(visitsThen.rows) : null,
     };
   },
 });

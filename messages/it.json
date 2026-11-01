@@ -18614,7 +18614,7 @@
       "dayByDayHint": "{period}.",
       "when": {
         "title": "Quando le persone convertono",
-        "hint": "Conversioni a ogni ora del giorno, una linea per ogni giorno della settimana, sommate sulle date mostrate. Togli la spunta a un giorno per nascondere la sua linea.",
+        "hint": "Conversioni o visite a ogni ora del giorno, una linea per ogni giorno della settimana, sommate sulle date mostrate. Togli la spunta a un giorno per nascondere la sua linea.",
         "hours": "Dalle {from} alle {to}, ogni giorno nelle date mostrate",
         "conversions": "Conversioni",
         "compare": "Confronta",
