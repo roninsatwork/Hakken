@@ -1,0 +1,285 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-23T21:09:24Z"
+  },
+  "title": "Microsoft Clarity, redrawn",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "designSystems": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1343,
+      "title": "Overview · Way 1 · Pages filled as far down as people read",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Overview2.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1344,
+      "title": "Overview · Way 2 · Out of every 1,000 visits",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Overview3.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1538,
+      "title": "Overview · Way 3 · Day by day, and the pages that moved",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Pages1.dc.html": {
+      "x": 0,
+      "y": 1958,
+      "w": 1440,
+      "h": 2471,
+      "title": "Pages · Way 1 · Dots in four groups",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Pages2.dc.html": {
+      "x": 1520,
+      "y": 1958,
+      "w": 1440,
+      "h": 2431,
+      "title": "Pages · Way 2 · A map of your pages",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Pages3.dc.html": {
+      "x": 3040,
+      "y": 1958,
+      "w": 1440,
+      "h": 2351,
+      "title": "Pages · Way 3 · Tick pages to draw them",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Page1.dc.html": {
+      "x": 0,
+      "y": 4849,
+      "w": 1440,
+      "h": 1397,
+      "title": "A page · Way 1 · Beside your whole website",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Page2.dc.html": {
+      "x": 1520,
+      "y": 4849,
+      "w": 1440,
+      "h": 1442,
+      "title": "A page · Way 2 · Where its visitors come from",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Page3.dc.html": {
+      "x": 3040,
+      "y": 4849,
+      "w": 1440,
+      "h": 1402,
+      "title": "A page · Way 3 · Day by day, then watch",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Errors1.dc.html": {
+      "x": 0,
+      "y": 6711,
+      "w": 1440,
+      "h": 1412,
+      "title": "Errors · Way 1 · Each day, beside 19 to 25 October",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Errors2.dc.html": {
+      "x": 1520,
+      "y": 6711,
+      "w": 1440,
+      "h": 1315,
+      "title": "Errors · Way 2 · On each browser",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Errors3.dc.html": {
+      "x": 3040,
+      "y": 6711,
+      "w": 1440,
+      "h": 1219,
+      "title": "Errors · Way 3 · Watch what went wrong",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Recordings1.dc.html": {
+      "x": 0,
+      "y": 8543,
+      "w": 1440,
+      "h": 2213,
+      "title": "Recordings · Way 1 · Recordings each day, then the table",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Recordings2.dc.html": {
+      "x": 1520,
+      "y": 8543,
+      "w": 1440,
+      "h": 2367,
+      "title": "Recordings · Way 2 · Out of every 100 recordings",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Recordings3.dc.html": {
+      "x": 3040,
+      "y": 8543,
+      "w": 1440,
+      "h": 2213,
+      "title": "Recordings · Way 3 · Recordings each day",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Connection.dc.html": {
+      "x": 0,
+      "y": 11330,
+      "w": 1440,
+      "h": 1000,
+      "title": "Connection",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Overview2.dc.html",
+    "Overview3.dc.html",
+    "Pages1.dc.html",
+    "Pages2.dc.html",
+    "Pages3.dc.html",
+    "Page1.dc.html",
+    "Page2.dc.html",
+    "Page3.dc.html",
+    "Errors1.dc.html",
+    "Errors2.dc.html",
+    "Errors3.dc.html",
+    "Recordings1.dc.html",
+    "Recordings2.dc.html",
+    "Recordings3.dc.html",
+    "Connection.dc.html"
+  ],
+  "noteOrder": [
+    "overviewTitle",
+    "pagesTitle",
+    "pageTitle",
+    "errorsTitle",
+    "recordingsTitle",
+    "connectionTitle",
+    "figures",
+    "ways",
+    "play",
+    "parts",
+    "clicks",
+    "errors",
+    "connection",
+    "kit"
+  ],
+  "notes": {
+    "overviewTitle": {
+      "kind": "title1",
+      "x": 0,
+      "y": -300,
+      "text": "Overview, three ways",
+      "maxW": 4480
+    },
+    "pagesTitle": {
+      "kind": "title1",
+      "x": 0,
+      "y": 1658,
+      "text": "Pages, three ways",
+      "maxW": 4480
+    },
+    "pageTitle": {
+      "kind": "title1",
+      "x": 0,
+      "y": 4549,
+      "text": "A page's own screen, three ways",
+      "maxW": 4480
+    },
+    "errorsTitle": {
+      "kind": "title1",
+      "x": 0,
+      "y": 6411,
+      "text": "Errors, three ways",
+      "maxW": 4480
+    },
+    "recordingsTitle": {
+      "kind": "title1",
+      "x": 0,
+      "y": 8243,
+      "text": "Recordings, three ways",
+      "maxW": 4480
+    },
+    "connectionTitle": {
+      "kind": "title1",
+      "x": 0,
+      "y": 11030,
+      "text": "Connection",
+      "maxW": 4480
+    },
+    "figures": {
+      "x": 4640,
+      "y": 0,
+      "w": 420,
+      "text": "Every figure is real. They're ronins.co.uk's Clarity figures for last week, 26 October to 1 November 2026. They're set against 19 to 25 October.\n\nronins.co.uk's Clarity figures go back to 11 October. So the boards compare weeks, not months."
+    },
+    "ways": {
+      "x": 4640,
+      "y": 640,
+      "w": 420,
+      "text": "Each row is one screen, drawn three ways. Pick a way for each screen, or take parts from two.\n\nNothing here is built."
+    },
+    "play": {
+      "x": 4640,
+      "y": 1100,
+      "w": 420,
+      "text": "Press Play on a board to use it. Point at a chart to see its hover. The charts come in as they will in the app."
+    },
+    "parts": {
+      "x": 4640,
+      "y": 1958,
+      "w": 420,
+      "text": "Every part is one the app already has. The chart of pages filled as far down as people read is the Dashboard's Clarity chart. The squares, dots, map and day charts come from Search Console and Google Analytics."
+    },
+    "clicks": {
+      "x": 4640,
+      "y": 2560,
+      "w": 420,
+      "text": "The Clarity menu opens Way 1 of each screen. Click a page in any table to open its own screen, in the third row of boards."
+    },
+    "errors": {
+      "x": 4640,
+      "y": 6711,
+      "w": 420,
+      "text": "The page broke on 1 visit to ronins.co.uk last week, and on 5 from 19 to 25 October. So the Errors boards are quiet. The arrow for fewer errors points down, in green."
+    },
+    "connection": {
+      "x": 1520,
+      "y": 11330,
+      "w": 420,
+      "text": "Connection is drawn once, in the style of Search Console's Connection. It says how the figures get here."
+    },
+    "kit": {
+      "x": 4640,
+      "y": 3160,
+      "w": 420,
+      "text": "Drawn from the drawing kit, kit.css 4219f573c472, look 149d9f4fb243, on 23 November 2026."
+    }
+  }
+}

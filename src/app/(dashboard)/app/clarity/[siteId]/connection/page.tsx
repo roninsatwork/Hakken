@@ -12,16 +12,17 @@ import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageH
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { formatDateTime } from "@/src/lib/dates";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { ConnectionLines, lastUpdate } from "../../../sites/_components/ConnectionLines";
+import { formatDay } from "../../../sites/_components/siteFormat";
 import { useClaritySiteId, useClarityStatus } from "../../_components/useClarity";
 
 /**
- * Clarity's Connection (docs/plans/active/insights-analyst-plan.md §7b, phase
- * 15, drawn as the ClarityConnection board): the three steps to connect a
- * website's Clarity project — its tracking code with Consent Mode, a Data
- * Export token, pasted here — tested with one ask and kept with the other
- * connections, never shown again. Connected, it says when Clarity was last
- * read and lets an admin disconnect.
+ * Clarity's Connection (docs/plans/active/insights-analyst-plan.md §7b, phase 15): the three steps to connect a website's
+ * Clarity project, a Data Export token pasted here, tested with one ask and kept with the other connections, never shown
+ * again. Connected, it says how the figures get here in Search Console's Connection lines, as drawn on "Microsoft Clarity,
+ * redrawn" (docs/plans/active/clarity-picks-build-plan-2026-11-23.md; Anthony, 23 November 2026, "this is good"): a status
+ * line, then plain sentences, then Disconnect.
  */
 export default function ClarityConnectionPage() {
   const t = useTranslations("clarity.connection");
@@ -49,15 +50,27 @@ export default function ClarityConnectionPage() {
         description={t("description")}
       />
       {connected ? (
-        <SettingsCard title={t("connectedTitle")}>
-          <p className="text-[13px] text-secondary">{connection?.lastCollectedAt ? t("connectedRead", { when: formatDateTime(connection.lastCollectedAt) }) : t("connectedFirst")}</p>
-          {/* Clarity's ten asks a day, said rather than hidden (agents-and-clarity-plan.md, CC3). */}
-          <p className="text-[13px] text-secondary">{t("asksToday", { used: connection?.asksToday ?? 0 })}</p>
+        <>
+          <ConnectionLines
+            status={connection?.problem
+              ? <StatusLabel tone="warning" size="md">{t("status.notUpdating")}</StatusLabel>
+              : <StatusLabel tone="success" size="md">{connection?.oldestDay ? t("status.workingSince", { day: formatDay(connection.oldestDay) }) : t("status.working")}</StatusLabel>}
+            lines={[
+              t("lines.source"),
+              t(`lines.${lastUpdate(connection?.lastCollectedAt ?? null, connection?.newestDay ?? null).key}`, lastUpdate(connection?.lastCollectedAt ?? null, connection?.newestDay ?? null).values),
+              ...(connection?.oldestDay ? [t("lines.history", { day: formatDay(connection.oldestDay) })] : []),
+              t("lines.keeps"),
+              status?.host ? t("lines.reads", { host: connection?.projectName ?? status.host }) : t("lines.readsPlain"),
+              // Clarity's ten asks a day, said rather than hidden (agents-and-clarity-plan.md, CC3).
+              t("lines.asks", { used: connection?.asksToday ?? 0 }),
+            ]}
+          />
           {connection?.problem ? <Notice tone="warning">{connection.problem}</Notice> : null}
-          <div className="flex justify-end border-t border-border-dim pt-4">
-            <Button variant="quiet" onClick={() => void action.run(() => disconnect({ siteId }), { key: "disconnect", fallbackMessage: t("failed") })} disabled={action.isBusy()}>{t("disconnect")}</Button>
+          <div className="flex flex-col items-start gap-2">
+            <Button variant="outline" onClick={() => void action.run(() => disconnect({ siteId }), { key: "disconnect", fallbackMessage: t("failed") })} disabled={action.isBusy()}>{t("disconnectPlain")}</Button>
+            <p className="text-[12px] text-muted">{t("disconnectHint")}</p>
           </div>
-        </SettingsCard>
+        </>
       ) : (
         <SettingsCard title={t("connectTitle")}>
           {connection?.status === "NEEDS_RECONNECT" ? <Notice tone="warning">{connection.problem ?? t("refused")}</Notice> : null}
@@ -70,7 +83,7 @@ export default function ClarityConnectionPage() {
           </div>
         </SettingsCard>
       )}
-      <Notice>{t("limits")}</Notice>
+      {connected ? null : <Notice>{t("limits")}</Notice>}
     </>
   );
 }

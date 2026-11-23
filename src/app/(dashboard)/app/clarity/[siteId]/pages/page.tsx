@@ -1,48 +1,46 @@
 "use client";
 
-import { useMemo } from "react";
-import { useConvex } from "convex/react";
+import { useMemo, useState } from "react";
+import { useConvex, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { CLARITY_FEW_VISITS } from "@/convex/utils/clarityRows";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
-import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { CHART_TICKED_SERIES } from "@/src/ui/components/charts/chartPalette";
+import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
-import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { PageLink } from "../../../analytics/_components/AnalyticsCells";
+import { TickActions, TickCount, tickColumn } from "@/src/ui/components/screens/TableTicks";
+import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { usePageKinds } from "../../../_components/usePageKinds";
-import { SiteBarChart } from "../../../sites/_components/SiteCharts";
+import { useTickedRows } from "../../../_components/useTickedRows";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import { useSiteListPage } from "../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSort } from "../../../sites/_components/useSiteSort";
-import { HeatmapLink, Judged, Points, duration, mono, percent, tooFew, useClaritySeesWords, useDeviceName, usePeriodWords, useWaitingWords } from "../../_components/ClarityParts";
+import { Judged, mono, percent, useClaritySeesWords, useDeviceName, usePeriodWords, useWaitingWords, useClaritySpanWords } from "../../_components/ClarityParts";
 import { pagesSees } from "@/convex/utils/sees/eyeData/clarity";
 import { pageLinks } from "../../_components/claritySees";
 import { useClarityArgs, useClarityDevice, useClarityPageHref, useClaritySiteId, useClarityStatus, useClarityChosen } from "../../_components/useClarity";
 
-type Sort = "page" | "visits" | "scroll" | "change" | "time" | "quickBack" | "errors";
-const FIRSTS: Readonly<Record<Sort, "asc" | "desc">> = { page: "asc", visits: "desc", scroll: "asc", change: "asc", time: "asc", quickBack: "desc", errors: "desc" };
+type Sort = "page" | "visits" | "moved" | "scroll" | "quickBack" | "errors";
+const FIRSTS: Readonly<Record<Sort, "asc" | "desc">> = { page: "asc", visits: "desc", moved: "desc", scroll: "asc", quickBack: "desc", errors: "desc" };
 const SCROLLED = ["", "LOW"] as const;
+type Shown = "read" | "visits";
 
 /**
- * Clarity's Pages (docs/plans/active/agents-and-clarity-plan.md, Part 4, CS4,
- * drawn as the Pages board): how far down the ten busiest pages are
- * scrolled, as bars — under a quarter in orange, too few visits faint — then
- * every page in the standard table: its search row with Page group and
- * Scrolled, its bar and download, and each page's visits, how far down it is
- * scrolled and its change, time engaged, went straight back, errors and its
- * heatmap in Clarity. A row opens the page's own screen. Sorted by its
- * headings over the whole list on the server; titled for the rows shown.
+ * Clarity's Pages, Way 3 of "Microsoft Clarity, redrawn" (docs/plans/active/clarity-picks-build-plan-2026-11-23.md;
+ * Anthony, 23 November 2026, "i think way 3"): how far down people read each ticked page, day by day, the three busiest
+ * ticked to start and up to five, as Search Console's Pages draws its ticked lines. Then every page in the lean table:
+ * its tick, its visits and their move, how far down people read it, how many left in seconds and how many it broke for.
+ * A row opens the page's own screen. Sorted by its headings over the whole list on the server.
  */
 export default function ClarityPagesPage() {
   const t = useTranslations("clarity.pages");
@@ -57,19 +55,23 @@ export default function ClarityPagesPage() {
   const pageHref = useClarityPageHref();
   const periodWords = usePeriodWords();
   const waitingWords = useWaitingWords();
+  const spanWords = useClaritySpanWords();
   const kinds = usePageKinds(siteId);
   const [search, setSearch, settled] = useSiteSearch();
   const [group, setGroup] = useSiteParam<string>("group", "");
   const [scrolled, setScrolled] = useSiteParam<(typeof SCROLLED)[number]>("scrolled", "", SCROLLED);
+  const [shown, setShown] = useState<Shown>("read");
   const order = useSiteSort(FIRSTS, "visits");
   const filters = { ...args, ...(settled ? { q: settled } : {}), ...(group ? { group } : {}), ...(scrolled ? { scrolled } : {}), sort: order.key, direction: order.direction };
   const list = useSiteListPage(api.clarityScreens.clarityPagesList, status?.connection?.newestDay ? filters : "skip");
   const answer = list.result;
+  const ticks = useTickedRows(t("chart.limit"), answer ? answer.busiest.slice(0, 3).map((line) => line.page) : null);
+  const days = useQuery(api.clarityScreens.clarityPagesDays, status?.connection?.newestDay && ticks.keys.length > 0 ? { ...args, pages: [...ticks.keys] } : "skip");
   const { run, isBusy } = useAdminAction({ scope: "clarity-pages-download" });
   const chosen = useClarityChosen();
   const span = periodWords(answer?.period, chosen, "pages");
   const waiting = waitingWords(answer?.period, chosen);
-  // What the eye reads: the table's page, the chart's busiest and the summary over every page, in the screen's words.
+  // What the eye reads: the table's page, the busiest and the summary over every page, in the screen's words.
   const seesWords = useClaritySeesWords(chosen, kinds);
   const locale = useLocale();
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,58 +83,52 @@ export default function ClarityPagesPage() {
       ? [t("sees.none")]
       : [
         t("sees.count", { count: answer.count, span }),
-        answer.low > 0 ? t("sees.low", { count: answer.low, pages: answer.lowest.join(", ") }) : t("sees.noneLow"),
-        ...(answer.furthest ? [t("sees.furthest", { page: answer.furthest.page, scroll: percent(answer.furthest.now.scroll) })] : []),
-        ...(answer.few > 0 ? [t("sees.few", { count: answer.few, few: CLARITY_FEW_VISITS })] : []),
+        answer.low > 0 ? t("sees.lowPlain", { count: answer.low, pages: answer.lowest.join(", ") }) : t("sees.noneLowPlain"),
+        ...(answer.furthest ? [t("sees.furthestPlain", { page: answer.furthest.page, scroll: percent(answer.furthest.now.scroll) })] : []),
       ];
   const worst = answer?.worst ?? null;
-  const steps = worst
-    ? [{
-      words: worst.scrollBefore !== null && worst.now.scroll !== null
-        ? t("do.startWithChange", { page: worst.page, visits: worst.now.visits, scroll: percent(worst.now.scroll), points: Math.abs(worst.now.scroll - worst.scrollBefore).toFixed(1), way: worst.now.scroll < worst.scrollBefore ? "less" : "more" })
-        : t("do.startWith", { page: worst.page, visits: worst.now.visits, scroll: percent(worst.now.scroll) }),
-      link: t("do.seePage"),
-      href: pageHref(worst.page),
-    }]
-    : [];
+  const steps = worst ? [{ words: t("do.startWithPlain", { page: worst.page, scroll: percent(worst.now.scroll) }), link: t("do.seePage"), href: pageHref(worst.page) }] : [];
 
-  const busiest = answer?.busiest ?? [];
-  const groupOptions = kinds.options;
+  const lines: DaysLine[] = (days?.rows ?? []).map((row, at) => ({
+    key: row.page,
+    name: row.page,
+    colour: CHART_TICKED_SERIES[at % CHART_TICKED_SERIES.length],
+    gaps: true,
+    points: row.days.filter((day) => shown === "visits" || day.scroll !== null).map((day) => ({ day: day.day, value: shown === "visits" ? day.visits : day.scroll ?? 0 })),
+  }));
+  const ticked = ticks.keys.length;
   return (
     <>
-      <PageHeader icon={<FileText className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
+      <PageHeader icon={<FileText className="h-5 w-5 text-brand" />} title={t("title")} description={t("descriptionTicks")} />
       {waiting ? <Notice>{waiting}</Notice> : null}
       <HakkenSees says={says} steps={steps} page={{ screen: "clarity.pages", siteId, data: seen, links: pageLinks([answer?.summary.scrollFell[0]?.page, answer?.summary.scrollRose[0]?.page, answer?.worst?.page], pageHref) }} />
-      <ChartCard
-        title={t("chart.title")}
-        hint={t("chart.hint", { few: CLARITY_FEW_VISITS, website: percent(answer?.website.scroll ?? null) })}
-        exportName={`${status?.host ?? "site"}-clarity-pages-scrolled`}
-        csv={() => toCsv([tc("columns.page"), tc("columns.visits"), tc("columns.scrolled")], busiest.map((line) => [line.page, line.now.visits, line.now.scroll]))}
-        enoughData={busiest.length > 0}
-        emptyText={t("chart.empty")}
-      >
-        <SiteBarChart
-          horizontal
-          data={busiest.map((line) => ({ label: line.page, scroll: line.now.scroll ?? 0, visits: line.now.visits }))}
-          series={[{ key: "scroll", name: tc("columns.scrolledAverage"), colour: CHART_SERIES_BLUE }]}
-          highlight={{ colour: CHART_SERIES_ORANGE, rows: (row) => Number(row.scroll) < 25 }}
-          faded={(row) => tooFew(Number(row.visits))}
-          labels={(value) => `${value.toFixed(1)}%`}
-          formatScale={(value) => `${value}%`}
-          updateKey={false}
-        />
-      </ChartCard>
+      <DaysChart
+        title={shown === "visits" ? t("chart.visitsTitle") : tc("readEachDay")}
+        hint={ticked === 0 ? t("chart.nothingTicked", { most: ticks.most }) : t("chart.hintTicked", { count: ticked, when: span })}
+        exportName={`${status?.host ?? "site"}-clarity-ticked-pages`}
+        csvDay={tc("day")}
+        host={status?.host ?? ""}
+        step={days?.step ?? "day"}
+        waiting={ticked === 0 ? null : days === undefined ? undefined : null}
+        controls={[{ kind: "select", key: "show", label: tc("show"), value: shown, options: [{ value: "read", label: tc("read") }, { value: "visits", label: tc("visits") }], onChange: (next) => setShown(next as Shown) }]}
+        nothingTicked={ticked === 0 ? t("chart.nothingTicked", { most: ticks.most }) : null}
+        lines={lines}
+        figure={shown === "visits" ? tc("visits") : tc("read")}
+        format={shown === "visits" ? formatNumber : (value) => `${Math.round(value)}%`}
+        empty={t("chart.empty")}
+        height={300}
+      />
       <DataTable
         rows={list.pageRows}
         rowKey={(row) => row.page}
-        search={{ value: search, onChange: setSearch, placeholder: t("search") }}
+        search={{ value: search, onChange: setSearch, placeholder: t("searchPages") }}
         filters={
           <>
-            <Select chip={{ label: t("groupFilter"), choice: group ? kinds.label(group) : null }} value={group} onChange={setGroup} aria-label={t("groupFilter")}>
-              <option value="">{t("everyGroup")}</option>
-              {groupOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+            <Select chip={{ label: t("kindFilter"), choice: group ? kinds.label(group) : null }} value={group} onChange={setGroup} aria-label={t("kindFilter")}>
+              <option value="">{t("everyKind")}</option>
+              {kinds.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </Select>
-            <Select chip={{ label: t("scrolledFilter"), choice: scrolled ? t("scrolledLow") : null }} value={scrolled} onChange={(next) => setScrolled(next as (typeof SCROLLED)[number])} aria-label={t("scrolledFilter")}>
+            <Select chip={{ label: t("howFarFilter"), choice: scrolled ? t("scrolledLow") : null }} value={scrolled} onChange={(next) => setScrolled(next as (typeof SCROLLED)[number])} aria-label={t("howFarFilter")}>
               <option value="">{t("scrolledAny")}</option>
               <option value="LOW">{t("scrolledLow")}</option>
             </Select>
@@ -143,24 +139,24 @@ export default function ClarityPagesPage() {
             footer={list.footer}
             noun="pages"
             actions={
-              <DownloadButton
-                label={tc("downloadCsv")}
-                busyLabel={tc("downloading")}
-                busy={isBusy()}
-                onClick={async () => {
-                  const outcome = await run(() => convex.query(api.clarityScreens.clarityPagesAll, filters), { fallbackMessage: tc("downloadFailed") });
-                  if (!outcome.ok) return;
-                  const headers = [tc("columns.page"), tc("columns.group"), tc("columns.visits"), tc("columns.scrolled"), tc("columns.scrolledBefore"), tc("columns.engagedSeconds"), tc("columns.wentBack"), tc("columns.errors")];
-                  const rows = outcome.data.rows.map((line) => [line.page, line.kindName ?? kinds.label(line.kind), line.now.visits, line.now.scroll, line.scrollBefore, line.now.activeSeconds, line.now.shares.quickBack, line.now.shares.errors]);
-                  saveTextFile(toCsv(headers, rows), `${status?.host ?? "site"}-clarity-pages.csv`);
-                }}
-              />
+              <>
+                <TickActions ticks={ticks} rows={list.pageRows ?? []} rowKey={(row) => row.page} />
+                <DownloadButton
+                  label={tc("downloadCsv")}
+                  busyLabel={tc("downloading")}
+                  busy={isBusy()}
+                  onClick={async () => {
+                    const outcome = await run(() => convex.query(api.clarityScreens.clarityPagesAll, filters), { fallbackMessage: tc("downloadFailed") });
+                    if (!outcome.ok) return;
+                    const headers = [tc("columns.page"), tc("columns.group"), tc("visits"), t("columns.visitsBefore"), tc("read"), tc("left"), tc("broke")];
+                    const rows = outcome.data.rows.map((line) => [line.page, line.kindName ?? kinds.label(line.kind), line.now.visits, line.visitsBefore, line.now.scroll, line.now.quickBack, line.now.errors]);
+                    saveTextFile(toCsv(headers, rows), `${status?.host ?? "site"}-clarity-pages.csv`);
+                  }}
+                />
+              </>
             }
           >
-            <span className="text-[12px] text-secondary">
-              {t("tableNote", { span, device: device ? deviceName(device).toLowerCase() : tc("everyDevice"), few: CLARITY_FEW_VISITS })}
-              {answer && answer.period.cutDays > 0 ? ` · ${tc("cut", { count: answer.period.cutDays })}` : ""}
-            </span>
+            <TickCount ticks={ticks} />
           </TableBar>
         }
         empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: settled || group || scrolled ? t("noMatch") : device ? t("emptyDevice", { device: deviceName(device).toLowerCase(), span }) : t("empty") }}
@@ -168,14 +164,13 @@ export default function ClarityPagesPage() {
         sort={order.tableSort}
         onRowClick={(row) => router.push(pageHref(row.page))}
         columns={[
-          { key: "page", header: tc("columns.page"), sortable: true, className: "w-[36%] max-w-0", cell: (row) => <PageLink address={row.page} href={pageHref(row.page)} title={row.title ?? undefined} /> },
-          { key: "visits", header: tc("columns.visits"), sortable: true, align: "right", cell: (row) => mono(formatNumber(row.now.visits)) },
-          { key: "scroll", header: tc("columns.scrolled"), sortable: true, align: "right", cell: (row) => <Judged text={percent(row.now.scroll)} visits={row.now.visits} tone={(row.now.scroll ?? 100) < 25 ? "text-foreground" : "text-secondary"} /> },
-          { key: "change", header: tc("columns.change"), sortable: true, align: "right", cell: (row) => <Points now={row.now.scroll} before={row.scrollBefore} visits={row.now.visits} /> },
-          { key: "time", header: tc("columns.engaged"), sortable: true, align: "right", cell: (row) => <Judged text={duration(row.now.activeSeconds)} visits={row.now.visits} /> },
-          { key: "quickBack", header: tc("columns.wentBack"), sortable: true, align: "right", cell: (row) => (row.now.quickBack > 0 ? <Judged text={percent(row.now.shares.quickBack)} visits={row.now.visits} /> : <NoFigure />) },
-          { key: "errors", header: tc("columns.errors"), sortable: true, align: "right", cell: (row) => (row.now.errors > 0 ? <Judged text={percent(row.now.shares.errors)} visits={row.now.visits} /> : <NoFigure />) },
-          { key: "map", header: "", align: "right", cell: (row) => <HeatmapLink page={row.page} /> },
+          tickColumn<NonNullable<typeof list.pageRows>[number]>(ticks, { rowKey: (row) => row.page, label: (row) => t("chart.tickLabel", { name: row.page }), heading: t("chart.tickHeading") }),
+          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref(row.page)} hover={row.title ? `${row.title}\n${row.page}` : row.page}>{row.page}</RecordLinkCell> },
+          { key: "visits", header: tc("visits"), sortable: true, align: "right", cell: (row) => mono(formatNumber(row.now.visits)) },
+          { key: "moved", header: <span title={t("columns.movedTitle", { before: spanWords(answer?.period.before) ?? "" })}>{t("columns.moved")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => <Change by={answer?.period.before ? row.now.visits - row.visitsBefore : null} isNew={Boolean(answer?.period.before) && row.visitsBefore === 0 && row.now.visits > 0} format={formatNumber} /> },
+          { key: "scroll", header: <span title={tc("read")}>{t("columns.howFar")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => <Judged text={percent(row.now.scroll)} visits={row.now.visits} /> },
+          { key: "quickBack", header: <span title={tc("left")}>{t("columns.leftFast")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => mono(formatNumber(row.now.quickBack), "text-secondary") },
+          { key: "errors", header: <span title={tc("broke")}>{t("columns.errors")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => mono(formatNumber(row.now.errors), "text-secondary") },
         ]}
       />
     </>

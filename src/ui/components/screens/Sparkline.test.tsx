@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Figure } from "./Figure";
@@ -21,6 +21,19 @@ describe("Sparkline", () => {
     const drawing = screen.getByRole("img", { name: "Visits each day in October" });
     expect(drawing).toHaveAttribute("width", "240");
     expect(drawing).not.toHaveAttribute("viewBox");
+  });
+
+  it("shows the day's figure on one line when pointed at, as every chart does", () => {
+    // Anthony, 23 November 2026: "i want hovers on all charts", then "one line per stat always".
+    wide(240);
+    const { container } = render(<Sparkline values={[70, 88, 70]} colour="#f97316" label="Visits" hover={{ days: ["26 Oct", "27 Oct", "28 Oct"], figure: (value) => String(value), name: "Visits" }} />);
+    const zones = container.querySelectorAll('[data-part="sparkline-hover"] > div');
+    expect(zones).toHaveLength(3);
+    fireEvent.mouseMove(container.firstElementChild!, { clientX: 100, clientY: 10 });
+    fireEvent.mouseEnter(zones[1]);
+    expect(screen.getByText("27 Oct")).toBeInTheDocument();
+    expect(screen.getByText("88")).toBeInTheDocument();
+    expect(container.querySelector("[data-part-readout-label]")?.className).toContain("whitespace-nowrap");
   });
 
   it("draws nothing until it knows its width, or with fewer than two days", () => {

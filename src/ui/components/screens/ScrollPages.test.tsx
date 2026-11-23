@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
 import { describe, expect, it, vi } from "vitest";
 
 import { ScrollPages } from "./ScrollPages";
@@ -36,5 +36,15 @@ describe("ScrollPages", () => {
     expect(screen.getByText("135 visits")).toBeInTheDocument();
     expect(screen.getByText("Service")).toBeInTheDocument();
     expect(screen.queryAllByLabelText(/whole website/)).toHaveLength(0);
+  });
+
+  it("shows a page's figures when pointed at, each on one line", () => {
+    // Anthony, 23 November 2026: "i want hovers on all charts".
+    const withReadout = pages.map((page) => ({ ...page, readout: [{ value: `${Math.round(page.scroll)}%`, label: "How far down people read" }, { value: String(page.visits), label: "Visits" }] }));
+    const { container } = render(<ScrollPages pages={withReadout} average={33} visitsWord={(count) => `${count} visits`} averageWord="Your whole website, 33%" />);
+    fireEvent.mouseMove(container.firstElementChild!, { clientX: 20, clientY: 20 });
+    fireEvent.mouseEnter(screen.getByRole("img", { name: "/ai-agency/: 32%" }).parentElement!);
+    expect(screen.getByText("How far down people read")).toBeInTheDocument();
+    expect(screen.getAllByText("135").length).toBeGreaterThan(0);
   });
 });

@@ -1,0 +1,60 @@
+// Ronins' real Clarity figures for last week (26 October to 1 November 2026) against 19 to 25 October,
+// as its screens read them on 3 November (src/test/fixtures/roninsClarity*.json), and the recordings kept to 2 November.
+import { readFileSync, writeFileSync } from "node:fs";
+const FIX = "/Users/ants/Projects/Hakken/src/test/fixtures";
+const HERE = new URL(".", import.meta.url).pathname;
+const read = (name) => JSON.parse(readFileSync(`${FIX}/${name}.json`, "utf8")).lastWeek;
+const OV = read("roninsClarityOverview");
+const PG = read("roninsClarityPages");
+const ER = read("roninsClarityErrors");
+const PAGE = JSON.parse(readFileSync(`${FIX}/roninsClarityPage.json`, "utf8"))["/hub/kapferer-brand-identity-prism/"].lastWeek;
+const RECORDINGS = JSON.parse(readFileSync(`${HERE}data/recordings.json`, "utf8"));
+
+const SOURCE_NAMES = { google: "Google", bing: "Bing", Direct: "Direct", "chatgpt.com": "ChatGPT", "www.perplexity.ai": "Perplexity", "l.instagram.com": "Instagram", "duckduckgo.com": "DuckDuckGo" };
+const DEVICE_NAMES = { PC: "Computers", Mobile: "Phones", Tablet: "Tablets" };
+const BROWSER_NAMES = { Chrome: "Chrome on computers", Edge: "Edge on computers", Safari: "Safari on computers", MobileSafari: "Safari on phones", ChromeMobile: "Chrome on phones", Firefox: "Firefox on computers" };
+const BROWSER_BASE = { Chrome: "Chrome", Edge: "Edge", Safari: "Safari", MobileSafari: "Safari", ChromeMobile: "Chrome", Firefox: "Firefox" };
+
+const line = (row) => ({ page: row.page, kind: row.kindName ?? "Not sorted", visits: row.now.visits, visitsBefore: row.visitsBefore ?? null, scroll: row.now.scroll, scrollBefore: row.scrollBefore ?? null, back: row.now.quickBack, errors: row.now.errors, errorsBefore: row.errorsBefore ?? null, dead: row.now.dead });
+const sources = (rows) => {
+  const named = [];
+  let other = { visits: 0, scrollSum: 0, back: 0 };
+  for (const row of rows) {
+    const name = SOURCE_NAMES[row.name];
+    if (name && named.length < 5) named.push({ name, visits: row.now.visits, scroll: row.now.scroll, back: row.now.quickBack });
+    else { other.visits += row.now.visits; other.scrollSum += row.now.scroll * row.now.visits; other.back += row.now.quickBack; }
+  }
+  return [...named, { name: "Other websites", visits: other.visits, scroll: Math.round((other.scrollSum / Math.max(1, other.visits)) * 10) / 10, back: other.back }];
+};
+
+const day = (iso) => new Date(iso).toISOString().slice(0, 10);
+const recordings = RECORDINGS.filter((r) => day(r.startedAt) <= "2026-11-02").sort((a, b) => b.startedAt - a.startedAt).map((r) => ({
+  kind: r.kind, page: r.page, from: r.referrer ? (SOURCE_NAMES[r.referrer.replace(/\.com$/, "")] ?? (r.referrer === "google.com" ? "Google" : r.referrer === "bing.com" ? "Bing" : r.referrer)) : "Direct",
+  startedAt: r.startedAt, seconds: r.activeSeconds, pages: r.pages, clicks: r.clicks, visited: r.visited,
+}));
+
+const data = {
+  site: { host: "ronins.co.uk", updated: "03/11/2026, 05:52:10", now: "26 October to 1 November", before: "19 to 25 October" },
+  now: OV.now, before: OV.before,
+  days: OV.byDay, daysBefore: OV.beforeByDay,
+  devices: OV.devices.map((d) => ({ name: DEVICE_NAMES[d.name], visits: d.now.visits, visitsBefore: d.visitsBefore, scroll: d.now.scroll, scrollBefore: d.scrollBefore, back: d.now.quickBack })),
+  sources: sources(OV.sources.rows),
+  groups: OV.groups.map((g) => ({ name: g.name ?? "Not sorted", visits: g.now.visits, visitsBefore: g.visitsBefore, scroll: g.now.scroll, scrollBefore: g.scrollBefore, back: g.now.quickBack })),
+  pageCount: PG.count, low: PG.low, few: PG.few,
+  pages: PG.rows.map(line),
+  errors: {
+    now: ER.now, before: ER.before, pagesWithVisits: ER.pagesWithVisits, errorPages: ER.errorPages,
+    pages: ER.pages.map((p) => ({ ...line(p.line), mostly: `${BROWSER_BASE[p.mostly.browser] ?? p.mostly.browser} on ${DEVICE_NAMES[p.mostly.device].toLowerCase()}` })),
+    browsers: ER.browsers.rows.map((b) => ({ name: BROWSER_NAMES[b.name] ?? b.name, visits: b.now.visits, errors: b.now.errors })),
+    days: ER.byDay.map((d) => ({ day: d.day, errors: d.errors ?? 0 })), daysBefore: OV.beforeByDay.map((d) => ({ day: d.day, errors: d.errors ?? 0 })),
+    lost: PG.rows.filter((r) => (r.errorsBefore ?? 0) > 0 && r.now.errors === 0).map((r) => ({ page: r.page, before: r.errorsBefore, visits: r.now.visits })),
+  },
+  page: {
+    path: "/hub/kapferer-brand-identity-prism/", kind: PAGE.kindName, now: PAGE.now, before: PAGE.before, website: PAGE.website, days: PAGE.byDay,
+    devices: PAGE.devices.map((d) => ({ name: DEVICE_NAMES[d.name], visits: d.now.visits, visitsBefore: d.visitsBefore, scroll: d.now.scroll, scrollBefore: d.scrollBefore })),
+    sources: sources(PAGE.sources.rows),
+  },
+  recordings,
+};
+writeFileSync(`${HERE}board/data.json`, JSON.stringify(data, null, 1));
+console.log("pages", data.pages.length, "recordings", recordings.length, "lost", JSON.stringify(data.errors.lost), "sources", JSON.stringify(data.sources), "page sources", JSON.stringify(data.page.sources), "page devices", JSON.stringify(data.page.devices));

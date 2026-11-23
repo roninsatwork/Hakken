@@ -1,0 +1,1574 @@
+{
+ "site": {
+  "host": "ronins.co.uk",
+  "updated": "03/11/2026, 05:52:10",
+  "now": "26 October to 1 November",
+  "before": "19 to 25 October"
+ },
+ "now": {
+  "dead": 3,
+  "errorClicks": 0,
+  "errors": 1,
+  "quickBack": 4,
+  "rage": 0,
+  "scroll": 30.5,
+  "shares": {
+   "dead": 0.8,
+   "errorClicks": 0,
+   "errors": 0.3,
+   "excessive": 0.6,
+   "quickBack": 1.1,
+   "rage": 0
+  },
+  "visits": 353
+ },
+ "before": {
+  "dead": 0,
+  "errorClicks": 0,
+  "errors": 5,
+  "quickBack": 8,
+  "rage": 0,
+  "scroll": 36.7,
+  "shares": {
+   "dead": 0,
+   "errorClicks": 0,
+   "errors": 1.2,
+   "excessive": 0.2,
+   "quickBack": 1.9,
+   "rage": 0
+  },
+  "visits": 427
+ },
+ "days": [
+  {
+   "day": "2026-10-26",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 29.4,
+   "visits": 70
+  },
+  {
+   "day": "2026-10-27",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 33.5,
+   "visits": 88
+  },
+  {
+   "day": "2026-10-28",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 25.8,
+   "visits": 70
+  },
+  {
+   "day": "2026-10-29",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 38.9,
+   "visits": 38
+  },
+  {
+   "day": "2026-10-30",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 28.5,
+   "visits": 26
+  },
+  {
+   "day": "2026-10-31",
+   "errorClicks": 0,
+   "errors": 1,
+   "scroll": 32.2,
+   "visits": 32
+  },
+  {
+   "day": "2026-11-01",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 24.3,
+   "visits": 29
+  }
+ ],
+ "daysBefore": [
+  {
+   "day": "2026-10-19",
+   "errorClicks": 0,
+   "errors": 1,
+   "scroll": 40.7,
+   "visits": 65
+  },
+  {
+   "day": "2026-10-20",
+   "errorClicks": 0,
+   "errors": 2,
+   "scroll": 38.4,
+   "visits": 65
+  },
+  {
+   "day": "2026-10-21",
+   "errorClicks": 0,
+   "errors": 1,
+   "scroll": 37.9,
+   "visits": 82
+  },
+  {
+   "day": "2026-10-22",
+   "errorClicks": 0,
+   "errors": 1,
+   "scroll": 32.1,
+   "visits": 106
+  },
+  {
+   "day": "2026-10-23",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 41.4,
+   "visits": 56
+  },
+  {
+   "day": "2026-10-24",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 27.9,
+   "visits": 22
+  },
+  {
+   "day": "2026-10-25",
+   "errorClicks": 0,
+   "errors": 0,
+   "scroll": 35.4,
+   "visits": 31
+  }
+ ],
+ "devices": [
+  {
+   "name": "Computers",
+   "visits": 324,
+   "visitsBefore": 396,
+   "scroll": 31.6,
+   "scrollBefore": 37.7,
+   "back": 4
+  },
+  {
+   "name": "Phones",
+   "visits": 20,
+   "visitsBefore": 23,
+   "scroll": 20,
+   "scrollBefore": 18.8,
+   "back": 0
+  },
+  {
+   "name": "Tablets",
+   "visits": 9,
+   "visitsBefore": 8,
+   "scroll": 15.9,
+   "scrollBefore": 39.8,
+   "back": 0
+  }
+ ],
+ "sources": [
+  {
+   "name": "Google",
+   "visits": 228,
+   "scroll": 31.5,
+   "back": 2
+  },
+  {
+   "name": "Direct",
+   "visits": 60,
+   "scroll": 23.8,
+   "back": 0
+  },
+  {
+   "name": "Bing",
+   "visits": 21,
+   "scroll": 30.8,
+   "back": 0
+  },
+  {
+   "name": "Instagram",
+   "visits": 4,
+   "scroll": 43.5,
+   "back": 0
+  },
+  {
+   "name": "Perplexity",
+   "visits": 4,
+   "scroll": 35.3,
+   "back": 1
+  },
+  {
+   "name": "Other websites",
+   "visits": 59,
+   "scroll": 36.8,
+   "back": 1
+  }
+ ],
+ "groups": [
+  {
+   "name": "Content hub",
+   "visits": 206,
+   "visitsBefore": 198,
+   "scroll": 27.3,
+   "scrollBefore": 36.4,
+   "back": 0
+  },
+  {
+   "name": "Service",
+   "visits": 118,
+   "visitsBefore": 117,
+   "scroll": 32.6,
+   "scrollBefore": 32.4,
+   "back": 1
+  },
+  {
+   "name": "Brand",
+   "visits": 56,
+   "visitsBefore": 94,
+   "scroll": 31.1,
+   "scrollBefore": 50,
+   "back": 2
+  },
+  {
+   "name": "Case studies",
+   "visits": 9,
+   "visitsBefore": 5,
+   "scroll": 43.9,
+   "scrollBefore": 87.4,
+   "back": 0
+  },
+  {
+   "name": "Insights",
+   "visits": 5,
+   "visitsBefore": 0,
+   "scroll": 48.8,
+   "scrollBefore": null,
+   "back": 1
+  },
+  {
+   "name": "Legal",
+   "visits": 4,
+   "visitsBefore": 1,
+   "scroll": 54.8,
+   "scrollBefore": 73,
+   "back": 0
+  },
+  {
+   "name": "Journal",
+   "visits": 4,
+   "visitsBefore": 4,
+   "scroll": 24.5,
+   "scrollBefore": 57.2,
+   "back": 0
+  },
+  {
+   "name": "Not sorted",
+   "visits": 2,
+   "visitsBefore": 0,
+   "scroll": 43.5,
+   "scrollBefore": null,
+   "back": 0
+  }
+ ],
+ "pageCount": 57,
+ "low": 2,
+ "few": 50,
+ "pages": [
+  {
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "kind": "Content hub",
+   "visits": 140,
+   "visitsBefore": 148,
+   "scroll": 26.5,
+   "scrollBefore": 40.1,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 3,
+   "dead": 1
+  },
+  {
+   "page": "/ai-agency/",
+   "kind": "Service",
+   "visits": 45,
+   "visitsBefore": 52,
+   "scroll": 35.2,
+   "scrollBefore": 28.7,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/",
+   "kind": "Brand",
+   "visits": 43,
+   "visitsBefore": 75,
+   "scroll": 23,
+   "scrollBefore": 45.4,
+   "back": 1,
+   "errors": 0,
+   "errorsBefore": 3,
+   "dead": 0
+  },
+  {
+   "page": "/about-us/",
+   "kind": "Brand",
+   "visits": 13,
+   "visitsBefore": 19,
+   "scroll": 58.2,
+   "scrollBefore": 68,
+   "back": 1,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/brand-audit/",
+   "kind": "Content hub",
+   "visits": 11,
+   "visitsBefore": 0,
+   "scroll": 35.6,
+   "scrollBefore": null,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 1
+  },
+  {
+   "page": "/chatbot-agency/",
+   "kind": "Service",
+   "visits": 10,
+   "visitsBefore": 4,
+   "scroll": 33.6,
+   "scrollBefore": 63.3,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/venture-studio/",
+   "kind": "Service",
+   "visits": 10,
+   "visitsBefore": 4,
+   "scroll": 19.2,
+   "scrollBefore": 67.5,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/how-to-build-a-mobile-app-requirements-document/",
+   "kind": "Content hub",
+   "visits": 9,
+   "visitsBefore": 6,
+   "scroll": 38.6,
+   "scrollBefore": 23.2,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/accessible-design-for-neurodiversity/",
+   "kind": "Content hub",
+   "visits": 8,
+   "visitsBefore": 19,
+   "scroll": 34,
+   "scrollBefore": 29.8,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/psychology-of-website-navigation/",
+   "kind": "Content hub",
+   "visits": 8,
+   "visitsBefore": 4,
+   "scroll": 9.7,
+   "scrollBefore": 27,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/software-support-and-maintenance/",
+   "kind": "Service",
+   "visits": 7,
+   "visitsBefore": 0,
+   "scroll": 45.6,
+   "scrollBefore": null,
+   "back": 0,
+   "errors": 1,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/digital-product-agency/",
+   "kind": "Service",
+   "visits": 6,
+   "visitsBefore": 1,
+   "scroll": 7,
+   "scrollBefore": 98,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/brand-bible-guidelines/",
+   "kind": "Content hub",
+   "visits": 5,
+   "visitsBefore": 3,
+   "scroll": 45.2,
+   "scrollBefore": 25,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/user-centric-web-design/",
+   "kind": "Content hub",
+   "visits": 5,
+   "visitsBefore": 2,
+   "scroll": 29.6,
+   "scrollBefore": 10,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/web-design-london/",
+   "kind": "Service",
+   "visits": 5,
+   "visitsBefore": 6,
+   "scroll": 33.6,
+   "scrollBefore": 5.3,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/ai-software-development-company/",
+   "kind": "Service",
+   "visits": 4,
+   "visitsBefore": 7,
+   "scroll": 20.5,
+   "scrollBefore": 38,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/blockchain-development-company/",
+   "kind": "Service",
+   "visits": 4,
+   "visitsBefore": 0,
+   "scroll": 13.5,
+   "scrollBefore": null,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/case-study/",
+   "kind": "Case studies",
+   "visits": 4,
+   "visitsBefore": 4,
+   "scroll": 63.5,
+   "scrollBefore": 84.3,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/hub/how-much-does-it-cost-to-develop-an-app/",
+   "kind": "Content hub",
+   "visits": 4,
+   "visitsBefore": 1,
+   "scroll": 7.3,
+   "scrollBefore": 28,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/web3-agency/",
+   "kind": "Service",
+   "visits": 4,
+   "visitsBefore": 1,
+   "scroll": 50.3,
+   "scrollBefore": 10,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/wordpress-agency/",
+   "kind": "Service",
+   "visits": 4,
+   "visitsBefore": 2,
+   "scroll": 64.9,
+   "scrollBefore": 100,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/case-study/two-chics/",
+   "kind": "Case studies",
+   "visits": 3,
+   "visitsBefore": 0,
+   "scroll": 27.3,
+   "scrollBefore": null,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/digital-marketing-agency/",
+   "kind": "Service",
+   "visits": 3,
+   "visitsBefore": 13,
+   "scroll": 57.7,
+   "scrollBefore": 16.4,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/accessibility/",
+   "kind": "Legal",
+   "visits": 2,
+   "visitsBefore": 0,
+   "scroll": 84.7,
+   "scrollBefore": null,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  },
+  {
+   "page": "/ai-consultancy/",
+   "kind": "Service",
+   "visits": 2,
+   "visitsBefore": 14,
+   "scroll": 26.5,
+   "scrollBefore": 34.3,
+   "back": 0,
+   "errors": 0,
+   "errorsBefore": 0,
+   "dead": 0
+  }
+ ],
+ "errors": {
+  "now": {
+   "dead": 3,
+   "errorClicks": 0,
+   "errors": 1,
+   "quickBack": 4,
+   "rage": 0,
+   "scroll": 30.5,
+   "shares": {
+    "dead": 0.8,
+    "errorClicks": 0,
+    "errors": 0.3,
+    "excessive": 0.6,
+    "quickBack": 1.1,
+    "rage": 0
+   },
+   "visits": 353
+  },
+  "before": {
+   "dead": 0,
+   "errorClicks": 0,
+   "errors": 5,
+   "quickBack": 8,
+   "rage": 0,
+   "scroll": 36.7,
+   "shares": {
+    "dead": 0,
+    "errorClicks": 0,
+    "errors": 1.2,
+    "excessive": 0.2,
+    "quickBack": 1.9,
+    "rage": 0
+   },
+   "visits": 427
+  },
+  "pagesWithVisits": 57,
+  "errorPages": {
+   "before": 3,
+   "gained": 1,
+   "lost": 3,
+   "now": 1
+  },
+  "pages": [
+   {
+    "page": "/software-support-and-maintenance/",
+    "kind": "Service",
+    "visits": 7,
+    "visitsBefore": 0,
+    "scroll": 45.6,
+    "scrollBefore": null,
+    "back": 0,
+    "errors": 1,
+    "errorsBefore": 0,
+    "dead": 0,
+    "mostly": "Chrome on computers"
+   }
+  ],
+  "browsers": [
+   {
+    "name": "Chrome on computers",
+    "visits": 222,
+    "errors": 1
+   },
+   {
+    "name": "Edge on computers",
+    "visits": 34,
+    "errors": 0
+   },
+   {
+    "name": "Safari on computers",
+    "visits": 20,
+    "errors": 0
+   },
+   {
+    "name": "Safari on phones",
+    "visits": 11,
+    "errors": 0
+   },
+   {
+    "name": "Chrome on phones",
+    "visits": 6,
+    "errors": 0
+   },
+   {
+    "name": "Firefox on computers",
+    "visits": 2,
+    "errors": 0
+   }
+  ],
+  "days": [
+   {
+    "day": "2026-10-26",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-27",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-28",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-29",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-30",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-31",
+    "errors": 1
+   },
+   {
+    "day": "2026-11-01",
+    "errors": 0
+   }
+  ],
+  "daysBefore": [
+   {
+    "day": "2026-10-19",
+    "errors": 1
+   },
+   {
+    "day": "2026-10-20",
+    "errors": 2
+   },
+   {
+    "day": "2026-10-21",
+    "errors": 1
+   },
+   {
+    "day": "2026-10-22",
+    "errors": 1
+   },
+   {
+    "day": "2026-10-23",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-24",
+    "errors": 0
+   },
+   {
+    "day": "2026-10-25",
+    "errors": 0
+   }
+  ],
+  "lost": [
+   {
+    "page": "/hub/kapferer-brand-identity-prism/",
+    "before": 3,
+    "visits": 140
+   },
+   {
+    "page": "/",
+    "before": 3,
+    "visits": 43
+   }
+  ]
+ },
+ "page": {
+  "path": "/hub/kapferer-brand-identity-prism/",
+  "kind": "Content hub",
+  "now": {
+   "dead": 1,
+   "errorClicks": 0,
+   "errors": 0,
+   "quickBack": 0,
+   "rage": 0,
+   "scroll": 26.5,
+   "shares": {
+    "dead": 0.7,
+    "errorClicks": 0,
+    "errors": 0,
+    "excessive": 0,
+    "quickBack": 0,
+    "rage": 0
+   },
+   "visits": 140
+  },
+  "before": {
+   "dead": 0,
+   "errorClicks": 0,
+   "errors": 3,
+   "quickBack": 0,
+   "rage": 0,
+   "scroll": 40.1,
+   "shares": {
+    "dead": 0,
+    "errorClicks": 0,
+    "errors": 2,
+    "excessive": 0,
+    "quickBack": 0,
+    "rage": 0
+   },
+   "visits": 148
+  },
+  "website": {
+   "dead": 3,
+   "errorClicks": 0,
+   "errors": 1,
+   "quickBack": 4,
+   "rage": 0,
+   "scroll": 30.5,
+   "shares": {
+    "dead": 0.8,
+    "errorClicks": 0,
+    "errors": 0.3,
+    "excessive": 0.6,
+    "quickBack": 1.1,
+    "rage": 0
+   },
+   "visits": 353
+  },
+  "days": [
+   {
+    "day": "2026-10-26",
+    "page": 28.6,
+    "visits": 37,
+    "website": 29.4
+   },
+   {
+    "day": "2026-10-27",
+    "page": 25.4,
+    "visits": 29,
+    "website": 33.5
+   },
+   {
+    "day": "2026-10-28",
+    "page": 23.9,
+    "visits": 31,
+    "website": 25.8
+   },
+   {
+    "day": "2026-10-29",
+    "page": 43.8,
+    "visits": 9,
+    "website": 38.9
+   },
+   {
+    "day": "2026-10-30",
+    "page": 30.6,
+    "visits": 11,
+    "website": 28.5
+   },
+   {
+    "day": "2026-10-31",
+    "page": 19.9,
+    "visits": 7,
+    "website": 32.2
+   },
+   {
+    "day": "2026-11-01",
+    "page": 19,
+    "visits": 16,
+    "website": 24.3
+   }
+  ],
+  "devices": [
+   {
+    "name": "Computers",
+    "visits": 121,
+    "visitsBefore": 132,
+    "scroll": 26.8,
+    "scrollBefore": 43
+   },
+   {
+    "name": "Phones",
+    "visits": 12,
+    "visitsBefore": 13,
+    "scroll": 28.2,
+    "scrollBefore": 11.6
+   },
+   {
+    "name": "Tablets",
+    "visits": 7,
+    "visitsBefore": 3,
+    "scroll": 17.9,
+    "scrollBefore": 38.7
+   }
+  ],
+  "sources": [
+   {
+    "name": "Google",
+    "visits": 105,
+    "scroll": 28,
+    "back": 1
+   },
+   {
+    "name": "Direct",
+    "visits": 32,
+    "scroll": 24.8,
+    "back": 0
+   },
+   {
+    "name": "Bing",
+    "visits": 4,
+    "scroll": 11.6,
+    "back": 0
+   },
+   {
+    "name": "Other websites",
+    "visits": 0,
+    "scroll": 0,
+    "back": 0
+   }
+  ]
+ },
+ "recordings": [
+  {
+   "kind": "LONGEST",
+   "page": "/about-us/",
+   "from": "Google",
+   "startedAt": 1793657992000,
+   "seconds": 493,
+   "pages": 4,
+   "clicks": 2,
+   "visited": [
+    "/ai-agency/",
+    "/about-us/",
+    "/about-us/",
+    "/ai-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/psychology-of-website-navigation/",
+   "from": "Direct",
+   "startedAt": 1793657264000,
+   "seconds": 595,
+   "pages": 2,
+   "clicks": 1,
+   "visited": [
+    "/hub/psychology-of-website-navigation/",
+    "/hub/psychology-of-website-navigation/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "ronins.co.uk",
+   "startedAt": 1793630532000,
+   "seconds": 1481,
+   "pages": 2,
+   "clicks": 2,
+   "visited": [
+    "/web-design-insights/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "QUICK_BACK",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793627376000,
+   "seconds": 650,
+   "pages": 4,
+   "clicks": 14,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/web-design-insights/",
+    "/web-design-insights/strategy/",
+    "/web-design-insights/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793616931000,
+   "seconds": 716,
+   "pages": 2,
+   "clicks": 1,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/psychology-of-website-navigation/",
+   "from": "Google",
+   "startedAt": 1793605818000,
+   "seconds": 969,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/psychology-of-website-navigation/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793571154000,
+   "seconds": 426,
+   "pages": 3,
+   "clicks": 4,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "QUICK_BACK",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793571154000,
+   "seconds": 426,
+   "pages": 3,
+   "clicks": 4,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793551849000,
+   "seconds": 879,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793550240000,
+   "seconds": 1065,
+   "pages": 3,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/venture-studio/",
+   "from": "Direct",
+   "startedAt": 1793548986000,
+   "seconds": 1063,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/venture-studio/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793541141000,
+   "seconds": 794,
+   "pages": 2,
+   "clicks": 4,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/exploring-figma-a-hands-on-review/",
+   "from": "eclass.hmu.gr",
+   "startedAt": 1793482632000,
+   "seconds": 240,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/hub/exploring-figma-a-hands-on-review/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/",
+   "from": "ronins.co.uk",
+   "startedAt": 1793463173000,
+   "seconds": 314,
+   "pages": 1,
+   "clicks": 1,
+   "visited": [
+    "/"
+   ]
+  },
+  {
+   "kind": "ERRORS",
+   "page": "/software-support-and-maintenance/",
+   "from": "Direct",
+   "startedAt": 1793443969000,
+   "seconds": 39,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/software-support-and-maintenance/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/",
+   "from": "Direct",
+   "startedAt": 1793438919000,
+   "seconds": 119,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/ai-agency/",
+   "from": "Google",
+   "startedAt": 1793437480000,
+   "seconds": 663,
+   "pages": 4,
+   "clicks": 0,
+   "visited": [
+    "/ai-agency/",
+    "/ai-agency/",
+    "/ai-agency/",
+    "/ai-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/",
+   "from": "Direct",
+   "startedAt": 1793427948000,
+   "seconds": 107,
+   "pages": 1,
+   "clicks": 5,
+   "visited": [
+    "/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/accessible-design-for-neurodiversity/",
+   "from": "Direct",
+   "startedAt": 1793386254000,
+   "seconds": 954,
+   "pages": 2,
+   "clicks": 0,
+   "visited": [
+    "/hub/accessible-design-for-neurodiversity/",
+    "/hub/accessible-design-for-neurodiversity/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793372352000,
+   "seconds": 2407,
+   "pages": 4,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/ai-agency/",
+   "from": "Google",
+   "startedAt": 1793366868000,
+   "seconds": 405,
+   "pages": 2,
+   "clicks": 0,
+   "visited": [
+    "/ai-agency/",
+    "/ai-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/accessible-design-for-neurodiversity/",
+   "from": "Google",
+   "startedAt": 1793365812000,
+   "seconds": 519,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/hub/accessible-design-for-neurodiversity/"
+   ]
+  },
+  {
+   "kind": "DEAD",
+   "page": "/",
+   "from": "Direct",
+   "startedAt": 1793360760000,
+   "seconds": 171,
+   "pages": 4,
+   "clicks": 27,
+   "visited": [
+    "/ai-agency/",
+    "/",
+    "/ai-software-development-company/",
+    "/chatbot-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/wordpress-agency/",
+   "from": "Google",
+   "startedAt": 1793346703000,
+   "seconds": 1111,
+   "pages": 3,
+   "clicks": 4,
+   "visited": [
+    "/ai-agency/",
+    "/",
+    "/wordpress-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793308339000,
+   "seconds": 443,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/what-makes-a-good-app/",
+   "from": "Google",
+   "startedAt": 1793308221000,
+   "seconds": 372,
+   "pages": 1,
+   "clicks": 1,
+   "visited": [
+    "/hub/what-makes-a-good-app/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793301463000,
+   "seconds": 340,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/visual-hierarchy-principles-in-web-design/",
+   "from": "Direct",
+   "startedAt": 1793286952000,
+   "seconds": 340,
+   "pages": 1,
+   "clicks": 3,
+   "visited": [
+    "/hub/visual-hierarchy-principles-in-web-design/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793270010000,
+   "seconds": 391,
+   "pages": 1,
+   "clicks": 1,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793230651000,
+   "seconds": 2274,
+   "pages": 4,
+   "clicks": 1,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793228025000,
+   "seconds": 1304,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/ai-agency/",
+   "from": "Direct",
+   "startedAt": 1793207405000,
+   "seconds": 1491,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/ai-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/brand-audit/",
+   "from": "Bing",
+   "startedAt": 1793193829000,
+   "seconds": 1092,
+   "pages": 1,
+   "clicks": 4,
+   "visited": [
+    "/hub/brand-audit/"
+   ]
+  },
+  {
+   "kind": "DEAD",
+   "page": "/hub/brand-audit/",
+   "from": "Bing",
+   "startedAt": 1793193829000,
+   "seconds": 1092,
+   "pages": 1,
+   "clicks": 4,
+   "visited": [
+    "/hub/brand-audit/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793186031000,
+   "seconds": 662,
+   "pages": 2,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/how-to-build-a-mobile-app-requirements-document/",
+   "from": "l.instagram.com",
+   "startedAt": 1793126692000,
+   "seconds": 1577,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/how-to-build-a-mobile-app-requirements-document/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1793125706000,
+   "seconds": 981,
+   "pages": 2,
+   "clicks": 1,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/wordpress-agency/",
+   "from": "Google",
+   "startedAt": 1793101603000,
+   "seconds": 1903,
+   "pages": 7,
+   "clicks": 12,
+   "visited": [
+    "/wordpress-agency/",
+    "/wordpress-agency/",
+    "/ai-consultancy/",
+    "/cro-agency/",
+    "/sitefinity-agency/",
+    "/software-support-and-maintenance/",
+    "/wordpress-agency/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Direct",
+   "startedAt": 1793097304000,
+   "seconds": 21,
+   "pages": 2,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/",
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/",
+   "from": "perplexity.ai",
+   "startedAt": 1793089380000,
+   "seconds": 2348,
+   "pages": 4,
+   "clicks": 24,
+   "visited": [
+    "/",
+    "/",
+    "/",
+    "/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/accessible-design-for-neurodiversity/",
+   "from": "Google",
+   "startedAt": 1792973328000,
+   "seconds": 1543,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/hub/accessible-design-for-neurodiversity/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1792960163000,
+   "seconds": 1032,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1792958091000,
+   "seconds": 712,
+   "pages": 1,
+   "clicks": 2,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/",
+   "from": "ronins.co.uk",
+   "startedAt": 1792940844000,
+   "seconds": 638,
+   "pages": 3,
+   "clicks": 1,
+   "visited": [
+    "/",
+    "/",
+    "/about-us/"
+   ]
+  },
+  {
+   "kind": "QUICK_BACK",
+   "page": "/web-application-development/",
+   "from": "Google",
+   "startedAt": 1792934334000,
+   "seconds": 9,
+   "pages": 2,
+   "clicks": 2,
+   "visited": [
+    "/web-application-development/",
+    "/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/ai-consultancy/",
+   "from": "ronins.co.uk",
+   "startedAt": 1792931019000,
+   "seconds": 820,
+   "pages": 6,
+   "clicks": 17,
+   "visited": [
+    "/ai-consultancy/",
+    "/ai-consultancy/",
+    "/ai-agency/",
+    "/case-study/",
+    "/case-study/",
+    "/ai-consultancy/"
+   ]
+  },
+  {
+   "kind": "QUICK_BACK",
+   "page": "/ai-consultancy/",
+   "from": "ronins.co.uk",
+   "startedAt": 1792931019000,
+   "seconds": 820,
+   "pages": 6,
+   "clicks": 17,
+   "visited": [
+    "/ai-consultancy/",
+    "/ai-consultancy/",
+    "/ai-agency/",
+    "/case-study/",
+    "/case-study/",
+    "/ai-consultancy/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/how-to-build-a-mobile-app-requirements-document/",
+   "from": "Google",
+   "startedAt": 1792869151000,
+   "seconds": 304,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/how-to-build-a-mobile-app-requirements-document/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/ai-agency/",
+   "from": "Direct",
+   "startedAt": 1792865842000,
+   "seconds": 364,
+   "pages": 3,
+   "clicks": 11,
+   "visited": [
+    "/ai-agency/",
+    "/ai-agency/",
+    "/case-study/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/how-to-build-a-mobile-app-requirements-document/",
+   "from": "Google",
+   "startedAt": 1792861275000,
+   "seconds": 364,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/how-to-build-a-mobile-app-requirements-document/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Google",
+   "startedAt": 1792855646000,
+   "seconds": 301,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  },
+  {
+   "kind": "LONGEST",
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "Direct",
+   "startedAt": 1792842270000,
+   "seconds": 310,
+   "pages": 1,
+   "clicks": 0,
+   "visited": [
+    "/hub/kapferer-brand-identity-prism/"
+   ]
+  }
+ ]
+}

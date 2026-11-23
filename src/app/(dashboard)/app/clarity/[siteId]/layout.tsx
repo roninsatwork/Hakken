@@ -18,7 +18,8 @@ import { SectionMenu } from "../../_components/SectionMenu";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
 import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
 import { OpeningPeriodContext, useDateChoice } from "../../sites/_components/useCalendarPeriod";
-import { formatWhen, useDeviceName } from "../_components/ClarityParts";
+import { formatDateTime } from "@/src/lib/dates";
+import { useDeviceName } from "../_components/ClarityParts";
 import { CLARITY_DEVICES, CLARITY_PAGES, clarityPageForPath, useClarityPath, useClarityQuery, useClaritySiteId, useClarityStatus } from "../_components/useClarity";
 
 /**
@@ -71,7 +72,7 @@ export default function ClaritySiteLayout({ children }: { children: React.ReactN
             ) : status.host
           }
           pills={state === "CONNECTED" && connection?.lastCollectedAt
-            ? <StatusLabel tone="success">{t("site.updated", { when: formatWhen(connection.lastCollectedAt) })}</StatusLabel>
+            ? <StatusLabel tone="success">{t("site.updated", { when: formatDateTime(connection.lastCollectedAt) })}</StatusLabel>
             : <StatusLabel tone={state === "NEEDS_RECONNECT" ? "warning" : "neutral"}>{t(`status.${state}`)}</StatusLabel>}
           action={
             current === "connection" ? null : (

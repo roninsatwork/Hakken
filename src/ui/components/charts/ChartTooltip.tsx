@@ -76,12 +76,14 @@ export function ChartTooltipSurface({ heading, children, wide = false }: {
    * a page's "Visits needed for one conversion, by channel" (Anthony,
    * 2026-10-20, Hover B on the page-conversion canvas; "not a fan of the super
    * small fonts", then "why is the font not our standard size … this is
-   * huge"). Every other chart keeps the narrow panel.
+   * huge"). Every other chart keeps the narrow panel. Either panel grows as wide as its longest line needs, so every
+   * figure keeps to one line (Anthony, 23 November 2026: "make the hover wider if necessary but always one single line
+   * per stat").
    */
   wide?: boolean;
 }) {
   return (
-    <div className={`pointer-events-none rounded-[10px] border border-border-dim bg-card shadow-lg ${wide ? "min-w-[14rem] max-w-[26rem] px-3.5 py-2.5" : "min-w-[8rem] max-w-[16rem] px-3 py-2"}`}>
+    <div className={`pointer-events-none w-max max-w-none rounded-[10px] border border-border-dim bg-card shadow-lg ${wide ? "min-w-[14rem] px-3.5 py-2.5" : "min-w-[8rem] px-3 py-2"}`}>
       {heading ? <div className={`font-medium text-secondary ${wide ? "text-[13px]" : "text-[11px]"}`}>{heading}</div> : null}
       <div className={`flex flex-col gap-1 ${heading ? "mt-1.5" : ""}`}>{children}</div>
     </div>
@@ -108,9 +110,9 @@ export function ChartReadoutTooltip({ active, payload, label, title, render }: P
  * (the Sites Overview's), so the two read as one.
  */
 /**
- * One line of a readout: its mark, its figure and what the figure counts. A label too long for the panel wraps onto a
- * second line, never cut mid-sentence (Anthony, 18 November 2026, of Demand by Classification's bands: "Google keeps
- * these searches private, so it doesn't say which pag…"; memory no-hidden-limits). A short one draws as before.
+ * One line of a readout: its mark, its figure and what the figure counts, always on one line. A long label is never cut
+ * (Anthony, 18 November 2026: "Google keeps these searches private, so it doesn't say which pag…") and never wraps
+ * (23 November 2026: "one line per stat always"): the panel widens to hold it (`ChartTooltipSurface`).
  */
 export function ChartTooltipRow({ colour, value, label }: { colour?: string; value: ReactNode; label: ReactNode }) {
   return (
@@ -121,7 +123,7 @@ export function ChartTooltipRow({ colour, value, label }: { colour?: string; val
         style={{ backgroundColor: colour ?? "var(--color-muted)" }}
       />
       <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">{value}</span>
-      <span data-part-readout-label className="min-w-0 break-words text-[12px] text-secondary">{label}</span>
+      <span data-part-readout-label className="whitespace-nowrap text-[12px] text-secondary">{label}</span>
     </div>
   );
 }

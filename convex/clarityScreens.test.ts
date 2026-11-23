@@ -112,6 +112,32 @@ describe("Microsoft Clarity's screens", () => {
     expect(overview.recordings.top.map((recording) => recording.kind)).toEqual(["ERRORS", "LONGEST"]);
   });
 
+  test("the picked ways' reads: the busiest pages, Errors' dates before day by day, and each ticked page's days", async () => {
+    // clarity-picks-build-plan-2026-11-23.md: Overview Way 1's shapes, Errors Way 1's bars under the line, Pages Way 3's ticked lines.
+    const t = harness();
+    const { userId, holdId } = await seed(t);
+    await threeDays(t, holdId);
+    const as = t.withIdentity({ subject: userId });
+    const overview = await as.query(api.clarityScreens.clarityOverview, { siteId: holdId, period: "lastMonth" });
+    expect(overview.busiest.map((line) => [line.page, line.now.visits])).toEqual([["/ai-agency/", 20], ["/hub/prism/", 6]]);
+
+    const errors = await as.query(api.clarityScreens.clarityErrors, { siteId: holdId, period: "lastMonth" });
+    expect(errors.beforeByDay.map((day) => [day.day, day.visits])).toEqual([["2026-08-20", 10], ["2026-08-21", 10]]);
+
+    const days = await as.query(api.clarityScreens.clarityPagesDays, { siteId: holdId, period: "lastMonth", pages: ["/ai-agency/", "/hub/prism/", "/nowhere/"] });
+    expect(days.step).toBe("day");
+    expect(days.rows.map((row) => row.page)).toEqual(["/ai-agency/", "/hub/prism/", "/nowhere/"]);
+    // A day the page had no visits says so as no figure, never as nobody reading it.
+    expect(days.rows[1].days).toEqual([{ day: "2026-09-29", scroll: 60, visits: 6 }, { day: "2026-09-30", scroll: null, visits: 0 }]);
+    expect(days.rows[0].days.map((day) => day.visits)).toEqual([14, 6]);
+    // On a phone, only the phone's visits, over the days the website had phone visits.
+    const phones = await as.query(api.clarityScreens.clarityPagesDays, { siteId: holdId, period: "lastMonth", device: "Mobile", pages: ["/ai-agency/"] });
+    expect(phones.rows[0].days.map((day) => [day.day, day.visits])).toEqual([["2026-09-29", 4]]);
+    // Five pages at most, as the chart draws.
+    const many = await as.query(api.clarityScreens.clarityPagesDays, { siteId: holdId, period: "lastMonth", pages: ["/a/", "/b/", "/c/", "/d/", "/e/", "/f/"] });
+    expect(many.rows).toHaveLength(5);
+  });
+
   test("the days before are set against the days shown only when as many of them were recorded", async () => {
     const t = harness();
     const { userId, holdId } = await seed(t);

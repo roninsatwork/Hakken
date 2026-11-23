@@ -1,0 +1,128 @@
+// Draws the Clarity boards from the app's real parts: bundles board/main.tsx with the drawing kit's stand-ins, renders each
+// board in a real browser at 1,440 wide, and writes canvas/project/<Board>.dc.html plus a full-page picture to look at.
+// node build.mjs <kit url on the canvas> [Board …]
+import { createRequire } from "node:module";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const REPO = "/Users/ants/Projects/Hakken";
+const require = createRequire(`${REPO}/package.json`);
+const { build } = require("esbuild");
+const { chromium } = require("playwright");
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const OUT = path.join(HERE, "canvas/project");
+const SHOTS = path.join(HERE, "shots");
+mkdirSync(OUT, { recursive: true });
+mkdirSync(SHOTS, { recursive: true });
+const KIT = process.argv[2] ?? "kit.css";
+const ONLY = process.argv.slice(3);
+const BOARD_JS = process.env.BOARD_JS ?? "";
+const FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap";
+const STUBS = `${REPO}/scripts/drawing-kit/stubs`;
+const STUBBED = {
+  "next/link": "next-link.tsx", "next/navigation": "next-navigation.tsx", "next/image": "next-image.tsx", "next-intl": "next-intl.tsx",
+  "framer-motion": "framer-motion.tsx", "convex/react": "convex-react.tsx", "@convex-dev/auth/react": "convex-auth-react.tsx",
+  "next-themes": "next-themes.tsx", "@/src/context/SystemSettingsContext": "system-settings.tsx",
+};
+copyFileSync(`${REPO}/docs/design/drawing-kit/build/kit.css`, path.join(HERE, "kit.css"));
+
+await build({
+  entryPoints: [path.join(HERE, "board/main.tsx")],
+  outfile: path.join(HERE, "board.js"),
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  jsx: "automatic",
+  logLevel: "error",
+  tsconfig: `${REPO}/tsconfig.json`,
+  nodePaths: [`${REPO}/node_modules`],
+  define: { "process.env.NODE_ENV": '"production"' },
+  loader: { ".json": "json" },
+  plugins: [{
+    name: "drawing-kit-stubs",
+    setup(builder) {
+      const pattern = new RegExp(`^(${Object.keys(STUBBED).map((name) => name.replace(/[/.@-]/g, (c) => `\\${c}`)).join("|")})$`);
+      builder.onResolve({ filter: pattern }, (args) => ({ path: args.path === "next/navigation" ? path.join(HERE, "stubs/next-navigation.tsx") : path.join(STUBS, STUBBED[args.path]) }));
+      builder.onResolve({ filter: /^@\// }, (args) => {
+        const base = path.join(REPO, args.path.slice(2));
+        for (const end of ["", ".tsx", ".ts", "/index.tsx", "/index.ts", ".json"]) {
+          try { readFileSync(base + end); return { path: base + end }; } catch { /* next */ }
+        }
+        return undefined;
+      });
+    },
+  }],
+});
+
+const BOARDS = JSON.parse(readFileSync(path.join(HERE, "board/boards.json"), "utf8"));
+const frame = (name) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="kit.css"><link href="${FONTS}" rel="stylesheet"><style>body{margin:0;background:#222224}</style></head>
+<body><div class="dark"><div class="antialiased min-h-screen pt-0 m-0 w-full font-sans tracking-tight bg-background text-foreground"><div id="hk-root"></div></div></div>
+<script>window.__BOARD=${JSON.stringify(name)}</script><script src="board.js"></script></body></html>`;
+
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+const heights = {};
+for (const { file, title } of BOARDS) {
+  const name = file.replace(/\.dc\.html$/, "");
+  if (ONLY.length && !ONLY.includes(name)) continue;
+  const local = path.join(HERE, `frame-${name}.html`);
+  writeFileSync(local, frame(name));
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.route(/ipapi\.co/, (route) => route.abort());
+  const problems = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => { if (message.type() === "error" && !message.text().includes("ERR_FAILED")) problems.push(message.text()); });
+  await page.goto(pathToFileURL(local).href);
+  await page.waitForTimeout(2200);
+  if (problems.length) console.log(name, "errors:", problems.slice(0, 4).map((p) => p.slice(0, 300)));
+  const drawn = await page.evaluate(() => document.getElementById("hk-root").innerHTML);
+  heights[name] = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+  await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
+  await page.setViewportSize({ width: 1330, height: 1000 });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS, `${name}-1330.png`), fullPage: false });
+  await page.close();
+  const links = drawn.replace(/href="([^"]*)"/g, (_, href) => (href.startsWith("board:") ? `href="${href.slice(6)}.dc.html"` : 'href="#"'));
+  writeFileSync(path.join(OUT, file), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${title}</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="${KIT}">${BOARD_JS ? `\n<script src="${BOARD_JS}"></script>` : ""}
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="${FONTS}" rel="stylesheet">
+<style>
+body{margin:0;background:#222224}
+</style>
+</helmet>
+<div class="dark">
+<div class="antialiased min-h-screen pt-0 m-0 w-full font-sans tracking-tight bg-background text-foreground">
+<div id="hk-root">
+${links}
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":${heights[name]}}}'>
+class Component extends DCLogic {
+  componentDidMount() {
+    // The app's real parts take over the drawing, so hovers and menus work and the charts come in as they will in the app.
+    var root = document.getElementById("hk-root");
+    if (root && window.hakkenMount) window.hakkenMount(${JSON.stringify(name)}, root);
+  }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
+`);
+}
+await browser.close();
+const all = JSON.parse((() => { try { return readFileSync(path.join(HERE, "heights.json"), "utf8"); } catch { return "{}"; } })());
+writeFileSync(path.join(HERE, "heights.json"), JSON.stringify({ ...all, ...heights }, null, 1));
+console.log(heights);

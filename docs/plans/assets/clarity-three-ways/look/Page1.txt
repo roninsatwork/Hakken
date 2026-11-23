@@ -1,0 +1,14 @@
+# Microsoft Clarity → a page — the approved look (board "Page1" of docs/plans/assets/clarity-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Back to Pages
+  page-header: ‹the record's name›
+figures
+  figure: Visits
+  figure: How far down people read
+  figure: Left in seconds
+  figure: Clicks that did nothing
+chart-card: This page beside your whole website
+against-bars
+chart-card: How far down people read, each day

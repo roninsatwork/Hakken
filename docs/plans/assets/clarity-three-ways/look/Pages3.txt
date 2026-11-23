@@ -1,0 +1,13 @@
+# Microsoft Clarity → Pages — the approved look (board "Pages3" of docs/plans/assets/clarity-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Pages
+chart-card: How far down people read, each day
+filter: Show
+search: Search pages…
+filter: Classification
+filter: How far
+table: On the chart | Page | Visits | Up or down | How far | Left fast | Errors
+  table-bar
+    download: Download CSV
+  table-footer

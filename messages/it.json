@@ -23720,7 +23720,7 @@
       "notFoundDescription": "Clarity si collega solo ai siti della tua azienda.",
       "withProject": "Il tuo sito · progetto Clarity {name}",
       "yourWebsite": "Il tuo sito",
-      "updated": "Letto {when}",
+      "updated": "Aggiornato {when}",
       "switch": "Sito",
       "device": "Dispositivo",
       "everyDevice": "Tutti i dispositivi",
@@ -23809,11 +23809,31 @@
         "low": "Pagine scorse per meno di un quarto",
         "otherSources": "Le sue altre provenienze",
         "days": "dal {from} al {to}"
-      }
+      },
+      "dates": "dal {from} al {to}",
+      "moreThan": "▲ {change} in più rispetto a {before}",
+      "fewerThan": "▼ {change} in meno rispetto a {before}",
+      "sameAs": "Come {before}",
+      "upFrom": "▲ In su da {figure} in {before}",
+      "downFrom": "▼ In giù da {figure} in {before}",
+      "nothingBefore": "Niente da confrontare con {before}",
+      "visits": "Visite",
+      "read": "Fin dove leggono le persone",
+      "readEachDay": "Fin dove leggono le persone, giorno per giorno",
+      "left": "Andate via in pochi secondi",
+      "nothing": "Clic che non hanno fatto nulla",
+      "broke": "Visite in cui la pagina si è rotta",
+      "wholeWebsite": "Tutto il tuo sito",
+      "compareWith": "Confronta con",
+      "noComparison": "Nessun confronto",
+      "show": "Mostra",
+      "day": "Giorno",
+      "none": "Nessuna",
+      "inVisits": "{count} su {visits} visite"
     },
     "overview": {
       "title": "Panoramica",
-      "description": "Come si comportano i visitatori sulle tue pagine: quanto scorrono, quanto restano attivi, dove si bloccano e cosa si rompe. Da Microsoft Clarity.",
+      "description": "Fin dove le persone leggono le tue pagine, e dove si bloccano.",
       "notConnectedTitle": "Clarity non è ancora collegato",
       "notConnectedDescription": "Collega il progetto Microsoft Clarity di questo sito: i suoi dati vengono letti ogni mattina e conservati.",
       "connect": "Collega Clarity",
@@ -23827,7 +23847,11 @@
         "phonesMore": "Chi visita da telefono scorre di più: il {phones} di una pagina, contro il {computers} da computer.",
         "furthest": "Le tue pagine {group} sono le più lette fino in fondo: il {scroll}.",
         "errors": "{count, plural, one {# visita ha incontrato} other {# visite hanno incontrato}} un errore JavaScript, su {pages, plural, one {# pagina} other {# pagine}}.",
-        "noErrors": "Nessuna visita ha incontrato un errore JavaScript."
+        "noErrors": "Nessuna visita ha incontrato un errore JavaScript.",
+        "worstPlain": "Le persone leggono meno {page}, fino al {scroll}.",
+        "furthestPlain": "Le tue pagine {group} sono lette di più, fino al {scroll}.",
+        "brokePlain": "{count, plural, one {Una pagina si è rotta in # visita} other {Le pagine si sono rotte in # visite}} {span}.",
+        "noBroke": "Nessuna pagina si è rotta {span}."
       },
       "do": {
         "top": "Sposta il messaggio principale di {page} e il suo link di contatto più in alto.",
@@ -23835,7 +23859,8 @@
         "errorOn": "Correggi l'errore JavaScript su {page}: capita soprattutto con {browser} su {device}.",
         "errorsLink": "Errori",
         "watchBack": "Guarda le visite tornate subito indietro da {page}.",
-        "recordingsLink": "Registrazioni"
+        "recordingsLink": "Registrazioni",
+        "brokeLook": "Guarda quali pagine si sono rotte."
       },
       "figures": {
         "visits": "Visite",
@@ -23912,6 +23937,23 @@
         "found": "Cosa ha trovato {platformName}",
         "mostOn": "{count} da {page}",
         "spread": "{count, plural, one {# visita} other {# visite}}, sparse su tutto il sito"
+      },
+      "shapes": {
+        "title": "Fin dove le persone leggono le tue pagine più visitate",
+        "hint": "Ogni forma è una pagina. È piena fin dove le persone leggono. La linea tratteggiata è tutto il tuo sito.",
+        "visits": "{count, plural, =1 {1 visita} other {{figure} visite}}",
+        "average": "Tutto il tuo sito, {average}%",
+        "empty": "Nessuna pagina da mostrare per queste date."
+      },
+      "kinds": {
+        "title": "Fin dove le persone leggono le pagine di ogni Classificazione",
+        "empty": "Le tue Classificazioni hanno avuto troppe poche visite per queste date."
+      },
+      "zones": {
+        "top": "In alto",
+        "above": "Metà alta",
+        "below": "Metà bassa",
+        "bottom": "In fondo"
       }
     },
     "pages": {
@@ -23933,19 +23975,42 @@
         "low": "{count, plural, one {# è scorsa} other {# sono scorse}} in media meno di un quarto, tra cui {pages}.",
         "noneLow": "Nessuna è scorsa in media meno di un quarto.",
         "furthest": "{page} è la più scorsa: il {scroll}.",
-        "few": "{count, plural, one {# pagina ha avuto} other {# pagine hanno avuto}} meno di {few} visite: troppe poche per giudicare, quindi i loro dati sono in grigio."
+        "few": "{count, plural, one {# pagina ha avuto} other {# pagine hanno avuto}} meno di {few} visite: troppe poche per giudicare, quindi i loro dati sono in grigio.",
+        "lowPlain": "{count, plural, one {# pagina molto visitata è letta} other {# pagine molto visitate sono lette}} per meno di un quarto. {count, plural, one {È {pages}} other {Tra queste {pages}}}.",
+        "noneLowPlain": "Nessuna pagina molto visitata è letta per meno di un quarto.",
+        "furthestPlain": "Le persone leggono di più {page}, fino al {scroll}."
       },
       "do": {
         "startWith": "Comincia da {page}: {visits} visite, scorsa in media il {scroll}.",
         "startWithChange": "Comincia da {page}: {visits} visite, scorsa in media il {scroll}, {points} punti {way, select, less {in meno} other {in più}} di prima.",
-        "seePage": "Vedi la pagina"
+        "seePage": "Vedi la pagina",
+        "startWithPlain": "Guarda prima {page}. Le persone la leggono solo fino al {scroll}."
       },
       "chart": {
         "title": "Quanto vengono scorse le tue pagine più visitate",
         "hint": "Le tue dieci pagine con più visite, in media. Arancio: meno di un quarto. Tenui: meno di {few} visite, troppe poche per giudicare. Il sito nel suo insieme: {website}.",
-        "empty": "Ancora nessuna pagina."
+        "empty": "Niente da mostrare per queste date.",
+        "limit": "Puoi disegnare fino a 5 pagine alla volta.",
+        "visitsTitle": "Visite giorno per giorno",
+        "nothingTicked": "Spunta una pagina nella tabella per disegnarla qui. Puoi spuntarne fino a {most}.",
+        "hintTicked": "{count, plural, one {La pagina che hai spuntato nella tabella, {when}.} other {Le # pagine che hai spuntato nella tabella, {when}.}}",
+        "tickLabel": "Disegna {name} sul grafico",
+        "tickHeading": "Sul grafico"
       },
-      "emptyDevice": "Nessuna pagina ha avuto visite da {device}, {span}."
+      "emptyDevice": "Nessuna pagina ha avuto visite da {device}, {span}.",
+      "descriptionTicks": "Ogni pagina visitata in queste date. Spunta le pagine per disegnarle sul grafico. Cliccane una per vedere tutto.",
+      "searchPages": "Cerca pagine…",
+      "kindFilter": "Classificazione",
+      "everyKind": "Ogni Classificazione",
+      "howFarFilter": "Fin dove",
+      "columns": {
+        "visitsBefore": "Visite prima",
+        "moved": "Su o giù",
+        "movedTitle": "Visite, in su o in giù da {before}",
+        "howFar": "Fin dove",
+        "leftFast": "Via subito",
+        "errors": "Errori"
+      }
     },
     "page": {
       "back": "Torna a Pagine",
@@ -23958,7 +24023,10 @@
         "few": "Solo {count, plural, one {# visita} other {# visite}} finora: troppe poche per giudicare la pagina da sola.",
         "phonesBack": "{count} delle sue {visits} visite da telefono sono tornate subito indietro in pochi secondi.",
         "errorsOn": "{count, plural, one {# visita ha incontrato} other {# visite hanno incontrato}} un errore JavaScript qui, soprattutto con {where}.",
-        "errors": "{count, plural, one {# visita ha incontrato} other {# visite hanno incontrato}} un errore JavaScript qui."
+        "errors": "{count, plural, one {# visita ha incontrato} other {# visite hanno incontrato}} un errore JavaScript qui.",
+        "readPlain": "Le persone leggono {page} fino al {scroll}. Tutto il tuo sito è al {website}.",
+        "brokeOn": "{count, plural, one {Questa pagina si è rotta in # visita, su {where}} other {Questa pagina si è rotta in # visite. {where} ne ha avute di più}}.",
+        "broke": "{count, plural, one {Questa pagina si è rotta in # visita} other {Questa pagina si è rotta in # visite}}."
       },
       "do": {
         "top": "Sposta il messaggio principale della pagina e il suo link di contatto più in alto.",
@@ -23977,7 +24045,8 @@
         "title": "Quanto viene scorsa {page}, giorno per giorno",
         "hint": "La parte della pagina scorsa, in media, rispetto a tutto il sito.",
         "website": "Il tuo sito",
-        "empty": "Il grafico parte quando la pagina ha due giorni di dati."
+        "empty": "Il grafico parte quando la pagina ha due giorni di dati.",
+        "hintBeside": "Questa pagina e tutto il tuo sito, {when}."
       },
       "errorsPanel": {
         "title": "Errori su questa pagina",
@@ -24004,6 +24073,12 @@
         "coming": "La provenienza dei visitatori viene letta da domani mattina.",
         "empty": "Nessuna visita.",
         "comingEmpty": "Ogni provenienza compare qui da domani."
+      },
+      "descriptionKind": "Una delle tue pagine {kind} su {host}.",
+      "beside": {
+        "title": "Questa pagina accanto a tutto il tuo sito",
+        "thisPage": "Questa pagina",
+        "usual": "Tutto il tuo sito, {figure}"
       }
     },
     "errors": {
@@ -24019,12 +24094,18 @@
         "change": ", {count} {way, select, more {in più} other {in meno}} {than}",
         "top": "{count, plural, one {# era} other {# erano}} su {page}, dove {clicks, plural, =0 {nessun clic è fallito} one {# clic è fallito} other {# clic sono falliti}}.",
         "topOn": "{count, plural, one {# era} other {# erano}} su {page}, soprattutto con {where}, dove {clicks, plural, =0 {nessun clic è fallito} one {# clic è fallito} other {# clic sono falliti}}.",
-        "browser": "{browser} ha più errori in proporzione alle sue visite: {errors} su {visits}."
+        "browser": "{browser} ha più errori in proporzione alle sue visite: {errors} su {visits}.",
+        "nonePlain": "Nessuna pagina si è rotta {span}.",
+        "countPlain": "{count, plural, one {Una pagina si è rotta in # visita} other {Le pagine si sono rotte in # visite}} {span}.",
+        "topOnPlain": "{count, plural, one {{page} si è rotta in # visita, su {where}} other {{page} si è rotta più spesso, in # visite. {where} ne ha avute di più}}.",
+        "topPlain": "{page} si è rotta di più, in {count, plural, one {# visita} other {# visite}}."
       },
       "do": {
         "fix": "Correggi prima l'errore su {page} con {where}.",
         "fixClicks": "Correggi prima l'errore su {page} con {where}: blocca i clic.",
-        "seePage": "Vedi la pagina"
+        "seePage": "Vedi la pagina",
+        "fixPlain": "Sistema prima {page}. Poi provala su {where}.",
+        "fixFirstPlain": "Sistema prima {page}."
       },
       "figures": {
         "visits": "Visite con un errore",
@@ -24034,12 +24115,18 @@
         "pages": "Pagine con un errore",
         "pagesDetail": "su {count, plural, one {# pagina} other {# pagine}} con visite",
         "days": "Giorni con un errore",
-        "daysDetail": "su {count, plural, one {# giorno registrato} other {# giorni registrati}} da Clarity"
+        "daysDetail": "su {count, plural, one {# giorno registrato} other {# giorni registrati}} da Clarity",
+        "clicksPlain": "Clic che hanno rotto la pagina",
+        "pagesPlain": "Pagine che si sono rotte",
+        "daysPlain": "Giorni in cui una pagina si è rotta"
       },
       "dayChart": {
         "title": "Visite con un errore, giorno per giorno",
         "hint": "Le visite che hanno incontrato un errore JavaScript, ogni giorno, {span}.",
-        "empty": "Ancora nessun giorno."
+        "empty": "Ancora nessun giorno.",
+        "titlePlain": "Visite in cui la pagina si è rotta, giorno per giorno",
+        "weekdays": "Da lunedì a venerdì",
+        "weekend": "Il fine settimana"
       },
       "browserChart": {
         "title": "Errori per browser",
@@ -24047,14 +24134,22 @@
         "coming": "I browser vengono letti da domani mattina.",
         "empty": "Ancora nessun browser.",
         "hintPlain": "La quota delle visite di ogni browser che hanno incontrato un errore."
-      }
+      },
+      "descriptionPlain": "Dove le tue pagine si rompono per le persone, e su quali browser.",
+      "searchPages": "Cerca pagine…",
+      "columns": {
+        "errors": "Errori",
+        "moved": "Su o giù",
+        "movedTitle": "Errori, in su o in giù da {before}"
+      },
+      "emptyPlain": "Nessuna pagina si è rotta {span}."
     },
     "recordings": {
       "title": "Registrazioni",
       "description": "Le visite da guardare, scelte ogni mattina tra le registrazioni di Clarity: errori, clic falliti o di rabbia, ritorni rapidi e le letture più lunghe. Ognuna si guarda in Clarity.",
       "search": "Trova una pagina…",
       "kindFilter": "Cosa mostra",
-      "everyKind": "Tutto",
+      "everyKind": "Ogni registrazione",
       "kindCount": "{kind} ({count})",
       "noMatch": "Nessuna registrazione corrisponde.",
       "empty": "Ancora nessuna scelta: ne vengono scelte alcune ogni mattina.",
@@ -24086,11 +24181,33 @@
       "do": {
         "all": "Tutte le registrazioni, con i filtri di Clarity, sono in Clarity.",
         "openClarity": "Apri Clarity"
+      },
+      "descriptionPlain": "Visite da guardare, scelte ogni mattina. Ognuna si guarda in Microsoft Clarity.",
+      "chart": {
+        "title": "Registrazioni giorno per giorno",
+        "hint": "Le visite da guardare, nel giorno in cui sono avvenute.",
+        "figure": "Registrazioni"
+      },
+      "kindsPlain": {
+        "ERRORS": "La pagina si è rotta",
+        "ERROR_CLICKS": "Clic che hanno rotto la pagina",
+        "RAGE": "Clic ripetuti",
+        "DEAD": "Clic che non hanno fatto nulla",
+        "QUICK_BACK": "Andate via in pochi secondi",
+        "LONGEST": "Visite lunghe"
+      },
+      "kindOne": {
+        "ERRORS": "La pagina si è rotta",
+        "ERROR_CLICKS": "Un clic ha rotto la pagina",
+        "RAGE": "Clic ripetuti",
+        "DEAD": "Un clic non ha fatto nulla",
+        "QUICK_BACK": "Andata via in pochi secondi",
+        "LONGEST": "Una visita lunga"
       }
     },
     "connection": {
       "title": "Collegamento",
-      "description": "Collega il progetto Microsoft Clarity di questo sito. I suoi dati vengono letti ogni mattina e conservati, perché Clarity ne tiene solo tre giorni.",
+      "description": "Come arrivano qui i tuoi dati da Microsoft Clarity.",
       "connectTitle": "Collega Clarity",
       "stepOne": "1. Aggiungi il codice di tracciamento di Clarity al tuo sito, e attiva la Modalità consenso in Clarity così il banner dei cookie passa la scelta di ogni visitatore. Dal 31 ottobre 2025 Clarity lo richiede per i visitatori da Regno Unito, SEE e Svizzera.",
       "stepTwo": "2. In Clarity, un amministratore del progetto apre Impostazioni → Esportazione dati → Genera un nuovo token API.",
@@ -24104,7 +24221,25 @@
       "connectedFirst": "Collegato: i primi dati di Clarity arrivano domattina.",
       "disconnect": "Scollega",
       "limits": "Clarity consente 10 richieste al giorno per progetto e consegna solo i suoi ultimi tre giorni, quindi i suoi dati vengono letti ogni mattina e conservati qui: sei richieste per i dati del giorno, la provenienza dei visitatori e i loro browser, e fino a due per le registrazioni da guardare, tenendone sempre 2 di riserva.",
-      "asksToday": "Oggi sono state usate {used} delle 10 richieste di Clarity per questo progetto, tenendone sempre 2 di riserva. Il Microsoft Clarity: Collector Agent chiede fino a 8 volte ogni mattina."
+      "asksToday": "Oggi sono state usate {used} delle 10 richieste di Clarity per questo progetto, tenendone sempre 2 di riserva. Il Microsoft Clarity: Collector Agent chiede fino a 8 volte ogni mattina.",
+      "status": {
+        "working": "Collegato e funzionante",
+        "workingSince": "Collegato e funzionante dal {day}",
+        "notUpdating": "Collegato, ma non si aggiorna"
+      },
+      "lines": {
+        "source": "I tuoi dati arrivano da Microsoft Clarity ogni mattina.",
+        "lastToday": "L'ultimo aggiornamento è stato oggi alle {time}, con dati fino al {day}.",
+        "lastOn": "L'ultimo aggiornamento è stato il {when}, con dati fino al {day}.",
+        "lastNone": "I tuoi primi dati stanno arrivando.",
+        "history": "I tuoi dati partono dal {day}.",
+        "keeps": "Microsoft Clarity invia solo gli ultimi 3 giorni. Ogni giorno che invia viene salvato per te.",
+        "reads": "Legge il tuo progetto Clarity per {host}. Non cambia mai nulla.",
+        "readsPlain": "Legge il tuo progetto Clarity. Non cambia mai nulla.",
+        "asks": "Clarity risponde 10 volte al giorno. {used, plural, =0 {Oggi non è ancora stato chiesto} one {Oggi è stato chiesto una volta} other {Oggi è stato chiesto # volte}}."
+      },
+      "disconnectPlain": "Scollega Microsoft Clarity",
+      "disconnectHint": "Tieni tutti i tuoi dati fino a oggi."
     }
   },
   "chatApps": {

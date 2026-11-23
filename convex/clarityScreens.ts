@@ -285,6 +285,9 @@ async function newestOf(ctx: Reader, holdId: HoldId): Promise<string | null> {
 
 // ---------------------------------------------------------------- Overview (CS3)
 
+/** Pages drawn as shapes on the Overview, as many as the Dashboard draws. */
+const OVERVIEW_SHAPES = 8;
+
 export const clarityOverview = moduleQuery({
   module: MENU_FEATURES.clarity,
   args: screenArgs,
@@ -295,6 +298,8 @@ export const clarityOverview = moduleQuery({
     byDay: v.array(dayValidator),
     beforeByDay: v.array(dayValidator),
     pages: v.object({ count: v.number(), low: v.number(), few: v.number(), top: v.array(pageLineValidator), worst: v.union(pageLineValidator, v.null()) }),
+    /** The busiest pages, for the shapes filled as far down as people read (clarity-picks-build-plan-2026-11-23.md, Overview Way 1). */
+    busiest: v.array(pageLineValidator),
     groups: v.array(groupLineValidator),
     devices: v.array(splitLineValidator),
     sources: v.union(v.null(), v.object({ days: v.number(), rows: v.array(splitLineValidator) })),
@@ -343,6 +348,7 @@ export async function overviewOf(ctx: Reader, holdId: HoldId, args: ScreenRead) 
       top: lines.slice(0, 4).map(withTitle),
       worst: worst ? withTitle(worst) : null,
     },
+    busiest: lines.slice(0, OVERVIEW_SHAPES),
     groups: groupLines(lines, now, before, args.device),
     devices: splitLines(now ? unpackTotals(now.first.site) : [], (row) => row.device, before ? unpackTotals(before.first.site) : []),
     sources: sources ? { days: sources.first.days, rows: splitLines(unpackTotals(sources.first.site).filter(onDevice(args.device)), (row) => row.split ?? null) } : null,
@@ -355,7 +361,7 @@ export async function overviewOf(ctx: Reader, holdId: HoldId, args: ScreenRead) 
 
 // ---------------------------------------------------------------- Pages (CS4)
 
-type PageSort = "page" | "visits" | "scroll" | "change" | "time" | "quickBack" | "errors";
+type PageSort = "page" | "visits" | "scroll" | "change" | "time" | "quickBack" | "errors" | "moved";
 const PAGE_SORTS: ListSorts<PageLine, PageSort> = {
   page: { value: (row) => row.page, first: "asc" },
   visits: { value: (row) => row.now.visits, first: "desc" },
@@ -364,6 +370,8 @@ const PAGE_SORTS: ListSorts<PageLine, PageSort> = {
   time: { value: (row) => row.now.activeSeconds, first: "asc" },
   quickBack: { value: (row) => row.now.shares.quickBack, first: "desc" },
   errors: { value: (row) => row.now.shares.errors, first: "desc" },
+  /** Visits up or down on the dates before: the lean table's Up or down (clarity-picks-build-plan-2026-11-23.md, Pages Way 3). */
+  moved: { value: (row) => row.now.visits - row.visitsBefore, first: "desc" },
 };
 const pageSortValidator = v.union(...(Object.keys(PAGE_SORTS) as PageSort[]).map((key) => v.literal(key)));
 /** Pages in the chart of the busiest. */
@@ -488,6 +496,50 @@ export const clarityPagesAll = moduleQuery({
   },
 });
 
+// ---------------------------------------------------------------- Pages' ticked pages (Pages Way 3)
+
+/** Pages a chart draws at once, as Search Console's ticked lines. */
+export const CLARITY_TICKED_MOST = 5;
+/** Up to this many days the chart steps by day; longer, by the month Clarity's figures are kept in, so a year reads 12 records a page, not 365. */
+const DAILY_UP_TO = 92;
+
+/**
+ * How far down people read each ticked page, step by step over the dates chosen (clarity-picks-build-plan-2026-11-23.md,
+ * Pages Way 3): one record a page a step, each the page's own part of the day or the month.
+ */
+export const clarityPagesDays = moduleQuery({
+  module: MENU_FEATURES.clarity,
+  args: { ...screenArgs, pages: v.array(v.string()) },
+  returns: v.object({
+    step: v.union(v.literal("day"), v.literal("month")),
+    rows: v.array(v.object({ page: v.string(), days: v.array(v.object({ day: v.string(), scroll: nullableNumber, visits: v.number() })) })),
+  }),
+  handler: async (ctx, args) => {
+    const holdId = (await requireMySite(ctx, args.siteId)).hold._id;
+    return await pagesDaysOf(ctx, holdId, args);
+  },
+});
+
+/** The ticked pages' steps for a hold the caller holds (`clarityPagesDays`). */
+export async function pagesDaysOf(ctx: Reader, holdId: HoldId, args: ScreenRead & { pages: readonly string[] }) {
+  const pages = [...new Set(args.pages)].slice(0, CLARITY_TICKED_MOST);
+  const now = await readClarityPeriod(ctx, holdId, args.period, { withPages: false });
+  const days = daysOf(now, args.device).map((day) => day.day);
+  const step = days.length > DAILY_UP_TO ? "month" as const : "day" as const;
+  const steps = step === "day" ? days : [...new Set(days.map((day) => day.slice(0, 7)))];
+  const ownOn = (rows: readonly ClarityTotalsRow[]) => rows.filter(onDevice(args.device));
+  const rows = [];
+  for (const page of pages) {
+    const out = [];
+    for (const key of steps) {
+      const measures = measuresOf(sumTotals(ownOn(await readPageRows(ctx, holdId, step === "day" ? "DAY" : "MONTH", undefined, key, page))));
+      out.push({ day: step === "day" ? key : `${key}-01`, scroll: measures.visits > 0 ? measures.scroll : null, visits: measures.visits });
+    }
+    rows.push({ page, days: out });
+  }
+  return { step, rows };
+}
+
 // ---------------------------------------------------------------- A page's own screen (CS5)
 
 export const clarityPage = moduleQuery({
@@ -574,6 +626,8 @@ export const clarityErrors = moduleQuery({
     now: clarityMeasuresValidator,
     before: v.union(clarityMeasuresValidator, v.null()),
     byDay: v.array(dayValidator),
+    /** The dates before, day by day: the bars under the line on "Visits where the page broke, each day" (Errors Way 1). */
+    beforeByDay: v.array(dayValidator),
     browsers: v.union(v.null(), v.object({ days: v.number(), rows: v.array(splitLineValidator), cutDays: v.number() })),
     pages: v.array(v.object({ line: pageLineValidator, mostly: v.union(v.null(), v.object({ browser: v.string(), device: v.string() })), recording: v.union(v.string(), v.null()) })),
     pagesWithVisits: v.number(),
@@ -607,6 +661,7 @@ export async function errorsOf(ctx: Reader, holdId: HoldId, args: ScreenRead) {
     now: websiteOf(now, args.device),
     before: before ? websiteOf(before, args.device) : null,
     byDay: daysOf(now, args.device),
+    beforeByDay: daysOf(before, args.device),
     browsers: browsers ? { days: browsers.first.days, rows: splitLines(unpackTotals(browsers.first.site).filter(onDevice(args.device)), (row) => row.split ?? null), cutDays: browsers.first.cutDays ?? 0 } : null,
     pages: shown.map((line) => ({ line, mostly: mostly.get(line.page) ?? null, recording: errorRecordingOf(recordings, line.page) })),
     pagesWithVisits: lines.length,

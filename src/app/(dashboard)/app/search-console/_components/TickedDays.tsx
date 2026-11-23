@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -8,10 +8,9 @@ import { api } from "@/convex/_generated/api";
 import { CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { Button } from "@/src/ui/components/screens/Button";
 import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
-import type { TableTicks } from "@/src/ui/components/screens/TableTicks";
 import { PLOTTED_COLOURS } from "../../analytics/_components/AllPagesParts";
 import { formatNumber } from "../../sites/_components/siteFormat";
-import { TABLE_PAGE_KEY, useSetSiteParams, useSiteParam } from "../../sites/_components/useSiteParam";
+import { TABLE_PAGE_KEY, useSiteParam } from "../../sites/_components/useSiteParam";
 import { everyDay, lineOf, usePerformanceDates } from "./PerformanceParts";
 import type { SiteFigures } from "./SearchConsoleFigures";
 import { formatPosition } from "./searchConsoleFormat";
@@ -27,12 +26,8 @@ import { countryArg, periodArg, useResultKind, useSearchConsoleCountry, useSearc
  * Countries lay each row's span before under it.
  */
 
-/** Rows on the chart at once, as All pages' pages. */
-export const MOST_TICKED = 5;
-/** The ticked rows, in the address, so Back from a row's own screen draws them again. */
-const PLOT_KEY = "plot";
-/** Held in the address when every tick was cleared on a page that opens with some ticked, so it stays cleared. */
-const NONE_TICKED = "\n";
+export { MOST_TICKED, useTickedRows } from "../../_components/useTickedRows";
+import { MOST_TICKED } from "../../_components/useTickedRows";
 
 /** Rows ticked as a list's screen opens: its busiest three, as the boards Anthony chose draw them. */
 export const OPENING_TICKED = 3;
@@ -52,30 +47,6 @@ export function useListOpening(list: {
   return list.order.key === "clicks" && list.order.direction === "desc" && !list.filtered && firstPage && list.table.pageRows
     ? list.table.pageRows.filter((row) => row.clicks > 0).slice(0, OPENING_TICKED).map((row) => row.key)
     : null;
-}
-
-/**
- * The rows ticked to draw, in the order ticked, and the tick that changes them; the table stays on its page. A page
- * that opens with rows ticked (`opening`, Pages' three busiest) writes them into the address once, so sorting the table
- * afterwards never changes what the chart draws.
- */
-export function useTickedRows(limit: string, opening?: readonly string[] | null): TableTicks {
-  const params = useSearchParams();
-  const set = useSetSiteParams();
-  const held = params.get(PLOT_KEY);
-  const keys = (held ?? "").split("\n").filter(Boolean).slice(0, MOST_TICKED);
-  const page = params.get(TABLE_PAGE_KEY);
-  const first = opening && opening.length > 0 ? opening.slice(0, MOST_TICKED).join("\n") : null;
-  useEffect(() => {
-    if (held === null && first) set({ [PLOT_KEY]: first, [TABLE_PAGE_KEY]: page });
-  }, [held, first, page, set]);
-  return {
-    keys: held === null && first ? first.split("\n") : keys,
-    // A keyword or an address can hold a comma, so they're kept a line each.
-    set: (now) => set({ [PLOT_KEY]: now.length > 0 ? now.slice(0, MOST_TICKED).join("\n") : (opening ? NONE_TICKED : null), [TABLE_PAGE_KEY]: page }),
-    most: MOST_TICKED,
-    limit,
-  };
 }
 
 type Day = SiteFigures["days"][number];

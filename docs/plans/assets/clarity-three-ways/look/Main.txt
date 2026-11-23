@@ -1,0 +1,19 @@
+# Microsoft Clarity → Overview — the approved look (board "Main" of docs/plans/assets/clarity-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Overview
+figures
+  figure: Visits
+    figure-foot
+      sparkline
+  figure: How far down people read
+    figure-foot
+      sparkline
+  figure: Visits where the page broke →
+    figure-foot
+      sparkline
+chart-card: How far down people read your busiest pages
+scroll-pages
+chart-card: How far down people read each Classification's pages
+  filter: Compare with
+shift-lines

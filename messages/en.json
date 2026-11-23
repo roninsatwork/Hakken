@@ -23720,7 +23720,7 @@
       "notFoundDescription": "Clarity connects to your company's own websites only.",
       "withProject": "Your website · Clarity project {name}",
       "yourWebsite": "Your website",
-      "updated": "Read {when}",
+      "updated": "Updated {when}",
       "switch": "Website",
       "device": "Device",
       "everyDevice": "Every device",
@@ -23809,11 +23809,31 @@
         "low": "Pages scrolled less than a quarter of the way",
         "otherSources": "Its other sources",
         "days": "{from} to {to}"
-      }
+      },
+      "dates": "{from} to {to}",
+      "moreThan": "▲ {change} more than {before}",
+      "fewerThan": "▼ {change} fewer than {before}",
+      "sameAs": "The same as {before}",
+      "upFrom": "▲ Up from {figure} in {before}",
+      "downFrom": "▼ Down from {figure} in {before}",
+      "nothingBefore": "Nothing to compare with {before}",
+      "visits": "Visits",
+      "read": "How far down people read",
+      "readEachDay": "How far down people read, each day",
+      "left": "Left in seconds",
+      "nothing": "Clicks that did nothing",
+      "broke": "Visits where the page broke",
+      "wholeWebsite": "Your whole website",
+      "compareWith": "Compare with",
+      "noComparison": "No comparison",
+      "show": "Show",
+      "day": "Day",
+      "none": "None",
+      "inVisits": "{count} in {visits} visits"
     },
     "overview": {
       "title": "Overview",
-      "description": "How visitors behave on your pages: how far down they scroll, how long they're engaged, where they get stuck, and what breaks. From Microsoft Clarity.",
+      "description": "How far down people read your pages, and where they get stuck.",
       "notConnectedTitle": "Clarity isn't connected yet",
       "notConnectedDescription": "Connect this website's Microsoft Clarity project, and its figures are read each morning and kept.",
       "connect": "Connect Clarity",
@@ -23827,7 +23847,11 @@
         "phonesMore": "Phone visitors scroll further: {phones} of the way down a page, against {computers} on a computer.",
         "furthest": "Your {group} pages are scrolled furthest, {scroll} of the way.",
         "errors": "{count, plural, one {# visit} other {# visits}} hit a JavaScript error, on {pages, plural, one {# page} other {# pages}}.",
-        "noErrors": "No visit hit a JavaScript error."
+        "noErrors": "No visit hit a JavaScript error.",
+        "worstPlain": "People read the least of {page}, {scroll} of the way down.",
+        "furthestPlain": "Your {group} pages are read furthest, {scroll} of the way down.",
+        "brokePlain": "{count, plural, one {A page broke on # visit} other {Pages broke on # visits}} {span}.",
+        "noBroke": "No page broke {span}."
       },
       "do": {
         "top": "Move {page}'s main point and its enquiry link nearer the top.",
@@ -23835,7 +23859,8 @@
         "errorOn": "Fix the JavaScript error on {page}: it happens mostly in {browser} on {device}.",
         "errorsLink": "Errors",
         "watchBack": "Watch the visits that went straight back from {page}.",
-        "recordingsLink": "Recordings"
+        "recordingsLink": "Recordings",
+        "brokeLook": "See which pages broke."
       },
       "figures": {
         "visits": "Visits",
@@ -23912,6 +23937,23 @@
         "found": "What {platformName} found",
         "mostOn": "{count} of them from {page}",
         "spread": "{count, plural, one {# visit} other {# visits}}, spread across the website"
+      },
+      "shapes": {
+        "title": "How far down people read your busiest pages",
+        "hint": "Each shape is a page. It's filled as far down as people read. The dashed line is your whole website.",
+        "visits": "{count, plural, =1 {1 visit} other {{figure} visits}}",
+        "average": "Your whole website, {average}%",
+        "empty": "No pages to show for these dates."
+      },
+      "kinds": {
+        "title": "How far down people read each Classification's pages",
+        "empty": "Your Classifications had too few visits to show for these dates."
+      },
+      "zones": {
+        "top": "Near the top",
+        "above": "Upper middle",
+        "below": "Lower middle",
+        "bottom": "Near the bottom"
       }
     },
     "pages": {
@@ -23933,19 +23975,42 @@
         "low": "{count, plural, one {# is} other {# are}} scrolled less than a quarter of the way down on average, among them {pages}.",
         "noneLow": "None is scrolled less than a quarter of the way down on average.",
         "furthest": "{page} is scrolled furthest: {scroll} of the way.",
-        "few": "{count, plural, one {# page} other {# pages}} had fewer than {few} visits: too few to judge, so their figures are greyed."
+        "few": "{count, plural, one {# page} other {# pages}} had fewer than {few} visits: too few to judge, so their figures are greyed.",
+        "lowPlain": "{count, plural, one {# busy page is} other {# busy pages are}} read less than a quarter of the way down. {count, plural, one {It's {pages}} other {They include {pages}}}.",
+        "noneLowPlain": "No busy page is read less than a quarter of the way down.",
+        "furthestPlain": "People read furthest down {page}, {scroll} of the way."
       },
       "do": {
         "startWith": "Start with {page}: {visits} visits, scrolled {scroll} of the way down on average.",
         "startWithChange": "Start with {page}: {visits} visits, scrolled {scroll} of the way down on average, {points} points {way, select, less {less} other {more}} than before.",
-        "seePage": "See the page"
+        "seePage": "See the page",
+        "startWithPlain": "Look at {page} first. People read only {scroll} of the way down it."
       },
       "chart": {
         "title": "How far down your busiest pages are scrolled",
         "hint": "Your ten pages with the most visits, on average. Orange: less than a quarter of the way. Faint: fewer than {few} visits, too few to judge. The website as a whole: {website}.",
-        "empty": "No pages yet."
+        "empty": "Nothing to show for these dates.",
+        "limit": "You can draw up to 5 pages at once.",
+        "visitsTitle": "Visits each day",
+        "nothingTicked": "Tick a page in the table to draw it here. You can tick up to {most}.",
+        "hintTicked": "{count, plural, one {The page you've ticked in the table, {when}.} other {The # pages you've ticked in the table, {when}.}}",
+        "tickLabel": "Draw {name} on the chart",
+        "tickHeading": "On the chart"
       },
-      "emptyDevice": "No page had a visit on {device}, {span}."
+      "emptyDevice": "No page had a visit on {device}, {span}.",
+      "descriptionTicks": "Every page people visited in these dates. Tick pages to draw them on the chart. Click one to see everything about it.",
+      "searchPages": "Search pages…",
+      "kindFilter": "Classification",
+      "everyKind": "Every Classification",
+      "howFarFilter": "How far",
+      "columns": {
+        "visitsBefore": "Visits before",
+        "moved": "Up or down",
+        "movedTitle": "Visits, up or down since {before}",
+        "howFar": "How far",
+        "leftFast": "Left fast",
+        "errors": "Errors"
+      }
     },
     "page": {
       "back": "Back to Pages",
@@ -23958,7 +24023,10 @@
         "few": "Only {count, plural, one {# visit} other {# visits}} so far: too few to judge the page on its own yet.",
         "phonesBack": "{count} of its {visits} phone visits went straight back within seconds.",
         "errorsOn": "{count, plural, one {# visit} other {# visits}} hit a JavaScript error here, mostly in {where}.",
-        "errors": "{count, plural, one {# visit} other {# visits}} hit a JavaScript error here."
+        "errors": "{count, plural, one {# visit} other {# visits}} hit a JavaScript error here.",
+        "readPlain": "People read {scroll} of the way down {page}. Your whole website is at {website}.",
+        "brokeOn": "{count, plural, one {This page broke on # visit, in {where}} other {This page broke on # visits. {where} had the most}}.",
+        "broke": "{count, plural, one {This page broke on # visit} other {This page broke on # visits}}."
       },
       "do": {
         "top": "Move the page's main point and its enquiry link nearer the top.",
@@ -23977,7 +24045,8 @@
         "title": "How far down {page} is scrolled, day by day",
         "hint": "The share of the page scrolled, on average, against the whole website's.",
         "website": "Your website",
-        "empty": "The chart starts once the page has two days of figures."
+        "empty": "The chart starts once the page has two days of figures.",
+        "hintBeside": "This page and your whole website, {when}."
       },
       "errorsPanel": {
         "title": "Errors on this page",
@@ -24004,6 +24073,12 @@
         "coming": "Where visitors came from is read from tomorrow morning.",
         "empty": "No visits.",
         "comingEmpty": "Each source shows here from tomorrow."
+      },
+      "descriptionKind": "One of your {kind} pages on {host}.",
+      "beside": {
+        "title": "This page beside your whole website",
+        "thisPage": "This page",
+        "usual": "Your whole website, {figure}"
       }
     },
     "errors": {
@@ -24019,12 +24094,18 @@
         "change": ", {count} {way, select, more {more} other {fewer}} {than}",
         "top": "{count, plural, one {# was} other {# were}} on {page}, where {clicks, plural, =0 {no click failed} one {# click failed} other {# clicks failed}}.",
         "topOn": "{count, plural, one {# was} other {# were}} on {page}, mostly in {where}, where {clicks, plural, =0 {no click failed} one {# click failed} other {# clicks failed}}.",
-        "browser": "{browser} has the most errors for its visits: {errors} of its {visits}."
+        "browser": "{browser} has the most errors for its visits: {errors} of its {visits}.",
+        "nonePlain": "No page broke {span}.",
+        "countPlain": "{count, plural, one {A page broke on # visit} other {Pages broke on # visits}} {span}.",
+        "topOnPlain": "{count, plural, one {{page} broke on # visit, in {where}} other {{page} broke most often, on # visits. {where} had the most}}.",
+        "topPlain": "{page} broke most, on {count, plural, one {# visit} other {# visits}}."
       },
       "do": {
         "fix": "Fix the error on {page} in {where} first.",
         "fixClicks": "Fix the error on {page} in {where} first: it stops clicks working.",
-        "seePage": "See the page"
+        "seePage": "See the page",
+        "fixPlain": "Fix {page} first. Then test it in {where}.",
+        "fixFirstPlain": "Fix {page} first."
       },
       "figures": {
         "visits": "Visits with an error",
@@ -24034,12 +24115,18 @@
         "pages": "Pages with an error",
         "pagesDetail": "of {count, plural, one {# page} other {# pages}} with visits",
         "days": "Days with an error",
-        "daysDetail": "of {count, plural, one {# day} other {# days}} Clarity recorded"
+        "daysDetail": "of {count, plural, one {# day} other {# days}} Clarity recorded",
+        "clicksPlain": "Clicks that broke the page",
+        "pagesPlain": "Pages that broke",
+        "daysPlain": "Days a page broke"
       },
       "dayChart": {
         "title": "Visits with an error, day by day",
         "hint": "Visits that hit a JavaScript error, each day, {span}.",
-        "empty": "No days yet."
+        "empty": "No days yet.",
+        "titlePlain": "Visits where the page broke, each day",
+        "weekdays": "Monday to Friday",
+        "weekend": "The weekend"
       },
       "browserChart": {
         "title": "Errors by browser",
@@ -24047,14 +24134,22 @@
         "coming": "Browsers are read from tomorrow morning.",
         "empty": "No browsers yet.",
         "hintPlain": "The share of each browser's visits that hit an error."
-      }
+      },
+      "descriptionPlain": "Where your pages break for people, and on which browsers.",
+      "searchPages": "Search pages…",
+      "columns": {
+        "errors": "Errors",
+        "moved": "Up or down",
+        "movedTitle": "Errors, up or down since {before}"
+      },
+      "emptyPlain": "No page broke {span}."
     },
     "recordings": {
       "title": "Recordings",
       "description": "The visits worth watching, picked each morning from Clarity's recordings: errors, failed or angry clicks, quick returns and the longest reads. Each one plays in Clarity.",
       "search": "Find a page…",
       "kindFilter": "What it shows",
-      "everyKind": "Everything",
+      "everyKind": "Every recording",
       "kindCount": "{kind} ({count})",
       "noMatch": "No recording matches.",
       "empty": "None picked yet: a few are picked each morning.",
@@ -24086,11 +24181,33 @@
       "do": {
         "all": "Every recording, with Clarity's own filters, is in Clarity.",
         "openClarity": "Open Clarity"
+      },
+      "descriptionPlain": "Visits worth watching, picked each morning. Each one plays in Microsoft Clarity.",
+      "chart": {
+        "title": "Recordings each day",
+        "hint": "The visits worth watching, by the day they happened.",
+        "figure": "Recordings"
+      },
+      "kindsPlain": {
+        "ERRORS": "The page broke",
+        "ERROR_CLICKS": "Clicks that broke the page",
+        "RAGE": "Clicked again and again",
+        "DEAD": "Clicks that did nothing",
+        "QUICK_BACK": "Left in seconds",
+        "LONGEST": "Long visits"
+      },
+      "kindOne": {
+        "ERRORS": "The page broke",
+        "ERROR_CLICKS": "A click broke the page",
+        "RAGE": "Clicked again and again",
+        "DEAD": "A click did nothing",
+        "QUICK_BACK": "Left in seconds",
+        "LONGEST": "A long visit"
       }
     },
     "connection": {
       "title": "Connection",
-      "description": "Connect this website's Microsoft Clarity project. Its figures are read each morning and kept, since Clarity keeps only three days.",
+      "description": "How your figures get here from Microsoft Clarity.",
       "connectTitle": "Connect Clarity",
       "stepOne": "1. Add Clarity's tracking code to your website, and turn on Consent Mode in Clarity so your cookie banner passes each visitor's choice. Since 31 October 2025 Clarity needs this for visitors from the UK, the EEA and Switzerland.",
       "stepTwo": "2. In Clarity, a project admin opens Settings → Data Export → Generate new API token.",
@@ -24104,7 +24221,25 @@
       "connectedFirst": "Connected: Clarity's first figures arrive tomorrow morning.",
       "disconnect": "Disconnect",
       "limits": "Clarity allows 10 asks a project a day and hands over its last three days only, so its figures are read each morning and kept here: six asks for the day's figures, where visitors came from and their browsers, and up to two for recordings worth watching, with 2 always kept in hand.",
-      "asksToday": "{used} of Clarity's 10 asks for this project are used today, with 2 always kept in hand. The Microsoft Clarity: Collector Agent asks up to 8 times each morning."
+      "asksToday": "{used} of Clarity's 10 asks for this project are used today, with 2 always kept in hand. The Microsoft Clarity: Collector Agent asks up to 8 times each morning.",
+      "status": {
+        "working": "Connected and working",
+        "workingSince": "Connected and working since {day}",
+        "notUpdating": "Connected, but not updating"
+      },
+      "lines": {
+        "source": "Your figures come from Microsoft Clarity each morning.",
+        "lastToday": "The last update was today at {time}, with figures up to {day}.",
+        "lastOn": "The last update was on {when}, with figures up to {day}.",
+        "lastNone": "Your first figures are on their way.",
+        "history": "Your figures go back to {day}.",
+        "keeps": "Microsoft Clarity only sends its last 3 days. Every day it sends is saved for you.",
+        "reads": "It reads your Clarity project for {host}. It never changes anything there.",
+        "readsPlain": "It reads your Clarity project. It never changes anything there.",
+        "asks": "Clarity can be asked 10 times a day. {used, plural, =0 {It hasn't been asked yet today} one {It's been asked once today} other {It's been asked # times today}}."
+      },
+      "disconnectPlain": "Disconnect Microsoft Clarity",
+      "disconnectHint": "You keep all your figures so far."
     }
   },
   "chatApps": {

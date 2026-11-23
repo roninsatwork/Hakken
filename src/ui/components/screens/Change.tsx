@@ -20,28 +20,32 @@ import { NoFigure } from "./NoFigure";
  * `arrow` is for a count of things that went one way — "▲ 3" searches rose,
  * "▼ 0" fell — rather than one move: it always writes its arrow and number,
  * greyed when the count is none, so "nothing moved" never reads as "not known".
+ *
+ * `fewerIsBetter` is for a count where less is the good news, as errors (Anthony, 23 November 2026, Clarity's Errors):
+ * the arrow still points the way the count went, and the colour says whether that was good, so "▼ 3" is green.
  */
-export function Change({ by, kind = "count", isNew = false, same = false, arrow, format = defaultFormat }: {
+export function Change({ by, kind = "count", isNew = false, same = false, arrow, format = defaultFormat, fewerIsBetter = false }: {
   by: number | null;
   kind?: "count" | "places";
   isNew?: boolean;
   same?: boolean;
   arrow?: "up" | "down";
   format?: (value: number) => string;
+  fewerIsBetter?: boolean;
 }) {
   const t = useTranslations("ui.change");
   if (arrow && by !== null) {
-    const tone = by === 0 ? "text-muted" : arrow === "up" ? "text-success" : "text-destructive";
+    const tone = by === 0 ? "text-muted" : (arrow === "up") !== fewerIsBetter ? "text-success" : "text-destructive";
     return <span className={cn("whitespace-nowrap font-mono text-[12px]", tone)}>{arrow === "up" ? "▲" : "▼"} {format(Math.abs(by))}</span>;
   }
-  if (isNew) return <span className="whitespace-nowrap text-[12px] text-success">{t("new")}</span>;
+  if (isNew) return <span className={cn("whitespace-nowrap text-[12px]", fewerIsBetter ? "text-destructive" : "text-success")}>{t("new")}</span>;
   if (by === null || Number.isNaN(by)) return <NoFigure />;
   const still = kind === "places" ? Math.abs(by) < 0.05 : by === 0;
   if (still) return same ? <span className="whitespace-nowrap font-mono text-[12px] text-muted">{t("same")}</span> : <NoFigure />;
   const up = by > 0;
   const amount = format(Math.abs(by));
   return (
-    <span className={cn("whitespace-nowrap font-mono text-[12px]", up ? "text-success" : "text-destructive")}>
+    <span className={cn("whitespace-nowrap font-mono text-[12px]", up !== fewerIsBetter ? "text-success" : "text-destructive")}>
       {up ? "▲" : "▼"} {kind === "places" ? t("places", { places: amount }) : amount}
     </span>
   );

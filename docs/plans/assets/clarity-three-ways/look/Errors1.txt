@@ -1,0 +1,17 @@
+# Microsoft Clarity → Errors — the approved look (board "Errors1" of docs/plans/assets/clarity-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Errors
+figures
+  figure: Visits where the page broke
+  figure: Clicks that broke the page
+  figure: Pages that broke
+  figure: Days a page broke
+chart-card: Visits where the page broke, each day
+mirror-bars
+search: Search pages…
+filter: Browser
+table: Page | Visits | Errors | Up or down | Mostly on | Actions
+  table-bar
+    download: Download CSV
+  table-footer

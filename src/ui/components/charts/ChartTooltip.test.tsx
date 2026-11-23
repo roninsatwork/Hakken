@@ -66,8 +66,9 @@ describe("ChartTooltip", () => {
     expect(screen.getByText("spent")).toBeInTheDocument();
   });
 
-  it("wraps a long line onto a second one, never cutting it mid-sentence, and keeps a short one as it was", () => {
-    // Anthony, 18 November 2026, of Demand by Classification's bands: "Google keeps these searches private, so it doesn't say which pag…".
+  it("keeps every line on one line, whole, and widens the panel to hold it", () => {
+    // Anthony, 18 November 2026: "Google keeps these searches private, so it doesn't say which pag…". Then 23 November 2026:
+    // "make the hover wider if necessary but always one single line per stat".
     const long = "Google keeps these searches private, so it doesn't say which page they went to.";
     render(
       <ChartTooltipSurface heading="Private searches" wide>
@@ -76,8 +77,10 @@ describe("ChartTooltip", () => {
       </ChartTooltipSurface>,
     );
     const line = screen.getByText(long);
-    expect(line.className).not.toMatch(/\btruncate\b|whitespace-nowrap|text-ellipsis|overflow-hidden/);
-    expect(line.className).toContain("break-words");
+    expect(line.className).not.toMatch(/\btruncate\b|text-ellipsis|overflow-hidden|break-words/);
+    expect(line.className).toContain("whitespace-nowrap");
+    // The panel grows to its longest line rather than wrapping it.
+    expect(line.closest("div.rounded-\\[10px\\]")?.className ?? "").toContain("w-max");
     // A short label reads whole, beside a figure that never gives way to it.
     expect(screen.getByText("Impressions")).toBeInTheDocument();
     expect(screen.getByText("251,047").className).toContain("shrink-0");

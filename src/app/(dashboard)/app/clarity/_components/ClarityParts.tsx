@@ -3,7 +3,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight, PlayCircle } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useSpanName } from "@/src/hooks/useSpanName";
 import { CLARITY_FEW_VISITS, type ClarityMeasures } from "@/convex/utils/clarityRows";
 import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
@@ -237,3 +238,46 @@ export const changeOf = (now: number | null, before: number | null | undefined):
 export const growthOf = (now: number, before: number | null | undefined): number | null => (before ? Math.round(((now - before) / before) * 1000) / 10 : null);
 
 export const visitsOf = (measures: ClarityMeasures | null | undefined) => formatNumber(measures?.visits ?? 0);
+
+/**
+ * Dates in words for "than …" lines and the Compare with menu (clarity-picks-build-plan-2026-11-23.md): a whole month by its
+ * name, "September", any other span by its days, "19 to 25 October", so a line never says "the week before".
+ */
+export function useClaritySpanWords(): (span: { from: string; to: string } | null | undefined) => string | null {
+  const nameOf = useSpanName();
+  const t = useTranslations("clarity.common");
+  const locale = useLocale();
+  return (span) => {
+    if (!span) return null;
+    const named = nameOf(span);
+    if (named) return named;
+    // English dates the British way round, "9 to 15 November", as the app's other dates (formatDay).
+    const dateLocale = locale.startsWith("en") ? "en-GB" : locale;
+    const day = (iso: string, month: boolean) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(dateLocale, { day: "numeric", ...(month ? { month: "long" } : {}), timeZone: "UTC" });
+    if (span.from === span.to) return day(span.from, true);
+    return t("dates", { from: day(span.from, span.from.slice(0, 7) !== span.to.slice(0, 7)), to: day(span.to, true) });
+  };
+}
+
+/**
+ * A box's line against the dates before, as the redone boxes write it (googleAnalytics.page.boxes): a count says how many
+ * more or fewer than 19 to 25 October, a share says where it was, down from 37% on 19 to 25 October, each with its arrow in
+ * the words (clarity.common). `better` says which way is good news, for the colour: errors are better fewer. Drawn on
+ * ChangeLine, the kit's line for a figure's sentence.
+ */
+export function ThanLine({ now, before, beforeWords, kind = "count", better = "up" }: {
+  now: number | null;
+  before: number | null | undefined;
+  beforeWords: string | null;
+  kind?: "count" | "share";
+  better?: "up" | "down";
+}) {
+  const t = useTranslations("clarity.common");
+  if (!beforeWords) return null;
+  if (now === null || before === null || before === undefined) return <ChangeLine by={null}>{t("nothingBefore", { before: beforeWords })}</ChangeLine>;
+  const by = kind === "share" ? Math.round(now) - Math.round(before) : now - before;
+  const good = better === "up" ? by : -by;
+  if (by === 0) return <ChangeLine by={0}>{t("sameAs", { before: beforeWords })}</ChangeLine>;
+  if (kind === "share") return <ChangeLine by={good}>{t(by > 0 ? "upFrom" : "downFrom", { figure: `${Math.round(before)}%`, before: beforeWords })}</ChangeLine>;
+  return <ChangeLine by={good}>{t(by > 0 ? "moreThan" : "fewerThan", { change: formatNumber(Math.abs(by)), before: beforeWords })}</ChangeLine>;
+}

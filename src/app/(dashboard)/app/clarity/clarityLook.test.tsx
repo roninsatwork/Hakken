@@ -14,12 +14,11 @@ import ClarityRecordingsPage from "./[siteId]/recordings/page";
 import ClarityConnectionPage from "./[siteId]/connection/page";
 
 /**
- * Microsoft Clarity's screens hold to the looks drawn on "Hakken — Microsoft
- * Clarity" (docs/plans/active/agents-and-clarity-plan.md, Part 4; the boards
- * in docs/plans/assets/agents-and-clarity/) and, for Connection, the board
- * approved on 2026-10-11 (docs/plans/assets/insights-analyst/): each rendered
- * with sample figures in English, read as the outline saved beside its board.
- * Recordings was not drawn: its outline is the standard list screen's.
+ * Microsoft Clarity's screens hold to the ways Anthony picked on "Microsoft Clarity, redrawn" on 23 November 2026
+ * (docs/plans/active/clarity-picks-build-plan-2026-11-23.md; the boards in docs/plans/assets/clarity-three-ways/): Overview
+ * Way 1, Pages Way 3, a page's own screen Way 1, Errors Way 1 and Recordings Way 1 with Way 3's chart. Connection before
+ * it's connected keeps the board approved on 2026-10-11 (docs/plans/assets/insights-analyst/). Each is rendered with sample
+ * figures in English and read as the outline saved beside its board.
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/app/clarity/site_1", search: "" }));
@@ -34,7 +33,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
 
-const PLAN = "agents-and-clarity";
+const PLAN = "clarity-three-ways";
 const CONNECTED = { host: "ronins.co.uk", owned: true, ownSites: [{ siteId: "site_1", host: "ronins.co.uk" }], connection: { status: "CONNECTED", projectName: "Ronins", projectId: "proj1", origin: "https://www.ronins.co.uk", problem: null, newestDay: "2026-10-15", oldestDay: "2026-09-16", lastCollectedAt: Date.parse("2026-10-16T04:50:00Z"), asksToday: 7 } };
 const PERIOD = { now: { from: "2026-09-16", to: "2026-10-15", days: 30 }, before: { from: "2026-08-17", to: "2026-09-15", days: 30 }, firstDay: "2026-08-17", countedFrom: null, pages: null, cutDays: 0 };
 const m = (visits: number, scroll: number, extra: Partial<ClarityTotals> = {}) => measuresOf({ ...emptyTotals(), visits, scrollSum: Math.round(scroll * 10 * visits), activeSum: visits * 60, pagesSum: visits * 260, ...extra });
@@ -56,6 +55,7 @@ const OVERVIEW = {
   byDay: DAYS,
   beforeByDay: DAYS.map((day) => ({ ...day, day: day.day.replace("-10-", "-09-") })),
   pages: { count: 39, low: 13, few: 33, top: LINES, worst: LINES[1] },
+  busiest: LINES,
   groups: [{ kind: "SERVICE", name: "Service", now: m(75, 24.1), scrollBefore: 28.3, visitsBefore: 70 }, { kind: "INFO", name: "Content hub", now: m(55, 53.8), scrollBefore: 51.2, visitsBefore: 50 }],
   devices: [split("PC", 221, 33.1), split("Mobile", 26, 20.7, { quickBack: 2 })],
   sources: { days: 30, rows: [split("google", 171, 30.2), split("Direct", 41, 36.8)] },
@@ -80,6 +80,7 @@ const PAGE = {
 };
 const ERRORS = {
   period: PERIOD, now: m(251, 31.4, { errors: 5, errorClicks: 3 }), before: m(216, 34, { errors: 2 }), byDay: DAYS,
+  beforeByDay: DAYS.map((day) => ({ ...day, day: day.day.replace("-10-", "-09-") })),
   browsers: { days: 30, rows: [split("Safari", 31, 25, { errors: 2 }), split("Chrome", 178, 33, { errors: 3 })], cutDays: 0 },
   pages: [{ line: LINES[1], mostly: { browser: "Safari", device: "Mobile" }, recording: RECORDING.link }],
   pagesWithVisits: 39,
@@ -110,16 +111,16 @@ describe("Microsoft Clarity's looks, as drawn", () => {
     nav.pathname = "/app/clarity/site_1";
     answer({ "clarity:clarityStatus": CONNECTED, "clarityScreens:clarityOverview": OVERVIEW });
     const { container } = render(<ClarityOverviewPage />);
-    await screen.findByText("Errors visitors hit");
-    await expectApprovedLook(container, PLAN, "ClarityOverview", "Microsoft Clarity → Overview");
+    await screen.findByText("How far down people read your busiest pages");
+    await expectApprovedLook(container, PLAN, "Main", "Microsoft Clarity → Overview");
   });
 
   it("Pages", async () => {
     nav.pathname = "/app/clarity/site_1/pages";
-    answer({ "clarity:clarityStatus": CONNECTED, "clarityScreens:clarityPagesList": PAGES });
+    answer({ "clarity:clarityStatus": CONNECTED, "clarityScreens:clarityPagesList": PAGES, "clarityScreens:clarityPagesDays": { step: "day", rows: LINES.slice(0, 3).map((row) => ({ page: row.page, days: DAYS.map((day) => ({ day: day.day, scroll: day.scroll, visits: day.visits })) })) } });
     const { container } = render(<ClarityPagesPage />);
     await screen.findAllByText("/hub/kapferer-brand-identity-prism/");
-    await expectApprovedLook(container, PLAN, "ClarityPages", "Microsoft Clarity → Pages");
+    await expectApprovedLook(container, PLAN, "Pages3", "Microsoft Clarity → Pages");
   });
 
   it("a page", async () => {
@@ -127,24 +128,24 @@ describe("Microsoft Clarity's looks, as drawn", () => {
     nav.search = "path=/ai-agency/";
     answer({ "clarity:clarityStatus": CONNECTED, "clarityScreens:clarityPage": PAGE });
     const { container } = render(<ClarityPageScreen />);
-    await screen.findByText("Errors on this page");
-    await expectApprovedLook(container, PLAN, "ClarityPage", "Microsoft Clarity → a page");
+    await screen.findByText("This page beside your whole website");
+    await expectApprovedLook(container, PLAN, "Page1", "Microsoft Clarity → a page");
   });
 
   it("Errors", async () => {
     nav.pathname = "/app/clarity/site_1/errors";
     answer({ "clarity:clarityStatus": CONNECTED, "clarityScreens:clarityErrors": ERRORS });
     const { container } = render(<ClarityErrorsPage />);
-    await screen.findByText("Errors by browser");
-    await expectApprovedLook(container, PLAN, "ClarityErrors", "Microsoft Clarity → Errors");
+    await screen.findByText("Visits where the page broke, each day");
+    await expectApprovedLook(container, PLAN, "Errors1", "Microsoft Clarity → Errors");
   });
 
   it("Recordings", async () => {
     nav.pathname = "/app/clarity/site_1/recordings";
     answer({ "clarity:clarityStatus": CONNECTED, "clarityScreens:clarityRecordingsList": { period: PERIOD, recordings: [RECORDING] } });
     const { container } = render(<ClarityRecordingsPage />);
-    await screen.findAllByText("Visit that hit a JavaScript error on /ai-agency/");
-    await expectApprovedLook(container, PLAN, "ClarityRecordings", "Microsoft Clarity → Recordings");
+    await screen.findAllByText("Recordings each day");
+    await expectApprovedLook(container, PLAN, "Recordings1", "Microsoft Clarity → Recordings");
   });
 
   it("Connection", async () => {

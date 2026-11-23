@@ -8,7 +8,7 @@ import { api } from "@/convex/_generated/api";
 import { MOST_PLOTTED } from "@/convex/utils/pageMoves";
 import { NOT_SORTED_KIND } from "@/convex/utils/pageKinds";
 import { SHOP_PAGES_KIND } from "@/convex/utils/shopPages";
-import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_SLATE, CHART_TICKED_SERIES } from "@/src/ui/components/charts/chartPalette";
 import type { ExplorerControl } from "@/src/ui/components/screens/ChartExplorer";
 import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
@@ -254,7 +254,7 @@ export function PagesMapCard({ choice, answer }: { choice: ClassificationChoice;
 
 /** Each ticked page's line, in the order ticked. Your whole website is grey and dashed. */
 /** The ticked rows' lines, in tick order: All pages' pages, and Search Console Keywords' keywords. */
-export const PLOTTED_COLOURS = [CHART_SERIES_ORANGE, CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_AMBER, CHART_SERIES_TEAL];
+export const PLOTTED_COLOURS: readonly string[] = CHART_TICKED_SERIES;
 const LINES_HEIGHT = 200;
 const WHOLE_SWITCH = ["off", "on"] as const;
 

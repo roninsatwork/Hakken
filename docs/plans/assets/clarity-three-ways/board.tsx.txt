@@ -1,0 +1,707 @@
+// The Microsoft Clarity canvas, round 1 (Anthony, 23 November 2026: "draw this section on a canvas … we need to jazz up
+// the pages with a mix of new components and existing ones", then "give me 3 variations of each page"). Every part is the
+// app's own, rendered with the drawing kit's stand-ins. Figures: ronins.co.uk's real Clarity figures for 26 October to
+// 1 November 2026 against 19 to 25 October, as its screens read them on 3 November (src/test/fixtures/roninsClarity*.json),
+// and the recordings kept to 2 November. Not built.
+import { useRef, useState, type ReactNode } from "react";
+import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
+import { MouseReadout } from "@/src/ui/components/charts/MouseReadout";
+import { createRoot } from "react-dom/client";
+import { MousePointerClick, LayoutDashboard, FileText, PlayCircle, AlertTriangle, Plug, Search, Globe } from "lucide-react";
+import D from "./data.json";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import Header from "@/src/ui/components/layout/Header";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { formatNumber } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+import { ConnectionLines } from "@/src/app/(dashboard)/app/sites/_components/ConnectionLines";
+import { OutLink } from "@/src/app/(dashboard)/app/clarity/_components/ClarityParts";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { ExplorerToolbar, type ExplorerControl } from "@/src/ui/components/screens/ChartExplorer";
+import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
+import { ScrollPages } from "@/src/ui/components/screens/ScrollPages";
+import { ShiftLines } from "@/src/ui/components/screens/ShiftLines";
+import { MirrorBars } from "@/src/ui/components/screens/MirrorBars";
+import { AgainstBars } from "@/src/ui/components/screens/AgainstBars";
+import { ChangeBars } from "@/src/ui/components/screens/ChangeBars";
+import { HundredGrid } from "@/src/ui/components/screens/HundredGrid";
+import { DotGroups } from "@/src/ui/components/screens/DotGroups";
+import { PageMap } from "@/src/ui/components/screens/PageMap";
+import { MapCard } from "@/src/ui/components/screens/MapCard";
+import { BarsCard } from "@/src/ui/components/screens/BarsCard";
+import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickActions, TickCount, tickColumn } from "@/src/ui/components/screens/TableTicks";
+import { CountFilters } from "@/src/ui/components/screens/CountFilters";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { DownloadButton } from "@/src/ui/components/screens/DownloadButton";
+import { Select } from "@/src/ui/components/screens/Select";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { Button } from "@/src/ui/components/screens/Button";
+import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
+import { outOfTotal } from "@/convex/utils/outOfTotal";
+import {
+  CHART_COMPARATOR_GREY, CHART_ENGAGEMENT_NONE, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE,
+  CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET,
+} from "@/src/ui/components/charts/chartPalette";
+
+const noop = () => undefined;
+const fmt = formatNumber;
+const NOW = "Last week";
+const BEFORE = "19 to 25 October";
+const HOST = "ronins.co.uk";
+const KIND_COLOURS = [CHART_SERIES_ORANGE, CHART_SERIES_VIOLET, CHART_SERIES_TEAL, CHART_SERIES_BLUE, CHART_SERIES_AMBER, CHART_SERIES_ROSE];
+const KINDS = [...new Set((D as any).pages.map((p: any) => p.kind))] as string[];
+const kindColour = (kind: string) => KIND_COLOURS[KINDS.indexOf(kind) % KIND_COLOURS.length];
+const pct = (value: number) => `${value.toFixed(1)}%`;
+const round = (value: number) => Math.round(value);
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const weekday = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
+const length = (seconds: number) => (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, "0")}s` : `${seconds}s`);
+const when = (at: number) => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
+const mono = (text: string, strong = false) => <span className={`whitespace-nowrap font-mono text-[12px] ${strong ? "text-foreground" : "text-secondary"}`}>{text}</span>;
+const footer = (count: number) => ({ mode: "paged" as const, page: 1, totalPages: Math.max(1, Math.ceil(count / 25)), totalCount: count, pageSize: 25, isLoading: false, onPageChange: noop, numbered: true, rowsChoice: { choices: [25, 50, 75, 100], value: 25, onChange: noop } });
+const selectControl = (key: string, label: string, value: string, options: string[]): ExplorerControl => ({ kind: "select", key, label, value, options: options.map((option) => ({ value: option, label: option })), onChange: noop });
+const compareControl = (value = BEFORE): ExplorerControl => selectControl("compare", "Compare with", value, [BEFORE, "No comparison"]);
+
+/** "▼ 74 fewer than 19 to 25 October", the redone boxes' line. `better` says which way is good, for the colour. */
+function Moved({ now, before, unit = "", better = "up" }: { now: number; before: number; unit?: string; better?: "up" | "down" }) {
+  const by = Math.round(now - before);
+  if (by === 0) return <ChangeLine by={0}>The same as {BEFORE}</ChangeLine>;
+  if (unit === "points") return <ChangeLine by={better === "up" ? by : -by}>{by > 0 ? "▲ Up" : "▼ Down"} from {round(before)}% on {BEFORE}</ChangeLine>;
+  return <ChangeLine by={better === "up" ? by : -by}>{by > 0 ? "▲" : "▼"} {fmt(Math.abs(by))} {by > 0 ? "more" : "fewer"} than {BEFORE}</ChangeLine>;
+}
+
+// ——— The frame every board shares: the menu, the top bar, the website header and the section menu ———
+
+type PageId = "overview" | "pages" | "recordings" | "errors" | "connection";
+const MENU_BOARD: Record<PageId, string> = { overview: "board:Main", pages: "board:Pages1", recordings: "board:Recordings1", errors: "board:Errors1", connection: "board:Connection" };
+
+function Frame({ current, dates = true, eye = true, children }: { current: PageId; dates?: boolean; eye?: boolean; children: ReactNode }) {
+  const sections = new Set(["insights", "visibility", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "hakkenTasks"]);
+  return (
+    <div className="w-full h-full relative"><div className="w-full min-h-screen flex flex-col items-stretch overflow-x-hidden"><div className=" flex min-h-screen bg-background">
+      <aside className="fixed left-0 top-0 bottom-0 w-[240px] bg-sidebar border-r border-border-dim/50 flex flex-col z-50 shadow-2xl">
+        <div className="flex items-center justify-between px-5 pt-8 pb-5">
+          <a className="flex items-center gap-3 group" href="#">
+            <div className="w-[30px] h-[30px] rounded-[8px] bg-card border border-border-dim flex items-center justify-center relative shadow-sm">
+              <div className="w-[18px] h-[18px] text-brand flex items-center justify-center">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-full h-full"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707.707" /><circle cx="12" cy="12" r="3" /></svg>
+              </div>
+            </div>
+            <span className="font-bold text-[18px] text-foreground tracking-tight group-hover:opacity-90 transition-opacity">Hakken</span>
+          </a>
+        </div>
+        <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pt-6 pb-8 px-4 gap-6">
+          <section>
+            <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main Navigation</span></div>
+            <nav><UserNavTree activeItem="Clarity" setActiveItem={noop as any} openSections={{}} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => sections.has(key)} user={undefined} /></nav>
+          </section>
+        </div>
+      </aside>
+      <main className="flex flex-col w-full bg-transparent text-foreground relative z-0" style={{ paddingLeft: 240 }}>
+        <div className="flex flex-col flex-1 w-full p-8 relative min-h-0 ">
+          <Header />
+          {eye ? <HakkenSees says={["Fewer people scrolled down your pages than in the week before."]} steps={[{ words: "Look at the brand identity prism page.", link: "Pages", href: "#" }, { words: "Watch its longest visit.", link: "Recordings", href: "#" }]} /> : null}
+          <div className="flex flex-col gap-6 pb-8">
+            <DetailHeader
+              layout="compact"
+              back={{ label: "Back to Microsoft Clarity", href: "#" }}
+              icon={<SiteMark host={HOST} iconUrl={null} owned />}
+              title={HOST}
+              pills={<StatusLabel tone="success">Updated 03/11/2026, 05:52:10</StatusLabel>}
+              action={current === "connection" ? null : dates ? (
+                <div className="flex flex-wrap items-end gap-3">
+                  <Select aria-label="Device" value="" onChange={noop}><option value="">Every device</option></Select>
+                  <DatesMenu value={{ period: "lastWeek" }} newest="2026-11-02" onChange={noop} />
+                </div>
+              ) : null}
+            />
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+              <aside className="lg:sticky lg:top-4 lg:self-start">
+                <SectionMenu
+                  label="Microsoft Clarity"
+                  groups={[
+                    { id: "figures", label: "Clarity", items: (["overview", "pages", "recordings", "errors"] as PageId[]).map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1), href: MENU_BOARD[id] })) },
+                    { id: "settings", label: "Settings", items: [{ id: "connection", label: "Connection", href: MENU_BOARD.connection }] },
+                  ]}
+                  currentId={current}
+                  openAtFirst={["figures", "settings"]}
+                />
+              </aside>
+              <section className="flex min-w-0 flex-col gap-6">{children}</section>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div></div></div>
+  );
+}
+
+// ——— The figures ———
+
+const now = (D as any).now, before = (D as any).before;
+const days = (D as any).days as Array<{ day: string; visits: number; scroll: number; errors: number }>;
+const daysBefore = (D as any).daysBefore as Array<{ day: string; visits: number; scroll: number; errors: number }>;
+const pages = (D as any).pages as Array<{ page: string; kind: string; visits: number; visitsBefore: number | null; scroll: number; scrollBefore: number | null; back: number; errors: number; errorsBefore: number | null; dead: number }>;
+const pageHref = "board:Page1";
+const busiest = [...pages].sort((a, b) => b.visits - a.visits).slice(0, 8);
+
+const overviewHeader = <PageHeader icon={<LayoutDashboard className="h-6 w-6 text-brand" />} title="Overview" description="How far down people read your pages, and where they get stuck." />;
+function HoverSpark({ values, label, colour, word }: { values: number[]; label: string; colour: string; word: (value: number) => string }) {
+  const area = useRef<HTMLDivElement | null>(null);
+  const [at, setAt] = useState<number | null>(null);
+  return (
+    <div ref={area} className="relative" onMouseLeave={() => setAt(null)}>
+      <Sparkline values={values} colour={colour} label={label} />
+      <div className="absolute inset-0 flex">
+        {values.map((_, index) => <div key={index} className="h-full flex-1" onMouseEnter={() => setAt(index)} />)}
+      </div>
+      {at !== null ? <div aria-hidden className="pointer-events-none absolute inset-y-0 border-l border-dashed border-foreground/45" style={{ left: `${(values.length < 2 ? 0 : at / (values.length - 1)) * 100}%` }} /> : null}
+      <MouseReadout area={area}>
+        {at !== null ? <ChartTooltipSurface heading={shortDay(days[at].day)}><ChartTooltipRow colour={colour} value={word(values[at])} label={<span className="whitespace-nowrap">{label}</span>} /></ChartTooltipSurface> : null}
+      </MouseReadout>
+    </div>
+  );
+}
+const spark = (values: number[], label: string, colour = CHART_SERIES_ORANGE, word: (value: number) => string = fmt) => <HoverSpark values={values} label={label} colour={colour} word={word} />;
+
+function VisitsFigure({ foot }: { foot?: boolean }) {
+  return <Figure label="Visits" value={fmt(now.visits)} detail={<Moved now={now.visits} before={before.visits} />} foot={foot ? spark(days.map((d) => d.visits), "Visits") : undefined} />;
+}
+function ScrollFigure({ foot }: { foot?: boolean }) {
+  return <Figure label="How far down people read" value={pct(now.scroll)} detail={<Moved now={now.scroll} before={before.scroll} unit="points" />} foot={foot ? spark(days.map((d) => d.scroll), "How far down people read", CHART_SERIES_VIOLET, (value) => `${round(value)}%`) : undefined} />;
+}
+function ErrorFigure({ foot }: { foot?: boolean }) {
+  return <Figure label="Visits where the page broke" href="board:Errors1" value={fmt(now.errors)} detail={<Moved now={now.errors} before={before.errors} better="down" />} foot={foot ? spark(days.map((d) => d.errors), "Visits where the page broke", CHART_SERIES_ROSE) : undefined} />;
+}
+const BackFigure = () => <Figure label="Left in seconds" value={fmt(now.quickBack)} detail={<Moved now={now.quickBack} before={before.quickBack} better="down" />} />;
+const DeadFigure = () => <Figure label="Clicks that did nothing" value={fmt(now.dead)} detail={<Moved now={now.dead} before={before.dead} better="down" />} />;
+
+function HoverScrollPages({ pages: shown }: { pages: typeof busiest }) {
+  const area = useRef<HTMLDivElement | null>(null);
+  const [at, setAt] = useState<number | null>(null);
+  const page = at === null ? null : shown[at];
+  return (
+    <div ref={area} className="relative" onMouseLeave={() => setAt(null)}>
+      <ScrollPages
+        pages={shown.map((p) => ({ key: p.page, label: p.page, href: pageHref, visits: p.visits, scroll: p.scroll, colour: kindColour(p.kind) }))}
+        average={now.scroll}
+        visitsWord={(count) => (count === 1 ? "1 visit" : `${fmt(count)} visits`)}
+        averageWord={`Your whole website, ${round(now.scroll)}%`}
+        legend={[...new Set(shown.map((p) => p.kind))].map((kind) => ({ name: kind, colour: kindColour(kind) }))}
+      />
+      <div className="absolute inset-x-0 top-0 grid gap-4" style={{ height: 200, gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}>
+        {shown.map((p, index) => <div key={p.page} className="h-full" onMouseEnter={() => setAt(index)} />)}
+      </div>
+      <MouseReadout area={area}>
+        {page ? (
+          <ChartTooltipSurface heading={page.page} wide>
+            <ChartTooltipRow colour={kindColour(page.kind)} value={`${round(page.scroll)}%`} label={<span className="whitespace-nowrap">How far down people read</span>} />
+            <ChartTooltipRow value={fmt(page.visits)} label="Visits" />
+            <ChartTooltipRow value={`${round(now.scroll)}%`} label={<span className="whitespace-nowrap">Your whole website</span>} />
+          </ChartTooltipSurface>
+        ) : null}
+      </MouseReadout>
+    </div>
+  );
+}
+function ScrollPagesCard() {
+  return (
+    <ChartCard title="How far down people read your busiest pages" hint="Each shape is a page. It's filled as far down as people read. The dashed line is your whole website." exportName="clarity-scroll">
+      <HoverScrollPages pages={busiest} />
+    </ChartCard>
+  );
+}
+
+const SCROLL_ZONES = [{ upTo: 25, name: "Near the top" }, { upTo: 50, name: "Upper half" }, { upTo: 75, name: "Lower half" }, { upTo: 100, name: "Near the bottom" }];
+
+function GroupsShift() {
+  const groups = ((D as any).groups as any[]).filter((g) => g.visits >= 9 && g.scrollBefore !== null);
+  return (
+    <ChartCard title="How far down people read each Classification's pages" exportName="clarity-classifications" controls={<ExplorerToolbar controls={[compareControl()]} />}>
+      <ShiftLines
+        min={0} max={100} zones={SCROLL_ZONES} tick={(value) => `${value}%`} fromKey={BEFORE} toKey={NOW}
+        rows={groups.map((g) => ({ key: g.name, label: g.name, from: g.scrollBefore, to: g.scroll, figures: `${round(g.scrollBefore)}% → ${round(g.scroll)}%`, detail: `${fmt(g.visits)} visits`, readout: [{ value: `${round(g.scroll)}%`, label: NOW }, { value: `${round(g.scrollBefore)}%`, label: BEFORE }, { value: fmt(g.visits), label: "Visits" }] }))}
+      />
+    </ChartCard>
+  );
+}
+
+function OutOfThousand() {
+  const shares = now.shares, sharesBefore = before.shares;
+  const parts = [
+    { key: "back", name: "Left in seconds", share: shares.quickBack, was: sharesBefore.quickBack, colour: CHART_SERIES_ORANGE },
+    { key: "dead", name: "Clicks that did nothing", share: shares.dead, was: sharesBefore.dead, colour: CHART_SERIES_VIOLET },
+    { key: "scrolling", name: "Scrolled up and down a lot", share: shares.excessive, was: sharesBefore.excessive, colour: CHART_SERIES_TEAL },
+    { key: "error", name: "Visits where the page broke", share: shares.errors, was: sharesBefore.errors, colour: CHART_SERIES_ROSE },
+  ];
+  const counts = outOfTotal([...parts.map((p) => p.share * 10), 1000 - parts.reduce((sum, p) => sum + p.share * 10, 0)], 1000);
+  const was = outOfTotal([...parts.map((p) => p.was * 10), 1000 - parts.reduce((sum, p) => sum + p.was * 10, 0)], 1000);
+  return (
+    <MapCard title="Out of every 1,000 visits" hint={`All your visits last week. That's ${fmt(now.visits)} visits. Each square is 1 in every 1,000.`} exportName="clarity-out-of-1000" csv={() => ""} host={HOST} controls={[compareControl()]}>
+      <HundredGrid
+        cells={1000}
+        nowLabel={NOW}
+        wasLabel={BEFORE}
+        label="Out of every 1,000 visits"
+        groups={[
+          ...parts.map((p, at) => ({ key: p.key, name: p.name, count: counts[at], colour: p.colour, was: <span className="font-mono">{was[at]}</span>, readout: [{ value: `${counts[at]} in 1,000`, label: NOW }, { value: `${was[at]} in 1,000`, label: BEFORE }] })),
+          { key: "rest", name: "The other visits", count: counts[4], colour: CHART_ENGAGEMENT_NONE, was: <span className="font-mono">{was[4]}</span>, readout: [{ value: `${counts[4]} in 1,000`, label: NOW }, { value: `${was[4]} in 1,000`, label: BEFORE }] },
+        ]}
+      />
+    </MapCard>
+  );
+}
+
+function DevicesAgainst() {
+  const devices = (D as any).devices as any[];
+  return (
+    <ChartCard title="How far down people read on each device" hint={`The marks are your whole website. Last week, people read ${pct(now.scroll)} of the way down its pages.`} exportName="clarity-devices">
+      <AgainstBars
+        nowKey={NOW}
+        usualKey="Your whole website"
+        rows={devices.map((d) => ({ key: d.name, label: d.name, now: d.scroll, usual: now.scroll, nowWord: `${pct(d.scroll)} · ${fmt(d.visits)} visits`, usualWord: "", readout: [{ value: pct(d.scroll), label: NOW }, { value: pct(now.scroll), label: "Your whole website" }, { value: fmt(d.visits), label: "Visits" }] }))}
+      />
+    </ChartCard>
+  );
+}
+
+function VisitsDays() {
+  const lines: DaysLine[] = [
+    { key: "now", name: NOW, colour: CHART_SERIES_ORANGE, points: days.map((d) => ({ day: d.day, value: d.visits })) },
+    { key: "before", name: BEFORE, colour: CHART_COMPARATOR_GREY, dashed: true, under: true, gaps: true, points: daysBefore.map((d) => ({ day: d.day, value: d.visits })) },
+  ];
+  return (
+    <DaysChart
+      title="Visits each day" hint={`${NOW} and ${BEFORE}, lined up by date.`} exportName="clarity-visits" csvDay="Day" host={HOST} step="day" waiting={null}
+      controls={[selectControl("show", "Show", "Visits", ["Visits", "How far down people read", "Visits where the page broke"]), compareControl()]}
+      lines={lines} figure="Visits" empty="Nothing to show for these dates." height={300}
+    />
+  );
+}
+
+function PagesMoved() {
+  const moved = pages.filter((p) => p.visits >= 8 && p.scrollBefore !== null).map((p) => ({ ...p, by: Math.round(p.scroll - (p.scrollBefore ?? 0)) }))
+    .sort((a, b) => Math.abs(b.by) - Math.abs(a.by)).slice(0, 8).sort((a, b) => b.by - a.by);
+  return (
+    <ChartCard title="Which pages people read further down, and which less" hint={`Your pages with 8 visits or more, compared with ${BEFORE}.`} exportName="clarity-moved" controls={<ExplorerToolbar controls={[compareControl()]} />}>
+      <ChangeBars
+        lostLabel="Read less far"
+        gainedLabel="Read further down"
+        rows={moved.map((p) => ({ key: p.page, label: p.page, detail: `${round(p.scrollBefore ?? 0)}% → ${round(p.scroll)}%`, change: p.by, hover: `From ${BEFORE}, people read ${round(p.scrollBefore ?? 0)}% of the way down. Last week, they read ${round(p.scroll)}%.`, href: pageHref }))}
+      />
+    </ChartCard>
+  );
+}
+
+// ——— Overview ———
+
+const Overview1 = () => (
+  <Frame current="overview">
+    {overviewHeader}
+    <FigureRow columns={3}><VisitsFigure foot /><ScrollFigure foot /><ErrorFigure foot /></FigureRow>
+    <ScrollPagesCard />
+    <GroupsShift />
+  </Frame>
+);
+const Overview2 = () => (
+  <Frame current="overview">
+    {overviewHeader}
+    <FigureRow><VisitsFigure /><BackFigure /><DeadFigure /><ErrorFigure /></FigureRow>
+    <OutOfThousand />
+    <DevicesAgainst />
+  </Frame>
+);
+const Overview3 = () => (
+  <Frame current="overview">
+    {overviewHeader}
+    <FigureRow><VisitsFigure /><ScrollFigure /><BackFigure /><ErrorFigure /></FigureRow>
+    <VisitsDays />
+    <PagesMoved />
+  </Frame>
+);
+
+// ——— Pages ———
+
+type PageRow = (typeof pages)[number];
+const pagesHeader = <PageHeader icon={<FileText className="h-6 w-6 text-brand" />} title="Pages" description="Every page people visited in these dates. Click one to see everything about it." />;
+const pagesHeaderTicks = <PageHeader icon={<FileText className="h-6 w-6 text-brand" />} title="Pages" description="Every page people visited in these dates. Tick pages to draw them on the chart. Click one to see everything about it." />;
+const DRAWN = ["/hub/kapferer-brand-identity-prism/", "/ai-agency/", "/"];
+const ticks = { keys: DRAWN, set: noop, most: 5, limit: "You can draw up to 5." };
+const pageColumns = (ticked: boolean): DataTableColumn<PageRow>[] => [
+  ...(ticked ? [tickColumn<PageRow>(ticks as any, { rowKey: (row) => row.page, label: (row) => `Draw ${row.page} on the chart`, heading: "On the chart" })] : []),
+  { key: "page", header: "Page", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref}>{row.page}</RecordLinkCell> },
+  { key: "visits", header: "Visits", align: "right", sortable: true, cell: (row) => mono(fmt(row.visits), true) },
+  { key: "change", header: "Up or down", align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => <Change by={row.visitsBefore === null ? null : row.visits - row.visitsBefore} isNew={!row.visitsBefore && row.visits > 0} format={fmt} /> },
+  { key: "scroll", header: <span title="How far down people read">How far</span>, align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => mono(`${round(row.scroll)}%`) },
+  { key: "back", header: <span title="Left in seconds">Left fast</span>, align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => mono(fmt(row.back)) },
+  { key: "errors", header: "Errors", align: "right", sortable: true, cell: (row) => mono(fmt(row.errors)) },
+];
+function PagesTable({ ticked = false }: { ticked?: boolean }) {
+  return (
+    <DataTable
+      rows={pages}
+      rowKey={(row) => row.page}
+      columns={pageColumns(ticked)}
+      empty={{ icon: <Search className="h-5 w-5" />, label: "No pages to show for these dates." }}
+      search={{ value: "", onChange: noop, placeholder: "Search pages…" }}
+      filters={<>
+        <Select value="" onChange={noop} chip={{ label: "Classification" }}><option value="">Every Classification</option></Select>
+        <Select value="" onChange={noop} chip={{ label: "How far" }}><option value="">Any amount</option></Select>
+      </>}
+      cardHeader={<TableBar footer={{ isLoading: false, totalCount: (D as any).pageCount }} noun="pages" actions={<>{ticked ? <TickActions ticks={ticks as any} rows={pages} rowKey={(row) => row.page} /> : null}<DownloadButton label="Download CSV" busyLabel="Making the file…" onClick={noop} /></>}>{ticked ? <TickCount ticks={ticks} /> : null}</TableBar>}
+      sort={{ key: "visits", direction: "desc", onSort: noop }}
+      footer={footer((D as any).pageCount)}
+      minWidthClassName=""
+    />
+  );
+}
+
+function PagesDots() {
+  return (
+    <MapCard title="Which pages get visits, and how far down people read" hint="Each dot is a page. Further right had more visits. Higher up was read further down." exportName="clarity-dots" csv={() => ""} host={HOST} controls={[selectControl("show", "Show", "Every page", ["Every page", "Pages with 5 visits or more"])]}>
+      <DotGroups
+        points={pages.map((p) => ({ x: p.visits, y: p.scroll, label: p.page, named: p.visits >= 40 }))}
+        split={{ x: 10, y: now.scroll }}
+        names={{ rightHigh: "Busy, read far", rightLow: "Busy, left early", leftHigh: "Quiet, read far", leftLow: "Quiet, left early" }}
+        xLabel="" yLabel="How far down people read"
+        readout={{ x: "Visits", y: "How far down people read" }}
+        formatY={(value) => `${round(value)}%`}
+        height={420}
+      />
+    </MapCard>
+  );
+}
+
+function PagesMap() {
+  return (
+    <MapCard title="Your pages, by visits" hint={`Bigger boxes had more visits. Orange boxes were read further down than ${BEFORE}, and grey boxes less far.`} exportName="clarity-map" csv={() => ""} host={HOST} controls={[selectControl("count", "Count", "Visits", ["Visits", "Left in seconds"]), compareControl()]}>
+      <PageMap height={380} boxes={pages.filter((p) => p.visits >= 3).map((p) => ({ id: p.page, name: p.page, size: p.visits, now: p.scroll, before: p.scrollBefore, figure: `${fmt(p.visits)} visits · ${round(p.scroll)}%`, readout: [{ value: fmt(p.visits), label: "Visits" }, { value: `${round(p.scroll)}%`, label: "How far down people read" }, { value: p.scrollBefore === null ? "–" : `${round(p.scrollBefore)}%`, label: BEFORE }] }))} />
+    </MapCard>
+  );
+}
+
+const PAGE_DAYS: Record<string, Array<[number | null, number]>> = {
+  "/hub/kapferer-brand-identity-prism/": (D as any).page.days.map((d: any) => [d.page, d.visits]),
+  "/ai-agency/": [[42.6, 10], [27.8, 7], [28.7, 10], [55, 2], [21.4, 8], [42.2, 7], [100, 1]],
+  "/": [[15.9, 7], [31, 11], [19.3, 13], [25.8, 5], [null, 0], [22.3, 7], [null, 0]],
+};
+function PagesTicked() {
+  const lines: DaysLine[] = DRAWN.map((page, at) => ({ key: `p${at}`, name: page, colour: KIND_COLOURS[at], gaps: true, points: days.map((d, i) => ({ day: d.day, value: PAGE_DAYS[page][i][0] ?? NaN })).filter((point) => !Number.isNaN(point.value)) }));
+  return (
+    <DaysChart
+      title="How far down people read, each day" hint={`The three pages you've ticked in the table, last week.`} exportName="clarity-pages-days" csvDay="Day" host={HOST} step="day" waiting={null}
+      controls={[selectControl("show", "Show", "How far down people read", ["How far down people read", "Visits"])]}
+      lines={lines} figure="How far down people read" format={(value) => `${round(value)}%`} empty="Nothing to show for these dates." height={300}
+    />
+  );
+}
+
+const Pages1 = () => <Frame current="pages">{pagesHeader}<PagesDots /><PagesTable /></Frame>;
+const Pages2 = () => <Frame current="pages">{pagesHeader}<PagesMap /><PagesTable /></Frame>;
+const Pages3 = () => <Frame current="pages">{pagesHeaderTicks}<PagesTicked /><PagesTable ticked /></Frame>;
+
+// ——— A page's own screen ———
+
+const P = (D as any).page;
+const pageRecordings = ((D as any).recordings as any[]).filter((r) => r.page === P.path);
+function PageTop() {
+  return (
+    <DetailHeader
+      back={{ label: "Back to Pages", href: "board:Pages1" }}
+      icon={<FileText className="h-6 w-6 text-brand" />}
+      title={P.path}
+      description={`One of your ${P.kind} pages on ${HOST}.`}
+      action={<OutLink href="#">Open the heatmap</OutLink>}
+    />
+  );
+}
+const PageFigures = () => (
+  <FigureRow>
+    <Figure label="Visits" value={fmt(P.now.visits)} detail={<Moved now={P.now.visits} before={P.before.visits} />} />
+    <Figure label="How far down people read" value={pct(P.now.scroll)} detail={<Moved now={P.now.scroll} before={P.before.scroll} unit="points" />} />
+    <Figure label="Left in seconds" value={fmt(P.now.quickBack)} detail={<Moved now={P.now.quickBack} before={P.before.quickBack} better="down" />} />
+    <Figure label="Clicks that did nothing" value={fmt(P.now.dead)} detail={<Moved now={P.now.dead} before={P.before.dead} better="down" />} />
+  </FigureRow>
+);
+const inVisits = (count: number, visits: number) => (count === 0 ? "None" : `${fmt(count)} in ${fmt(visits)} visits`);
+const withReadout = (rows: any[]) => rows.map((r) => ({ ...r, readout: [{ value: r.nowWord, label: "This page" }, { value: String(r.usualWord).replace("Your whole website, ", ""), label: "Your whole website" }] }));
+function PageAgainst() {
+  const w = P.website;
+  const row = (key: string, label: string, mine: number, usual: number, word: (v: number) => string) => ({ key, label, now: mine, usual, nowWord: word(mine), usualWord: `Your whole website, ${word(usual)}`, readout: [] });
+  return (
+    <ChartCard title="This page beside your whole website" exportName="clarity-page-against">
+      <AgainstBars nowKey="This page" usualKey="Your whole website" rows={withReadout([
+        row("scroll", "How far down people read", P.now.scroll, w.scroll, (v) => pct(v)),
+        { ...row("back", "Left in seconds", P.now.shares.quickBack, w.shares.quickBack, pct), nowWord: inVisits(P.now.quickBack, P.now.visits), usualWord: `Your whole website, ${inVisits(w.quickBack, w.visits)}` },
+        { ...row("dead", "Clicks that did nothing", P.now.shares.dead, w.shares.dead, pct), nowWord: inVisits(P.now.dead, P.now.visits), usualWord: `Your whole website, ${inVisits(w.dead, w.visits)}` },
+        { ...row("errors", "Visits where the page broke", P.now.shares.errors, w.shares.errors, pct), nowWord: inVisits(P.now.errors, P.now.visits), usualWord: `Your whole website, ${inVisits(w.errors, w.visits)}` },
+      ])} />
+    </ChartCard>
+  );
+}
+function PageScrollDays() {
+  const lines: DaysLine[] = [
+    { key: "page", name: "This page", colour: CHART_SERIES_ORANGE, points: P.days.map((d: any) => ({ day: d.day, value: d.page })) },
+    { key: "website", name: "Your whole website", colour: CHART_SERIES_SLATE, dashed: true, points: P.days.map((d: any) => ({ day: d.day, value: d.website })) },
+  ];
+  return <DaysChart title="How far down people read, each day" hint={`${NOW}.`} exportName="clarity-page-days" csvDay="Day" host={HOST} step="day" waiting={null} controls={[selectControl("show", "Show", "How far down people read", ["How far down people read", "Visits"])]} lines={lines} figure="How far down people read" format={(value) => `${round(value)}%`} empty="Nothing to show for these dates." height={280} />;
+}
+function PageSources() {
+  const rows = (P.sources as any[]).filter((s) => s.visits > 0);
+  const counts = outOfTotal(rows.map((s) => s.visits));
+  return (
+    <MapCard title="Out of every 100 visits" hint={`All the visits to this page last week. That's ${fmt(P.now.visits)} visits. Each square is 1 in every 100.`} exportName="clarity-page-sources" csv={() => ""} host={HOST} controls={[selectControl("split", "Split by", "Where they came from", ["Where they came from", "Device"])]}>
+      <HundredGrid cells={100} nowLabel={NOW} wasLabel="" label="Out of every 100 visits" groups={rows.map((s, at) => ({ key: s.name, name: s.name, count: counts[at], colour: KIND_COLOURS[at], readout: [{ value: `${counts[at]} in 100`, label: NOW }, { value: fmt(s.visits), label: "Visits" }] }))} />
+    </MapCard>
+  );
+}
+function PageDevicesShift() {
+  return (
+    <ChartCard title="How far down people read this page on each device" exportName="clarity-page-devices" controls={<ExplorerToolbar controls={[compareControl()]} />}>
+      <ShiftLines min={0} max={100} zones={SCROLL_ZONES} tick={(value) => `${value}%`} fromKey={BEFORE} toKey={NOW}
+        rows={(P.devices as any[]).map((d) => ({ key: d.name, label: d.name, from: d.scrollBefore, to: d.scroll, figures: `${round(d.scrollBefore)}% → ${round(d.scroll)}%`, detail: `${fmt(d.visits)} visits`, readout: [{ value: `${round(d.scroll)}%`, label: NOW }, { value: `${round(d.scrollBefore)}%`, label: BEFORE }, { value: fmt(d.visits), label: "Visits" }] }))} />
+    </ChartCard>
+  );
+}
+function PageVisitsDays() {
+  const lines: DaysLine[] = [{ key: "page", name: "Visits", colour: CHART_SERIES_ORANGE, points: P.days.map((d: any) => ({ day: d.day, value: d.visits })) }];
+  return <DaysChart title="Visits each day" hint={`${NOW}.`} exportName="clarity-page-visits" csvDay="Day" host={HOST} step="day" waiting={null} controls={[selectControl("show", "Show", "Visits", ["Visits", "How far down people read"])]} lines={lines} figure="Visits" empty="Nothing to show for these dates." height={260} />;
+}
+const KIND_ONE: Record<string, string> = { LONGEST: "A long visit", QUICK_BACK: "Left in seconds", DEAD: "A click that did nothing", ERRORS: "The page broke", RAGE: "Angry clicks", ERROR_CLICKS: "A click that broke something" };
+function PageRecordings() {
+  return (
+    <ChartCard title="Recordings of this page" exportName="clarity-page-recordings">
+      <CompactList
+        rows={pageRecordings.slice(0, 5)}
+        rowKey={(r: any) => String(r.startedAt) + r.kind}
+        empty="–"
+        columns={[
+          { key: "what", header: "Recording", cell: (r: any) => <span className="text-[13px] text-foreground">{KIND_ONE[r.kind]}</span> },
+          { key: "from", header: "From", cell: (r: any) => <span className="text-[12.5px] text-secondary">{r.from}</span> },
+          { key: "when", header: "When", align: "right", cell: (r: any) => mono(when(r.startedAt)) },
+          { key: "length", header: "Length", align: "right", cell: (r: any) => mono(length(r.seconds)) },
+          { key: "watch", header: "", align: "right", cell: () => <OutLink href="#" icon="play">Watch</OutLink> },
+        ]}
+      />
+    </ChartCard>
+  );
+}
+
+const Page1 = () => <Frame current="pages"><PageTop /><PageFigures /><PageAgainst /><PageScrollDays /></Frame>;
+const Page2 = () => <Frame current="pages"><PageTop /><PageFigures /><PageSources /><PageDevicesShift /></Frame>;
+const Page3 = () => <Frame current="pages"><PageTop /><PageFigures /><PageVisitsDays /><PageRecordings /></Frame>;
+
+// ——— Errors ———
+
+const E = (D as any).errors;
+const errorDaysNow = (E.days as any[]).filter((d) => d.errors > 0).length;
+const errorDaysBefore = (E.daysBefore as any[]).filter((d) => d.errors > 0).length;
+const errorsHeader = <PageHeader icon={<AlertTriangle className="h-6 w-6 text-brand" />} title="Errors" description="Where your pages break for people, and on which browsers." />;
+const ErrorFigures = () => (
+  <FigureRow>
+    <Figure label="Visits where the page broke" value={fmt(E.now.errors)} detail={<Moved now={E.now.errors} before={E.before.errors} better="down" />} />
+    <Figure label="Clicks that broke something" value={fmt(E.now.errorClicks)} detail={<Moved now={E.now.errorClicks} before={E.before.errorClicks} better="down" />} />
+    <Figure label="Pages that broke" value={fmt(E.errorPages.now)} detail={<Moved now={E.errorPages.now} before={E.errorPages.before} better="down" />} />
+    <Figure label="Days something broke" value={fmt(errorDaysNow)} detail={<Moved now={errorDaysNow} before={errorDaysBefore} better="down" />} />
+  </FigureRow>
+);
+/** An errors move: fewer is good, so a fall is coloured as good (ChangeLine), with its arrow. */
+function FewerIsBetter({ by }: { by: number }) {
+  if (by === 0) return <span className="font-mono text-[12px] text-muted">–</span>;
+  return <ChangeLine by={-by}><span className="whitespace-nowrap font-mono text-[12px]">{by > 0 ? "▲" : "▼"} {fmt(Math.abs(by))}</span></ChangeLine>;
+}
+type ErrorRow = { page: string; visits: number; errors: number; before: number; mostly: string };
+const errorRows: ErrorRow[] = [
+  ...(E.pages as any[]).map((p) => ({ page: p.page, visits: p.visits, errors: p.errors, before: p.errorsBefore ?? 0, mostly: p.mostly })),
+  ...(E.lost as any[]).map((p) => ({ page: p.page, visits: p.visits, errors: 0, before: p.before, mostly: "–" })),
+];
+function ErrorsTable() {
+  return (
+    <DataTable
+      rows={errorRows}
+      rowKey={(row) => row.page}
+      columns={[
+        { key: "page", header: "Page", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref}>{row.page}</RecordLinkCell> },
+        { key: "visits", header: "Visits", align: "right", sortable: true, cell: (row) => mono(fmt(row.visits)) },
+        { key: "errors", header: "Errors", align: "right", sortable: true, cell: (row) => mono(fmt(row.errors), true) },
+        { key: "change", header: "Up or down", align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => <FewerIsBetter by={row.errors - row.before} /> },
+        { key: "mostly", header: "Mostly on", sortable: true, className: "whitespace-nowrap", cell: (row) => <span className="whitespace-nowrap text-[12.5px] text-secondary">{row.mostly}</span> },
+        { key: "watch", header: "", align: "right", cell: (row) => (row.errors > 0 ? <OutLink href="#" icon="play">Watch</OutLink> : null) },
+      ]}
+      empty={{ icon: <Search className="h-5 w-5" />, label: "No errors in these dates." }}
+      search={{ value: "", onChange: noop, placeholder: "Search pages…" }}
+      filters={<Select value="" onChange={noop} chip={{ label: "Browser" }}><option value="">Every browser</option></Select>}
+      cardHeader={<TableBar footer={{ isLoading: false, totalCount: errorRows.length }} noun="pages" actions={<DownloadButton label="Download CSV" busyLabel="Making the file…" onClick={noop} />} />}
+      sort={{ key: "errors", direction: "desc", onSort: noop }}
+      footer={footer(errorRows.length)}
+      minWidthClassName=""
+    />
+  );
+}
+function ErrorsMirror() {
+  return (
+    <ChartCard title="Visits where the page broke, each day" exportName="clarity-errors-days" controls={<ExplorerToolbar controls={[compareControl()]} />}>
+      <MirrorBars
+        topLabel={NOW} bottomLabel={BEFORE} format={fmt}
+        zones={[{ upTo: "4", name: "Monday to Friday" }, { upTo: "6", name: "The weekend" }]}
+        bars={(E.days as any[]).map((d, at) => ({ key: String(at), label: weekday(d.day).split(" ")[0], heading: `${shortDay(d.day)} and ${shortDay(E.daysBefore[at].day)}`, top: d.errors, bottom: E.daysBefore[at].errors, readout: [{ value: fmt(d.errors), label: NOW }, { value: fmt(E.daysBefore[at].errors), label: BEFORE }] }))}
+      />
+    </ChartCard>
+  );
+}
+function ErrorsBrowsers() {
+  const rows = (E.browsers as any[]).filter((b) => b.visits >= 5);
+  const website = (E.now.errors / E.now.visits) * 100;
+  return (
+    <ChartCard title="Where the page broke, by browser" hint={`The marks are your whole website. Last week, the page broke on ${E.now.errors} of its ${fmt(E.now.visits)} visits.`} exportName="clarity-errors-browsers">
+      <AgainstBars nowKey={NOW} usualKey="Your whole website" rows={rows.map((b) => {
+        const share = (b.errors / b.visits) * 100;
+        return { key: b.name, label: b.name, now: share, usual: website, nowWord: `${b.errors} of ${fmt(b.visits)} visits`, usualWord: "", readout: [{ value: `${b.errors} of ${fmt(b.visits)} visits`, label: NOW }, { value: `${E.now.errors} of ${fmt(E.now.visits)} visits`, label: "Your whole website" }] };
+      })} />
+    </ChartCard>
+  );
+}
+function ErrorsWatch() {
+  const wrong = ((D as any).recordings as any[]).filter((r) => r.kind === "ERRORS" || r.kind === "DEAD");
+  return (
+    <ChartCard title="Watch what went wrong" hint="Visits where the page broke, or a click did nothing." exportName="clarity-errors-watch">
+      <CompactList
+        rows={wrong}
+        rowKey={(r: any) => String(r.startedAt) + r.kind}
+        empty="–"
+        columns={[
+          { key: "what", header: "Recording", cell: (r: any) => <span className="whitespace-nowrap text-[13px] text-foreground">{KIND_ONE[r.kind]}</span> },
+          { key: "page", header: "Page", cell: (r: any) => <RecordLinkCell cut href={pageHref}>{r.page}</RecordLinkCell> },
+          { key: "when", header: "When", align: "right", cell: (r: any) => mono(when(r.startedAt)) },
+          { key: "length", header: "Length", align: "right", cell: (r: any) => mono(length(r.seconds)) },
+          { key: "watch", header: "", align: "right", cell: () => <OutLink href="#" icon="play">Watch</OutLink> },
+        ]}
+      />
+    </ChartCard>
+  );
+}
+function ErrorsMoved() {
+  return (
+    <ChartCard title="Pages with more errors, and fewer" hint={`Against ${BEFORE}.`} exportName="clarity-errors-moved" controls={<ExplorerToolbar controls={[compareControl()]} />}>
+      <ChangeBars lostLabel="Fewer errors" gainedLabel="More errors" rows={errorRows.map((row) => ({ key: row.page, label: row.page, detail: `${row.before} → ${row.errors}`, change: row.errors - row.before, hover: `${row.before} visits with an error from ${BEFORE}, then ${row.errors} last week`, href: pageHref }))} />
+    </ChartCard>
+  );
+}
+
+const Errors1 = () => <Frame current="errors">{errorsHeader}<ErrorFigures /><ErrorsMirror /><ErrorsTable /></Frame>;
+const Errors2 = () => <Frame current="errors">{errorsHeader}<ErrorFigures /><ErrorsBrowsers /><ErrorsTable /></Frame>;
+const Errors3 = () => <Frame current="errors">{errorsHeader}<ErrorFigures /><ErrorsWatch /><ErrorsTable /></Frame>;
+void ErrorsMoved;
+
+// ——— Recordings ———
+
+const R = (D as any).recordings as any[];
+const KIND_ORDER = ["LONGEST", "QUICK_BACK", "DEAD", "ERRORS"];
+const KIND_NAME: Record<string, string> = { LONGEST: "Longest visits", QUICK_BACK: "Left in seconds", DEAD: "Clicks that did nothing", ERRORS: "The page broke" };
+const KIND_TONE: Record<string, string> = { LONGEST: CHART_SERIES_BLUE, QUICK_BACK: CHART_SERIES_ORANGE, DEAD: CHART_SERIES_VIOLET, ERRORS: CHART_SERIES_ROSE };
+const countOf = (kind: string) => R.filter((r) => r.kind === kind).length;
+const recordingsHeader = <PageHeader icon={<PlayCircle className="h-6 w-6 text-brand" />} title="Recordings" description="Visits worth watching, picked each morning. Each one plays in Microsoft Clarity." />;
+function RecordingsTable({ chips = false }: { chips?: boolean }) {
+  return (
+    <DataTable
+      rows={R.slice(0, 25)}
+      rowKey={(r) => String(r.startedAt) + r.kind + r.page}
+      columns={[
+        { key: "page", header: "Page", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (r) => <RecordLinkCell cut href={pageHref}>{r.page}</RecordLinkCell> },
+        { key: "what", header: "Recording", className: "whitespace-nowrap", cell: (r) => <span className="whitespace-nowrap text-[13px] text-secondary">{KIND_ONE[r.kind]}</span> },
+        { key: "from", header: "From", sortable: true, cell: (r) => <span className="text-[12.5px] text-secondary">{r.from}</span> },
+        { key: "when", header: "When", align: "right", sortable: true, cell: (r) => mono(when(r.startedAt)) },
+        { key: "length", header: "Length", align: "right", sortable: true, cell: (r) => mono(length(r.seconds)) },
+        { key: "watch", header: "", align: "right", cell: () => <OutLink href="#" icon="play">Watch</OutLink> },
+      ]}
+      empty={{ icon: <PlayCircle className="h-5 w-5" />, label: "No recordings yet." }}
+      search={{ value: "", onChange: noop, placeholder: "Search pages…" }}
+      filters={chips
+        ? <CountFilters label="What it shows" value="ALL" onChange={noop} items={[{ key: "ALL", label: "Every recording", count: fmt(R.length) }, ...KIND_ORDER.map((kind) => ({ key: kind, label: KIND_NAME[kind], count: fmt(countOf(kind)), attention: kind === "ERRORS" }))]} />
+        : <Select value="" onChange={noop} chip={{ label: "What it shows" }}><option value="">Every recording</option></Select>}
+      cardHeader={<TableBar footer={{ isLoading: false, totalCount: R.length }} noun="recordings" actions={<DownloadButton label="Download CSV" busyLabel="Making the file…" onClick={noop} />} />}
+      sort={{ key: "when", direction: "desc", onSort: noop }}
+      footer={footer(R.length)}
+      minWidthClassName=""
+    />
+  );
+}
+function RecordingsSquares() {
+  const counts = outOfTotal(KIND_ORDER.map(countOf));
+  return (
+    <MapCard title="Out of every 100 recordings" hint={`All the recordings Clarity still keeps. That's ${R.length} recordings. Each square is 1 in every 100.`} exportName="clarity-recordings-squares" csv={() => ""} host={HOST} controls={[selectControl("split", "Split by", "What it shows", ["What it shows", "Where they came from", "Device"])]}>
+      <HundredGrid cells={100} nowLabel="Every recording" wasLabel="" label="Out of every 100 recordings" groups={KIND_ORDER.map((kind, at) => ({ key: kind, name: KIND_NAME[kind], count: counts[at], colour: KIND_TONE[kind], readout: [{ value: `${counts[at]} in 100`, label: "Every recording" }, { value: fmt(countOf(kind)), label: "Recordings" }] }))} />
+    </MapCard>
+  );
+}
+function RecordingsDays() {
+  const byDay = new Map<string, Record<string, number>>();
+  for (const r of R) {
+    const day = new Date(r.startedAt).toISOString().slice(0, 10);
+    const row = byDay.get(day) ?? {};
+    row[r.kind] = (row[r.kind] ?? 0) + 1;
+    byDay.set(day, row);
+  }
+  const rows = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, row]) => ({ label: shortDay(day), ...Object.fromEntries(KIND_ORDER.map((kind) => [kind, row[kind] ?? 0])) }));
+  return (
+    <BarsCard
+      title="Recordings each day" hint="The visits worth watching, by the day they happened." exportName="clarity-recordings-days" host={HOST} waiting={null}
+      controls={[]} rows={rows} series={KIND_ORDER.map((kind) => ({ key: kind, name: KIND_NAME[kind], colour: KIND_TONE[kind] }))}
+      figure="Recordings" stacked upright labels={() => null} anything empty="No recordings yet."
+    />
+  );
+}
+
+// Anthony, 23 November 2026, on the count chips: "i would prefer this to be a drop down to be consistent with the other screens".
+// Then, of Way 3's chart: "move this to way 1 recordings".
+const Recordings1 = () => <Frame current="recordings" dates={false}>{recordingsHeader}<RecordingsDays /><RecordingsTable /></Frame>;
+const Recordings2 = () => <Frame current="recordings" dates={false}>{recordingsHeader}<RecordingsSquares /><RecordingsTable /></Frame>;
+const Recordings3 = () => <Frame current="recordings" dates={false}>{recordingsHeader}<RecordingsDays /><RecordingsTable /></Frame>;
+
+// ——— Connection ———
+
+const Connection = () => (
+  <Frame current="connection" eye={false}>
+    <PageHeader icon={<Plug className="h-5 w-5 text-brand" />} title="Connection" description="How your figures get here from Microsoft Clarity." />
+    <ConnectionLines
+      status={<StatusLabel tone="success" size="md">Connected and working since 11 October</StatusLabel>}
+      lines={[
+        "Your figures come from Microsoft Clarity each morning.",
+        "The last update was on 3 November at 05:52, with figures up to 2 November.",
+        "Your figures go back to 11 October.",
+        "Microsoft Clarity keeps only 3 days. Each morning's figures are kept here for you.",
+        `It reads your Clarity project for ${HOST}. It never changes anything there.`,
+      ]}
+    />
+    <div className="flex flex-col items-start gap-2">
+      <Button variant="outline">Disconnect Microsoft Clarity</Button>
+      <p className="text-[12px] text-muted">You keep all your figures so far.</p>
+    </div>
+  </Frame>
+);
+
+export const BOARDS: Record<string, () => ReactNode> = {
+  Main: Overview1, Overview2, Overview3, Pages1, Pages2, Pages3, Page1, Page2, Page3, Errors1, Errors2, Errors3, Recordings1, Recordings2, Recordings3, Connection,
+};
+
+void Globe;
+/** Draws a board with the app's real parts, so its hovers, menus and charts coming in all work. The canvas calls it when a board is played. */
+function mountBoard(name: string, element: HTMLElement) {
+  // The top bar records a sign-in once a session, and asks a location service first. Not from a drawing.
+  try { sessionStorage.setItem("login_tracked", "true"); } catch { /* no storage */ }
+  (globalThis as { __PATH?: string }).__PATH = "/app/clarity/site";
+  createRoot(element).render(<ToastProvider><UIProvider>{BOARDS[name]()}</UIProvider></ToastProvider>);
+}
+(window as unknown as { hakkenMount: typeof mountBoard }).hakkenMount = mountBoard;
+const name = (window as unknown as { __BOARD?: string }).__BOARD;
+if (name) mountBoard(name, document.getElementById("hk-root")!);

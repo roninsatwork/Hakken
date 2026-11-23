@@ -1,18 +1,20 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { PlayCircle } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { PageLink } from "../../../analytics/_components/AnalyticsCells";
+import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
-import { formatNumber } from "../../../sites/_components/siteFormat";
+import { toCsv } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
@@ -21,25 +23,21 @@ import { useRecordingWords, type ClarityRecordingRow } from "../../_components/R
 import { useClarityPageHref, useClaritySiteId, useClarityStatus } from "../../_components/useClarity";
 
 const KINDS = ["ERRORS", "ERROR_CLICKS", "RAGE", "DEAD", "QUICK_BACK", "LONGEST"] as const;
-type Sort = "when" | "page" | "length" | "pages" | "clicks";
+/** Each kind's colour on the bars, the longest visits in blue as on the board. */
+const KIND_COLOURS: Readonly<Record<(typeof KINDS)[number], string>> = { ERRORS: CHART_SERIES_ROSE, ERROR_CLICKS: CHART_SERIES_AMBER, RAGE: CHART_SERIES_TEAL, DEAD: CHART_SERIES_VIOLET, QUICK_BACK: CHART_SERIES_ORANGE, LONGEST: CHART_SERIES_BLUE };
+type Sort = "when" | "page" | "length";
 const SORTS: SiteSortColumns<ClarityRecordingRow, Sort> = {
   when: { value: (row) => row.startedAt, first: "desc" },
   page: { value: (row) => row.page, first: "asc" },
   length: { value: (row) => row.activeSeconds, first: "desc" },
-  pages: { value: (row) => row.pages, first: "desc" },
-  clicks: { value: (row) => row.clicks, first: "desc" },
 };
 const nameOf = (row: ClarityRecordingRow) => row.link;
 
 /**
- * Recordings worth watching (docs/plans/active/agents-and-clarity-plan.md,
- * CM2; Part 4, CS2): the visits Hakken picks each morning from Clarity's own
- * recordings — those that hit an error, clicked something that failed or
- * clicked in anger, went straight back, and the longest — each with its link
- * to watch it in Clarity, which keeps a recording 30 days: every one it still
- * keeps, whatever the date menu says, which this screen does not draw
- * (calendar-periods-plan.md, item 11.6). The standard list: search, what it
- * shows, the table and its download.
+ * Recordings worth watching, Way 1 of "Microsoft Clarity, redrawn" with Way 3's chart (docs/plans/active/clarity-picks-build-plan-2026-11-23.md;
+ * Anthony, 23 November 2026, "move this to way 1 recordings" and "i would prefer this to be a drop down to be consistent with
+ * the other screens"): the recordings each day, stacked by what each shows, then the lean table with the "What it shows"
+ * menu. Every recording Clarity still keeps, whatever the date menu says, which this screen does not draw (item 11.6).
  */
 export default function ClarityRecordingsPage() {
   const t = useTranslations("clarity.recordings");
@@ -49,6 +47,7 @@ export default function ClarityRecordingsPage() {
   const pageHref = useClarityPageHref();
   const words = useRecordingWords();
   const sourceName = useSourceName();
+  const locale = useLocale();
   const data = useQuery(api.clarityScreens.clarityRecordingsList, { siteId });
   const [search, setSearch, settled] = useSiteSearch();
   const [kind, setKind] = useSiteParam<(typeof KINDS)[number] | "">("kind", "", ["", ...KINDS]);
@@ -57,18 +56,50 @@ export default function ClarityRecordingsPage() {
   const { rows, tableSort } = useSiteSortedList(listed, SORTS, { opening: "when", name: nameOf });
   const pager = useSitePager(rows, { isLoading: data === undefined });
   const counts = new Map(KINDS.map((one) => [one, data?.recordings.filter((row) => row.kind === one).length ?? 0]));
+  const shownKinds = KINDS.filter((one) => (counts.get(one) ?? 0) > 0);
+  // Each day's recordings by what they show, in London's days, the oldest first.
+  const dayOf = (at: number) => new Date(at).toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+  const byDay = new Map<string, Record<string, number>>();
+  for (const row of data?.recordings ?? []) {
+    if (row.startedAt <= 0) continue;
+    const day = dayOf(row.startedAt);
+    const held = byDay.get(day) ?? {};
+    held[row.kind] = (held[row.kind] ?? 0) + 1;
+    byDay.set(day, held);
+  }
+  const dayRows = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, held]) => ({
+    label: new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" }),
+    ...Object.fromEntries(shownKinds.map((one) => [one, held[one] ?? 0])),
+  }));
 
   return (
     <>
-      <PageHeader icon={<PlayCircle className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
+      <PageHeader icon={<PlayCircle className="h-5 w-5 text-brand" />} title={t("title")} description={t("descriptionPlain")} />
+      <BarsCard
+        title={t("chart.title")}
+        hint={t("chart.hint")}
+        exportName={`${status?.host ?? "site"}-clarity-recordings-each-day`}
+        csv={() => toCsv([tc("day"), ...shownKinds.map((one) => t(`kindsPlain.${one}`))], dayRows.map((row) => [row.label, ...shownKinds.map((one) => Number((row as Record<string, unknown>)[one] ?? 0))]))}
+        host={status?.host ?? ""}
+        waiting={data === undefined ? undefined : null}
+        controls={[]}
+        rows={dayRows}
+        series={shownKinds.map((one) => ({ key: one, name: t(`kindsPlain.${one}`), colour: KIND_COLOURS[one] }))}
+        figure={t("chart.figure")}
+        stacked
+        upright
+        labels={() => null}
+        anything={dayRows.length > 0}
+        empty={t("empty")}
+      />
       <DataTable
         rows={pager.pageRows}
         rowKey={(row) => row.link}
         search={{ value: search, onChange: setSearch, placeholder: t("search") }}
         filters={
-          <Select chip={{ label: t("kindFilter"), choice: kind ? t(`kinds.${kind}`) : null }} value={kind} onChange={(next) => setKind(next as (typeof KINDS)[number] | "")} aria-label={t("kindFilter")}>
+          <Select chip={{ label: t("kindFilter"), choice: kind ? t(`kindsPlain.${kind}`) : null }} value={kind} onChange={(next) => setKind(next as (typeof KINDS)[number] | "")} aria-label={t("kindFilter")}>
             <option value="">{t("everyKind")}</option>
-            {KINDS.map((one) => <option key={one} value={one}>{t("kindCount", { kind: t(`kinds.${one}`), count: counts.get(one) ?? 0 })}</option>)}
+            {KINDS.map((one) => <option key={one} value={one}>{t("kindCount", { kind: t(`kindsPlain.${one}`), count: counts.get(one) ?? 0 })}</option>)}
           </Select>
         }
         cardHeader={
@@ -100,13 +131,11 @@ export default function ClarityRecordingsPage() {
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "what", header: tc("columns.recording"), className: "w-[34%] max-w-0", cell: (row) => <span className="block truncate text-[13px] text-foreground" title={words(row)}>{words(row)}</span> },
-          { key: "page", header: tc("columns.page"), sortable: true, className: "w-[22%] max-w-0", cell: (row) => <PageLink address={row.page} href={pageHref(row.page)} title={row.title ?? undefined} /> },
-          { key: "from", header: tc("columns.from"), cell: (row) => quiet(sourceName(row.referrer ?? "")) },
-          { key: "when", header: tc("columns.when"), sortable: true, cell: (row) => (row.startedAt > 0 ? quiet(formatWhen(row.startedAt)) : <NoFigure />) },
+          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref(row.page)} hover={row.title ? `${row.title}\n${row.page}` : row.page}>{row.page}</RecordLinkCell> },
+          { key: "what", header: tc("columns.recording"), className: "whitespace-nowrap", cell: (row) => <span className="whitespace-nowrap text-[13px] text-secondary" title={words(row)}>{t(`kindOne.${row.kind}`)}</span> },
+          { key: "from", header: tc("columns.from"), className: "whitespace-nowrap", cell: (row) => quiet(sourceName(row.referrer ?? "")) },
+          { key: "when", header: tc("columns.when"), sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => (row.startedAt > 0 ? mono(formatWhen(row.startedAt), "text-secondary") : <NoFigure />) },
           { key: "length", header: tc("columns.length"), sortable: true, align: "right", cell: (row) => mono(duration(row.activeSeconds), "text-secondary") },
-          { key: "pages", header: tc("columns.pages"), sortable: true, align: "right", cell: (row) => mono(formatNumber(row.pages), "text-secondary") },
-          { key: "clicks", header: tc("columns.clicks"), sortable: true, align: "right", cell: (row) => mono(formatNumber(row.clicks), "text-secondary") },
           { key: "watch", header: "", align: "right", cell: (row) => <WatchLink href={row.link} /> },
         ]}
       />

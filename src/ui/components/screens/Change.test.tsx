@@ -27,6 +27,18 @@ describe("Change", () => {
     expect(screen.getByText("▼ 3")).toHaveClass("text-destructive");
   });
 
+  it("colours a fall as good where fewer is better, the arrow still pointing the way the count went", () => {
+    // Clarity's Errors (Anthony, 23 November 2026): fewer errors is the good news.
+    const { rerender } = render(<Change by={-3} fewerIsBetter />);
+    expect(screen.getByText("▼ 3")).toHaveClass("text-success");
+
+    rerender(<Change by={2} fewerIsBetter />);
+    expect(screen.getByText("▲ 2")).toHaveClass("text-destructive");
+
+    rerender(<Change by={-1} arrow="down" fewerIsBetter />);
+    expect(screen.getByText("▼ 1")).toHaveClass("text-success");
+  });
+
   it("says nothing it cannot know, and no move as a dash or in words", () => {
     const { rerender } = render(<Change by={null} />);
     expect(screen.getByText("–")).toHaveClass("text-muted");

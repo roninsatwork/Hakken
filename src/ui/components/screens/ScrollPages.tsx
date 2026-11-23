@@ -1,6 +1,9 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
+import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
+import { MouseReadout } from "@/src/ui/components/charts/MouseReadout";
 import { ChartReveal } from "./ChartReveal";
 
 /**
@@ -10,6 +13,9 @@ import { ChartReveal } from "./ChartReveal";
  * whole website's average. Shared, so Clarity's own pages can use it for any set of pages.
  *
  * Plain HTML, sized by its grid, so it never stretches words on a wide screen (`src/chart-size-drift.test.ts`).
+ *
+ * A page given a `readout` shows it when pointed at, as every chart does (Anthony, 23 November 2026: "i want hovers on
+ * all charts"): the page's figures in the app's readout, its first line in the page's colour.
  */
 export type ScrollPage = {
   key: string;
@@ -21,6 +27,8 @@ export type ScrollPage = {
   scroll: number;
   /** A colour from `chartPalette.ts`, the page's Classification's. */
   colour: string;
+  /** What pointing at the page shows, each figure on its own line. */
+  readout?: ReadonlyArray<{ value: string; label: string }>;
 };
 
 export function ScrollPages({ pages, average, visitsWord, averageWord, legend }: {
@@ -33,14 +41,17 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
   averageWord: string;
   legend?: ReadonlyArray<{ name: string; colour: string }>;
 }) {
+  const area = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const pointed = pages.find((page) => page.key === hovered && page.readout && page.readout.length > 0) ?? null;
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={area} className="relative flex flex-col gap-4" onMouseLeave={() => setHovered(null)}>
       <ChartReveal replay={pages.map((page) => `${page.key}:${Math.round(page.scroll)}`).join("|")} motion="fall" figures="[data-scroll-fill]">
       <div data-part="scroll-pages" className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.max(pages.length, 1)}, minmax(0, 1fr))` }}>
         {pages.map((page) => {
           const scroll = Math.max(0, Math.min(100, Math.round(page.scroll)));
           return (
-            <div key={page.key} className="flex min-w-0 flex-col items-center gap-2">
+            <div key={page.key} className="flex min-w-0 flex-col items-center gap-2" onMouseEnter={() => setHovered(page.key)} style={{ opacity: pointed === null || pointed.key === page.key ? 1 : 0.55 }}>
               <div
                 role="img"
                 aria-label={`${page.label}: ${scroll}%`}
@@ -76,6 +87,13 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
           ))}
         </div>
       ) : null}
+      <MouseReadout area={area}>
+        {pointed ? (
+          <ChartTooltipSurface heading={pointed.label} wide>
+            {(pointed.readout ?? []).map((line, at) => <ChartTooltipRow key={line.label} colour={at === 0 ? pointed.colour : undefined} value={line.value} label={line.label} />)}
+          </ChartTooltipSurface>
+        ) : null}
+      </MouseReadout>
     </div>
   );
 }

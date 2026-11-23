@@ -13,6 +13,9 @@ export const CHART_SERIES_TEAL = "#14b8a6";
 export const CHART_SERIES_ORANGE = "#f97316";
 export const CHART_SERIES_SLATE = "#94a3b8";
 
+/** Lines drawn for rows ticked in a table, in the order ticked: All pages', Search Console's and Clarity's ticked lines. */
+export const CHART_TICKED_SERIES = [CHART_SERIES_ORANGE, CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_AMBER, CHART_SERIES_TEAL] as const;
+
 /**
  * Canonical series order. Charts may slice or reorder for local needs.
  *
