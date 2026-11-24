@@ -13,6 +13,8 @@ table: Search | Searches a month | Your place | Best rival
   table-bar: Where you stand on its searches
     download: Download CSV
   table-footer
+    select: Rows per page
 table: Page | Visitors | Enquiries | For one enquiry
   table-bar: Its page
   table-footer
+    select: Rows per page

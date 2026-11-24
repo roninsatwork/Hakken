@@ -9,3 +9,4 @@ table: Page | Classification | Visitors | Visitors for one enquiry | Last year |
   table-bar: # pages · Visitors and enquiries over # months
     download: Download CSV
   table-footer
+    select: Rows per page

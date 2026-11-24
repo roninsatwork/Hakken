@@ -15,6 +15,7 @@ table: Assistant | Last # months | # months before | A year before | Enquiries
   table-bar: Each assistant
     download: Download
   table-footer
+    select: Rows per page
 chart-card: Answers naming each website, October #
 chart-card: Answers recommending each website, October #
 search: Find an assistant…
@@ -22,14 +23,17 @@ table: Assistant | Answers | Naming you | Recommending you | Your pages cited | 
   table-bar: Each assistant this month
     download: Download
   table-footer
+    select: Rows per page
 chart-card: Times your pages were cited, month by month
 search: Find a page…
 table: Page | Times cited | Assistants
   table-bar: Each page cited
     download: Download
   table-footer
+    select: Rows per page
 search: Find a search…
 table: Search | Asked of AI a month
   table-bar: Your searches, asked of AI
     download: Download
   table-footer
+    select: Rows per page

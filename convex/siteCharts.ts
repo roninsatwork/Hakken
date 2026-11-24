@@ -28,9 +28,12 @@ const lineValidator = v.object({
   before: v.union(pointValidator, v.null()),
 });
 
-/** The site's figures between two days, in steps — and its rivals', when asked for. */
+/**
+ * The site's figures between two days, in steps — and its rivals', when asked for. Also Generative Search's Mentions,
+ * whose eye reads the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
+ */
 export const siteSeries = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch],
   args: {
     siteId: v.id("companyWebsites"),
     from: v.string(),

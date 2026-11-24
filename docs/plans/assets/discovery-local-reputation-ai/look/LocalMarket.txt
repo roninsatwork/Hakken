@@ -16,3 +16,4 @@ table: Business | Category | Distance | Rating | Reviews | Claimed | On your sea
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

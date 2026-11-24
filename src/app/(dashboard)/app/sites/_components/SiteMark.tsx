@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { cn } from "@/src/ui/lib/utils";
+import { Tooltip } from "@/src/ui/components/screens/Tooltip";
 import { siteInitial } from "./siteGroups";
 
 /**
@@ -72,6 +73,32 @@ export function MarkedHost({
     <span className="flex min-w-0 items-center gap-2">
       <SiteMark host={host} iconUrl={iconUrl} owned={owned} small />
       {children ?? <span className="truncate">{host}</span>}
+    </span>
+  );
+}
+
+/**
+ * Several websites as a row of their small marks, each naming itself on hover (Generative Search's Mentions, the
+ * rivals an answer named; generative-search-mentions-plan-2026-11-24.md, G4). The row is as wide as its marks: up to
+ * nine fit a table cell, and it never takes a fixed width (Anthony, 24 November 2026: "it should not be fixed it
+ * grow"). Nothing to show is the kit's quiet dash.
+ */
+export function SiteMarks({
+  sites,
+  label,
+}: {
+  sites: ReadonlyArray<{ key: string; host: string; owned: boolean; iconUrl?: string | null }>;
+  /** What a mark's hover says: its website, and anything more about it. */
+  label: (site: { key: string; host: string }) => string;
+}) {
+  if (sites.length === 0) return <span className="font-mono text-[12px] text-muted">–</span>;
+  return (
+    <span data-part="site-marks" className="flex items-center gap-1.5">
+      {sites.map((site) => (
+        <Tooltip key={site.key} label={label(site)}>
+          <span tabIndex={0} className="inline-flex"><SiteMark small host={site.host} owned={site.owned} iconUrl={site.iconUrl ?? null} /></span>
+        </Tooltip>
+      ))}
     </span>
   );
 }

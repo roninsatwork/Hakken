@@ -83,7 +83,8 @@ export const SITE_PAGES: SitePage[] = [
   { id: "radarSources", group: "radar", segment: "radar/sources", built: true },
   { id: "radarGaps", group: "radar", segment: "radar/gaps", built: true, needs: "trackedSearches" },
 
-  { id: "aiMentions", group: "ai", segment: "ai/mentions", built: true, count: "aiNamed", needs: "questions" },
+  // Mentions moved to Generative Search on 24 November 2026 (generative-search-mentions-plan-2026-11-24.md, G5); its old
+  // address forwards there.
   { id: "aiShareOfVoice", group: "ai", segment: "ai/share-of-voice", built: true, needs: "questions" },
   { id: "aiAnswers", group: "ai", segment: "ai/answers", built: true, needs: "questions" },
   { id: "aiSources", group: "ai", segment: "ai/sources", built: true, count: "citedPages", needs: "questions" },
@@ -197,7 +198,6 @@ export function switchHref(pathname: string, fromSiteId: string, toSiteId: strin
 export const DATED_SEGMENTS: ReadonlySet<string> = new Set([
   "",
   "audit",
-  "ai/mentions",
   "ai/answers",
   "google/searches",
   "google/moves",

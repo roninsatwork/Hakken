@@ -12,8 +12,10 @@ table: Source | What it shows | Compared with
   table-bar: The evidence
     download: Download CSV
   table-footer
+    select: Rows per page
 table: Explanation | Why Hakken ruled it out
   table-bar: What Hakken ruled out
     download: Download CSV
   table-footer
+    select: Rows per page
 notice (info)

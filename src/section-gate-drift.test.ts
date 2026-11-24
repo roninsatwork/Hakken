@@ -29,6 +29,7 @@ import { readRepoFile, relativePath, repoRoot, walkRepoFiles } from "@/src/test/
 const ROUTE_SECTIONS: Record<string, MenuFeature> = {
   sites: "visibility",
   "keyword-research": "visibility",
+  "generative-search": "generativeSearch",
   "search-console": "searchConsole",
   "bing-webmaster": "bingWebmaster",
   analytics: "googleAnalytics",
@@ -44,6 +45,7 @@ const FILE_SECTIONS: [RegExp, MenuFeature][] = [
   [/^bingWebmaster[A-Z]/, "bingWebmaster"],
   [/^clarity([A-Z]|$)/, "clarity"],
   [/^(site[A-Z]|keywordResearch)/, "visibility"],
+  [/^generativeSearch([A-Z]|$)/, "generativeSearch"],
   [/^insights?[A-Z]/, "insights"],
 ];
 

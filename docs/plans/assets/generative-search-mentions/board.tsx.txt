@@ -1,0 +1,429 @@
+// Mentions, redrawn (Anthony, 24 November 2026). First: "i really want to be able to see quickly exactly where we are
+// mentioned and where our competitors are mentioned … i dont like the same question repeated in the table multiple times".
+// Then, of the three ways: "the questions are cut off and i have no idea what they are", "the mentions over time chart
+// has gone and we need that to match the time period drop down at the top of the page", "the way 3 table is the best",
+// "i prefer drop down for the options in a multi select format" and "a tick box as the first column which changes the
+// over time chart to those selected".
+// Every part is the app's own but one: SiteMarks, the row of rival icons, is new.
+// The figures are morehandles.co.uk's saved answers, read from dev on 24 November 2026: 10 questions, 4 assistants
+// answering, checked on 5 October, 15 October and 15 November 2026.
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { Sparkles } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { useRouter } from "next/navigation";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import site from "./site.json";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { useSiteRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickActions, tickColumn, type TableTicks } from "@/src/ui/components/screens/TableTicks";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Tooltip } from "@/src/ui/components/screens/Tooltip";
+import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import saved from "./questions.json";
+import hosts from "./hosts.json";
+import history from "./history2.json";
+import { ICONS } from "./icons";
+
+const noop = () => {};
+/** The sections Period House Group has switched on, as its own menu shows them. */
+const MENU_SHOWN = new Set<string>(["visibility", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The saved answers, as the board reads them.
+
+const ENGINES = ["chatgpt", "perplexity", "gemini", "claude", "ai_mode"] as const;
+type Engine = (typeof ENGINES)[number];
+/** The day of every assistant's newest answer. */
+const CHECKED = "15 November";
+
+type Site = { websiteId: string; host: string; isYou: boolean };
+type Kind = "rivalsOnly" | "none" | "both" | "youOnly";
+type Question = {
+  prompt: string;
+  /** Who each assistant named in its newest answer; null for one that hasn't answered yet. */
+  by: Record<Engine, ReadonlySet<string> | null>;
+  /** How many assistants named you, and each rival named by one or more, the most named first. */
+  you: number;
+  rivals: Array<{ site: Site; count: number }>;
+  kind: Kind;
+};
+
+type SavedSite = { websiteId: string; newest?: string };
+type SavedEngine = { engine: string; asked: number; sites: SavedSite[] };
+
+const SITES: Site[] = hosts as Site[];
+const YOU = SITES.find((site) => site.isYou)!;
+
+function countFor(question: Pick<Question, "by">, websiteId: string): number {
+  return ENGINES.filter((engine) => question.by[engine]?.has(websiteId)).length;
+}
+
+const QUESTIONS: Question[] = (saved as Array<{ prompt: string; engines: SavedEngine[] }>).map((entry) => {
+  const by = Object.fromEntries(ENGINES.map((engine) => {
+    const held = entry.engines.find((answer) => answer.engine === engine);
+    return [engine, held && held.asked > 0 ? new Set(held.sites.filter((site) => site.newest && site.newest !== "NOT_NAMED").map((site) => site.websiteId)) : null];
+  })) as Question["by"];
+  const you = countFor({ by }, YOU.websiteId);
+  const rivals = SITES.filter((site) => !site.isYou)
+    .map((site) => ({ site, count: countFor({ by }, site.websiteId) }))
+    .filter((rival) => rival.count > 0)
+    .sort((left, right) => right.count - left.count || left.site.host.localeCompare(right.site.host));
+  const kind: Kind = you > 0 ? (rivals.length > 0 ? "both" : "youOnly") : rivals.length > 0 ? "rivalsOnly" : "none";
+  return { prompt: entry.prompt, by, you, rivals, kind };
+});
+
+const WAITING = ENGINES.filter((engine) => QUESTIONS.every((question) => question.by[engine] === null));
+const ANSWERING = ENGINES.filter((engine) => QUESTIONS.some((question) => question.by[engine] !== null));
+
+/** Each check's day, and whether each assistant's answer to each question named each website on it. */
+const CHECK_DAYS: string[] = history.days;
+const NAMED_ON = history.named as Record<string, Record<string, Partial<Record<Engine, number[]>>>>;
+
+/** The rivals, the most named first over every question, each with its colour on the chart. You keep orange. */
+const RIVALS = SITES.filter((site) => !site.isYou)
+  .map((site) => ({ site, answers: QUESTIONS.reduce((sum, question) => sum + countFor(question, site.websiteId), 0) }))
+  .sort((left, right) => right.answers - left.answers || left.site.host.localeCompare(right.site.host))
+  .map(({ site }, at) => ({ site, colour: SITE_SERIES_COLOURS[1 + (at % (SITE_SERIES_COLOURS.length - 1))] }));
+/** The chart opens on you and the three rivals named most, so it doesn't open as a tangle of eight lines. */
+const OPENING_RIVALS = RIVALS.slice(0, 3).map(({ site }) => site.websiteId);
+
+const KIND_WORDS: Record<Kind, string> = {
+  rivalsOnly: "Only rivals",
+  none: "No one you watch",
+  both: "You and rivals",
+  youOnly: "Only you",
+};
+const KINDS: Kind[] = ["rivalsOnly", "none", "both", "youOnly"];
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+const listed = (names: string[]) => (names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/** The dates chosen, as a sentence says them. */
+const WHEN: Record<string, string> = {
+  thisWeek: "this week",
+  lastWeek: "last week",
+  thisMonth: "this month",
+  lastMonth: "last month",
+  last3Months: "in the last 3 months",
+  last6Months: "in the last 6 months",
+  last12Months: "in the last 12 months",
+  custom: "in these dates",
+};
+
+/** The first day of the day, week or month a check falls in. */
+function stepStart(day: string, step: string): string {
+  if (step === "month") return `${day.slice(0, 7)}-01`;
+  if (step !== "week") return day;
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's own menu, top bar and website header.
+
+function Frame({ children }: { children: ReactNode }) {
+  const inSite = window.__HK_PATH?.includes("/mentions");
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="Generative Search" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              {inSite ? <GenerativeLayout>{children}</GenerativeLayout> : <><Header />{children}</>}
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The new section (Anthony, 24 November 2026: "we need to make a new main nav item Generative Search … on this new
+// section will be this as one of the secondary nav items"). Opened from the main menu, it lists the company's own
+// websites, as Search Console does. A website opens on its Mentions, with the section's own menu beside it.
+
+const OWN = (site.holds as Array<{ siteId: string; host: string; relationship: string }>).filter((hold) => hold.relationship === "OWNED");
+
+/** A website in Generative Search: the standard website header, then the section's menu beside the page. */
+function GenerativeLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  return (
+    <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+      <Header />
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          layout="compact"
+          back={{ label: "Generative Search", href: "/app/generative-search" }}
+          icon={<SiteMark host={site.host} iconUrl={ICONS[site.host] ?? null} owned />}
+          title={site.host}
+          pills={
+            <>
+              <TagLabel>{`Your website · Watched from ${site.placeLabel}`}</TagLabel>
+              <StatusLabel tone="success">{`Last checked ${formatDateTime(site.lastCheckedAt as number)}`}</StatusLabel>
+            </>
+          }
+          action={<SiteDateRange custom />}
+        />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4 lg:self-start">
+            {/* The section's own menu. Mentions comes first; the other reports join it one by one. */}
+            <SectionMenu
+              label="Generative Search pages"
+              currentId="mentions"
+              openAtFirst={["answers"]}
+              groups={[{ id: "answers", label: "AI answers", items: [{ id: "mentions", label: "Mentions", href: "#", count: "4/4" }] }]}
+            />
+          </aside>
+          <section className="flex min-w-0 flex-col gap-3">
+            {/* The eye in the top bar, as on every Visibility page. On the build it reads Generative Search's own pages. */}
+            <SeesStandIn section="visibility" siteId={site.siteId} />
+            {children}
+          </section>
+        </div>
+      </div>
+    </OpeningPeriodContext.Provider>
+  );
+}
+
+type OwnRow = { siteId: string; host: string; questions: number; named: number; rivalsOnly: number };
+const OWN_ROWS: OwnRow[] = OWN.map((hold) => ({
+  siteId: hold.siteId,
+  host: hold.host,
+  questions: QUESTIONS.length,
+  named: QUESTIONS.reduce((sum, question) => sum + question.you, 0),
+  rivalsOnly: QUESTIONS.filter((question) => question.kind === "rivalsOnly").length,
+}));
+const hostOfRow = (row: OwnRow) => row.host;
+const LIST_SORTS: SiteSortColumns<OwnRow, "host" | "questions" | "named" | "rivalsOnly"> = {
+  host: { value: (row) => row.host, first: "asc" },
+  questions: { value: (row) => row.questions, first: "desc" },
+  named: { value: (row) => row.named, first: "desc" },
+  rivalsOnly: { value: (row) => row.rivalsOnly, first: "desc" },
+};
+
+/** Generative Search's first page: the company's own websites, each opening on its Mentions. */
+function GenerativeList() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = useMemo(() => OWN_ROWS.filter((row) => !matches || matches(row.host)), [matches]);
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, LIST_SORTS, { opening: "host", name: hostOfRow });
+  const pager = useSitePager(sorted);
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader divider icon={<Sparkles className="h-6 w-6 text-brand" />} title="Generative Search" description="Your websites, and how AI assistants answer what your customers ask." />
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.siteId}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a website…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="websites" />}
+        empty={{ icon: <Sparkles className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "host", header: "Website", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} owned iconUrl={ICONS[row.host] ?? null} /><RecordLinkCell cut href="#">{row.host}</RecordLinkCell></span> },
+          { key: "questions", header: <span title="The questions each assistant is asked">Questions</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.questions}</span> },
+          { key: "named", header: <span title={`Answers that named you on ${CHECKED}`}>Named you</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.named}</span> },
+          { key: "rivalsOnly", header: <span title="Questions where only rivals were named">Only rivals</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.rivalsOnly}</span> },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The page.
+
+/** The rivals an answer named, as a row of their icons. Each says its website on hover. New. */
+function SiteMarks({ rivals }: { rivals: Question["rivals"] }) {
+  if (rivals.length === 0) return <span className="font-mono text-[12px] text-muted">–</span>;
+  return (
+    <span data-part="site-marks" className="flex items-center gap-1.5">
+      {rivals.map(({ site, count }) => (
+        <Tooltip key={site.websiteId} label={`${site.host}, named by ${plural(count, "assistant", "assistants")}`}>
+          <span tabIndex={0} className="inline-flex"><SiteMark small host={site.host} owned={false} iconUrl={ICONS[site.host] ?? null} /></span>
+        </Tooltip>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The tick dropdown at the right end of the filter row. The kit's TickSelect opens its panel from its left edge, which
+ * runs off the page here. On the build TickSelect gets a way to open from its right edge; the board shows it that way.
+ */
+function AtRightEdge({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    const place = () => {
+      const panel = element.querySelector<HTMLElement>('[role="group"]');
+      if (panel && panel.style.right !== "0px") { panel.style.left = "auto"; panel.style.right = "0px"; }
+    };
+    const watch = new MutationObserver(place);
+    watch.observe(element, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, []);
+  return <span ref={box} className="inline-flex">{children}</span>;
+}
+
+const promptOf = (row: Question) => row.prompt;
+const SORTS: SiteSortColumns<Question, "question" | "named" | "you" | "rivals"> = {
+  question: { value: (row) => row.prompt, first: "asc" },
+  named: { value: (row) => KINDS.indexOf(row.kind), first: "asc" },
+  you: { value: (row) => row.you, first: "desc" },
+  rivals: { value: (row) => row.rivals.length, first: "desc" },
+};
+
+function Mentions() {
+  const engineLabel = useEngineLabel();
+  const range = useSiteRange();
+  const [shown, setShown] = useState<string[]>(KINDS);
+  const [ticked, setTicked] = useState<string[]>([]);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = useMemo(() => QUESTIONS.filter((question) => shown.includes(question.kind) && (!matches || matches(question.prompt))), [shown, matches]);
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "named", name: promptOf });
+  const pager = useSitePager(sorted);
+  const ticks: TableTicks = { keys: ticked, set: setTicked, most: QUESTIONS.length, limit: `You can tick up to ${QUESTIONS.length} questions at once.` };
+
+  // The chart: a line for you and each rival ticked in its menu, counting the answers that named it at each check in the
+  // dates chosen, from the assistants ticked in theirs. Ticked questions count alone.
+  const [rivalsShown, setRivalsShown] = useState<string[]>(OPENING_RIVALS);
+  const [assistantsShown, setAssistantsShown] = useState<string[]>([...ANSWERING]);
+  const drawn = [{ site: YOU, colour: SITE_SERIES_COLOURS[0] }, ...RIVALS.filter(({ site }) => rivalsShown.includes(site.websiteId))];
+  const counted = ticked.length > 0 ? QUESTIONS.filter((question) => ticked.includes(question.prompt)) : QUESTIONS;
+  const rows = useMemo(() => {
+    const steps = new Map<string, { day: string; lastDay: string; checks: number[] }>();
+    CHECK_DAYS.forEach((day, at) => {
+      if (day < range.from || day > range.to) return;
+      const start = stepStart(day, range.step);
+      const held = steps.get(start) ?? { day: start, lastDay: day, checks: [] };
+      steps.set(start, { ...held, lastDay: day, checks: [...held.checks, at] });
+    });
+    return [...steps.values()].map((point) => datedRow(point, Object.fromEntries(drawn.map(({ site }) => [
+      site.websiteId,
+      counted.reduce((sum, question) => sum + assistantsShown.reduce((byEngine, engine) => byEngine + point.checks.reduce((inner, at) => inner + (NAMED_ON[site.websiteId]?.[question.prompt]?.[engine as Engine]?.[at] ?? 0), 0), 0), 0),
+    ]))));
+  }, [range.from, range.to, range.step, counted, drawn, assistantsShown]);
+  // The dates by name, as the redone hints say them: "in October", or "from 1 September to 24 November".
+  const named = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+  const when = range.period === "lastMonth" || range.period === "thisMonth"
+    ? `in ${named(range.from, { month: "long" })}`
+    : `from ${named(range.from, { day: "numeric", month: "long" })} to ${named(range.to, { day: "numeric", month: "long" })}`;
+  const counting = ticked.length === 0 ? "Tick questions in the table to count only those." : ticked.length === 1 ? "Only the question you've ticked is counted." : `Only the ${ticked.length} questions you've ticked are counted.`;
+  const hint = `Each line is a website. Higher up means more answers named it ${when}. ${counting}`;
+  const csv = () => [["Day", ...drawn.map(({ site }) => site.host)], ...rows.map((row) => [row.day, ...drawn.map(({ site }) => String(row[site.websiteId] ?? 0))])].map((line) => line.join(",")).join("\n");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader icon={<Sparkles className="h-5 w-5 text-brand" />} title="Mentions" description="Where AI assistants name you, and where they name your rivals." />
+
+      <SiteChartCard
+        title="How often AI assistants name you and your rivals"
+        hint={hint}
+        controls={
+          <div className="flex flex-wrap items-center gap-2">
+            <TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={RIVALS.map(({ site }) => ({ key: site.websiteId, label: site.host }))} ticked={rivalsShown} onChange={setRivalsShown} />
+            <TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={ANSWERING.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={assistantsShown} onChange={setAssistantsShown} />
+          </div>
+        }
+        exportName={`morehandles.co.uk-ai-mentions-${range.from}-to-${range.to}`}
+        csv={csv}
+        enoughData={rows.length > 0}
+      >
+        {assistantsShown.length > 0 ? (
+          <SiteLineChart
+            sharedScale
+            data={rows}
+            series={drawn.map(({ site, colour }) => ({ key: site.websiteId, name: site.isYou ? `You (${site.host})` : site.host, colour, dashed: !site.isYou }))}
+          />
+        ) : (
+          <p className="py-16 text-center text-[13px] text-secondary">Tick an assistant in the menu to draw the chart.</p>
+        )}
+      </SiteChartCard>
+
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={promptOf}
+        search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }}
+        filters={<AtRightEdge><TickSelect label="Show" everyWord="All questions" choices={KINDS.map((kind) => ({ key: kind, label: KIND_WORDS[kind] }))} ticked={shown} onChange={setShown} /></AtRightEdge>}
+        cardHeader={
+          <TableBar
+            footer={pager.footer}
+            noun="questions"
+            title="Who the assistants named for each question"
+            description={`From each assistant's newest answer, on ${CHECKED}.${WAITING.length > 0 ? ` ${listed(WAITING.map(engineLabel))} ${WAITING.length === 1 ? "hasn't" : "haven't"} been asked yet.` : ""}`}
+            actions={<TickActions ticks={ticks} rows={pager.pageRows ?? []} rowKey={promptOf} />}
+          />
+        }
+        empty={{ icon: <Sparkles className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          tickColumn<Question>(ticks, { rowKey: promptOf, label: (row) => `Count “${row.prompt}” on the chart`, heading: "On the chart" }),
+          // The question takes every pixel the other columns leave, so it shows whole wherever there's room. One line a row
+          // (the table rule): only a window too narrow for it cuts its last words, and the hover says it whole.
+          { key: "question", header: "Question", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href="#">{row.prompt}</RecordLinkCell> },
+          { key: "you", header: <span title="How many assistants named you">You</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.you}</span> },
+          // As wide as its icons, up to nine on one line, never a fixed width (Anthony, 24 November 2026: "leave more room for
+          // rivals please up to 9", then "it should not be fixed it grow").
+          { key: "rivals", header: <span title="The rivals an assistant named">Rivals</span>, sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <SiteMarks rivals={row.rivals} /> },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+function mount(element: HTMLElement, view: "list" | "mentions" = "mentions") {
+  window.__HK_PATH = view === "list" ? "/app/generative-search" : `/app/generative-search/${site.siteId}/mentions`;
+  const root = createRoot(element);
+  root.render(<Frame>{view === "list" ? <GenerativeList /> : <Mentions />}</Frame>);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenMentions?: { mount: typeof mount }; __HK_PATH?: string } }
+window.HakkenMentions = { mount };
+
+// A board asks nothing outside itself. The top bar looks up where a sign-in came from, and that is switched off here.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

@@ -9,7 +9,9 @@ table: Counts | Event | Kind | Last # days | Value each | Worth knowing
   table-bar: Your events
     download: Download CSV
   table-footer
+    select: Rows per page
 search: Find an address
 table: Counts | Address | What it is | Last # days
   table-bar: Your addresses
   table-footer
+    select: Rows per page

@@ -1,0 +1,13 @@
+# Generative Search → Mentions — the approved look (board "Mentions" of docs/plans/assets/generative-search-mentions/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Mentions
+chart-card: How often AI assistants name you and your rivals
+  filter: Rivals
+  filter: Assistants
+search: Search questions…
+filter: Show
+table: On the chart | Question | You | Rivals
+  table-bar: Who the assistants named for each question
+  table-footer
+    select: Rows per page

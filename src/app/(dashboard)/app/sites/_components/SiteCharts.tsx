@@ -177,7 +177,14 @@ export function SiteLineChart({
   breakGaps = false,
   readout,
   formatScale = formatCompact,
+  pointDots = true,
 }: {
+  /**
+   * Whether a short line (two checks) marks its points with dots. Off draws plain lines, as Search Console's charts do,
+   * and only a single point keeps its dot so it still shows (Generative Search's Mentions; Anthony picked "2, no dots"
+   * on 24 November 2026).
+   */
+  pointDots?: boolean;
   /** How the readout's numbers read, when a whole number is not enough: a time a visit, "1m 04s" (ga-channel-pages-plan.md CH4). */
   formatValue?: (value: number, entry: ChartTooltipEntry) => ReactNode;
   /** What the readout calls a line, when its name needs the point's own figures beneath it: Conversions' visits for one conversion. */
@@ -310,7 +317,7 @@ export function SiteLineChart({
                 stroke={entry.colour}
                 strokeWidth={entry.dashed ? 1.5 : 2.25}
                 strokeDasharray={entry.dashed ? "5 4" : undefined}
-                dot={entry.marks || breakGaps || data.some(isPart) ? (props: Record<string, unknown>) => <PartDot {...props} solid={data.length < 3 || (breakGaps && alone(entry.key, props.index))} marks={entry.marks} /> : data.length < 3}
+                dot={entry.marks || breakGaps || data.some(isPart) ? (props: Record<string, unknown>) => <PartDot {...props} solid={data.length < 3 || (breakGaps && alone(entry.key, props.index))} marks={entry.marks} /> : data.length < (pointDots ? 3 : 2)}
                 connectNulls={!breakGaps}
                 isAnimationActive={false}
               />

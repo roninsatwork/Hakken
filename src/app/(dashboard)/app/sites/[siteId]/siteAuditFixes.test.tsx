@@ -15,7 +15,6 @@ import SiteAnswersPage from "./ai/answers/page";
 import SiteAnswerPage from "./ai/answers/answer/page";
 import SiteAbovePage from "./google/above/page";
 import SiteLayout from "./layout";
-import SiteMentionsPage from "./ai/mentions/page";
 import SiteSideBySidePage from "./competitors/page";
 import { OverviewPanels } from "./OverviewPanels";
 import SiteBacklinksPage from "./backlinks/page";
@@ -369,7 +368,8 @@ describe("full answers (3.2, 4.7)", () => {
     expect(listed?.[1]).toMatchObject({ prompt: "best bivvies" });
     expect(listed?.[1]).not.toHaveProperty("engine");
     // The engine picker reads "all engines", not the one it is not applying.
-    const pickers = screen.getAllByRole("combobox") as HTMLSelectElement[];
+    // The table footer's rows per page (on every table since 24 November 2026) is not a picker.
+    const pickers = (screen.getAllByRole("combobox") as HTMLSelectElement[]).filter((picker) => !/rowsPerPage/i.test(picker.getAttribute("aria-label") ?? ""));
     expect(pickers.map((picker) => picker.value)).toEqual(["best bivvies", ""]);
   });
 
@@ -443,7 +443,7 @@ describe("a list with everything paused (4.2)", () => {
   });
 
   it("keeps a page's history, and says every question is paused", () => {
-    openLayout("/app/sites/site_1/ai/mentions", counts({ trackedSearches: 0, searchesPaused: false, questionsSetUp: true, questionsPaused: true }));
+    openLayout("/app/sites/site_1/ai/share-of-voice", counts({ trackedSearches: 0, searchesPaused: false, questionsSetUp: true, questionsPaused: true }));
     render(<SiteLayout><p>what came in before</p></SiteLayout>);
 
     expect(screen.getByText("what came in before")).toBeTruthy();
@@ -513,22 +513,6 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
     const paidVisits = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "").filter((href) => href.includes("paid/keywords"));
     expect(paidVisits.some((href) => href.includes("sort=cost"))).toBe(false);
     expect(paidVisits.some((href) => href.includes("sort=traffic"))).toBe(true);
-  });
-
-  it("Mentions shows no count before an engine has answered, and the count once it has", () => {
-    const mention = { prompt: "who designs websites in surrey", warnedAgainst: 0, lastStance: null };
-    openAt("/app/sites/site_1/ai/mentions", "", {
-      "siteAi:listMentions": [
-        { ...mention, engine: "chatgpt", asked: 3, named: 1, recommended: 1, lastAskedDay: "2026-09-25", lastStance: "RECOMMENDED" },
-        { ...mention, engine: "perplexity", asked: 0, named: 0, recommended: 0, lastAskedDay: null },
-      ],
-      "siteCharts:siteSeries": [],
-    });
-    render(<SiteMentionsPage />);
-
-    expect(screen.getByText("sites.aiMentions.namedOf 1 3")).toBeTruthy();
-    expect(screen.queryByText("sites.aiMentions.namedOf 0 0")).toBeNull();
-    expect(screen.getAllByText("–").length).toBeGreaterThanOrEqual(2);
   });
 
   const figures = (websiteId: string, host: string, isYou = false) => ({

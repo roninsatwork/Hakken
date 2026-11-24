@@ -7,3 +7,4 @@ table: Website | Status | Bing clicks | Impressions | Click-through | Share of s
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

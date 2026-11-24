@@ -15,3 +15,4 @@ table: Its page quoted | Times quoted | Beside you | Beside rivals
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

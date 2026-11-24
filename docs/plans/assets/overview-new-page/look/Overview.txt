@@ -27,3 +27,4 @@ table: Page | Visits | Up or down | Left straight away | Bought
   table-bar: Top pages
     download: Download CSV
   table-footer
+    select: Rows per page

@@ -248,6 +248,7 @@ function getActiveItemFromPathname(pathname: string) {
   if (pathname.startsWith('/app/tasks')) return 'Tasks';
   if (pathname.startsWith('/app/calls')) return 'Calls';
   if (pathname.startsWith('/app/sites') || pathname.startsWith('/app/keyword-research')) return 'Sites';
+  if (pathname.startsWith('/app/generative-search')) return 'GenerativeSearch';
   if (pathname.startsWith('/app/search-console')) return 'Search Console';
   if (pathname.startsWith('/app/bing-webmaster')) return 'BingWebmaster';
   if (pathname.startsWith('/app/analytics')) return 'GoogleAnalytics';

@@ -30,6 +30,8 @@ export const creditSourceValidator = v.union(v.literal("plan"), v.literal("topup
 /** The part of the app a piece of work was for (`CREDIT_SECTIONS` in `creditKinds.ts`). */
 export const creditSectionValidator = v.union(
   v.literal("visibility"),
+  // Generative Search's pages, since 24 November 2026 (generative-search-mentions-plan-2026-11-24.md, G6).
+  v.literal("generativeSearch"),
   v.literal("searchConsole"),
   v.literal("bingWebmaster"),
   v.literal("googleAnalytics"),

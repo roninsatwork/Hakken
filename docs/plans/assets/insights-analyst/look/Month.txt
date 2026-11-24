@@ -12,3 +12,4 @@ table: Work Hakken did | How much
   table-bar: What Hakken did
     download: Download CSV
   table-footer
+    select: Rows per page

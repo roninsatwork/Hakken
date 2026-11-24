@@ -58,9 +58,9 @@ describe("the Sites side menu", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
     fireEvent.click(group("ai"));
-    expect(page("aiMentions")).toBeInTheDocument();
+    expect(page("aiShareOfVoice")).toBeInTheDocument();
     fireEvent.click(group("ai"));
-    expect(page("aiMentions")).not.toBeInTheDocument();
+    expect(page("aiShareOfVoice")).not.toBeInTheDocument();
     fireEvent.click(group("site"));
     expect(page("overview")).not.toBeInTheDocument();
   });
@@ -109,7 +109,16 @@ describe("the Sites side menu", () => {
   it("shows every match while a page is being looked for, open or not", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    fireEvent.change(screen.getByLabelText("sites.menu.jumpLabel"), { target: { value: "sites.menu.pages.aiMentions" } });
-    expect(page("aiMentions")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("sites.menu.jumpLabel"), { target: { value: "sites.menu.pages.aiShareOfVoice" } });
+    expect(page("aiShareOfVoice")).toBeInTheDocument();
+  });
+
+  // Mentions moved to Generative Search (generative-search-mentions-plan-2026-11-24.md, G5): Visibility's menu no longer lists it.
+  it("no longer lists Mentions, which is in Generative Search now", () => {
+    renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
+
+    fireEvent.click(group("ai"));
+    expect(page("aiShareOfVoice")).toBeInTheDocument();
+    expect(page("aiMentions")).not.toBeInTheDocument();
   });
 });

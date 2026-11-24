@@ -60,7 +60,7 @@ const today = (now: number) => new Date(now).toISOString().slice(0, 10);
  * the box on screen (`useNoteAdvice`), at most once a day per screen and advice.
  */
 export const noteAdvice = moduleMutation({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole, MENU_FEATURES.googleAnalytics],
+  module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch, MENU_FEATURES.searchConsole, MENU_FEATURES.googleAnalytics],
   args: { siteId: v.id("companyWebsites"), screen: v.string(), path: v.string(), seen: seenValidator, currency: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {

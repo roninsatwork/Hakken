@@ -14,3 +14,4 @@ table: Reason | Source | Pages | Clicks | Shown | Crawled
   table-bar: Why pages aren't indexed
     download: Download all (CSV)
   table-footer
+    select: Rows per page

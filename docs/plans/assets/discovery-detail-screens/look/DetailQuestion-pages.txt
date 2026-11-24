@@ -16,3 +16,4 @@ table: Page | Website | Kind
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

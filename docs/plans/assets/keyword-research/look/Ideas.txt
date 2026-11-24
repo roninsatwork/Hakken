@@ -20,3 +20,4 @@ table: Tick every idea on this page | Keyword | Intent | Volume | Difficulty | P
     download: Download CSV
   checkbox: Tick every idea on this page
   table-footer
+    select: Rows per page

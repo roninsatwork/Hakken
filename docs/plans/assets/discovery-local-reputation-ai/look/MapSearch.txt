@@ -12,3 +12,4 @@ table: Place | Business | Rating | Reviews | Category | Claimed | Why Google sho
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

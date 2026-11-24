@@ -200,7 +200,8 @@ describe("Tracked keywords", () => {
     expect(screen.getByText(/^searchConsole\.services\.boxes\.better 0\.5 /)).toBeInTheDocument();
 
     expect(screen.getByPlaceholderText("searchConsole.tracked.keywords.searchPlaceholder")).toBeInTheDocument();
-    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    // No filter menus: the only menu is the table footer's rows per page, on every table since 24 November 2026.
+    expect(screen.getAllByRole("combobox").map((box) => box.getAttribute("aria-label"))).toEqual(["ui.table.rowsPerPage"]);
     expect(screen.getByText(/searchConsole\.track\.count 8 200/)).toBeInTheDocument();
     // The lean table (AGENTS.md "Tables are lean", 2026-11-17): the chart's tick box, the keyword and four figures on one
     // line, the move its own Up or down column, and Track at the row's end, never beside the chart's tick box. The click

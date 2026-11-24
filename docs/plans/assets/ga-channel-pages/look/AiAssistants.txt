@@ -19,3 +19,4 @@ table: Assistant | Visits | Filed elsewhere | Engaged | Conversions | Change
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

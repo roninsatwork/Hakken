@@ -21,6 +21,7 @@ import { emailWording } from "./utils/emailWording";
 import { nextRunOf } from "./utils/hakkenTaskTiming";
 import { readOn } from "./utils/telegramText";
 import { WATCHER } from "./utils/hakkenWatcher";
+import { generativeMentionsPath } from "./utils/generativeSearchPaths";
 
 /**
  * The Watcher's database side (docs/plans/active/hakken-tasks-plan.md,
@@ -232,7 +233,7 @@ export const recordCheckInternal = internalMutation({
     const link = !task.target
       ? "/app/hakken-tasks"
       : task.answer
-        ? `/app/sites/${task.target.companyWebsiteId}/ai/mentions`
+        ? generativeMentionsPath(task.target.companyWebsiteId)
         : task.ranking
           ? `/app/sites/${task.target.companyWebsiteId}/keywords`
           : `/app/search-console/${task.target.companyWebsiteId}${task.target.page ? "/pages" : ""}`;

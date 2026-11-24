@@ -23,7 +23,7 @@ import { Checkbox } from "./Checkbox";
  * outside it, and on the chip again. Grey when narrowed, as every filter chip
  * (never the brand colour).
  */
-export function TickSelect({ label, choices, ticked, onChange, everyWord, changed }: {
+export function TickSelect({ label, choices, ticked, onChange, everyWord, changed, align = "start" }: {
   label: string;
   choices: ReadonlyArray<{ key: string; label: string }>;
   ticked: readonly string[];
@@ -36,6 +36,11 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
    * grey whenever not every choice is ticked.
    */
   changed?: boolean;
+  /**
+   * Which edge the panel opens from: the chip's left, or its right for a menu at the right end of a row, so the panel
+   * stays on the page (Generative Search's Show menu, generative-search-mentions-plan-2026-11-24.md, G4).
+   */
+  align?: "start" | "end";
 }) {
   const t = useTranslations("ui.tickSelect");
   const [open, setOpen] = useState(false);
@@ -91,7 +96,7 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
         <ChevronDown className={cn("pointer-events-none h-4 w-4", narrowed ? "text-foreground" : "text-muted")} aria-hidden="true" />
       </Button>
       {open ? (
-        <div id={panelId} role="group" aria-label={label} className={cn("absolute left-0 top-full mt-1 flex w-max min-w-[220px] flex-col gap-2 rounded-[10px] border border-border-dim bg-card p-3 shadow-lg", LAYER.PAGE_MENU)}>
+        <div id={panelId} role="group" aria-label={label} className={cn("absolute top-full mt-1", align === "end" ? "right-0" : "left-0", "flex w-max min-w-[220px] flex-col gap-2 rounded-[10px] border border-border-dim bg-card p-3 shadow-lg", LAYER.PAGE_MENU)}>
           <div className="-mx-1 -mt-1 flex items-center gap-1 border-b border-border-dim pb-2">
             <Button variant="ghost" className="rounded-[8px] px-2 py-1 text-[13px]" disabled={every} onClick={() => onChange(choices.map((choice) => choice.key))}>{t("selectAll")}</Button>
             <Button variant="ghost" className="rounded-[8px] px-2 py-1 text-[13px]" disabled={ticked.length === 0} onClick={() => onChange([])}>{t("deselectAll")}</Button>

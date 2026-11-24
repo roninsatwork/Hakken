@@ -15,14 +15,17 @@ table: Page | Should win | What to do | Why
   table-bar: # pages · Most at stake first
     download: Download CSV
   table-footer
+    select: Rows per page
 search: Find a page…
 filter: Decision
 table: Page | Classification | Decision | Why | Visits, # months | Enquiries, # months | Google clicks, # days | Websites linking
   table-bar: Each page's decision
     download: Download CSV
   table-footer
+    select: Rows per page
 search: Find a search…
 table: Search | From | Searched a month | Rivals ranking | Best rival's place
   table-bar: The pages to create
     download: Download CSV
   table-footer
+    select: Rows per page

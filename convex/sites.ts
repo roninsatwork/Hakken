@@ -217,10 +217,11 @@ export const listMySites = moduleQuery({
  * of hold, where it is read from, when it was last and will next be checked,
  * the company's holds for the switcher, the rivals beside it, the days that
  * can be compared, and the number beside each menu item. Null for a hold that
- * is not the company's, exactly as for a missing one.
+ * is not the company's, exactly as for a missing one. Generative Search draws
+ * the same website header (generative-search-mentions-plan-2026-11-24.md, G1).
  */
 export const getMySite = moduleQuery({
-  module: [MENU_FEATURES.insights, MENU_FEATURES.visibility],
+  module: [MENU_FEATURES.insights, MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch],
   args: { siteId: v.id("companyWebsites") },
   returns: v.union(v.null(), v.object({
     ...holdSummaryValidator.fields,

@@ -17,8 +17,10 @@ table: Page | Classification | What to do | Should own | Times shown | Google cl
   table-bar: The pages, and what to do with each
     download: Download
   table-footer
+    select: Rows per page
 search: Find a search…
 table: Search | Searched a month | Difficulty | Position | Times shown | Google clicks | Pages shown | Google sends most to | Should own it | Extra clicks a month in the top three
   table-bar: The searches they share
     download: Download
   table-footer
+    select: Rows per page

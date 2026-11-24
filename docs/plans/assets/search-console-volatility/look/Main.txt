@@ -16,3 +16,4 @@ table: Keyword | Position | Moved | Clicks
   table-bar
     download: Download all (CSV)
   table-footer
+    select: Rows per page

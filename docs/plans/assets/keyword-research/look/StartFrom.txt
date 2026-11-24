@@ -18,3 +18,4 @@ table: Tick every keyword on this page | Keyword | Its position | Yours | Volume
     download: Download CSV
   checkbox: Tick every keyword on this page
   table-footer
+    select: Rows per page

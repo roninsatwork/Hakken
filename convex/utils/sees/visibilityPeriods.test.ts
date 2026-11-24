@@ -327,6 +327,8 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
         ["visibility.audit", auditSeen(AUDIT as never, own, null, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" }), /^morehandles\.co\.uk: broken pages/, enough],
         ["visibility.googleFeatures", featuresSeen(FEATURES as never, own, label, { host: "morehandles.co.uk", withSite: "With this website in it" }), /^morehandles\.co\.uk: searches showing it in Google's AI Overviews (up|down)/, begun(period) ? 2 : 3],
         ["visibility.aiMentions", aiMentionsSeen((UNDATED.aiMentions as never[]), own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" }), /^(ChatGPT|Perplexity|Gemini|Claude): /, begun(period) ? 2 : 3],
+        // Generative Search's Mentions hands its eye the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
+        ["generativeSearch.mentions", aiMentionsSeen((UNDATED.aiMentions as never[]), own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" }), /^(ChatGPT|Perplexity|Gemini|Claude): /, begun(period) ? 2 : 3],
       ];
       for (const [screen, data, headline, least] of pages) {
         const found = said(screen, data);

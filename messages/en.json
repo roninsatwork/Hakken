@@ -357,7 +357,8 @@
     "insightsRuns": "Weekly runs",
     "insightsPatterns": "Patterns",
     "insights": "Insights",
-    "clarity": "Microsoft Clarity"
+    "clarity": "Microsoft Clarity",
+    "generativeSearch": "Generative Search"
   },
   "header": {
     "adminOverview": "Platform Management",
@@ -7712,6 +7713,7 @@
         "askPlatform": "People ask about their websites and get answers.",
         "insights": "What changed on the company's websites, and why.",
         "visibility": "Where the company shows up on Google and in AI answers, next to its rivals.",
+        "generativeSearch": "What AI assistants say about the company's websites, next to its rivals.",
         "searchConsole": "Which keywords Google shows the company's websites for, and which get clicked.",
         "bingWebmaster": "Which keywords Bing shows the company's websites for, and which get clicked.",
         "googleAnalytics": "Who visits the company's websites, where they come from and what they do.",
@@ -15449,6 +15451,82 @@
         "citedBy": "Cited by",
         "for": "For",
         "times": "Times cited"
+      }
+    }
+  },
+  "generativeSearch": {
+    "list": {
+      "title": "Generative Search",
+      "description": "Your websites, and how AI assistants answer what your customers ask.",
+      "empty": "No websites yet. Ask us to add the ones you own.",
+      "columns": {
+        "website": "Website",
+        "questions": "Questions",
+        "questionsHover": "The questions each assistant is asked",
+        "namedYou": "Named you",
+        "namedYouHover": "Answers that named you, from each assistant's newest answer",
+        "onlyRivals": "Only rivals",
+        "onlyRivalsHover": "Questions where only rivals were named"
+      }
+    },
+    "site": {
+      "back": "Generative Search",
+      "switch": "Switch website",
+      "notFoundTitle": "Website not found",
+      "notFoundDescription": "This website isn't one your company holds."
+    },
+    "menu": {
+      "label": "Generative Search pages",
+      "groups": {
+        "answers": "AI answers"
+      },
+      "pages": {
+        "mentions": "Mentions"
+      }
+    },
+    "mentions": {
+      "title": "Mentions",
+      "description": "Where AI assistants name you, and where they name your rivals.",
+      "chart": {
+        "title": "How often AI assistants name you and your rivals",
+        "hint": "Each line is a website. Higher up means more answers named it {when}. {counting}",
+        "countAll": "Tick questions in the table to count only those.",
+        "countSome": "{count, plural, one {Only the question you've ticked is counted.} other {Only the # questions you've ticked are counted.}}",
+        "inMonth": "in {month}",
+        "fromTo": "from {from} to {to}",
+        "rivals": "Rivals",
+        "everyRival": "Every rival",
+        "assistants": "Assistants",
+        "everyAssistant": "Every assistant",
+        "you": "You",
+        "noAssistant": "Tick an assistant in the Assistants menu to draw the chart."
+      },
+      "table": {
+        "title": "Who the assistants named for each question",
+        "description": "From each assistant's newest answer, on {day}.",
+        "waiting": "{count, plural, one {{engines} hasn't been asked yet.} other {{engines} haven't been asked yet.}}",
+        "search": "Search questions…",
+        "show": "Show",
+        "allQuestions": "All questions",
+        "kinds": {
+          "rivalsOnly": "Only rivals",
+          "none": "No one you watch",
+          "both": "You and rivals",
+          "youOnly": "Only you"
+        },
+        "columns": {
+          "question": "Question",
+          "you": "You",
+          "youHover": "How many assistants named you",
+          "rivals": "Rivals",
+          "rivalsHover": "The rivals an assistant named"
+        },
+        "tickLabel": "Count “{question}” on the chart",
+        "tickHeading": "On the chart",
+        "tickLimit": "You can tick up to {most} questions at once.",
+        "empty": "No questions yet. Ask us to add the questions your customers put to AI.",
+        "noMatch": "No question matches that.",
+        "and": "and"
       }
     }
   },

@@ -7,3 +7,4 @@ table: Website | Status | Visits | Conversions | Updated
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

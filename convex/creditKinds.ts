@@ -217,7 +217,7 @@ export function cycleRunKey(cycleId: string, websiteId: string, kind: CreditKind
  * the detail to the capture"). Saved on every charge so Usage can show credits by section.
  */
 export const CREDIT_SECTIONS = [
-  "visibility", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "insights", "dashboard",
+  "visibility", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "insights", "dashboard",
   "assistant", "mcp", "hakkenTasks", "keywordResearch",
 ] as const;
 export type CreditSection = (typeof CREDIT_SECTIONS)[number];

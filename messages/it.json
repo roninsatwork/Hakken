@@ -357,7 +357,8 @@
     "insightsRuns": "Esecuzioni settimanali",
     "insightsPatterns": "Schemi",
     "insights": "Insights",
-    "clarity": "Microsoft Clarity"
+    "clarity": "Microsoft Clarity",
+    "generativeSearch": "Ricerca generativa"
   },
   "header": {
     "adminOverview": "Protocollo Infrastruttura",
@@ -7712,6 +7713,7 @@
         "askPlatform": "Le persone chiedono dei loro siti e ricevono risposte.",
         "insights": "Cosa è cambiato sui siti dell'azienda, e perché.",
         "visibility": "Dove compare l'azienda su Google e nelle risposte dell'IA, accanto ai concorrenti.",
+        "generativeSearch": "Cosa dicono gli assistenti AI dei siti dell'azienda, accanto ai concorrenti.",
         "searchConsole": "Per quali parole chiave Google mostra i siti dell'azienda, e quali vengono cliccate.",
         "bingWebmaster": "Per quali parole chiave Bing mostra i siti dell'azienda, e quali vengono cliccate.",
         "googleAnalytics": "Chi visita i siti dell'azienda, da dove arriva e cosa fa.",
@@ -15449,6 +15451,82 @@
         "citedBy": "Citata da",
         "for": "Per",
         "times": "Volte citata"
+      }
+    }
+  },
+  "generativeSearch": {
+    "list": {
+      "title": "Ricerca generativa",
+      "description": "I tuoi siti, e come gli assistenti AI rispondono a ciò che chiedono i tuoi clienti.",
+      "empty": "Ancora nessun sito. Chiedici di aggiungere quelli che possiedi.",
+      "columns": {
+        "website": "Sito",
+        "questions": "Domande",
+        "questionsHover": "Le domande poste a ciascun assistente",
+        "namedYou": "Ti citano",
+        "namedYouHover": "Risposte che ti citano, dalla risposta più recente di ciascun assistente",
+        "onlyRivals": "Solo rivali",
+        "onlyRivalsHover": "Domande in cui sono citati solo i rivali"
+      }
+    },
+    "site": {
+      "back": "Ricerca generativa",
+      "switch": "Cambia sito",
+      "notFoundTitle": "Sito non trovato",
+      "notFoundDescription": "Questo sito non è tra quelli della tua azienda."
+    },
+    "menu": {
+      "label": "Pagine di Ricerca generativa",
+      "groups": {
+        "answers": "Risposte dell'IA"
+      },
+      "pages": {
+        "mentions": "Menzioni"
+      }
+    },
+    "mentions": {
+      "title": "Menzioni",
+      "description": "Dove gli assistenti AI citano te, e dove citano i tuoi rivali.",
+      "chart": {
+        "title": "Quanto spesso gli assistenti AI citano te e i tuoi rivali",
+        "hint": "Ogni linea è un sito. Più in alto significa più risposte che lo citano {when}. {counting}",
+        "countAll": "Spunta delle domande nella tabella per contare solo quelle.",
+        "countSome": "{count, plural, one {Si conta solo la domanda che hai spuntato.} other {Si contano solo le # domande che hai spuntato.}}",
+        "inMonth": "a {month}",
+        "fromTo": "dal {from} al {to}",
+        "rivals": "Rivali",
+        "everyRival": "Tutti i rivali",
+        "assistants": "Assistenti",
+        "everyAssistant": "Tutti gli assistenti",
+        "you": "Tu",
+        "noAssistant": "Spunta un assistente nel menu Assistenti per disegnare il grafico."
+      },
+      "table": {
+        "title": "Chi hanno citato gli assistenti per ogni domanda",
+        "description": "Dalla risposta più recente di ciascun assistente, del {day}.",
+        "waiting": "{count, plural, one {{engines} non è ancora stato interpellato.} other {{engines} non sono ancora stati interpellati.}}",
+        "search": "Cerca tra le domande…",
+        "show": "Mostra",
+        "allQuestions": "Tutte le domande",
+        "kinds": {
+          "rivalsOnly": "Solo rivali",
+          "none": "Nessuno che segui",
+          "both": "Tu e i rivali",
+          "youOnly": "Solo tu"
+        },
+        "columns": {
+          "question": "Domanda",
+          "you": "Tu",
+          "youHover": "Quanti assistenti ti hanno citato",
+          "rivals": "Rivali",
+          "rivalsHover": "I rivali citati da un assistente"
+        },
+        "tickLabel": "Conta “{question}” nel grafico",
+        "tickHeading": "Nel grafico",
+        "tickLimit": "Puoi spuntare fino a {most} domande alla volta.",
+        "empty": "Ancora nessuna domanda. Chiedici di aggiungere le domande che i tuoi clienti fanno all'IA.",
+        "noMatch": "Nessuna domanda corrisponde.",
+        "and": "e"
       }
     }
   },

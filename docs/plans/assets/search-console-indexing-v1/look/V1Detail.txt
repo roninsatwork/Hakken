@@ -16,3 +16,4 @@ table: Page | Last shown | Days | Clicks | Shown
   table-bar: Examples
     download: Download all (CSV)
   table-footer
+    select: Rows per page

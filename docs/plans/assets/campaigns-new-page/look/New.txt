@@ -24,3 +24,4 @@ table: Campaign | Came from | Visits | Before | Up or down | Events
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

@@ -9,3 +9,4 @@ table: Page | Recording | From | When | Length | Actions
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

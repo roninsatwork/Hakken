@@ -22,3 +22,4 @@ table: Key event | Conversion | Times | Change | Landed on
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

@@ -135,6 +135,8 @@ export const CODE_FIRST_SECTIONS: ReadonlySet<string> = new Set<string>([
   "clarity",
   // 7 November, against their saved answers: Competitors 3.6 cents to 2.2, Linking websites the same, the same main points.
   "visibility",
+  // 24 November: Generative Search's Mentions, with Visibility's Mentions rules and figures (generative-search-mentions-plan-2026-11-24.md, G6).
+  "generativeSearch",
   // 7 November, against their saved answers: Performance 6.7 cents to 5.1, Almost there 4.2 to 4.7, the same main points.
   "searchConsole",
   // 7 November: This week 5.8 cents to 2.2, with a third finding the old words missed. Only its pages with rules of their own.

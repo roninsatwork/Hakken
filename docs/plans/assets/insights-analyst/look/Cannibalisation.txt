@@ -13,3 +13,4 @@ table: Group | Searches shared | Split | Times shown | Google clicks | Enquiries
   table-bar: Each group
     download: Download
   table-footer
+    select: Rows per page

@@ -8,3 +8,4 @@ table: Source | Status | History | What it gives Hakken
   table-bar: # sources · ronins.co.uk
     download: Download CSV
   table-footer
+    select: Rows per page

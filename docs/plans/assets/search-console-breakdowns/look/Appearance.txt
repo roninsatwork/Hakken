@@ -14,3 +14,4 @@ table: Rich result | Clicks | Up or down | Shown | Position | Pages
   table-bar
     download: Download all (CSV)
   table-footer
+    select: Rows per page

@@ -18,7 +18,9 @@ table: Keyword | Country | Volume | Difficulty | Intent | Position | Looked up
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page
 section: Research lists
 table: List | Keywords | Volume | Measured against | Changed | Change this list
   table-bar
   table-footer
+    select: Rows per page

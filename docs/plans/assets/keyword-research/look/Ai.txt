@@ -19,6 +19,7 @@ figures
 table: Assistant | You | Businesses named, in order | Your competitors | Cited
   table-bar
   table-footer
+    select: Rows per page
 chart-card: Named most
 compact-list: Business | Who | Named by
 chart-card: What Google's AI Overview searched

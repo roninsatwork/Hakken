@@ -16,8 +16,10 @@ table: On the chart | Country | Clicks | Up or down | Shown | CTR | Position
   table-bar
     download: Download all (CSV)
   table-footer
+    select: Rows per page
 search: Search devices…
 table: Device | Clicks | Up or down | Shown | CTR | Position
   table-bar: Devices in the United Kingdom
     download: Download all (CSV)
   table-footer
+    select: Rows per page

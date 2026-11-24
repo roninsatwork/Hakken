@@ -19,6 +19,8 @@ import { calendarPeriodValidator, periodSpan, spanBefore, stepOf, ukDay, type Ca
 import { pageDataFor } from "./utils/sees/pageData";
 import { VISIBILITY_DATED, VISIBILITY_LINE_MEASURES, VISIBILITY_SCREENS, VISIBILITY_SEGMENT, type VisibilityLineMeasure, type VisibilityScreen } from "./utils/visibilityAskScreens";
 import type { PageChart } from "./utils/assistantPageCharts";
+import { generativeMentionsPath } from "./utils/generativeSearchPaths";
+import { readGenerativeMentions } from "./generativeSearch";
 
 /**
  * Every Visibility chart page of Visibility's second half, as Ask Hakken reads it (ask-hakken-every-chart-page-plan-
@@ -84,7 +86,21 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
       return { rival: rival.host, figures: figures.filter((row) => row.isYou || row.host === rival.host), lines };
     }
     case "aiDemand": return { demand: await readAiDemand(ctx, { siteId }) };
-    case "aiMentions": return { mentions: await readMentions(ctx, siteId), series: await series() };
+    case "aiMentions": {
+      // Generative Search's Mentions (generative-search-mentions-plan-2026-11-24.md, G6): each question once, how many
+      // assistants named you in their newest answer, and the rivals they named, by name.
+      const generative = await readGenerativeMentions(ctx, siteId);
+      const hosts = new Map(generative.websites.map((entry) => [entry.websiteId, entry.host]));
+      return {
+        mentions: await readMentions(ctx, siteId),
+        series: await series(),
+        questions: generative.rows.map((row) => ({
+          question: row.prompt,
+          assistantsNamingYou: row.you,
+          rivalsNamed: row.rivals.map((rival) => ({ website: hosts.get(rival.websiteId) ?? "", assistants: rival.count })),
+        })),
+      };
+    }
     case "aiShare": return { engines: await readShareOfVoice(ctx, { siteId }) };
     case "radar": return { radar: await readRadarOverview(ctx, { siteId }) };
     case "mentions": {
@@ -140,7 +156,8 @@ export const visibilityScreenInternal = internalQuery({
       // Checks come on set days, a month apart: a span holding none shows nothing, and the check before the dates is
       // each line's `before`.
       figures: pageDataFor(withoutMoney(figures)),
-      link: `/app/sites/${siteId}${segment ? `/${segment}` : ""}${query.length > 0 ? `?${query.join("&")}` : ""}`,
+      // Mentions lives in Generative Search since 24 November 2026 (generative-search-mentions-plan-2026-11-24.md, G5).
+      link: `${args.screen === "aiMentions" ? generativeMentionsPath(siteId) : `/app/sites/${siteId}${segment ? `/${segment}` : ""}`}${query.length > 0 ? `?${query.join("&")}` : ""}`,
     };
   },
 });

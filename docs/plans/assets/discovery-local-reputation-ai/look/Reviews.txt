@@ -9,6 +9,7 @@ table: Draft | For | Why | Status
   table-bar: # drafts · Ready for you
     download: Download CSV
   table-footer
+    select: Rows per page
 figures
   figure: Rating
   figure: New reviews

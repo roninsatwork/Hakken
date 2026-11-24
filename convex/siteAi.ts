@@ -32,10 +32,11 @@ import { citedSees } from "./utils/sees/aiAnswers";
  * How each engine treats the site on each of its questions, as of the newest
  * answer: counted over its latest answers (`ANSWER_WINDOW`), the same for the
  * company's own website and a competitor, and read from the list's rows in
- * one go, however long the list.
+ * one go, however long the list. Generative Search's Mentions reads it for its
+ * eye since the page moved there (generative-search-mentions-plan-2026-11-24.md, G6).
  */
 export const listMentions = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.generativeSearch,
   args: { siteId: v.id("companyWebsites") },
   returns: v.array(v.object({
     prompt: v.string(),

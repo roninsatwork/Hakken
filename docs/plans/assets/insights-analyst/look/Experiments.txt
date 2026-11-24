@@ -8,3 +8,4 @@ table: Change | Page | Why | Measured by | Status | Live?
   table-bar: # change · Most visited page first
     download: Download CSV
   table-footer
+    select: Rows per page

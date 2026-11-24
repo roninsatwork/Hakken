@@ -12,6 +12,7 @@ table: Page | Main content shows | Responds to a tap | Layout shifts | Structure
   table-bar: # money pages · Checked # Oct #
     download: Download CSV
   table-footer
+    select: Rows per page
 figure: Technical score
 figure: Pages crawled
 figure: Errors →
@@ -24,3 +25,4 @@ table: Problem | How serious | Pages | Last checked
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

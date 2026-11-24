@@ -534,9 +534,10 @@ function SteppedPaginationFooter({
  * The Ahrefs-style footer Anthony asked for on the Sites tables, 2026-09-25
  * ("I love the way Ahrefs do theirs"): `‹ 1 2 3 4 5 … 31 ›` on the left, any
  * page one click away, and on the right the count and how many rows a page
- * shows. The numbers appear only when there is more than one page, and the
- * rows choice only when there are more rows than its smallest choice — a
- * control that can change nothing is clutter.
+ * shows. Both show on every table, however short (Anthony, 24 November 2026:
+ * "i want it standard like the others", for every table;
+ * generative-search-mentions-plan-2026-11-24.md, G4). Until then the numbers
+ * hid with one page and the rows choice under its smallest choice.
  */
 function NumberedPaginationFooter({
   page,
@@ -554,47 +555,48 @@ function NumberedPaginationFooter({
   const safePage = Math.min(Math.max(page, 1), safeTotalPages);
   const start = (safePage - 1) * pageSize + 1;
   const end = Math.min(safePage * pageSize, totalCount);
-  const showRows = rowsChoice !== undefined && totalCount > Math.min(...rowsChoice.choices);
+  const showRows = rowsChoice !== undefined;
 
   return (
     <FooterBar>
       {note ? <div className="text-[12px] text-muted">{note}</div> : null}
-      {safeTotalPages > 1 && (
+      {/* Every table, however short; only a list still on its way waits for its count. */}
+      {isLoading ? null : (
         <nav aria-label={t("pages")} className="flex items-center gap-1">
-          <FooterStepButton
-            onClick={() => onPageChange(safePage - 1)}
-            disabled={safePage === 1 || isLoading}
-            label={labels?.previous ?? t("previous")}
-            className="px-1.5"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </FooterStepButton>
-          {pageSlots(safePage, safeTotalPages).map((slot, index) =>
-            slot === "gap" ? (
-              <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-[12px] text-muted">
-                …
-              </span>
-            ) : (
-              <FooterStepButton
-                key={slot}
-                onClick={() => onPageChange(slot)}
-                disabled={isLoading && slot !== safePage}
-                current={slot === safePage}
-                label={t("goToPage", { page: slot })}
-                className="min-w-[28px] justify-center px-1.5 tabular-nums"
-              >
-                {slot}
-              </FooterStepButton>
-            ),
-          )}
-          <FooterStepButton
-            onClick={() => onPageChange(safePage + 1)}
-            disabled={safePage >= safeTotalPages || isLoading}
-            label={labels?.next ?? t("next")}
-            className="px-1.5"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </FooterStepButton>
+            <FooterStepButton
+              onClick={() => onPageChange(safePage - 1)}
+              disabled={safePage === 1 || isLoading}
+              label={labels?.previous ?? t("previous")}
+              className="px-1.5"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </FooterStepButton>
+            {pageSlots(safePage, safeTotalPages).map((slot, index) =>
+              slot === "gap" ? (
+                <span key={`gap-${index}`} aria-hidden="true" className="px-1 text-[12px] text-muted">
+                  …
+                </span>
+              ) : (
+                <FooterStepButton
+                  key={slot}
+                  onClick={() => onPageChange(slot)}
+                  disabled={isLoading && slot !== safePage}
+                  current={slot === safePage}
+                  label={t("goToPage", { page: slot })}
+                  className="min-w-[28px] justify-center px-1.5 tabular-nums"
+                >
+                  {slot}
+                </FooterStepButton>
+              ),
+            )}
+            <FooterStepButton
+              onClick={() => onPageChange(safePage + 1)}
+              disabled={safePage >= safeTotalPages || isLoading}
+              label={labels?.next ?? t("next")}
+              className="px-1.5"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </FooterStepButton>
         </nav>
       )}
 

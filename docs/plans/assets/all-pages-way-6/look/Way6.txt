@@ -22,3 +22,4 @@ table: On the chart | Page | Visits | Views | Up or down | Time on page | Conver
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

@@ -21,3 +21,4 @@ table: Page | Visits | Bounce | Pages | Time | Conversions from visits | Change
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

@@ -15,3 +15,4 @@ table: Question | Asked a month | Named beside it | Its page quoted
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

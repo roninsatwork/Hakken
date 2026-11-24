@@ -16,35 +16,42 @@ table: Classification | Type | Visits | Enquiries | Visits that enquired | Visit
   table-bar: Each classification
     download: Download
   table-footer
+    select: Rows per page
 chart-card: Enquiries by where people came from: September # against September #
 search: Find a source…
 table: Source | Kind | Visits | Enquiries | Visits that enquired | Against September #
   table-bar: Each source
     download: Download
   table-footer
+    select: Rows per page
 search: Find a search…
 table: Search | Page | Google clicks | Enquiries, estimated | How sure
   table-bar: Searches that bring enquiries, the last # days
     download: Download
   table-footer
+    select: Rows per page
 search: Find a search…
 table: Search | Page | Classification | Google clicks
   table-bar: Searches that bring clicks but no enquiries, the last # days
     download: Download
   table-footer
+    select: Rows per page
 search: Find a page…
 table: Page | Classification | Enquiries | From Google | From AI assistants | Typed in | From others | Against September #
   table-bar: Pages that bring enquiries
     download: Download
   table-footer
+    select: Rows per page
 search: Find a page…
 table: Page | Classification | Visits that enquired | Visits
   table-bar: Pages read in visits that enquired, the last # days
     download: Download
   table-footer
+    select: Rows per page
 chart-card: Enquiries by kind, month by month
 search: Find an event…
 table: Event | Counted | Times | Enquiries | Against September #
   table-bar: Each event
     download: Download
   table-footer
+    select: Rows per page

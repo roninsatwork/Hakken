@@ -9,7 +9,9 @@ table: Service | Enquiries | Change | Shown on Google | What to do
   table-bar: Your services
     download: Download CSV
   table-footer
+    select: Rows per page
 table: Priority | Why | How we'll know | By
   table-bar: The roadmap for the quarter
     download: Download CSV
   table-footer
+    select: Rows per page

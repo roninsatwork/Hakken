@@ -122,7 +122,7 @@ describe("the Assistant's company figures", () => {
 
     const mentions = await t.query(internal.assistantReads.aiMentionsInternal, { companyId, website: "figures.test" });
     const mentionsScreen = await asOwner.query(api.siteAi.listMentions, { siteId });
-    expect(mentions).toMatchObject({ ok: true, link: `/app/sites/${siteId}/ai/mentions` });
+    expect(mentions).toMatchObject({ ok: true, link: `/app/generative-search/${siteId}/mentions` });
     if (!mentions.ok || !("answers" in mentions)) throw new Error("expected the answers");
     expect(mentions.answers).toHaveLength(mentionsScreen.length);
   });

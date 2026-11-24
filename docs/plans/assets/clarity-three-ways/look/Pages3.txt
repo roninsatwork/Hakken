@@ -11,3 +11,4 @@ table: On the chart | Page | Visits | Up or down | How far | Left fast | Errors
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

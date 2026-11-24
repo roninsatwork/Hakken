@@ -1,0 +1,136 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
+import Header from "@/src/ui/components/layout/Header";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { TitleSwitch } from "@/src/ui/components/screens/TitleSwitch";
+import { formatDateTime } from "@/src/lib/dates";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { SectionMenu } from "../../_components/SectionMenu";
+import { WebsiteNotFound, useWebsiteWasOpen } from "../../_components/WebsiteNotFound";
+import { SiteDateRange } from "../../sites/_components/SiteDateRange";
+import { formatDay } from "../../sites/_components/siteFormat";
+import { heldIcon } from "../../sites/_components/siteGroups";
+import { SiteMark } from "../../sites/_components/SiteMark";
+import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod";
+import { useSite, useSiteId } from "../../sites/_components/useSite";
+import { sharedSiteQuery } from "../../sites/_components/useSiteParam";
+
+/** Generative Search's pages, in its menu's order. Mentions is the first; the others join it one by one. */
+const PAGES = [{ id: "mentions", group: "answers", segment: "mentions" }] as const;
+
+/**
+ * One website in Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md, G1; drawn as
+ * `docs/plans/assets/generative-search-mentions/Mentions.dc.html`): the standard website header, back to the
+ * section's list, the switch between the company's own websites, when it was last checked and the dates; then the
+ * section's own menu beside the page. The website is read through the company's own hold: another company's answers
+ * exactly as a missing one does.
+ */
+export default function GenerativeSiteLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("generativeSearch");
+  const ts = useTranslations("sites.site");
+  const tsu = useTranslations("sites.setup");
+  const router = useRouter();
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const siteId = useSiteId();
+  const site = useSite();
+  const wasOpen = useWebsiteWasOpen(siteId, Boolean(site));
+  // Only the dates travel to another website or page; a page's own filters stay on it.
+  const query = sharedSiteQuery(params);
+
+  if (site === undefined) {
+    return (
+      <>
+        <Header />
+        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+      </>
+    );
+  }
+  if (site === null) {
+    return (
+      <>
+        <Header />
+        <WebsiteNotFound siteId={siteId} wasOpen={wasOpen} icon={Sparkles} title={t("site.notFoundTitle")} description={t("site.notFoundDescription")} />
+      </>
+    );
+  }
+
+  const own = site.holds.filter((hold) => hold.relationship === "OWNED");
+  const current = PAGES.find((page) => pathname.startsWith(`/app/generative-search/${siteId}/${page.segment}`))?.id ?? "mentions";
+  const named = site.counts.aiNamed === null || site.counts.aiAsked === null ? null : `${site.counts.aiNamed}/${site.counts.aiAsked}`;
+
+  return (
+    <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+      <Header />
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          layout="compact"
+          back={{ label: t("site.back"), href: `/app/generative-search${query}` }}
+          icon={<SiteMark host={site.host} iconUrl={heldIcon(site.holds, { siteId: site.siteId })} owned={site.relationship === "OWNED"} />}
+          title={
+            own.length > 1 ? (
+              <TitleSwitch
+                label={site.host}
+                aria-label={t("site.switch")}
+                value={siteId}
+                onChange={(next) => router.push(`/app/generative-search/${next}/${PAGES.find((page) => page.id === current)?.segment ?? "mentions"}${query}`)}
+              >
+                {own.map((hold) => <option key={hold.siteId} value={hold.siteId}>{hold.host}</option>)}
+              </TitleSwitch>
+            ) : site.host
+          }
+          pills={
+            <>
+              <TagLabel>{site.relationship === "OWNED" ? ts("ownedFrom", { place: site.placeLabel }) : ts("competitorFrom", { place: site.placeLabel })}</TagLabel>
+              {site.checked && site.lastCheckedAt ? (
+                <StatusLabel tone="success">{ts("lastChecked", { when: formatDateTime(site.lastCheckedAt) })}</StatusLabel>
+              ) : site.checked && site.latestDay ? (
+                <StatusLabel tone="success">{ts("lastCheckedDay", { day: formatDay(site.latestDay) })}</StatusLabel>
+              ) : (
+                <StatusLabel tone="neutral">{ts("notChecked")}</StatusLabel>
+              )}
+            </>
+          }
+          action={<SiteDateRange custom />}
+        />
+
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4 lg:self-start">
+            <SectionMenu
+              label={t("menu.label")}
+              currentId={current}
+              openAtFirst={["answers"]}
+              groups={[{
+                id: "answers",
+                label: t("menu.groups.answers"),
+                items: PAGES.map((page) => ({ id: page.id, label: t(`menu.pages.${page.id}`), href: `/app/generative-search/${siteId}/${page.segment}${query}`, count: named })),
+              }]}
+            />
+          </aside>
+          <section className="flex min-w-0 flex-col gap-3">
+            {/* Every page here reads the website's questions: with none set up it says so once, in place of an empty
+                page, and with every one paused it keeps what came in before and says nothing new is coming, as
+                Visibility's AI answers pages do. */}
+            {!site.counts.questionsSetUp ? (
+              <HakkenEmptyState icon={Sparkles} title={tsu("questions.title")} description={tsu("questions.body")} />
+            ) : (
+              <>
+                {site.counts.questionsPaused ? <Notice tone="warning">{tsu("questions.paused")}</Notice> : null}
+                <SeesStandIn section="generativeSearch" siteId={siteId} />
+                {children}
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+    </OpeningPeriodContext.Provider>
+  );
+}

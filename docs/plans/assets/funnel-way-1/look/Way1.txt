@@ -18,3 +18,4 @@ table: On the chart | Page | Visits | Left | Stayed | Most went to | Events
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

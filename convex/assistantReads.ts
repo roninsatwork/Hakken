@@ -17,6 +17,7 @@ import { pageDecisionsForAssistant } from "./utils/insightPageAgent";
 import { servicesForAssistant } from "./utils/insightStrategy";
 import { boxesForAssistant } from "./utils/insightBoxes";
 import { boxesOf } from "./insightBoxes";
+import { generativeMentionsPath } from "./utils/generativeSearchPaths";
 
 /**
  * The company's own figures, as the Assistant reads them
@@ -293,7 +294,7 @@ export const aiMentionsInternal = internalQuery({
         timesWarnedAgainst: row.warnedAgainst,
         lastAsked: row.lastAskedDay,
       })),
-      link: `/app/sites/${found.held.hold._id}/ai/mentions`,
+      link: generativeMentionsPath(found.held.hold._id),
     };
   },
 });

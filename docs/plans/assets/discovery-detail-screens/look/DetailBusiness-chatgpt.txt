@@ -15,3 +15,4 @@ table: Question | It came | You came | Asked
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

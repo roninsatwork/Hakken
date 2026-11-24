@@ -104,7 +104,7 @@ describe("the Watcher on AI answers", () => {
     expect(rendered.email.html).toContain(">Its newest answer, on Sunday 4 October, named ronins.test without recommending it.<");
     expect(rendered.email.pictures).toEqual([]);
     const [notification] = await t.run((ctx) => ctx.db.query("notifications").collect());
-    expect(notification.href).toBe(`/app/sites/${seeded.siteId}/ai/mentions`);
+    expect(notification.href).toBe(`/app/generative-search/${seeded.siteId}/mentions`);
 
     // The same answer again: nothing new to tell.
     await due(t, taskId);

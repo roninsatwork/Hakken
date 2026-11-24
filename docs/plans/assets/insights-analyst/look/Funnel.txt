@@ -9,8 +9,10 @@ table: Step | Last # days | Last year | Change | Source
   table-bar: Visitors from Google, the last # days
     download: Download CSV
   table-footer
+    select: Rows per page
 search: Find a source
 table: Source | Visits | Enquiries | Enquiry rate | The year before
   table-bar: # sources · The last # months
     download: Download CSV
   table-footer
+    select: Rows per page

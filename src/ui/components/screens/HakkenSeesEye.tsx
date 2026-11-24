@@ -184,7 +184,7 @@ const LIVE = /^googleAnalytics\.live$/;
 const MOST_LINKS = 36;
 
 /** The sections whose screens carry the dates menu, each opening on Last month (calendar-periods-plan.md rule 6). */
-const DATED = /^(googleAnalytics|searchConsole|bing|clarity|visibility)\./;
+const DATED = /^(googleAnalytics|searchConsole|bing|clarity|visibility|generativeSearch)\./;
 
 /**
  * A page's dates, country and device: as it gave them, else from its address, where every section keeps its date

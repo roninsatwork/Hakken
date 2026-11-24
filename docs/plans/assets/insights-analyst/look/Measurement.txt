@@ -9,3 +9,4 @@ table: Check | What Hakken found | Status
   table-bar: # checks · # need a look
     download: Download CSV
   table-footer
+    select: Rows per page

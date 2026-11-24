@@ -64,13 +64,13 @@ describe("PlatformFeaturesPage", () => {
     expect(await screen.findByRole("heading", { name: "title" })).toBeInTheDocument();
     const rows = screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td span")?.textContent);
     expect(rows).toEqual([
-      "dashboard", "askPlatform", "insights", "sites", "searchConsole", "bingWebmaster",
+      "dashboard", "askPlatform", "insights", "sites", "generativeSearch", "searchConsole", "bingWebmaster",
       "googleAnalytics", "clarity", "learn", "hakkenTasks", "usage",
       // Ask Hakken in ChatGPT and Claude, after the menu (Anthony, 2026-11-21: "this should be in the table").
       "chatApps",
     ]);
     expect(screen.getAllByText("alwaysOn")).toHaveLength(4);
-    expect(screen.getAllByRole("checkbox")).toHaveLength(8);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(9);
   });
 
   it("counts the companies that have each one switched on, and says Off for everyone for what is", async () => {

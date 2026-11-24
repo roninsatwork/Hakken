@@ -18,3 +18,4 @@ table: Keyword | Clicks | Up or down | Shown | CTR | Position
   table-bar
     download: Download all (CSV)
   table-footer
+    select: Rows per page

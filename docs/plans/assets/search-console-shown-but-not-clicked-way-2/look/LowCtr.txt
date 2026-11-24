@@ -18,3 +18,4 @@ table: Page | Shown | Position | Clicks | Usually
   table-bar
     download: Download all (CSV)
   table-footer
+    select: Rows per page

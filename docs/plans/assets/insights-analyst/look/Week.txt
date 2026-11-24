@@ -14,3 +14,4 @@ table: Finding | Pattern | At stake | How sure | Status
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

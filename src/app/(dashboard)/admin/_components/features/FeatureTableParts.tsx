@@ -20,6 +20,7 @@ const MENU_ROWS: readonly { id: string; feature: SwitchedFeature | null; name: s
   { id: "askPlatform", feature: null, name: "askPlatform", description: "askPlatform" },
   { id: "insights", feature: MENU_FEATURES.insights, name: "insights", description: "insights" },
   { id: "visibility", feature: MENU_FEATURES.visibility, name: "sites", description: "visibility" },
+  { id: "generativeSearch", feature: MENU_FEATURES.generativeSearch, name: "generativeSearch", description: "generativeSearch" },
   { id: "searchConsole", feature: MENU_FEATURES.searchConsole, name: "searchConsole", description: "searchConsole" },
   { id: "bingWebmaster", feature: MENU_FEATURES.bingWebmaster, name: "bingWebmaster", description: "bingWebmaster" },
   { id: "googleAnalytics", feature: MENU_FEATURES.googleAnalytics, name: "googleAnalytics", description: "googleAnalytics" },
@@ -37,7 +38,7 @@ export type FeatureRow = {
   description: string;
 };
 
-/** The 11 menu rows and the features outside the menu, with their words, for the platform's page and a company's. */
+/** The 12 menu rows and the features outside the menu, with their words, for the platform's page and a company's. */
 export function useMenuFeatureRows(): FeatureRow[] {
   const tSidebar = useTranslations("sidebar");
   const t = useTranslations("admin.features.descriptions");

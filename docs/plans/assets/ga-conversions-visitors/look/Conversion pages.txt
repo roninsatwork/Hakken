@@ -9,3 +9,4 @@ table: Page | Visits | Converted | Times | Rate
   table-bar: Pages
     download: Download CSV
   table-footer
+    select: Rows per page

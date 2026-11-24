@@ -93,22 +93,24 @@ describe("PaginationFooter, numbered", () => {
     expect(onChange).toHaveBeenCalledWith(75);
   });
 
-  it("draws no numbers for one page, and no rows choice that could change nothing", () => {
+  // Anthony, 24 November 2026: "i want it standard like the others", for every table (generative-search-mentions-plan-2026-11-24.md, G4).
+  it("draws the page numbers and the rows choice on every table, however short", () => {
     render(
       <PaginationFooter page={1} totalPages={1} totalCount={12} pageSize={25} isLoading={false} onPageChange={vi.fn()} numbered rowsChoice={rowsChoice()} />
     );
 
-    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("combobox", { name: "Rows per page" })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Page 1" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveValue("25");
     expect(screen.getByText("Showing 1-12 of 12")).toBeInTheDocument();
   });
 
-  it("keeps a long list's rows choice even when the chosen size fits it on one page", () => {
+  it("keeps a long list's rows choice when the chosen size fits it on one page", () => {
     render(
       <PaginationFooter page={1} totalPages={1} totalCount={40} pageSize={50} isLoading={false} onPageChange={vi.fn()} numbered rowsChoice={{ ...rowsChoice(), value: 50 }} />
     );
 
-    expect(screen.queryByRole("navigation", { name: "Pages" })).not.toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Pages" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Rows per page" })).toHaveValue("50");
   });
 

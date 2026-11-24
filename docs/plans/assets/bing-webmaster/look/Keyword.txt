@@ -15,3 +15,4 @@ table: Page | Clicks | Impressions | CTR | Position
   table-bar: Pages Bing showed for it
     download: Download CSV
   table-footer
+    select: Rows per page

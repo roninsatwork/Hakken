@@ -25,6 +25,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { generativeMentionsPath } from "@/convex/utils/generativeSearchPaths";
 
 /**
  * The Hakken tasks screen (docs/plans/active/hakken-tasks-plan.md, item 1.5,
@@ -55,7 +56,7 @@ function watchedThing(row: HakkenTaskRow): string {
 /** Where its figures are: the screen it reads — AI answers, rankings, or Search Console. */
 function figuresHref(row: HakkenTaskRow): string | null {
   if (!row.target) return null;
-  if (row.answer) return `/app/sites/${row.target.companyWebsiteId}/ai/mentions`;
+  if (row.answer) return generativeMentionsPath(row.target.companyWebsiteId);
   if (row.ranking) return `/app/sites/${row.target.companyWebsiteId}/keywords`;
   return `/app/search-console/${row.target.companyWebsiteId}${row.target.page ? "/pages" : ""}`;
 }

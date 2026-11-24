@@ -8,4 +8,5 @@ table: Report | Kind | Covers | Written | Status
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page
 notice (info)

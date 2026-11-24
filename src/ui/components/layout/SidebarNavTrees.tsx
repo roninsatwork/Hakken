@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, FileText, Gauge, Globe, GraduationCap, SearchCheck, ChartColumn, Bot, Workflow, ShieldCheck, Settings, CreditCard, Wrench, ListChecks, ListTodo, MonitorSpeaker, Phone, Gamepad2, Lightbulb, MousePointerClick, ScanSearch } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Gauge, Globe, GraduationCap, SearchCheck, ChartColumn, Bot, Workflow, ShieldCheck, Settings, CreditCard, Wrench, ListChecks, ListTodo, MonitorSpeaker, Phone, Gamepad2, Lightbulb, MousePointerClick, ScanSearch, Sparkles } from 'lucide-react';
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { CORE_MODULES, MENU_FEATURES } from "@/convex/utils/coreModules";
@@ -384,6 +384,18 @@ export function UserNavTree({
     <SubNavItem label={t('yourSites')} href="/app/sites" isActive={pathname.startsWith('/app/sites')} onClick={() => setActiveItem('Sites')} />
     <SubNavItem label={t('keywordResearch')} href="/app/keyword-research" isActive={pathname.startsWith('/app/keyword-research')} onClick={() => setActiveItem('Sites')} />
   </NavItem>
+  )}
+
+  {/* What AI assistants say about each own website and its rivals, straight after Visibility, whose collection fills it
+      (docs/plans/active/generative-search-mentions-plan-2026-11-24.md, G1; Anthony, 2026-11-24). */}
+  {hasCapability(MENU_FEATURES.generativeSearch) && (
+  <NavItem
+    icon={Sparkles}
+    label={t('generativeSearch')}
+    href="/app/generative-search"
+    isActive={activeItem === 'GenerativeSearch' || pathname.startsWith('/app/generative-search')}
+    onClick={() => setActiveItem('GenerativeSearch')}
+  />
   )}
 
   {/* Each own website's real clicks from Google (docs/plans/active/search-console-plan.md, SC1). */}

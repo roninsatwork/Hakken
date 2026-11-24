@@ -4,6 +4,7 @@ import type { FactSource } from "../insightFacts";
 import { BING_SCREENS } from "./screenEntries/bing";
 import { CLARITY_SCREENS } from "./screenEntries/clarity";
 import { DASHBOARD_SCREENS } from "./screenEntries/dashboard";
+import { GENERATIVE_SEARCH_SCREENS } from "./screenEntries/generativeSearch";
 import { GOOGLE_ANALYTICS_SCREENS } from "./screenEntries/googleAnalytics";
 import { INSIGHTS_SCREENS } from "./screenEntries/insights";
 import { SEARCH_CONSOLE_SCREENS } from "./screenEntries/searchConsole";
@@ -19,7 +20,7 @@ import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
  * the eye with a few lines here and its own figures handed over, never new code. No database here.
  */
 
-export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "insights", "dashboard"] as const;
+export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "insights", "dashboard"] as const;
 export type SeesSection = (typeof SEES_SECTIONS)[number];
 
 /**
@@ -34,6 +35,7 @@ export const SEES_SECTION_FEATURE: Record<SeesSection, MenuFeature | null> = {
   bing: MENU_FEATURES.bingWebmaster,
   clarity: MENU_FEATURES.clarity,
   visibility: MENU_FEATURES.visibility,
+  generativeSearch: MENU_FEATURES.generativeSearch,
   insights: MENU_FEATURES.insights,
   dashboard: null,
 };
@@ -61,6 +63,7 @@ const SECTION: Record<SeesSection, { writer: InsightsRole; source: FactSource; n
   bing: { writer: "INSIGHTS_SEARCH", source: "searchConsole", name: "Bing Webmaster" },
   clarity: { writer: "INSIGHTS_BEHAVIOUR", source: "analytics", name: "Microsoft Clarity" },
   visibility: { writer: "INSIGHTS_SEARCH", source: "market", name: "Visibility" },
+  generativeSearch: { writer: "INSIGHTS_AI_VISIBILITY", source: "market", name: "Generative Search" },
   insights: { writer: "INSIGHTS_ANALYST", source: "analytics", name: "Insights" },
   dashboard: { writer: "INSIGHTS_ANALYST", source: "analytics", name: "Dashboard" },
 };
@@ -77,6 +80,7 @@ export const SEES_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about
   ...BING_SCREENS,
   ...CLARITY_SCREENS,
   ...VISIBILITY_SCREENS,
+  ...GENERATIVE_SEARCH_SCREENS,
   ...INSIGHTS_SCREENS,
   ...DASHBOARD_SCREENS,
 };

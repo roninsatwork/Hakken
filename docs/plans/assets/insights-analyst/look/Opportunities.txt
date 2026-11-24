@@ -11,3 +11,4 @@ table: Search | Your place | Searches a month | Shown, # days | Page | Classific
   table-bar: # searches · Worth most first
     download: Download CSV
   table-footer
+    select: Rows per page

@@ -10,3 +10,4 @@ table: Finding | Pattern | At stake | Found | Status
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

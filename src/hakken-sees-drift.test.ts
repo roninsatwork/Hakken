@@ -25,6 +25,8 @@ const ROOTS = [
   "src/app/(dashboard)/app/analytics",
   // Bing Webmaster (bing-webmaster-plan.md §6): every screen but its connection.
   "src/app/(dashboard)/app/bing-webmaster",
+  // Generative Search (generative-search-mentions-plan-2026-11-24.md, G6): every website's screen.
+  "src/app/(dashboard)/app/generative-search",
 ];
 
 /** Screens with no box, and why: a form has nothing to say about a field; the rest say it another way. */
@@ -42,6 +44,7 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/search-console/page.tsx",
   "src/app/(dashboard)/app/bing-webmaster/page.tsx",
   "src/app/(dashboard)/app/analytics/page.tsx",
+  "src/app/(dashboard)/app/generative-search/page.tsx",
   // Google Analytics' Tracking health and a check's own screen: the tracking's setup, not the website's figures (the
   // same decision).
   "src/app/(dashboard)/app/analytics/[siteId]/tracking-health/page.tsx",
@@ -58,6 +61,10 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/analytics/[siteId]/landing-pages/page.tsx",
   // Events is part of Conversions now (ga-conversions-visitors-plan.md CV1): its old address only forwards there.
   "src/app/(dashboard)/app/analytics/[siteId]/events/page.tsx",
+  // Mentions is in Generative Search now (generative-search-mentions-plan-2026-11-24.md, G5): its old address only forwards there.
+  "src/app/(dashboard)/app/sites/[siteId]/ai/mentions/page.tsx",
+  // A website in Generative Search opens on Mentions: its own address only forwards there.
+  "src/app/(dashboard)/app/generative-search/[siteId]/page.tsx",
   // Visitors is Visits now (visits-redo-plan-2026-11-03.md): its old address only forwards there.
   "src/app/(dashboard)/app/analytics/[siteId]/visitors/page.tsx",
 ]);

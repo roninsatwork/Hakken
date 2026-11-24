@@ -17,3 +17,4 @@ table: Link clicked | Times | People | Change
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

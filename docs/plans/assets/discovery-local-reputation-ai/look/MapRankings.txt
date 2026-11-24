@@ -16,3 +16,4 @@ table: Search | Volume | On Maps | Change | Map box | Position | Top of the map
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

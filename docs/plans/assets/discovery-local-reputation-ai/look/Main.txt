@@ -9,6 +9,7 @@ table: Fix | Profile | Why | Status
   table-bar: # fixes · Drafted for your profiles
     download: Download CSV
   table-footer
+    select: Rows per page
 notice (info)
 figures
   figure: Rating

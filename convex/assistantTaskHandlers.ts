@@ -10,6 +10,7 @@ import { analyticsChartFor, analyticsGroupsChartFor } from "./assistantChartHand
 import { sourceOfLook, type GroupChartBy, type GroupChartKind, type GroupMeasure, type GroupSource } from "./utils/assistantGroupCharts";
 import { CHART_MARK } from "./utils/assistantCharts";
 import { chartReportTitle } from "./utils/hakkenChartReport";
+import { generativeMentionsPath } from "./utils/generativeSearchPaths";
 
 /**
  * The Assistant's Hakken task tools (docs/plans/active/hakken-tasks-plan.md,
@@ -271,7 +272,7 @@ export const ASSISTANT_TASK_HANDLERS: Record<string, (input: ToolHandlerExecutio
       website: found.target.website,
       ...(found.adds ? { notTrackedYet: `It isn't tracked yet: the yes adds it, and each time it's asked costs about ${found.adds.credits} credit${found.adds.credits === 1 ? "" : "s"}.` } : {}),
       ...(now ? { newestAnswer: { day: now.day, treatedThem: now.stance } } : { newestAnswer: "not answered yet" }),
-      link: `/app/sites/${found.target.companyWebsiteId}/ai/mentions`,
+      link: generativeMentionsPath(found.target.companyWebsiteId),
       note: "The alert is written out under your reply with “Yes, start watching” and “Not now”; nothing starts until they tap yes. In one warm sentence, say how its newest answer treated them (or that it isn't tracked yet and what that costs) and that they just need to say yes.",
       proposal: {
         action: "CREATE", status: "PENDING", title: answerTitle(answer), target: found.target, answer, ...(found.adds ? { adds: found.adds } : {}),

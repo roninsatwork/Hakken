@@ -17,7 +17,6 @@ import { toCsv } from "../../../_components/siteFormat";
 import { RecordLinkCell } from "../../../_components/SiteCells";
 import { heldIcon } from "../../../_components/siteGroups";
 import { MarkedHost } from "../../../_components/SiteMark";
-import { useSiteListHref } from "../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { shareSees } from "@/convex/utils/sees/aiAnswers";
 import { SiteSees } from "../../../_components/SiteSees";
@@ -27,6 +26,7 @@ import { useSiteSortedList, type SiteSortColumns } from "../../../_components/us
 import { useSiteSearch } from "../../../_components/useSiteParam";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { generativeMentionsPath } from "@/convex/utils/generativeSearchPaths";
 
 const hostOf = (row: { host: string }) => row.host;
 
@@ -75,12 +75,11 @@ export default function SiteShareOfVoicePage() {
   // Paged like every table, however many rivals a group holds.
   const paged = useSitePager(sorted, { isLoading: engines === undefined });
   const router = useRouter();
-  const listHref = useSiteListHref(siteId);
   // Each of the company's own websites opens its Mentions: how the engines
   // treat it on these same questions. A website it does not hold has no page.
   const mentionsHref = (host: string): string | null => {
     const hold = site?.holds.find((entry) => entry.host === host);
-    return hold ? listHref("ai/mentions", {}, hold.siteId) : null;
+    return hold ? generativeMentionsPath(hold.siteId) : null;
   };
   const share = (engine: NonNullable<typeof engines>[number], websiteId: string) => {
     const everyone = engine.sites.reduce((sum, entry) => sum + entry.named, 0);

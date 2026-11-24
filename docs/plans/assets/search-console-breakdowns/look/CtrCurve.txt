@@ -14,3 +14,4 @@ table: Position | Keywords | Shown | Clicks | Mobile | Desktop
   table-bar
     download: Download all (CSV)
   table-footer
+    select: Rows per page

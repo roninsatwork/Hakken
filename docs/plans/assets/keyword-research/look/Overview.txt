@@ -32,6 +32,7 @@ choice: Kind of idea: Terms match · # | Questions · # | Also rank for · #
 table: Keyword | Intent | Volume | Difficulty | Position
   table-bar: Terms match
   table-footer
+    select: Rows per page
 chart-card: Google's results
 compact-list: # | Page | Kind | Visits
 chart-card: What the AI says

@@ -30,3 +30,4 @@ table: Source | Type | Visits | Pages seen | Time spent | Scrolled to bottom | C
   table-bar: Where visitors came from
     download: Download CSV
   table-footer
+    select: Rows per page

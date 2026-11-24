@@ -28,7 +28,7 @@ export const CORE_MODULES = {
  * Kept as what is switched OFF — `companies.featuresOff` and
  * `systemSettings.featuresOffForEveryone` — never as an "on" list like
  * `CORE_MODULES`. Every company that predates the switch, and every company a
- * test makes, has all seven: absence can only ever mean "on", so no deploy or
+ * test makes, has every one: absence can only ever mean "on", so no deploy or
  * missed migration can take a section away from anyone. Switching one off
  * also stops its collection for that company.
  *
@@ -39,6 +39,9 @@ export const CORE_MODULES = {
 export const MENU_FEATURES = {
   insights: "insights",
   visibility: "visibility",
+  // What AI assistants say about a company's websites, a section of its own since 24 November 2026
+  // (docs/plans/active/generative-search-mentions-plan-2026-11-24.md). It reads what Visibility's collection saved.
+  generativeSearch: "generativeSearch",
   searchConsole: "searchConsole",
   bingWebmaster: "bingWebmaster",
   googleAnalytics: "googleAnalytics",

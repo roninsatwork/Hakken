@@ -10,3 +10,4 @@ filter: Show
 table: Event | In Google Analytics | Last # days
   table-bar: Your events
   table-footer
+    select: Rows per page

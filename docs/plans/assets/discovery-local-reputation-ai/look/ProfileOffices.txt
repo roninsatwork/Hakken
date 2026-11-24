@@ -17,3 +17,4 @@ table: Search | Volume | Guildford | London | Top of the map
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

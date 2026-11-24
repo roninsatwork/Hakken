@@ -96,11 +96,11 @@ describe("CompanyFeaturesPage", () => {
 
     const rows = screen.getAllByRole("row").slice(1).map((row) => row.querySelector("td span")?.textContent);
     expect(rows).toEqual([
-      "dashboard", "askPlatform", "insights", "sites", "searchConsole", "bingWebmaster",
+      "dashboard", "askPlatform", "insights", "sites", "generativeSearch", "searchConsole", "bingWebmaster",
       "googleAnalytics", "clarity", "learn", "hakkenTasks", "usage",
-      // Ask Hakken in ChatGPT and Claude, after the menu; at 15 rows a page, Wiki is on page 2.
+      // Ask Hakken in ChatGPT and Claude, after the menu; at 15 rows a page, Reception and Wiki are on page 2.
       "chatApps",
-      "modules.tasks.name", "modules.calls.name", "modules.reception.name",
+      "modules.tasks.name", "modules.calls.name",
     ]);
     // The four always on carry no tick box.
     expect(screen.getAllByText("alwaysOn")).toHaveLength(4);

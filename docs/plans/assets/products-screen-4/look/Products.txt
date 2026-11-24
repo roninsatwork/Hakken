@@ -21,3 +21,4 @@ table: Product | Bought | % of items sold | Added
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page

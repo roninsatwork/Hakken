@@ -14,5 +14,6 @@ table: Date | Rival | What | Detail
   table-bar
     download: Download CSV
   table-footer
+    select: Rows per page
 section: Questions people ask on Google profiles
 table: Question | Profile | Asked | Answered

@@ -1,5 +1,6 @@
 "use client";
 
+import type { SeesSection } from "@/convex/utils/sees/screens";
 import { useTranslations } from "next-intl";
 import { HakkenSees, type HakkenSeesStep } from "@/src/ui/components/screens/HakkenSees";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
@@ -65,8 +66,10 @@ export function useSeenWords(namespace: "sites.seen" | "keywordResearch.seen", s
  * record or a page of this site with the way back to here. Nothing while the
  * query is loading, so the page's title never jumps.
  */
-export function SiteSees({ screen, seen, data, eye }: {
+export function SiteSees({ screen, seen, data, eye, section = "visibility" }: {
   screen: string;
+  /** The section the page is in, for the eye's key: Visibility's, or Generative Search's for its Mentions (generative-search-mentions-plan-2026-11-24.md, G6). */
+  section?: SeesSection;
   seen: Seen | null | undefined;
   /** The page's own figures, for the eye's findings, writer and chat (sees-every-page-plan-2026-10-31.md). */
   data?: unknown;
@@ -81,7 +84,7 @@ export function SiteSees({ screen, seen, data, eye }: {
   const hrefOf = useSeenHref();
   const siteId = useSiteId();
   useNoteAdvice(siteId, `sites.seen.${screen}`, seen);
-  const page = data !== undefined && data !== null ? { screen: `visibility.${eye ?? screen}`, ...(siteId ? { siteId } : {}), data } : undefined;
+  const page = data !== undefined && data !== null ? { screen: `${section}.${eye ?? screen}`, ...(siteId ? { siteId } : {}), data } : undefined;
   if (!page && (!seen || seen.says.length === 0)) return null;
   const steps: HakkenSeesStep[] = (seen?.steps ?? []).map((step) => ({ words: words(step), link: linkWords(step.link), ...hrefOf(step.to) }));
   return <HakkenSees says={(seen?.says ?? []).map(words)} steps={steps} advice={seen ? seenAdvice(seen) : screen} {...(page ? { page } : {})} />;

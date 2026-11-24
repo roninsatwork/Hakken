@@ -916,6 +916,8 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   "visibility.competitorsRival": { general: false, find: rivalFindings },
   "visibility.aiDemand": { general: false, find: aiDemandFindings },
   "visibility.aiMentions": { general: false, find: aiMentionsFindings },
+  // Generative Search's Mentions hands the eye the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
+  "generativeSearch.mentions": { general: false, find: aiMentionsFindings },
   "visibility.aiShare": { general: false, find: shareOfVoiceFindings },
   "visibility.radarOverview": { general: false, find: brandRadarFindings },
   "visibility.mentions": { general: false, find: webMentionsFindings },

@@ -138,7 +138,7 @@ describe("the switches", () => {
 
   test("an off list keeps known keys once, in menu order, and the on list is what's left", () => {
     expect(normalizeFeaturesOff(["clarity", " insights ", "nope", "clarity"])).toEqual(["insights", "clarity"]);
-    expect(menuFeaturesOn(["clarity"], ["insights"])).toEqual(["visibility", "searchConsole", "bingWebmaster", "googleAnalytics", "hakkenTasks"]);
+    expect(menuFeaturesOn(["clarity"], ["insights"])).toEqual(["visibility", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "hakkenTasks"]);
     expect(menuFeaturesOn(undefined, undefined)).toEqual([...MENU_FEATURE_KEYS]);
   });
 });
