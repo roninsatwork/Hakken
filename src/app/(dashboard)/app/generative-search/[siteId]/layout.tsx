@@ -23,8 +23,17 @@ import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod"
 import { useSite, useSiteId } from "../../sites/_components/useSite";
 import { sharedSiteQuery } from "../../sites/_components/useSiteParam";
 
-/** Generative Search's pages, in its menu's order. Mentions is the first; the others join it one by one. */
-const PAGES = [{ id: "mentions", group: "answers", segment: "mentions" }] as const;
+/**
+ * Generative Search's pages, in its menu's order. Mentions is the first; Share of voice joined it on 24 November 2026
+ * (generative-search-share-of-voice-plan-2026-11-24.md, S1); the others join them one by one. Mentions carries the
+ * count of answers naming you, as Visibility's menu did.
+ */
+const PAGES = [
+  { id: "mentions", group: "answers", segment: "mentions", counted: true },
+  { id: "share", group: "answers", segment: "share-of-voice", counted: false },
+  // Fan-out queries joined them on 24 November 2026 (generative-search-fan-out-plan-2026-11-24.md, F1).
+  { id: "fanOut", group: "answers", segment: "fan-out", counted: false },
+] as const;
 
 /**
  * One website in Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md, G1; drawn as
@@ -111,7 +120,7 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
               groups={[{
                 id: "answers",
                 label: t("menu.groups.answers"),
-                items: PAGES.map((page) => ({ id: page.id, label: t(`menu.pages.${page.id}`), href: `/app/generative-search/${siteId}/${page.segment}${query}`, count: named })),
+                items: PAGES.map((page) => ({ id: page.id, label: t(`menu.pages.${page.id}`), href: `/app/generative-search/${siteId}/${page.segment}${query}`, count: page.counted ? named : null })),
               }]}
             />
           </aside>

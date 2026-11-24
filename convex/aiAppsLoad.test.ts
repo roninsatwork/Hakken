@@ -124,7 +124,6 @@ describe("AI app screens at five times a large client", () => {
     // One business, shown on every answer's cards.
     ["one business", () => [api.siteBusinessDetail.businessDetail, { siteId: seeded.holdId, business: "business1.co.uk" }]],
     // Every tracked search and every searched keyword with AI demand.
-    ["ai demand", () => [api.siteAiDemand.aiDemand, { siteId: seeded.holdId }], (answer) => expect((answer as { rows: unknown[] }).rows).toHaveLength(SEARCHES + KEYWORDS)],
     ["ai overview gaps", () => [api.siteAiOverviewGaps.overviewGaps, { siteId: seeded.holdId }]],
   ];
   const modules = import.meta.glob("./*.ts");

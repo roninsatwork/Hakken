@@ -26,7 +26,7 @@ const MAX_WORDINGS = 50;
  * page; only on the company's own website, never on a competitor's list.
  */
 export const trackSiteFanOutQuery = moduleMutation({
-  module: MENU_FEATURES.visibility,
+  module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch],
   args: {
     siteId: v.id("companyWebsites"),
     prompt: v.string(),

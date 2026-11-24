@@ -443,7 +443,7 @@ describe("a list with everything paused (4.2)", () => {
   });
 
   it("keeps a page's history, and says every question is paused", () => {
-    openLayout("/app/sites/site_1/ai/share-of-voice", counts({ trackedSearches: 0, searchesPaused: false, questionsSetUp: true, questionsPaused: true }));
+    openLayout("/app/sites/site_1/ai/answers", counts({ trackedSearches: 0, searchesPaused: false, questionsSetUp: true, questionsPaused: true }));
     render(<SiteLayout><p>what came in before</p></SiteLayout>);
 
     expect(screen.getByText("what came in before")).toBeTruthy();

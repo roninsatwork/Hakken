@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, useQuery } from "convex/react";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
-import SiteSearchedPage from "./page";
+import GenerativeFanOutPage from "./page";
 
 const nav = vi.hoisted(() => ({ search: "", replace: vi.fn(), push: vi.fn() }));
 
@@ -20,7 +20,7 @@ vi.mock("next-intl", async () => {
   };
 });
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/app/sites/site_1/ai/searched",
+  usePathname: () => "/app/generative-search/site_1/fan-out",
   useSearchParams: () => new URLSearchParams(nav.search),
   useRouter: () => ({ replace: nav.replace, push: nav.push, back: vi.fn(), prefetch: vi.fn() }),
   useParams: () => ({ siteId: "site_1" }),
@@ -50,7 +50,7 @@ function open(tracking: { count: number; limit: number }) {
       cut: null, own: true, wordings: 3, built: true, audit: null, tracking,
     },
   }));
-  render(<SiteSearchedPage />);
+  render(<GenerativeFanOutPage />);
   return track;
 }
 
@@ -66,7 +66,7 @@ describe("the Fan-out queries page's Track tick", () => {
 
   it("tracks a topic by its wordings, and stops tracking one, without opening the search", async () => {
     const track = open({ count: 1, limit: 200 });
-    expect(screen.getByText(/sites\.aiSearched\.trackedCount 1 200/)).toBeInTheDocument();
+    expect(screen.getByText(/generativeSearch\.fanOut\.table\.tracking 1 200/)).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.click(screen.getByLabelText(/sites\.aiSearched\.trackLabel AI consultants for SMEs in London UK/));

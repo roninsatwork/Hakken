@@ -8,7 +8,6 @@ import { ENGINE_SCREEN_ORDER } from "@/src/ui/components/seo/engineLabel";
 import SiteAnswerPage from "./answers/answer/page";
 import BusinessesRecommendedPage from "./businesses/page";
 import ReadNotCitedPage from "./read/page";
-import AiDemandPage from "./demand/page";
 import AiOverviewGapsPage from "../radar/gaps/page";
 
 /**
@@ -35,7 +34,6 @@ const PLAN = "discovery-local-reputation-ai";
 const SITE = { host: "ronins.co.uk", placeLabel: "United Kingdom", counts: {} };
 const ANSWER_ID = "a".repeat(32);
 const PROMPT = "Who is the best web design agency in Guildford?";
-const MONTHS = (start: number) => Array.from({ length: 12 }, (_, at) => start + at * 10);
 const many = <T,>(count: number, make: (at: number) => T) => Array.from({ length: count }, (_, at) => make(at));
 
 const RECORD = {
@@ -103,18 +101,6 @@ const READ = {
   })),
 };
 
-const DEMAND = {
-  month: "2026-09",
-  rows: many(48, (at) => ({
-    keyword: at === 0 ? "how much does a website cost uk" : `search ${at}`,
-    from: at % 3 === 0 ? "SEARCH" : at % 3 === 1 ? "FAN_OUT" : "KEYWORD",
-    ai: 100 + at,
-    aiMonths: MONTHS(50 + at),
-    google: 1_000 + at,
-    googleMonths: MONTHS(900 + at),
-  })),
-};
-
 const GAPS = {
   searches: 40,
   quotedBefore: 7,
@@ -170,14 +156,6 @@ describe("Visibility → AI answers' approved looks", () => {
     const { container } = render(<ReadNotCitedPage />);
     await screen.findByText("clutch.co/uk/web-designers/surrey");
     await expectApprovedLook(container, PLAN, "AiReadNotCited", "Visibility → AI answers → Read but not cited");
-  });
-
-  it("AI demand", async () => {
-    at("/app/sites/site_1/ai/demand");
-    answer({ "siteAiDemand:aiDemand": DEMAND });
-    const { container } = render(<AiDemandPage />);
-    await screen.findByText("search 47", { selector: "a" });
-    await expectApprovedLook(container, PLAN, "AiDemand", "Visibility → AI answers → AI demand");
   });
 
   it("AI Overview gaps", async () => {

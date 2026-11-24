@@ -207,16 +207,6 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: MARKET_NEVER,
   },
-  "visibility.aiDemand": {
-    writer: "INSIGHTS_AI_VISIBILITY",
-    about: "AI answers › AI demand: how often the website's searches are asked of AI tools a month, beside how often they are searched on Google, over the last 12 months",
-    parts: [
-      "the four boxes: asked of AI a month and searched on Google a month, each against 11 months before; searches rising in AI; the search asked of AI most",
-      "the chart: AI against Google a month, for the tracked searches",
-      "the table: each search with its AI asks, AI trend, Google searches and the share asked of AI",
-    ],
-    never: [...MARKET_MONEY, "the date menu: this page shows the last 12 months whatever dates are chosen"],
-  },
   "visibility.aiMentions": {
     writer: "INSIGHTS_AI_VISIBILITY",
     about: "AI answers › Mentions: how each AI assistant treats this website on each question it is measured on, how often each named it, and the answers naming it over the dates",

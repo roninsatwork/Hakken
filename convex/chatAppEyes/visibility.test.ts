@@ -6,7 +6,7 @@ import type { Id } from "../_generated/dataModel";
 import { ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import en from "@/messages/en.json";
 import {
-  aboveSeen, aiDemandSeen, aiMentionsSeen, auditCheckNameFrom, auditSeen, featureNameFrom, featuresSeen, marketMapRows, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen,
+  aboveSeen, aiMentionsSeen, auditCheckNameFrom, auditSeen, featureNameFrom, featuresSeen, marketMapRows, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen,
   radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen, shareSeen, sideBySideSeen, webMentionsSeen, winsLossesSeen,
 } from "../utils/sees/eyeData/visibility";
 import { anchorsSees, comparedSees, ipsSees, linkChangesSees, qualitySees, summarySees, whereSees } from "../utils/sees/eyeData/visibilityBacklinks";
@@ -62,7 +62,6 @@ function runFor(period: CalendarPeriod, asked: string[] = [], header: Row = HEAD
     "vis.sharedWithRival": () => UNDATED.sharedAll,
     "vis.sharedSearches": () => UNDATED.shared,
     "vis.rivalCited": () => UNDATED.cited,
-    "vis.aiDemand": () => UNDATED.aiDemand,
     "vis.mentions": () => UNDATED.aiMentions,
     "vis.share": () => UNDATED.share,
     "vis.webMentions": () => held.webMentions,
@@ -108,7 +107,6 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
     case "visibility.competitors": return sideBySideSeen(UNDATED.andRivals, UNDATED.rivals, held.seriesRivals as never, held.rivalMoves as never, { middle: "The rival in the middle of your group", youAbove: "Searches where you rank above it" });
     case "visibility.competitorsMap": return marketSeen(marketMapRows(UNDATED.map as Array<{ role: string; kind: string | null }>, false) as never, { middle: "The website in the middle of your market", more: "Websites in your market with more visitors than you" });
     case "visibility.competitorsRival": return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Searches where ${rival} ranks above you` });
-    case "visibility.aiDemand": return aiDemandSeen(UNDATED.aiDemand, { searches: "Your searches", google: "Searched on Google a month", onGoogle: "On Google", every: "Every search together" });
     case "visibility.aiMentions": return aiMentionsSeen(UNDATED.aiMentions, own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" });
     case "visibility.aiShare": return shareSeen(UNDATED.share, engine);
     case "visibility.mentions": {
@@ -138,7 +136,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
 }
 
 /** Screens whose saved figures hold a comparison on every period: each finds its headline at least. */
-const FINDING = ["visibility.overview", "visibility.competitors", "visibility.competitorsMap", "visibility.competitorsRival", "visibility.aiDemand", "visibility.aiMentions", "visibility.aiShare"];
+const FINDING = ["visibility.overview", "visibility.competitors", "visibility.competitorsMap", "visibility.competitorsRival", "visibility.aiMentions", "visibility.aiShare"];
 /** Screens whose saved figures are a single check, or none: they hand the eye the screen's own figures and must say nothing untrue. */
 const QUIET = ["visibility.googleAbove", "visibility.googleFeatures", "visibility.googleSearches", "visibility.mentions", "visibility.mentionsRivals", "visibility.reviews", "visibility.reviewsRivals", "visibility.paid", "visibility.audit"];
 /** Screens about one thing, and the thing a chat app names. */

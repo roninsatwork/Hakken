@@ -63,6 +63,12 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/analytics/[siteId]/events/page.tsx",
   // Mentions is in Generative Search now (generative-search-mentions-plan-2026-11-24.md, G5): its old address only forwards there.
   "src/app/(dashboard)/app/sites/[siteId]/ai/mentions/page.tsx",
+  // So is Share of voice (generative-search-share-of-voice-plan-2026-11-24.md, S1): its old address only forwards there.
+  "src/app/(dashboard)/app/sites/[siteId]/ai/share-of-voice/page.tsx",
+  // So is Fan-out queries (generative-search-fan-out-plan-2026-11-24.md, F1): its old address only forwards there.
+  "src/app/(dashboard)/app/sites/[siteId]/ai/searched/page.tsx",
+  // AI demand is gone (Anthony, 24 November 2026: "take it out"): its old address only forwards to the Overview.
+  "src/app/(dashboard)/app/sites/[siteId]/ai/demand/page.tsx",
   // A website in Generative Search opens on Mentions: its own address only forwards there.
   "src/app/(dashboard)/app/generative-search/[siteId]/page.tsx",
   // Visitors is Visits now (visits-redo-plan-2026-11-03.md): its old address only forwards there.

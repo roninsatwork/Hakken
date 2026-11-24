@@ -534,7 +534,7 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
           required: ["website"],
           properties: {
             website: { type: "string", description: "The website's address, e.g. example.co.uk — one of the company's, from list_websites." },
-            screen: { type: "string", enum: ["overview", "googleAbove", "googleFeatures", "googleMoves", "googleSearches", "competitors", "competitorsMap", "competitorsRival", "aiDemand", "aiMentions", "aiShare", "radar", "mentions", "mentionsRivals", "reviews", "reviewsRivals", "paid", "audit"], description: "One Visibility screen to read. Leave out for the headline figures." },
+            screen: { type: "string", enum: ["overview", "googleAbove", "googleFeatures", "googleMoves", "googleSearches", "competitors", "competitorsMap", "competitorsRival", "aiMentions", "aiShare", "radar", "mentions", "mentionsRivals", "reviews", "reviewsRivals", "paid", "audit"], description: "One Visibility screen to read. Leave out for the headline figures." },
             period: { type: "string", enum: ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"], description: "For a screen that follows the dates. lastMonth when the question names no time." },
             rival: { type: "string", description: "For competitorsRival: the rival's address, e.g. rival.co.uk. Leave out for the biggest." },
           },

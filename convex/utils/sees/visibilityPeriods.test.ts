@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import {
-  aboveSeen, aiDemandSeen, aiMentionsSeen, auditSeen, featuresSeen, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen, radarSeen,
+  aboveSeen, aiMentionsSeen, auditSeen, featuresSeen, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen, radarSeen,
   reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen, shareSeen, sideBySideSeen, webMentionsSeen, winsLossesSeen,
 } from "./eyeData/visibility";
 import { findingWords } from "./findings";
@@ -120,20 +120,12 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
   });
 
-  test("Share of voice: yours against the rival named most, and the assistant where a rival beats you", () => {
-    const lines = said("visibility.aiShare", shareSeen(UNDATED.share, engine));
+  test.each(["visibility.aiShare", "generativeSearch.share"])("%s: yours against the rival named most, and the assistant where a rival beats you", (screen) => {
+    const lines = said(screen, shareSeen(UNDATED.share, engine));
     expectClean(lines);
     expect(lines, lines.join("\n")).toContain("morehandles.co.uk: of the mentions in AI answers 31.3%, against 20% for handles4u.co.uk.");
     expect(lines, lines.join("\n")).toContain("morehandles.co.uk · Perplexity: of the mentions in AI answers 30.8%, against 38.5% for ironmongerydirect.co.uk.");
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(3);
-  });
-
-  test("AI demand: with no AI figures yet, Google's searches against 11 months before, and the searches behind the change", () => {
-    const lines = said("visibility.aiDemand", aiDemandSeen(UNDATED.aiDemand, { searches: "Your searches", google: "Searched on Google a month", onGoogle: "On Google", every: "Every search together" }));
-    expectClean(lines);
-    expect(lines.some((line) => line.startsWith("Your searches: monthly searches")), lines.join("\n")).toBe(true);
-    expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(3);
-    expect(lines.some((line) => line.includes("asks of AI")), lines.join("\n")).toBe(false);
   });
 
   test("A rival's own screen: the figures furthest apart, and the searches you share", () => {
@@ -280,14 +272,6 @@ const MOVES = [
 ];
 const MOVES_LATELY = OCT.filter((one) => one.host !== "morehandles.co.uk").map(({ host }, at) => ({ siteId: host, host, checked: true, lastCheck: "2026-11-02", newSearches: host === "handles4u.co.uk" ? 640 : 40 + at * 10, climbed: 200, fell: 150, visits: 1000, visitsBefore: 900, biggestNew: null }));
 const COMPARED = OCT.filter((one) => one.host !== "morehandles.co.uk").map(({ host }, at) => ({ host, beatsYouOn: host === "ironmongerydirect.co.uk" ? 14 : 3 + at, youBeatOn: host === "ironmongerydirect.co.uk" ? 4 : 6, comparedOn: 20, verdict: "LEVEL", rankedOn: 20, namedInAnswers: 0, answersCounted: 80, lastSeenDay: "2026-11-02", relationship: "TRACKED", websiteId: host }));
-const DEMAND = {
-  month: "2026-10",
-  rows: (UNDATED.aiDemand as { rows: Array<{ keyword: string; google: number | null; googleMonths: number[] }> }).rows.slice(0, 40).map((row, at) => {
-    const base = 100 + at * 30;
-    const aiMonths = Array.from({ length: 12 }, (_, month) => Math.round(base * (at % 4 === 0 ? 1 + month * 0.12 : 1)));
-    return { ...row, from: at < 10 ? "SEARCH" : "KEYWORD", ai: aiMonths[11], aiMonths };
-  }),
-};
 const RADAR = {
   months: ["2026-08", "2026-09", "2026-10"],
   businesses: [
@@ -365,7 +349,6 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
       ["visibility.googleAbove", aboveSeen(ABOVE, { aboveYou: "above you", first: "Searches where you rank first", notOnPage: "Searches where you are not in the top 100" }), /^ironmongerydirect\.co\.uk · above you/, 4],
       ["visibility.googleSearches", searchesSeen(TRACKED, undefined, { pageOne: "Searches on Google's first page", best: "Its best", slipping: "Slipping" }), /^Searches on Google's first page/, 4],
       ["visibility.competitorsRival", rivalSeen("handles4u.co.uk", NEWEST as never, "AHEAD", 3112, "THEM", SHARED, linesOf(HELD.periods.last3Months.range) as never, [{ times: 6 }], { you: "morehandles.co.uk", theyLead: "Searches where handles4u.co.uk ranks above you" }), /^morehandles\.co\.uk: estimated visitors from Google/, 4],
-      ["visibility.aiDemand", aiDemandSeen(DEMAND as never, { searches: "Your searches", google: "Searched on Google a month", onGoogle: "On Google", every: "Every search together" }), /^Your searches: asks of AI a month/, 3],
       ["visibility.radarOverview", radarSeen(RADAR, { rivalsNotYou: "Questions naming rivals and not you" }), /^handles4u\.co\.uk: times AI answers name it rose/, 4],
     ];
     for (const [screen, data, headline, least] of pages) {

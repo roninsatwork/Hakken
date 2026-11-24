@@ -6,3 +6,13 @@
 export function generativeMentionsPath(siteId: string): string {
   return `/app/generative-search/${siteId}/mentions`;
 }
+
+/** Where a website's Share of voice lives since it moved into Generative Search (generative-search-share-of-voice-plan-2026-11-24.md, S1). */
+export function generativeSharePath(siteId: string): string {
+  return `/app/generative-search/${siteId}/share-of-voice`;
+}
+
+/** Where a website's Fan-out queries live since they moved into Generative Search (generative-search-fan-out-plan-2026-11-24.md, F1). */
+export function generativeFanOutPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/fan-out`;
+}

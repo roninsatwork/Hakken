@@ -11363,7 +11363,6 @@
         "aiSearched": "Fan-out queries",
         "aiBusinesses": "Businesses recommended",
         "aiRead": "Read but not cited",
-        "aiDemand": "AI demand",
         "radarOverview": "Overview",
         "radarSources": "Websites AI cites",
         "radarGaps": "AI Overview gaps",
@@ -13962,55 +13961,6 @@
         "noMatch": "No page matches.",
         "empty": "The ChatGPT app has read no pages for your questions yet: they show from the next check."
       },
-      "demand": {
-        "title": "AI demand",
-        "eye": {
-          "searches": "Your searches",
-          "onGoogle": "On Google",
-          "every": "Every search together"
-        },
-        "description": "How often your searches are asked of AI tools each month, beside how often they are searched on Google. An estimate, built from Google's \"People also ask\".",
-        "figures": {
-          "ai": "Asked of AI a month",
-          "google": "Searched on Google a month",
-          "yearBefore": "on 11 months before",
-          "noYearBefore": "No year of figures yet",
-          "notYet": "Read on the next monthly check",
-          "rising": "Rising in AI",
-          "risingDetail": "Searches up a third or more in 3 months",
-          "most": "Asked of AI most"
-        },
-        "chartTitle": "AI against Google, a month",
-        "chartHint": "Monthly figures, the last 12 months: {count, plural, =1 {your tracked search} other {your # tracked searches added together}}.",
-        "chartMonth": "Month",
-        "chartAi": "Asked of AI",
-        "chartGoogle": "Searched on Google",
-        "searchPlaceholder": "Find a search…",
-        "fromFilter": "From",
-        "everyList": "Every list",
-        "fromFilters": {
-          "SEARCH": "Your searches",
-          "FAN_OUT": "Fan-out queries",
-          "KEYWORD": "Keywords"
-        },
-        "from": {
-          "SEARCH": "Your search",
-          "FAN_OUT": "Fan-out query",
-          "KEYWORD": "Keyword"
-        },
-        "columns": {
-          "search": "Search",
-          "ai": "AI a month",
-          "trend": "AI trend",
-          "volume": "Volume",
-          "share": "Share asked of AI",
-          "from": "From"
-        },
-        "tooFew": "Too few to count",
-        "trendLabel": "How often \"{keyword}\" was asked of AI over the last 12 months",
-        "noMatch": "No search matches.",
-        "empty": "Nothing measured yet: your searches are measured on the next monthly check."
-      },
       "gaps": {
         "title": "AI Overview gaps",
         "description": "Searches where you rank on Google but the AI Overview at the top quotes someone else. The overview sits above every result, yours included.",
@@ -14829,16 +14779,6 @@
         "fixFirstLines": "Make {text} answer the question in its first lines.",
         "seeWinner": "See where {text} is quoted and you are not."
       },
-      "aiDemand": {
-        "notYet": "No AI figures yet: they are read on the next monthly check.",
-        "aiAgainstGoogle": "Your searches are asked of AI about {a} times a month, against {countB, plural, one {# search} other {# searches}} on Google.",
-        "yearUp": "Asks of AI are up {a}% on the year.",
-        "yearDown": "Asks of AI are down {a}% on the year.",
-        "rising": "{count, plural, one {# search is} other {# searches are}} rising in AI, “{text}” the most asked.",
-        "mostAsked": "“{text}” is asked of AI most: {a} times a month.",
-        "answerOnPage": "Answer “{text}” plainly on one of your pages.",
-        "checkPages": "Check your pages answer the searches people now ask AI."
-      },
       "localProfile": {
         "noOffice": "No Google profile is linked as your office yet.",
         "linkOffice": "Link your Google profile as your office.",
@@ -15481,7 +15421,82 @@
         "answers": "AI answers"
       },
       "pages": {
-        "mentions": "Mentions"
+        "mentions": "Mentions",
+        "share": "Share of voice",
+        "fanOut": "Fan-out queries"
+      }
+    },
+    "share": {
+      "title": "Share of voice",
+      "description": "When AI assistants name a business, how often it's you.",
+      "boxes": {
+        "share": "Your share",
+        "same": "The same on {newest} as on {first}",
+        "up": "{now} on {newest}, up from {was} on {first}",
+        "down": "{now} on {newest}, down from {was} on {first}",
+        "oneCheck": "Of all the times an assistant named a business {when}",
+        "place": "Your place",
+        "placeValue": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+        "outOf": "Out of {count} businesses you watch",
+        "closest": "Closest rival",
+        "closestShare": "{share} share",
+        "namesMost": "Names you most",
+        "namesMostShare": "{share} share"
+      },
+      "chart": {
+        "title": "Your share against your rivals",
+        "hint": "Each line is a business. Higher up means a bigger share {when}."
+      },
+      "table": {
+        "title": "Every business you watch, by share",
+        "description": "A row opens Mentions, with every question.",
+        "search": "Search businesses…",
+        "you": "You",
+        "columns": {
+          "business": "Business",
+          "share": "Share",
+          "shareHover": "Its share of the times an assistant named a business",
+          "move": "Up or down",
+          "moveHover": "Share, up or down from {first} to {newest}",
+          "moveNone": "Nothing to compare in these dates",
+          "named": "Named",
+          "namedHover": "Answers that named it"
+        },
+        "empty": "No business to show yet. Ask us to add the rivals you want to watch.",
+        "noMatch": "No business matches that."
+      }
+    },
+    "fanOut": {
+      "title": "Fan-out queries",
+      "description": "The Google searches AI assistants ran to answer your questions, and where you rank for each.",
+      "chart": {
+        "title": "Where you rank for the searches the assistants ran",
+        "hint": "Each bar counts the searches at that place on Google, split by what the searcher wants.",
+        "intent": "Intent",
+        "everyIntent": "Every intent",
+        "bands": {
+          "top10": "In Google's top 10",
+          "lower": "11 to 100",
+          "notTop100": "Not in the top 100",
+          "notChecked": "Not checked yet"
+        }
+      },
+      "table": {
+        "title": "All searches",
+        "description": "Click a search to see the question behind it.",
+        "tracking": "{count, plural, =0 {You aren't tracking any searches on Google yet.} one {You're tracking 1 search on Google.} other {You're tracking # searches on Google.}} You can track up to {limit}.",
+        "search": "Find a search…",
+        "columns": {
+          "track": "Track",
+          "trackHover": "Tick a search to track where you rank for it on Google at every collection.",
+          "search": "Search",
+          "intent": "Intent",
+          "intentHover": "What the searcher wants",
+          "seen": "Seen",
+          "seenHover": "How many times the assistants ran it",
+          "place": "Your place",
+          "placeHover": "Where you rank on Google for it"
+        }
       }
     },
     "mentions": {

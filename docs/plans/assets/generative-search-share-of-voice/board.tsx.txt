@@ -1,0 +1,534 @@
+// Share of voice, three ways (Anthony, 24 November 2026: "this is our next page to draw 3 versions on the canvas").
+// The page moves into Generative Search beside Mentions, as Mentions did. Every part is the app's own.
+// The figures are morehandles.co.uk's saved answers, read from dev on 24 November 2026: 10 questions, 4 assistants
+// answering, checked on 5 October, 15 October and 15 November 2026. A business's share is the times an assistant named it,
+// out of the times it named any business you watch.
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { PieChart } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteDateRange, useSiteRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
+import { MapCard } from "@/src/ui/components/screens/MapCard";
+import { HundredGrid, type HundredGroup } from "@/src/ui/components/screens/HundredGrid";
+import { HundredStrips, type StripSegment } from "@/src/ui/components/screens/HundredStrips";
+import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { outOfTotal } from "@/convex/utils/outOfTotal";
+import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
+import site from "./site.json";
+import hosts from "./hosts.json";
+import names from "./names.json";
+import history from "./history2.json";
+import { ICONS } from "./icons";
+
+const noop = () => {};
+/** The sections Period House Group has switched on, as its own menu shows them. */
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The saved answers.
+
+const ENGINES = ["chatgpt", "perplexity", "gemini", "claude"] as const;
+type Engine = (typeof ENGINES)[number];
+type Site = { websiteId: string; host: string; isYou: boolean };
+const SITES = hosts as Site[];
+const NAMES = names as Record<string, string>;
+const CHECK_DAYS: string[] = history.days;
+const NAMED_ON = history.named as Record<string, Record<string, Partial<Record<Engine, number[]>>>>;
+
+/** How many times the assistants ticked named a website, at the checks given, over every question. */
+function namedAt(websiteId: string, checks: readonly number[], engines: readonly string[]): number {
+  const byQuestion = NAMED_ON[websiteId] ?? {};
+  return Object.values(byQuestion).reduce((sum, answers) => sum + engines.reduce((inner, engine) => inner + checks.reduce((most, at) => most + (answers[engine as Engine]?.[at] ?? 0), 0), 0), 0);
+}
+
+type Business = { site: Site; name: string; colour: string };
+const ALL_CHECKS = CHECK_DAYS.map((_, at) => at);
+/** You first in orange, then the rivals, the most named first, each keeping its colour on every chart. */
+const BUSINESSES: Business[] = (() => {
+  const you = SITES.find((entry) => entry.isYou)!;
+  const rivals = SITES.filter((entry) => !entry.isYou)
+    .sort((left, right) => namedAt(right.websiteId, ALL_CHECKS, ENGINES) - namedAt(left.websiteId, ALL_CHECKS, ENGINES) || left.host.localeCompare(right.host));
+  return [you, ...rivals].map((entry, at) => ({ site: entry, name: NAMES[entry.host] ?? entry.host, colour: at < SITE_SERIES_COLOURS.length ? SITE_SERIES_COLOURS[at] : CHART_COMPARATOR_GREY }));
+})();
+const YOU = BUSINESSES[0];
+const RIVALS = BUSINESSES.slice(1);
+const OPENING_RIVALS = RIVALS.slice(0, 3).map(({ site: entry }) => entry.websiteId);
+/** The chart's key names a line short: "You", or the business (Anthony, 24 November 2026: "i dont like too long axis labels"). */
+const keyName = (business: Business) => (business.site.isYou ? "You" : business.name);
+
+/** Each business's share, out of 100, of the times the assistants named any business, at the checks given. */
+function sharesAt(checks: readonly number[], engines: readonly string[]): Map<string, { named: number; share: number }> {
+  const named = BUSINESSES.map(({ site: entry }) => namedAt(entry.websiteId, checks, engines));
+  const all = named.reduce((sum, value) => sum + value, 0);
+  return new Map(BUSINESSES.map(({ site: entry }, at) => [entry.websiteId, { named: named[at], share: all === 0 ? 0 : (named[at] / all) * 100 }]));
+}
+
+const percent = (value: number) => `${Math.round(value)}%`;
+const named = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+const dayWords = (day: string) => named(day, { day: "numeric", month: "long" });
+
+/** The first day of the day, week or month a check falls in. */
+function stepStart(day: string, step: string): string {
+  if (step === "month") return `${day.slice(0, 7)}-01`;
+  if (step !== "week") return day;
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+
+/** The checks in the dates chosen, and the dates as a sentence says them: "in October", or "from 5 October to 15 November". */
+function useChecks() {
+  const range = useSiteRange();
+  const checks = ALL_CHECKS.filter((at) => CHECK_DAYS[at] >= range.from && CHECK_DAYS[at] <= range.to);
+  const when = range.period === "lastMonth" || range.period === "thisMonth"
+    ? `in ${named(range.from, { month: "long" })}`
+    : `from ${dayWords(range.from)} to ${dayWords(range.to)}`;
+  return { range, checks, when };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's own menu, top bar and website header, as Mentions has them.
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="GenerativeSearch" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <DetailHeader
+                    layout="compact"
+                    back={{ label: "Generative Search", href: "/app/generative-search" }}
+                    icon={<SiteMark host={site.host} iconUrl={ICONS[site.host] ?? null} owned />}
+                    title={site.host}
+                    pills={
+                      <>
+                        <TagLabel>{`Your website · Watched from ${site.placeLabel}`}</TagLabel>
+                        <StatusLabel tone="success">{`Last checked ${formatDateTime(site.lastCheckedAt as number)}`}</StatusLabel>
+                      </>
+                    }
+                    action={<SiteDateRange custom />}
+                  />
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+                    <aside className="lg:sticky lg:top-4 lg:self-start">
+                      {/* Share of voice joins Mentions in Generative Search's own menu, and comes off Visibility's. */}
+                      <SectionMenu
+                        label="Generative Search pages"
+                        currentId="share"
+                        openAtFirst={["answers"]}
+                        groups={[{ id: "answers", label: "AI answers", items: [
+                          { id: "mentions", label: "Mentions", href: "#" },
+                          { id: "share", label: "Share of voice", href: "#" },
+                        ] }]}
+                      />
+                    </aside>
+                    <section className="flex min-w-0 flex-col gap-3">
+                      <SeesStandIn section="generativeSearch" siteId={site.siteId} />
+                      {children}
+                    </section>
+                  </div>
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+function Title() {
+  return <PageHeader icon={<PieChart className="h-5 w-5 text-brand" />} title="Share of voice" description="When AI assistants name a business, how often it's you." />;
+}
+
+/** A business's name with its icon, cut to one line, whole on hover. */
+function BusinessCell({ business }: { business: Business }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2" title={business.site.host}>
+      <SiteMark small host={business.site.host} owned={business.site.isYou} iconUrl={ICONS[business.site.host] ?? null} />
+      <RecordLinkCell cut href="#">{business.name}</RecordLinkCell>
+      {business.site.isYou ? <TagLabel>You</TagLabel> : null}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The lean table: every business, by share. Ways 1 and 2 share it.
+
+type ShareRow = { business: Business; share: number; named: number; move: number | null };
+const rowKey = (row: ShareRow) => row.business.site.websiteId;
+const rowName = (row: ShareRow) => row.business.name;
+const SHARE_SORTS: SiteSortColumns<ShareRow, "name" | "share" | "move" | "named"> = {
+  name: { value: (row) => row.business.name, first: "asc" },
+  share: { value: (row) => row.share, first: "desc" },
+  move: { value: (row) => row.move, first: "desc" },
+  named: { value: (row) => row.named, first: "desc" },
+};
+
+function ShareTable({ rows, first, newest }: { rows: ShareRow[]; first: string | null; newest: string | null }) {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = useMemo(() => rows.filter((row) => !matches || matches(row.business.name) || matches(row.business.site.host)), [rows, matches]);
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, SHARE_SORTS, { opening: "share", name: rowName });
+  const pager = useSitePager(sorted);
+  const moved = first && newest && first !== newest ? `Share, up or down from ${dayWords(first)} to ${dayWords(newest)}` : "Needs two checks in the dates chosen";
+  return (
+    <DataTable
+      rows={pager.pageRows}
+      rowKey={rowKey}
+      search={{ value: search, onChange: setSearch, placeholder: "Find a business…" }}
+      cardHeader={<TableBar footer={pager.footer} noun="businesses" title="Every business you watch, by share" description="A row opens that business's answers in Mentions." />}
+      empty={{ icon: <PieChart className="h-8 w-8 text-muted/30" />, label: "No business matches that." }}
+      footer={pager.footer}
+      sort={tableSort}
+      columns={[
+        { key: "name", header: "Business", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <BusinessCell business={row.business} /> },
+        { key: "share", header: <span title="Its share of the times an assistant named a business">Share</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{percent(row.share)}</span> },
+        { key: "move", header: <span title={moved}>Up or down</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <Change by={row.move === null ? null : Math.round(row.move)} same /> },
+        { key: "named", header: <span title="Answers that named it">Named</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.named}</span> },
+      ]}
+    />
+  );
+}
+
+function useShareRows(checks: number[], engines: readonly string[]): { rows: ShareRow[]; first: string | null; newest: string | null } {
+  return useMemo(() => {
+    const all = sharesAt(checks, engines);
+    const firstAt = checks[0];
+    const newestAt = checks.at(-1);
+    const before = firstAt === undefined ? null : sharesAt([firstAt], engines);
+    const after = newestAt === undefined ? null : sharesAt([newestAt], engines);
+    const moves = before && after && firstAt !== newestAt;
+    return {
+      rows: BUSINESSES.map((business) => {
+        const id = business.site.websiteId;
+        return { business, share: all.get(id)!.share, named: all.get(id)!.named, move: moves ? after.get(id)!.share - before.get(id)!.share : null };
+      }),
+      first: firstAt === undefined ? null : CHECK_DAYS[firstAt],
+      newest: newestAt === undefined ? null : CHECK_DAYS[newestAt],
+    };
+  }, [checks, engines]);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1: four boxes, your share over time against your rivals, and the table.
+
+function WayOne() {
+  const engineLabel = useEngineLabel();
+  const { range, checks, when } = useChecks();
+  const [rivalsShown, setRivalsShown] = useState<string[]>(OPENING_RIVALS);
+  const [assistantsShown, setAssistantsShown] = useState<string[]>([...ENGINES]);
+  const { rows: tableRows, first, newest } = useShareRows(checks, ENGINES);
+  const drawn = [YOU, ...RIVALS.filter(({ site: entry }) => rivalsShown.includes(entry.websiteId))];
+
+  // The boxes, over every assistant in the dates chosen.
+  const ranked = [...tableRows].sort((left, right) => right.share - left.share);
+  const mine = tableRows.find((row) => row.business.site.isYou)!;
+  const place = ranked.indexOf(mine) + 1;
+  const closest = ranked.find((row) => !row.business.site.isYou)!;
+  const byAssistant = ENGINES.map((engine) => ({ engine, share: sharesAt(checks, [engine]).get(YOU.site.websiteId)!.share }))
+    .sort((left, right) => right.share - left.share);
+  const firstShare = first ? sharesAt([CHECK_DAYS.indexOf(first)], ENGINES).get(YOU.site.websiteId)!.share : 0;
+  const newestShare = newest ? sharesAt([CHECK_DAYS.indexOf(newest)], ENGINES).get(YOU.site.websiteId)!.share : 0;
+  const ordinal = (value: number) => `${value}${value === 1 ? "st" : value === 2 ? "nd" : value === 3 ? "rd" : "th"}`;
+
+  // The chart: each business's share at each check, or each week or month, from the assistants ticked.
+  const rows = useMemo(() => {
+    const steps = new Map<string, { day: string; lastDay: string; checks: number[] }>();
+    checks.forEach((at) => {
+      const day = CHECK_DAYS[at];
+      const start = stepStart(day, range.step);
+      const held = steps.get(start) ?? { day: start, lastDay: day, checks: [] };
+      steps.set(start, { ...held, lastDay: day, checks: [...held.checks, at] });
+    });
+    return [...steps.values()].map((point) => {
+      const shares = sharesAt(point.checks, assistantsShown);
+      return datedRow(point, Object.fromEntries(drawn.map(({ site: entry }) => [entry.websiteId, Math.round(shares.get(entry.websiteId)!.share)])));
+    });
+  }, [checks, range.step, assistantsShown, drawn]);
+  const csv = () => [["Day", ...drawn.map(keyName)], ...rows.map((row) => [row.day, ...drawn.map(({ site: entry }) => String(row[entry.websiteId] ?? 0))])].map((line) => line.join(",")).join("\n");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Title />
+      <FigureRow>
+        <Figure emphasis label="Your share" value={percent(mine.share)} detail={first && newest && first !== newest ? <ChangeLine by={Math.round(newestShare - firstShare)}>{Math.round(newestShare) === Math.round(firstShare) ? `The same on ${dayWords(newest)} as on ${dayWords(first)}` : `${percent(newestShare)} on ${dayWords(newest)}, ${newestShare > firstShare ? "up" : "down"} from ${percent(firstShare)} on ${dayWords(first)}`}</ChangeLine> : `Out of every time a business was named ${when}`} />
+        <Figure label="Your place" value={ordinal(place)} detail={`Out of ${BUSINESSES.length} businesses you watch`} />
+        <Figure named label="Closest rival" value={closest.business.name} detail={`${percent(closest.share)} share`} />
+        <Figure named label="Names you most" value={engineLabel(byAssistant[0].engine)} detail={`${percent(byAssistant[0].share)} share on ${engineLabel(byAssistant[0].engine)}`} />
+      </FigureRow>
+
+      <SiteChartCard
+        title="Your share against your rivals"
+        hint={`Each line is a business. Higher up means a bigger share of the times an assistant named a business ${when}.`}
+        controls={
+          <div className="flex flex-wrap items-center gap-2">
+            <TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={RIVALS.map((business) => ({ key: business.site.websiteId, label: business.name }))} ticked={rivalsShown} onChange={setRivalsShown} />
+            <TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={assistantsShown} onChange={setAssistantsShown} />
+          </div>
+        }
+        exportName={`morehandles.co.uk-share-of-voice-${range.from}-to-${range.to}`}
+        csv={csv}
+        enoughData={rows.length > 0}
+      >
+        {assistantsShown.length > 0 ? (
+          <SiteLineChart
+            sharedScale
+            pointDots={false}
+            data={rows}
+            formatScale={percent}
+            formatValue={(value) => percent(value)}
+            series={drawn.map((business) => ({ key: business.site.websiteId, name: keyName(business), colour: business.colour }))}
+          />
+        ) : (
+          <p className="py-16 text-center text-[13px] text-secondary">Tick an assistant in the Assistants menu to draw the chart.</p>
+        )}
+      </SiteChartCard>
+
+      <ShareTable rows={tableRows} first={first} newest={newest} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: out of every 100 times a business was named, how many were you; two assistants side by side; the table.
+
+function WayTwo() {
+  const engineLabel = useEngineLabel();
+  const { checks, when } = useChecks();
+  const [assistant, setAssistant] = useState("all");
+  const [topEngine, setTopEngine] = useState<string>("chatgpt");
+  const [bottomEngine, setBottomEngine] = useState<string>("gemini");
+  const [lit, setLit] = useState<string | null>(null);
+  const engines = assistant === "all" ? ENGINES : [assistant];
+  const { rows: tableRows, first, newest } = useShareRows(checks, ENGINES);
+  const assistantChoices = [{ value: "all", label: "Every assistant" }, ...ENGINES.map((engine) => ({ value: engine, label: engineLabel(engine) }))];
+  const engineChoices = ENGINES.map((engine) => ({ value: engine, label: engineLabel(engine) }));
+
+  // The squares: out of 100, each business's share from the assistant chosen.
+  const shares = sharesAt(checks, engines);
+  const counts = outOfTotal(BUSINESSES.map(({ site: entry }) => shares.get(entry.websiteId)!.named));
+  const groups: HundredGroup[] = BUSINESSES.map((business, at) => ({
+    key: business.site.websiteId,
+    name: business.name,
+    colour: business.colour,
+    count: counts[at] ?? 0,
+    readout: [
+      { value: String(shares.get(business.site.websiteId)!.named), label: "Answers that named it" },
+      { value: percent(shares.get(business.site.websiteId)!.share), label: "Its share" },
+    ],
+  }));
+  const allNamed = BUSINESSES.reduce((sum, { site: entry }) => sum + shares.get(entry.websiteId)!.named, 0);
+
+  // The strips: the same businesses, by one assistant on top and another under it.
+  const topShares = sharesAt(checks, [topEngine]);
+  const bottomShares = sharesAt(checks, [bottomEngine]);
+  const top = outOfTotal(BUSINESSES.map(({ site: entry }) => topShares.get(entry.websiteId)!.named));
+  const bottom = outOfTotal(BUSINESSES.map(({ site: entry }) => bottomShares.get(entry.websiteId)!.named));
+  const segments: StripSegment[] = BUSINESSES.map((business, at) => ({
+    key: business.site.websiteId,
+    name: business.name,
+    colour: business.colour,
+    top: top[at] ?? 0,
+    bottom: bottom[at] ?? 0,
+    readout: [
+      { value: percent(topShares.get(business.site.websiteId)!.share), label: `Share on ${engineLabel(topEngine)}` },
+      { value: percent(bottomShares.get(business.site.websiteId)!.share), label: `Share on ${engineLabel(bottomEngine)}` },
+    ],
+  }));
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Title />
+      <MapCard
+        title="Out of every 100 times a business was named"
+        hint={`Every time an assistant named a business you watch, ${when}. That's ${allNamed} times. Each square is 1 in every 100. Orange is you.`}
+        exportName="morehandles.co.uk-share-of-voice-squares"
+        csv={() => [["Business", "Out of 100"], ...groups.map((group) => [group.name, String(group.count)])].map((line) => line.join(",")).join("\n")}
+        host={site.host}
+        message={allNamed === 0 ? "No assistant named a business you watch in these dates." : null}
+        controls={[{ kind: "select", key: "assistant", label: "Assistant", value: assistant, options: assistantChoices, onChange: setAssistant }]}
+      >
+        <HundredGrid groups={groups} nowLabel="Out of 100" wasLabel="" label="Out of every 100 times a business was named" />
+      </MapCard>
+
+      <MapCard
+        title="Who each assistant names"
+        hint={`The top row is who ${engineLabel(topEngine)} named ${when}. The bottom row is who ${engineLabel(bottomEngine)} named. Where a band gets wider going down, ${engineLabel(bottomEngine)} named that business more. Press one to keep it lit.`}
+        exportName="morehandles.co.uk-share-of-voice-two-assistants"
+        csv={() => [["Business", engineLabel(topEngine), engineLabel(bottomEngine)], ...segments.map((segment) => [segment.name, String(segment.top), String(segment.bottom)])].map((line) => line.join(",")).join("\n")}
+        host={site.host}
+        controls={[
+          { kind: "select", key: "top", label: "Top row", value: topEngine, options: engineChoices, onChange: setTopEngine },
+          { kind: "select", key: "bottom", label: "Bottom row", value: bottomEngine, options: engineChoices, onChange: setBottomEngine },
+        ]}
+      >
+        <HundredStrips segments={segments} topLabel={engineLabel(topEngine)} bottomLabel={engineLabel(bottomEngine)} lit={lit} onLit={setLit} />
+      </MapCard>
+
+      <ShareTable rows={tableRows} first={first} newest={newest} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 3: one bar for each assistant, split between the businesses, and a table of each business on each assistant.
+
+type AssistantRow = { business: Business; all: number } & Record<Engine, number>;
+const ASSISTANT_SORTS: SiteSortColumns<AssistantRow, "name" | "all" | Engine> = {
+  name: { value: (row) => row.business.name, first: "asc" },
+  all: { value: (row) => row.all, first: "desc" },
+  ...Object.fromEntries(ENGINES.map((engine) => [engine, { value: (row: AssistantRow) => row[engine], first: "desc" as const }])) as Record<Engine, { value: (row: AssistantRow) => number; first: "desc" }>,
+};
+const assistantRowName = (row: AssistantRow) => row.business.name;
+
+function WayThree() {
+  const engineLabel = useEngineLabel();
+  const { checks, when } = useChecks();
+  const [rivalsShown, setRivalsShown] = useState<string[]>(OPENING_RIVALS);
+  const shown = [YOU, ...RIVALS.filter(({ site: entry }) => rivalsShown.includes(entry.websiteId))];
+  const others = RIVALS.filter(({ site: entry }) => !rivalsShown.includes(entry.websiteId));
+  const OTHERS = "others";
+
+  // A bar for every assistant together, then one for each: each business's share of the times it named one.
+  const bars = [{ key: "all", label: "Every assistant", engines: ENGINES as readonly string[] }, ...ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine), engines: [engine] }))];
+  const data = bars.map((bar) => {
+    // Out of 100 that always add up, so each bar ends at 100%.
+    const shares = sharesAt(checks, bar.engines);
+    const counts = outOfTotal([...shown.map(({ site: entry }) => shares.get(entry.websiteId)!.named), others.reduce((sum, { site: entry }) => sum + shares.get(entry.websiteId)!.named, 0)]);
+    return {
+      label: bar.label,
+      ...Object.fromEntries(shown.map(({ site: entry }, at) => [entry.websiteId, counts[at] ?? 0])),
+      ...(others.length > 0 ? { [OTHERS]: counts[shown.length] ?? 0 } : {}),
+    };
+  });
+  const series = [
+    ...shown.map((business) => ({ key: business.site.websiteId, name: keyName(business), colour: business.colour })),
+    ...(others.length > 0 ? [{ key: OTHERS, name: "Other rivals", colour: "var(--color-muted)" }] : []),
+  ];
+
+  const rows: AssistantRow[] = useMemo(() => {
+    const all = sharesAt(checks, ENGINES);
+    const each = Object.fromEntries(ENGINES.map((engine) => [engine, sharesAt(checks, [engine])]));
+    return BUSINESSES.map((business) => ({
+      business,
+      all: all.get(business.site.websiteId)!.share,
+      ...Object.fromEntries(ENGINES.map((engine) => [engine, each[engine].get(business.site.websiteId)!.share])),
+    }) as AssistantRow);
+  }, [checks]);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = useMemo(() => rows.filter((row) => !matches || matches(row.business.name) || matches(row.business.site.host)), [rows, matches]);
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, ASSISTANT_SORTS, { opening: "all", name: assistantRowName });
+  const pager = useSitePager(sorted);
+  const csv = () => [["Assistant", ...series.map((entry) => entry.name)], ...data.map((row) => [row.label, ...series.map((entry) => String((row as Record<string, unknown>)[entry.key] ?? 0))])].map((line) => line.join(",")).join("\n");
+
+  return (
+    <div className="flex flex-col gap-6">
+      <Title />
+      <SiteChartCard
+        dated={false}
+        title="Who each assistant names"
+        hint={`Each bar is an assistant, split by the businesses it named ${when}. Orange is you.`}
+        controls={<TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={RIVALS.map((business) => ({ key: business.site.websiteId, label: business.name }))} ticked={rivalsShown} onChange={setRivalsShown} />}
+        exportName="morehandles.co.uk-share-of-voice-by-assistant"
+        csv={csv}
+        enoughData={checks.length > 0}
+      >
+        <SiteBarChart
+          horizontal
+          stacked
+          data={data}
+          series={series}
+          formatScale={percent}
+          formatValue={(value) => percent(value)}
+          labels={(value) => (value >= 6 ? percent(value) : null)}
+        />
+      </SiteChartCard>
+
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.business.site.websiteId}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a business…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="businesses" title="Each business's share on each assistant" description="A row opens that business's answers in Mentions." />}
+        empty={{ icon: <PieChart className="h-8 w-8 text-muted/30" />, label: "No business matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "name", header: "Business", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <BusinessCell business={row.business} /> },
+          { key: "all", header: <span title="Its share on every assistant">All</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px] font-medium">{percent(row.all)}</span> },
+          ...ENGINES.map((engine) => ({
+            key: engine,
+            header: <span title={`Its share on ${engineLabel(engine)}`}>{engineLabel(engine)}</span>,
+            sortable: true,
+            align: "right" as const,
+            className: "w-px whitespace-nowrap",
+            cell: (row: AssistantRow) => <span className="font-mono text-[12px]">{percent(row[engine])}</span>,
+          })),
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const WAYS = { way1: WayOne, way2: WayTwo, way3: WayThree } as const;
+type Way = keyof typeof WAYS;
+
+function mount(element: HTMLElement, view: Way = "way1") {
+  window.__HK_PATH = `/app/generative-search/${site.siteId}/share-of-voice`;
+  const Page = WAYS[view] ?? WayOne;
+  const root = createRoot(element);
+  root.render(<Frame><Page /></Frame>);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenShare?: { mount: typeof mount }; __HK_PATH?: string } }
+window.HakkenShare = { mount };
+
+// A board asks nothing outside itself. The top bar looks up where a sign-in came from, and that is switched off here.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

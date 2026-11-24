@@ -476,67 +476,6 @@ function rivalFindings(data: Row): OwnFound[] {
   return found;
 }
 
-// --- AI answers → AI demand (`ai/demand`): monthly figures, the last 12 months; no dates. ---
-
-/** Asks of AI a month against a year before, beside Google's; the search rising fastest in AI against Google; Google's own year. */
-function aiDemandFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "demand");
-  if (!part) return [];
-  const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
-  const found: OwnFound[] = [];
-  // Each against 11 months before over the searches with a year of figures (`aiYear`), as the boxes count it.
-  const ai = vsNum(part.aiYear) ?? vsNum(part.ai);
-  const aiBefore = vsNum(part.aiYearBefore);
-  const google = vsNum(part.google);
-  const googleBefore = vsNum(part.googleYearBefore);
-  const googleChange = google !== null && googleBefore ? (google - googleBefore) / googleBefore : null;
-  if (ai !== null && aiBefore !== null && vsMovedEnough(ai, aiBefore)) {
-    found.push(vsMoved("whole", vsText(names.searches, "Your searches"), "aiAsks", ai, aiBefore, 1.4, googleChange !== null ? { name: vsText(names.google, "Searched on Google a month"), change: googleChange } : undefined));
-  } else if (google !== null && googleBefore !== null && vsMovedEnough(google, googleBefore)) {
-    found.push(vsMoved("whole", vsText(names.searches, "Your searches"), "volume", google, googleBefore, 1.3));
-  }
-  // Each search's asks of AI three months back against now, beside its Google searches over the same months. The page
-  // hands its searches the most moved first (`rising`, `movers`): a list of a hundred reaches the eye cut short.
-  const rows = vsRows(part.searches).filter((row) => typeof row.keyword === "string");
-  const listOf = (value: unknown) => (Array.isArray(value) ? vsRows(value).filter((row) => typeof row.keyword === "string") : rows);
-  const rising = listOf(part.rising).flatMap((row) => {
-    const months = Array.isArray(row.aiMonths) ? (row.aiMonths as unknown[]).filter((value): value is number => vsNum(value) !== null) : [];
-    const googles = Array.isArray(row.googleMonths) ? (row.googleMonths as unknown[]).filter((value): value is number => vsNum(value) !== null) : [];
-    if (months.length < 4) return [];
-    const now = months[months.length - 1];
-    const before = months[months.length - 4];
-    if (!vsMovedEnough(now, before, VS_LEAST_COUNT * 10)) return [];
-    const googleThen = googles.length >= 4 ? googles[googles.length - 4] : 0;
-    return [{ row, now, before, google: googleThen > 0 ? (googles[googles.length - 1] - googleThen) / googleThen : null }];
-  }).sort((left, right) => Math.abs(right.now - right.before) - Math.abs(left.now - left.before));
-  for (const one of rising.slice(0, 2)) {
-    found.push(vsMoved("rising", one.row.keyword as string, "aiAsks", one.now, one.before, 1.1, one.google !== null ? { name: vsText(names.onGoogle, "On Google"), change: one.google } : undefined));
-  }
-  // Where AI holds the most of a search's asks, against the share for every search together.
-  const shared = rows.filter((row) => (vsNum(row.ai) ?? 0) > 0 && (vsNum(row.google) ?? 0) > 0);
-  const aiAll = shared.reduce((sum, row) => sum + (row.ai as number), 0);
-  const googleAll = shared.reduce((sum, row) => sum + (row.google as number), 0);
-  if (shared.length >= 3 && aiAll + googleAll > 0) {
-    const whole = (100 * aiAll) / (aiAll + googleAll);
-    const top = shared.map((row) => ({ row, share: (100 * (row.ai as number)) / ((row.ai as number) + (row.google as number)) })).sort((left, right) => right.share - left.share)[0];
-    if (top.share >= whole * 1.5 && top.share - whole >= 5) found.push(vsBeside("share", top.row.keyword as string, "aiSharePercent", top.share, whole, vsText(names.every, "Every search together"), 0.9));
-  }
-  // Without AI figures yet, the searches whose Google searches moved most over the year: what drove the box's change.
-  if (ai === null) {
-    const movers = listOf(part.movers).flatMap((row) => {
-      const googles = Array.isArray(row.googleMonths) ? (row.googleMonths as unknown[]).filter((value): value is number => vsNum(value) !== null) : [];
-      if (googles.length < 12) return [];
-      const now = googles[googles.length - 1];
-      const before = googles[googles.length - 12];
-      return vsMovedEnough(now, before, 100) ? [{ row, now, before }] : [];
-    }).sort((left, right) => Math.abs(right.now - right.before) - Math.abs(left.now - left.before));
-    const up = movers.find((one) => one.now > one.before);
-    const down = movers.find((one) => one.now < one.before);
-    for (const one of [down, up]) if (one) found.push(vsMoved("google", one.row.keyword as string, "volume", one.now, one.before, 1 + Math.min(0.4, Math.abs(one.now - one.before) / Math.max(1, googleBefore ?? 1) * 5)));
-  }
-  return found;
-}
-
 // --- AI answers → Mentions (`ai/mentions`). ---
 
 /**
@@ -914,11 +853,12 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   "visibility.competitors": { general: false, find: sideBySideFindings },
   "visibility.competitorsMap": { general: false, find: marketMapFindings },
   "visibility.competitorsRival": { general: false, find: rivalFindings },
-  "visibility.aiDemand": { general: false, find: aiDemandFindings },
   "visibility.aiMentions": { general: false, find: aiMentionsFindings },
   // Generative Search's Mentions hands the eye the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
   "generativeSearch.mentions": { general: false, find: aiMentionsFindings },
   "visibility.aiShare": { general: false, find: shareOfVoiceFindings },
+  // Generative Search's Share of voice hands its eye the same figures, over the dates chosen (generative-search-share-of-voice-plan-2026-11-24.md, S4).
+  "generativeSearch.share": { general: false, find: shareOfVoiceFindings },
   "visibility.radarOverview": { general: false, find: brandRadarFindings },
   "visibility.mentions": { general: false, find: webMentionsFindings },
   "visibility.mentionsRivals": { general: false, find: mentionsRivalsFindings },

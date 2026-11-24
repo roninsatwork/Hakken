@@ -6,8 +6,7 @@ import type { SiteReader } from "./siteAccess";
 import { readSiteAndRivals, readSiteSeries } from "./siteCharts";
 import { readListRivals, readMarketMap } from "./siteCompetitors";
 import { readRivalMoves } from "./siteRivalMoves";
-import { readMentions, readShareOfVoice } from "./siteAi";
-import { readAiDemand } from "./siteAiDemand";
+import { readMentions } from "./siteAi";
 import { readRadarOverview } from "./siteBrandRadar";
 import { readSiteAudit } from "./siteCrawl";
 import { readListAbove, readListFeatures } from "./siteGoogleSerp";
@@ -19,8 +18,8 @@ import { calendarPeriodValidator, periodSpan, spanBefore, stepOf, ukDay, type Ca
 import { pageDataFor } from "./utils/sees/pageData";
 import { VISIBILITY_DATED, VISIBILITY_LINE_MEASURES, VISIBILITY_SCREENS, VISIBILITY_SEGMENT, type VisibilityLineMeasure, type VisibilityScreen } from "./utils/visibilityAskScreens";
 import type { PageChart } from "./utils/assistantPageCharts";
-import { generativeMentionsPath } from "./utils/generativeSearchPaths";
-import { readGenerativeMentions } from "./generativeSearch";
+import { generativeMentionsPath, generativeSharePath } from "./utils/generativeSearchPaths";
+import { readGenerativeMentions, readGenerativeShare } from "./generativeSearch";
 
 /**
  * Every Visibility chart page of Visibility's second half, as Ask Hakken reads it (ask-hakken-every-chart-page-plan-
@@ -85,7 +84,6 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
       const lines = (await series(true)).filter((line) => line.isYou || line.host === rival.host);
       return { rival: rival.host, figures: figures.filter((row) => row.isYou || row.host === rival.host), lines };
     }
-    case "aiDemand": return { demand: await readAiDemand(ctx, { siteId }) };
     case "aiMentions": {
       // Generative Search's Mentions (generative-search-mentions-plan-2026-11-24.md, G6): each question once, how many
       // assistants named you in their newest answer, and the rivals they named, by name.
@@ -101,7 +99,29 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
         })),
       };
     }
-    case "aiShare": return { engines: await readShareOfVoice(ctx, { siteId }) };
+    case "aiShare": {
+      // Generative Search's Share of voice (generative-search-share-of-voice-plan-2026-11-24.md, S4), over the dates as
+      // the page reads them: each assistant's answers and each website's count, and each website's share at each check.
+      const share = await readGenerativeShare(ctx, { siteId, from: dates.from, to: dates.to, step: dates.step });
+      const countAt = (websiteId: string, steps: number[], engines: number[]) => {
+        const line = share.lines.find((entry) => entry.websiteId === websiteId);
+        return steps.reduce((sum, step) => sum + engines.reduce((inner, engine) => inner + (line?.named[step]?.[engine] ?? 0), 0), 0);
+      };
+      const everyEngine = share.engines.map((_, at) => at);
+      const shareAt = (websiteId: string, step: number) => {
+        const all = share.websites.reduce((sum, entry) => sum + countAt(entry.websiteId, [step], everyEngine), 0);
+        return all === 0 ? 0 : Math.round((countAt(websiteId, [step], everyEngine) / all) * 1000) / 10;
+      };
+      return {
+        engines: share.engines.map((engine, at) => ({
+          engine,
+          asked: share.asked[at] ?? 0,
+          sites: share.websites.map((entry) => ({ host: entry.host, name: entry.name, isYou: entry.isYou, named: countAt(entry.websiteId, share.steps.map((_, step) => step), [at]) })),
+        })),
+        checks: share.steps.map((step) => step.lastDay),
+        sharesAtEachCheck: share.websites.map((entry) => ({ website: entry.host, name: entry.name, isYou: entry.isYou, percent: share.steps.map((_, step) => shareAt(entry.websiteId, step)) })),
+      };
+    }
     case "radar": return { radar: await readRadarOverview(ctx, { siteId }) };
     case "mentions": {
       const answer = await readWebMentions(ctx, { siteId, period });
@@ -156,8 +176,9 @@ export const visibilityScreenInternal = internalQuery({
       // Checks come on set days, a month apart: a span holding none shows nothing, and the check before the dates is
       // each line's `before`.
       figures: pageDataFor(withoutMoney(figures)),
-      // Mentions lives in Generative Search since 24 November 2026 (generative-search-mentions-plan-2026-11-24.md, G5).
-      link: `${args.screen === "aiMentions" ? generativeMentionsPath(siteId) : `/app/sites/${siteId}${segment ? `/${segment}` : ""}`}${query.length > 0 ? `?${query.join("&")}` : ""}`,
+      // Mentions and Share of voice live in Generative Search since 24 November 2026 (generative-search-mentions-plan-2026-11-24.md,
+      // G5; generative-search-share-of-voice-plan-2026-11-24.md, S1).
+      link: `${args.screen === "aiMentions" ? generativeMentionsPath(siteId) : args.screen === "aiShare" ? generativeSharePath(siteId) : `/app/sites/${siteId}${segment ? `/${segment}` : ""}`}${query.length > 0 ? `?${query.join("&")}` : ""}`,
     };
   },
 });

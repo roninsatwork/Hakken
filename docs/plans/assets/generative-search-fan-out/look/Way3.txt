@@ -1,0 +1,13 @@
+# Generative Search → Fan-out queries — the approved look (board "Way3" of docs/plans/assets/generative-search-fan-out/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Fan-out queries
+chart-card: Where you rank for the searches the assistants ran
+  filter: Intent
+search: Find a search…
+filter: Question
+table: Track | Search | Intent | Seen | Your place
+  table-bar: All searches
+    download: Download CSV
+  table-footer
+    select: Rows per page

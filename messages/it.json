@@ -11363,7 +11363,6 @@
         "aiSearched": "Query fan-out",
         "aiBusinesses": "Attività consigliate",
         "aiRead": "Lette ma non citate",
-        "aiDemand": "Domanda nell'IA",
         "radarOverview": "Panoramica",
         "radarSources": "Siti citati dall'IA",
         "radarGaps": "Lacune nelle AI Overview",
@@ -13962,55 +13961,6 @@
         "noMatch": "Nessuna pagina corrisponde.",
         "empty": "L'app ChatGPT non ha ancora letto pagine per le tue domande: compaiono dal prossimo controllo."
       },
-      "demand": {
-        "title": "Domanda nell'IA",
-        "eye": {
-          "searches": "Le tue ricerche",
-          "onGoogle": "Su Google",
-          "every": "Tutte le ricerche insieme"
-        },
-        "description": "Quanto spesso le tue ricerche vengono chieste agli strumenti di IA ogni mese, accanto a quanto vengono cercate su Google. Una stima, costruita dalle \"Altre domande\" di Google.",
-        "figures": {
-          "ai": "Chieste all'IA al mese",
-          "google": "Cercate su Google al mese",
-          "yearBefore": "rispetto a 11 mesi prima",
-          "noYearBefore": "Ancora nessun anno di dati",
-          "notYet": "Letta al prossimo controllo mensile",
-          "rising": "In crescita nell'IA",
-          "risingDetail": "Ricerche cresciute di un terzo o più in 3 mesi",
-          "most": "La più chiesta all'IA"
-        },
-        "chartTitle": "IA contro Google, al mese",
-        "chartHint": "Dati mensili, ultimi 12 mesi: {count, plural, =1 {la tua ricerca monitorata} other {le tue # ricerche monitorate sommate}}.",
-        "chartMonth": "Mese",
-        "chartAi": "Chieste all'IA",
-        "chartGoogle": "Cercate su Google",
-        "searchPlaceholder": "Cerca una ricerca…",
-        "fromFilter": "Da",
-        "everyList": "Tutte le liste",
-        "fromFilters": {
-          "SEARCH": "Le tue ricerche",
-          "FAN_OUT": "Query fan-out",
-          "KEYWORD": "Parole chiave"
-        },
-        "from": {
-          "SEARCH": "Tua ricerca",
-          "FAN_OUT": "Query fan-out",
-          "KEYWORD": "Parola chiave"
-        },
-        "columns": {
-          "search": "Ricerca",
-          "ai": "IA al mese",
-          "trend": "Andamento IA",
-          "volume": "Volume",
-          "share": "Quota chiesta all'IA",
-          "from": "Da"
-        },
-        "tooFew": "Troppo poche per contarle",
-        "trendLabel": "Quanto spesso \"{keyword}\" è stata chiesta all'IA negli ultimi 12 mesi",
-        "noMatch": "Nessuna ricerca corrisponde.",
-        "empty": "Ancora niente di misurato: le tue ricerche vengono misurate al prossimo controllo mensile."
-      },
       "gaps": {
         "title": "Lacune nelle AI Overview",
         "description": "Ricerche in cui sei su Google ma l'AI Overview in cima cita qualcun altro. La panoramica sta sopra ogni risultato, compreso il tuo.",
@@ -14829,16 +14779,6 @@
         "fixFirstLines": "Fai rispondere {text} alla domanda nelle prime righe.",
         "seeWinner": "Guarda dove viene citato {text} e tu no."
       },
-      "aiDemand": {
-        "notYet": "Ancora nessun dato IA: viene letto al prossimo controllo mensile.",
-        "aiAgainstGoogle": "Le tue ricerche vengono chieste all'IA circa {a} volte al mese, contro {countB, plural, one {# ricerca} other {# ricerche}} su Google.",
-        "yearUp": "Le richieste all'IA sono salite del {a}% in un anno.",
-        "yearDown": "Le richieste all'IA sono scese del {a}% in un anno.",
-        "rising": "{count, plural, one {# ricerca è} other {# ricerche sono}} in crescita nell'IA, “{text}” la più chiesta.",
-        "mostAsked": "“{text}” è la più chiesta all'IA: {a} volte al mese.",
-        "answerOnPage": "Rispondi chiaramente a “{text}” in una delle tue pagine.",
-        "checkPages": "Controlla che le tue pagine rispondano alle ricerche che ora si fanno all'IA."
-      },
       "localProfile": {
         "noOffice": "Nessun profilo Google è ancora collegato come tua sede.",
         "linkOffice": "Collega il tuo profilo Google come tua sede.",
@@ -15481,7 +15421,82 @@
         "answers": "Risposte dell'IA"
       },
       "pages": {
-        "mentions": "Menzioni"
+        "mentions": "Menzioni",
+        "share": "Quota di voce",
+        "fanOut": "Query fan-out"
+      }
+    },
+    "share": {
+      "title": "Quota di voce",
+      "description": "Quando gli assistenti AI citano un'azienda, quanto spesso sei tu.",
+      "boxes": {
+        "share": "La tua quota",
+        "same": "Uguale il {newest} e il {first}",
+        "up": "{now} il {newest}, in salita dal {was} del {first}",
+        "down": "{now} il {newest}, in calo dal {was} del {first}",
+        "oneCheck": "Di tutte le volte che un assistente ha citato un'azienda {when}",
+        "place": "La tua posizione",
+        "placeValue": "{place}º",
+        "outOf": "Su {count} aziende che segui",
+        "closest": "Rivale più vicino",
+        "closestShare": "Quota del {share}",
+        "namesMost": "Ti cita di più",
+        "namesMostShare": "Quota del {share}"
+      },
+      "chart": {
+        "title": "La tua quota contro i tuoi rivali",
+        "hint": "Ogni linea è un'azienda. Più in alto significa una quota maggiore {when}."
+      },
+      "table": {
+        "title": "Ogni azienda che segui, per quota",
+        "description": "Una riga apre Menzioni, con ogni domanda.",
+        "search": "Cerca tra le aziende…",
+        "you": "Tu",
+        "columns": {
+          "business": "Azienda",
+          "share": "Quota",
+          "shareHover": "La sua quota delle volte che un assistente ha citato un'azienda",
+          "move": "Su o giù",
+          "moveHover": "Quota, su o giù dal {first} al {newest}",
+          "moveNone": "Niente da confrontare in queste date",
+          "named": "Citata",
+          "namedHover": "Risposte che la citano"
+        },
+        "empty": "Ancora nessuna azienda da mostrare. Chiedici di aggiungere i rivali che vuoi seguire.",
+        "noMatch": "Nessuna azienda corrisponde."
+      }
+    },
+    "fanOut": {
+      "title": "Query fan-out",
+      "description": "Le ricerche su Google che gli assistenti AI hanno fatto per rispondere alle tue domande, e dove ti posizioni per ognuna.",
+      "chart": {
+        "title": "Dove ti posizioni per le ricerche fatte dagli assistenti",
+        "hint": "Ogni barra conta le ricerche in quella posizione su Google, divise per cosa vuole chi cerca.",
+        "intent": "Intento",
+        "everyIntent": "Ogni intento",
+        "bands": {
+          "top10": "Nei primi 10 di Google",
+          "lower": "Da 11 a 100",
+          "notTop100": "Non nei primi 100",
+          "notChecked": "Non ancora controllata"
+        }
+      },
+      "table": {
+        "title": "Tutte le ricerche",
+        "description": "Clicca una ricerca per vedere la domanda che c'è dietro.",
+        "tracking": "{count, plural, =0 {Non segui ancora nessuna ricerca su Google.} one {Segui 1 ricerca su Google.} other {Segui # ricerche su Google.}} Puoi seguirne fino a {limit}.",
+        "search": "Trova una ricerca…",
+        "columns": {
+          "track": "Segui",
+          "trackHover": "Spunta una ricerca per seguire la tua posizione su Google a ogni raccolta.",
+          "search": "Ricerca",
+          "intent": "Intento",
+          "intentHover": "Cosa vuole chi cerca",
+          "seen": "Viste",
+          "seenHover": "Quante volte l'hanno fatta gli assistenti",
+          "place": "Tua posizione",
+          "placeHover": "Dove ti posizioni su Google"
+        }
       }
     },
     "mentions": {

@@ -16,4 +16,15 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     ],
     never: [...MARKET_MONEY],
   },
+  // Share of voice joined on 24 November 2026 (generative-search-share-of-voice-plan-2026-11-24.md, S4).
+  "generativeSearch.share": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Share of voice: when AI assistants name a business this website watches, how often it is this website, against each rival, over the dates",
+    parts: [
+      "the four boxes: this website's share and how it moved, its place among the businesses watched, the closest rival, and the assistant that names it most",
+      "the chart: each business's share of the times a business was named, in each step of the dates, from the assistants ticked",
+      "the table: each business's share over the dates, how it moved from the first check to the newest, and the answers naming it",
+    ],
+    never: [...MARKET_MONEY],
+  },
 };

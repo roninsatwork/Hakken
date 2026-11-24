@@ -1,0 +1,303 @@
+// Fan-out queries, three ways (Anthony, 24 November 2026: "lets make this the next page", then "Yes, draw 3 ways"). The page
+// moves into Generative Search beside Mentions and Share of voice. Every part is the app's own.
+// The figures are morehandles.co.uk's saved fan-out queries, read from dev on 24 November 2026: 75 topics from 85
+// wordings, across its 10 questions, with its place on Google where one was checked. None is tracked yet (0 of 200).
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { Telescope } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SiteBarChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Select } from "@/src/ui/components/screens/Select";
+import { tickColumn, type TableTicks } from "@/src/ui/components/screens/TableTicks";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import site from "./site.json";
+import saved from "./angles.json";
+import { ICONS } from "./icons";
+
+const noop = () => {};
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The saved fan-out queries.
+
+type Saved = { key: string; queryText: string; prompt: string; intent: string | null; engines: string[]; timesSeen: number; tracked: boolean; position: { value: number | null } | null };
+/** Where you rank on Google for a search: the four bands every way uses, in the order they read. */
+type Band = "top10" | "lower" | "notTop100" | "notChecked";
+type Query = { key: string; search: string; question: string; intent: string; engines: string[]; seen: number; place: number | null; band: Band };
+const bandOf = (row: Saved): Band => (!row.position ? "notChecked" : row.position.value === null ? "notTop100" : row.position.value <= 10 ? "top10" : "lower");
+const QUERIES: Query[] = (saved.rows as Saved[]).map((row) => ({
+  key: row.key,
+  search: row.queryText,
+  question: row.prompt,
+  intent: row.intent ?? "UNJUDGED",
+  engines: row.engines,
+  seen: row.timesSeen,
+  place: row.position?.value ?? null,
+  band: bandOf(row),
+}));
+const QUESTIONS = [...new Set(QUERIES.map((row) => row.question))].sort((left, right) => QUERIES.filter((row) => row.question === right).length - QUERIES.filter((row) => row.question === left).length);
+const LIMIT = saved.tracking.limit as number;
+const BANDS: Band[] = ["top10", "lower", "notTop100", "notChecked"];
+const BAND_WORDS: Record<Band, string> = { top10: "In Google's top 10", lower: "11 to 100", notTop100: "Not in the top 100", notChecked: "Not checked yet" };
+const BAND_COLOURS: Record<Band, string> = { top10: CHART_SERIES_TEAL, lower: CHART_SERIES_BLUE, notTop100: CHART_SERIES_ORANGE, notChecked: CHART_COMPARATOR_GREY };
+const INTENT_WORDS: Record<string, string> = { BUYING: "Commercial", RESEARCHING: "Informational", UNJUDGED: "Not sorted yet" };
+const INTENTS = ["BUYING", "RESEARCHING", "UNJUDGED"];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's own menu, top bar and website header, as Generative Search's other pages have them.
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="GenerativeSearch" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <DetailHeader
+                    layout="compact"
+                    back={{ label: "Generative Search", href: "/app/generative-search" }}
+                    icon={<SiteMark host={site.host} iconUrl={ICONS[site.host] ?? null} owned />}
+                    title={site.host}
+                    pills={
+                      <>
+                        <TagLabel>{`Your website · Watched from ${site.placeLabel}`}</TagLabel>
+                        <StatusLabel tone="success">{`Last checked ${formatDateTime(site.lastCheckedAt as number)}`}</StatusLabel>
+                      </>
+                    }
+                    action={<SiteDateRange custom />}
+                  />
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+                    <aside className="lg:sticky lg:top-4 lg:self-start">
+                      {/* Fan-out queries joins Mentions and Share of voice in Generative Search's own menu, and comes off Visibility's. */}
+                      <SectionMenu
+                        label="Generative Search pages"
+                        currentId="fanOut"
+                        openAtFirst={["answers"]}
+                        groups={[{ id: "answers", label: "AI answers", items: [
+                          { id: "mentions", label: "Mentions", href: "#" },
+                          { id: "share", label: "Share of voice", href: "#" },
+                          { id: "fanOut", label: "Fan-out queries", href: "#" },
+                        ] }]}
+                      />
+                    </aside>
+                    <section className="flex min-w-0 flex-col gap-3">
+                      <SeesStandIn section="generativeSearch" siteId={site.siteId} />
+                      {children}
+                    </section>
+                  </div>
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+function Title() {
+  return <PageHeader icon={<Telescope className="h-5 w-5 text-brand" />} title="Fan-out queries" description="The Google searches AI assistants ran to answer your questions, and where you rank for each." />;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The lean table every way shares: one line a row, the tick that tracks a search on Google every run.
+
+const SORTS: SiteSortColumns<Query, "search" | "intent" | "seen" | "place"> = {
+  search: { value: (row) => row.search, first: "asc" },
+  intent: { value: (row) => INTENTS.indexOf(row.intent), first: "asc" },
+  seen: { value: (row) => row.seen, first: "desc" },
+  place: { value: (row) => (row.band === "notChecked" ? null : row.place ?? 101), first: "asc" },
+};
+const searchOf = (row: Query) => row.search;
+
+function QueryTable({ rows, question, setQuestion, title, filters, showTracked = true }: {
+  rows: Query[];
+  question: string;
+  setQuestion: (next: string) => void;
+  title: string;
+  /** More menus beside the question menu, where a way has them. */
+  filters?: ReactNode;
+  /** Say how many are tracked, where no box above says it. */
+  showTracked?: boolean;
+}) {
+  const [tracked, setTracked] = useState<string[]>([]);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = useMemo(() => rows.filter((row) => (!question || row.question === question) && (!matches || matches(row.search))), [rows, question, matches]);
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "seen", name: searchOf });
+  const pager = useSitePager(sorted);
+  const ticks: TableTicks = { keys: tracked, set: setTracked, most: LIMIT, limit: `You can track up to ${LIMIT} searches.` };
+  const place = (row: Query) => (row.band === "notChecked"
+    ? <span className="whitespace-nowrap text-[12px] text-muted">Not checked yet</span>
+    : row.place === null
+      ? <span className="whitespace-nowrap text-[12px] text-secondary">Not in the top 100</span>
+      : <span className="font-mono text-[12px]">{row.place}</span>);
+  return (
+    <DataTable
+      rows={pager.pageRows}
+      rowKey={(row) => row.key}
+      search={{ value: search, onChange: setSearch, placeholder: "Find a search…" }}
+      filters={
+        <>
+          <Select chip={{ label: "Question", choice: question || null }} className="max-w-[20rem]" value={question} onChange={setQuestion}>
+            <option value="">Every question</option>
+            {QUESTIONS.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
+          </Select>
+          {filters}
+        </>
+      }
+      cardHeader={<TableBar footer={pager.footer} noun="searches" title={title} description={`Click a search to see the question behind it.${showTracked ? ` ${tracked.length === 0 ? "None are" : tracked.length === 1 ? "1 is" : `${tracked.length} are`} tracked on Google${tracked.length === 0 ? " yet" : ""}. You can track up to ${LIMIT}.` : ""}`} />}
+      empty={{ icon: <Telescope className="h-8 w-8 text-muted/30" />, label: "No search matches that." }}
+      footer={pager.footer}
+      sort={tableSort}
+      columns={[
+        tickColumn<Query>(ticks, { rowKey: (row) => row.key, label: (row) => `Track “${row.search}”`, heading: "Track" }),
+        { key: "search", header: "Search", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href="#">{row.search}</RecordLinkCell> },
+        { key: "intent", header: <span title="What the searcher wants">Intent</span>, sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <TagLabel>{INTENT_WORDS[row.intent] ?? INTENT_WORDS.UNJUDGED}</TagLabel> },
+        { key: "seen", header: <span title="How many times the assistants ran it">Seen</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.seen}</span> },
+        { key: "place", header: <span title="Where you rank on Google for it">Your place</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: place },
+      ]}
+    />
+  );
+}
+
+const count = (band: Band, rows: Query[] = QUERIES) => rows.filter((row) => row.band === band).length;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1: four boxes, then the lean table with a menu for where you rank.
+
+function WayOne() {
+  const [question, setQuestion] = useState("");
+  const [bands, setBands] = useState<string[]>(BANDS);
+  const rows = QUERIES.filter((row) => bands.includes(row.band));
+  return (
+    <div className="flex flex-col gap-6">
+      <Title />
+      <FigureRow>
+        <Figure emphasis label="Searches the assistants ran" value={String(QUERIES.length)} detail={`To answer your ${QUESTIONS.length} questions`} />
+        <Figure label="In Google's top 10" value={String(count("top10"))} detail={`Out of ${QUERIES.length - count("notChecked")} checked on Google`} />
+        <Figure label="Not in the top 100" value={String(count("notTop100"))} detail="Searches where you don't show up" />
+        <Figure label="Tracked on Google" value={`0 of ${LIMIT}`} detail="Tick a search in the table to track it" />
+      </FigureRow>
+      <QueryTable
+        rows={rows}
+        question={question}
+        setQuestion={setQuestion}
+        title="All searches"
+        showTracked={false}
+        filters={<TickSelect align="end" label="Your place" everyWord="Anywhere" choices={BANDS.map((band) => ({ key: band, label: BAND_WORDS[band] }))} ticked={bands} onChange={setBands} />}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: a bar for each of your questions, split by where you rank for the searches behind it.
+
+function WayTwo() {
+  const [question, setQuestion] = useState("");
+  const data = QUESTIONS.map((entry) => ({ label: entry, ...Object.fromEntries(BANDS.map((band) => [band, count(band, QUERIES.filter((row) => row.question === entry))])) }));
+  return (
+    <div className="flex flex-col gap-6">
+      <Title />
+      <SiteChartCard
+        dated={false}
+        title="Where you rank for the searches behind each question"
+        hint="Each bar is one of your questions, split by where you rank for the searches behind it."
+        exportName="morehandles.co.uk-fan-out-by-question"
+        csv={() => [["Question", ...BANDS.map((band) => BAND_WORDS[band])], ...data.map((row) => [`"${row.label}"`, ...BANDS.map((band) => String((row as Record<string, unknown>)[band]))])].map((line) => line.join(",")).join("\n")}
+        enoughData
+      >
+        <SiteBarChart horizontal stacked data={data} series={BANDS.map((band) => ({ key: band, name: BAND_WORDS[band], colour: BAND_COLOURS[band] }))} labels={(value) => (value > 0 ? String(value) : null)} />
+      </SiteChartCard>
+      <QueryTable rows={QUERIES} question={question} setQuestion={setQuestion} title="All searches" />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 3: how many searches sit at each place on Google, by what the searcher wants, then the table.
+
+function WayThree() {
+  const [question, setQuestion] = useState("");
+  const [intents, setIntents] = useState<string[]>(INTENTS);
+  const rows = QUERIES.filter((row) => intents.includes(row.intent));
+  const data = BANDS.map((band) => ({ label: BAND_WORDS[band], ...Object.fromEntries(INTENTS.map((intent) => [intent, rows.filter((row) => row.band === band && row.intent === intent).length])) }));
+  const intentColours: Record<string, string> = { BUYING: CHART_SERIES_ORANGE, RESEARCHING: CHART_SERIES_BLUE, UNJUDGED: CHART_SERIES_SLATE };
+  return (
+    <div className="flex flex-col gap-6">
+      <Title />
+      <SiteChartCard
+        dated={false}
+        title="Where you rank for the searches the assistants ran"
+        hint="Each bar counts the searches at that place on Google, split by what the searcher wants."
+        controls={<TickSelect label="Intent" everyWord="Every intent" changed={false} choices={INTENTS.map((intent) => ({ key: intent, label: INTENT_WORDS[intent] }))} ticked={intents} onChange={setIntents} />}
+        exportName="morehandles.co.uk-fan-out-by-place"
+        csv={() => [["Place", ...INTENTS.map((intent) => INTENT_WORDS[intent])], ...data.map((row) => [row.label, ...INTENTS.map((intent) => String((row as Record<string, unknown>)[intent]))])].map((line) => line.join(",")).join("\n")}
+        enoughData
+      >
+        <SiteBarChart stacked data={data} series={INTENTS.filter((intent) => intents.includes(intent)).map((intent) => ({ key: intent, name: INTENT_WORDS[intent], colour: intentColours[intent] }))} labels={(value) => (value > 0 ? String(value) : null)} />
+      </SiteChartCard>
+      <QueryTable rows={rows} question={question} setQuestion={setQuestion} title="All searches" />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const PAGES = { way1: WayOne, way2: WayTwo, way3: WayThree } as const;
+type View = keyof typeof PAGES;
+
+function mount(element: HTMLElement, view: View = "way1") {
+  window.__HK_PATH = `/app/generative-search/${site.siteId}/fan-out`;
+  const Page = PAGES[view] ?? WayOne;
+  const root = createRoot(element);
+  root.render(<Frame><Page /></Frame>);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenFanOut?: { mount: typeof mount }; __HK_PATH?: string } }
+window.HakkenFanOut = { mount };
+
+// A board asks nothing outside itself. The top bar looks up where a sign-in came from, and that is switched off here.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

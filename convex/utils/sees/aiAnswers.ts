@@ -234,37 +234,3 @@ export function readSees(result: {
   return seen(says, steps);
 }
 
-/** Up a third or more in three months: rising, as the AI demand screen counts it. */
-const RISING = 4 / 3;
-
-/** AI answers → AI demand: asked of AI against Google, the year's change, the rising and the most asked. */
-export function demandSees(result: {
-  month: string | null;
-  rows: ReadonlyArray<{ keyword: string; ai: number | null; aiMonths: readonly number[]; google: number | null }>;
-}): Seen {
-  const asked = result.rows.filter((row) => row.ai !== null);
-  if (result.month === null || asked.length === 0) return seen([{ code: "notYet" }]);
-  const ai = asked.reduce((sum, row) => sum + (row.ai ?? 0), 0);
-  const google = result.rows.reduce((sum, row) => sum + (row.google ?? 0), 0);
-  // The year's change: every search's months added up, the newest against eleven before.
-  const months = asked.filter((row) => row.aiMonths.length === 12);
-  const yearStart = months.reduce((sum, row) => sum + row.aiMonths[0], 0);
-  const yearEnd = months.reduce((sum, row) => sum + row.aiMonths[11], 0);
-  const change = yearStart > 0 ? percent(yearEnd - yearStart, yearStart) : 0;
-  const rising = asked
-    .filter((row) => row.aiMonths.length >= 4 && row.aiMonths.at(-4)! > 0 && row.aiMonths.at(-1)! / row.aiMonths.at(-4)! >= RISING)
-    .sort((left, right) => (right.ai ?? 0) - (left.ai ?? 0));
-  const most = [...asked].sort((left, right) => (right.ai ?? 0) - (left.ai ?? 0))[0];
-  const says: Array<Maybe<SeenPhrase>> = [
-    { code: "aiAgainstGoogle", a: ai, b: google },
-    change !== 0 ? { code: change > 0 ? "yearUp" : "yearDown", a: Math.abs(change) } : null,
-    rising[0] ? { code: "rising", a: rising.length, text: rising[0].keyword } : null,
-    { code: "mostAsked", text: most.keyword, a: most.ai ?? 0 },
-  ];
-  const lead = rising[0] ?? most;
-  const steps: Array<Maybe<SeenStep>> = [
-    { code: "answerOnPage", text: lead.keyword, link: "seeSearch", to: toRecord("keyword", lead.keyword) },
-    { code: "checkPages", link: "yourPages", to: toPage("your-pages") },
-  ];
-  return seen(says, steps);
-}

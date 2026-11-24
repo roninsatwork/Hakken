@@ -5,7 +5,6 @@ import { type SiteReader, findMySite } from "../siteAccess";
 import { readOverviewGaps } from "../siteAiOverviewGaps";
 import { readListCitedPages, readMentions, readShareOfVoice } from "../siteAi";
 import { readBusinessesRecommended, readNotCitedPages } from "../siteAiApps";
-import { readAiDemand } from "../siteAiDemand";
 import { readAiPageDetail } from "../siteAiPageDetail";
 import { readKeywordAngle, readListAngles, readTrackedFanOut } from "../siteAngles";
 import { readAnswerQuestions, readAnswerRecord, readListAnswers } from "../siteAnswers";
@@ -45,7 +44,7 @@ import { readMySite } from "../sites";
 import { readListYourPages } from "../yourPages";
 import { periodSpan, spanBefore, stepOf, ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import {
-  aboveSeen, aiDemandSeen, aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, featureNameFrom, featuresSeen,
+  aboveSeen, aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, featureNameFrom, featuresSeen,
   marketMapRows, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen, radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen,
   shareSeen, sideBySideSeen, trackedFanOutRows, webMentionsSeen, winsLossesSeen, ENGLISH_STEPS,
 } from "../utils/sees/eyeData/visibility";
@@ -135,7 +134,6 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.answerRecord": read(readAnswerRecord),
   "vis.answerShown": read(readAnswerShown),
   "vis.businesses": read(readBusinessesRecommended),
-  "vis.aiDemand": read(readAiDemand),
   "vis.mentions": (reader, args) => readMentions(reader, args.siteId as Id<"companyWebsites">),
   "vis.notCited": read(readNotCitedPages),
   "vis.angles": read(readListAngles),
@@ -401,14 +399,6 @@ export const VISIBILITY_EYES: EyeBuilders = {
 
   /** Businesses recommended (`ai/businesses`). */
   "visibility.aiBusinesses": async (run, { siteId }) => await run("vis.businesses", { siteId }),
-
-  /** AI demand (`ai/demand`). */
-  "visibility.aiDemand": async (run, { siteId }) => {
-    const data = await run("vis.aiDemand", { siteId }) as { month: string | null; rows: Any[] } | null;
-    if (!data) return null;
-    const eye = englishWords("sites.aiApps.demand.eye");
-    return aiDemandSeen({ month: data.month, rows: data.rows }, { searches: eye("searches"), google: englishWords("sites.aiApps.demand")("figures.google"), onGoogle: eye("onGoogle"), every: eye("every") });
-  },
 
   /** Mentions (`ai/mentions`). */
   "visibility.aiMentions": async (run, { siteId, period }) => {

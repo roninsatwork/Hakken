@@ -8,7 +8,7 @@
 export const VISIBILITY_SCREENS = [
   "overview", "googleAbove", "googleFeatures", "googleMoves", "googleSearches",
   "competitors", "competitorsMap", "competitorsRival",
-  "aiDemand", "aiMentions", "aiShare", "radar",
+  "aiMentions", "aiShare", "radar",
   "mentions", "mentionsRivals", "reviews", "reviewsRivals",
   "paid", "audit",
 ] as const;
@@ -18,7 +18,7 @@ export type VisibilityScreen = (typeof VISIBILITY_SCREENS)[number];
 export const VISIBILITY_SEGMENT: Record<VisibilityScreen, string> = {
   overview: "", googleAbove: "google/above", googleFeatures: "google/features", googleMoves: "google/moves", googleSearches: "google/searches",
   competitors: "competitors", competitorsMap: "competitors/map", competitorsRival: "competitors/rival",
-  aiDemand: "ai/demand", aiMentions: "ai/mentions", aiShare: "ai/share-of-voice", radar: "radar",
+  aiMentions: "ai/mentions", aiShare: "ai/share-of-voice", radar: "radar",
   mentions: "mentions", mentionsRivals: "mentions/rivals", reviews: "reviews", reviewsRivals: "reviews/rivals",
   paid: "paid", audit: "audit",
 };
@@ -28,7 +28,7 @@ export const VISIBILITY_SEGMENT: Record<VisibilityScreen, string> = {
  * rest show their newest check, or the last 12 months, whatever the dates.
  */
 export const VISIBILITY_DATED: ReadonlySet<VisibilityScreen> = new Set([
-  "overview", "googleFeatures", "googleMoves", "googleSearches", "competitors", "competitorsRival", "aiMentions",
+  "overview", "googleFeatures", "googleMoves", "googleSearches", "competitors", "competitorsRival", "aiMentions", "aiShare",
   "mentions", "mentionsRivals", "reviews", "reviewsRivals", "paid", "audit",
 ]);
 

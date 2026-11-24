@@ -639,7 +639,6 @@ import type * as signInThrottleService from "../signInThrottleService.js";
 import type * as siteAccess from "../siteAccess.js";
 import type * as siteAi from "../siteAi.js";
 import type * as siteAiApps from "../siteAiApps.js";
-import type * as siteAiDemand from "../siteAiDemand.js";
 import type * as siteAiOverviewGaps from "../siteAiOverviewGaps.js";
 import type * as siteAiPageDetail from "../siteAiPageDetail.js";
 import type * as siteAngles from "../siteAngles.js";
@@ -1792,7 +1791,6 @@ declare const fullApi: ApiFromModules<{
   siteAccess: typeof siteAccess;
   siteAi: typeof siteAi;
   siteAiApps: typeof siteAiApps;
-  siteAiDemand: typeof siteAiDemand;
   siteAiOverviewGaps: typeof siteAiOverviewGaps;
   siteAiPageDetail: typeof siteAiPageDetail;
   siteAngles: typeof siteAngles;

@@ -7,6 +7,8 @@ import { answerQueries } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import GenerativeSearchPage from "./page";
 import GenerativeMentionsPage from "./[siteId]/mentions/page";
+import GenerativeSharePage from "./[siteId]/share-of-voice/page";
+import GenerativeFanOutPage from "./[siteId]/fan-out/page";
 
 /**
  * Generative Search's screens hold to the boards Anthony agreed on "Mentions, redrawn" on 24 November 2026
@@ -55,6 +57,33 @@ const MENTIONS = {
 };
 const line = (websiteId: string, named: number[]) => ({ websiteId, points: ["2026-10-05", "2026-10-15"].map((day, at) => ({ day, lastDay: day, named: named[at] })) });
 const LINES = [line(YOU, [14, 11]), line(HANDLES, [6, 10]), line(IRON, [8, 8])];
+// Share of voice (generative-search-share-of-voice-plan-2026-11-24.md): each website's count, [check][assistant], ChatGPT then Perplexity.
+const SHARE = {
+  websites: MENTIONS.websites,
+  engines: ["chatgpt", "perplexity"],
+  asked: [20, 20],
+  steps: [{ day: "2026-10-05", lastDay: "2026-10-05" }, { day: "2026-11-15", lastDay: "2026-11-15" }],
+  lines: [
+    { websiteId: YOU, named: [[6, 2], [5, 3]] },
+    { websiteId: HANDLES, named: [[1, 2], [3, 3]] },
+    { websiteId: IRON, named: [[1, 4], [2, 2]] },
+  ],
+};
+// Fan-out queries (generative-search-fan-out-plan-2026-11-24.md): searches the assistants ran, each with its place on Google.
+const angle = (query: string, intent: string | null, times: number, position: { value: number | null } | null, tracked = false) => ({
+  key: `${PERIOD}::${query}`, angle: query, prompt: PERIOD, query, queryText: query, otherWordings: [], intent, engines: ["chatgpt"],
+  timesSeen: times, lastSeenDay: "2026-11-15", position: position ? { ...position, from: "CHECKED", day: "2026-11-15" } : null, page: null, tracked,
+});
+const ANGLES = {
+  rows: [
+    angle("buy brass door knobs handles online UK", "BUYING", 9, { value: null }),
+    angle("buy kitchen cabinet handles online UK", "BUYING", 9, { value: 37 }),
+    angle("UK supplier with biggest range of door handles", "BUYING", 6, { value: 4 }, true),
+    angle("types of door handles", "RESEARCHING", 3, { value: null }),
+    angle("door handles for Georgian property", null, 2, null),
+  ],
+  cut: null, own: true, wordings: 6, built: true, audit: null, tracking: { count: 1, limit: 200 },
+};
 const SITE = {
   siteId: "site_1", host: "morehandles.co.uk", relationship: "OWNED", ofHost: null, ofSiteId: null, websiteId: YOU, placeLabel: "United Kingdom",
   holds: [{ siteId: "site_1", host: "morehandles.co.uk", relationship: "OWNED", ofHost: null, ofSiteId: null, iconUrl: null }],
@@ -96,6 +125,54 @@ describe("Generative Search's looks, as drawn", () => {
     const { container } = render(<GenerativeMentionsPage />);
     await screen.findByText("How often AI assistants name you and your rivals");
     await expectApprovedLook(container, PLAN, "Mentions", "Generative Search → Mentions");
+  });
+});
+
+describe("Share of voice, Way 1 as picked", () => {
+  it("its look", async () => {
+    nav.pathname = "/app/generative-search/site_1/share-of-voice";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE });
+    const { container } = render(<GenerativeSharePage />);
+    await screen.findByText("Your share against your rivals");
+    await expectApprovedLook(container, "generative-search-share-of-voice", "Way1", "Generative Search → Share of voice");
+  });
+
+  it("gives your share, place, closest rival and the assistant naming you most, and each business's move", async () => {
+    nav.pathname = "/app/generative-search/site_1/share-of-voice";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE });
+    render(<GenerativeSharePage />);
+    await screen.findByText("Your share against your rivals");
+    // You: 16 of 34 named over both checks; 8 of 16 on 5 October, then 8 of 18 on 15 November.
+    expect(screen.getAllByText("47%").length).toBeGreaterThan(0);
+    expect(screen.getByText("Handles4U", { selector: "p, span, div" })).toBeInTheDocument();
+    expect(screen.getByText("1st")).toBeInTheDocument();
+    expect(screen.getByText("Out of 3 businesses you watch")).toBeInTheDocument();
+    // ChatGPT named you 11 times of 18; Perplexity 5 of 16.
+    expect(screen.getByText("61% share")).toBeInTheDocument();
+    expect(screen.getByText("44% on 15 November, down from 50% on 5 October")).toBeInTheDocument();
+    const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
+    expect(rows.findIndex((text) => text.includes("More Handles"))).toBeLessThan(rows.findIndex((text) => text.includes("Handles4U")));
+  });
+});
+
+describe("Fan-out queries, Way 3 as picked", () => {
+  it("its look", async () => {
+    nav.pathname = "/app/generative-search/site_1/fan-out";
+    answer({ "sites:getMySite": SITE, "siteAngles:listAngles": ANGLES });
+    const { container } = render(<GenerativeFanOutPage />);
+    await screen.findByText("Where you rank for the searches the assistants ran");
+    await expectApprovedLook(container, "generative-search-fan-out", "Way3", "Generative Search → Fan-out queries");
+  });
+
+  it("one line a row, with intent, times seen and your place, and how many are tracked", async () => {
+    nav.pathname = "/app/generative-search/site_1/fan-out";
+    answer({ "sites:getMySite": SITE, "siteAngles:listAngles": ANGLES });
+    render(<GenerativeFanOutPage />);
+    await screen.findByText("Where you rank for the searches the assistants ran");
+    expect(screen.getByText("Click a search to see the question behind it. You're tracking 1 search on Google. You can track up to 200.")).toBeInTheDocument();
+    const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
+    expect(rows.find((text) => text.includes("buy kitchen cabinet handles online UK"))).toMatch(/Commercial.*9.*37/);
+    expect(rows.find((text) => text.includes("door handles for Georgian property"))).toMatch(/Not checked yet/);
   });
 });
 

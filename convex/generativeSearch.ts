@@ -267,3 +267,71 @@ export async function readGenerativeMentionsSeries(ctx: Reader, args: {
   }));
 }
 
+/**
+ * Share of voice (docs/plans/active/generative-search-share-of-voice-plan-2026-11-24.md, S3): for you and every rival,
+ * how many times each assistant named it in each step of the dates chosen, from the list's day rows
+ * (`siteListAiDays`), as Mentions' chart reads them. The page works every share out of these counts: a business's
+ * share is the times it was named, out of the times any business watched was named. `asked` is how many answers each
+ * assistant gave in the dates, for the eye.
+ */
+export const generativeShare = moduleQuery({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), from: v.string(), to: v.string(), step: stepValidator },
+  returns: v.object({
+    websites: v.array(websiteValidator),
+    /** The assistants that answered in the dates, in the app's order. Each line's counts follow this order. */
+    engines: v.array(aiEngineValidator),
+    asked: v.array(v.number()),
+    steps: v.array(v.object({ day: v.string(), lastDay: v.string() })),
+    /** Each website's counts: one list a step, one count an assistant. */
+    lines: v.array(v.object({ websiteId: v.id("websites"), named: v.array(v.array(v.number())) })),
+  }),
+  handler: async (ctx, args) => await readGenerativeShare(ctx, args),
+});
+
+export async function readGenerativeShare(ctx: Reader, args: { siteId: Id<"companyWebsites">; from: string; to: string; step: Step }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const holdId = listHold(site);
+  const websites = await websitesOf(ctx, site);
+  if (!holdId) return { websites, engines: [], asked: [], steps: [], lines: websites.map((entry) => ({ websiteId: entry.websiteId, named: [] })) };
+  const dayRows = await Promise.all(websites.map(async (entry) => ({
+    websiteId: entry.websiteId,
+    isYou: entry.isYou,
+    rows: await ctx.db
+      .query("siteListAiDays")
+      .withIndex("by_hold_site_day", (q) => q.eq("companyWebsiteId", holdId).eq("locationCode", site.place).eq("websiteId", entry.websiteId).gte("day", args.from).lte("day", args.to))
+      .take(DAY_ROWS_A_WEBSITE),
+  })));
+  // Your own rows say which days were checked, and by which assistants, and how many answers each gave.
+  const checked = new Map<string, string>();
+  const askedBy = new Map<AiEngine, number>();
+  for (const row of dayRows.find((entry) => entry.isYou)?.rows ?? []) {
+    const answered = row.ai.filter((entry) => entry.asked > 0);
+    if (answered.length === 0) continue;
+    const key = bucketOf(row.day, args.step);
+    if (!checked.has(key) || row.day > (checked.get(key) ?? "")) checked.set(key, row.day);
+    for (const entry of answered) askedBy.set(entry.engine, (askedBy.get(entry.engine) ?? 0) + entry.asked);
+  }
+  const engines = AI_ENGINES.filter((engine) => askedBy.has(engine));
+  const steps = [...checked.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([day, lastDay]) => ({ day, lastDay }));
+  const stepAt = new Map(steps.map((step, at) => [step.day, at]));
+  return {
+    websites,
+    engines,
+    asked: engines.map((engine) => askedBy.get(engine) ?? 0),
+    steps,
+    lines: dayRows.map(({ websiteId, rows }) => {
+      const named = steps.map(() => engines.map(() => 0));
+      for (const row of rows) {
+        const at = stepAt.get(bucketOf(row.day, args.step));
+        if (at === undefined) continue;
+        for (const entry of row.ai) {
+          const which = engines.indexOf(entry.engine);
+          if (which >= 0) named[at][which] += entry.named;
+        }
+      }
+      return { websiteId, named };
+    }),
+  };
+}
+

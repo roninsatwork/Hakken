@@ -207,16 +207,6 @@
         "fixFirstLines": "Make {text} answer the question in its first lines.",
         "seeWinner": "See where {text} is quoted and you are not."
       },
-      "aiDemand": {
-        "notYet": "No AI figures yet: they are read on the next monthly check.",
-        "aiAgainstGoogle": "Your searches are asked of AI about {a} times a month, against {countB, plural, one {# search} other {# searches}} on Google.",
-        "yearUp": "Asks of AI are up {a}% on the year.",
-        "yearDown": "Asks of AI are down {a}% on the year.",
-        "rising": "{count, plural, one {# search is} other {# searches are}} rising in AI, “{text}” the most asked.",
-        "mostAsked": "“{text}” is asked of AI most: {a} times a month.",
-        "answerOnPage": "Answer “{text}” plainly on one of your pages.",
-        "checkPages": "Check your pages answer the searches people now ask AI."
-      },
       "localProfile": {
         "noOffice": "No Google profile is linked as your office yet.",
         "linkOffice": "Link your Google profile as your office.",
@@ -1652,16 +1642,6 @@
         "beatsYou": "{text} viene citato al tuo posto più spesso: in {count, plural, one {# risposta} other {# risposte}} che hanno letto la tua pagina.",
         "fixFirstLines": "Fai rispondere {text} alla domanda nelle prime righe.",
         "seeWinner": "Guarda dove viene citato {text} e tu no."
-      },
-      "aiDemand": {
-        "notYet": "Ancora nessun dato IA: viene letto al prossimo controllo mensile.",
-        "aiAgainstGoogle": "Le tue ricerche vengono chieste all'IA circa {a} volte al mese, contro {countB, plural, one {# ricerca} other {# ricerche}} su Google.",
-        "yearUp": "Le richieste all'IA sono salite del {a}% in un anno.",
-        "yearDown": "Le richieste all'IA sono scese del {a}% in un anno.",
-        "rising": "{count, plural, one {# ricerca è} other {# ricerche sono}} in crescita nell'IA, “{text}” la più chiesta.",
-        "mostAsked": "“{text}” è la più chiesta all'IA: {a} volte al mese.",
-        "answerOnPage": "Rispondi chiaramente a “{text}” in una delle tue pagine.",
-        "checkPages": "Controlla che le tue pagine rispondano alle ricerche che ora si fanno all'IA."
       },
       "localProfile": {
         "noOffice": "Nessun profilo Google è ancora collegato come tua sede.",

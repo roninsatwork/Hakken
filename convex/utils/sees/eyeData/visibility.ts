@@ -197,33 +197,6 @@ export function rivalSeen(rival: string, figures: GroupFigures, verdict: string 
 
 // --- AI answers ---
 
-type DemandRow = { keyword: string; ai: number | null; aiMonths: number[]; google: number | null; googleMonths: number[] };
-/** A year's change only over the searches with a whole year of figures, as the page's boxes count it. */
-const YEAR = 11;
-const fromEnd = (series: readonly number[], back: number) => series[series.length - 1 - back] ?? 0;
-const sumBack = (rows: readonly DemandRow[], pick: (row: DemandRow) => number[], back: number) => rows.reduce((sum, row) => sum + fromEnd(pick(row), back), 0);
-
-/** AI demand: the boxes against 11 months before, and the searches the most moved first, in AI and on Google. */
-export function aiDemandSeen(data: { month: string | null; rows: readonly DemandRow[] }, names: Words) {
-  const rows = data.rows;
-  const growth = (series: readonly number[], back: number) => (series.length > back && series[series.length - 1 - back] > 0 ? Math.abs(series[series.length - 1] / series[series.length - 1 - back] - 1) : 0);
-  const brief = (row: DemandRow) => ({ keyword: row.keyword, ai: row.ai, google: row.google, aiMonths: row.aiMonths, googleMonths: row.googleMonths });
-  const aiYear = rows.filter((row) => row.aiMonths.length > YEAR);
-  const googleYear = rows.filter((row) => row.googleMonths.length > YEAR);
-  return {
-    demand: {
-      ai: data.month ? sumBack(rows, (row) => row.aiMonths, 0) : null,
-      ...(data.month && aiYear.length > 0 ? { aiYear: sumBack(aiYear, (row) => row.aiMonths, 0), aiYearBefore: sumBack(aiYear, (row) => row.aiMonths, YEAR) } : {}),
-      googleAll: sumBack(rows, (row) => row.googleMonths, 0),
-      ...(googleYear.length > 0 ? { google: sumBack(googleYear, (row) => row.googleMonths, 0), googleYearBefore: sumBack(googleYear, (row) => row.googleMonths, YEAR) } : {}),
-      rising: rows.filter((row) => row.aiMonths.length >= 4).sort((left, right) => growth(right.aiMonths, 3) - growth(left.aiMonths, 3)).map(brief),
-      movers: [...googleYear].sort((left, right) => Math.abs(fromEnd(right.googleMonths, 0) - fromEnd(right.googleMonths, YEAR)) - Math.abs(fromEnd(left.googleMonths, 0) - fromEnd(left.googleMonths, YEAR))).map(brief),
-      searches: [...rows].sort((left, right) => (right.ai ?? 0) - (left.ai ?? 0)).map(brief),
-      names,
-    },
-  };
-}
-
 type Mention = { prompt: string; engine: string; asked: number; named: number; recommended: number; warnedAgainst: number; lastStance: string | null };
 
 /** Mentions: each assistant over every question, each on the chart against the check before, the questions never named. */

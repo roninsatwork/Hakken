@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
 import {
-  anglesSees, answerSees, businessesSees, citedSees, demandSees, fullAnswersSees, mentionsSees, readSees, shareSees, type MentionRow,
+  anglesSees, answerSees, businessesSees, citedSees, fullAnswersSees, mentionsSees, readSees, shareSees, type MentionRow,
 } from "./aiAnswers";
 
 /** What Hakken sees on the AI answers screens (discovery-detail-and-hakken-sees-plan.md §6). */
@@ -208,34 +208,5 @@ describe("Read but not cited", () => {
     expect(none).toEqual({ says: [{ code: "noneRead" }], steps: [{ code: "seeCited", link: "sourcesCited", to: { segment: "ai/sources" } }] });
     expectWords("aiRead", none);
     expect(readSees({ rows: [], beatsYou: null }).says).toEqual([{ code: "nothingRead" }]);
-  });
-});
-
-describe("AI demand", () => {
-  const months = (first: number, last: number, threeBefore: number) => [first, ...Array(7).fill(first), threeBefore, threeBefore, threeBefore, last];
-
-  test("asked of AI against Google, the year's change, the rising and the most asked", () => {
-    const box = demandSees({
-      month: "2026-09",
-      rows: [
-        { keyword: "web design cost", ai: 900, aiMonths: months(600, 900, 800), google: 2900 },
-        { keyword: "ai website builder", ai: 400, aiMonths: months(100, 400, 200), google: 1000 },
-        { keyword: "web agency surrey", ai: null, aiMonths: [], google: 300 },
-      ],
-    });
-    expect(box.says).toEqual([{ code: "aiAgainstGoogle", a: 1300, b: 4200 }, { code: "yearUp", a: 86 }, { code: "rising", a: 1, text: "ai website builder" }]);
-    expect(box.steps).toEqual([
-      { code: "answerOnPage", text: "ai website builder", link: "seeSearch", to: { record: "keyword", key: "ai website builder" } },
-      { code: "checkPages", link: "yourPages", to: { segment: "your-pages" } },
-    ]);
-    expectWords("aiDemand", box);
-  });
-
-  test("falling on the year with nothing rising leads with the most asked; nothing bought yet", () => {
-    const box = demandSees({ month: "2026-09", rows: [{ keyword: "web design cost", ai: 500, aiMonths: months(1000, 500, 600), google: 2900 }] });
-    expect(box.says).toEqual([{ code: "aiAgainstGoogle", a: 500, b: 2900 }, { code: "yearDown", a: 50 }, { code: "mostAsked", text: "web design cost", a: 500 }]);
-    expect(box.steps[0]).toMatchObject({ code: "answerOnPage", text: "web design cost" });
-    expectWords("aiDemand", box);
-    expect(demandSees({ month: null, rows: [] }).says).toEqual([{ code: "notYet" }]);
   });
 });

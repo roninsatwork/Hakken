@@ -65,7 +65,7 @@ const angleRowValidator = v.object({
 });
 
 export const listAngles = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.generativeSearch,
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({
     rows: v.array(angleRowValidator),

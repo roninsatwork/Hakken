@@ -186,6 +186,32 @@ describe("Generative Search", () => {
     })).rejects.toThrow(/Up to 10 questions/);
   });
 
+  // Share of voice (generative-search-share-of-voice-plan-2026-11-24.md, S3): each website's count from each assistant at
+  // each check, from the list's day rows, for the page to work its shares out of.
+  test("gives Share of voice each website's count from each assistant at each check", async () => {
+    const t = harness();
+    const { shop, own, ironmonger, handles } = await setUp(t);
+    const share = await (await member(t, shop)).query(api.generativeSearch.generativeShare, { siteId: own.holdId, from: "2026-09-01", to: SECOND, step: "day" });
+    expect(share.engines).toEqual(["chatgpt", "perplexity"]);
+    expect(share.asked).toEqual([4, 4]);
+    expect(share.steps).toEqual([{ day: FIRST, lastDay: FIRST }, { day: SECOND, lastDay: SECOND }]);
+    const named = new Map(share.lines.map((line) => [line.websiteId, line.named]));
+    // [check][assistant]: ChatGPT then Perplexity. Another company's answer naming the ironmonger is left out.
+    expect(named.get(own.websiteId)).toEqual([[1, 0], [1, 1]]);
+    expect(named.get(ironmonger.websiteId)).toEqual([[0, 2], [0, 1]]);
+    expect(named.get(handles.websiteId)).toEqual([[0, 0], [2, 1]]);
+    expect(share.websites.find((entry) => entry.isYou)?.host).toBe("morehandles.co.uk");
+  });
+
+  test("adds Share of voice's checks up into months, and closes it to another company", async () => {
+    const t = harness();
+    const { shop, other, own } = await setUp(t);
+    const share = await (await member(t, shop)).query(api.generativeSearch.generativeShare, { siteId: own.holdId, from: "2026-09-01", to: SECOND, step: "month" });
+    expect(share.steps).toEqual([{ day: "2026-09-01", lastDay: SECOND }]);
+    expect(share.lines.find((line) => line.websiteId === own.websiteId)?.named).toEqual([[2, 1]]);
+    await expect((await member(t, other)).query(api.generativeSearch.generativeShare, { siteId: own.holdId, from: "2026-09-01", to: SECOND, step: "day" })).rejects.toThrow();
+  });
+
   test("is closed to a company that switched Generative Search off", async () => {
     const t = harness();
     const { shop, own } = await setUp(t);
