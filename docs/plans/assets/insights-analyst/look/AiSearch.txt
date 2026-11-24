@@ -31,9 +31,3 @@ table: Page | Times cited | Assistants
     download: Download
   table-footer
     select: Rows per page
-search: Find a search…
-table: Search | Asked of AI a month
-  table-bar: Your searches, asked of AI
-    download: Download
-  table-footer
-    select: Rows per page

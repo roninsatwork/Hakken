@@ -75,7 +75,6 @@ export default function InsightsAiSearchPage() {
   const [assistantSearch, setAssistantSearch, assistantTerm] = useSiteSearch("aq", "assistants");
   const [engineSearch, setEngineSearch, engineTerm] = useSiteSearch("eq", "engines");
   const [pageSearch, setPageSearch, pageTerm] = useSiteSearch("pq", "cited");
-  const [demandSearch, setDemandSearch, demandTerm] = useSiteSearch("dq", "demand");
   const matcher = (term: string) => wordStartMatcher(term.toLowerCase());
   const assistants = data?.assistants.filter((row) => { const m = matcher(assistantTerm); return !m || m(row.name); });
   const own = data?.sites.find((row) => row.own);
@@ -88,11 +87,9 @@ export default function InsightsAiSearchPage() {
   }).filter((row) => row.asked > 0);
   const engines = engineRows.filter((row) => { const m = matcher(engineTerm); return !m || m(row.name); });
   const cited = data?.citedPages.filter((row) => { const m = matcher(pageTerm); return !m || m(row.path); });
-  const demand = data?.demand?.rows.filter((row) => { const m = matcher(demandTerm); return !m || m(row.search); });
   const assistantPager = useSitePager(data ? assistants ?? [] : undefined, { isLoading: data === undefined, table: "assistants" });
   const enginePager = useSitePager(data ? engines : undefined, { isLoading: data === undefined, table: "engines" });
   const citedPager = useSitePager(data ? cited ?? [] : undefined, { isLoading: data === undefined, table: "cited" });
-  const demandPager = useSitePager(data ? demand ?? [] : undefined, { isLoading: data === undefined, table: "demand" });
   const header = <PageHeader icon={<Sparkles className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />;
   if (data === undefined) return <>{header}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></>;
   if (!data || (data.months.length === 0 && data.sites.every((row) => row.months.length === 0))) return <>{header}<HakkenEmptyState icon={Sparkles} title={t("emptyTitle")} description={t("emptyDescription")} /></>;
@@ -240,23 +237,6 @@ export default function InsightsAiSearchPage() {
           <ChartCard title={t("chatgpt.monthly")} hint={t("radar.monthlyHint")} exportName={`${data.host}-chatgpt-mentions`} csv={() => toCsv([t("month"), ...chatgpt.series.map((entry) => entry.name)], chatgpt.rows.map((row) => [String(row.month), ...chatgpt.series.map((entry) => Number(row[entry.key] ?? 0))]))} enoughData={chatgpt.rows.length > 0} emptyText={t("radar.empty")}>
             <SiteBarChart data={chatgpt.rows} series={chatgpt.series} labels={(value) => (value > 0 ? formatNumber(value) : null)} />
           </ChartCard>
-        </Section>
-      ) : null}
-
-      {data.demand ? (
-        <Section title={t("demand.title")} hint={data.demand.month ? t("demand.hint", { month: monthsWords([data.demand.month], tPeriod) }) : t("demand.hintNone")}>
-          <DataTable
-            rows={demandPager.pageRows}
-            rowKey={(row) => row.search}
-            search={{ value: demandSearch, onChange: setDemandSearch, placeholder: t("demand.search") }}
-            cardHeader={<TableBar footer={demandPager.footer} noun="results" title={t("demand.table")} actions={<ListDownload label={t("download")} fileName={`${data.host}-ai-demand`} rows={demand} columns={[{ header: t("columns.search"), value: (row) => row.search }, { header: t("columns.askedOfAi"), value: (row) => row.ai }]} />} />}
-            empty={{ icon: <Sparkles className="h-8 w-8 text-muted/30" />, label: t("noMatch") }}
-            footer={demandPager.footer}
-            columns={[
-              { key: "search", header: t("columns.search"), cell: (row) => <span className="text-[13px] text-foreground">{row.search}</span> },
-              { key: "ai", header: t("columns.askedOfAi"), align: "right", cell: (row) => mono(row.ai) },
-            ]}
-          />
         </Section>
       ) : null}
     </>

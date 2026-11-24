@@ -7,7 +7,6 @@ import { companyHolds, listHold, requireMySite, type SiteReader } from "./siteAc
 import { loadRivalHolds, loadSite, type Site } from "./websiteSiteRows";
 import { askedQuestions } from "./siteFigures";
 import { AI_ENGINES, type AiEngine } from "./seoAiEngines";
-import { aiVolumeOf, demandSearches } from "./aiDemand";
 import { partIsOn } from "./collectionParts";
 import { historyOf, listsOf, monthsOf, pageKindsOf, sourceOf } from "./insightsPeriodData";
 import { shiftMonth } from "./utils/insightHistory";
@@ -34,8 +33,6 @@ const CITED_READ = 900;
 const QUESTIONS_READ = 200;
 /** Rivals read beside the website. */
 const MOST_RIVALS = 5;
-/** Searches shown with how often they are asked of AI tools. */
-const MOST_DEMAND = 15;
 /** Cited pages listed, the most cited first. */
 const MOST_CITED_PAGES = 50;
 
@@ -70,8 +67,6 @@ const aiSearchValidator = v.object({
   radar: v.union(v.null(), v.array(mentionsValidator)),
   /** The same in ChatGPT's answers: bought for United States websites only. */
   chatgpt: v.union(v.null(), v.array(mentionsValidator)),
-  /** How often your searches are asked of AI tools a month, when bought. */
-  demand: v.union(v.null(), v.object({ month: v.union(v.string(), v.null()), rows: v.array(v.object({ search: v.string(), ai: v.number(), google: v.union(v.number(), v.null()) })) })),
 });
 
 type Reader = Pick<QueryCtx, "db">;
@@ -226,25 +221,11 @@ export async function aiSearchView(ctx: Reader, hold: Doc<"companyWebsites">, ho
     }
   }
 
-  // How often the website's searches are asked of AI tools, where the company buys it.
-  let demand = null;
-  if (await partIsOn(ctx, hold.companyId, "aiDemand")) {
-    let month: string | null = null;
-    const rows = [];
-    for (const { keyword } of await demandSearches(ctx, hold)) {
-      const ai = await aiVolumeOf(ctx, keyword, site.place);
-      if (!ai || ai.volume === null || ai.volume === undefined) continue;
-      if (ai.month && (!month || ai.month > month)) month = ai.month;
-      rows.push({ search: keyword, ai: ai.volume, google: null });
-    }
-    demand = { month, rows: rows.sort((a, b) => b.ai - a.ai).slice(0, MOST_DEMAND) };
-  }
-
   return {
     siteId: hold._id, host, since, months,
     windows: { now: total(now), before: total(before), yearAgo: total(yearAgo) },
     assistants, kinds: [...kinds.values()].sort((a, b) => b.visits - a.visits),
-    sites, citedCut, citedPages, radar, chatgpt, demand,
+    sites, citedCut, citedPages, radar, chatgpt,
   };
 }
 

@@ -32,11 +32,9 @@ import { reusableByKey } from "./seoPullReuse";
 import { SEARCH_VOLUME_OPERATION, volumeSteps } from "./searchVolumes";
 import { localSteps } from "./localPlanning";
 import { reviewSteps } from "./reviewPlanning";
-import { aiDemandSteps } from "./aiDemand";
 import { chatGptRadarSteps, radarSteps } from "./brandRadar";
 import { mentionSteps } from "./webMentions";
 import { CHATGPT_RADAR_OPERATION, RADAR_OPERATION } from "./dataForSeoRadarOperations";
-import { AI_DEMAND_OPERATION } from "./dataForSeoAiDemandOperations";
 import { creditCycleLine } from "./creditHooks";
 import {
   SEO_DUE_SPACING_MS,
@@ -382,10 +380,8 @@ async function websiteSteps(
     ...await localSteps(ctx, cycle, companyWebsite, (operation, params, keyStartedAt, sendIndex) => planSharedPull(ctx, cycle, {
       operation, params, sentinel: "listing", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt,
     })),
-    // How often its searches are asked of AI tools, monthly, when it has AI demand on (`aiDemand.ts`).
-    ...await aiDemandSteps(ctx, cycle, companyWebsite, (params, sendIndex) => planSharedPull(ctx, cycle, {
-      operation: findSeoOperation(AI_DEMAND_OPERATION)!, params, sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex,
-    })),
+    // AI demand is no longer bought (Anthony, 24 November 2026: "dont buy the stuff we retire"): its page was taken out
+    // as its figure, a supplier's estimate, read as real counts from ChatGPT.
     // What Google's AI answers say of it and its rivals, monthly, when it has Brand radar on (`brandRadar.ts`).
     ...await radarSteps(ctx, cycle, companyWebsite, (params, keyStartedAt, sendIndex) => planSharedPull(ctx, cycle, {
       operation: findSeoOperation(RADAR_OPERATION)!, params, sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt,

@@ -214,7 +214,6 @@ const AI_SEARCH = {
   citedPages: [{ path: "/chatbot-agency/", times: 11, engines: ["claude", "chatgpt", "perplexity"] }],
   radar: null,
   chatgpt: null,
-  demand: { month: "2026-09", rows: [{ search: "web app", ai: 1640, google: null }] },
 };
 
 const CANNIBALISATION = { siteId: "site_1", host: "ronins.co.uk", groups: [{ rank: 1, week: "2026-10-12", from: "2026-07-13", to: "2026-10-10", group: AI_GROUP, findingId: "finding_1" }] };

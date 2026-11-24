@@ -9,7 +9,8 @@ import { SettingSwitch, SettingsCard } from "@/src/ui/components/screens/Setting
 import { SaveAction, SaveError } from "@/src/ui/components/screens/SaveControls";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 
-const PARTS = ["local", "reviews", "aiApps", "aiDemand", "brandRadar", "chatGptMentions", "webMentions", "buyerPanel"] as const;
+// AI demand is not offered: it is no longer bought (Anthony, 24 November 2026: "dont buy the stuff we retire").
+const PARTS = ["local", "reviews", "aiApps", "brandRadar", "chatGptMentions", "webMentions", "buyerPanel"] as const;
 type Part = (typeof PARTS)[number];
 type Parts = Record<Part, boolean>;
 
@@ -34,7 +35,8 @@ export function CollectionParts({ companyId }: { companyId: Id<"companies"> }) {
     if (!parts) return;
     setError("");
     setDone(false);
-    const outcome = await action.run(() => save({ companyId, parts }), { suppressErrorToast: true, fallbackMessage: t("saveFailed") });
+    // AI demand is always saved off: it is no longer bought, so a save never switches it back on.
+    const outcome = await action.run(() => save({ companyId, parts: { ...parts, aiDemand: false } }), { suppressErrorToast: true, fallbackMessage: t("saveFailed") });
     if (outcome.ok) {
       setDone(true);
       setDraft(null);

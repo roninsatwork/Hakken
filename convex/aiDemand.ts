@@ -1,16 +1,12 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
-import type { PlannedCheck } from "./fanOutFirstCheckSteps";
+import { internalMutation, type ActionCtx, type QueryCtx } from "./_generated/server";
 import { holdSearches } from "./holdLists";
 import { readFanOutLimits } from "./fanOutLimits";
-import { partIsOn } from "./collectionParts";
 import { normaliseKeyword } from "./seoJudgments";
 import type { PullForParse } from "./seoCollectionParse";
-import { SEARCHES_PER_AI_DEMAND_REQUEST } from "./dataForSeoAiDemandOperations";
 import { SEO_KEYWORD_CHECKS_PER_WEBSITE } from "./seoCollectionPolicy";
-import { isTrackedHold } from "./utils/websitePairing";
 import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { getErrorMessage } from "./utils/lang";
 import { packColumn } from "./utils/packedColumns";
@@ -25,8 +21,6 @@ import { packColumn } from "./utils/packedColumns";
 
 /** The website's biggest keywords measured beside its tracked searches (said to Anthony, 2026-10-09). */
 export const AI_DEMAND_KEYWORDS = 100;
-/** A figure is bought again after this long: it is a monthly figure. */
-const MAX_AGE_DAYS = 30;
 const DAY_MS = 86_400_000;
 
 type Reader = { db: QueryCtx["db"] };
@@ -52,30 +46,6 @@ export async function demandSearches(ctx: Reader, hold: Doc<"companyWebsites">):
 
 export async function aiVolumeOf(ctx: Reader, keyword: string, locationCode: number): Promise<Doc<"aiSearchVolumes"> | null> {
   return await ctx.db.query("aiSearchVolumes").withIndex("by_keyword_place", (q) => q.eq("keyword", keyword).eq("locationCode", locationCode)).unique();
-}
-
-/** The website's searches whose figure is a month old or never bought, a request a thousand. */
-export async function aiDemandSteps(
-  ctx: MutationCtx,
-  cycle: Pick<Doc<"seoCollectionCycles">, "companyId" | "startedAt">,
-  hold: Doc<"companyWebsites">,
-  plan: (params: Record<string, unknown>, sendIndex: number) => Promise<PlannedCheck>,
-) {
-  if (isTrackedHold(hold) || !(await partIsOn(ctx, cycle.companyId, "aiDemand"))) return [];
-  const locationCode = hold.locationCode ?? DEFAULT_LOCATION_CODE;
-  const stale = cycle.startedAt - MAX_AGE_DAYS * DAY_MS;
-  const due: string[] = [];
-  for (const { keyword } of await demandSearches(ctx, hold)) {
-    const held = await aiVolumeOf(ctx, keyword, locationCode);
-    if (!held || held.updatedAt < stale) due.push(keyword);
-  }
-  const batches: string[][] = [];
-  for (let at = 0; at < due.length; at += SEARCHES_PER_AI_DEMAND_REQUEST) batches.push(due.slice(at, at + SEARCHES_PER_AI_DEMAND_REQUEST).sort());
-  return batches.map((keywords) => async (sendIndex: number, room: number) => {
-    if (room < 1) return { planned: 0, reused: 0, capped: true };
-    const outcome = await plan({ keywords, location_code: locationCode, language_code: "en" }, sendIndex);
-    return outcome.reused ? { planned: 0, reused: 1 } : { planned: 1, reused: 0 };
-  });
 }
 
 const demandRow = v.object({ keyword: v.string(), volume: v.union(v.number(), v.null()), months: v.array(v.number()), month: v.union(v.string(), v.null()) });

@@ -23752,13 +23752,6 @@
         "monthlyHint": "Contate una volta al mese, dal mese in cui è stato attivato.",
         "empty": "Il conteggio del primo mese è in arrivo."
       },
-      "demand": {
-        "title": "Quanto spesso le tue ricerche vengono chieste all'AI",
-        "hint": "Quante volte al mese le tue ricerche vengono chieste agli strumenti AI, {month}.",
-        "hintNone": "Quante volte al mese le tue ricerche vengono chieste agli strumenti AI.",
-        "search": "Trova una ricerca…",
-        "table": "Le tue ricerche, chieste all'AI"
-      },
       "columns": {
         "assistant": "Assistente",
         "now": "Ultimi 3 mesi",
@@ -23775,8 +23768,7 @@
         "page": "Pagina",
         "times": "Volte citata",
         "assistants": "Assistenti",
-        "search": "Ricerca",
-        "askedOfAi": "Chiesta all'AI al mese"
+        "search": "Ricerca"
       },
       "chatgpt": {
         "title": "Menzioni in ChatGPT",

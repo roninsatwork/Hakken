@@ -23752,13 +23752,6 @@
         "monthlyHint": "Counted once a month, from the month this was switched on.",
         "empty": "The first month's count is on its way."
       },
-      "demand": {
-        "title": "How often your searches are asked of AI",
-        "hint": "How many times a month your searches are asked of AI tools, {month}.",
-        "hintNone": "How many times a month your searches are asked of AI tools.",
-        "search": "Find a search…",
-        "table": "Your searches, asked of AI"
-      },
       "columns": {
         "assistant": "Assistant",
         "now": "Last 3 months",
@@ -23775,8 +23768,7 @@
         "page": "Page",
         "times": "Times cited",
         "assistants": "Assistants",
-        "search": "Search",
-        "askedOfAi": "Asked of AI a month"
+        "search": "Search"
       },
       "chatgpt": {
         "title": "Mentions in ChatGPT",
