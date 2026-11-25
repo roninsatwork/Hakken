@@ -9,7 +9,7 @@ import { MessageSquareQuote } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { MOST_QUESTION_ANSWERS } from "@/convex/utils/generativeSearchLimits";
-import { generativeMentionsPath } from "@/convex/utils/generativeSearchPaths";
+import { generativeMentionsPath, generativeYourPagePath } from "@/convex/utils/generativeSearchPaths";
 import { shareSeen } from "@/convex/utils/sees/eyeData/visibility";
 import { shareSees } from "@/convex/utils/sees/aiAnswers";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
@@ -23,6 +23,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { RecordLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../../sites/_components/SiteCharts";
 import { SiteMarks } from "../../../../sites/_components/SiteMark";
@@ -225,14 +226,46 @@ export default function GenerativeQuestionPage() {
   );
 }
 
-/** One answer, opened in its row: the other businesses it named, then its words, your name and your rivals' marked. */
+/** How an answer treated you, as a status: a warning in red, a recommendation in green. */
+const STANCE_TONES = { RECOMMENDED: "success", NAMED: "info", WARNED_AGAINST: "danger", NOT_NAMED: "neutral" } as const;
+
+/** One line of an open answer: a small heading, then what it says. */
+function RowLine({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[12px] text-muted">{label}</span>
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-foreground">{children}</span>
+    </div>
+  );
+}
+
+/**
+ * One answer, opened in its row: what it said about you, your pages it linked to, and where the assistant's app was
+ * read, your pages it read without linking and the cards it showed; then the other businesses it named, and its words,
+ * your name and your rivals' marked.
+ */
 function AnswerInRow({ siteId, prompt, row, names }: { siteId: Id<"companyWebsites">; prompt: string; row: Row; names: { you: string | null; rivals: string[] } }) {
   const t = useTranslations("generativeSearch.question.table");
   const engineLabel = useEngineLabel();
   const answer = useQuery(api.generativeSearch.generativeAnswer, { siteId, prompt, pullId: row.pullId });
   if (answer === undefined) return <div className="h-16 animate-pulse rounded-lg bg-sidebar/30" aria-busy="true" />;
+  // Your pages it linked to open their own page on Your pages (generative-search-four-pages-plan-2026-11-25.md, F5).
+  const pages = (list: readonly string[]) => list.map((page) => <RecordLinkCell key={page} href={generativeYourPagePath(siteId, page)} className="text-[12px] text-info">{page}</RecordLinkCell>);
+  const app = answer?.app ?? null;
   return (
     <div className="flex flex-col gap-4 py-2">
+      {answer ? (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <RowLine label={t("saidAboutYou", { engine: engineLabel(row.engine) })}>
+            <StatusLabel tone={STANCE_TONES[answer.stance]}>{t(`stances.${answer.stance}`)}</StatusLabel>
+          </RowLine>
+          <RowLine label={t("linkedPages")}>{answer.linked.length > 0 ? pages(answer.linked) : <span className="text-secondary">{t("noneOfYours")}</span>}</RowLine>
+          {app && row.engine === "chatgpt" ? (
+            <RowLine label={t("readPages")}>{app.read.length > 0 ? pages(app.read) : <span className="text-secondary">{t("none")}</span>}</RowLine>
+          ) : null}
+          {app ? <RowLine label={t("cards")}>{app.cards.length > 0 ? app.cards.join(", ") : <span className="text-secondary">{t("noCards")}</span>}</RowLine> : null}
+        </div>
+      ) : null}
       <div className="flex flex-col gap-1.5">
         <span className="text-[12px] text-muted">{t("whoElse", { engine: engineLabel(row.engine) })}</span>
         <span className="text-[13px] text-foreground">{answer && answer.others.length > 0 ? answer.others.join(", ") : t("noOne")}</span>

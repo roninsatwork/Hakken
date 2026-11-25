@@ -527,8 +527,9 @@ describe("the AI day lines (3.1)", () => {
     const lines = await t.run(async (ctx) => await ctx.db.query("siteListAiDays").collect());
     // Korda's 205th question counted; the other company's line there, and its own.
     expect(lines.map((row) => [row.companyWebsiteId, row.day, row.ai]).sort()).toEqual([
-      [own.holdId, day, [{ engine: "chatgpt", asked: 1, named: 1, recommended: 0 }]],
-      [theirs.holdId, day, [{ engine: "chatgpt", asked: 1, named: 1, recommended: 0 }]],
+      // Each line also counts the links its answers gave (generative-search-four-pages-plan-2026-11-25.md, F3): none here.
+      [own.holdId, day, [{ engine: "chatgpt", asked: 1, named: 1, recommended: 0, linked: 0, links: 0 }]],
+      [theirs.holdId, day, [{ engine: "chatgpt", asked: 1, named: 1, recommended: 0, linked: 0, links: 0 }]],
     ].sort());
   });
 });

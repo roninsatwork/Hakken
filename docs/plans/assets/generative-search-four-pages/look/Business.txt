@@ -1,0 +1,18 @@
+# Generative Search → a business — the approved look (board "Business" of docs/plans/assets/generative-search-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Businesses
+  page-header: ‹the record's name›
+figures
+  figure: Its share
+  figure: Named
+  figure: Cards
+  figure: Rating
+chart-card: Its share against yours
+  filter: Assistants
+search: Search questions…
+table: Question | Checked | Assistant | How | You too
+  table-bar: Answers that named it or showed its card
+  table-footer
+    select: Rows per page

@@ -15425,7 +15425,227 @@
       "pages": {
         "mentions": "Mentions",
         "share": "Share of voice",
+        "businesses": "Businesses",
+        "yourPages": "Your pages",
         "fanOut": "Fan-out queries"
+      }
+    },
+    "fanOut": {
+      "title": "Fan-out queries",
+      "description": "The Google searches AI assistants ran to answer your questions, and where you rank for each.",
+      "chart": {
+        "title": "Where you rank for the searches the assistants ran",
+        "hint": "Each bar counts the searches at that place on Google, split by what the searcher wants.",
+        "intent": "Intent",
+        "everyIntent": "Every intent",
+        "bands": {
+          "top10": "In Google's top 10",
+          "lower": "11 to 100",
+          "notTop100": "Not in the top 100",
+          "notChecked": "Not checked yet"
+        }
+      },
+      "table": {
+        "title": "All searches",
+        "description": "Click a search to see the question behind it.",
+        "tracking": "{count, plural, =0 {You aren't tracking any searches on Google yet.} one {You're tracking 1 search on Google.} other {You're tracking # searches on Google.}} You can track up to {limit}.",
+        "search": "Find a search…",
+        "columns": {
+          "track": "Track",
+          "trackHover": "Tick a search to keep checking where you rank for it on Google.",
+          "search": "Search",
+          "intent": "Intent",
+          "intentHover": "What the searcher wants",
+          "seen": "Times run",
+          "seenHover": "How many times the assistants ran it",
+          "place": "Your place",
+          "placeHover": "Where you rank on Google for it"
+        }
+      }
+    },
+    "businesses": {
+      "title": "Businesses",
+      "description": "Which businesses AI assistants name for your questions, and how often it's you.",
+      "boxes": {
+        "cards": "Cards showing you",
+        "cardsDetail": "{count, plural, =0 {None of the newest answers showed cards} one {Only one of the newest answers showed cards} other {Out of the # newest answers that showed cards}}",
+        "mapBox": "In the map box, not in AI answers",
+        "mapBoxDetail": "{count, plural, one {Out of # search where you're in the map box} other {Out of # searches where you're in the map box}}",
+        "noCards": "No AI answer has shown cards yet.",
+        "mapBoxNoCards": "There isn't enough to compare yet."
+      },
+      "table": {
+        "title": "Every business the assistants name or show",
+        "description": "Cards are the businesses ChatGPT and Google AI Mode show beside an answer.",
+        "show": "Show",
+        "every": "Every business",
+        "kinds": {
+          "watched": "You and rivals",
+          "new": "Businesses you don't watch"
+        },
+        "notWatched": "Only you and your rivals have a share",
+        "mapOff": "Not on the map",
+        "columns": {
+          "cards": "Cards",
+          "cardsHover": "Answers that showed it as a card",
+          "rating": "Rating",
+          "ratingHover": "Its rating on Google",
+          "map": "Map",
+          "mapHover": "On Google's map for your searches"
+        }
+      }
+    },
+    "business": {
+      "back": "Businesses",
+      "you": "Your website · {host}",
+      "rival": "A rival · {host}",
+      "other": "A business you don't watch · {host}",
+      "otherNoWebsite": "A business you don't watch",
+      "open": "Open the website",
+      "notFoundTitle": "No AI answer names or shows that business",
+      "notFoundDescription": "Go back to Businesses and click a business in the table.",
+      "boxes": {
+        "share": "Its share",
+        "shareWhen": "Of all the times an assistant named a business {when}",
+        "named": "Named",
+        "namedDetail": "Times an AI answer named it {when}",
+        "notWatched": "Only you and your rivals have a share",
+        "cards": "Cards",
+        "rating": "Rating",
+        "ratingDetail": "{count, plural, =0 {On Google} one {On Google, from # review} other {On Google, from # reviews}}",
+        "noRating": "No card has shown its rating"
+      },
+      "chart": {
+        "title": "Its share against yours"
+      },
+      "table": {
+        "title": "Answers that named it or showed its card",
+        "description": "Click a question to see every answer to it.",
+        "search": "Search questions…",
+        "empty": "None of the newest answers named it or showed its card.",
+        "noMatch": "No question matches that.",
+        "hows": {
+          "named": "Named",
+          "card": "Card only",
+          "both": "Named, with a card"
+        },
+        "namedYou": "Named you",
+        "notYou": "Didn't name you",
+        "columns": {
+          "question": "Question",
+          "checked": "Checked",
+          "assistant": "Assistant",
+          "how": "How",
+          "howHover": "Whether the answer named it, showed its card or both",
+          "you": "You too",
+          "youHover": "Whether the same answer named you"
+        }
+      }
+    },
+    "yourPages": {
+      "title": "Your pages",
+      "description": "Which of your pages AI assistants link to, and which they read but don't link to.",
+      "boxes": {
+        "linked": "Pages linked",
+        "linkedDetail": "{count, plural, one {# link from AI answers in all} other {# links from AI answers in all}}",
+        "rate": "Link rate",
+        "rateDetail": "Linked {count} of the {of} times ChatGPT read your pages",
+        "noReads": "ChatGPT hasn't read your pages yet",
+        "least": "Read most, linked least",
+        "leastNever": "{read, plural, one {ChatGPT read it once and never linked to it} other {ChatGPT read it # times and never linked to it}}",
+        "leastSome": "ChatGPT read it {read, plural, one {once} other {# times}} and linked to it {linked, plural, one {once} other {# times}}",
+        "beats": "Beats you most often",
+        "beatsDetail": "{count, plural, one {Once, after ChatGPT read your pages} other {# times, after ChatGPT read your pages}}",
+        "beatsNone": "ChatGPT hasn't linked to another website instead of yours"
+      },
+      "chart": {
+        "title": "Who gets the links",
+        "hint": "There's a line for your pages, rivals' pages and other websites. Higher up got a bigger share of the links {when}. Tick pages in the table to draw only those.",
+        "hintTicked": "{count, plural, one {The page you've ticked in the table, {when}. Higher up got more links.} =2 {The two pages you've ticked in the table, {when}. Higher up got more links.} =3 {The three pages you've ticked in the table, {when}. Higher up got more links.} =4 {The four pages you've ticked in the table, {when}. Higher up got more links.} =5 {The five pages you've ticked in the table, {when}. Higher up got more links.} other {The # pages you've ticked in the table, {when}. Higher up got more links.}}",
+        "you": "Your pages",
+        "rivals": "Rivals' pages",
+        "others": "Other websites",
+        "home": "Home page"
+      },
+      "table": {
+        "title": "Your pages in AI answers",
+        "description": "Linked counts every assistant. Only ChatGPT says which pages it reads, so Read and Link rate count only ChatGPT.",
+        "cut": "Links are counted from your first {count} questions.",
+        "search": "Search pages…",
+        "tickLabel": "Draw {page} on the chart",
+        "tickHeading": "On the chart",
+        "tickLimit": "You can draw up to {most} pages at once.",
+        "empty": "No AI answer has linked to or read your pages yet.",
+        "noMatch": "Nothing matches that search.",
+        "columns": {
+          "page": "Page",
+          "linked": "Linked",
+          "linkedHover": "Times an AI answer linked to it",
+          "assistants": "Assistants",
+          "assistantsHover": "How many assistants linked to it",
+          "read": "Read",
+          "readHover": "Times ChatGPT read it while writing an answer",
+          "rate": "Link rate",
+          "rateHover": "How often ChatGPT linked to it after reading it"
+        }
+      }
+    },
+    "yourPage": {
+      "back": "Your pages",
+      "description": "Your page · {address}",
+      "open": "Open the page",
+      "notFoundTitle": "No AI answer has linked to or read that page",
+      "notFoundDescription": "Go back to Your pages and click a page in the table.",
+      "noMatch": "Nothing matches that search.",
+      "boxes": {
+        "linked": "Linked",
+        "linkedDetail": "{count, plural, =0 {No assistant has linked to it yet} one {By # assistant} other {By # assistants}}",
+        "read": "Read by ChatGPT",
+        "readDetail": "Times ChatGPT read this page while writing an answer",
+        "rate": "Link rate",
+        "notRead": "ChatGPT hasn't read this page yet",
+        "rateNever": "ChatGPT never linked to this page after reading it",
+        "rateSome": "Linked {count} of the {of} times ChatGPT read this page",
+        "instead": "Linked instead",
+        "insteadDetail": "{count, plural, one {Once, after ChatGPT read this page} other {# times, after ChatGPT read this page}}",
+        "insteadNone": "Nothing was linked in its place"
+      },
+      "chart": {
+        "title": "Links to this page",
+        "hint": "Each line is an assistant. Higher up linked to it more {when}."
+      },
+      "views": {
+        "label": "What the table shows",
+        "answers": "Answers · {count}",
+        "instead": "Linked instead · {count}"
+      },
+      "answers": {
+        "title": "Answers that linked to it or read it",
+        "description": "Click a question to see every answer to it.",
+        "search": "Search questions…",
+        "empty": "No answer has linked to this page or read it.",
+        "linked": "Linked",
+        "readNotLinked": "Read, not linked",
+        "columns": {
+          "question": "Question",
+          "checked": "Checked",
+          "assistant": "Assistant",
+          "thisPage": "This page",
+          "thisPageHover": "What the assistant did with this page"
+        }
+      },
+      "instead": {
+        "title": "Pages linked instead",
+        "description": "When ChatGPT read this page but linked to another one.",
+        "search": "Search pages…",
+        "empty": "Nothing was linked in its place.",
+        "yours": "Yours",
+        "columns": {
+          "page": "Page",
+          "whose": "Whose",
+          "times": "Times",
+          "timesHover": "Times linked in place of this page"
+        }
       }
     },
     "share": {
@@ -15466,39 +15686,6 @@
         },
         "empty": "No business to show yet. Ask us to add the rivals you want to watch.",
         "noMatch": "No business matches that."
-      }
-    },
-    "fanOut": {
-      "title": "Fan-out queries",
-      "description": "The Google searches AI assistants ran to answer your questions, and where you rank for each.",
-      "chart": {
-        "title": "Where you rank for the searches the assistants ran",
-        "hint": "Each bar counts the searches at that place on Google, split by what the searcher wants.",
-        "intent": "Intent",
-        "everyIntent": "Every intent",
-        "bands": {
-          "top10": "In Google's top 10",
-          "lower": "11 to 100",
-          "notTop100": "Not in the top 100",
-          "notChecked": "Not checked yet"
-        }
-      },
-      "table": {
-        "title": "All searches",
-        "description": "Click a search to see the question behind it.",
-        "tracking": "{count, plural, =0 {You aren't tracking any searches on Google yet.} one {You're tracking 1 search on Google.} other {You're tracking # searches on Google.}} You can track up to {limit}.",
-        "search": "Find a search…",
-        "columns": {
-          "track": "Track",
-          "trackHover": "Tick a search to keep checking where you rank for it on Google.",
-          "search": "Search",
-          "intent": "Intent",
-          "intentHover": "What the searcher wants",
-          "seen": "Times run",
-          "seenHover": "How many times the assistants ran it",
-          "place": "Your place",
-          "placeHover": "Where you rank on Google for it"
-        }
       }
     },
     "mentions": {
@@ -15572,6 +15759,19 @@
         "every": "All answers",
         "open": "Read {engine}'s answer on {day}",
         "whoElse": "Who else {engine} named",
+        "saidAboutYou": "What {engine} said about you",
+        "stances": {
+          "RECOMMENDED": "Recommended you",
+          "NAMED": "Named you",
+          "WARNED_AGAINST": "Warned against you",
+          "NOT_NAMED": "Didn't name you"
+        },
+        "linkedPages": "Your pages it linked to",
+        "noneOfYours": "None of yours",
+        "readPages": "Your pages it read but didn't link to",
+        "none": "None",
+        "cards": "Cards it showed",
+        "noCards": "None",
         "noOne": "No one else",
         "notKept": "This answer is more than 90 days old, so its words are gone.",
         "empty": "No assistant has answered this question yet.",

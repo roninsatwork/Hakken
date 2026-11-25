@@ -1,17 +1,18 @@
-# Generative Search → Share of voice — the approved look (board "Way1" of docs/plans/assets/generative-search-share-of-voice/).
+# Generative Search → Businesses — the approved look (board "Businesses" of docs/plans/assets/generative-search-four-pages/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
-page-header: Share of voice
+page-header: Businesses
 figures
   figure: Your share
   figure: Your place
-  figure: Closest rival
-  figure: Names you most
+  figure: Cards showing you
+  figure: In the map box, not in AI answers
 chart-card: Your share against your rivals
   filter: Rivals
   filter: Assistants
 search: Search businesses…
-table: Business | Share | Up or down | Named
-  table-bar: Every business you watch, by share
+filter: Show
+table: Business | Share | Up or down | Cards | Rating | Map
+  table-bar: Every business the assistants name or show
   table-footer
     select: Rows per page

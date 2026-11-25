@@ -91,7 +91,7 @@ describe("the parts of a site rebuild", () => {
     await t.action(internal.siteDayFigures.syncSiteAiLines, { websiteId: site.websiteId, locationCode: UK });
     const lines = await t.run(async (ctx) => await ctx.db.query("siteListAiDays").collect());
     expect(lines.find((line) => line.companyWebsiteId === site.holdId && line.websiteId === site.websiteId)?.ai)
-      .toEqual([{ engine: "chatgpt", asked: 2, named: 1, recommended: 0 }]);
+      .toEqual([{ engine: "chatgpt", asked: 2, named: 1, recommended: 0, linked: 0, links: 0 }]);
   });
 
   test("a site-wide figure syncs the day figures, in each place, and a keyword total with no rankings still rebuilds the site", async () => {

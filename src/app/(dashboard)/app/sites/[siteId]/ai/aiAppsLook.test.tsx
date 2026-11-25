@@ -6,8 +6,6 @@ import { answerQueries } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import { ENGINE_SCREEN_ORDER } from "@/src/ui/components/seo/engineLabel";
 import SiteAnswerPage from "./answers/answer/page";
-import BusinessesRecommendedPage from "./businesses/page";
-import ReadNotCitedPage from "./read/page";
 import AiOverviewGapsPage from "../radar/gaps/page";
 
 /**
@@ -67,40 +65,6 @@ const SHOWN = {
   searches: [{ query: "best web design agency guildford reviews", text: "best web design agency guildford reviews", position: 4, tracked: true }],
 };
 
-const BUSINESSES = {
-  questions: [PROMPT],
-  answers: 12,
-  showingBusinesses: 9,
-  showingYou: 3,
-  showingYouBefore: 2,
-  inBoxSkipped: 2,
-  town: "Guildford",
-  rows: many(30, (at) => ({
-    name: at === 0 ? "Brightside Digital" : `Business ${at}`,
-    host: at % 5 === 4 ? null : `business${at}.co.uk`,
-    you: at === 2,
-    prompts: at < 9 ? [PROMPT] : [],
-    usualPlace: 1 + (at % 4),
-    rating: 4.8,
-    reviews: 100 + at,
-    map: at % 3 === 0 ? "BOX" : at % 3 === 1 ? "BELOW" : "OFF",
-    boxSearches: at % 3 === 0 ? 3 : 0,
-  })),
-};
-
-const READ = {
-  questions: 12,
-  beatsYou: { host: "clutch.co", answers: 10 },
-  rows: many(58, (at) => ({
-    page: at === 0 ? "clutch.co/uk/web-designers/surrey" : `example${at}.co.uk/page/`,
-    url: at === 0 ? "https://clutch.co/uk/web-designers/surrey" : `https://example${at}.co.uk/page/`,
-    whose: at % 3 === 0 ? "YOURS" : at % 3 === 1 ? "RIVAL" : "OTHER",
-    host: at === 0 ? "clutch.co" : `example${at}.co.uk`,
-    read: 12 - (at % 10),
-    cited: at % 4,
-  })),
-};
-
 const GAPS = {
   searches: 40,
   quotedBefore: 7,
@@ -142,21 +106,8 @@ describe("Visibility → AI answers' approved looks", () => {
     await expectApprovedLook(container, PLAN, "AiAnswerApp", "Visibility → AI answers → One answer, five ways");
   });
 
-  it("Businesses recommended", async () => {
-    at("/app/sites/site_1/ai/businesses");
-    answer({ "siteAiApps:businessesRecommended": BUSINESSES });
-    const { container } = render(<BusinessesRecommendedPage />);
-    await screen.findByText("Business 3");
-    await expectApprovedLook(container, PLAN, "AiBusinesses", "Visibility → AI answers → Businesses recommended");
-  });
-
-  it("Read but not cited", async () => {
-    at("/app/sites/site_1/ai/read");
-    answer({ "siteAiApps:readNotCited": READ });
-    const { container } = render(<ReadNotCitedPage />);
-    await screen.findByText("clutch.co/uk/web-designers/surrey");
-    await expectApprovedLook(container, PLAN, "AiReadNotCited", "Visibility → AI answers → Read but not cited");
-  });
+  // Businesses recommended and Read but not cited moved to Generative Search on 25 November 2026: their looks are held
+  // there now (generative-search-four-pages-plan-2026-11-25.md, F6; generativeSearchLook.test.tsx).
 
   it("AI Overview gaps", async () => {
     at("/app/sites/site_1/radar/gaps");

@@ -7,7 +7,11 @@ import { answerQueries } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import GenerativeSearchPage from "./page";
 import GenerativeMentionsPage from "./[siteId]/mentions/page";
-import GenerativeSharePage from "./[siteId]/share-of-voice/page";
+import GenerativeShareForward from "./[siteId]/share-of-voice/page";
+import GenerativeBusinessesPage from "./[siteId]/businesses/page";
+import GenerativeBusinessPage from "./[siteId]/businesses/business/page";
+import GenerativeYourPagesPage from "./[siteId]/your-pages/page";
+import GenerativeYourPagePage from "./[siteId]/your-pages/page/page";
 import GenerativeFanOutPage from "./[siteId]/fan-out/page";
 import GenerativeQuestionPage from "./[siteId]/mentions/question/page";
 
@@ -107,7 +111,15 @@ const QUESTION = {
   ],
   cut: false,
 };
-const OLDER_SAID = { text: "Some good shops:\n\n* **Handles4U** has a wide range.\n* **Screwfix** sells them too.", others: ["Screwfix", "Jim Lawrence"] };
+// Each open answer also says how it treated you, your pages it linked to, and from an app, your pages it read and its
+// cards (generative-search-four-pages-plan-2026-11-25.md, F5).
+const OLDER_SAID = {
+  text: "Some good shops:\n\n* **Handles4U** has a wide range.\n* **Screwfix** sells them too.",
+  others: ["Screwfix", "Jim Lawrence"],
+  stance: "RECOMMENDED",
+  linked: ["/door-handles.html"],
+  app: { read: ["/"], cards: ["Handles4U", "Screwfix"] },
+};
 
 function answer(queries: Record<string, unknown>) {
   vi.mocked(useQuery).mockImplementation(answerQueries(queries));
@@ -146,30 +158,166 @@ describe("Generative Search's looks, as drawn", () => {
   });
 });
 
-describe("Share of voice, Way 1 as picked", () => {
+// Businesses' cards (generative-search-four-pages-plan-2026-11-25.md, F1): Handles4U shown in 3 answers, and Screwfix, which
+// nobody watches, in 2.
+const card = (name: string, host: string | null, shownIn: number, extra: Partial<{ you: boolean; rating: number; map: "BOX" | "BELOW" | "OFF" | "UNKNOWN"; boxSearches: number }> = {}) => ({
+  name, host, you: extra.you ?? false, shownIn, rating: extra.rating ?? null, reviews: null, map: extra.map ?? "OFF", boxSearches: extra.boxSearches ?? 0,
+});
+const CARDS = {
+  answers: 8, showingBusinesses: 5, showingYou: 1, inBoxSkipped: 0, inBoxYou: 2,
+  rows: [card("More Handles", "morehandles.co.uk", 1, { you: true, rating: 4.7, map: "BOX", boxSearches: 2 }), card("Handles4U", "handles4u.co.uk", 3, { rating: 4.8 }), card("Screwfix", "screwfix.com", 2, { rating: 4.3, map: "BELOW" })],
+};
+const BUSINESS = {
+  name: "Handles4U", host: "handles4u.co.uk", websiteId: HANDLES, isYou: false, iconUrl: null, rating: 4.8, reviews: 312, cards: 3, cardAnswers: 5,
+  answers: [
+    { prompt: KITCHEN, engine: "chatgpt", day: "2026-11-15", named: true, card: true, you: false },
+    { prompt: BEST, engine: "perplexity", day: "2026-11-15", named: true, card: false, you: true },
+  ],
+};
+// Your pages (F3): links from every assistant, and ChatGPT's reads.
+const PAGES = {
+  rows: [
+    { page: "/door-handles.html", url: "https://morehandles.co.uk/door-handles.html", linked: 9, engines: ["chatgpt", "claude", "perplexity"], read: 7, readLinked: 0 },
+    { page: "/", url: "https://morehandles.co.uk/", linked: 8, engines: ["chatgpt", "claude", "perplexity"], read: 8, readLinked: 3 },
+    { page: "/handles.html", url: "https://morehandles.co.uk/handles.html", linked: 0, engines: [], read: 9, readLinked: 0 },
+  ],
+  cut: false,
+  beatsYou: { host: "handles4u.co.uk", answers: 6 },
+};
+const LINKS = {
+  engines: ["chatgpt", "perplexity"],
+  steps: [{ day: "2026-10-05", lastDay: "2026-10-05" }, { day: "2026-11-15", lastDay: "2026-11-15" }],
+  you: [[1, 3], [2, 1]],
+  rivals: [[5, 10], [6, 9]],
+  links: [[49, 100], [61, 100]],
+};
+const PAGE_LINKS = { engines: ["chatgpt", "perplexity"], steps: LINKS.steps, pages: [{ page: "/door-handles.html", links: [[0, 2], [0, 1]] }] };
+const ONE_PAGE = {
+  page: "/door-handles.html", url: "https://morehandles.co.uk/door-handles.html",
+  answers: [
+    { prompt: KITCHEN, engine: "perplexity", day: "2026-11-15", linked: true },
+    { prompt: BEST, engine: "chatgpt", day: "2026-11-15", linked: false },
+  ],
+  instead: [{ url: "https://handles4u.co.uk/door-handles", host: "handles4u.co.uk", whose: "RIVAL", times: 4 }],
+  read: 1,
+  readLinked: 0,
+  seen: { says: [], steps: [] },
+};
+const FOUR = "generative-search-four-pages";
+
+describe("Businesses, as drawn on 25 November 2026", () => {
   it("its look", async () => {
-    nav.pathname = "/app/generative-search/site_1/share-of-voice";
-    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE });
-    const { container } = render(<GenerativeSharePage />);
+    nav.pathname = "/app/generative-search/site_1/businesses";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE, "generativeSearch:generativeBusinesses": CARDS });
+    const { container } = render(<GenerativeBusinessesPage />);
     await screen.findByText("Your share against your rivals");
-    await expectApprovedLook(container, "generative-search-share-of-voice", "Way1", "Generative Search → Share of voice");
+    await screen.findByText("Screwfix");
+    await expectApprovedLook(container, FOUR, "Businesses", "Generative Search → Businesses");
   });
 
-  it("gives your share, place, closest rival and the assistant naming you most, and each business's move", async () => {
-    nav.pathname = "/app/generative-search/site_1/share-of-voice";
-    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE });
-    render(<GenerativeSharePage />);
-    await screen.findByText("Your share against your rivals");
+  it("gives your share and place, the cards showing you, and lists the businesses you don't watch yet after yours", async () => {
+    nav.pathname = "/app/generative-search/site_1/businesses";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE, "generativeSearch:generativeBusinesses": CARDS });
+    render(<GenerativeBusinessesPage />);
+    await screen.findByText("Screwfix");
     // You: 16 of 34 named over both checks; 8 of 16 on 5 October, then 8 of 18 on 15 November.
     expect(screen.getAllByText("47%").length).toBeGreaterThan(0);
-    expect(screen.getByText("Handles4U", { selector: "p, span, div" })).toBeInTheDocument();
     expect(screen.getByText("1st")).toBeInTheDocument();
     expect(screen.getByText("Out of 3 businesses you watch")).toBeInTheDocument();
-    // ChatGPT named you 11 times of 18; Perplexity 5 of 16.
-    expect(screen.getByText("61% share")).toBeInTheDocument();
     expect(screen.getByText("44% on 15 November, down from 50% on 5 October")).toBeInTheDocument();
+    expect(screen.getByText("Out of the 5 newest answers that showed cards")).toBeInTheDocument();
     const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
-    expect(rows.findIndex((text) => text.includes("More Handles"))).toBeLessThan(rows.findIndex((text) => text.includes("Handles4U")));
+    expect(rows.findIndex((text) => text.includes("More Handles"))).toBeLessThan(rows.findIndex((text) => text.includes("Screwfix")));
+    expect(rows.find((text) => text.includes("Screwfix"))).toContain("Below the map box");
+  });
+
+  it("Share of voice's old address forwards to Businesses, its dates kept", async () => {
+    nav.pathname = "/app/generative-search/site_1/share-of-voice";
+    nav.search = "period=last3Months";
+    const replace = vi.fn();
+    const navigation = await import("next/navigation");
+    vi.spyOn(navigation, "useRouter").mockReturnValue({ replace, push: vi.fn(), back: vi.fn(), prefetch: vi.fn() } as never);
+    render(<GenerativeShareForward />);
+    expect(replace).toHaveBeenCalledWith("/app/generative-search/site_1/businesses?period=last3Months");
+  });
+});
+
+describe("A business, as drawn on 25 November 2026", () => {
+  it("its look", async () => {
+    nav.pathname = "/app/generative-search/site_1/businesses/business";
+    nav.search = "business=handles4u.co.uk";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE, "generativeSearch:generativeBusiness": BUSINESS });
+    const { container } = render(<GenerativeBusinessPage />);
+    await screen.findByText("Its share against yours");
+    await expectApprovedLook(container, FOUR, "Business", "Generative Search → a business");
+  });
+
+  it("says how each answer showed it and whether it named you too", async () => {
+    nav.pathname = "/app/generative-search/site_1/businesses/business";
+    nav.search = "business=handles4u.co.uk";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE, "generativeSearch:generativeBusiness": BUSINESS });
+    render(<GenerativeBusinessPage />);
+    const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
+    expect(rows.find((text) => text.includes(KITCHEN))).toContain("Named, with a card");
+    expect(rows.find((text) => text.includes(KITCHEN))).toContain("Didn't name you");
+    expect(rows.find((text) => text.includes(BEST))).toContain("Named you");
+    expect(screen.getByText("On Google, from 312 reviews")).toBeInTheDocument();
+  });
+
+  it("says so for a business no answer names or shows", async () => {
+    nav.pathname = "/app/generative-search/site_1/businesses/business";
+    nav.search = "business=nobody.example";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE, "generativeSearch:generativeBusiness": null });
+    render(<GenerativeBusinessPage />);
+    expect(await screen.findByText("No AI answer names or shows that business")).toBeInTheDocument();
+  });
+});
+
+describe("Your pages, as drawn on 25 November 2026", () => {
+  it("its look", async () => {
+    nav.pathname = "/app/generative-search/site_1/your-pages";
+    answer({ "sites:getMySite": SITE, "generativePages:generativePages": PAGES, "generativePages:generativeLinks": LINKS });
+    const { container } = render(<GenerativeYourPagesPage />);
+    await screen.findByText("Who gets the links");
+    await screen.findByText("/door-handles.html");
+    await expectApprovedLook(container, FOUR, "YourPages", "Generative Search → Your pages");
+  });
+
+  it("counts the links and ChatGPT's reads, and a tick draws that page on the chart instead", async () => {
+    nav.pathname = "/app/generative-search/site_1/your-pages";
+    answer({ "sites:getMySite": SITE, "generativePages:generativePages": PAGES, "generativePages:generativeLinks": LINKS, "generativePages:generativePageLinks": PAGE_LINKS });
+    render(<GenerativeYourPagesPage />);
+    await screen.findByText("/door-handles.html");
+    expect(screen.getByText("17 links from AI answers in all")).toBeInTheDocument();
+    // ChatGPT read your pages 24 times and linked to them 3 times.
+    expect(screen.getByText("13%")).toBeInTheDocument();
+    expect(screen.getByText("ChatGPT read it 9 times and never linked to it")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Draw /door-handles.html on the chart" }));
+    expect(await screen.findByText(/^The page you've ticked in the table, .+\. Higher up got more links\.$/)).toBeInTheDocument();
+  });
+});
+
+describe("One of your pages, as drawn on 25 November 2026", () => {
+  it("its look", async () => {
+    nav.pathname = "/app/generative-search/site_1/your-pages/page";
+    nav.search = "page=%2Fdoor-handles.html";
+    answer({ "sites:getMySite": SITE, "generativePages:generativePage": ONE_PAGE, "generativePages:generativePageLinks": PAGE_LINKS });
+    const { container } = render(<GenerativeYourPagePage />);
+    await screen.findByText("Links to this page");
+    await expectApprovedLook(container, FOUR, "YourPage", "Generative Search → one of your pages");
+  });
+
+  it("lists the answers that linked to it or read it, and the pages linked instead", async () => {
+    nav.pathname = "/app/generative-search/site_1/your-pages/page";
+    nav.search = "page=%2Fdoor-handles.html";
+    answer({ "sites:getMySite": SITE, "generativePages:generativePage": ONE_PAGE, "generativePages:generativePageLinks": PAGE_LINKS });
+    render(<GenerativeYourPagePage />);
+    const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
+    expect(rows.find((text) => text.includes(KITCHEN))).toContain("Linked");
+    expect(rows.find((text) => text.includes(BEST))).toContain("Read, not linked");
+    expect(screen.getByText("4 times, after ChatGPT read this page")).toBeInTheDocument();
+    // ChatGPT read it once and didn't link to it: its reads, not every answer that linked.
+    expect(screen.getByText("ChatGPT never linked to this page after reading it")).toBeInTheDocument();
   });
 });
 

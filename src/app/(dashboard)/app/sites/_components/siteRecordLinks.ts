@@ -60,7 +60,8 @@ const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   website: { segment: "radar/sources/website", key: "website", parent: "radarSources" },
   question: { segment: "radar/question", key: "question", parent: "radarOverview" },
   business: { segment: "local/market/business", key: "business", parent: "localMarket" },
-  aiPage: { segment: "ai/read/page", key: "url", parent: "aiRead" },
+  // Read but not cited moved to Generative Search (F6); the page record stays for Brand radar, which opens it.
+  aiPage: { segment: "ai/read/page", key: "url", parent: "radarSources" },
 };
 
 /** The address key holding the way back. */

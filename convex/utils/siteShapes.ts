@@ -87,6 +87,13 @@ export const engineDayValidator = v.object({
   asked: v.number(),
   named: v.number(),
   recommended: v.number(),
+  /**
+   * The links the answers gave to this website's pages, and on the asker's own line every link they gave to any
+   * website (generative-search-four-pages-plan-2026-11-25.md, F3). Absent on a row counted before 25 November 2026
+   * until its window is counted again.
+   */
+  linked: v.optional(v.number()),
+  links: v.optional(v.number()),
 });
 export type EngineDay = Infer<typeof engineDayValidator>;
 

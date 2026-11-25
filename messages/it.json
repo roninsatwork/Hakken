@@ -15425,7 +15425,227 @@
       "pages": {
         "mentions": "Menzioni",
         "share": "Quota di voce",
+        "businesses": "Aziende",
+        "yourPages": "Le tue pagine",
         "fanOut": "Query fan-out"
+      }
+    },
+    "fanOut": {
+      "title": "Query fan-out",
+      "description": "Le ricerche su Google che gli assistenti AI hanno fatto per rispondere alle tue domande, e dove ti posizioni per ognuna.",
+      "chart": {
+        "title": "Dove ti posizioni per le ricerche fatte dagli assistenti",
+        "hint": "Ogni barra conta le ricerche in quella posizione su Google, divise per cosa vuole chi cerca.",
+        "intent": "Intento",
+        "everyIntent": "Ogni intento",
+        "bands": {
+          "top10": "Nei primi 10 di Google",
+          "lower": "Da 11 a 100",
+          "notTop100": "Non nei primi 100",
+          "notChecked": "Non ancora controllata"
+        }
+      },
+      "table": {
+        "title": "Tutte le ricerche",
+        "description": "Clicca una ricerca per vedere la domanda che c'è dietro.",
+        "tracking": "{count, plural, =0 {Non segui ancora nessuna ricerca su Google.} one {Segui 1 ricerca su Google.} other {Segui # ricerche su Google.}} Puoi seguirne fino a {limit}.",
+        "search": "Trova una ricerca…",
+        "columns": {
+          "track": "Segui",
+          "trackHover": "Spunta una ricerca per continuare a controllare la tua posizione su Google.",
+          "search": "Ricerca",
+          "intent": "Intento",
+          "intentHover": "Cosa vuole chi cerca",
+          "seen": "Volte",
+          "seenHover": "Quante volte l'hanno fatta gli assistenti",
+          "place": "Tua posizione",
+          "placeHover": "Dove ti posizioni su Google"
+        }
+      }
+    },
+    "businesses": {
+      "title": "Aziende",
+      "description": "Quali aziende citano gli assistenti AI per le tue domande, e quanto spesso sei tu.",
+      "boxes": {
+        "cards": "Schede che mostrano te",
+        "cardsDetail": "{count, plural, =0 {Nessuna delle risposte più recenti ha mostrato schede} one {Solo una delle risposte più recenti ha mostrato schede} other {Sulle # risposte più recenti che hanno mostrato schede}}",
+        "mapBox": "Nel riquadro della mappa, non nelle risposte AI",
+        "mapBoxDetail": "{count, plural, one {Su # ricerca in cui sei nel riquadro della mappa} other {Su # ricerche in cui sei nel riquadro della mappa}}",
+        "noCards": "Nessuna risposta AI ha ancora mostrato schede.",
+        "mapBoxNoCards": "Non c'è ancora abbastanza per un confronto."
+      },
+      "table": {
+        "title": "Tutte le aziende che gli assistenti citano o mostrano",
+        "description": "Le schede sono le aziende che ChatGPT e Google AI Mode mostrano accanto a una risposta.",
+        "show": "Mostra",
+        "every": "Tutte le aziende",
+        "kinds": {
+          "watched": "Tu e i rivali",
+          "new": "Aziende che non segui"
+        },
+        "notWatched": "Solo tu e i tuoi rivali avete una quota",
+        "mapOff": "Non sulla mappa",
+        "columns": {
+          "cards": "Schede",
+          "cardsHover": "Risposte che l'hanno mostrata come scheda",
+          "rating": "Voto",
+          "ratingHover": "Il suo voto su Google",
+          "map": "Mappa",
+          "mapHover": "Sulla mappa di Google per le tue ricerche"
+        }
+      }
+    },
+    "business": {
+      "back": "Aziende",
+      "you": "Il tuo sito · {host}",
+      "rival": "Un rivale · {host}",
+      "other": "Un'azienda che non segui · {host}",
+      "otherNoWebsite": "Un'azienda che non segui",
+      "open": "Apri il sito",
+      "notFoundTitle": "Nessuna risposta AI cita o mostra quell'azienda",
+      "notFoundDescription": "Torna ad Aziende e fai clic su un'azienda nella tabella.",
+      "boxes": {
+        "share": "La sua quota",
+        "shareWhen": "Di tutte le volte che un assistente ha citato un'azienda {when}",
+        "named": "Citata",
+        "namedDetail": "Volte in cui una risposta AI l'ha citata {when}",
+        "notWatched": "Solo tu e i tuoi rivali avete una quota",
+        "cards": "Schede",
+        "rating": "Voto",
+        "ratingDetail": "{count, plural, =0 {Su Google} one {Su Google, da # recensione} other {Su Google, da # recensioni}}",
+        "noRating": "Nessuna scheda ha mostrato il suo voto"
+      },
+      "chart": {
+        "title": "La sua quota contro la tua"
+      },
+      "table": {
+        "title": "Risposte che l'hanno citata o ne hanno mostrato la scheda",
+        "description": "Fai clic su una domanda per vedere ogni risposta.",
+        "search": "Cerca domande…",
+        "empty": "Nessuna delle risposte più recenti l'ha citata o ne ha mostrato la scheda.",
+        "noMatch": "Nessuna domanda corrisponde.",
+        "hows": {
+          "named": "Citata",
+          "card": "Solo scheda",
+          "both": "Citata, con una scheda"
+        },
+        "namedYou": "Ti ha citato",
+        "notYou": "Non ti ha citato",
+        "columns": {
+          "question": "Domanda",
+          "checked": "Controllata",
+          "assistant": "Assistente",
+          "how": "Come",
+          "howHover": "Se la risposta l'ha citata, ne ha mostrato la scheda o entrambe le cose",
+          "you": "Anche tu",
+          "youHover": "Se la stessa risposta ha citato te"
+        }
+      }
+    },
+    "yourPages": {
+      "title": "Le tue pagine",
+      "description": "Quali tue pagine gli assistenti AI collegano, e quali leggono senza collegarle.",
+      "boxes": {
+        "linked": "Pagine collegate",
+        "linkedDetail": "{count, plural, one {# link dalle risposte AI in tutto} other {# link dalle risposte AI in tutto}}",
+        "rate": "Tasso di link",
+        "rateDetail": "Collegate {count} delle {of} volte in cui ChatGPT ha letto le tue pagine",
+        "noReads": "ChatGPT non ha ancora letto le tue pagine",
+        "least": "Più lette, meno collegate",
+        "leastNever": "{read, plural, one {ChatGPT l'ha letta una volta e non l'ha mai collegata} other {ChatGPT l'ha letta # volte e non l'ha mai collegata}}",
+        "leastSome": "ChatGPT l'ha letta {read, plural, one {una volta} other {# volte}} e collegata {linked, plural, one {una volta} other {# volte}}",
+        "beats": "Ti batte più spesso",
+        "beatsDetail": "{count, plural, one {Una volta, dopo che ChatGPT ha letto le tue pagine} other {# volte, dopo che ChatGPT ha letto le tue pagine}}",
+        "beatsNone": "ChatGPT non ha collegato un altro sito al posto del tuo"
+      },
+      "chart": {
+        "title": "Chi riceve i link",
+        "hint": "C'è una linea per le tue pagine, quelle dei rivali e gli altri siti. Più in alto ha ricevuto una quota maggiore dei link {when}. Spunta le pagine nella tabella per disegnare solo quelle.",
+        "hintTicked": "{count, plural, one {La pagina che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =2 {Le due pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =3 {Le tre pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =4 {Le quattro pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =5 {Le cinque pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} other {Le # pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.}}",
+        "you": "Le tue pagine",
+        "rivals": "Pagine dei rivali",
+        "others": "Altri siti",
+        "home": "Pagina iniziale"
+      },
+      "table": {
+        "title": "Le tue pagine nelle risposte AI",
+        "description": "Collegata conta ogni assistente. Solo ChatGPT dice quali pagine legge, quindi Letta e Tasso di link contano solo ChatGPT.",
+        "cut": "I link sono contati dalle tue prime {count} domande.",
+        "search": "Cerca pagine…",
+        "tickLabel": "Disegna {page} sul grafico",
+        "tickHeading": "Sul grafico",
+        "tickLimit": "Puoi disegnare fino a {most} pagine alla volta.",
+        "empty": "Nessuna risposta AI ha ancora collegato o letto le tue pagine.",
+        "noMatch": "Niente corrisponde a quella ricerca.",
+        "columns": {
+          "page": "Pagina",
+          "linked": "Collegata",
+          "linkedHover": "Volte in cui una risposta AI l'ha collegata",
+          "assistants": "Assistenti",
+          "assistantsHover": "Quanti assistenti l'hanno collegata",
+          "read": "Letta",
+          "readHover": "Volte in cui ChatGPT l'ha letta mentre scriveva una risposta",
+          "rate": "Tasso link",
+          "rateHover": "Quanto spesso ChatGPT l'ha collegata dopo averla letta"
+        }
+      }
+    },
+    "yourPage": {
+      "back": "Le tue pagine",
+      "description": "La tua pagina · {address}",
+      "open": "Apri la pagina",
+      "notFoundTitle": "Nessuna risposta AI ha collegato o letto quella pagina",
+      "notFoundDescription": "Torna a Le tue pagine e fai clic su una pagina nella tabella.",
+      "noMatch": "Niente corrisponde a quella ricerca.",
+      "boxes": {
+        "linked": "Collegata",
+        "linkedDetail": "{count, plural, =0 {Nessun assistente l'ha ancora collegata} one {Da # assistente} other {Da # assistenti}}",
+        "read": "Letta da ChatGPT",
+        "readDetail": "Volte in cui ChatGPT ha letto questa pagina mentre scriveva una risposta",
+        "rate": "Tasso di link",
+        "notRead": "ChatGPT non ha ancora letto questa pagina",
+        "rateNever": "ChatGPT non ha mai collegato questa pagina dopo averla letta",
+        "rateSome": "Collegata {count} delle {of} volte in cui ChatGPT ha letto questa pagina",
+        "instead": "Collegata al suo posto",
+        "insteadDetail": "{count, plural, one {Una volta, dopo che ChatGPT ha letto questa pagina} other {# volte, dopo che ChatGPT ha letto questa pagina}}",
+        "insteadNone": "Niente è stato collegato al suo posto"
+      },
+      "chart": {
+        "title": "Link a questa pagina",
+        "hint": "Ogni linea è un assistente. Più in alto l'ha collegata di più {when}."
+      },
+      "views": {
+        "label": "Cosa mostra la tabella",
+        "answers": "Risposte · {count}",
+        "instead": "Collegate al suo posto · {count}"
+      },
+      "answers": {
+        "title": "Risposte che l'hanno collegata o letta",
+        "description": "Fai clic su una domanda per vedere ogni risposta.",
+        "search": "Cerca domande…",
+        "empty": "Nessuna risposta ha collegato o letto questa pagina.",
+        "linked": "Collegata",
+        "readNotLinked": "Letta, non collegata",
+        "columns": {
+          "question": "Domanda",
+          "checked": "Controllata",
+          "assistant": "Assistente",
+          "thisPage": "Questa pagina",
+          "thisPageHover": "Cosa ha fatto l'assistente con questa pagina"
+        }
+      },
+      "instead": {
+        "title": "Pagine collegate al suo posto",
+        "description": "Quando ChatGPT ha letto questa pagina ma ne ha collegata un'altra.",
+        "search": "Cerca pagine…",
+        "empty": "Niente è stato collegato al suo posto.",
+        "yours": "Tua",
+        "columns": {
+          "page": "Pagina",
+          "whose": "Di chi",
+          "times": "Volte",
+          "timesHover": "Volte collegata al posto di questa pagina"
+        }
       }
     },
     "share": {
@@ -15466,39 +15686,6 @@
         },
         "empty": "Ancora nessuna azienda da mostrare. Chiedici di aggiungere i rivali che vuoi seguire.",
         "noMatch": "Nessuna azienda corrisponde."
-      }
-    },
-    "fanOut": {
-      "title": "Query fan-out",
-      "description": "Le ricerche su Google che gli assistenti AI hanno fatto per rispondere alle tue domande, e dove ti posizioni per ognuna.",
-      "chart": {
-        "title": "Dove ti posizioni per le ricerche fatte dagli assistenti",
-        "hint": "Ogni barra conta le ricerche in quella posizione su Google, divise per cosa vuole chi cerca.",
-        "intent": "Intento",
-        "everyIntent": "Ogni intento",
-        "bands": {
-          "top10": "Nei primi 10 di Google",
-          "lower": "Da 11 a 100",
-          "notTop100": "Non nei primi 100",
-          "notChecked": "Non ancora controllata"
-        }
-      },
-      "table": {
-        "title": "Tutte le ricerche",
-        "description": "Clicca una ricerca per vedere la domanda che c'è dietro.",
-        "tracking": "{count, plural, =0 {Non segui ancora nessuna ricerca su Google.} one {Segui 1 ricerca su Google.} other {Segui # ricerche su Google.}} Puoi seguirne fino a {limit}.",
-        "search": "Trova una ricerca…",
-        "columns": {
-          "track": "Segui",
-          "trackHover": "Spunta una ricerca per continuare a controllare la tua posizione su Google.",
-          "search": "Ricerca",
-          "intent": "Intento",
-          "intentHover": "Cosa vuole chi cerca",
-          "seen": "Volte",
-          "seenHover": "Quante volte l'hanno fatta gli assistenti",
-          "place": "Tua posizione",
-          "placeHover": "Dove ti posizioni su Google"
-        }
       }
     },
     "mentions": {
@@ -15572,6 +15759,19 @@
         "every": "Tutte le risposte",
         "open": "Leggi la risposta di {engine} del {day}",
         "whoElse": "Chi altro ha citato {engine}",
+        "saidAboutYou": "Cosa ha detto di te {engine}",
+        "stances": {
+          "RECOMMENDED": "Ti ha consigliato",
+          "NAMED": "Ti ha citato",
+          "WARNED_AGAINST": "Ha sconsigliato te",
+          "NOT_NAMED": "Non ti ha citato"
+        },
+        "linkedPages": "Le tue pagine che ha collegato",
+        "noneOfYours": "Nessuna delle tue",
+        "readPages": "Le tue pagine che ha letto senza collegarle",
+        "none": "Nessuna",
+        "cards": "Schede che ha mostrato",
+        "noCards": "Nessuna",
         "noOne": "Nessun altro",
         "notKept": "Questa risposta ha più di 90 giorni, quindi il suo testo non c'è più.",
         "empty": "Nessun assistente ha ancora risposto a questa domanda.",

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
+import { generativeYourPagesPath } from "@/convex/utils/generativeSearchPaths";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../_components/SiteCharts";
@@ -224,7 +225,7 @@ export default function SiteRivalPage() {
       <DataTable
         rows={cited.pager.pageRows}
         rowKey={(row) => row.url}
-        onRowClick={() => { if (hold) router.push(`/app/sites/${hold.siteId}/ai/sources`); }}
+        onRowClick={() => { if (hold) router.push(generativeYourPagesPath(hold.siteId)); }}
         search={cited.search}
         cardHeader={<TableBar footer={cited.pager.footer} noun="results" title={tcp("rivalTitle", { count: citedRows?.length ?? 0 })} actions={cited.download} />}
         empty={cited.empty}

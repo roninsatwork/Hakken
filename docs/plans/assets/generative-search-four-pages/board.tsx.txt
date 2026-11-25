@@ -1,0 +1,914 @@
+// Generative Search, four pages (Anthony, 25 November 2026: "i feel like we have lots of pages that could easily be
+// combined", then "draw these on a canvas please - its the high end UX that i need to see").
+// Businesses joins Share of voice and Businesses recommended. Your pages joins Sources cited and Read but not cited.
+// A question's page takes in Full answers, with each answer's links, pages read and cards in its row.
+// Names, icons, shares and the pages linked are morehandles.co.uk's, read from the app on 25 November 2026. Cards,
+// ratings, the map and pages read are made up: Period House Group doesn't buy what the AI apps show yet.
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { FileText, Link2, MessageSquareQuote, Store } from "lucide-react";
+import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+import { VisitLink } from "@/src/app/(dashboard)/app/sites/_components/VisitLink";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteDateRange, useSiteRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { SiteMark, SiteMarks } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { formatNumericDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TickActions, tickColumn, type TableTicks } from "@/src/ui/components/screens/TableTicks";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
+import { HakkenMarkdown } from "@/src/ui/components/chat/HakkenMarkdown";
+import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
+import { ICONS } from "./icons";
+
+const noop = () => {};
+const SITE_ID = "gs7s64z25gddkrkcarvpfjxw7x8fqkwn";
+const HOST = "morehandles.co.uk";
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+const CHECK_DAYS = ["2026-10-05", "2026-10-15", "2026-11-15"];
+const ENGINES = ["chatgpt", "perplexity", "gemini", "claude", "ai_mode"] as const;
+type Engine = (typeof ENGINES)[number];
+
+const named = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
+const dayWords = (day: string) => named(day, { day: "numeric", month: "long" });
+const percent = (value: number) => `${Math.round(value)}%`;
+const FIRST = dayWords(CHECK_DAYS[0]);
+const NEWEST = dayWords(CHECK_DAYS.at(-1)!);
+const WHEN = `from ${FIRST} to ${NEWEST}`;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's own menu, top bar and website header, as Generative Search has them.
+
+type PageId = "mentions" | "businesses" | "pages" | "fanOut";
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="GenerativeSearch" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                {children}
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+/** A page of the website: the website header, the section's menu with its four pages, then the page. */
+function WebsiteFrame({ current, children }: { current: PageId; children: ReactNode }) {
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          layout="compact"
+          back={{ label: "Generative Search", href: "/app/generative-search" }}
+          icon={<SiteMark host={HOST} iconUrl={ICONS[HOST] ?? null} owned />}
+          title={HOST}
+          pills={
+            <>
+              <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+              <StatusLabel tone="success">{`Last checked ${formatDateTime(Date.UTC(2026, 10, 15, 4, 48, 6))}`}</StatusLabel>
+            </>
+          }
+          action={<SiteDateRange custom />}
+        />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4 lg:self-start">
+            {/* Four pages, one for each kind of thing: questions, businesses, your pages and Google searches. */}
+            <SectionMenu
+              label="Generative Search pages"
+              currentId={current}
+              openAtFirst={["answers"]}
+              groups={[{ id: "answers", label: "AI answers", items: [
+                { id: "mentions", label: "Mentions", href: "#" },
+                { id: "businesses", label: "Businesses", href: "#" },
+                { id: "pages", label: "Your pages", href: "#" },
+                { id: "fanOut", label: "Fan-out queries", href: "#" },
+              ] }]}
+            />
+          </aside>
+          <section className="flex min-w-0 flex-col gap-3">
+            <SeesStandIn section="generativeSearch" />
+            {children}
+          </section>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The businesses: you, your rivals, and businesses the assistants showed as cards that you don't watch yet.
+
+type Business = {
+  host: string;
+  name: string;
+  you?: boolean;
+  watched: boolean;
+  /** How many times the assistants named it at each check, over every question, split by assistant. */
+  named: [number, number, number];
+  lean: Partial<Record<Engine, number>>;
+  cards: number;
+  rating: number | null;
+  map: { box: number } | "below" | "off" | null;
+};
+
+const BUSINESSES: Business[] = [
+  { host: HOST, name: "More Handles", you: true, watched: true, named: [13, 13, 13], lean: { chatgpt: 1.8, claude: 1.2 }, cards: 4, rating: 4.7, map: { box: 2 } },
+  { host: "handles4u.co.uk", name: "Handles4U", watched: true, named: [6, 9, 10], lean: { gemini: 1.5 }, cards: 6, rating: 4.8, map: { box: 1 } },
+  { host: "ironmongerydirect.co.uk", name: "IronmongeryDirect", watched: true, named: [9, 7, 7], lean: { perplexity: 1.6, ai_mode: 1.4 }, cards: 7, rating: 4.6, map: { box: 3 } },
+  { host: "doorhandlecompany.co.uk", name: "The Door Handle Company", watched: true, named: [9, 6, 5], lean: { claude: 1.4 }, cards: 3, rating: 4.9, map: "below" },
+  { host: "handlestore.com", name: "Handlestore", watched: true, named: [4, 2, 2], lean: {}, cards: 2, rating: 4.5, map: "off" },
+  { host: "tradefit.uk", name: "Tradefit", watched: true, named: [1, 2, 3], lean: {}, cards: 0, rating: 4.4, map: "off" },
+  { host: "hiatt-hardware.com", name: "Hiatt", watched: true, named: [0, 0, 1], lean: {}, cards: 0, rating: null, map: null },
+  { host: "corston.com", name: "Corston", watched: true, named: [0, 0, 0], lean: {}, cards: 0, rating: 4.8, map: "off" },
+  { host: "screwfix.com", name: "Screwfix", watched: false, named: [0, 0, 0], lean: {}, cards: 9, rating: 4.3, map: { box: 4 } },
+  { host: "doorhandlestore.co.uk", name: "Door Handle Store", watched: false, named: [0, 0, 0], lean: {}, cards: 5, rating: 4.7, map: "below" },
+  { host: "simplydoorhandles.co.uk", name: "Simply Door Handles", watched: false, named: [0, 0, 0], lean: {}, cards: 3, rating: 4.8, map: "off" },
+  { host: "jim-lawrence.co.uk", name: "Jim Lawrence", watched: false, named: [0, 0, 0], lean: {}, cards: 2, rating: 4.9, map: "off" },
+];
+const WATCHED = BUSINESSES.filter((entry) => entry.watched);
+const RIVALS = WATCHED.filter((entry) => !entry.you);
+const YOU = BUSINESSES[0];
+const colourOf = (business: Business) => {
+  const at = WATCHED.indexOf(business);
+  return at >= 0 && at < SITE_SERIES_COLOURS.length ? SITE_SERIES_COLOURS[at] : CHART_COMPARATOR_GREY;
+};
+const keyName = (business: Business) => (business.you ? "You" : business.name);
+/** Answers from ChatGPT and Google AI Mode that showed business cards, over the three checks. */
+const ANSWERS_WITH_CARDS = 19;
+
+/** The times the assistants ticked named a business at the checks given. Each assistant's part leans as set above. */
+function namedAt(business: Business, checks: readonly number[], engines: readonly string[]): number {
+  const weights = ENGINES.map((engine) => business.lean[engine] ?? 1);
+  const all = weights.reduce((sum, value) => sum + value, 0);
+  const part = ENGINES.reduce((sum, engine, at) => sum + (engines.includes(engine) ? weights[at] : 0), 0) / all;
+  return checks.reduce((sum, at) => sum + business.named[at] * part, 0);
+}
+function sharesAt(checks: readonly number[], engines: readonly string[]): Map<string, number> {
+  const counts = WATCHED.map((business) => namedAt(business, checks, engines));
+  const total = counts.reduce((sum, value) => sum + value, 0);
+  return new Map(WATCHED.map((business, at) => [business.host, total === 0 ? 0 : (counts[at] / total) * 100]));
+}
+
+function BusinessCell({ business }: { business: Business }) {
+  return (
+    <span className="flex min-w-0 items-center gap-2" title={business.host}>
+      <SiteMark small host={business.host} owned={business.you} iconUrl={ICONS[business.host] ?? null} />
+      <RecordLinkCell cut href={business.host === "handles4u.co.uk" ? "Business.dc.html" : "#"}>{business.name}</RecordLinkCell>
+      {business.you ? <TagLabel>You</TagLabel> : null}
+    </span>
+  );
+}
+
+const mapWords = (map: Business["map"]) => {
+  if (map === null) return "–";
+  if (map === "below") return "Below the map box";
+  if (map === "off") return "Not on the map";
+  return map.box === 1 ? "Map box for 1 search" : `Map box for ${map.box} searches`;
+};
+const mapOrder = (map: Business["map"]) => (map === null ? null : map === "off" ? 0 : map === "below" ? 0.5 : map.box);
+
+type BusinessRow = { business: Business; share: number | null; move: number | null };
+const BUSINESS_SORTS: SiteSortColumns<BusinessRow, "name" | "share" | "move" | "cards" | "rating" | "map"> = {
+  name: { value: (row) => row.business.name, first: "asc" },
+  share: { value: (row) => row.share, first: "desc" },
+  move: { value: (row) => row.move, first: "desc" },
+  cards: { value: (row) => row.business.cards, first: "desc" },
+  rating: { value: (row) => row.business.rating, first: "desc" },
+  map: { value: (row) => mapOrder(row.business.map), first: "desc" },
+};
+const SHOW = [{ key: "watched", label: "You and rivals" }, { key: "new", label: "Not watched yet" }];
+
+function BusinessesPage() {
+  const engineLabel = useEngineLabel();
+  const range = useSiteRange();
+  const checks = CHECK_DAYS.map((_, at) => at);
+  const [rivalsShown, setRivalsShown] = useState<string[]>(RIVALS.slice(0, 3).map((entry) => entry.host));
+  const [assistantsShown, setAssistantsShown] = useState<string[]>([...ENGINES]);
+  const [shown, setShown] = useState<string[]>(SHOW.map((entry) => entry.key));
+
+  const all = sharesAt(checks, ENGINES);
+  const before = sharesAt([0], ENGINES);
+  const after = sharesAt([checks.length - 1], ENGINES);
+  const ranked = [...WATCHED].sort((left, right) => all.get(right.host)! - all.get(left.host)!);
+  const place = ranked.indexOf(YOU) + 1;
+  const ordinal = (value: number) => `${value}${value === 1 ? "st" : value === 2 ? "nd" : value === 3 ? "rd" : "th"}`;
+  const firstShare = Math.round(before.get(HOST)!);
+  const newestShare = Math.round(after.get(HOST)!);
+
+  const drawn = [YOU, ...RIVALS.filter((entry) => rivalsShown.includes(entry.host))];
+  const chartRows = useMemo(() => checks.map((at) => {
+    const shares = sharesAt([at], assistantsShown);
+    return datedRow({ day: CHECK_DAYS[at] }, Object.fromEntries(drawn.map((entry) => [entry.host, Math.round(shares.get(entry.host)!)])));
+  }), [assistantsShown, drawn]);
+
+  const rows: BusinessRow[] = BUSINESSES
+    .filter((business) => (business.watched ? shown.includes("watched") : shown.includes("new")))
+    .map((business) => ({
+      business,
+      share: business.watched ? all.get(business.host)! : null,
+      move: business.watched ? after.get(business.host)! - before.get(business.host)! : null,
+    }));
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = rows.filter((row) => !matches || matches(row.business.name) || matches(row.business.host));
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, BUSINESS_SORTS, { opening: "share", name: (row) => row.business.name });
+  const pager = useSitePager(sorted);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader icon={<Store className="h-5 w-5 text-brand" />} title="Businesses" description="Which businesses AI assistants name for your questions, and how often it's you." />
+      <FigureRow>
+        <Figure emphasis label="Your share" value={percent(all.get(HOST)!)} detail={<ChangeLine by={newestShare - firstShare}>{newestShare === firstShare ? `The same on ${NEWEST} as on ${FIRST}` : `${newestShare}% on ${NEWEST}, ${newestShare > firstShare ? "up" : "down"} from ${firstShare}% on ${FIRST}`}</ChangeLine>} />
+        <Figure label="Your place" value={ordinal(place)} detail={`Out of ${WATCHED.length} businesses you watch`} />
+        <Figure label="Cards showing you" value={YOU.cards} detail={`Out of ${ANSWERS_WITH_CARDS} answers that showed cards`} />
+        <Figure label="In the map box, not in AI answers" value={2} detail="Out of 2 searches where you're in the map box" />
+      </FigureRow>
+
+      <SiteChartCard
+        title="Your share against your rivals"
+        hint={`Each line is a business. Higher up means a bigger share ${WHEN}.`}
+        controls={
+          <div className="flex flex-wrap items-center gap-2">
+            <TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={RIVALS.map((business) => ({ key: business.host, label: business.name }))} ticked={rivalsShown} onChange={setRivalsShown} />
+            <TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={assistantsShown} onChange={setAssistantsShown} />
+          </div>
+        }
+        exportName={`${HOST}-businesses-${range.from}-to-${range.to}`}
+        csv={() => ""}
+        enoughData
+      >
+        {assistantsShown.length > 0 ? (
+          <SiteLineChart
+            sharedScale
+            pointDots={false}
+            data={chartRows}
+            formatScale={percent}
+            formatValue={(value) => percent(value)}
+            series={drawn.map((business) => ({ key: business.host, name: keyName(business), colour: colourOf(business) }))}
+          />
+        ) : (
+          <p className="py-16 text-center text-[13px] text-secondary">Tick an assistant in the Assistants menu to draw the chart.</p>
+        )}
+      </SiteChartCard>
+
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.business.host}
+        rowClassName={(row) => (row.business.you ? "bg-brand/5" : "")}
+        search={{ value: search, onChange: setSearch, placeholder: "Search businesses…" }}
+        filters={<TickSelect align="end" label="Show" everyWord="Every business" choices={SHOW} ticked={shown} onChange={setShown} />}
+        cardHeader={<TableBar footer={pager.footer} noun="businesses" title="Every business the assistants name or show" description="Cards are the businesses ChatGPT and Google AI Mode show beside an answer." />}
+        empty={{ icon: <Store className="h-8 w-8 text-muted/30" />, label: "No business matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "name", header: "Business", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <BusinessCell business={row.business} /> },
+          { key: "share", header: <span title="Its share of the times an assistant named a business">Share</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => (row.share === null ? <span className="text-[12px] text-muted" title="Not one you watch">–</span> : <span className="font-mono text-[12px]">{percent(row.share)}</span>) },
+          { key: "move", header: <span title={`Share, up or down from ${FIRST} to ${NEWEST}`}>Up or down</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => (row.move === null ? <span className="text-[12px] text-muted">–</span> : <Change by={Math.round(row.move)} same />) },
+          { key: "cards", header: <span title="Answers that showed it as a card">Cards</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.business.cards}</span> },
+          { key: "rating", header: <span title="Its rating on Google">Rating</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.business.rating === null ? "–" : row.business.rating.toFixed(1)}</span> },
+          { key: "map", header: <span title="On Google's map for your searches">Map</span>, sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span className="whitespace-nowrap text-[12px] text-secondary">{mapWords(row.business.map)}</span> },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Your pages: every page of yours an answer linked to, or ChatGPT read, with how often a read ended in a link.
+
+type OwnPage = { page: string; linked: number; engines: Engine[]; read: number; chatgptLinked: number };
+const OWN_PAGES: OwnPage[] = [
+  { page: "/door-handles.html", linked: 9, engines: ["claude", "gemini", "perplexity"], read: 7, chatgptLinked: 0 },
+  { page: "/", linked: 8, engines: ["chatgpt", "claude", "gemini"], read: 8, chatgptLinked: 3 },
+  { page: "/handles/black-antique-ironmongery.html", linked: 4, engines: ["gemini", "perplexity"], read: 0, chatgptLinked: 0 },
+  { page: "/buy-by-brand.html", linked: 3, engines: ["claude"], read: 0, chatgptLinked: 0 },
+  { page: "/hinges.html", linked: 3, engines: ["claude"], read: 0, chatgptLinked: 0 },
+  { page: "/cupboard-handles-knobs/kitchen-door-handles/kitchen-cupboard-handles.html", linked: 2, engines: ["chatgpt"], read: 3, chatgptLinked: 2 },
+  { page: "/handles/door-handles-on-rose/matt-black-door-handles.html", linked: 2, engines: ["claude"], read: 0, chatgptLinked: 0 },
+  { page: "/blog/how-to-choose-perfect-door-handles/", linked: 1, engines: ["gemini"], read: 0, chatgptLinked: 0 },
+  { page: "/buy-by-brand/foxcote-foundries.html", linked: 1, engines: ["perplexity"], read: 0, chatgptLinked: 0 },
+  { page: "/door-knobs/luxury-door-knobs.html", linked: 1, engines: ["gemini"], read: 0, chatgptLinked: 0 },
+  { page: "/handles.html", linked: 1, engines: ["perplexity"], read: 9, chatgptLinked: 0 },
+  { page: "/handles/door-handles-on-backplate/brass-door-handles.html", linked: 1, engines: ["chatgpt"], read: 2, chatgptLinked: 1 },
+  { page: "/door-knobs.html", linked: 0, engines: [], read: 6, chatgptLinked: 0 },
+  { page: "/handles/lever-handles.html", linked: 0, engines: [], read: 5, chatgptLinked: 0 },
+  { page: "/ironmongery.html", linked: 0, engines: [], read: 4, chatgptLinked: 0 },
+];
+const wins = (row: OwnPage) => (row.read > 0 ? (row.chatgptLinked / row.read) * 100 : null);
+const PAGE_SORTS: SiteSortColumns<OwnPage, "page" | "linked" | "engines" | "read" | "wins"> = {
+  page: { value: (row) => row.page, first: "asc" },
+  linked: { value: (row) => row.linked, first: "desc" },
+  engines: { value: (row) => row.engines.length, first: "desc" },
+  read: { value: (row) => row.read, first: "desc" },
+  wins: { value: wins, first: "desc" },
+};
+
+/**
+ * Of every link each assistant gave in its answers at each check, out of 100: to your pages and to rivals' pages. The
+ * rest went to other websites. (Anthony, on the canvas, 25 November 2026: "can this chart be over time".)
+ */
+const LINK_SHARES: Record<Engine, Array<[number, number]>> = {
+  chatgpt: [[9, 44], [12, 41], [14, 39]],
+  perplexity: [[15, 32], [18, 30], [20, 29]],
+  gemini: [[19, 30], [22, 28], [24, 27]],
+  claude: [[22, 37], [25, 35], [27, 33]],
+  ai_mode: [[8, 40], [9, 38], [10, 37]],
+};
+/** A page's links at one check, from the assistants ticked: its links spread over the three checks, rising to the newest. */
+function pageLinksAt(row: OwnPage, at: number, engines: readonly string[]): number {
+  if (row.engines.length === 0) return 0;
+  const part = row.engines.filter((engine) => engines.includes(engine)).length / row.engines.length;
+  const spread = [Math.floor(row.linked * 0.25), Math.floor(row.linked * 0.3)];
+  const each = [...spread, row.linked - spread[0] - spread[1]];
+  return Math.round(each[at] * part);
+}
+/** Each check's shares, over the assistants ticked: you, rivals and every other website. */
+function linkSharesAt(at: number, engines: readonly string[]) {
+  const ticked = ENGINES.filter((engine) => engines.includes(engine));
+  const you = ticked.reduce((sum, engine) => sum + LINK_SHARES[engine][at][0], 0) / Math.max(ticked.length, 1);
+  const rivals = ticked.reduce((sum, engine) => sum + LINK_SHARES[engine][at][1], 0) / Math.max(ticked.length, 1);
+  return { you: Math.round(you), rivals: Math.round(rivals), others: 100 - Math.round(you) - Math.round(rivals) };
+}
+
+function PagesPage() {
+  const engineLabel = useEngineLabel();
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const matching = OWN_PAGES.filter((row) => !matches || matches(row.page));
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, PAGE_SORTS, { opening: "linked", name: (row) => row.page });
+  const pager = useSitePager(sorted);
+
+  const linkedPages = OWN_PAGES.filter((row) => row.linked > 0);
+  const links = linkedPages.reduce((sum, row) => sum + row.linked, 0);
+  const reads = OWN_PAGES.reduce((sum, row) => sum + row.read, 0);
+  const readLinked = OWN_PAGES.reduce((sum, row) => sum + row.chatgptLinked, 0);
+  const least = [...OWN_PAGES].sort((left, right) => (right.read - right.chatgptLinked) - (left.read - left.chatgptLinked))[0];
+
+  const [assistantsShown, setAssistantsShown] = useState<string[]>([...ENGINES]);
+  // A tick in the table draws that page on the chart instead (Anthony, on the canvas, 25 November 2026: "can we add to the
+  // table - a check box that selects lines from the chart"), up to ten, as Search Console's All pages does.
+  const [ticked, setTicked] = useState<string[]>([]);
+  const ticks: TableTicks = { keys: ticked, set: setTicked, most: 10, limit: "You can draw up to 10 pages at once." };
+  const tickedPages = ticked.map((page) => OWN_PAGES.find((row) => row.page === page)!).filter(Boolean);
+  const data = ticked.length === 0
+    ? CHECK_DAYS.map((day, at) => datedRow({ day }, linkSharesAt(at, assistantsShown)))
+    : CHECK_DAYS.map((day, at) => datedRow({ day }, Object.fromEntries(tickedPages.map((row, index) => [`p${index}`, pageLinksAt(row, at, assistantsShown)]))));
+  const series = ticked.length === 0
+    ? [
+      { key: "you", name: "Your pages", colour: SITE_SERIES_COLOURS[0] },
+      { key: "rivals", name: "Rivals' pages", colour: SITE_SERIES_COLOURS[1] },
+      { key: "others", name: "Other websites", colour: "var(--color-muted)" },
+    ]
+    : tickedPages.map((row, index) => ({ key: `p${index}`, name: row.page === "/" ? "Home page" : row.page, colour: SITE_SERIES_COLOURS[index % SITE_SERIES_COLOURS.length] }));
+  const counted = ["The page", "The two pages", "The three pages", "The four pages", "The five pages"][ticked.length - 1] ?? `The ${ticked.length} pages`;
+  const hint = ticked.length === 0
+    ? `There's a line for your pages, rivals' pages and other websites. Higher up got a bigger share of the links ${WHEN}. Tick pages in the table to draw only those.`
+    : `${counted} you've ticked in the table, ${WHEN}. Higher up got more links.`;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader icon={<Link2 className="h-5 w-5 text-brand" />} title="Your pages" description="Which of your pages AI assistants link to, and which they read but don't link to." />
+      <FigureRow>
+        <Figure emphasis label="Pages linked" value={linkedPages.length} detail={`${links} links ${WHEN}`} />
+        <Figure label="Link rate" value={percent((readLinked / reads) * 100)} detail={`${readLinked} of the ${reads} times ChatGPT read your pages`} />
+        <Figure named label="Read most, linked least" value={least.page} detail={`ChatGPT read it ${least.read} times and never linked to it`} />
+        <Figure named label="Beats you most often" value="Handles4U" detail="6 times ChatGPT read your pages but linked to theirs" />
+      </FigureRow>
+
+      <SiteChartCard
+        title="Who gets the links"
+        hint={hint}
+        controls={<TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={assistantsShown} onChange={setAssistantsShown} />}
+        exportName={`${HOST}-who-gets-the-links`}
+        csv={() => ""}
+        enoughData
+      >
+        {assistantsShown.length > 0 ? (
+          <SiteLineChart
+            key={ticked.length === 0 ? "shares" : "pages"}
+            sharedScale
+            pointDots={false}
+            data={data}
+            formatScale={ticked.length === 0 ? percent : (value) => String(Math.round(value))}
+            formatValue={(value) => (ticked.length === 0 ? percent(value) : String(value))}
+            series={series}
+          />
+        ) : (
+          <p className="py-16 text-center text-[13px] text-secondary">Tick an assistant in the Assistants menu to draw the chart.</p>
+        )}
+      </SiteChartCard>
+
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.page}
+        search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="pages" title="Your pages in AI answers" description="Linked counts every assistant. Only ChatGPT says which pages it reads, so Read and Link rate count only ChatGPT." actions={<TickActions ticks={ticks} rows={pager.pageRows ?? []} rowKey={(row) => row.page} />} />}
+        empty={{ icon: <Link2 className="h-8 w-8 text-muted/30" />, label: "No page matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          tickColumn<OwnPage>(ticks, { rowKey: (row) => row.page, label: (row) => `Draw ${row.page} on the chart`, heading: "On the chart" }),
+          { key: "page", header: "Page", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={row.page === "/door-handles.html" ? "YourPage.dc.html" : "#"} className="text-[12px] text-info">{row.page || "/"}</RecordLinkCell> },
+          { key: "linked", header: <span title="Times an AI answer linked to it">Linked</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.linked}</span> },
+          { key: "engines", header: <span title="How many assistants linked to it">Assistants</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]" title={row.engines.map(engineLabel).join(", ")}>{row.engines.length}</span> },
+          { key: "read", header: <span title="Times ChatGPT read it while writing an answer">Read</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.read}</span> },
+          { key: "wins", header: <span title="How often ChatGPT linked to it after reading it">Link rate</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{wins(row) === null ? "–" : percent(wins(row)!)}</span> },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A question's page, opened from Mentions: as built today, with each answer's links, pages read and cards in its row.
+
+const QUESTION = "Where can I buy good quality door handles online in the UK?";
+type Kind = "rivalsOnly" | "both" | "youOnly" | "none";
+type Stance = "RECOMMENDED" | "NAMED" | "WARNED" | "NOT_NAMED";
+type Answer = {
+  key: string; day: string; engine: Engine; you: boolean; stance: Stance; rivals: string[];
+  others: string[]; linked: string[]; read: string[]; cards: string[]; text: string;
+};
+const KIND_WORDS: Record<Kind, string> = { rivalsOnly: "Only rivals", both: "You and rivals", youOnly: "Only you", none: "No one you watch" };
+const STANCE: Record<Stance, { words: string; tone: StatusTone }> = {
+  RECOMMENDED: { words: "Recommended you", tone: "success" },
+  NAMED: { words: "Named you", tone: "info" },
+  WARNED: { words: "Warned against you", tone: "danger" },
+  NOT_NAMED: { words: "Didn't name you", tone: "neutral" },
+};
+const NAME_OF = new Map(BUSINESSES.map((entry) => [entry.host, entry.name]));
+
+const ANSWERS: Answer[] = [
+  {
+    key: "a1", day: "2026-11-15", engine: "chatgpt", you: false, stance: "NOT_NAMED", rivals: ["handles4u.co.uk", "ironmongerydirect.co.uk"],
+    others: ["Screwfix", "Door Handle Store"], linked: [], read: ["/door-handles.html", "/handles.html"], cards: ["Handles4U", "IronmongeryDirect", "Screwfix"],
+    text: "There are a few good places to buy quality door handles online in the UK.\n\n- **Handles4U** has a wide range of modern and traditional handles, with fast UK delivery.\n- **IronmongeryDirect** stocks thousands of handles and sends most orders the next day.\n- **Screwfix** is good for cheaper handles you can pick up the same day.\n- **Door Handle Store** sells designer handles and matching door furniture.\n\nFor an old house, choose solid brass handles over plated ones.",
+  },
+  {
+    key: "a2", day: "2026-11-15", engine: "claude", you: true, stance: "RECOMMENDED", rivals: ["handles4u.co.uk", "doorhandlecompany.co.uk", "tradefit.uk"],
+    others: [], linked: ["/door-handles.html", "/handles/door-handles-on-rose/matt-black-door-handles.html"], read: [], cards: [],
+    text: "These UK shops are worth a look for good door handles.\n\n- **More Handles** has one of the widest ranges, from cheap to designer, with clear photos of every finish.\n- **Handles4U** is strong on modern lever handles.\n- **The Door Handle Company** suits period homes.\n- **Tradefit** sells trade packs at good prices.\n\nMore Handles is a good first stop if you want the same handles in every room.",
+  },
+  { key: "a3", day: "2026-10-15", engine: "gemini", you: false, stance: "NOT_NAMED", rivals: ["handles4u.co.uk", "doorhandlecompany.co.uk", "ironmongerydirect.co.uk"], others: ["Simply Door Handles", "Jim Lawrence"], linked: [], read: [], cards: [], text: "" },
+  { key: "a4", day: "2026-11-15", engine: "gemini", you: true, stance: "NAMED", rivals: ["handles4u.co.uk", "ironmongerydirect.co.uk"], others: [], linked: ["/door-handles.html"], read: [], cards: [], text: "" },
+  { key: "a5", day: "2026-10-15", engine: "claude", you: true, stance: "NAMED", rivals: ["handles4u.co.uk"], others: [], linked: ["/"], read: [], cards: [], text: "" },
+  { key: "a6", day: "2026-10-05", engine: "claude", you: true, stance: "RECOMMENDED", rivals: ["doorhandlecompany.co.uk"], others: [], linked: ["/"], read: [], cards: [], text: "" },
+  { key: "a7", day: "2026-10-05", engine: "gemini", you: true, stance: "NAMED", rivals: ["ironmongerydirect.co.uk", "doorhandlecompany.co.uk"], others: [], linked: [], read: [], cards: [], text: "" },
+  { key: "a8", day: "2026-10-15", engine: "chatgpt", you: true, stance: "RECOMMENDED", rivals: [], others: [], linked: ["/"], read: ["/", "/door-handles.html"], cards: ["More Handles"], text: "" },
+  { key: "a9", day: "2026-10-05", engine: "chatgpt", you: true, stance: "NAMED", rivals: [], others: [], linked: [], read: ["/"], cards: [], text: "" },
+  { key: "a10", day: "2026-11-15", engine: "perplexity", you: false, stance: "NOT_NAMED", rivals: [], others: ["Screwfix"], linked: [], read: [], cards: [], text: "" },
+  { key: "a11", day: "2026-10-15", engine: "perplexity", you: false, stance: "NOT_NAMED", rivals: [], others: [], linked: [], read: [], cards: [], text: "" },
+  { key: "a12", day: "2026-10-05", engine: "perplexity", you: false, stance: "NOT_NAMED", rivals: [], others: [], linked: [], read: [], cards: [], text: "" },
+];
+const kindOf = (answer: Answer): Kind => (answer.you ? (answer.rivals.length > 0 ? "both" : "youOnly") : answer.rivals.length > 0 ? "rivalsOnly" : "none");
+const KINDS: Kind[] = ["rivalsOnly", "both", "youOnly", "none"];
+const Q_ENGINES: Engine[] = ["chatgpt", "perplexity", "gemini", "claude"];
+
+function QuestionPage() {
+  const engineLabel = useEngineLabel();
+  const rivals = useMemo(() => {
+    const counted = new Map<string, number>();
+    for (const answer of ANSWERS) for (const host of answer.rivals) counted.set(host, (counted.get(host) ?? 0) + 1);
+    return RIVALS.filter((entry) => counted.has(entry.host)).sort((left, right) => (counted.get(right.host) ?? 0) - (counted.get(left.host) ?? 0));
+  }, []);
+  const [rivalsShown, setRivalsShown] = useState<string[]>(rivals.slice(0, 3).map((entry) => entry.host));
+  const [enginesShown, setEnginesShown] = useState<string[]>([...Q_ENGINES]);
+  const [shown, setShown] = useState<string[]>([...KINDS]);
+  const counted = ANSWERS.filter((answer) => enginesShown.includes(answer.engine));
+  const drawn = [YOU, ...rivals.filter((entry) => rivalsShown.includes(entry.host))];
+  const chartRows = CHECK_DAYS.map((day) => {
+    const that = counted.filter((answer) => answer.day === day);
+    return datedRow({ day }, Object.fromEntries(drawn.map((entry) => [entry.host, that.filter((answer) => (entry.you ? answer.you : answer.rivals.includes(entry.host))).length])));
+  });
+  const all = counted.map((answer) => ({ ...answer, kind: kindOf(answer) }))
+    .sort((left, right) => KINDS.indexOf(left.kind) - KINDS.indexOf(right.kind) || right.day.localeCompare(left.day));
+  const rows = all.filter((row) => shown.includes(row.kind));
+  const pager = useSitePager(rows);
+  const countOf = (kind: Kind) => all.filter((row) => row.kind === kind).length;
+
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          back={{ label: "Mentions", href: "#" }}
+          icon={<MessageSquareQuote className="h-6 w-6 text-brand" />}
+          title={QUESTION}
+          description="A question your customers ask, and how 4 AI assistants answer it."
+          pills={<><TagLabel>{`Checked 3 times since ${FIRST}`}</TagLabel><StatusLabel tone="success">{`Last checked ${NEWEST}`}</StatusLabel></>}
+        />
+        <SeesStandIn section="generativeSearch" />
+        <SiteChartCard
+          title="How often AI assistants named you and your rivals"
+          hint={`Each line is you or a rival. Higher up means more assistants named it from ${FIRST} to ${NEWEST}. Only the assistants ticked in the Assistants menu count. Google AI Mode hasn't been asked this question yet.`}
+          controls={
+            <div className="flex flex-wrap items-center gap-2">
+              <TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={rivals.map((entry) => ({ key: entry.host, label: entry.name }))} ticked={rivalsShown} onChange={setRivalsShown} />
+              <TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={Q_ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={enginesShown} onChange={setEnginesShown} />
+            </div>
+          }
+          exportName={`${HOST}-question`}
+          csv={() => ""}
+          enoughData
+        >
+          <SiteLineChart sharedScale pointDots={false} data={chartRows} formatValue={(value) => String(value)} series={drawn.map((entry) => ({ key: entry.host, name: keyName(entry), colour: colourOf(entry) }))} />
+        </SiteChartCard>
+        <FigureRow columns={3}>
+          <Figure emphasis label="Named only your rivals" value={String(countOf("rivalsOnly"))} detail={`Out of ${all.length} answers`} />
+          <Figure label="Named you" value={String(countOf("both") + countOf("youOnly"))} detail={`Out of ${all.length} answers, ${countOf("youOnly")} named only you.`} />
+          <Figure label="Named neither you nor a rival" value={String(countOf("none"))} detail={`Out of ${all.length} answers`} />
+        </FigureRow>
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={(row) => row.key}
+          footer={pager.footer}
+          filters={<TickSelect align="end" label="Show" everyWord="All answers" choices={KINDS.map((kind) => ({ key: kind, label: KIND_WORDS[kind] }))} ticked={shown} onChange={(next) => setShown(next as Kind[])} />}
+          rowClassName={(row) => (row.kind === "rivalsOnly" ? "bg-brand/5" : "")}
+          rowDetail={{
+            label: (row) => `Read ${engineLabel(row.engine)}'s answer on ${dayWords(row.day)}`,
+            content: (row) => <AnswerInRow answer={row} />,
+            openAtFirst: ["a1", "a2"],
+          }}
+          cardHeader={<TableBar footer={pager.footer} noun="answers" title="Each assistant's answer at each check" description="The answers that named only your rivals come first. Press a row to read the answer, the pages it linked to and who else it named." />}
+          empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No answer matches what's ticked in Show." }}
+          columns={[
+            { key: "day", header: "Checked", className: "w-px whitespace-nowrap", cell: (row) => <span className="block truncate font-mono text-[12px] text-foreground" title={dayWords(row.day)}>{formatNumericDay(row.day)}</span> },
+            { key: "engine", header: "Assistant", className: "w-full max-w-0", cell: (row) => <span className="block truncate text-[13px] text-foreground">{engineLabel(row.engine)}</span> },
+            { key: "kind", header: <span title="Who the answer named">Named</span>, className: "w-px whitespace-nowrap", cell: (row) => <StatusLabel tone={row.kind === "rivalsOnly" ? "danger" : row.you ? "success" : "neutral"}>{KIND_WORDS[row.kind]}</StatusLabel> },
+            {
+              key: "rivals",
+              header: <span title="The rivals an assistant named">Rivals</span>,
+              className: "w-px whitespace-nowrap",
+              cell: (row) => <SiteMarks sites={row.rivals.map((host) => ({ key: host, host, owned: false, iconUrl: ICONS[host] ?? null }))} label={(entry) => NAME_OF.get(entry.host) ?? entry.host} />,
+            },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+/** One line of an open answer: a small heading, then what it says. */
+function RowLine({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[12px] text-muted">{label}</span>
+      <span className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-foreground">{children}</span>
+    </div>
+  );
+}
+
+/** One answer, opened in its row: what it said of you, your pages it linked to and read, its cards, who else, its words. */
+function AnswerInRow({ answer }: { answer: Answer }) {
+  const engineLabel = useEngineLabel();
+  const engine = engineLabel(answer.engine);
+  const app = answer.engine === "chatgpt" || answer.engine === "ai_mode";
+  const pages = (list: string[]) => list.map((page) => <RecordLinkCell key={page} href="#" className="text-[12px] text-info">{page}</RecordLinkCell>);
+  return (
+    <div className="flex flex-col gap-4 py-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <RowLine label={`What ${engine} said about you`}><StatusLabel tone={STANCE[answer.stance].tone}>{STANCE[answer.stance].words}</StatusLabel></RowLine>
+        <RowLine label="Your pages it linked to">{answer.linked.length > 0 ? pages(answer.linked) : <span className="text-secondary">None of yours</span>}</RowLine>
+        {answer.engine === "chatgpt" ? (
+          <RowLine label="Your pages it read but didn't link to">{answer.read.filter((page) => !answer.linked.includes(page)).length > 0 ? pages(answer.read.filter((page) => !answer.linked.includes(page))) : <span className="text-secondary">None</span>}</RowLine>
+        ) : null}
+        {app ? <RowLine label="Cards it showed">{answer.cards.length > 0 ? answer.cards.join(", ") : <span className="text-secondary">No cards</span>}</RowLine> : null}
+      </div>
+      <RowLine label={`Who else ${engine} named`}>{answer.others.length > 0 ? answer.others.join(", ") : "No one else"}</RowLine>
+      {answer.text ? (
+        <div className="max-w-[75ch] text-[13px] text-secondary">
+          <HakkenMarkdown content={answer.text} highlight={["More Handles"]} highlightOthers={answer.rivals.map((host) => NAME_OF.get(host) ?? host)} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The two detail pages (Anthony, 25 November 2026: "are you drawing the detail pages to complete the ux"). A row on Your
+// pages opens its page, as Read but not cited's rows open one today. A row on Businesses opens that business.
+
+const QUESTIONS = [
+  QUESTION,
+  "What are the best websites for door handles and ironmongery in the UK?",
+  "Who sells matt black door handles in the UK at a good price?",
+  "Where can I buy kitchen cabinet handles online in the UK?",
+  "What are the best door handles for a period property?",
+  "Where can I buy traditional black iron door furniture in the UK?",
+  "Which UK supplier has the biggest range of door handles?",
+  "Where can a builder buy door handles and hinges in bulk in the UK?",
+  "What door handles should I choose for a house renovation?",
+  "Where can I buy brass door knobs and handles online in the UK?",
+];
+/** A question cell: the drawn question opens its page on the canvas, the rest open nothing here. */
+function QuestionCell({ question }: { question: string }) {
+  return <RecordLinkCell cut href={question === QUESTION ? "Question.dc.html" : "#"}>{question}</RecordLinkCell>;
+}
+const dayCell = (day: string) => <span className="block truncate font-mono text-[12px] text-foreground" title={dayWords(day)}>{formatNumericDay(day)}</span>;
+
+// /door-handles.html: linked 9 times by Claude, Gemini and Perplexity, read 7 times by ChatGPT and never linked by it.
+type PageAnswer = { key: string; question: string; day: string; engine: Engine; linked: boolean };
+const PAGE_ANSWERS: PageAnswer[] = [
+  { key: "l1", question: QUESTIONS[0], day: "2026-11-15", engine: "claude", linked: true },
+  { key: "l2", question: QUESTIONS[0], day: "2026-11-15", engine: "gemini", linked: true },
+  { key: "l3", question: QUESTIONS[6], day: "2026-11-15", engine: "claude", linked: true },
+  { key: "l4", question: QUESTIONS[1], day: "2026-11-15", engine: "perplexity", linked: true },
+  { key: "l5", question: QUESTIONS[9], day: "2026-11-15", engine: "gemini", linked: true },
+  { key: "l6", question: QUESTIONS[0], day: "2026-10-15", engine: "claude", linked: true },
+  { key: "l7", question: QUESTIONS[6], day: "2026-10-15", engine: "perplexity", linked: true },
+  { key: "l8", question: QUESTIONS[0], day: "2026-10-05", engine: "claude", linked: true },
+  { key: "l9", question: QUESTIONS[1], day: "2026-10-05", engine: "gemini", linked: true },
+  { key: "r1", question: QUESTIONS[0], day: "2026-11-15", engine: "chatgpt", linked: false },
+  { key: "r2", question: QUESTIONS[6], day: "2026-11-15", engine: "chatgpt", linked: false },
+  { key: "r3", question: QUESTIONS[2], day: "2026-11-15", engine: "chatgpt", linked: false },
+  { key: "r4", question: QUESTIONS[0], day: "2026-10-15", engine: "chatgpt", linked: false },
+  { key: "r5", question: QUESTIONS[9], day: "2026-10-15", engine: "chatgpt", linked: false },
+  { key: "r6", question: QUESTIONS[1], day: "2026-10-05", engine: "chatgpt", linked: false },
+  { key: "r7", question: QUESTIONS[6], day: "2026-10-05", engine: "chatgpt", linked: false },
+];
+type Instead = { url: string; host: string; whose: "RIVAL" | "OTHER"; times: number };
+const LINKED_INSTEAD: Instead[] = [
+  { url: "handles4u.co.uk/door-handles", host: "handles4u.co.uk", whose: "RIVAL", times: 4 },
+  { url: "ironmongerydirect.co.uk/door-handles", host: "ironmongerydirect.co.uk", whose: "RIVAL", times: 2 },
+  { url: "screwfix.com/c/doors-windows/door-handles", host: "screwfix.com", whose: "OTHER", times: 1 },
+];
+const PAGE_ANSWER_SORTS: SiteSortColumns<PageAnswer, "question" | "day" | "engine" | "linked"> = {
+  question: { value: (row) => row.question, first: "asc" },
+  day: { value: (row) => row.day, first: "desc" },
+  engine: { value: (row) => row.engine, first: "asc" },
+  linked: { value: (row) => (row.linked ? 1 : 0), first: "desc" },
+};
+const INSTEAD_SORTS: SiteSortColumns<Instead, "page" | "whose" | "times"> = {
+  page: { value: (row) => row.url, first: "asc" },
+  whose: { value: (row) => NAME_OF.get(row.host) ?? row.host, first: "asc" },
+  times: { value: (row) => row.times, first: "desc" },
+};
+
+function YourPageDetail() {
+  const engineLabel = useEngineLabel();
+  const [view, setView] = useState<"answers" | "instead">("answers");
+  const [enginesShown, setEnginesShown] = useState<string[]>(["claude", "gemini", "perplexity"]);
+  const linkers: Engine[] = ["claude", "gemini", "perplexity"];
+  const chartRows = CHECK_DAYS.map((day) => datedRow({ day }, Object.fromEntries(linkers.filter((engine) => enginesShown.includes(engine)).map((engine) => [engine, PAGE_ANSWERS.filter((row) => row.linked && row.day === day && row.engine === engine).length]))));
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const answers = PAGE_ANSWERS.filter((row) => !matches || matches(row.question));
+  const { rows: sortedAnswers, tableSort: answerSort } = useSiteSortedList(answers, PAGE_ANSWER_SORTS, { opening: "day", name: (row) => row.question });
+  const answersPager = useSitePager(sortedAnswers);
+  const instead = LINKED_INSTEAD.filter((row) => !matches || matches(row.url));
+  const { rows: sortedInstead, tableSort: insteadSort } = useSiteSortedList(instead, INSTEAD_SORTS, { opening: "times", name: (row) => row.url });
+  const insteadPager = useSitePager(sortedInstead);
+  const views = (
+    <SegmentedChoice
+      size="compact"
+      label="What the list shows"
+      value={view}
+      onChange={(next) => setView(next)}
+      options={[{ value: "answers", label: `Answers · ${PAGE_ANSWERS.length}` }, { value: "instead", label: `Linked instead · ${LINKED_INSTEAD.length}` }]}
+    />
+  );
+  const searchBox = { value: search, onChange: setSearch, placeholder: view === "answers" ? "Search questions…" : "Search pages…" };
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          back={{ label: "Your pages", href: "YourPages.dc.html" }}
+          icon={<FileText className="h-6 w-6 text-brand" />}
+          title="/door-handles.html"
+          description={`Your page · ${HOST}/door-handles.html`}
+          action={<VisitLink icon href="#">Open the page</VisitLink>}
+        />
+        <SeesStandIn section="generativeSearch" />
+        <FigureRow>
+          <Figure emphasis label="Linked" value={9} detail={`By 3 assistants ${WHEN}`} />
+          <Figure label="Read by ChatGPT" value={7} detail="Times ChatGPT read this page while writing an answer" />
+          <Figure label="Link rate" value="0%" detail="ChatGPT never linked to this page after reading it" />
+          <Figure named label="Linked instead" value="Handles4U" detail="4 times ChatGPT read this page but linked to theirs" />
+        </FigureRow>
+        <SiteChartCard
+          title="Links to this page"
+          hint={`Each line is an assistant. Higher up linked to it more ${WHEN}.`}
+          controls={<TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={linkers.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={enginesShown} onChange={setEnginesShown} />}
+          exportName={`${HOST}-door-handles-links`}
+          csv={() => ""}
+          enoughData
+        >
+          {enginesShown.length > 0 ? (
+            <SiteLineChart sharedScale pointDots={false} data={chartRows} formatValue={(value) => String(value)} series={linkers.filter((engine) => enginesShown.includes(engine)).map((engine, at) => ({ key: engine, name: engineLabel(engine), colour: SITE_SERIES_COLOURS[at] }))} />
+          ) : (
+            <p className="py-16 text-center text-[13px] text-secondary">Tick an assistant in the Assistants menu to draw the chart.</p>
+          )}
+        </SiteChartCard>
+        {view === "answers" ? (
+          <DataTable
+            rows={answersPager.pageRows}
+            rowKey={(row) => row.key}
+            views={views}
+            search={searchBox}
+            cardHeader={<TableBar footer={answersPager.footer} noun="answers" title="Answers that linked to it or read it" description="Click a question to see every answer to it." />}
+            empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+            footer={answersPager.footer}
+            sort={answerSort}
+            columns={[
+              { key: "question", header: "Question", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <QuestionCell question={row.question} /> },
+              { key: "day", header: "Checked", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => dayCell(row.day) },
+              { key: "engine", header: "Assistant", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span className="text-[13px] text-foreground">{engineLabel(row.engine)}</span> },
+              { key: "linked", header: <span title="What the assistant did with this page">This page</span>, sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <StatusLabel tone={row.linked ? "success" : "warning"}>{row.linked ? "Linked" : "Read, not linked"}</StatusLabel> },
+            ]}
+          />
+        ) : (
+          <DataTable
+            rows={insteadPager.pageRows}
+            rowKey={(row) => row.url}
+            views={views}
+            search={searchBox}
+            cardHeader={<TableBar footer={insteadPager.footer} noun="pages" title="Pages linked instead" description="When ChatGPT read this page but linked to another one." />}
+            empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+            footer={insteadPager.footer}
+            sort={insteadSort}
+            columns={[
+              { key: "page", header: "Page", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#" className="text-[12px] text-info">{row.url}</RecordLinkCell> },
+              { key: "whose", header: "Whose", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span className="text-[13px] text-foreground">{NAME_OF.get(row.host) ?? row.host}</span> },
+              { key: "times", header: <span title="Times linked in place of this page">Times</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.times}</span> },
+            ]}
+          />
+        )}
+      </div>
+    </Shell>
+  );
+}
+
+// Handles4U: named 25 times over the three checks, shown as a card 6 times.
+type BusinessAnswer = { key: string; question: string; day: string; engine: Engine; named: boolean; card: boolean; you: boolean };
+const BUSINESS_ANSWERS: BusinessAnswer[] = [
+  { key: "b1", question: QUESTIONS[0], day: "2026-11-15", engine: "chatgpt", named: true, card: true, you: false },
+  { key: "b2", question: QUESTIONS[0], day: "2026-11-15", engine: "claude", named: true, card: false, you: true },
+  { key: "b3", question: QUESTIONS[0], day: "2026-11-15", engine: "gemini", named: true, card: false, you: true },
+  { key: "b4", question: QUESTIONS[2], day: "2026-11-15", engine: "gemini", named: true, card: false, you: false },
+  { key: "b5", question: QUESTIONS[6], day: "2026-11-15", engine: "ai_mode", named: false, card: true, you: false },
+  { key: "b6", question: QUESTIONS[1], day: "2026-11-15", engine: "perplexity", named: true, card: false, you: true },
+  { key: "b7", question: QUESTIONS[9], day: "2026-11-15", engine: "chatgpt", named: true, card: true, you: true },
+  { key: "b8", question: QUESTIONS[0], day: "2026-10-15", engine: "gemini", named: true, card: false, you: false },
+  { key: "b9", question: QUESTIONS[0], day: "2026-10-15", engine: "claude", named: true, card: false, you: true },
+  { key: "b10", question: QUESTIONS[3], day: "2026-10-15", engine: "ai_mode", named: true, card: true, you: false },
+  { key: "b11", question: QUESTIONS[6], day: "2026-10-15", engine: "gemini", named: true, card: false, you: false },
+  { key: "b12", question: QUESTIONS[2], day: "2026-10-05", engine: "chatgpt", named: true, card: true, you: true },
+  { key: "b13", question: QUESTIONS[8], day: "2026-10-05", engine: "perplexity", named: true, card: false, you: false },
+  { key: "b14", question: QUESTIONS[1], day: "2026-10-05", engine: "ai_mode", named: false, card: true, you: true },
+];
+const BUSINESS_ANSWER_SORTS: SiteSortColumns<BusinessAnswer, "question" | "day" | "engine" | "how" | "you"> = {
+  question: { value: (row) => row.question, first: "asc" },
+  day: { value: (row) => row.day, first: "desc" },
+  engine: { value: (row) => row.engine, first: "asc" },
+  how: { value: (row) => (row.named ? 1 : 0) + (row.card ? 2 : 0), first: "desc" },
+  you: { value: (row) => (row.you ? 1 : 0), first: "asc" },
+};
+const howWords = (row: BusinessAnswer) => (row.named && row.card ? "Named, with a card" : row.card ? "Card only" : "Named");
+
+function BusinessDetail() {
+  const engineLabel = useEngineLabel();
+  const business = BUSINESSES.find((entry) => entry.host === "handles4u.co.uk")!;
+  const checks = CHECK_DAYS.map((_, at) => at);
+  const [enginesShown, setEnginesShown] = useState<string[]>([...ENGINES]);
+  const all = sharesAt(checks, ENGINES);
+  const before = Math.round(sharesAt([0], ENGINES).get(business.host)!);
+  const after = Math.round(sharesAt([checks.length - 1], ENGINES).get(business.host)!);
+  const drawn = [YOU, business];
+  const chartRows = checks.map((at) => {
+    const shares = sharesAt([at], enginesShown);
+    return datedRow({ day: CHECK_DAYS[at] }, Object.fromEntries(drawn.map((entry) => [entry.host, Math.round(shares.get(entry.host)!)])));
+  });
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = BUSINESS_ANSWERS.filter((row) => !matches || matches(row.question));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, BUSINESS_ANSWER_SORTS, { opening: "day", name: (row) => row.question });
+  const pager = useSitePager(sorted);
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          back={{ label: "Businesses", href: "Main.dc.html" }}
+          icon={<SiteMark host={business.host} iconUrl={ICONS[business.host] ?? null} />}
+          title={business.name}
+          description={`A rival · ${business.host}`}
+          action={<VisitLink icon href="#">Open the website</VisitLink>}
+        />
+        <SeesStandIn section="generativeSearch" />
+        <FigureRow>
+          <Figure emphasis label="Its share" value={percent(all.get(business.host)!)} detail={<ChangeLine by={after - before}>{`${after}% on ${NEWEST}, ${after > before ? "up" : "down"} from ${before}% on ${FIRST}`}</ChangeLine>} />
+          <Figure label="Named" value={business.named.reduce((sum, value) => sum + value, 0)} detail={`Times an AI answer named it ${WHEN}`} />
+          <Figure label="Cards" value={business.cards} detail={`Out of ${ANSWERS_WITH_CARDS} answers that showed cards`} />
+          <Figure label="Rating" value={business.rating === null ? "–" : business.rating.toFixed(1)} detail="On Google, from 312 reviews" />
+        </FigureRow>
+        <SiteChartCard
+          title="Its share against yours"
+          hint={`Each line is a business. Higher up means a bigger share ${WHEN}.`}
+          controls={<TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine) }))} ticked={enginesShown} onChange={setEnginesShown} />}
+          exportName={`${HOST}-handles4u-share`}
+          csv={() => ""}
+          enoughData
+        >
+          {enginesShown.length > 0 ? (
+            <SiteLineChart sharedScale pointDots={false} data={chartRows} formatScale={percent} formatValue={(value) => percent(value)} series={drawn.map((entry) => ({ key: entry.host, name: keyName(entry), colour: colourOf(entry) }))} />
+          ) : (
+            <p className="py-16 text-center text-[13px] text-secondary">Tick an assistant in the Assistants menu to draw the chart.</p>
+          )}
+        </SiteChartCard>
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={(row) => row.key}
+          search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }}
+          cardHeader={<TableBar footer={pager.footer} noun="answers" title="Answers that named it or showed its card" description="Click a question to see every answer to it." />}
+          empty={{ icon: <Store className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "question", header: "Question", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <QuestionCell question={row.question} /> },
+            { key: "day", header: "Checked", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => dayCell(row.day) },
+            { key: "engine", header: "Assistant", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span className="text-[13px] text-foreground">{engineLabel(row.engine)}</span> },
+            { key: "how", header: <span title="Whether the answer named it, showed its card or both">How</span>, sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span className="text-[13px] text-secondary">{howWords(row)}</span> },
+            { key: "you", header: <span title="Whether the same answer named you">You too</span>, sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <StatusLabel tone={row.you ? "success" : "danger"}>{row.you ? "Named you" : "Didn't name you"}</StatusLabel> },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = {
+  businesses: () => <WebsiteFrame current="businesses"><BusinessesPage /></WebsiteFrame>,
+  pages: () => <WebsiteFrame current="pages"><PagesPage /></WebsiteFrame>,
+  question: () => <QuestionPage />,
+  page: () => <YourPageDetail />,
+  business: () => <BusinessDetail />,
+} as const;
+type View = keyof typeof VIEWS;
+const PATHS: Record<View, string> = {
+  businesses: `/app/generative-search/${SITE_ID}/businesses`,
+  pages: `/app/generative-search/${SITE_ID}/your-pages`,
+  question: `/app/generative-search/${SITE_ID}/mentions/question`,
+  page: `/app/generative-search/${SITE_ID}/your-pages/page`,
+  business: `/app/generative-search/${SITE_ID}/businesses/business`,
+};
+
+function mount(element: HTMLElement, view: View = "businesses") {
+  window.__HK_PATH = PATHS[view] ?? PATHS.businesses;
+  const Page = VIEWS[view] ?? VIEWS.businesses;
+  const root = createRoot(element);
+  root.render(<Page />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenFourPages?: { mount: typeof mount } } }
+window.HakkenFourPages = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

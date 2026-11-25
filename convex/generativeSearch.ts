@@ -14,6 +14,10 @@ import { isTrackedHold } from "./utils/websitePairing";
 import { appError } from "./utils/appError";
 import { MOST_QUESTION_ANSWERS, MOST_TICKED_QUESTIONS } from "./utils/generativeSearchLimits";
 import { otherBusinesses } from "./utils/answerBusinesses";
+import { CARD_ENGINES, appAnswers, normalName, readBusinessesRecommended, sameHost } from "./siteAiApps";
+import { citedSourcesOf } from "./siteAnswers";
+import { answerStance } from "./utils/siteShapes";
+import type { BrandName } from "./utils/websiteBrands";
 
 /**
  * Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md; Anthony, 24 November 2026: "we
@@ -240,9 +244,28 @@ export const generativeAnswer = moduleQuery({
   returns: v.union(v.null(), v.object({
     text: v.union(v.string(), v.null()),
     others: v.array(v.string()),
+    /**
+     * How it treated you, your pages it linked to, and, where the assistant's app was read, your pages it read without
+     * linking to them and the business cards it showed (generative-search-four-pages-plan-2026-11-25.md, F5).
+     */
+    stance: v.union(v.literal("RECOMMENDED"), v.literal("NAMED"), v.literal("WARNED_AGAINST"), v.literal("NOT_NAMED")),
+    linked: v.array(v.string()),
+    app: v.union(v.null(), v.object({ read: v.array(v.string()), cards: v.array(v.string()) })),
   })),
   handler: async (ctx, args) => await readGenerativeAnswer(ctx, args),
 });
+
+/** A link's path on the website, "/door-handles.html", or null when it points somewhere else. */
+function pathOnHost(url: string, host: string): string | null {
+  try {
+    const parsed = new URL(url);
+    const bare = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    const own = host.toLowerCase().replace(/^www\./, "");
+    return bare === own || bare.endsWith(`.${own}`) ? parsed.pathname || "/" : null;
+  } catch {
+    return null;
+  }
+}
 
 export async function readGenerativeAnswer(ctx: Reader, args: { siteId: Id<"companyWebsites">; prompt: string; pullId: Id<"seoDataPulls"> }) {
   const site = await requireMySite(ctx, args.siteId);
@@ -260,12 +283,24 @@ export async function readGenerativeAnswer(ctx: Reader, args: { siteId: Id<"comp
     textId ? ctx.db.get(textId) : null,
     ctx.db.query("aiAnswerExtras").withIndex("by_pull", (q) => q.eq("pullId", args.pullId)).first(),
     websitesOf(ctx, site),
-    owner ? listGroupNames(ctx, owner) : new Map<Id<"websites">, Array<{ name: string }>>(),
+    owner ? listGroupNames(ctx, owner) : new Map<Id<"websites">, BrandName[]>(),
   ]);
   // Yours and your rivals' names and addresses, so the list holds only the others.
   const ours = websites.flatMap((entry) => [entry.host, ...(names.get(entry.websiteId) ?? []).map((brand) => brand.name)]);
   const words = text?.text ?? null;
-  return { text: words, others: otherBusinesses(words, (extras?.businesses ?? []).map((business) => business.name), ours) };
+  const host = site.website.host;
+  const linked = [...new Set((await citedSourcesOf(ctx, args.pullId)).map((url) => pathOnHost(url, host)).filter((path): path is string => path !== null))];
+  const seen = answersSeenBy([answer], names)[0];
+  return {
+    text: words,
+    others: otherBusinesses(words, (extras?.businesses ?? []).map((business) => business.name), ours),
+    stance: answerStance(seen, site.website._id),
+    linked,
+    app: extras ? {
+      read: [...new Set(extras.read.map((url) => pathOnHost(url, host)).filter((path): path is string => path !== null && !linked.includes(path)))],
+      cards: extras.businesses.map((business) => business.name),
+    } : null,
+  };
 }
 
 const lineValidator = v.object({
@@ -365,6 +400,129 @@ export async function readGenerativeMentionsSeries(ctx: Reader, args: {
     websiteId,
     points: steps.map(([day, lastDay]) => ({ day, lastDay, named: counts.get(websiteId)?.get(day)?.named ?? 0 })),
   }));
+}
+
+/**
+ * Businesses' cards, rating and map (generative-search-four-pages-plan-2026-11-25.md, F1): the businesses ChatGPT's app
+ * and Google AI Mode showed as cards beside each question's newest answer, with each one's Google rating and where it
+ * sits on Google's map for the website's tracked searches. Read as Visibility's Businesses recommended reads them
+ * (`readBusinessesRecommended`), from both assistants. The shares come from `generativeShare`.
+ */
+export const generativeBusinesses = moduleQuery({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites") },
+  returns: v.object({
+    /** Each question's newest answer from each assistant that shows cards. */
+    answers: v.number(),
+    showingBusinesses: v.number(),
+    showingYou: v.number(),
+    inBoxSkipped: v.number(),
+    inBoxYou: v.number(),
+    rows: v.array(v.object({
+      name: v.string(),
+      host: v.union(v.string(), v.null()),
+      you: v.boolean(),
+      shownIn: v.number(),
+      rating: v.union(v.number(), v.null()),
+      reviews: v.union(v.number(), v.null()),
+      map: v.union(v.literal("BOX"), v.literal("BELOW"), v.literal("OFF"), v.literal("UNKNOWN")),
+      boxSearches: v.number(),
+    })),
+  }),
+  handler: async (ctx, args) => {
+    const read = await readBusinessesRecommended(ctx, args, CARD_ENGINES);
+    return {
+      answers: read.answers,
+      showingBusinesses: read.showingBusinesses,
+      showingYou: read.showingYou,
+      inBoxSkipped: read.inBoxSkipped,
+      inBoxYou: read.inBoxYou,
+      rows: read.rows.map((row) => ({ name: row.name, host: row.host, you: row.you, shownIn: row.shownIn, rating: row.rating, reviews: row.reviews, map: row.map, boxSearches: row.boxSearches })),
+    };
+  },
+});
+
+/**
+ * One business's own page (generative-search-four-pages-plan-2026-11-25.md, F2), opened from a row on Businesses by its
+ * website or, with none, its name: who it is, its card's rating, and each question's newest answer from each assistant
+ * that named it or showed its card, with whether that answer named you too. Named is known for you and the rivals you
+ * watch (the list's saved rows, `siteListQuestions`); cards for any business ChatGPT's app or Google AI Mode showed.
+ * Its share over the dates comes from `generativeShare`. Null when nothing on this website's list names or shows it.
+ */
+export const generativeBusiness = moduleQuery({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), business: v.string() },
+  returns: v.union(v.null(), v.object({
+    name: v.string(),
+    host: v.union(v.string(), v.null()),
+    /** The website you watch it as, you or a rival; null for a business you don't watch. */
+    websiteId: v.union(v.id("websites"), v.null()),
+    isYou: v.boolean(),
+    iconUrl: v.union(v.string(), v.null()),
+    rating: v.union(v.number(), v.null()),
+    reviews: v.union(v.number(), v.null()),
+    /** The newest answers that showed it as a card, and those that showed any card. */
+    cards: v.number(),
+    cardAnswers: v.number(),
+    answers: v.array(v.object({ prompt: v.string(), engine: aiEngineValidator, day: v.string(), named: v.boolean(), card: v.boolean(), you: v.boolean() })),
+  })),
+  handler: async (ctx, args) => await readGenerativeBusiness(ctx, args),
+});
+
+/** A website's address as compared: lower case, without "www.". */
+const bareHost = (host: string) => host.toLowerCase().replace(/^www\./, "");
+
+export async function readGenerativeBusiness(ctx: Reader, args: { siteId: Id<"companyWebsites">; business: string }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const websites = await websitesOf(ctx, site);
+  const asked = args.business.trim();
+  const watched = websites.find((entry) => bareHost(entry.host) === bareHost(asked) || (entry.name !== null && normalName(entry.name) === normalName(asked))) ?? null;
+  const you = site.website._id;
+  const matches = (card: { name: string; host?: string }) => (watched
+    ? sameHost(card.host, bareHost(watched.host)) || (watched.isYou ? false : watched.name !== null && normalName(card.name) === normalName(watched.name))
+    : sameHost(card.host, bareHost(asked)) || normalName(card.name) === normalName(asked));
+
+  // Each question's newest answer from each assistant: named, from the list's saved rows.
+  const rows = new Map<string, { prompt: string; engine: AiEngine; day: string; named: boolean; card: boolean; you: boolean }>();
+  for (const question of await holdQuestionAnswers(ctx, listHold(site), site.place, MAX_LIST)) {
+    for (const entry of question.engines) {
+      const newest = (websiteId: Id<"websites">) => named(entry.sites.find((seen) => seen.websiteId === websiteId)?.newest);
+      rows.set(`${entry.engine} ${question.prompt}`, { prompt: question.prompt, engine: entry.engine, day: entry.lastDay, named: watched ? newest(watched.websiteId) : false, card: false, you: newest(you) });
+    }
+  }
+  // And its cards, from the newest answer of each assistant that shows them.
+  let cards = 0;
+  let cardAnswers = 0;
+  let card: { name: string; host?: string; rating?: number; reviews?: number } | null = null;
+  for (const engine of CARD_ENGINES) {
+    for (const answers of (await appAnswers(ctx, site, 1, engine)).values()) {
+      const answer = answers[0];
+      if (!answer) continue;
+      if (answer.extras.businesses.length > 0) cardAnswers += 1;
+      const shown = answer.extras.businesses.find(matches);
+      if (!shown) continue;
+      cards += 1;
+      card ??= shown;
+      const key = `${engine} ${answer.prompt}`;
+      const row = rows.get(key) ?? { prompt: answer.prompt, engine, day: answer.day, named: false, card: false, you: false };
+      rows.set(key, { ...row, card: true });
+    }
+  }
+  const answers = [...rows.values()].filter((row) => row.named || row.card)
+    .sort((left, right) => right.day.localeCompare(left.day) || AI_ENGINES.indexOf(left.engine) - AI_ENGINES.indexOf(right.engine) || left.prompt.localeCompare(right.prompt));
+  if (!watched && !card) return null;
+  return {
+    name: watched ? watched.name ?? watched.host : card?.name ?? asked,
+    host: watched ? watched.host : card?.host ?? null,
+    websiteId: watched?.websiteId ?? null,
+    isYou: watched?.isYou ?? false,
+    iconUrl: watched?.iconUrl ?? null,
+    rating: card?.rating ?? null,
+    reviews: card?.reviews ?? null,
+    cards,
+    cardAnswers,
+    answers,
+  };
 }
 
 /**

@@ -30,7 +30,11 @@ import { sharedSiteQuery } from "../../sites/_components/useSiteParam";
  */
 const PAGES = [
   { id: "mentions", group: "answers", segment: "mentions", counted: true },
-  { id: "share", group: "answers", segment: "share-of-voice", counted: false },
+  // Businesses took in Share of voice and Visibility's Businesses recommended on 25 November 2026
+  // (generative-search-four-pages-plan-2026-11-25.md, F1). Share of voice's address forwards here.
+  { id: "businesses", group: "answers", segment: "businesses", counted: false },
+  // Your pages took in Visibility's Sources cited and Read but not cited the same day (F3).
+  { id: "yourPages", group: "answers", segment: "your-pages", counted: false },
   // Fan-out queries joined them on 24 November 2026 (generative-search-fan-out-plan-2026-11-24.md, F1).
   { id: "fanOut", group: "answers", segment: "fan-out", counted: false },
 ] as const;
@@ -74,7 +78,10 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
 
   // A question's own page opens on top of Mentions, as a record does: its own header leads back, with no website header
   // or menu beside it (generative-search-question-plan-2026-11-25.md, Q1; drawn so on 25 November 2026).
-  if (pathname.startsWith(`/app/generative-search/${siteId}/mentions/question`)) {
+  // A business and one of your pages open the same way, on top of Businesses and Your pages
+  // (generative-search-four-pages-plan-2026-11-25.md, F2 and F4).
+  const records = ["mentions/question", "businesses/business", "your-pages/page"];
+  if (records.some((record) => pathname.startsWith(`/app/generative-search/${siteId}/${record}`))) {
     return (
       <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
         <Header />

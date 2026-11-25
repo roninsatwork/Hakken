@@ -1,9 +1,9 @@
-import { fireEvent, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useAction, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
-import SiteSourcesPage from "./ai/sources/page";
+import GenerativeYourPagesPage from "../../generative-search/[siteId]/your-pages/page";
 import SiteLinksComparedPage from "./backlinks/compared/page";
 import SiteNewLostPage from "./keywords/new-lost/page";
 
@@ -67,53 +67,38 @@ describe("a Sites table sent whole", () => {
     window.localStorage.clear();
   });
 
-  const CITED = {
+  // Your pages (generative-search-four-pages-plan-2026-11-25.md, F3), which took Sources cited's list in: its first
+  // cell is the tick that draws a page on the chart, so its page is the second.
+  const PAGES = {
     rows: [
-      { url: "https://ronins.co.uk/ai-agency/", page: "/ai-agency/", engines: ["chatgpt"], times: 4, firstDay: "2026-09-01", lastDay: "2026-09-20" },
-      { url: "https://ronins.co.uk/", page: "/", engines: ["chatgpt", "perplexity"], times: 9, firstDay: "2026-09-02", lastDay: "2026-09-10" },
-      { url: "https://ronins.co.uk/hub/", page: "/hub/", engines: ["perplexity"], times: 1, firstDay: "2026-09-03", lastDay: "2026-09-25" },
+      { url: "https://ronins.co.uk/ai-agency/", page: "/ai-agency/", linked: 4, engines: ["chatgpt"], read: 6, readLinked: 1 },
+      { url: "https://ronins.co.uk/", page: "/", linked: 9, engines: ["chatgpt", "perplexity"], read: 2, readLinked: 2 },
+      { url: "https://ronins.co.uk/hub/", page: "/hub/", linked: 1, engines: ["perplexity"], read: 0, readLinked: 0 },
     ],
-    cut: null,
+    cut: false,
+    beatsYou: null,
+    seen: { says: [], steps: [] },
   };
+  const LINKS = { engines: [], steps: [], you: [], rivals: [], links: [] };
+  const pagesOnScreen = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[1].textContent ?? "");
 
   it("opens on its own order, shown by the heading's arrow", () => {
-    openAt("", { "siteAi:listCitedPages": CITED });
-    render(<SiteSourcesPage />);
+    openAt("", { "generativePages:generativePages": PAGES, "generativePages:generativeLinks": LINKS });
+    render(<GenerativeYourPagesPage />);
 
-    expect(screen.getByRole("columnheader", { name: "sites.aiSources.columns.times" })).toHaveAttribute("aria-sort", "descending");
-    expect(firstCells()).toEqual(["/", "/ai-agency/", "/hub/"]);
+    expect(screen.getByRole("columnheader", { name: "generativeSearch.yourPages.table.columns.linked" })).toHaveAttribute("aria-sort", "descending");
+    expect(pagesOnScreen()).toEqual(["/", "/ai-agency/", "/hub/"]);
   });
 
   it("orders every row it holds by the heading in the address, either way round", () => {
-    openAt("sort=last&dir=asc", { "siteAi:listCitedPages": CITED });
-    render(<SiteSourcesPage />);
+    openAt("sort=read&dir=asc", { "generativePages:generativePages": PAGES, "generativePages:generativeLinks": LINKS });
+    render(<GenerativeYourPagesPage />);
 
-    expect(firstCells()).toEqual(["/", "/ai-agency/", "/hub/"]);
-    fireEvent.click(screen.getByRole("button", { name: "sites.aiSources.columns.lastCited" }));
-    // Back to the newest first, the column's own first press: the address drops it.
-    expect(lastWrite().get("sort")).toBe("last");
+    expect(pagesOnScreen()).toEqual(["/hub/", "/", "/ai-agency/"]);
+    fireEvent.click(screen.getByRole("button", { name: "generativeSearch.yourPages.table.columns.read" }));
+    // Back to the most read first, the column's own first press: the address drops the direction.
+    expect(lastWrite().get("sort")).toBe("read");
     expect(lastWrite().has("dir")).toBe(false);
-  });
-
-  it("puts its count and its download in the table's own top bar", () => {
-    openAt("", { "siteAi:listCitedPages": CITED });
-    render(<SiteSourcesPage />);
-
-    const card = screen.getByRole("table").parentElement?.parentElement as HTMLElement;
-    expect(within(card).getByText("ui.tableBar.pages 3")).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "sites.downloads.all" })).toBeInTheDocument();
-  });
-
-  it("asks for the download in the order on screen", async () => {
-    openAt("sort=engines", { "siteAi:listCitedPages": CITED });
-    const exportTable = vi.fn(async () => ({ fileName: "cited.csv", csv: "page", rows: 3, complete: true }));
-    vi.mocked(useAction).mockReturnValue(exportTable as never);
-    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:cited"), revokeObjectURL: vi.fn() });
-    render(<SiteSourcesPage />);
-
-    expect(firstCells()).toEqual(["/", "/ai-agency/", "/hub/"]);
-    fireEvent.click(screen.getByRole("button", { name: "sites.downloads.all" }));
-    await waitFor(() => expect(exportTable).toHaveBeenCalledWith({ siteId: "site_1", kind: "cited", sort: "engines", direction: "desc" }));
   });
 });
 

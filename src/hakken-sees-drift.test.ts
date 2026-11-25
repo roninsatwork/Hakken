@@ -69,6 +69,13 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/sites/[siteId]/ai/searched/page.tsx",
   // AI demand is gone (Anthony, 24 November 2026: "take it out"): its old address only forwards to the Overview.
   "src/app/(dashboard)/app/sites/[siteId]/ai/demand/page.tsx",
+  // Sources cited, Read but not cited and Businesses recommended are in Generative Search now
+  // (generative-search-four-pages-plan-2026-11-25.md, F6), and Share of voice is part of its Businesses: each old
+  // address only forwards there.
+  "src/app/(dashboard)/app/sites/[siteId]/ai/sources/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/ai/read/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/ai/businesses/page.tsx",
+  "src/app/(dashboard)/app/generative-search/[siteId]/share-of-voice/page.tsx",
   // A website in Generative Search opens on Mentions: its own address only forwards there.
   "src/app/(dashboard)/app/generative-search/[siteId]/page.tsx",
   // Visitors is Visits now (visits-redo-plan-2026-11-03.md): its old address only forwards there.

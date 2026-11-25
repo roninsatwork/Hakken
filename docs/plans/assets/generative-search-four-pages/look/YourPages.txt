@@ -1,0 +1,16 @@
+# Generative Search → Your pages — the approved look (board "YourPages" of docs/plans/assets/generative-search-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Your pages
+figures
+  figure: Pages linked
+  figure: Link rate
+  figure: Read most, linked least
+  figure: Beats you most often
+chart-card: Who gets the links
+  filter: Assistants
+search: Search pages…
+table: On the chart | Page | Linked | Assistants | Read | Link rate
+  table-bar: Your pages in AI answers
+  table-footer
+    select: Rows per page

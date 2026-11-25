@@ -3,7 +3,7 @@ import { seeing, seenValidator } from "./utils/hakkenSees";
 import { businessesSees, readSees } from "./utils/sees/aiAnswers";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
-import { answerPlace } from "./seoAiEngines";
+import { answerPlace, type AiEngine } from "./seoAiEngines";
 import { listHold, myRivals, requireMySite, type SiteReader } from "./siteAccess";
 import { holdQuestions } from "./holdLists";
 import { holdBrandNames } from "./holdProfiles";
@@ -28,27 +28,35 @@ import type { Site } from "./websiteSiteRows";
 type Reader = { db: QueryCtx["db"] };
 /** Each question's newest answers read: the last check, the one before, and two more for a business's usual place. */
 const ANSWERS_READ = 4;
-/** The one app that shows businesses and the pages it read. */
+/** The one app that shows the pages it read. */
 const ENGINE = "chatgpt" as const;
+/**
+ * The assistants that show business cards beside an answer: ChatGPT's app and Google AI Mode, both kept with each answer
+ * (`aiAnswerExtras`). Generative Search's Businesses reads both (generative-search-four-pages-plan-2026-11-25.md, F1).
+ */
+export const CARD_ENGINES = ["chatgpt", "ai_mode"] as const satisfies readonly AiEngine[];
 
-type AppAnswer = { prompt: string; day: string; extras: Doc<"aiAnswerExtras">; pullId: Id<"seoDataPulls">; textId: Id<"aiAnswerTexts"> };
+type AppAnswer = { prompt: string; engine: AiEngine; day: string; extras: Doc<"aiAnswerExtras">; pullId: Id<"seoDataPulls">; textId: Id<"aiAnswerTexts"> };
 
-/** Each of a website's questions' newest answers read from the app, newest first. */
-export async function appAnswers(ctx: Reader, site: Site, read = ANSWERS_READ): Promise<Map<string, AppAnswer[]>> {
+/**
+ * Each of a website's questions' newest answers read from one assistant's app, newest first, by question. ChatGPT's
+ * unless another is named: Google AI Mode's answers keep the cards it showed too, though not the pages it read.
+ */
+export async function appAnswers(ctx: Reader, site: Site, read = ANSWERS_READ, engine: AiEngine = ENGINE): Promise<Map<string, AppAnswer[]>> {
   const owner = site.hold;
   const limits = await readFanOutLimits(ctx, owner.companyId, owner._id);
   const questions = await holdQuestions(ctx, listHold(site), Math.min(MAX_PROMPTS_PER_WEBSITE, limits.promptsPerSite), { activeOnly: true });
   const byQuestion = new Map<string, AppAnswer[]>();
-  for (const question of questions.filter((entry) => entry.engines.includes(ENGINE))) {
+  for (const question of questions.filter((entry) => entry.engines.includes(engine))) {
     const index = await ctx.db
       .query("aiAnswerIndex")
-      .withIndex("by_question", (q) => q.eq("prompt", question.prompt).eq("engine", ENGINE).eq("locationCode", answerPlace(ENGINE, site.place)))
+      .withIndex("by_question", (q) => q.eq("prompt", question.prompt).eq("engine", engine).eq("locationCode", answerPlace(engine, site.place)))
       .order("desc")
       .take(read);
     const answers: AppAnswer[] = [];
     for (const row of index) {
       const extras = await ctx.db.query("aiAnswerExtras").withIndex("by_pull", (q) => q.eq("pullId", row.pullId)).first();
-      if (extras) answers.push({ prompt: question.prompt, day: row.day, extras, pullId: row.pullId, textId: row.textId });
+      if (extras) answers.push({ prompt: question.prompt, engine, day: row.day, extras, pullId: row.pullId, textId: row.textId });
     }
     byQuestion.set(question.prompt, answers);
   }
@@ -86,6 +94,8 @@ export const businessesRecommended = moduleQuery({
     showingYou: v.number(),
     showingYouBefore: v.union(v.number(), v.null()),
     inBoxSkipped: v.number(),
+    /** The tracked searches where the office is in Google's map box. */
+    inBoxYou: v.number(),
     town: v.union(v.string(), v.null()),
     rows: v.array(v.object({
       name: v.string(),
@@ -93,6 +103,8 @@ export const businessesRecommended = moduleQuery({
       you: v.boolean(),
       /** The questions whose newest answer showed it. */
       prompts: v.array(v.string()),
+      /** The newest answers that showed it, one a question for each assistant read. */
+      shownIn: v.number(),
       usualPlace: v.union(v.number(), v.null()),
       rating: v.union(v.number(), v.null()),
       reviews: v.union(v.number(), v.null()),
@@ -104,23 +116,33 @@ export const businessesRecommended = moduleQuery({
   handler: seeing(async (ctx, args: { siteId: Id<"companyWebsites"> }) => await readBusinessesRecommended(ctx, args), businessesSees),
 });
 
-/** businessesRecommended's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
-export async function readBusinessesRecommended(ctx: SiteReader, args: { siteId: Id<"companyWebsites"> }) {
+/**
+ * businessesRecommended's answer for the company the reader carries: the screen's, and a chat app's question's
+ * (`chatAppEyes/visibility.ts`). ChatGPT's app unless other assistants are named: Generative Search's Businesses reads
+ * Google AI Mode's cards as well (`CARD_ENGINES`). Each question's newest answer counts once for each assistant.
+ */
+export async function readBusinessesRecommended(ctx: SiteReader, args: { siteId: Id<"companyWebsites"> }, engines: readonly AiEngine[] = [ENGINE]) {
   const site = await requireMySite(ctx, args.siteId);
-  const byQuestion = await appAnswers(ctx, site);
+  const byEngine = await Promise.all(engines.map(async (engine) => await appAnswers(ctx, site, ANSWERS_READ, engine)));
+  const groups = byEngine.flatMap((byQuestion) => [...byQuestion.values()]);
   const host = site.website.host;
   const names = (await holdBrandNames(ctx, site.hold._id)).map((entry) => normalName(entry.name)).filter((name) => name.length > 2);
   const isYou = (business: { name: string; host?: string }) => sameHost(business.host, host) || names.some((name) => normalName(business.name).includes(name));
 
-  const latest = [...byQuestion.values()].flatMap((answers) => answers.slice(0, 1));
-  const before = [...byQuestion.values()].flatMap((answers) => answers.slice(1, 2));
-  const rows = new Map<string, { name: string; host: string | null; you: boolean; prompts: Set<string>; places: number[]; rating: number | null; reviews: number | null }>();
-  for (const answer of byQuestion.values()) {
+  const latest = groups.flatMap((answers) => answers.slice(0, 1));
+  const before = groups.flatMap((answers) => answers.slice(1, 2));
+  const rows = new Map<string, { name: string; host: string | null; you: boolean; prompts: Set<string>; shownIn: number; places: number[]; rating: number | null; reviews: number | null }>();
+  for (const answer of groups) {
     answer.forEach((entry, at) => entry.extras.businesses.forEach((business, place) => {
       const key = business.host ?? normalName(business.name);
-      const row = rows.get(key) ?? { name: business.name, host: business.host ?? null, you: isYou(business), prompts: new Set<string>(), places: [], rating: business.rating ?? null, reviews: business.reviews ?? null };
-      if (at === 0) row.prompts.add(entry.prompt);
+      const row = rows.get(key) ?? { name: business.name, host: business.host ?? null, you: isYou(business), prompts: new Set<string>(), shownIn: 0, places: [], rating: business.rating ?? null, reviews: business.reviews ?? null };
+      if (at === 0) {
+        row.prompts.add(entry.prompt);
+        row.shownIn += 1;
+      }
       row.places.push(place + 1);
+      row.rating ??= business.rating ?? null;
+      row.reviews ??= business.reviews ?? null;
       rows.set(key, row);
     }));
   }
@@ -149,13 +171,14 @@ export async function readBusinessesRecommended(ctx: SiteReader, args: { siteId:
   }
   const shownYou = (answers: AppAnswer[]) => answers.filter((answer) => answer.extras.businesses.some(isYou)).length;
   return {
-    questions: [...byQuestion.keys()],
+    questions: [...new Set(byEngine.flatMap((byQuestion) => [...byQuestion.keys()]))],
     answers: latest.length,
     showingBusinesses: latest.filter((answer) => answer.extras.businesses.length > 0).length,
     showingYou: shownYou(latest),
     showingYouBefore: before.length > 0 ? shownYou(before) : null,
     // The searches where the office is in the map box, while no newest answer shows it.
     inBoxSkipped: shownYou(latest) === 0 ? inBoxYou : 0,
+    inBoxYou,
     town: office?.town ?? null,
     rows: [...rows.values()].map((row) => {
       const map = office ? (boxBy.get(row.host ?? "") ?? boxBy.get(normalName(row.name))) : undefined;
@@ -164,6 +187,7 @@ export async function readBusinessesRecommended(ctx: SiteReader, args: { siteId:
         host: row.host,
         you: row.you,
         prompts: [...row.prompts],
+        shownIn: row.shownIn,
         usualPlace: row.places.length > 0 ? row.places.reduce((sum, place) => sum + place, 0) / row.places.length : null,
         rating: row.rating,
         reviews: row.reviews,

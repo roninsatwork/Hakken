@@ -12,9 +12,35 @@ export function generativeQuestionPath(siteId: string, prompt: string): string {
   return `/app/generative-search/${siteId}/mentions/question?question=${encodeURIComponent(prompt)}`;
 }
 
-/** Where a website's Share of voice lives since it moved into Generative Search (generative-search-share-of-voice-plan-2026-11-24.md, S1). */
+/**
+ * Where a website's Share of voice lives: since 25 November 2026 inside Businesses, which took it in with Visibility's
+ * Businesses recommended (generative-search-four-pages-plan-2026-11-25.md, F1). Every link to Share of voice lands there.
+ */
 export function generativeSharePath(siteId: string): string {
-  return `/app/generative-search/${siteId}/share-of-voice`;
+  return generativeBusinessesPath(siteId);
+}
+
+/** Businesses: every business the assistants name or show as a card (generative-search-four-pages-plan-2026-11-25.md, F1). */
+export function generativeBusinessesPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/businesses`;
+}
+
+/**
+ * Your pages: the website's pages AI assistants link to or read (generative-search-four-pages-plan-2026-11-25.md, F3). It
+ * took in Visibility's Sources cited and Read but not cited.
+ */
+export function generativeYourPagesPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/your-pages`;
+}
+
+/** One of your pages, opened from a row on Your pages (F4), by its path: "/door-handles.html". */
+export function generativeYourPagePath(siteId: string, page: string): string {
+  return `/app/generative-search/${siteId}/your-pages/page?page=${encodeURIComponent(page)}`;
+}
+
+/** One business's own page, opened from a row on Businesses (F2): by its website, or its name where it has none. */
+export function generativeBusinessPath(siteId: string, business: string): string {
+  return `/app/generative-search/${siteId}/businesses/business?business=${encodeURIComponent(business)}`;
 }
 
 /** Where a website's Fan-out queries live since they moved into Generative Search (generative-search-fan-out-plan-2026-11-24.md, F1). */

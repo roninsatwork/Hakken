@@ -9,6 +9,18 @@ import { answersSeenBy } from "./holdProfiles";
 import type { BrandName } from "./utils/websiteBrands";
 import { engineDayValidator, type EngineDay } from "./utils/siteShapes";
 import { isTrackedHold } from "./utils/websitePairing";
+import { citedSourcesOf } from "./siteAnswers";
+
+/** A website's address as compared: lower case, without "www.". */
+const bareHost = (host: string) => host.toLowerCase().replace(/^www\./, "");
+/** The address a link points at, compared the same way. */
+function hostOfUrl(url: string): string {
+  try {
+    return bareHost(new URL(url).hostname);
+  } catch {
+    return bareHost(url.split("/")[0] ?? url);
+  }
+}
 
 /**
  * Each company's AI lines about a website for a window of days
@@ -67,12 +79,23 @@ export const countLines = internalQuery({
   handler: async (ctx, args) => {
     const hold = args.holdId ? await ctx.db.get(args.holdId) : null;
     const names = hold ? await listGroupNames(ctx, hold) : new Map<Id<"websites">, BrandName[]>();
+    // The group's websites by address, so each link an answer gave lands on the website it points at
+    // (generative-search-four-pages-plan-2026-11-25.md, F3).
+    const hosts = (await Promise.all([...new Set([args.askerId, ...names.keys()])].map(async (websiteId) => {
+      const website = await ctx.db.get(websiteId);
+      return website ? { websiteId, host: bareHost(website.host) } : null;
+    }))).filter((entry): entry is { websiteId: Id<"websites">; host: string } => entry !== null);
     const lines = new Map<string, Line>();
     const lineOf = (websiteId: Id<"websites">, day: string) => {
       const key = `${day}|${websiteId}`;
       const line = lines.get(key) ?? { websiteId, day, engines: new Map<AiEngine, EngineDay>() };
       lines.set(key, line);
       return line;
+    };
+    const countsOf = (line: Line, engine: AiEngine) => {
+      const counts = line.engines.get(engine) ?? { engine, asked: 0, named: 0, recommended: 0, linked: 0, links: 0 };
+      line.engines.set(engine, counts);
+      return counts;
     };
     for (const question of args.questions) {
       for (const engine of question.engines) {
@@ -84,20 +107,27 @@ export const countLines = internalQuery({
               .gte("day", args.fromDay).lte("day", args.toDay))
           .take(ANSWERS_PER_WINDOW);
         for (const answer of answersSeenBy(answers, names)) {
-          const own = lineOf(args.askerId, answer.day);
-          const counts = own.engines.get(engine) ?? { engine, asked: 0, named: 0, recommended: 0 };
+          const counts = countsOf(lineOf(args.askerId, answer.day), engine);
           counts.asked += 1;
           if (answer.named.includes(args.askerId)) counts.named += 1;
           if (answer.recommended.includes(args.askerId)) counts.recommended += 1;
-          own.engines.set(engine, counts);
           for (const named of new Set(answer.named)) {
             if (named === args.askerId) continue;
-            const rival = lineOf(named, answer.day);
             // "Asked" stays at nought: the questions were this site's, not the rival's.
-            const rivalCounts = rival.engines.get(engine) ?? { engine, asked: 0, named: 0, recommended: 0 };
+            const rivalCounts = countsOf(lineOf(named, answer.day), engine);
             rivalCounts.named += 1;
             if (answer.recommended.includes(named)) rivalCounts.recommended += 1;
-            rival.engines.set(engine, rivalCounts);
+          }
+          // Every link the answer gave: all of them on the asker's line, and each on the line of the group website it
+          // points at. A link elsewhere counts only in the total.
+          const links = await citedSourcesOf(ctx, answer.pullId);
+          counts.links = (counts.links ?? 0) + links.length;
+          for (const url of links) {
+            const host = hostOfUrl(url);
+            const website = hosts.find((entry) => host === entry.host || host.endsWith(`.${entry.host}`));
+            if (!website) continue;
+            const linkedCounts = countsOf(lineOf(website.websiteId, answer.day), engine);
+            linkedCounts.linked = (linkedCounts.linked ?? 0) + 1;
           }
         }
       }
@@ -112,10 +142,12 @@ function mergeLines(into: Map<string, Line>, lines: ReadonlyArray<{ websiteId: I
     const key = `${line.day}|${line.websiteId}`;
     const held = into.get(key) ?? { websiteId: line.websiteId, day: line.day, engines: new Map<AiEngine, EngineDay>() };
     for (const entry of line.ai) {
-      const counts = held.engines.get(entry.engine) ?? { engine: entry.engine, asked: 0, named: 0, recommended: 0 };
+      const counts = held.engines.get(entry.engine) ?? { engine: entry.engine, asked: 0, named: 0, recommended: 0, linked: 0, links: 0 };
       counts.asked += entry.asked;
       counts.named += entry.named;
       counts.recommended += entry.recommended;
+      counts.linked = (counts.linked ?? 0) + (entry.linked ?? 0);
+      counts.links = (counts.links ?? 0) + (entry.links ?? 0);
       held.engines.set(entry.engine, counts);
     }
     into.set(key, held);

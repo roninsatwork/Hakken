@@ -86,11 +86,10 @@ export const SITE_PAGES: SitePage[] = [
   // Mentions, Share of voice and Fan-out queries moved to Generative Search on 24 November 2026
   // (generative-search-mentions-plan-2026-11-24.md, G5; generative-search-share-of-voice-plan-2026-11-24.md, S1;
   // generative-search-fan-out-plan-2026-11-24.md, F1); their old addresses forward there.
+  // Sources cited, Businesses recommended and Read but not cited moved to Generative Search's Your pages and Businesses
+  // on 25 November 2026 (generative-search-four-pages-plan-2026-11-25.md, F6); their old addresses forward there. Full
+  // answers stays until its buyer-question panel has a home (full-answers-removal-plan-2026-11-25.md, C3).
   { id: "aiAnswers", group: "ai", segment: "ai/answers", built: true, needs: "questions" },
-  { id: "aiSources", group: "ai", segment: "ai/sources", built: true, count: "citedPages", needs: "questions" },
-  // What the ChatGPT app shows beside its answers (discovery-local-reputation-ai-plan.md, step 3, D5).
-  { id: "aiBusinesses", group: "ai", segment: "ai/businesses", built: true, needs: "questions" },
-  { id: "aiRead", group: "ai", segment: "ai/read", built: true, needs: "questions" },
 
   // Wins and losses and Search features read every keyword the site ranks
   // for as well, so they have something to show without tracked searches.

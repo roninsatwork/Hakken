@@ -1,0 +1,19 @@
+# Generative Search → one of your pages — the approved look (board "YourPage" of docs/plans/assets/generative-search-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Your pages
+  page-header: ‹the record's name›
+figures
+  figure: Linked
+  figure: Read by ChatGPT
+  figure: Link rate
+  figure: Linked instead
+chart-card: Links to this page
+  filter: Assistants
+choice: What the table shows: Answers · # | Linked instead · #
+search: Search questions…
+table: Question | Checked | Assistant | This page
+  table-bar: Answers that linked to it or read it
+  table-footer
+    select: Rows per page

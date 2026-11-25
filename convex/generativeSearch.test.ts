@@ -241,10 +241,10 @@ describe("Generative Search", () => {
       await ctx.db.insert("aiAnswerExtras", { pullId: newest.pullId, prompt: SURREY, engine: "chatgpt", locationCode: place, day: SECOND, businesses: [{ name: "Toolstation" }], read: [], searches: [] });
     });
     expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: newest.pullId }))
-      .toEqual({ text, others: ["Screwfix", "Toolstation"] });
+      .toEqual({ text, others: ["Screwfix", "Toolstation"], stance: "NAMED", linked: [], app: { read: [], cards: ["Toolstation"] } });
     // An answer whose words are no longer kept still opens, with no words.
     const older = question!.answers.find((answer) => answer.day === FIRST)!;
-    expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: older.pullId })).toEqual({ text: null, others: [] });
+    expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: older.pullId })).toEqual({ text: null, others: [], stance: "NAMED", linked: [], app: null });
     // An answer to another question can't be opened through this one.
     const leeds = (await asShop.query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: LEEDS }))!.answers[0];
     expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: leeds.pullId })).toBeNull();
