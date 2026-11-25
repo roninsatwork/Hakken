@@ -7275,6 +7275,7 @@
       "units": {
         "rankings": "Ogni {per, plural, =1 {parola chiave controllata} other {# parole chiave controllate}}",
         "aiAnswers": "Ogni {per, plural, =1 {risposta} other {# risposte}}: una domanda a un assistente",
+        "aiQuestions": "Ogni {per, plural, =1 {domanda, che vada a un assistente o a tutti} other {# domande, che vadano a un assistente o a tutti}}",
         "keywordResearch": "Ogni {per, plural, =1 {parola chiave cercata} other {# parole chiave cercate}}",
         "siteAudit": "Ogni {per, plural, =1 {pagina} other {# pagine}}",
         "backlinks": "Ogni {per, plural, =1 {link} other {# link}}",
@@ -15420,14 +15421,114 @@
     "menu": {
       "label": "Pagine di Ricerca generativa",
       "groups": {
-        "answers": "Risposte dell'IA"
+        "answers": "Risposte dell'IA",
+        "questions": "Le tue domande"
       },
       "pages": {
         "mentions": "Menzioni",
         "share": "Quota di voce",
         "businesses": "Aziende",
         "yourPages": "Le tue pagine",
-        "fanOut": "Query fan-out"
+        "fanOut": "Query fan-out",
+        "ask": "Chiedi agli assistenti IA",
+        "tracked": "Domande monitorate"
+      }
+    },
+    "ask": {
+      "title": "Chiedi agli assistenti IA",
+      "description": "Fai la tua domanda e guarda cosa risponde ogni assistente.",
+      "box": {
+        "title": "Fai una domanda",
+        "intro": "Scrivila come la farebbe un cliente. Ogni assistente che spunti risponde in un minuto o due.",
+        "question": "La tua domanda",
+        "placeholder": "Chi vende i migliori mobili da giardino in Italia?",
+        "button": "Chiedi",
+        "asking": "Invio in corso…",
+        "cost": "{count, plural, one {Una domanda costa 1 credito, che tu spunti un assistente o tutti.} other {Una domanda costa # crediti, che tu spunti un assistente o tutti.}}",
+        "left": "{left, plural, one {Ti resta # credito.} other {Ti restano # crediti.}}",
+        "noAssistant": "Spunta un assistente nel menu Assistenti per chiedere.",
+        "off": "I controlli regolari della tua azienda sono spenti, quindi ora non puoi fare una domanda. Chiedici di accenderli.",
+        "failed": "Non è stato possibile fare la domanda. Riprova."
+      },
+      "table": {
+        "title": "Domande che hai fatto",
+        "description": "Fai clic su una domanda per vedere ogni risposta. Aprirla non costa nulla.",
+        "empty": "Non hai ancora fatto una domanda.",
+        "of": "{count} su {total}",
+        "notTracked": "Non monitorata",
+        "columns": {
+          "question": "Domanda",
+          "asked": "Chiesta",
+          "answers": "Risposte",
+          "answersHover": "Quanti assistenti hanno risposto",
+          "namedYou": "Ti nomina",
+          "namedYouHover": "Quanti assistenti ti hanno nominato",
+          "tracked": "Monitorata",
+          "trackedHover": "Chiesta di nuovo a ogni controllo"
+        }
+      }
+    },
+    "asked": {
+      "back": "Chiedi agli assistenti IA",
+      "description": "{count, plural, one {Una domanda che hai fatto, e come risponde # assistente IA.} other {Una domanda che hai fatto, e come rispondono # assistenti IA.}}",
+      "askedAt": "Chiesta il {day} alle {time}",
+      "stillAnswering": "{count, plural, one {{engines} sta ancora rispondendo} other {{engines} stanno ancora rispondendo}}",
+      "tracked": "Monitorata",
+      "track": "Monitora questa domanda",
+      "trackFailed": "Non è stato possibile monitorare la domanda. Riprova.",
+      "notice": {
+        "track": "{credits, plural, one {Monitorala e verrà chiesta di nuovo a ogni controllo, così vedi come cambiano le risposte. Costa 1 credito a controllo.} other {Monitorala e verrà chiesta di nuovo a ogni controllo, così vedi come cambiano le risposte. Costa # crediti a controllo.}}",
+        "tracked": "Viene chiesta di nuovo a ogni controllo. La trovi in Domande monitorate e in Menzioni. {count, plural, one {Monitori 1 domanda} other {Monitori # domande}} e puoi monitorarne fino a {limit}."
+      },
+      "boxes": {
+        "soFar": "{count, plural, =0 {Ancora nessuna risposta} one {Su 1 risposta finora} other {Su # risposte finora}}",
+        "namedYouSoFar": "{count, plural, =0 {Ancora nessuna risposta} one {Su 1 risposta finora, {only} ha nominato solo te.} other {Su # risposte finora, {only} hanno nominato solo te.}}"
+      },
+      "table": {
+        "title": "Cosa ha detto ogni assistente",
+        "description": "Ogni risposta appare appena arriva. Premi una riga per leggerla e vedere chi altro ha nominato.",
+        "open": "Leggi la risposta di {engine}",
+        "stillAnswering": "Sta ancora rispondendo",
+        "noAnswer": "Nessuna risposta",
+        "empty": "Nessun assistente ha ancora risposto.",
+        "columns": {
+          "answered": "Risposta",
+          "answeredHover": "Quando è arrivata la risposta"
+        }
+      },
+      "notFoundTitle": "Questa domanda non è stata fatta per questo sito",
+      "notFoundDescription": "Torna a Chiedi agli assistenti IA e fai clic su una domanda che hai fatto."
+    },
+    "tracked": {
+      "title": "Domande monitorate",
+      "description": "Le domande chieste di nuovo a ogni controllo, così vedi come cambiano le risposte.",
+      "ask": "Fai una domanda",
+      "boxes": {
+        "tracked": "Domande monitorate",
+        "trackedDetail": "Puoi monitorarne fino a {limit}",
+        "credits": "Crediti a controllo",
+        "creditsDetail": "{each, plural, one {1 credito per ogni risposta} other {# crediti per ogni risposta}}",
+        "named": "Domande in cui un assistente ti ha nominato",
+        "namedDetail": "{count, plural, =0 {Ancora nessuna domanda monitorata} one {Sull'unica domanda che monitori} other {Sulle # domande che monitori}}"
+      },
+      "table": {
+        "title": "Ogni domanda che monitori",
+        "description": "Fai clic su una domanda per vedere ogni risposta.",
+        "empty": "Non stai ancora monitorando una domanda. Fanne una, poi premi Monitora questa domanda nella sua pagina.",
+        "stop": "Smetti di monitorare “{question}”",
+        "columns": {
+          "question": "Domanda",
+          "added": "Aggiunta",
+          "addedHover": "Quando è stata monitorata per la prima volta",
+          "actions": "Smetti di monitorare"
+        }
+      },
+      "confirm": {
+        "title": "Smettere di monitorare questa domanda?",
+        "body": "Non verrà più chiesta ai controlli. Puoi farla e monitorarla di nuovo quando vuoi.",
+        "stop": "Smetti di monitorare",
+        "keep": "Tienila",
+        "failed": "Non è stato possibile smettere di monitorarla. Riprova."
       }
     },
     "fanOut": {
@@ -15714,7 +15815,7 @@
         "allQuestions": "Tutte le domande",
         "kinds": {
           "rivalsOnly": "Solo rivali",
-          "none": "Nessuno che segui",
+          "none": "Né tu né un rivale",
           "both": "Tu e i rivali",
           "youOnly": "Solo tu"
         },
@@ -21707,6 +21808,7 @@
     "kinds": {
       "rankings": "Posizionamenti",
       "aiAnswers": "Risposte AI",
+      "aiQuestions": "Chiedi agli assistenti IA",
       "keywordResearch": "Ricerca parole chiave",
       "siteAudit": "Analisi del sito",
       "backlinks": "Backlink",
@@ -21720,6 +21822,7 @@
     "prices": {
       "rankings": "{credits} ogni {per, plural, =1 {parola chiave controllata} other {# parole chiave controllate}}",
       "aiAnswers": "{credits} ogni {per, plural, =1 {risposta} other {# risposte}}",
+      "aiQuestions": "{credits} ogni {per, plural, =1 {domanda} other {# domande}}",
       "keywordResearch": "{credits} ogni {per, plural, =1 {parola chiave cercata} other {# parole chiave cercate}}",
       "siteAudit": "{credits} ogni {per, plural, =1 {pagina} other {# pagine}}",
       "backlinks": "{credits} ogni {per, plural, =1 {link} other {# link}}",
@@ -21733,6 +21836,7 @@
     "units": {
       "rankings": "{count, plural, =1 {# parola chiave} other {# parole chiave}}",
       "aiAnswers": "{count, plural, =1 {# risposta} other {# risposte}}",
+      "aiQuestions": "{count, plural, =1 {# domanda} other {# domande}}",
       "keywordResearch": "{count, plural, =1 {# parola chiave cercata} other {# parole chiave cercate}}",
       "siteAudit": "{count, plural, =1 {# pagina} other {# pagine}}",
       "backlinks": "{count, plural, =1 {# link} other {# link}}",
@@ -21746,6 +21850,7 @@
     "about": {
       "rankings": "Dove si posizionano su Google i tuoi siti e i concorrenti che segui, controllato secondo una pianificazione.",
       "aiAnswers": "Le tue domande poste agli assistenti AI, secondo una pianificazione.",
+      "aiQuestions": "Ogni domanda che qualcuno del tuo team ha fatto in Chiedi agli assistenti IA.",
       "keywordResearch": "Ogni parola chiave cercata da qualcuno del tuo team.",
       "siteAudit": "Ogni pagina del tuo sito letta per trovare problemi.",
       "backlinks": "I link verso i tuoi siti, dai più forti.",

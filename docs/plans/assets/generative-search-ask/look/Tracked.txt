@@ -1,0 +1,14 @@
+# Generative Search → Tracked questions — the approved look (board "Tracked" of docs/plans/assets/generative-search-ask/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Tracked questions
+  primary-action: Ask a question
+figures
+  figure: Questions tracked
+  figure: Credits a check
+  figure: Questions where an assistant named you
+search: Search questions…
+table: Question | Added | Stop tracking
+  table-bar: Every question you track
+  table-footer
+    select: Rows per page

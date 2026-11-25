@@ -1,0 +1,13 @@
+# Generative Search → Ask AI assistants — the approved look (board "Ask" of docs/plans/assets/generative-search-ask/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Ask AI assistants
+settings-card: Ask a question
+  field: Your question
+  filter: Assistants
+  primary-action: Ask
+search: Search questions…
+table: Question | Asked | Answers | Named you | Tracked
+  table-bar: Questions you've asked
+  table-footer
+    select: Rows per page

@@ -37,7 +37,14 @@ const PAGES = [
   { id: "yourPages", group: "answers", segment: "your-pages", counted: false },
   // Fan-out queries joined them on 24 November 2026 (generative-search-fan-out-plan-2026-11-24.md, F1).
   { id: "fanOut", group: "answers", segment: "fan-out", counted: false },
+  // Your own questions (generative-search-ask-plan-2026-11-25.md, A3): ask AI assistants one now, and the questions asked
+  // at every check. Both open with no questions set up, as that's how a company adds its first.
+  { id: "ask", group: "questions", segment: "ask", counted: false },
+  { id: "tracked", group: "questions", segment: "tracked", counted: false },
 ] as const;
+
+/** The menu's groups, in its order. */
+const GROUPS = ["answers", "questions"] as const;
 
 /**
  * One website in Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md, G1; drawn as
@@ -80,7 +87,8 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
   // or menu beside it (generative-search-question-plan-2026-11-25.md, Q1; drawn so on 25 November 2026).
   // A business and one of your pages open the same way, on top of Businesses and Your pages
   // (generative-search-four-pages-plan-2026-11-25.md, F2 and F4).
-  const records = ["mentions/question", "businesses/business", "your-pages/page"];
+  // A question you asked opens the same way, on top of Ask AI assistants (generative-search-ask-plan-2026-11-25.md, A2).
+  const records = ["mentions/question", "businesses/business", "your-pages/page", "ask/question"];
   if (records.some((record) => pathname.startsWith(`/app/generative-search/${siteId}/${record}`))) {
     return (
       <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
@@ -134,19 +142,19 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
             <SectionMenu
               label={t("menu.label")}
               currentId={current}
-              openAtFirst={["answers"]}
-              groups={[{
-                id: "answers",
-                label: t("menu.groups.answers"),
-                items: PAGES.map((page) => ({ id: page.id, label: t(`menu.pages.${page.id}`), href: `/app/generative-search/${siteId}/${page.segment}${query}`, count: page.counted ? named : null })),
-              }]}
+              openAtFirst={[...GROUPS]}
+              groups={GROUPS.map((group) => ({
+                id: group,
+                label: t(`menu.groups.${group}`),
+                items: PAGES.filter((page) => page.group === group).map((page) => ({ id: page.id, label: t(`menu.pages.${page.id}`), href: `/app/generative-search/${siteId}/${page.segment}${query}`, count: page.counted ? named : null })),
+              }))}
             />
           </aside>
           <section className="flex min-w-0 flex-col gap-3">
             {/* Every page here reads the website's questions: with none set up it says so once, in place of an empty
                 page, and with every one paused it keeps what came in before and says nothing new is coming, as
                 Visibility's AI answers pages do. */}
-            {!site.counts.questionsSetUp ? (
+            {!site.counts.questionsSetUp && current !== "ask" && current !== "tracked" ? (
               <HakkenEmptyState icon={Sparkles} title={tsu("questions.title")} description={tsu("questions.body")} />
             ) : (
               <>

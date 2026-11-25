@@ -14,6 +14,7 @@ import { v } from "convex/values";
 export const creditKindValidator = v.union(
   v.literal("rankings"),
   v.literal("aiAnswers"),
+  v.literal("aiQuestions"),
   v.literal("keywordResearch"),
   v.literal("siteAudit"),
   v.literal("backlinks"),

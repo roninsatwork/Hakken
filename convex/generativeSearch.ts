@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { companyHolds, groupOwner, listHold, myRivals, requireMySite, type SiteReader } from "./siteAccess";
 import { holdQuestion, holdQuestionAnswers, holdQuestions } from "./holdLists";
 import { AI_ENGINES, aiEngineValidator, answerPlace, type AiEngine } from "./seoAiEngines";
@@ -42,7 +42,7 @@ const WORDINGS_A_DAY = 20;
 type Reader = SiteReader;
 
 /** The table's rows: each question, how many assistants named you in their newest answer, and each rival they named. */
-async function questionRows(ctx: Reader, site: Awaited<ReturnType<typeof requireMySite>>) {
+export async function questionRows(ctx: Reader, site: Awaited<ReturnType<typeof requireMySite>>) {
   const holdId = listHold(site);
   const [questions, answered] = await Promise.all([
     holdQuestions(ctx, holdId, MAX_LIST),
@@ -60,11 +60,11 @@ async function questionRows(ctx: Reader, site: Awaited<ReturnType<typeof require
         namedBy.set(seen.websiteId, [...(namedBy.get(seen.websiteId) ?? []), entry.engine]);
       }
     }
-    return { prompt: question.prompt, engines: question.engines, answeredBy, namedBy };
+    return { prompt: question.prompt, engines: question.engines, answeredBy, namedBy, addedAt: question.createdAt };
   });
 }
 
-const websiteValidator = v.object({
+export const websiteValidator = v.object({
   websiteId: v.id("websites"),
   siteId: v.id("companyWebsites"),
   host: v.string(),
@@ -79,7 +79,7 @@ const websiteValidator = v.object({
  * (Anthony, 24 November 2026, of a rival's hover: "the hover state needs to be a competitor name"). Null where the
  * company named none: the screen shows its address.
  */
-async function websitesOf(ctx: Reader, site: Awaited<ReturnType<typeof requireMySite>>) {
+export async function websitesOf(ctx: Reader, site: Awaited<ReturnType<typeof requireMySite>>) {
   const owner = groupOwner(site);
   const [rivals, names] = await Promise.all([myRivals(ctx, site), owner ? listGroupNames(ctx, owner) : new Map()]);
   const everyone = [
@@ -238,20 +238,23 @@ export async function readGenerativeQuestion(ctx: Reader, siteId: Id<"companyWeb
  * and the other businesses it named, beside you and your rivals. Read only through a question on this company's list,
  * answered from this website's place: an answer in an address can't open another company's question.
  */
+/** One answer as it opens in its row, on a question's page and on a question you asked. */
+export const answerDetailValidator = v.object({
+  text: v.union(v.string(), v.null()),
+  others: v.array(v.string()),
+  /**
+   * How it treated you, your pages it linked to, and, where the assistant's app was read, your pages it read without
+   * linking to them and the business cards it showed (generative-search-four-pages-plan-2026-11-25.md, F5).
+   */
+  stance: v.union(v.literal("RECOMMENDED"), v.literal("NAMED"), v.literal("WARNED_AGAINST"), v.literal("NOT_NAMED")),
+  linked: v.array(v.string()),
+  app: v.union(v.null(), v.object({ read: v.array(v.string()), cards: v.array(v.string()) })),
+});
+
 export const generativeAnswer = moduleQuery({
   module: MENU_FEATURES.generativeSearch,
   args: { siteId: v.id("companyWebsites"), prompt: v.string(), pullId: v.id("seoDataPulls") },
-  returns: v.union(v.null(), v.object({
-    text: v.union(v.string(), v.null()),
-    others: v.array(v.string()),
-    /**
-     * How it treated you, your pages it linked to, and, where the assistant's app was read, your pages it read without
-     * linking to them and the business cards it showed (generative-search-four-pages-plan-2026-11-25.md, F5).
-     */
-    stance: v.union(v.literal("RECOMMENDED"), v.literal("NAMED"), v.literal("WARNED_AGAINST"), v.literal("NOT_NAMED")),
-    linked: v.array(v.string()),
-    app: v.union(v.null(), v.object({ read: v.array(v.string()), cards: v.array(v.string()) })),
-  })),
+  returns: v.union(v.null(), answerDetailValidator),
   handler: async (ctx, args) => await readGenerativeAnswer(ctx, args),
 });
 
@@ -273,6 +276,16 @@ export async function readGenerativeAnswer(ctx: Reader, args: { siteId: Id<"comp
   if (!question) return null;
   const answer = await ctx.db.query("aiAnswers").withIndex("by_pull", (q) => q.eq("pullId", args.pullId)).first();
   if (!answer || answer.prompt !== question.prompt || !question.engines.includes(answer.engine) || answer.locationCode !== answerPlace(answer.engine, site.place)) return null;
+  return await answerDetail(ctx, site, answer);
+}
+
+/**
+ * One saved answer, opened: its words, the other businesses it named, how it treated you, your pages it linked to and,
+ * where the app was read, the pages it read and the cards it showed. The caller has checked the answer is one this
+ * company may read: a question on its list (`readGenerativeAnswer`), or a question it asked (`generativeAsk.ts`).
+ */
+export async function answerDetail(ctx: Reader, site: Awaited<ReturnType<typeof requireMySite>>, answer: Doc<"aiAnswers">) {
+  const args = { pullId: answer.pullId };
   const indexed = await ctx.db
     .query("aiAnswerIndex")
     .withIndex("by_question", (q) => q.eq("prompt", answer.prompt).eq("engine", answer.engine).eq("locationCode", answer.locationCode).eq("day", answer.day))

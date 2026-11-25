@@ -18,6 +18,7 @@ import { pagesTables } from "./pagesSchema";
 import { autoSetupTables } from "./autoSetupSchema";
 import { contentTables } from "./contentSchema";
 import { keywordResearchTables } from "./keywordResearchSchema";
+import { generativeAskTables } from "./generativeAskSchema";
 import { seoPullTables } from "./seoPullSchema";
 import { positionHistoryTables } from "./positionHistorySchema";
 import { creditTables } from "./creditSchema";
@@ -67,6 +68,7 @@ export default defineSchema({
   ...pagesTables,
   ...contentTables,
   ...keywordResearchTables,
+  ...generativeAskTables,
   ...seoPullTables,
   ...positionHistoryTables,
   ...creditTables,

@@ -164,6 +164,12 @@ export const seoPullTables = {
     agentRunId: v.optional(v.id("agentRuns")),
     requestedBy: v.optional(v.id("users")),
     /**
+     * The question a company asked AI assistants itself, when that's what bought it (Generative Search's Ask AI
+     * assistants, generative-search-ask-plan-2026-11-25.md, A6). The ask is charged as one line for the whole question;
+     * its requests only add what they cost, and one that fails gives its credit back (`creditHooks.creditAskPull`).
+     */
+    askId: v.optional(v.id("generativeAsks")),
+    /**
      * When the row was created. Since the queue landed this is no longer the
      * moment it was sent — that is `sentAt` — and the two can be hours apart
      * for a row that waited its turn behind a large tenant.

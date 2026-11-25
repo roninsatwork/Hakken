@@ -1,0 +1,16 @@
+# Generative Search → Ask AI assistants → a question you asked — the approved look (board "Asked" of docs/plans/assets/generative-search-ask/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Ask AI assistants
+  page-header: ‹the record's name›
+    primary-action: Track this question
+notice (info)
+figures
+  figure: Named only your rivals
+  figure: Named you
+  figure: Named neither you nor a rival
+table: Assistant | Named | Rivals | Answered
+  table-bar: What each assistant said
+  table-footer
+    select: Rows per page

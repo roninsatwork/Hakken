@@ -4,7 +4,7 @@
  * (docs/plans/active/usage-credits-plan.md). Pure: no database.
  */
 
-export type CreditKind = "rankings" | "aiAnswers" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps";
+export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps";
 
 export type CreditPrice = { credits: number; per: number };
 
@@ -15,6 +15,11 @@ export type CreditPrice = { credits: number; per: number };
 export const DEFAULT_CREDIT_PRICES: Record<CreditKind, CreditPrice> = {
   rankings: { credits: 4, per: 1_000 },
   aiAnswers: { credits: 1, per: 1 },
+  // A question asked of AI assistants from Generative Search's Ask AI assistants, whatever number of them are ticked
+  // (generative-search-ask-plan-2026-11-25.md, A7; Anthony, 25 November 2026: "i think 9 or 10 per question posed ... we
+  // just charge for the service of asking the question"). Four assistants cost about 7.8 cents together on dev, which
+  // the 80% margin puts at 9 credits: 10 is its price.
+  aiQuestions: { credits: 10, per: 1 },
   keywordResearch: { credits: 5, per: 1 },
   siteAudit: { credits: 1, per: 50 },
   backlinks: { credits: 10, per: 1_000 },
@@ -240,6 +245,8 @@ export function sectionOfWork(kind: CreditKind, screen?: string): CreditSection 
     case "backlinks":
     case "siteAudit":
       return "visibility";
+    case "aiQuestions":
+      return "generativeSearch";
     case "keywordResearch":
       return "keywordResearch";
     case "assistant":

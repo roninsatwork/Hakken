@@ -39,7 +39,7 @@ export async function readCreditPrice(ctx: Pick<QueryCtx, "db">, kind: CreditKin
 }
 
 /** The platform's credit settings, or the defaults. */
-export async function readCreditSettings(ctx: MutationCtx) {
+export async function readCreditSettings(ctx: Pick<QueryCtx, "db">) {
   const row = await ctx.db.query("creditSettings").withIndex("by_key", (q) => q.eq("key", "platform")).first();
   return {
     planCredits: row?.planCredits ?? DEFAULT_PLAN_CREDITS,
@@ -48,7 +48,7 @@ export async function readCreditSettings(ctx: MutationCtx) {
 }
 
 /** Credits in a company's monthly plan batch: its plan's, else the platform's. */
-export async function planCreditsFor(ctx: MutationCtx, companyId: Id<"companies">): Promise<number> {
+export async function planCreditsFor(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">): Promise<number> {
   const company = await ctx.db.get(companyId);
   const plan = company?.planId ? await ctx.db.get(company.planId) : null;
   return plan?.monthlyCredits ?? (await readCreditSettings(ctx)).planCredits;
@@ -59,7 +59,7 @@ export async function planCreditsFor(ctx: MutationCtx, companyId: Id<"companies"
  * batch and a handful of live top-ups is the whole of it, and a company
  * holding more open top-ups than this is drawn from its soonest-ending ones.
  */
-async function openBatches(ctx: MutationCtx, companyId: Id<"companies">) {
+async function openBatches(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">) {
   return await ctx.db
     .query("creditBatches")
     .withIndex("by_company_state_ends", (q) => q.eq("companyId", companyId).eq("state", "open"))
@@ -68,14 +68,30 @@ async function openBatches(ctx: MutationCtx, companyId: Id<"companies">) {
 
 const OPEN_BATCH_LIMIT = 50;
 
-async function readAccount(ctx: MutationCtx, companyId: Id<"companies">) {
+async function readAccount(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">) {
   return await ctx.db.query("creditAccounts").withIndex("by_company", (q) => q.eq("companyId", companyId)).first();
 }
 
 /** Every open batch's credits, less what is owed. */
-export async function creditBalance(ctx: MutationCtx, companyId: Id<"companies">): Promise<number> {
+export async function creditBalance(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">): Promise<number> {
   const [batches, account] = await Promise.all([openBatches(ctx, companyId), readAccount(ctx, companyId)]);
   return batches.reduce((sum, batch) => sum + batch.left, 0) - (account?.owed ?? 0);
+}
+
+/**
+ * The credits a company has to spend now, read without writing: its balance, less any batch whose time is up, plus
+ * this month's plan credits when nothing has been charged yet this month and so none are granted
+ * (`ensurePlanBatch` grants them at the first charge). What a screen says is left before it spends some: Generative
+ * Search's Ask AI assistants (generative-search-ask-plan-2026-11-25.md).
+ */
+export async function creditsLeftNow(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">, now: number): Promise<number> {
+  const [batches, account, planBatch] = await Promise.all([
+    openBatches(ctx, companyId),
+    readAccount(ctx, companyId),
+    ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", creditMonthOf(now).month)).first(),
+  ]);
+  const held = batches.filter((batch) => batch.endsAt > now).reduce((sum, batch) => sum + batch.left, 0);
+  return held + (planBatch ? 0 : await planCreditsFor(ctx, companyId)) - (account?.owed ?? 0);
 }
 
 /** End a batch whose time is up, writing off what it still held as a line of its own. */

@@ -196,6 +196,12 @@ export async function creditPullSettled(
   await quietly("a settled request", async () => {
     const now = Date.now();
     if (!row.cycleId) {
+      // A question asked from Generative Search is charged by the question: its requests only add their cost, and one
+      // that fails gives its credit back (`creditAskPull`).
+      if (row.askId) {
+        await creditAskPull(ctx, row, status, costUsd);
+        return;
+      }
       // Keyword research is charged by the lookup: its calls only add their cost.
       if (row.operationId.startsWith("research_")) {
         const charge = row.agentRunId ? await findCreditRun(ctx, `research:${row.agentRunId}`) : null;
@@ -318,6 +324,67 @@ export async function creditResearchRun(
       detail: keywords.map((keyword) => `“${keyword}”`).join(", ").slice(0, 200),
     }, keywords.length, {}, Date.now());
   });
+}
+
+/** What a question asked from Generative Search is charged by (generative-search-ask-plan-2026-11-25.md, A6). */
+const askRunKey = (askId: Id<"generativeAsks">) => `ask:${askId}`;
+
+/**
+ * A question asked of AI assistants from Generative Search (generative-search-ask-plan-2026-11-25.md, A6 and A7):
+ * charged at once, one line at the question's own price, whatever number of assistants are ticked (Anthony,
+ * 25 November 2026: "we just charge for the service of asking the question"), and whether their answers are bought or
+ * reused. The line names the website and the question, and sits in Generative Search on Usage.
+ */
+export async function creditAskStarted(
+  ctx: MutationCtx,
+  args: {
+    companyId: Id<"companies">;
+    userId: Id<"users">;
+    askId: Id<"generativeAsks">;
+    websiteId: Id<"websites">;
+    prompt: string;
+    page: string;
+    /** What the answers reused from today's checks cost when they were bought. */
+    reusedValueUsd: number;
+  },
+): Promise<void> {
+  await quietly("a question asked", async () => {
+    await chargeCreditsNow(ctx, {
+      companyId: args.companyId,
+      kind: "aiQuestions",
+      runKey: askRunKey(args.askId),
+      how: "byHand",
+      userId: args.userId,
+      websiteId: args.websiteId,
+      detail: `“${args.prompt}”`.slice(0, 200),
+      section: "generativeSearch",
+      screen: "generativeSearch.ask",
+      page: args.page,
+    }, 1, {}, Date.now());
+    if (args.reusedValueUsd <= 0) return;
+    const charge = await findCreditRun(ctx, askRunKey(args.askId));
+    if (charge) await addToCreditRun(ctx, charge, { reusedValueUsd: args.reusedValueUsd });
+  });
+}
+
+/**
+ * One of an asked question's requests settled: what it cost joins the question's line. A question is charged for being
+ * asked, however many answers come, so one that fails changes nothing; once every one has failed, the question is given
+ * back whole, as a lookup is: "Nothing came back, so nothing is charged".
+ */
+async function creditAskPull(ctx: MutationCtx, row: Doc<"seoDataPulls">, status: "SUBMITTED" | "READY" | "FAILED", costUsd: number): Promise<void> {
+  if (!row.askId) return;
+  const charge = await findCreditRun(ctx, askRunKey(row.askId));
+  if (!charge || charge.entry !== "charge") return;
+  if (status !== "FAILED") {
+    if (costUsd > 0) await addToCreditRun(ctx, charge, { realCostUsd: costUsd });
+    return;
+  }
+  const ask = await ctx.db.get(row.askId);
+  if (!ask) return;
+  const pulls = await Promise.all(ask.asked.map(async (entry) => (entry.pullId === row._id ? { ...row, status } : await ctx.db.get(entry.pullId))));
+  if (pulls.some((pull) => pull && pull.status !== "FAILED")) return;
+  await recountCreditRun(ctx, charge._id, 0, "nothingBack", Date.now());
 }
 
 /**

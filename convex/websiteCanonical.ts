@@ -342,23 +342,31 @@ export const editWebsiteQuestion = superAdminMutation({
   },
 });
 
+/**
+ * Take one question off a company's list, as the admin screen's remove does and as a client's Stop tracking does on
+ * Generative Search's Tracked questions (generative-search-ask-plan-2026-11-25.md): what was chosen for its words goes
+ * with it, and the same audit entry is written however it is removed. The answers already filed stay, shared.
+ */
+export async function removeWebsiteQuestionCore(ctx: MutationCtx, question: Doc<"websiteQuestions">, userId?: Id<"users">): Promise<void> {
+  await ctx.db.delete(question._id);
+  await forgetWords(ctx, question.companyWebsiteId, question.prompt);
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "REMOVE_WEBSITE_QUESTION",
+    entityId: question._id,
+    entityType: "websiteQuestions",
+    metadata: JSON.stringify({ prompt: question.prompt, ...(await listCompanyOf(ctx, question.companyWebsiteId)) }),
+    timestamp: Date.now(),
+  });
+}
+
 export const removeWebsiteQuestion = superAdminMutation({
   args: { questionId: v.id("websiteQuestions") },
   returns: v.null(),
   handler: async (ctx, args) => {
     const question = await ctx.db.get(args.questionId);
     if (!question) return null;
-
-    await ctx.db.delete(args.questionId);
-    await forgetWords(ctx, question.companyWebsiteId, question.prompt);
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "REMOVE_WEBSITE_QUESTION",
-      entityId: args.questionId,
-      entityType: "websiteQuestions",
-      metadata: JSON.stringify({ prompt: question.prompt, ...(await listCompanyOf(ctx, question.companyWebsiteId)) }),
-      timestamp: Date.now(),
-    });
+    await removeWebsiteQuestionCore(ctx, question, ctx.userId);
     return null;
   },
 });

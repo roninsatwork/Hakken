@@ -7275,6 +7275,7 @@
       "units": {
         "rankings": "Per {per, plural, =1 {keyword} other {# keywords}} checked",
         "aiAnswers": "Per {per, plural, =1 {answer} other {# answers}}: one question to one assistant",
+        "aiQuestions": "Per {per, plural, =1 {question, whether it goes to one assistant or all of them} other {# questions, whether they go to one assistant or all of them}}",
         "keywordResearch": "Per {per, plural, =1 {keyword} other {# keywords}} looked up",
         "siteAudit": "Per {per, plural, =1 {page} other {# pages}}",
         "backlinks": "Per {per, plural, =1 {link} other {# links}}",
@@ -15420,14 +15421,114 @@
     "menu": {
       "label": "Generative Search pages",
       "groups": {
-        "answers": "AI answers"
+        "answers": "AI answers",
+        "questions": "Your questions"
       },
       "pages": {
         "mentions": "Mentions",
         "share": "Share of voice",
         "businesses": "Businesses",
         "yourPages": "Your pages",
-        "fanOut": "Fan-out queries"
+        "fanOut": "Fan-out queries",
+        "ask": "Ask AI assistants",
+        "tracked": "Tracked questions"
+      }
+    },
+    "ask": {
+      "title": "Ask AI assistants",
+      "description": "Ask your own question and see what each assistant says.",
+      "box": {
+        "title": "Ask a question",
+        "intro": "Type it the way a customer would ask it. Each assistant you tick answers it in a minute or two.",
+        "question": "Your question",
+        "placeholder": "Who sells the best garden furniture in the UK?",
+        "button": "Ask",
+        "asking": "Asking…",
+        "cost": "{count, plural, one {A question costs 1 credit, whether you tick one assistant or all of them.} other {A question costs # credits, whether you tick one assistant or all of them.}}",
+        "left": "{left, plural, one {You have # credit left.} other {You have # credits left.}}",
+        "noAssistant": "Tick an assistant in the Assistants menu to ask.",
+        "off": "Your company's regular checks are switched off, so you can't ask a question now. Ask us to switch them on.",
+        "failed": "The question couldn't be asked. Try again."
+      },
+      "table": {
+        "title": "Questions you've asked",
+        "description": "Click a question to see every answer to it. Opening it costs nothing.",
+        "empty": "You haven't asked a question yet.",
+        "of": "{count} of {total}",
+        "notTracked": "Not tracked",
+        "columns": {
+          "question": "Question",
+          "asked": "Asked",
+          "answers": "Answers",
+          "answersHover": "How many assistants have answered",
+          "namedYou": "Named you",
+          "namedYouHover": "How many assistants named you",
+          "tracked": "Tracked",
+          "trackedHover": "Asked again at every check"
+        }
+      }
+    },
+    "asked": {
+      "back": "Ask AI assistants",
+      "description": "{count, plural, one {A question you asked, and how # AI assistant answers it.} other {A question you asked, and how # AI assistants answer it.}}",
+      "askedAt": "Asked on {day} at {time}",
+      "stillAnswering": "{count, plural, one {{engines} is still answering} other {{engines} are still answering}}",
+      "tracked": "Tracked",
+      "track": "Track this question",
+      "trackFailed": "The question couldn't be tracked. Try again.",
+      "notice": {
+        "track": "{credits, plural, one {Track it and it's asked again at every check, so you can see how the answers change. That costs 1 credit a check.} other {Track it and it's asked again at every check, so you can see how the answers change. That costs # credits a check.}}",
+        "tracked": "It's asked again at every check. You'll find it on Tracked questions and in Mentions. {count, plural, one {You track 1 question} other {You track # questions}}, and you can track up to {limit}."
+      },
+      "boxes": {
+        "soFar": "{count, plural, =0 {No answers yet} one {Out of 1 answer so far} other {Out of # answers so far}}",
+        "namedYouSoFar": "{count, plural, =0 {No answers yet} one {Out of 1 answer so far, {only} named only you.} other {Out of # answers so far, {only} named only you.}}"
+      },
+      "table": {
+        "title": "What each assistant said",
+        "description": "Each answer shows as soon as it comes in. Press a row to read the answer and see who else it named.",
+        "open": "Read {engine}'s answer",
+        "stillAnswering": "Still answering",
+        "noAnswer": "No answer came back",
+        "empty": "No assistant has answered yet.",
+        "columns": {
+          "answered": "Answered",
+          "answeredHover": "When the answer came in"
+        }
+      },
+      "notFoundTitle": "That question wasn't asked for this website",
+      "notFoundDescription": "Go back to Ask AI assistants and click a question you asked."
+    },
+    "tracked": {
+      "title": "Tracked questions",
+      "description": "The questions asked again at every check, so you can see how the answers change.",
+      "ask": "Ask a question",
+      "boxes": {
+        "tracked": "Questions tracked",
+        "trackedDetail": "You can track up to {limit}",
+        "credits": "Credits a check",
+        "creditsDetail": "{each, plural, one {1 credit for each answer} other {# credits for each answer}}",
+        "named": "Questions where an assistant named you",
+        "namedDetail": "{count, plural, =0 {No questions tracked yet} one {Out of the 1 question you track} other {Out of the # questions you track}}"
+      },
+      "table": {
+        "title": "Every question you track",
+        "description": "Click a question to see every answer to it.",
+        "empty": "You aren't tracking a question yet. Ask one, then press Track this question on its page.",
+        "stop": "Stop tracking “{question}”",
+        "columns": {
+          "question": "Question",
+          "added": "Added",
+          "addedHover": "When it was first tracked",
+          "actions": "Stop tracking"
+        }
+      },
+      "confirm": {
+        "title": "Stop tracking this question?",
+        "body": "It won't be asked at any more checks. You can ask it and track it again whenever you like.",
+        "stop": "Stop tracking",
+        "keep": "Keep it",
+        "failed": "Tracking couldn't be stopped. Try again."
       }
     },
     "fanOut": {
@@ -15714,7 +15815,7 @@
         "allQuestions": "All questions",
         "kinds": {
           "rivalsOnly": "Only rivals",
-          "none": "No one you watch",
+          "none": "Not you or a rival",
           "both": "You and rivals",
           "youOnly": "Only you"
         },
@@ -21707,6 +21808,7 @@
     "kinds": {
       "rankings": "Rankings",
       "aiAnswers": "AI answers",
+      "aiQuestions": "Ask AI assistants",
       "keywordResearch": "Keyword research",
       "siteAudit": "Site audit",
       "backlinks": "Backlinks",
@@ -21720,6 +21822,7 @@
     "prices": {
       "rankings": "{credits} per {per, plural, =1 {keyword} other {# keywords}} checked",
       "aiAnswers": "{credits} per {per, plural, =1 {answer} other {# answers}}",
+      "aiQuestions": "{credits} per {per, plural, =1 {question} other {# questions}}",
       "keywordResearch": "{credits} per {per, plural, =1 {keyword} other {# keywords}} looked up",
       "siteAudit": "{credits} per {per, plural, =1 {page} other {# pages}}",
       "backlinks": "{credits} per {per, plural, =1 {link} other {# links}}",
@@ -21733,6 +21836,7 @@
     "units": {
       "rankings": "{count, plural, =1 {# keyword} other {# keywords}}",
       "aiAnswers": "{count, plural, =1 {# answer} other {# answers}}",
+      "aiQuestions": "{count, plural, =1 {# question} other {# questions}}",
       "keywordResearch": "{count, plural, =1 {# keyword looked up} other {# keywords looked up}}",
       "siteAudit": "{count, plural, =1 {# page} other {# pages}}",
       "backlinks": "{count, plural, =1 {# link} other {# links}}",
@@ -21746,6 +21850,7 @@
     "about": {
       "rankings": "Where your websites and the competitors you track rank on Google, checked on a schedule.",
       "aiAnswers": "Your questions put to the AI assistants, on a schedule.",
+      "aiQuestions": "Every question someone on your team asked on Ask AI assistants.",
       "keywordResearch": "Every keyword someone on your team looked up.",
       "siteAudit": "Every page of your website read for problems.",
       "backlinks": "The links to your websites, strongest first.",

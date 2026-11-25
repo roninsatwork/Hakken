@@ -308,6 +308,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   fanOutQueryChoices: RECORD,
   fanOutFirstChecks: RECORD,
   fanOutQuestionSettings: LATEST,
+  generativeAsks: forever("the questions a company asked AI assistants itself, listed on Ask AI assistants"),
 
   // ── Visibility's Local pages (discovery-local-reputation-ai-plan.md) ──────
   listings: cleared("90 days unseen, unless a company links it", "localSweep/purgeExpiredLocal"),

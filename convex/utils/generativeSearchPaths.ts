@@ -47,3 +47,18 @@ export function generativeBusinessPath(siteId: string, business: string): string
 export function generativeFanOutPath(siteId: string): string {
   return `/app/generative-search/${siteId}/fan-out`;
 }
+
+/** Ask AI assistants: ask your own question and see each answer as it comes in (generative-search-ask-plan-2026-11-25.md, A2). */
+export function generativeAskPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/ask`;
+}
+
+/** A question you asked, opened straight after Ask and from Ask AI assistants' table (A2). */
+export function generativeAskedPath(siteId: string, askId: string): string {
+  return `/app/generative-search/${siteId}/ask/question?ask=${encodeURIComponent(askId)}`;
+}
+
+/** Tracked questions: every question asked at each check, and Stop tracking (A3). */
+export function generativeTrackedPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/tracked`;
+}

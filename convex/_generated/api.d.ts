@@ -260,6 +260,8 @@ import type * as fanOutSchema from "../fanOutSchema.js";
 import type * as featureSwitches from "../featureSwitches.js";
 import type * as featureSwitchesSchema from "../featureSwitchesSchema.js";
 import type * as followChannels from "../followChannels.js";
+import type * as generativeAsk from "../generativeAsk.js";
+import type * as generativeAskSchema from "../generativeAskSchema.js";
 import type * as generativePages from "../generativePages.js";
 import type * as generativeSearch from "../generativeSearch.js";
 import type * as googleAgentProvider from "../googleAgentProvider.js";
@@ -1414,6 +1416,8 @@ declare const fullApi: ApiFromModules<{
   featureSwitches: typeof featureSwitches;
   featureSwitchesSchema: typeof featureSwitchesSchema;
   followChannels: typeof followChannels;
+  generativeAsk: typeof generativeAsk;
+  generativeAskSchema: typeof generativeAskSchema;
   generativePages: typeof generativePages;
   generativeSearch: typeof generativeSearch;
   googleAgentProvider: typeof googleAgentProvider;
