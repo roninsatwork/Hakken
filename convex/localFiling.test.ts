@@ -24,8 +24,8 @@ import { officesForSearch } from "./localPlanning";
  * Visibility's Local filing and planning (discovery-local-reputation-ai-plan.md,
  * step 1): each answer filed once into shared records, nothing written when
  * nothing changed (rule 11), an office's place kept for each search, rivals
- * matched to the company's competitors, and nothing planned until the company
- * has Local switched on (D16). The answers are the shapes bought on
+ * matched to the company's competitors, and nothing planned while the company
+ * has Visibility switched off (Local follows Visibility since 25 Nov 2026). The answers are the shapes bought on
  * 2026-10-09, written by hand; nothing here calls the supplier.
  */
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
@@ -56,12 +56,12 @@ async function fileAnswer(t: Harness, operationId: string, params: Record<string
   return pullId;
 }
 
-/** Ronins with Local switched on, collecting daily, one website, its Guildford office linked. */
-async function company(t: Harness, options: { local?: boolean; office?: boolean } = {}) {
+/** Ronins collecting daily, one website, its Guildford office linked; `visibility: false` switches Visibility (and with it Local) off. */
+async function company(t: Harness, options: { visibility?: boolean; office?: boolean } = {}) {
   return await t.run(async (ctx) => {
     const companyId = await ctx.db.insert("companies", { name: "Ronins", createdAt: Date.now() });
     await ctx.db.insert("schedules", { name: "Collection", companyId, intervalStr: DAILY, isActive: true, createdAt: Date.now() } as never);
-    if (options.local !== false) await ctx.db.insert("collectionParts", { companyId, local: true, updatedAt: Date.now() });
+    if (options.visibility === false) await ctx.db.insert("featureSwitches", { companyId, featuresOff: ["visibility"], updatedAt: Date.now() });
     const websiteId = await ctx.db.insert("websites", { host: "ronins.co.uk", displayHost: "ronins.co.uk", firstSeenAt: Date.now() });
     const holdId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", locationCode: 2826, createdAt: Date.now() });
     let officeId: Id<"listings"> | null = null;
@@ -200,9 +200,9 @@ describe("planning", () => {
     await t.run(async (ctx) => await ctx.db.insert("websiteKeywords", { websiteId: ids.websiteId, companyWebsiteId: ids.holdId, keyword, isActive: true, createdAt: Date.now() }));
   }
 
-  test("nothing is bought while the company has Local switched off", async () => {
+  test("nothing is bought while the company has Visibility switched off", async () => {
     const t = harness();
-    const ids = await company(t, { local: false });
+    const ids = await company(t, { visibility: false });
     await track(t, ids, "web design guildford");
     await expand(t, ids.companyId);
     expect(await localPulls(t)).toEqual([]);

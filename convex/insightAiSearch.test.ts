@@ -64,9 +64,11 @@ describe("AI search over time", () => {
       ["rival-shop.test", false, [{ month: "2026-10", engine: "perplexity", asked: 0, named: 4, recommended: 4, cited: 0 }]],
     ]);
     expect(view?.since).toBe("2026-10-05");
-    // Neither Google's AI nor ChatGPT's mentions are bought while their switches are off.
-    expect(view?.radar).toBeNull();
-    expect(view?.chatgpt).toBeNull();
+    // Google's AI and ChatGPT's mentions follow Visibility and Insights, both on (data-follows-features-2026-11-25.md):
+    // each website shows, with no months bought yet.
+    const nothingYet = [expect.objectContaining({ host: "acme-shop.test", months: [] }), expect.objectContaining({ host: "rival-shop.test", months: [] })];
+    expect(view?.radar).toEqual(nothingYet);
+    expect(view?.chatgpt).toEqual(nothingYet);
   });
 
   test("another company reads none of it", async () => {

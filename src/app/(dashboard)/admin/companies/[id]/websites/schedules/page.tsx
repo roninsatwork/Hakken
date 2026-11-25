@@ -23,7 +23,6 @@ import {
 import { useScheduleSummary } from "@/src/app/(dashboard)/admin/_lib/useScheduleSummary";
 import { CollectNow } from "./CollectNow";
 import { CollectionCost } from "./CollectionCost";
-import { CollectionParts } from "./CollectionParts";
 import { InsightsSchedule } from "./InsightsSchedule";
 
 /**
@@ -161,7 +160,6 @@ export default function CompanyDataCollectionPage() {
 
       <InsightsSchedule companyId={companyId} />
 
-      <CollectionParts companyId={companyId} />
 
       <CollectionCost companyId={companyId} />
     </div>

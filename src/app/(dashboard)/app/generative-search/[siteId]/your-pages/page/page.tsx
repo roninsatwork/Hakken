@@ -25,6 +25,7 @@ import { VisitLink } from "../../../../sites/_components/VisitLink";
 import { datedRow } from "../../../../sites/_components/datedRows";
 import { formatNumericDay, toCsv } from "../../../../sites/_components/siteFormat";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
+import { yourPageSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { useSite, useSiteId } from "../../../../sites/_components/useSite";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { sharedSiteQuery, useSiteSearch } from "../../../../sites/_components/useSiteParam";
@@ -81,6 +82,9 @@ export default function GenerativeYourPagePage() {
   const reads = data?.read ?? 0;
   const readLinked = data?.readLinked ?? 0;
   const top = data?.instead[0];
+  // The page's own eye (generative-search-four-pages-plan-2026-11-25.md, F7): its links by assistant, ChatGPT's reads
+  // without a link, and the websites linked in its place.
+  const eyeData = useMemo(() => (data ? yourPageSeen(data.page, data.answers, data.read, data.readLinked, data.instead, engineLabel, { readWithoutLink: t("answers.readNotLinked") }) : undefined), [data, engineLabel, t]);
 
   // The chart: its links at each check, a line for each assistant that linked to it.
   const engines = useMemo(() => (links?.engines ?? []).filter((engine) => (links?.pages[0]?.links ?? []).some((step) => (step[(links?.engines ?? []).indexOf(engine)] ?? 0) > 0)), [links]);
@@ -132,7 +136,7 @@ export default function GenerativeYourPagePage() {
         action={data ? <VisitLink icon href={data.url}>{t("open")}</VisitLink> : undefined}
       />
       {/* The eye reads ChatGPT's reads of it as Visibility's one page did (plan F7). */}
-      <SiteSees screen="aiPage" seen={data?.seen} data={data} />
+      <SiteSees section="generativeSearch" screen="aiPage" eye="yourPage" seen={data?.seen} data={eyeData} />
 
       {data ? (
         <FigureRow>

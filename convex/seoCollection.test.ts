@@ -7,6 +7,7 @@ import type { Id } from "./_generated/dataModel";
 import { SEO_COMPETITORS_PER_WEBSITE, SEO_EXPANSION_PAGE, SEO_MAX_SENDS_PER_CYCLE } from "./seoCollectionPolicy";
 import { findSeoOperation, seoSiteOperationParams } from "./dataForSeoRegistry";
 import { companyHasWorkDue } from "./seoCollectionDue";
+import { engineForOperationId } from "./seoAiEngines";
 
 /** What the planner sends for a call about a host — as a held answer was really asked. */
 const sentFor = (operationId: string, host: string, locationCode?: number) =>
@@ -89,6 +90,13 @@ const COMPETITOR_OPERATIONS = 4;
  * reliability plan, 1.10).
  */
 const BULK_OPERATIONS = 0;
+
+/**
+ * Visibility's Brand radar and Web mentions: one of each for the company's own website, and one of each for every
+ * rival watched against it. The newer kinds of data follow their sections since 25 Nov 2026 (`collectionParts.ts`),
+ * and Visibility is on unless switched off, so every collection here buys them.
+ */
+const VISIBILITY_KINDS = 2;
 
 async function seedCompany(t: Harness, name: string) {
   return await t.run(async (ctx) => await ctx.db.insert("companies", { name, createdAt: Date.now() }));
@@ -173,8 +181,8 @@ describe("expanding a cycle", () => {
 
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 
-    expect(await pulls(t)).toHaveLength(SITE_OPERATIONS + BULK_OPERATIONS);
-    expect((await cycle(t, cycleId))?.plannedCount).toBe(SITE_OPERATIONS + BULK_OPERATIONS);
+    expect(await pulls(t)).toHaveLength(SITE_OPERATIONS + BULK_OPERATIONS + VISIBILITY_KINDS);
+    expect((await cycle(t, cycleId))?.plannedCount).toBe(SITE_OPERATIONS + BULK_OPERATIONS + VISIBILITY_KINDS);
   });
 
   test("collects a competitor at the rate of the website it is measured against", async () => {
@@ -203,8 +211,8 @@ describe("expanding a cycle", () => {
     // Numbers from different weeks are not a comparison.
     const perSite = (await pulls(t)).filter((row) => row.websiteId !== undefined);
     expect(new Set(perSite.map((row) => row.websiteId)).size).toBe(2);
-    // Two websites: the per-site operations for each — a competitor's fewer.
-    expect(await pulls(t)).toHaveLength(SITE_OPERATIONS + COMPETITOR_OPERATIONS + BULK_OPERATIONS);
+    // Two websites: the per-site operations for each — a competitor's fewer — and Visibility's kinds for both.
+    expect(await pulls(t)).toHaveLength(SITE_OPERATIONS + COMPETITOR_OPERATIONS + BULK_OPERATIONS + 2 * VISIBILITY_KINDS);
     expect((await pulls(t)).filter((row) => row.websiteId === rival).map((row) => row.operationId)).not.toContain("site_crawl");
   });
 
@@ -293,7 +301,7 @@ describe("expanding a cycle", () => {
 
     expect((await pulls(t)).filter((row) => row.operationId.startsWith("bulk_"))).toEqual([]);
     expect((await lines(t)).filter((line) => line.operationId.startsWith("bulk_"))).toEqual([]);
-    expect(await pulls(t)).toHaveLength(SITE_OPERATIONS * 8);
+    expect(await pulls(t)).toHaveLength((SITE_OPERATIONS + VISIBILITY_KINDS) * 8);
   });
 
   test("spaces the sends out instead of firing them together", async () => {
@@ -555,7 +563,7 @@ describe("the reuse ladder", () => {
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 
     // Five days old for a daily watcher is not an answer any more.
-    expect((await cycle(t, cycleId))?.plannedCount).toBe(SITE_OPERATIONS + BULK_OPERATIONS);
+    expect((await cycle(t, cycleId))?.plannedCount).toBe(SITE_OPERATIONS + BULK_OPERATIONS + VISIBILITY_KINDS);
   });
 
   test("a call with its own cadence is held for it, even by a manual collection", async () => {
@@ -797,7 +805,7 @@ describe("the reuse ladder", () => {
     // The idempotency key does: the same question on the same day is one
     // purchase, and both cycles point at it.
     const perSitePulls = (await pulls(t)).filter((row) => !row.operationId.startsWith("bulk_"));
-    expect(perSitePulls).toHaveLength(SITE_OPERATIONS);
+    expect(perSitePulls).toHaveLength(SITE_OPERATIONS + VISIBILITY_KINDS);
 
     const perSiteLines = (await lines(t))
       .filter((line) => line.cycleId === second && !line.operationId.startsWith("bulk_"));
@@ -1071,7 +1079,7 @@ describe("collecting now, by hand", () => {
 
     const second = await openCycle(t, company, Date.now(), "MANUAL");
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: second });
-    expect(await cycle(t, second)).toMatchObject({ plannedCount: 0, reusedCount: SITE_OPERATIONS });
+    expect(await cycle(t, second)).toMatchObject({ plannedCount: 0, reusedCount: SITE_OPERATIONS + VISIBILITY_KINDS });
   });
 
   test("a Monthly company's run ten days after Collect now reuses it; a Weekly run reuses only what is under half a week old", async () => {
@@ -1107,7 +1115,9 @@ describe("collecting now, by hand", () => {
       }
     };
     const onThe15th = JSON.stringify({ version: 2, kind: "recurring", cadence: "monthly", dayOfMonth: 15, timeLocal: "09:00", timezone: "UTC" });
-    expect(await plannedAfter(onThe15th, Date.UTC(2026, 9, 15, 10), 10 * day)).toEqual([]);
+    // Only Visibility's Web mentions, which follow Visibility since 25 Nov 2026 and are bought once a week whatever the
+    // company's cadence (`webMentions.ts`): 15 October starts a new week, 5 October's was the week before.
+    expect(await plannedAfter(onThe15th, Date.UTC(2026, 9, 15, 10), 10 * day)).toEqual(["web_mentions"]);
 
     // Mondays at 09:00: on Monday 12 October, Thursday's answers are four days
     // old and bought again; Friday's, three days old, are served. The keyword
@@ -1364,6 +1374,12 @@ describe("the caps on a run", () => {
   });
 });
 
+/**
+ * The pulls that ask an AI assistant a question, by any operation. ChatGPT and Gemini are read through their apps
+ * (`ai_app_…`) while Generative Search is on: the assistants' apps follow it since 25 Nov 2026 (`aiAskFor`).
+ */
+const assistantPulls = (rows: Array<{ operationId: string }>) => rows.filter((row) => engineForOperationId(row.operationId) !== null);
+
 describe("asking the AI engines", () => {
   /*
     Seeded on a company's own list for its website
@@ -1415,9 +1431,9 @@ describe("asking the AI engines", () => {
 
     // Two engines, two pulls. Not four: the competitor is named *in* the
     // answer, it is not asked its own question.
-    const citation = (await pulls(t)).filter((row) => row.operationId.startsWith("ai_citation_"));
+    const citation = assistantPulls(await pulls(t));
     expect(citation.map((row) => row.operationId).sort())
-      .toEqual(["ai_citation_chatgpt", "ai_citation_gemini"]);
+      .toEqual(["ai_app_chatgpt", "ai_app_gemini"]);
   });
 
   test("two companies asking the same question in the same place buy one answer", async () => {
@@ -1437,9 +1453,9 @@ describe("asking the AI engines", () => {
 
     // The key is the question, the engine and the place — not the website.
     // Same trick as one row per host: one purchase, every watcher served.
-    const citation = (await pulls(t)).filter((row) => row.operationId === "ai_citation_chatgpt");
+    const citation = (await pulls(t)).filter((row) => row.operationId === "ai_app_chatgpt");
     expect(citation).toHaveLength(1);
-    const citationLines = (await lines(t)).filter((line) => line.operationId === "ai_citation_chatgpt");
+    const citationLines = (await lines(t)).filter((line) => line.operationId === "ai_app_chatgpt");
     expect(citationLines).toHaveLength(2);
     expect(citationLines.filter((line) => line.reused)).toHaveLength(1);
   });
@@ -1462,8 +1478,7 @@ describe("asking the AI engines", () => {
 
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: await openCycle(t, second) });
 
-    const citation = (await pulls(t)).filter((row) => row.operationId.startsWith("ai_citation_"));
-    expect(citation).toHaveLength(0);
+    expect(assistantPulls(await pulls(t))).toHaveLength(0);
   });
 
   test("two companies on one host buy one answer between them", async () => {
@@ -1484,8 +1499,7 @@ describe("asking the AI engines", () => {
 
     // One purchase, read by both. The key is the question, the engine and the
     // place, so the second cycle joins the first rather than paying again.
-    const citation = (await pulls(t)).filter((row) => row.operationId.startsWith("ai_citation_"));
-    expect(citation).toHaveLength(1);
+    expect(assistantPulls(await pulls(t))).toHaveLength(1);
   });
 
   test("a paused question is not asked", async () => {
@@ -1503,7 +1517,7 @@ describe("asking the AI engines", () => {
 
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: await openCycle(t, company) });
 
-    expect((await pulls(t)).filter((row) => row.operationId.startsWith("ai_citation_"))).toHaveLength(0);
+    expect(assistantPulls(await pulls(t))).toHaveLength(0);
   });
 });
 
@@ -1525,8 +1539,9 @@ describe("a refused pull", () => {
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: await openCycle(t, company, startedAt) });
     // DataForSEO refuses it outright: no task id, nothing charged.
     await t.run(async (ctx) => {
+      // Gemini is read through its app: the assistants' apps follow Generative Search since 25 Nov 2026.
       const pull = (await ctx.db.query("seoDataPulls").collect())
-        .find((row) => row.operationId === "ai_citation_gemini")!;
+        .find((row) => row.operationId === "ai_app_gemini")!;
       await ctx.db.patch(pull._id, { status: "FAILED", error: "Invalid Field", completedAt: Date.now() });
     });
 
@@ -1537,7 +1552,7 @@ describe("a refused pull", () => {
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: await openCycle(t, company, startedAt) });
 
     // One row still — re-opened, not duplicated — and it is pending again.
-    const gemini = (await pulls(t)).filter((row) => row.operationId === "ai_citation_gemini");
+    const gemini = (await pulls(t)).filter((row) => row.operationId === "ai_app_gemini");
     expect(gemini).toHaveLength(1);
     expect(gemini[0].status).toBe("PENDING");
     expect(gemini[0].error).toBeUndefined();
@@ -1559,8 +1574,9 @@ describe("a refused pull", () => {
 
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: await openCycle(t, company, startedAt) });
     await t.run(async (ctx) => {
+      // ChatGPT is read through its app: the assistants' apps follow Generative Search since 25 Nov 2026.
       const pull = (await ctx.db.query("seoDataPulls").collect())
-        .find((row) => row.operationId === "ai_citation_chatgpt")!;
+        .find((row) => row.operationId === "ai_app_chatgpt")!;
       // Charged: a live call refused at no charge carries a task id too, and is asked again.
       await ctx.db.patch(pull._id, { status: "FAILED", taskId: "task-1", costUsd: 0.0206, error: "never returned", completedAt: Date.now() });
       for (const line of await ctx.db.query("seoCycleLines").collect()) await ctx.db.delete(line._id);
@@ -1568,7 +1584,7 @@ describe("a refused pull", () => {
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: await openCycle(t, company, startedAt) });
 
     // Re-posting a task we hold an id for is buying the same data twice.
-    const chatgpt = (await pulls(t)).filter((row) => row.operationId === "ai_citation_chatgpt");
+    const chatgpt = (await pulls(t)).filter((row) => row.operationId === "ai_app_chatgpt");
     expect(chatgpt).toHaveLength(1);
     expect(chatgpt[0].status).toBe("FAILED");
   });

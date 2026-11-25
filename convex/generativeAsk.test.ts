@@ -4,7 +4,7 @@ import { api } from "./_generated/api";
 import schema from "./schema";
 import type { Id } from "./_generated/dataModel";
 import { useFixedDay } from "@/src/test/realTime";
-import { MODEL_ENGINES, answerPlace, type ModelEngine } from "./seoAiEngines";
+import { AI_ENGINES, answerPlace, engineForOperationId } from "./seoAiEngines";
 import { creditPullSettled } from "./creditHooks";
 
 // Generative Search's own questions (docs/plans/active/generative-search-ask-plan-2026-11-25.md, A1): Ask AI assistants
@@ -32,7 +32,7 @@ async function setUp(options: { switchedOn?: boolean; planCredits?: number; limi
     const holdId = await ctx.db.insert("companyWebsites", { companyId: shop, websiteId: own, relationship: "OWNED", locationCode: UK, createdAt: Date.now() });
     await ctx.db.insert("companyWebsites", { companyId: shop, websiteId: rival, relationship: "TRACKED", againstWebsiteId: own, createdAt: Date.now() });
     const theirHold = await ctx.db.insert("companyWebsites", { companyId: other, websiteId: theirs, relationship: "OWNED", locationCode: UK, createdAt: Date.now() });
-    // Listed with Google AI Mode, which a check can't ask without the assistants' apps.
+    // Listed with Google AI Mode, which a check asks while the assistants' apps are read (they follow Generative Search since 25 Nov 2026).
     await ctx.db.insert("websiteQuestions", { websiteId: own, companyWebsiteId: holdId, prompt: TRACKED, engines: ["chatgpt", "perplexity", "ai_mode"], isActive: true, createdAt: Date.now() } as never);
     const user = async (companyId: Id<"companies">, role: "ADMIN" | "READ_ONLY" = "ADMIN") =>
       await ctx.db.insert("users", { name: "Member", email: `m-${Math.random()}@test.com`, role, companyId, createdAt: Date.now() });
@@ -65,7 +65,7 @@ async function answered(t: Harness, pullId: Id<"seoDataPulls">, named: Id<"websi
   await t.run(async (ctx) => {
     const pull = await ctx.db.get(pullId);
     const params = JSON.parse(pull?.taskArgsJson ?? "{}") as { user_prompt?: string; keyword?: string };
-    const engine = pull?.operationId.replace(/^ai_citation_/, "") as ModelEngine;
+    const engine = engineForOperationId(pull?.operationId ?? "")!;
     await ctx.db.patch(pullId, { status: "READY", filedAt: Date.now() } as never);
     await ctx.db.insert("aiAnswers", {
       prompt: params.user_prompt ?? params.keyword ?? "", engine, locationCode: answerPlace(engine, UK), day: "2026-11-25", pullId,
@@ -78,20 +78,26 @@ describe("Ask AI assistants (A1)", () => {
   test("buys each assistant ticked now, outside any collection, charged to the person who asked, and starts the Collector", async () => {
     const { t, as, holdId, own, member, collector } = await setUp();
     const setup = await as.query(api.generativeAsk.askSetup, { siteId: holdId });
-    // Without the assistants' apps, Google AI Mode can't be asked; each answer is one credit.
-    expect(setup).toEqual({ engines: [...MODEL_ENGINES], perQuestion: 10, perAnswer: 1, left: 10_000, switchedOn: true, tracked: 1, limit: 10 });
+    // The assistants' apps follow Generative Search since 25 Nov 2026, so Google AI Mode can be asked too; each answer is one credit.
+    expect(setup).toEqual({ engines: [...AI_ENGINES], perQuestion: 10, perAnswer: 1, left: 10_000, switchedOn: true, tracked: 1, limit: 10 });
 
     const askId = await as.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: `  ${QUESTION}  `, engines: ["chatgpt", "claude", "ai_mode"] });
     const pulls = await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect());
-    expect(pulls.map((pull) => [pull.operationId, pull.status, pull.cycleId ?? null, pull.requestedBy, pull.websiteId, JSON.parse(pull.taskArgsJson ?? "{}").user_prompt])).toEqual([
-      ["ai_citation_chatgpt", "PENDING", null, member, own, QUESTION],
+    // ChatGPT is read through its app and Google AI Mode through its page, each given the question as `keyword`.
+    const asked = (json: string | undefined) => {
+      const params = JSON.parse(json ?? "{}") as { user_prompt?: string; keyword?: string };
+      return params.user_prompt ?? params.keyword;
+    };
+    expect(pulls.map((pull) => [pull.operationId, pull.status, pull.cycleId ?? null, pull.requestedBy, pull.websiteId, asked(pull.taskArgsJson)])).toEqual([
+      ["ai_app_chatgpt", "PENDING", null, member, own, QUESTION],
       ["ai_citation_claude", "PENDING", null, member, own, QUESTION],
+      ["ai_citation_ai_mode", "PENDING", null, member, own, QUESTION],
     ]);
     const runs = await t.run(async (ctx) => (await ctx.db.query("agentRuns").collect()).filter((run) => run.agentId === collector));
     expect(runs.map((run) => run.title)).toEqual(["Ask AI assistants — Period House Group"]);
 
     const rows = await as.query(api.generativeAsk.askedQuestions, { siteId: holdId });
-    expect(rows).toEqual([expect.objectContaining({ askId, prompt: QUESTION, asked: 2, answered: 0, namedYou: 0, tracked: false })]);
+    expect(rows).toEqual([expect.objectContaining({ askId, prompt: QUESTION, asked: 3, answered: 0, namedYou: 0, tracked: false })]);
   });
 
   test("asking the same words again the same day reuses the answers already bought", async () => {
@@ -112,7 +118,7 @@ describe("Ask AI assistants (A1)", () => {
 
     const { as, reading, holdId, t } = await setUp();
     await expect(reading.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: QUESTION, engines: ["chatgpt"] })).rejects.toThrow(/not ask or track/);
-    await expect(as.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: QUESTION, engines: ["ai_mode"] })).rejects.toThrow(/Tick an assistant/);
+    await expect(as.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: QUESTION, engines: [] })).rejects.toThrow(/Tick an assistant/);
     await expect(as.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: "hi", engines: ["chatgpt"] })).rejects.toThrow(/the way a customer/);
     expect(await t.run(async (ctx) => (await ctx.db.query("seoDataPulls").collect()).length)).toBe(0);
   });
@@ -132,7 +138,7 @@ describe("A question you asked (A1)", () => {
     const { t, as, holdId, own, rival } = await setUp();
     const askId = await as.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: QUESTION, engines: ["chatgpt", "claude", "perplexity"] });
     const pulls = await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect());
-    const pullOf = (engine: string) => pulls.find((pull) => pull.operationId === `ai_citation_${engine}`)!._id;
+    const pullOf = (engine: string) => pulls.find((pull) => engineForOperationId(pull.operationId) === engine)!._id;
 
     await answered(t, pullOf("chatgpt"), [own, rival]);
     await answered(t, pullOf("claude"), [rival]);
@@ -165,7 +171,8 @@ describe("Track this question, Tracked questions and Stop tracking (A1)", () => 
     // Twice is still once.
     await as.mutation(api.generativeAsk.trackAsked, { siteId: holdId, askId });
     const tracked = await as.query(api.generativeAsk.trackedQuestions, { siteId: holdId });
-    expect(tracked.rows.map((row) => [row.prompt, row.engines])).toEqual([[TRACKED, ["chatgpt", "perplexity"]], [QUESTION, ["chatgpt", "claude"]]]);
+    // Google AI Mode counts on the list while the assistants' apps are read, as they are while Generative Search is on.
+    expect(tracked.rows.map((row) => [row.prompt, row.engines])).toEqual([[TRACKED, ["chatgpt", "perplexity", "ai_mode"]], [QUESTION, ["chatgpt", "claude"]]]);
     expect(tracked).toMatchObject({ perAnswer: 1, limit: 2 });
     expect(await as.query(api.generativeAsk.askedQuestion, { siteId: holdId, askId })).toMatchObject({ tracked: true });
 

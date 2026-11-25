@@ -1,6 +1,7 @@
 import { BING_OWN } from "./own/bing";
 import { CLARITY_OWN } from "./own/clarity";
 import { DASHBOARD_OWN } from "./own/dashboard";
+import { GENERATIVE_SEARCH_OWN } from "./own/generativeSearch";
 import { GOOGLE_ANALYTICS_OWN } from "./own/googleAnalytics";
 import { INSIGHTS_OWN } from "./own/insights";
 import { SEARCH_CONSOLE_OWN } from "./own/searchConsole";
@@ -26,4 +27,5 @@ export const OWN_FINDINGS: Readonly<Record<string, { general: boolean; find: (da
   ...INSIGHTS_OWN,
   ...VISIBILITY_OWN,
   ...DASHBOARD_OWN,
+  ...GENERATIVE_SEARCH_OWN,
 };

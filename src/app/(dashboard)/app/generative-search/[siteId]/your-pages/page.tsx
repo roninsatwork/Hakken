@@ -22,6 +22,7 @@ import { useSiteRange } from "../../../sites/_components/SiteDateRange";
 import { datedRow } from "../../../sites/_components/datedRows";
 import { toCsv } from "../../../sites/_components/siteFormat";
 import { SiteSees } from "../../../sites/_components/SiteSees";
+import { yourPagesSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { useSite, useSiteId } from "../../../sites/_components/useSite";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { sharedSiteQuery, useSiteSearch } from "../../../sites/_components/useSiteParam";
@@ -109,6 +110,19 @@ export default function GenerativeYourPagesPage() {
     ];
   const chartRows = drawingPages ? tickedRows : shareRows;
   const counts = links !== undefined && links.links.some((step) => step.some((value) => value > 0));
+  // Your pages' own eye (generative-search-four-pages-plan-2026-11-25.md, F7): each page's links and ChatGPT's reads, and
+  // who got the links over the dates, from every assistant.
+  const eyeData = useMemo(() => {
+    if (!data || !links) return undefined;
+    const sum = (values: readonly number[] | undefined) => (values ?? []).reduce((total, value) => total + value, 0);
+    const you = links.steps.reduce((total, _step, at) => total + sum(links.you[at]), 0);
+    const rivals = links.steps.reduce((total, _step, at) => total + sum(links.rivals[at]), 0);
+    const all = links.steps.reduce((total, _step, at) => total + sum(links.links[at]), 0);
+    return yourPagesSeen(
+      data.rows.map((row) => ({ page: row.page, linked: row.linked, read: row.read, readLinked: row.readLinked })),
+      { host: site?.host ?? "", newest: all > 0 ? { you, rivals, others: Math.max(0, all - you - rivals) } : null },
+    );
+  }, [data, links, site?.host]);
 
   // The table: every page of yours an answer linked to or ChatGPT read, the most linked first.
   const [search, setSearch, settled] = useSiteSearch();
@@ -122,7 +136,7 @@ export default function GenerativeYourPagesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Link2 className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {/* The eye reads the links as Sources cited's box did, until Your pages has rules of its own (plan F7). */}
-      <SiteSees screen="aiSources" seen={data?.seen} data={data} />
+      <SiteSees section="generativeSearch" screen="aiSources" eye="yourPages" seen={data?.seen} data={eyeData} />
 
       {data ? (
         <FigureRow>

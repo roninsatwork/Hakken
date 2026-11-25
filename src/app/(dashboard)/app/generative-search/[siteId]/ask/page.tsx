@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -23,6 +23,8 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { SiteSees } from "../../../sites/_components/SiteSees";
+import { askSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { formatNumericDay } from "../../../sites/_components/siteFormat";
 import { useSiteId } from "../../../sites/_components/useSite";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
@@ -79,10 +81,15 @@ export default function GenerativeAskPage() {
   const rows = asked?.filter((row) => !matches || matches(row.prompt));
   const { rows: sorted, tableSort } = useSiteSortedList(rows, SORTS, { opening: "asked", name: promptOf });
   const pager = useSitePager(sorted, { isLoading: asked === undefined });
+  // Ask AI assistants' own eye (generative-search-four-pages-plan-2026-11-25.md, F7): the questions asked, those no
+  // assistant named you on, and those naming you that aren't tracked.
+  const te = useTranslations("generativeSearch.ask.eye");
+  const eyeData = useMemo(() => (asked ? askSeen(asked.map((row) => ({ prompt: row.prompt, answered: row.answered, namedYou: row.namedYou, tracked: row.tracked })), { notNamed: te("notNamed"), notTracked: te("notTracked") }) : undefined), [asked, te]);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Send className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
+      <SiteSees section="generativeSearch" screen="aiAsk" eye="ask" seen={null} data={eyeData} />
       {setup && !setup.switchedOn ? <Notice tone="warning">{t("box.off")}</Notice> : null}
       <SettingsCard title={t("box.title")}>
         <p className="max-w-2xl text-[12px] leading-relaxed text-secondary">{t("box.intro")}</p>

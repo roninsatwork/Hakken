@@ -247,6 +247,17 @@ const COUNTS: Record<string, Measure> = {
   rivalPosts: { words: "posts by your rivals", kind: "count" },
   sitemapPages: { words: "pages in your sitemap", kind: "count" },
   quotedPages: { words: "pages quoted", kind: "count" },
+  // Generative Search's own (own/generativeSearch.ts; generative-search-four-pages-plan-2026-11-25.md, F7): the links AI
+  // answers gave a page, the times ChatGPT read a page and linked elsewhere, the answers showing a business as a card, and
+  // the pages linked in place of yours. Last, and named for these pages alone, so no other table's main figure changes.
+  aiLinks: { words: "links from AI answers", kind: "count" },
+  readNoLink: { words: "times ChatGPT read one of your pages without linking to it", kind: "count" },
+  pageReads: { words: "times ChatGPT read this page", kind: "count" },
+  cardShowings: { words: "AI answers that showed it as a card", kind: "count" },
+  cardAnswers: { words: "AI answers that showed cards", kind: "count" },
+  linkedInstead: { words: "times linked in place of this page", kind: "count" },
+  newestAnswers: { words: "newest AI answers named it", kind: "count" },
+  answersSoFar: { words: "AI answers so far", kind: "count" },
 };
 
 /**
@@ -346,6 +357,8 @@ const PERCENTS: Record<string, Measure> = {
   // Visibility's second half (own/visibility.ts): worked out by its rules, never a field a page hands.
   aiSharePercent: { words: "of the asks made to AI", kind: "percent" },
   voiceSharePercent: { words: "of the mentions in AI answers", kind: "percent" },
+  // Generative Search's Your pages (own/generativeSearch.ts): a website's share of the links AI answers gave.
+  linkSharePercent: { words: "of the links in AI answers", kind: "percent" },
   noLinkSharePercent: { words: "of the pages naming it have no link", kind: "percent", lessIsBetter: true },
   answeredSharePercent: { words: "of the new reviews answered", kind: "percent" },
   // Microsoft Clarity's own (own/clarity.ts): each problem as a share of the visits it could happen on, set against the

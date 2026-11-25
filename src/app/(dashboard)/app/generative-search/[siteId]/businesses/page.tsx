@@ -9,7 +9,7 @@ import { Store } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { generativeBusinessPath } from "@/convex/utils/generativeSearchPaths";
 import { shareSees } from "@/convex/utils/sees/aiAnswers";
-import { shareSeen } from "@/convex/utils/sees/eyeData/visibility";
+import { businessesSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -246,12 +246,13 @@ export default function GenerativeBusinessesPage() {
     lastDay: data.steps.at(-1)?.lastDay ?? null,
     sites: data.websites.map((entry) => ({ host: entry.host, isYou: entry.isYou, named: data.lines.find((line) => line.websiteId === entry.websiteId)?.named.reduce((sum, step) => sum + (step[at] ?? 0), 0) ?? 0 })),
   })) : undefined), [data]);
-  const seen = useMemo(() => (voice ? shareSeen(voice, engineLabel) : undefined), [voice, engineLabel]);
+  // Businesses' own eye (generative-search-four-pages-plan-2026-11-25.md, F7): the share of voice, then the cards.
+  const seen = useMemo(() => (voice && cards ? businessesSeen(voice, { answers: cards.answers, rows: cards.rows.map((row) => ({ name: row.name, shownIn: row.shownIn, you: row.you })) }, engineLabel) : undefined), [voice, cards, engineLabel]);
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Store className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
-      <SiteSees section="generativeSearch" screen="aiShare" eye="share" seen={voice && shareSees(voice)} data={seen} />
+      <SiteSees section="generativeSearch" screen="aiShare" eye="businesses" seen={voice && shareSees(voice)} data={seen} />
 
       {loaded && mine ? (
         <FigureRow>

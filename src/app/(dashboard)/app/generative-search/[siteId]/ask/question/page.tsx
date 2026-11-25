@@ -9,7 +9,7 @@ import { MessageSquareQuote, Plus } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { generativeAskPath } from "@/convex/utils/generativeSearchPaths";
-import { shareSeen } from "@/convex/utils/sees/eyeData/visibility";
+import { askedSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { shareSees } from "@/convex/utils/sees/aiAnswers";
 import { formatTime } from "@/src/lib/dates";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
@@ -71,6 +71,8 @@ export default function GenerativeAskedPage() {
   const pager = useSitePager(data === undefined ? undefined : data?.answers ?? [], { isLoading: data === undefined });
 
   // What the eye reads: these answers in the shape Share of voice gives it, as a question's page does.
+  // A question asked's own eye (generative-search-four-pages-plan-2026-11-25.md, F7): the answers so far, who they named.
+  const eyeData = data ? askedSeen(answered, data.websites, engineLabel, { rivalsOnly: tq("boxes.rivalsOnly"), namedYou: tq("boxes.namedYou") }) : undefined;
   const voice = data ? [...new Set(answered.map((answer) => answer.engine))].map((engine) => ({
     engine,
     asked: 1,
@@ -114,7 +116,7 @@ export default function GenerativeAskedPage() {
           {data.tracked ? t("notice.tracked", { count: setup.tracked, limit: setup.limit }) : t("notice.track", { credits })}
         </Notice>
       ) : null}
-      <SiteSees section="generativeSearch" screen="aiShare" eye="question" seen={voice && shareSees(voice)} data={voice && shareSeen(voice, engineLabel)} />
+      <SiteSees section="generativeSearch" screen="aiShare" eye="asked" seen={voice && shareSees(voice)} data={eyeData} />
 
       <FigureRow columns={3}>
         <Figure emphasis label={tq("boxes.rivalsOnly")} value={String(countOf("rivalsOnly"))} detail={t("boxes.soFar", { count: answered.length })} />

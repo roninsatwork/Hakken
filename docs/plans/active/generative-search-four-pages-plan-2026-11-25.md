@@ -72,8 +72,9 @@ A row on Businesses opens that business. A row on Your pages opens that page.
   drawn: your pages, rivals' pages and other websites.
 - The question page's boxes stay under its chart, as built.
 - Cards, ratings, the map and ChatGPT's pages read come from the AI apps' answers. Period House Group doesn't buy those
-  ("AI apps" is off), so for More Handles those columns show "–" until it's switched on. Switching it on costs money and
-  is his call.
+  ("AI apps" is off), so for More Handles those columns show "–" until it's switched on. Switching it on is his call.
+  **Corrected 25 November 2026:** it would cost less, not more. On dev an app's answer costs 0.4 cents, against 1.6
+  to 3.7 cents for the two models the apps replace; Google AI Mode joins at 0.4 cents.
 - "In the map box, not in AI answers" keeps today's figure: your searches in Google's map box while no newest answer
   showed you as a card.
 - Link rate counts ChatGPT only, the one assistant that shows the pages it read.
@@ -94,4 +95,4 @@ A row on Businesses opens that business. A row on Your pages opens that page.
 | F4 One of your pages | Built: `your-pages/page/page.tsx`, `generativePages.generativePage`. |
 | F5 A question's page | Built: each open answer says how it treated you, your pages it linked to and, from an app, your pages it read and its cards (`generativeAnswer`). |
 | F6 Visibility's pages go | Sources cited, Businesses recommended and Read but not cited are off Visibility's menu and forward to Your pages and Businesses. Full answers stays until its buyer-question panel has a home (C3). The page record `ai/read/page` stays for Brand radar. |
-| F7 Eyes, words, checks | Look tests for the four new pages and backend tests (`generativePages.test.ts`, tenancy included) pass. Still to do: each new page's own eye findings on every period, the eye and Ask Hakken naming the new pages, and the recount of every other website's past checks. |
+| F7 Eyes, words, checks | Look tests for the four new pages and backend tests (`generativePages.test.ts`, tenancy included) pass. Every watched website's checks since 1 September were recounted on dev on 25 November (55 websites, no failures). **Each page's own eye, 25 November** (his "Yes, do it"): every page in the section is filed under Generative Search in the eye's list (`screenEntries/generativeSearch.ts`: Businesses, a business, Your pages, one of your pages, Fan-out queries, a question asked, Tracked questions, Ask AI assistants), hands its eye its own figures (`eyeData/generativeSearch.ts`) and has rules of its own (`own/generativeSearch.ts`), tested on all seven periods on More Handles' figures (`generativeSearchPeriods.test.ts`, 56 tests); every dated read loads on every period on dev. Still to do: one real press on each page (8 credits a press), his to approve. |

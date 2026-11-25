@@ -6,7 +6,8 @@ import { LISTING_FIND_OPERATION, BUSINESS_PROFILE_OPERATION, emptyIsAnAnswer, BU
 
 /**
  * Visibility → Your listings (discovery-local-reputation-ai-plan.md, D3, D16,
- * D19): Find buys one search only while the company has Local on; a listing
+ * D19): Find buys one search only while the company has Visibility on (Local
+ * follows Visibility since 25 Nov 2026); a listing
  * linked as an office is read whole at once, within the website's limit of
  * offices; nothing reaches another company's website; and the queue keeps a
  * Local purchase while Local is on, whether or not the company's runs are.
@@ -14,11 +15,11 @@ import { LISTING_FIND_OPERATION, BUSINESS_PROFILE_OPERATION, emptyIsAnAnswer, BU
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
 
-async function company(t: Harness, name: string, options: { local?: boolean; collecting?: boolean } = {}) {
+async function company(t: Harness, name: string, options: { visibility?: boolean; collecting?: boolean } = {}) {
   return await t.run(async (ctx) => {
     const companyId = await ctx.db.insert("companies", { name, createdAt: Date.now() });
     const userId = await ctx.db.insert("users", { name: `${name} member`, email: `${name.toLowerCase()}@test.com`, role: "ADMIN" as const, companyId, createdAt: Date.now() });
-    if (options.local !== false) await ctx.db.insert("collectionParts", { companyId, local: true, updatedAt: Date.now() });
+    if (options.visibility === false) await ctx.db.insert("featureSwitches", { companyId, featuresOff: ["visibility"], updatedAt: Date.now() });
     await ctx.db.insert("schedules", { name: "Collection", companyId, intervalStr: "weekly", isActive: options.collecting !== false, createdAt: Date.now() });
     const websiteId = await ctx.db.insert("websites", { host: `${name.toLowerCase()}.test`, displayHost: `${name.toLowerCase()}.test`, firstSeenAt: Date.now() });
     const siteId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", createdAt: Date.now() });
@@ -36,12 +37,13 @@ async function collector(t: Harness) {
 const pullsOf = (t: Harness, operationId: string) => t.run(async (ctx) => (await ctx.db.query("seoDataPulls").collect()).filter((pull) => pull.operationId === operationId));
 
 describe("Find", () => {
-  test("is refused while Local is off for the company, and buys nothing", async () => {
+  test("is refused while Visibility is off for the company, and buys nothing", async () => {
     const t = harness();
     await collector(t);
-    const off = await company(t, "Off", { local: false });
+    const off = await company(t, "Off", { visibility: false });
+    // Local follows Visibility, so with Visibility off the section itself refuses Find before Local's own check is reached.
     await expect(t.withIdentity({ subject: off.userId }).mutation(api.siteLocalListings.findListing, { siteId: off.siteId, source: "GOOGLE", text: "Off Guildford" }))
-      .rejects.toThrow(/Local is not switched on/);
+      .rejects.toThrow(/This section is switched off for your workspace/);
     expect(await pullsOf(t, LISTING_FIND_OPERATION)).toEqual([]);
   });
 

@@ -1762,45 +1762,6 @@
         "saving": "Saved by sharing · 30d",
         "savingHint": "Served from data another client had already paid for."
       },
-      "parts": {
-        "title": "New kinds of data",
-        "intro": "Visibility's newer pages, each bought for this company only once it is switched on here. Off, nothing of it is bought on any run, and its Find button says so. Switched on, it is planned on the company's next run.",
-        "local": {
-          "label": "Local: Google profiles and Maps",
-          "description": "Each office's Google profile and its rivals' weekly, every tracked search on Google Maps from each office every run ($0.002 each), and each office's local market monthly."
-        },
-        "reviews": {
-          "label": "Reviews",
-          "description": "The reviews on the company's own profiles as they come in, and its rivals' newest each month: about a tenth of a cent for ten."
-        },
-        "aiApps": {
-          "label": "AI apps as people see them",
-          "description": "ChatGPT and Gemini read from their apps rather than asked through the model, and Google AI Mode asked every question: $0.004 a question each, every run."
-        },
-        "aiDemand": {
-          "label": "AI demand",
-          "description": "How often the tracked searches and questions are asked of AI assistants each month: about a cent for each thousand."
-        },
-        "brandRadar": {
-          "label": "Brand radar",
-          "description": "How often Google's AI answers in the United Kingdom name the website and its rivals, monthly: about $0.10 a request."
-        },
-        "chatGptMentions": {
-          "label": "ChatGPT mentions",
-          "description": "How often ChatGPT's answers name the website and its rivals, monthly, beside Brand radar's Google ones: about $0.10 a request. Counted for United States websites only, so nothing is bought for a website elsewhere."
-        },
-        "webMentions": {
-          "label": "Web mentions",
-          "description": "Pages across the web that mention the business, weekly, each checked by AI to be about this business: about $0.02 a request."
-        },
-        "saved": "Saved",
-        "saveFailed": "The switches could not be saved.",
-        "saveParts": "Save switches",
-        "buyerPanel": {
-          "label": "Buyer questions",
-          "description": "A panel of about 40 questions buyers would ask an AI assistant, built from the company's searches and services, asked of every assistant each week and charged as the company's own questions are."
-        }
-      },
       "insights": {
         "title": "Insights",
         "label": "The Insights team reads this company",
@@ -10768,6 +10729,14 @@
         "citedBesideYou": "times cited beside you",
         "quotedBeside": "times Google's AI named them and quoted this website",
         "quotedPages": "pages quoted",
+        "aiLinks": "links from AI answers",
+        "readNoLink": "times ChatGPT read one of your pages without linking to it",
+        "pageReads": "times ChatGPT read this page",
+        "cardShowings": "AI answers that showed it as a card",
+        "cardAnswers": "AI answers that showed cards",
+        "linkedInstead": "times linked in place of this page",
+        "newestAnswers": "newest AI answers named it",
+        "answersSoFar": "AI answers so far",
         "daysSincePost": "days since its last post",
         "linksListed": "links listed here",
         "listedClicks": "clicks on the pages listed here",
@@ -10841,6 +10810,7 @@
         "paidVisitsPerSearch": "visits a month for each search with adverts",
         "aiSharePercent": "of the asks made to AI",
         "voiceSharePercent": "of the mentions in AI answers",
+        "linkSharePercent": "of the links in AI answers",
         "noLinkSharePercent": "of the pages naming it have no link",
         "answeredSharePercent": "of the new reviews answered",
         "errorVisits": "visits that hit an error",
@@ -15466,6 +15436,10 @@
           "tracked": "Tracked",
           "trackedHover": "Asked again at every check"
         }
+      },
+      "eye": {
+        "notNamed": "Questions no assistant named you on",
+        "notTracked": "Questions you don't track where an assistant named you"
       }
     },
     "asked": {
@@ -15562,6 +15536,10 @@
           "place": "Your place",
           "placeHover": "Where you rank on Google for it"
         }
+      },
+      "eye": {
+        "notRanked": "Searches where you're not in Google's top 100",
+        "top10": "Searches where you're in Google's top 10"
       }
     },
     "businesses": {

@@ -1762,45 +1762,6 @@
         "saving": "Risparmiato · 30gg",
         "savingHint": "Servito con dati già pagati da un altro cliente."
       },
-      "parts": {
-        "title": "Nuovi tipi di dati",
-        "intro": "Le pagine più recenti di Visibilità, acquistate per questa azienda solo dopo averle attivate qui. Spente, non si acquista nulla in nessuna esecuzione e il pulsante Trova lo dice. Attivate, vengono pianificate alla prossima esecuzione dell'azienda.",
-        "local": {
-          "label": "Locale: profili Google e Maps",
-          "description": "Il profilo Google di ogni sede e quelli dei concorrenti ogni settimana, ogni ricerca seguita su Google Maps da ogni sede a ogni esecuzione (0,002 $ ciascuna) e il mercato locale di ogni sede ogni mese."
-        },
-        "reviews": {
-          "label": "Recensioni",
-          "description": "Le recensioni sui profili dell'azienda man mano che arrivano, e le più recenti dei concorrenti ogni mese: circa un decimo di centesimo ogni dieci."
-        },
-        "aiApps": {
-          "label": "App di IA come le vedono le persone",
-          "description": "ChatGPT e Gemini letti dalle loro app invece che chiesti tramite il modello, e Google AI Mode interrogato su ogni domanda: 0,004 $ a domanda ciascuno, a ogni esecuzione."
-        },
-        "aiDemand": {
-          "label": "Domanda nelle IA",
-          "description": "Quanto spesso le ricerche e le domande seguite vengono poste agli assistenti IA ogni mese: circa un centesimo ogni mille."
-        },
-        "brandRadar": {
-          "label": "Radar del marchio",
-          "description": "Quanto spesso le risposte IA di Google nel Regno Unito citano il sito e i suoi concorrenti, ogni mese: circa 0,10 $ a richiesta."
-        },
-        "chatGptMentions": {
-          "label": "Menzioni in ChatGPT",
-          "description": "Quanto spesso le risposte di ChatGPT citano il sito e i suoi concorrenti, ogni mese, accanto a quelle di Google del Radar del marchio: circa 0,10 $ a richiesta. Contate solo per i siti negli Stati Uniti, quindi per un sito altrove non si acquista nulla."
-        },
-        "webMentions": {
-          "label": "Menzioni sul web",
-          "description": "Le pagine sul web che citano l'attività, ogni settimana, ciascuna verificata dall'IA come relativa a questa attività: circa 0,02 $ a richiesta."
-        },
-        "saved": "Salvato",
-        "saveFailed": "Non è stato possibile salvare gli interruttori.",
-        "saveParts": "Salva gli interruttori",
-        "buyerPanel": {
-          "label": "Domande dei clienti",
-          "description": "Un gruppo di circa 40 domande che i clienti farebbero a un assistente AI, costruito a partire dalle ricerche e dai servizi dell'azienda, posto a ogni assistente ogni settimana e pagato come le domande dell'azienda."
-        }
-      },
       "insights": {
         "title": "Insights",
         "label": "Il team Insights legge questa azienda",
@@ -10768,6 +10729,14 @@
         "citedBesideYou": "volte citato accanto a te",
         "quotedBeside": "volte in cui l'AI di Google li ha nominati e ha citato questo sito",
         "quotedPages": "pagine citate",
+        "aiLinks": "link dalle risposte AI",
+        "readNoLink": "volte che ChatGPT ha letto una delle tue pagine senza linkarla",
+        "pageReads": "volte che ChatGPT ha letto questa pagina",
+        "cardShowings": "risposte AI che l'hanno mostrata come scheda",
+        "cardAnswers": "risposte AI che hanno mostrato schede",
+        "linkedInstead": "volte linkata al posto di questa pagina",
+        "newestAnswers": "risposte AI più recenti che l'hanno nominata",
+        "answersSoFar": "risposte AI finora",
         "daysSincePost": "giorni dal suo ultimo post",
         "linksListed": "link elencati qui",
         "listedClicks": "clic sulle pagine elencate qui",
@@ -10841,6 +10810,7 @@
         "paidVisitsPerSearch": "visite al mese per ogni ricerca con annunci",
         "aiSharePercent": "delle richieste fatte all'AI",
         "voiceSharePercent": "delle menzioni nelle risposte AI",
+        "linkSharePercent": "dei link nelle risposte AI",
         "noLinkSharePercent": "delle pagine che la nominano non hanno link",
         "answeredSharePercent": "delle nuove recensioni con risposta",
         "errorVisits": "visite con un errore",
@@ -15466,6 +15436,10 @@
           "tracked": "Monitorata",
           "trackedHover": "Chiesta di nuovo a ogni controllo"
         }
+      },
+      "eye": {
+        "notNamed": "Domande in cui nessun assistente ti ha nominato",
+        "notTracked": "Domande che non monitori in cui un assistente ti ha nominato"
       }
     },
     "asked": {
@@ -15562,6 +15536,10 @@
           "place": "Tua posizione",
           "placeHover": "Dove ti posizioni su Google"
         }
+      },
+      "eye": {
+        "notRanked": "Ricerche in cui non sei tra i primi 100 di Google",
+        "top10": "Ricerche in cui sei tra i primi 10 di Google"
       }
     },
     "businesses": {

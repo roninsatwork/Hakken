@@ -89,7 +89,7 @@ describe("ChatGPT mentions (insights-intelligence-plan.md phase 5)", () => {
     expect(discoveryPartOf("radar_mentions")).toBe("brandRadar");
   });
 
-  test("planned only with its switch on, and never for a website outside the United States", async () => {
+  test("planned only while Insights is on for the company, and never for a website outside the United States", async () => {
     const t = harness();
     // Planning only counts the steps: no purchase is made here.
     const plan = async () => ({ reused: false, pullId: "pull_1" as Id<"seoDataPulls">, pull: null });
@@ -100,8 +100,10 @@ describe("ChatGPT mentions (insights-intelligence-plan.md phase 5)", () => {
       const uk = (await ctx.db.get(await ctx.db.insert("companyWebsites", { companyId, websiteId: ukSite, relationship: "OWNED", locationCode: 2826, createdAt: 1 })))!;
       const us = (await ctx.db.get(await ctx.db.insert("companyWebsites", { companyId, websiteId: usSite, relationship: "OWNED", locationCode: 2840, createdAt: 1 })))!;
       const cycle = { companyId, startedAt: Date.now() };
+      // ChatGPT mentions follow Insights since 25 Nov 2026: off while Insights is off for the company, on once it's back.
+      const switches = await ctx.db.insert("featureSwitches", { companyId, featuresOff: ["insights"], updatedAt: 1 });
       const off = await chatGptRadarSteps(ctx, cycle, us, plan);
-      await ctx.db.insert("collectionParts", { companyId, chatGptMentions: true, updatedAt: 1 });
+      await ctx.db.delete(switches);
       return { off: off.length, uk: (await chatGptRadarSteps(ctx, cycle, uk, plan)).length, us: (await chatGptRadarSteps(ctx, cycle, us, plan)).length };
     });
     expect(steps).toEqual({ off: 0, uk: 0, us: 1 });

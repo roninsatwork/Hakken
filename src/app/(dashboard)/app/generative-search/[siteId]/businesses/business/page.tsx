@@ -24,7 +24,7 @@ import { useSiteRange } from "../../../../sites/_components/SiteDateRange";
 import { SiteMark } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
 import { shareSees } from "@/convex/utils/sees/aiAnswers";
-import { shareSeen } from "@/convex/utils/sees/eyeData/visibility";
+import { businessSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { VisitLink } from "../../../../sites/_components/VisitLink";
 import { datedRow } from "../../../../sites/_components/datedRows";
 import { formatNumericDay, toCsv } from "../../../../sites/_components/siteFormat";
@@ -120,7 +120,14 @@ export default function GenerativeBusinessPage() {
     lastDay: share.steps.at(-1)?.lastDay ?? null,
     sites: share.websites.map((entry) => ({ host: entry.host, isYou: entry.isYou, named: share.lines.find((line) => line.websiteId === entry.websiteId)?.named.reduce((sum, step) => sum + (step[at] ?? 0), 0) ?? 0 })),
   })) : undefined), [share]);
-  const seen = useMemo(() => (voice ? shareSeen(voice, engineLabel) : undefined), [voice, engineLabel]);
+  // The business's own eye (generative-search-four-pages-plan-2026-11-25.md, F7): how often the newest answers named it,
+  // with you and without, and its cards.
+  const youHost = share?.websites.find((entry) => entry.isYou)?.host ?? null;
+  const seen = useMemo(() => (data ? businessSeen(
+    { name: data.name, isYou: data.isYou, cards: data.cards, cardAnswers: data.cardAnswers },
+    data.answers,
+    { name: youHost ?? "you", cards: null },
+  ) : undefined), [data, youHost]);
 
   const [search, setSearch, settled] = useSiteSearch();
   const matches = wordStartMatcher(settled.toLowerCase());
@@ -149,7 +156,7 @@ export default function GenerativeBusinessPage() {
         action={data?.host ? <VisitLink icon href={`https://${data.host}`}>{t("open")}</VisitLink> : undefined}
       />
       {/* The eye reads the shares as Businesses' does, until a business has rules of its own (plan F7). */}
-      <SiteSees section="generativeSearch" screen="aiShare" eye="share" seen={voice && shareSees(voice)} data={seen} />
+      <SiteSees section="generativeSearch" screen="aiShare" eye="business" seen={voice && shareSees(voice)} data={seen} />
 
       {data && share ? (
         <FigureRow>

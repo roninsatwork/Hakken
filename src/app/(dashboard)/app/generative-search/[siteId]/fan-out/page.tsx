@@ -81,6 +81,10 @@ export default function GenerativeFanOutPage() {
   const router = useRouter();
   const recordHref = useSiteRecordHref(siteId);
   const answer = useQuery(api.siteAngles.listAngles, { siteId });
+  // Fan-out queries' own eye (generative-search-four-pages-plan-2026-11-25.md, F7): the page's answer, with the names its
+  // findings speak in.
+  const te = useTranslations("generativeSearch.fanOut.eye");
+  const eyeData = useMemo(() => (answer ? { ...answer, names: { notRanked: te("notRanked"), top10: te("top10") } } : undefined), [answer, te]);
   const trackQuery = useMutation(api.siteFanOutTracking.trackSiteFanOutQuery);
   const action = useAdminAction({ scope: "site-fan-out-track" });
   const tracking = answer?.tracking ?? null;
@@ -143,7 +147,7 @@ export default function GenerativeFanOutPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Telescope className="h-5 w-5 text-brand" />} title={t("title")} description={own ? t("description") : ts("descriptionCompetitor")} />
-      <SiteSees screen="aiSearched" seen={answer?.seen} data={answer} />
+      <SiteSees section="generativeSearch" screen="aiSearched" eye="fanOut" seen={answer?.seen} data={eyeData} />
       {answer && !answer.built ? <p className="text-[12px] text-muted">{ts("notBuilt")}</p> : null}
 
       {own ? (

@@ -943,6 +943,7 @@ import type * as utils_sees_competitors from "../utils/sees/competitors.js";
 import type * as utils_sees_eyeData_bing from "../utils/sees/eyeData/bing.js";
 import type * as utils_sees_eyeData_clarity from "../utils/sees/eyeData/clarity.js";
 import type * as utils_sees_eyeData_englishDays from "../utils/sees/eyeData/englishDays.js";
+import type * as utils_sees_eyeData_generativeSearch from "../utils/sees/eyeData/generativeSearch.js";
 import type * as utils_sees_eyeData_googleAnalyticsAllPages from "../utils/sees/eyeData/googleAnalyticsAllPages.js";
 import type * as utils_sees_eyeData_googleAnalyticsCampaigns from "../utils/sees/eyeData/googleAnalyticsCampaigns.js";
 import type * as utils_sees_eyeData_googleAnalyticsChannel from "../utils/sees/eyeData/googleAnalyticsChannel.js";
@@ -980,6 +981,7 @@ import type * as utils_sees_overviewFigures from "../utils/sees/overviewFigures.
 import type * as utils_sees_own_bing from "../utils/sees/own/bing.js";
 import type * as utils_sees_own_clarity from "../utils/sees/own/clarity.js";
 import type * as utils_sees_own_dashboard from "../utils/sees/own/dashboard.js";
+import type * as utils_sees_own_generativeSearch from "../utils/sees/own/generativeSearch.js";
 import type * as utils_sees_own_googleAnalytics from "../utils/sees/own/googleAnalytics.js";
 import type * as utils_sees_own_googleAnalyticsCampaigns from "../utils/sees/own/googleAnalyticsCampaigns.js";
 import type * as utils_sees_own_googleAnalyticsChannels from "../utils/sees/own/googleAnalyticsChannels.js";
@@ -2099,6 +2101,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/eyeData/bing": typeof utils_sees_eyeData_bing;
   "utils/sees/eyeData/clarity": typeof utils_sees_eyeData_clarity;
   "utils/sees/eyeData/englishDays": typeof utils_sees_eyeData_englishDays;
+  "utils/sees/eyeData/generativeSearch": typeof utils_sees_eyeData_generativeSearch;
   "utils/sees/eyeData/googleAnalyticsAllPages": typeof utils_sees_eyeData_googleAnalyticsAllPages;
   "utils/sees/eyeData/googleAnalyticsCampaigns": typeof utils_sees_eyeData_googleAnalyticsCampaigns;
   "utils/sees/eyeData/googleAnalyticsChannel": typeof utils_sees_eyeData_googleAnalyticsChannel;
@@ -2136,6 +2139,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/own/bing": typeof utils_sees_own_bing;
   "utils/sees/own/clarity": typeof utils_sees_own_clarity;
   "utils/sees/own/dashboard": typeof utils_sees_own_dashboard;
+  "utils/sees/own/generativeSearch": typeof utils_sees_own_generativeSearch;
   "utils/sees/own/googleAnalytics": typeof utils_sees_own_googleAnalytics;
   "utils/sees/own/googleAnalyticsCampaigns": typeof utils_sees_own_googleAnalyticsCampaigns;
   "utils/sees/own/googleAnalyticsChannels": typeof utils_sees_own_googleAnalyticsChannels;

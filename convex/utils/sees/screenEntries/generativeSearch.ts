@@ -39,4 +39,82 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     ],
     never: [...MARKET_MONEY],
   },
+  // The four pages and the asking pages joined on 25 November 2026 (generative-search-four-pages-plan-2026-11-25.md, F7;
+  // generative-search-ask-plan-2026-11-25.md), each with its own entry so its eye speaks of its own parts.
+  "generativeSearch.businesses": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Businesses: every business AI assistants name or show as a card for this website's questions, how often it is this website against its rivals, and the businesses shown that it doesn't watch yet",
+    parts: [
+      "the four boxes: this website's share of the mentions and how it moved, its place among the businesses watched, the answers showing it as a card, and the searches where it is in Google's map box but no answer showed its card",
+      "the chart: each business's share of the mentions in each step of the dates, from the assistants ticked",
+      "the table: each business's share, how it moved, the answers showing it as a card, its Google rating and its place on Google's map",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.business": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Businesses › a business: how often the newest AI answers named one business or showed it as a card, beside this website",
+    parts: [
+      "the four boxes: its share of the mentions, the answers naming it, the answers showing it as a card, and its Google rating",
+      "the chart: its share against this website's in each step of the dates",
+      "the table: each newest answer that named it or showed its card, the question, the assistant, and whether it named this website too",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.yourPages": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Your pages: this website's pages that AI assistants link to or that ChatGPT read, and who gets the links when it isn't this website",
+    parts: [
+      "the boxes: the links AI answers gave this website's pages, the pages linked, the times ChatGPT read a page, and how often a read ended in a link",
+      "the chart: the share of the links going to this website, its rivals and other websites at each check, or the pages ticked",
+      "the table: each page, its links, the assistants linking to it, ChatGPT's reads and its link rate",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.yourPage": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Your pages › one page: every AI answer that linked to one of this website's pages or that ChatGPT read it for, and the pages linked in its place",
+    parts: [
+      "the boxes: its links, the times ChatGPT read it, its link rate, and the website linked in its place most",
+      "the chart: its links at each check, by assistant",
+      "the table: each answer that linked to it or read it, by question and assistant, or the pages linked in its place",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.fanOut": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Fan-out queries: the Google searches AI assistants ran to answer this website's questions, and where this website ranks for each",
+    parts: [
+      "the chart: how many of the searches the assistants ran rank in Google's top 10, from 11 to 100, or not at all",
+      "the table: each search, what the searcher wants, how often the assistants ran it, and this website's place on Google",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.asked": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Ask AI assistants › a question asked: one question someone at the company asked the AI assistants, and how each answered it, as the answers come in",
+    parts: [
+      "the three boxes: the answers that named only rivals, those that named this website, and those that named neither",
+      "the table: each assistant's answer, who it named and when it came in, with the answer word for word",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.tracked": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Tracked questions: the questions asked of AI assistants at every check for this website, what a check costs, and how many named this website",
+    parts: [
+      "the three boxes: the questions tracked out of the most the website can track, the credits a check costs, and the questions where an assistant named this website",
+      "the table: each question tracked and when it was added",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.ask": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Ask AI assistants: ask the AI assistants a question now, and every question asked for this website with how many assistants answered and named it",
+    parts: [
+      "the box to ask a question, the assistants to ask and what it costs",
+      "the table: each question asked, when, how many assistants answered, how many named this website, and whether it is tracked",
+    ],
+    never: [...MARKET_MONEY],
+  },
 };

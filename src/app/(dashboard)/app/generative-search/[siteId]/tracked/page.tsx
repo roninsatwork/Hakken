@@ -9,7 +9,7 @@ import { ListChecks, Plus, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { ukDay } from "@/convex/utils/calendarPeriods";
 import { generativeAskPath, generativeQuestionPath } from "@/convex/utils/generativeSearchPaths";
-import { aiMentionsSeen } from "@/convex/utils/sees/eyeData/visibility";
+import { trackedSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { mentionsSees } from "@/convex/utils/sees/aiAnswers";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { formatDateTime } from "@/src/lib/dates";
@@ -75,7 +75,11 @@ export default function GenerativeTrackedPage() {
   const te = useTranslations("sites.aiMentions.eye");
   const eyeRows = useQuery(api.siteAi.listMentions, { siteId });
   const eyeSeries = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step });
-  const seen = useMemo(() => (eyeRows ? aiMentionsSeen(eyeRows, eyeSeries?.[0], engineLabel, { never: te("never"), warned: te("warned"), before: te("before") }) : undefined), [eyeRows, eyeSeries, engineLabel, te]);
+  // Tracked questions' own eye (generative-search-four-pages-plan-2026-11-25.md, F7): Mentions' figures, with the
+  // questions tracked of the most and those no assistant names you on.
+  const seen = useMemo(() => (eyeRows && data
+    ? trackedSeen(eyeRows, eyeSeries?.[0], data.rows, data.limit, engineLabel, { never: te("never"), warned: te("warned"), before: te("before") })
+    : undefined), [eyeRows, eyeSeries, data, engineLabel, te]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,7 +89,7 @@ export default function GenerativeTrackedPage() {
         description={t("description")}
         action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${generativeAskPath(siteId)}${query}`)}>{t("ask")}</PagePrimaryAction>}
       />
-      <SiteSees section="generativeSearch" screen="aiMentions" eye="mentions" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />
+      <SiteSees section="generativeSearch" screen="aiMentions" eye="tracked" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />
       <FigureRow columns={3}>
         <Figure emphasis label={t("boxes.tracked")} value={data ? String(all.length) : "–"} detail={data ? t("boxes.trackedDetail", { limit: data.limit }) : undefined} />
         <Figure label={t("boxes.credits")} value={data ? credits.toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perAnswer }) : undefined} />

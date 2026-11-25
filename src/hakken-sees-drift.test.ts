@@ -76,9 +76,6 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/sites/[siteId]/ai/read/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/ai/businesses/page.tsx",
   "src/app/(dashboard)/app/generative-search/[siteId]/share-of-voice/page.tsx",
-  // Ask AI assistants: a form to ask a question (generative-search-ask-plan-2026-11-25.md, A2). Each question asked opens
-  // its own page, which carries the eye, and the section's eye stands in here.
-  "src/app/(dashboard)/app/generative-search/[siteId]/ask/page.tsx",
   // A website in Generative Search opens on Mentions: its own address only forwards there.
   "src/app/(dashboard)/app/generative-search/[siteId]/page.tsx",
   // Visitors is Visits now (visits-redo-plan-2026-11-03.md): its old address only forwards there.

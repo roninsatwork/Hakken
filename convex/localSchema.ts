@@ -286,11 +286,9 @@ export const localTables = {
     .index("by_hold_review", ["companyWebsiteId", "reviewId"]),
 
   /**
-   * Which of the new kinds of data a company buys on its schedule
-   * (discovery-local-reputation-ai-plan.md, D16; Anthony, 2026-10-09: "hold
-   * until I say", per company, per part). Each is off until switched on, on
-   * the company's Collection schedule screen; a part that is off is not
-   * planned for it on any run, and its own buttons (Find) say so.
+   * The per-company switches for the newer kinds of data, as the Schedules page saved them until 25 November 2026
+   * (discovery-local-reputation-ai-plan.md, D16). No longer read: each kind follows its section on the Features pages
+   * since (`collectionParts.ts`, data-follows-features-2026-11-25.md). Kept so the rows already saved stay valid.
    */
   collectionParts: defineTable({
     companyId: v.id("companies"),
@@ -303,7 +301,7 @@ export const localTables = {
     webMentions: v.optional(v.boolean()),
     buyerPanel: v.optional(v.boolean()),
     updatedAt: v.number(),
-  }).index("by_company", ["companyId"]),
+  }),
 
   /**
    * The numbers beside Local's pages in a website's menu, worked out after

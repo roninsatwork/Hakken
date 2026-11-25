@@ -381,9 +381,14 @@ describe("a prompt's fan-out queries", () => {
 
     expect(await admin.mutation(api.promptFanOut.generatePromptFanOut, args)).toEqual({ asked: 2, reused: 0, sending: true });
     const pulls = await t.run(async (ctx) => await ctx.db.query("seoDataPulls").withIndex("by_status_due", (q) => q.eq("status", "PENDING")).collect());
-    // One answer from each assistant, outside any collection, sent by the Collector now.
-    expect(pulls.map((pull) => [pull.operationId, pull.cycleId ?? null, JSON.parse(pull.taskArgsJson ?? "{}").user_prompt])).toEqual(
-      expect.arrayContaining([["ai_citation_chatgpt", null, PROMPT], ["ai_citation_claude", null, PROMPT]]),
+    // One answer from each assistant, outside any collection, sent by the Collector now. ChatGPT is read through its
+    // app, as AI apps follow Generative Search since 25 Nov 2026; the app takes the prompt as `keyword`.
+    const asked = (json: string | undefined) => {
+      const params = JSON.parse(json ?? "{}") as { user_prompt?: string; keyword?: string };
+      return params.user_prompt ?? params.keyword;
+    };
+    expect(pulls.map((pull) => [pull.operationId, pull.cycleId ?? null, asked(pull.taskArgsJson)])).toEqual(
+      expect.arrayContaining([["ai_app_chatgpt", null, PROMPT], ["ai_citation_claude", null, PROMPT]]),
     );
     const runs = await t.run(async (ctx) => (await ctx.db.query("agentRuns").collect()).filter((run) => run.agentId === collectorId));
     expect(runs.map((run) => run.title)).toEqual(["Generate fan-out queries — Ronins"]);
