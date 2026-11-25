@@ -8,7 +8,7 @@ import { requireMySite } from "./siteAccess";
 import { appError } from "./utils/appError";
 import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
 import { findingValidator } from "./utils/sees/findingValidator";
-import { MOST_SEES_FACTS, SEES_KEPT_MS, SEES_WRITING_MS, fromSeesKey, sameFigures, seesAskValidator, seesKey } from "./utils/seesAsk";
+import { MOST_SEES_FACTS, SEES_WRITING_MS, fromSeesKey, sameFigures, seesAskValidator, seesKeptUntilMidnight, seesKey } from "./utils/seesAsk";
 import { weekOf } from "./insightsTeam";
 import { creditBalance, ensurePlanBatch, readCreditPrice } from "./creditLedger";
 import { creditsForUnits } from "./creditKinds";
@@ -41,9 +41,9 @@ const answerValidator = v.object({
 /** What a press says back: the key its answer is read by, and how that answer stands. */
 const pressedValidator = v.object({ key: v.string(), status: v.union(v.literal("RESEARCHING"), v.literal("WRITTEN"), v.literal("FAILED"), v.literal("NO_CREDITS")) });
 
-/** Whether a kept answer still stands: written within a day (`SEES_KEPT_MS`), or being written within ten minutes. */
+/** Whether a kept answer still stands: written today, UK time (`seesKeptUntilMidnight`), or being written within ten minutes. */
 export function stillStands(row: Pick<Doc<"seesAnswers">, "status" | "askedAt" | "writtenAt">, now: number): boolean {
-  if (row.status === "WRITTEN") return now - (row.writtenAt ?? row.askedAt) < SEES_KEPT_MS;
+  if (row.status === "WRITTEN") return seesKeptUntilMidnight(row.writtenAt ?? row.askedAt, now);
   if (row.status === "RESEARCHING") return now - row.askedAt < SEES_WRITING_MS;
   return false;
 }
@@ -110,7 +110,7 @@ async function startPress(ctx: TenantMutationCtx, args: ObjectType<typeof seesAs
   const facts = (args.facts.length > 0 ? args.facts : pageFacts(args.screen, data, { ...(args.from ? { from: args.from } : {}), ...(args.to ? { to: args.to } : {}) }).facts.map(({ key: factKey, value, unit, label }) => ({ key: factKey, value, unit, label })))
     .slice(0, MOST_SEES_FACTS);
   const held = await ctx.db.query("seesAnswers").withIndex("by_hold_key_user", (q) => q.eq("companyWebsiteId", holdId).eq("key", key).eq("askedBy", ctx.userId)).first();
-  // Kept a day while nothing on the page changed (S3; Anthony: "dont cache if things change"): new figures, new words.
+  // Kept until midnight while nothing on the page changed (S3; Anthony: "dont cache if things change"): new figures, new words.
   if (held && stillStands(held, now) && (held.status === "RESEARCHING" || (!refresh && sameFigures(held.facts, facts)))) return { key, status: held.status };
   // The app's own screens, the Dashboard's `/app` (and its website menu's `/app?site=…`) among them.
   if (!/^\/app(?:[/?][^\s]{1,300})?$/.test(args.path)) throw appError("INVALID_INPUT", "The screen's address is not one of the app's.");

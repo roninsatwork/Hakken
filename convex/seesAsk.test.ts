@@ -17,7 +17,7 @@ import { writeFeaturesOff } from "./utils/featureSwitchReads";
  * a press starts one run of the Head of Strategy's, which picks the
  * specialist, has it read the website's screens for itself and write
  * (stronger-agents-plan-2026-10-30.md A1), has the Editor's code check every
- * number, and saves the bubble; the answer is kept a day for that page
+ * number, and saves the bubble; the answer is kept until midnight for that page
  * and its filters while its figures stand; a bubble the Editor sends back is
  * written once more, then leaves the rule's words standing, and the next press
  * asks again. The Head's questions are single asks (`generate`); the
@@ -115,7 +115,7 @@ describe("the eye asks the Insights team", () => {
     expect(await firstMember.query(api.seesAsk.seesAnswer, { siteId, key: first.key })).toMatchObject({ status: "RESEARCHING" });
   });
 
-  test("a press starts the Head's run, the specialist writes from the page's figures, the Editor passes it, and it is kept a day", async () => {
+  test("a press starts the Head's run, the specialist writes from the page's figures, the Editor passes it, and it is kept until midnight", async () => {
     const t = harness();
     const { siteId, userId } = await seed(t);
     const user = t.withIdentity({ subject: userId });
@@ -610,12 +610,14 @@ describe("what a press is doing, and a super admin's refresh (Anthony, 2026-11-0
 });
 
 describe("how long an end user's answer is kept (eye-code-first-brief-plan-2026-11-07.md: the cache)", () => {
-  const HOUR = 60 * 60 * 1000;
-  const written = (hoursAgo: number) => ({ status: "WRITTEN" as const, askedAt: 0, writtenAt: 100 * HOUR - hoursAgo * HOUR });
-  test("a written answer stands for a day while the figures stay the same, as they change only with each night's collection", () => {
-    expect(stillStands(written(4), 100 * HOUR)).toBe(true);
-    expect(stillStands(written(23), 100 * HOUR)).toBe(true);
-    expect(stillStands(written(25), 100 * HOUR)).toBe(false);
+  const at = (iso: string) => Date.parse(iso);
+  const written = (iso: string) => ({ status: "WRITTEN" as const, askedAt: at(iso), writtenAt: at(iso) });
+  test("a written answer stands until midnight UK time on the day it was written, as new figures come in each night", () => {
+    // Written at 9am on 25 November: it stands all that day, and not a minute past midnight.
+    expect(stillStands(written("2026-11-25T09:00:00Z"), at("2026-11-25T23:59:00Z"))).toBe(true);
+    expect(stillStands(written("2026-11-25T23:55:00Z"), at("2026-11-26T00:05:00Z"))).toBe(false);
+    // UK summer time: written at 11.30pm on 30 June (22:30 GMT), gone at half past midnight (23:30 GMT the same date).
+    expect(stillStands(written("2026-06-30T22:30:00Z"), at("2026-06-30T23:30:00Z"))).toBe(false);
   });
   test("one still being written is believed for ten minutes, and a failed one never stands", () => {
     expect(stillStands({ status: "RESEARCHING", askedAt: 0 }, 9 * 60 * 1000)).toBe(true);

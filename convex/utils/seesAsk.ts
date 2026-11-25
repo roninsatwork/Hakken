@@ -5,7 +5,7 @@ import { fillFacts, namedFacts, type Fact } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
 import { seesScreenFor, sourceOfSection } from "./sees/screens";
 import { beforeOf } from "../searchConsoleDays";
-import { isCalendarPeriod, periodBounds } from "./calendarPeriods";
+import { isCalendarPeriod, periodBounds, ukDay } from "./calendarPeriods";
 
 /**
  * What Hakken sees, written by the Insights team when the eye is pressed
@@ -17,12 +17,15 @@ import { isCalendarPeriod, periodBounds } from "./calendarPeriods";
  */
 
 /**
- * An answer is shown again for this long while nothing on the page changed (S3): a day, as a page's figures change only with
- * each night's collection, and new figures still write new words at once (Anthony, 2026-11-07: "cache the answer until midnight
- * as the data won't change that often"; kept until the figures change instead, so a press never pays twice around midnight;
- * eye-code-first-brief-plan-2026-11-07.md). A super admin's Refresh writes again whenever it's pressed. Three hours until then.
+ * An answer is shown again until midnight, UK time, on the day it was written, while nothing on the page changed (S3):
+ * Search Console, Google Analytics and the rest bring in new figures each night, so the words go with the day (Anthony,
+ * 2026-11-07: "cache the answer until midnight as the data won't change that often"; 2026-11-25, of the day-long keep built
+ * then: "it has to be midnight which is why i asked for it"). New figures still write new words at once, and a super admin's
+ * Refresh writes again whenever it's pressed.
  */
-export const SEES_KEPT_MS = 24 * 60 * 60 * 1000;
+export function seesKeptUntilMidnight(writtenAt: number, now: number): boolean {
+  return ukDay(writtenAt) === ukDay(now);
+}
 /** A write still going this long after it was asked is believed; past it, the next press asks again. */
 export const SEES_WRITING_MS = 10 * 60 * 1000;
 /** Sentences and steps a bubble holds at most (Anthony, 2026-10-30: "im happy for the advice to be twice as much as we show now"). */
