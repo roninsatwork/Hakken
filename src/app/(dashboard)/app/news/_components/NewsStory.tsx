@@ -12,7 +12,7 @@ import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { GoogleMark } from "../../sites/_components/GoogleMark";
-import { addDays, daysBetween, formatShortDay, formatWhen } from "../../_learn/learnDates";
+import { addDays, daysBetween, formatMonth, formatShortDay, formatWhen } from "../../_learn/learnDates";
 import { useCountClick } from "../../_learn/useReading";
 
 /** One story as News reads it, in the reader's language. */
@@ -176,6 +176,21 @@ export function RolloutLine({ update, today }: { update: UpdateFacts; today: str
 }
 
 /**
+ * A Google update Google has only announced: no rollout to draw yet, only
+ * that it hasn't started and the month Google said it starts in, when it
+ * named one (Anthony, 2026-11-25).
+ */
+export function ComingUpdate({ comingIn, today }: { comingIn: string; today: string }) {
+  const t = useTranslations("news.rollout");
+  const locale = useLocale();
+  return (
+    <StatusLabel tone="neutral" icon="waiting" size="md">
+      {comingIn ? t("comingIn", { month: formatMonth(comingIn, today, locale) }) : t("comingNoMonth")}
+    </StatusLabel>
+  );
+}
+
+/**
  * What a story says, below its headline — on the front page's lead and on its
  * own page alike: the summary, a Google update's rollout, what it means for
  * the reader, the original, and Ask Hakken about it (R10).
@@ -188,7 +203,7 @@ export function StoryBody({ item, today }: { item: NewsItem; today: string }) {
   return (
     <div className="flex flex-col gap-6">
       {item.summary ? <p className="max-w-2xl text-[16.5px] leading-relaxed text-foreground/85">{item.summary}</p> : null}
-      {item.update ? <RolloutLine update={item.update} today={today} /> : null}
+      {item.update === null ? null : item.update.comingIn === null ? <RolloutLine update={item.update} today={today} /> : <ComingUpdate comingIn={item.update.comingIn} today={today} />}
       {item.meaning ? (
         <div className="flex max-w-2xl flex-col gap-1.5">
           <p className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted">{t("meaning")}</p>

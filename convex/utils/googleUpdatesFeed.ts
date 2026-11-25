@@ -25,6 +25,13 @@ export type FeedUpdate = {
   finishedOn: string;
   expectedDays: number;
   url: string;
+  /**
+   * Set only while Google has announced the update and not yet released it:
+   * the month it named, "YYYY-MM", or "" when it named none. Its `startedOn`
+   * is then the day Google announced it, not a start (Anthony, 2026-11-25:
+   * the December 2026 core update showed as rolling out a week early).
+   */
+  comingIn?: string;
 };
 
 const PAGE = "https://status.search.google.com/";
@@ -42,25 +49,52 @@ export function expectedDaysOf(text: string): number {
   return 14;
 }
 
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+/** Google's note that the update is out: "Released the December 2026 core update…". */
+const isRelease = (text: string) => /^released\b/i.test(text.trim());
+
+/** Google's note that the update is coming, not out: "Preannounced…", "…is scheduled to be released in December 2026". */
+const isAnnouncement = (text: string) => /^preannounced\b|\bscheduled to be released\b/i.test(text.trim());
+
+/** The month an announcement names, "YYYY-MM": "scheduled to be released in December 2026" is "2026-12"; "" when it names none. */
+export function comingInOf(text: string): string {
+  const named = /\bin (january|february|march|april|may|june|july|august|september|october|november|december) (\d{4})\b/i.exec(text);
+  if (!named) return "";
+  return `${named[2]}-${String(MONTHS.indexOf(named[1].toLowerCase()) + 1).padStart(2, "0")}`;
+}
+
 /** Google's words without its links: "Released the update <https://…>, which…" reads "Released the update, which…". */
 const withoutLinks = (text: string) => text.replace(/\s*<https?:[^>]*>/g, "").trim();
 
-/** The ranking updates among Google's incidents, oldest first, as Hakken files them. */
+/**
+ * The ranking updates among Google's incidents, oldest first, as Hakken files
+ * them. An update starts on the day Google said it released it. One Google
+ * has only announced is filed as coming, dated the day of the announcement,
+ * until a note says it is released: that note's day is its start, and its
+ * words the update's.
+ */
 export function feedUpdates(incidents: readonly FeedIncident[]): FeedUpdate[] {
   return incidents
     .filter((incident) => incident.service_name === "Ranking" && incident.external_desc && incident.begin)
     .map((incident) => {
-      const first = [...(incident.updates ?? [])].sort((left, right) => left.when.localeCompare(right.when))[0];
-      const description = withoutLinks(first?.text ?? incident.external_desc);
+      const notes = [...(incident.updates ?? [])].sort((left, right) => left.when.localeCompare(right.when));
+      const first = notes[0];
+      const release = notes.find((note) => isRelease(note.text));
+      const coming = !release && first !== undefined && isAnnouncement(first.text);
+      // Released in Google's first note, as every update was until December 2026: it started the day Google opened it.
+      const startedOn = release && release !== first ? release.when.slice(0, 10) : incident.begin.slice(0, 10);
+      const description = withoutLinks((release ?? first)?.text ?? incident.external_desc);
       // Finished once Google says it is complete: its end is the day the rollout ended.
-      const done = incident.most_recent_update?.status === "AVAILABLE" && incident.end;
+      const done = !coming && incident.most_recent_update?.status === "AVAILABLE" && incident.end;
       return {
         titleEn: incident.external_desc.trim(),
         descriptionEn: description,
-        startedOn: incident.begin.slice(0, 10),
+        startedOn,
         finishedOn: done ? incident.end!.slice(0, 10) : "",
         expectedDays: expectedDaysOf(description),
         url: `${PAGE}${incident.uri}`,
+        ...(coming ? { comingIn: comingInOf(description) } : {}),
       };
     })
     .sort((left, right) => left.startedOn.localeCompare(right.startedOn));

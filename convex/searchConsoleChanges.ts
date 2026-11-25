@@ -441,7 +441,6 @@ const updateValidator = v.object({
 
 export type UpdateWords = { id: Id<"googleUpdates">; title: string; description: string; startedOn: string; finishedOn: string | null; url: string };
 
-/** Each update kept in Admin → Content → Google updates that began in the days given, in the reader's language: up to `most` (`consoleUpdatesListed`). */
 /** The dates chosen, cut to the days held: null when they miss them altogether. */
 function within(dates: { from: string; to: string }, oldest: string, newest: string): { from: string; to: string } | null {
   const from = dates.from > oldest ? dates.from : oldest;
@@ -449,10 +448,13 @@ function within(dates: { from: string; to: string }, oldest: string, newest: str
   return from <= to ? { from, to } : null;
 }
 
+/** Each update kept in Admin → Content → Google updates that began in the days given, in the reader's language: up to `most` (`consoleUpdatesListed`). */
 export async function updatesIn(ctx: { db: QueryCtx["db"] }, oldest: string, newest: string, language: string, most: number): Promise<UpdateWords[]> {
   const rows = await ctx.db
     .query("googleUpdates")
     .withIndex("by_started", (q) => q.gte("startedOn", oldest).lte("startedOn", newest))
+    // One Google has only announced has not started, so it never answers "is it Google?".
+    .filter((q) => q.eq(q.field("comingIn"), undefined))
     .take(most);
   const out: UpdateWords[] = [];
   for (const row of rows) {

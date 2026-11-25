@@ -85,6 +85,9 @@ describe("the News front page", () => {
     const finished = { startedOn: "2026-09-24", finishedOn: "2026-10-07" };
     expect(updateLeadsOn(finished, "2026-10-14")).toBe(true);
     expect(updateLeadsOn(finished, "2026-10-15")).toBe(false);
+
+    // Only announced by Google: its day is the announcement's, so it never leads as if rolling out.
+    expect(updateLeadsOn({ startedOn: "2026-09-24", comingIn: "2026-10" }, "2026-10-01")).toBe(false);
   });
 
   test("the lead is a pinned story, else a Google update that still leads, else the newest", async () => {

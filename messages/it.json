@@ -6904,6 +6904,8 @@
       "empty": "Ancora nessun aggiornamento di Google.",
       "noMatch": "Nessun aggiornamento corrisponde.",
       "rollingOut": "Ancora in corso",
+      "notStarted": "Non ancora iniziato",
+      "startsIn": "Inizia a {month}",
       "open": "Apri l'annuncio di Google",
       "edit": "Modifica aggiornamento",
       "delete": "Elimina aggiornamento",
@@ -21329,7 +21331,9 @@
       "doneBy": "Terminato entro il <strong>{day}</strong>",
       "finished": "Terminato il <strong>{day}</strong> · {days, plural, one {# giorno} other {# giorni}}",
       "rollingOut": "Ancora in corso · giorno {day} di massimo {days}",
-      "finishedStatus": "{days, plural, one {Terminato dopo # giorno} other {Terminato dopo # giorni}}"
+      "finishedStatus": "{days, plural, one {Terminato dopo # giorno} other {Terminato dopo # giorni}}",
+      "comingIn": "Non ancora iniziato · Google dice che inizia a {month}",
+      "comingNoMonth": "Non ancora iniziato · Google non ha detto quando inizia"
     },
     "front": {
       "emptyTitle": "Ancora niente qui",
@@ -21357,7 +21361,10 @@
       "dates": "Dal {from} al {to}",
       "days": "{days, plural, one {# giorno} other {# giorni}}",
       "startedOn": "Iniziato il {day}",
-      "dayOf": "Giorno {day}"
+      "dayOf": "Giorno {day}",
+      "startsIn": "Inizia a {month}",
+      "noStartYet": "Google non ha detto quando inizia",
+      "notStarted": "Non ancora iniziato"
     }
   },
   "unsubscribe": {

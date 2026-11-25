@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { RolloutLine } from "./NewsStory";
+import { ComingUpdate, RolloutLine } from "./NewsStory";
 
 /** The September 2026 spam update on day 13 of up to 14: the dot near the line's right end. */
-const UPDATE = { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14 };
+const UPDATE = { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null };
 const TODAY = "2026-10-06";
 
 /**
@@ -69,5 +69,20 @@ describe("A rollout line's words", () => {
     render(<RolloutLine update={UPDATE} today={TODAY} />);
     expect(middleWords()).toHaveClass("invisible");
     expect(screen.getByText(/Still rolling out · day 13 of up to 14/)).toBeInTheDocument();
+  });
+});
+
+describe("An update Google has only announced", () => {
+  it("says it hasn't started and the month Google named, in this year or another", () => {
+    const { unmount } = render(<ComingUpdate comingIn="2026-12" today="2026-11-25" />);
+    expect(screen.getByText("Not started yet · Google says it starts in December")).toBeInTheDocument();
+    unmount();
+    render(<ComingUpdate comingIn="2027-01" today="2026-11-25" />);
+    expect(screen.getByText("Not started yet · Google says it starts in January 2027")).toBeInTheDocument();
+  });
+
+  it("says Google hasn't given a month when it named none", () => {
+    render(<ComingUpdate comingIn="" today="2026-11-25" />);
+    expect(screen.getByText("Not started yet · Google hasn't said when it starts")).toBeInTheDocument();
   });
 });

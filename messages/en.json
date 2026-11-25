@@ -6904,6 +6904,8 @@
       "empty": "No Google updates yet.",
       "noMatch": "No update matches that.",
       "rollingOut": "Still rolling out",
+      "notStarted": "Not started yet",
+      "startsIn": "Starts in {month}",
       "open": "Open Google's announcement",
       "edit": "Edit update",
       "delete": "Delete update",
@@ -21329,7 +21331,9 @@
       "doneBy": "Done by <strong>{day}</strong> at the latest",
       "finished": "Finished <strong>{day}</strong> · {days, plural, one {# day} other {# days}}",
       "rollingOut": "Still rolling out · day {day} of up to {days}",
-      "finishedStatus": "{days, plural, one {Finished after # day} other {Finished after # days}}"
+      "finishedStatus": "{days, plural, one {Finished after # day} other {Finished after # days}}",
+      "comingIn": "Not started yet · Google says it starts in {month}",
+      "comingNoMonth": "Not started yet · Google hasn't said when it starts"
     },
     "front": {
       "emptyTitle": "Nothing here yet",
@@ -21357,7 +21361,10 @@
       "dates": "{from} to {to}",
       "days": "{days, plural, one {# day} other {# days}}",
       "startedOn": "Started {day}",
-      "dayOf": "Day {day}"
+      "dayOf": "Day {day}",
+      "startsIn": "Starts in {month}",
+      "noStartYet": "Google hasn't said when it starts",
+      "notStarted": "Not started yet"
     }
   },
   "unsubscribe": {

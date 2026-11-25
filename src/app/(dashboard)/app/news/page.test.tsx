@@ -28,7 +28,7 @@ const LEAD = {
   _id: "item_update", kind: "GOOGLE_UPDATE", sourceName: "Google", title: "September 2026 spam update",
   summary: "Google is rolling out a spam update.", meaning: "Wait for it to finish before changing pages.",
   url: "https://status.search.google.com/2", publishedAt: at("2026-09-24"),
-  update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14 },
+  update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
 };
 const plain = (id: string, title: string, day: string, kind = "WEBSITE") => ({
   _id: id, kind, sourceName: "Search Engine Land", title, summary: `${title}, in short.`, meaning: "", url: `https://example.com/${id}`, publishedAt: at(day), update: null,
@@ -46,8 +46,8 @@ const HELPFUL = {
   language: "en", topic: "BACKLINKS", words: 3000, addedAt: at("2026-09-27"), summary: "How sites earn links.", meaning: null,
 };
 const UPDATES = [
-  { _id: "update_1", title: "September 2026 spam update", itemId: "item_update", startedOn: "2026-09-24", finishedOn: null, expectedDays: 14 },
-  { _id: "update_2", title: "August 2026 core update", itemId: null, startedOn: "2026-08-19", finishedOn: "2026-09-04", expectedDays: 14 },
+  { _id: "update_1", title: "September 2026 spam update", itemId: "item_update", startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
+  { _id: "update_2", title: "August 2026 core update", itemId: null, startedOn: "2026-08-19", finishedOn: "2026-09-04", expectedDays: 14, comingIn: null },
 ];
 const COUNTS = {
   news: { all: 24, GOOGLE_UPDATE: 1, WEBSITE: 5, YOUTUBE: 9, X: 0 },
@@ -101,6 +101,28 @@ describe("News", () => {
     expect(within(updates).getByRole("link", { name: "September 2026 spam update" })).toHaveAttribute("href", "/app/news/item_update");
     expect(within(updates).getByText("August 2026 core update")).toBeInTheDocument();
     expect(within(updates).getByRole("link", { name: /news\.updates\.all/ })).toHaveAttribute("href", "/app/news?kind=GOOGLE_UPDATE");
+  });
+
+  it("an update Google has only announced says it hasn't started, with no rollout, on its story and beside the lead", () => {
+    const coming = { ...LEAD, summary: "Preannounced the December 2026 core update.", update: { ...LEAD.update, comingIn: "2026-12" } };
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "news:getFrontPage": { lead: { source: "NEWS", item: coming }, weekCount: 24 },
+      "googleUpdates:listLatestGoogleUpdates": [{ ...UPDATES[0], title: "December 2026 core update", comingIn: "2026-12" }, UPDATES[1]],
+      "knowledgeArticles:listPublishedSince": [ARTICLE],
+      "libraryArticles:listForReadersSince": [HELPFUL],
+      "learnMenu:getLearnMenuCounts": COUNTS,
+      "news:getNewsItem": coming,
+    }));
+    render(<NewsPage />);
+
+    const lead = screen.getByRole("region", { name: "news.front.leadLabel" });
+    expect(within(lead).getByText("news.rollout.comingIn")).toBeInTheDocument();
+    expect(within(lead).queryByText("news.rollout.rollingOut")).toBeNull();
+    expect(within(lead).queryByText(/news\.rollout\.started/)).toBeNull();
+    const updates = within(lead).getByRole("complementary", { name: "news.updates.title" });
+    expect(within(updates).getByText("news.updates.startsIn")).toBeInTheDocument();
+    expect(within(updates).getByText("news.updates.notStarted")).toBeInTheDocument();
+    expect(within(updates).queryByText("news.updates.dayOf")).toBeNull();
   });
 
   it("sets the next three stories in columns — a new article among them — and the rest one to a line", () => {

@@ -56,6 +56,15 @@ export function formatShortDay(day: string, locale: string): string {
   return dayDate(day).toLocaleDateString(dateLocale(locale), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
+/**
+ * A month, "YYYY-MM", as a reader says it: "December" in the year of `today`,
+ * "January 2027" in another, in the reader's language.
+ */
+export function formatMonth(month: string, today: string, locale: string): string {
+  const sameYear = month.slice(0, 4) === today.slice(0, 4);
+  return dayDate(`${month}-15`).toLocaleDateString(dateLocale(locale), { month: "long", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" });
+}
+
 /** "Tue 29 Sep" for a moment, in the reader's language and timezone. */
 export function formatWireDay(at: number, locale: string): string {
   return new Date(at).toLocaleDateString(dateLocale(locale), { weekday: "short", day: "numeric", month: "short" });

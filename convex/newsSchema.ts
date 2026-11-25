@@ -100,6 +100,13 @@ export const newsTables = {
     /** "What it means for you", in plain words; optional, translated with the rest. */
     meaningEn: v.optional(v.string()),
     url: v.string(),
+    /**
+     * Set only while Google has announced it and not yet released it
+     * (`googleUpdatesFeed.ts`): the month Google named, "YYYY-MM", or "" when
+     * it named none. `startedOn` is then the day of the announcement, so no
+     * chart, rollout or "is it Google?" reads it as a start.
+     */
+    comingIn: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   }).index("by_started", ["startedOn"]),

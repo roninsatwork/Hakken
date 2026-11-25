@@ -26,16 +26,24 @@ const MAX_EXPECTED_DAYS = 60;
 /** The Google updates beside News's lead story (R5). */
 export const LATEST_UPDATES_SHOWN = 3;
 
-/** What a reader needs to draw an update's rollout: when it started, finished, and should finish by. */
+/**
+ * What a reader needs to draw an update's rollout: when it started, finished,
+ * and should finish by. `comingIn` is not null while Google has only announced
+ * it: the month it named, or "" for none. It has no rollout to draw then.
+ */
 export const updateFactsValidator = v.object({
   startedOn: v.string(),
   finishedOn: v.union(v.string(), v.null()),
   expectedDays: v.number(),
+  comingIn: v.union(v.string(), v.null()),
 });
 
 export function updateFacts(row: Doc<"googleUpdates">) {
-  return { startedOn: row.startedOn, finishedOn: row.finishedOn ?? null, expectedDays: row.expectedDays ?? DEFAULT_EXPECTED_DAYS };
+  return { startedOn: row.startedOn, finishedOn: row.finishedOn ?? null, expectedDays: row.expectedDays ?? DEFAULT_EXPECTED_DAYS, comingIn: row.comingIn ?? null };
 }
+
+/** Whether Google has only announced the update: its `startedOn` is the announcement's day, not a start. */
+export const isComing = (row: { comingIn?: string }) => row.comingIn !== undefined;
 
 const adminValidator = v.object({
   _id: v.id("googleUpdates"),
@@ -46,6 +54,8 @@ const adminValidator = v.object({
   expectedDays: v.number(),
   meaningEn: v.string(),
   url: v.string(),
+  /** Not null while Google has only announced it: the month it named, or "" for none. */
+  comingIn: v.union(v.string(), v.null()),
   updatedAt: v.number(),
   translations: translationProgressValidator,
 });
@@ -81,6 +91,8 @@ type UpdateInput = {
   expectedDays?: number;
   meaningEn?: string;
   url: string;
+  /** Only from Google's own page (`fileFeedUpdate`): announced, not yet released. */
+  comingIn?: string;
 };
 
 async function adminRow(ctx: QueryCtx, row: Doc<"googleUpdates">) {
@@ -93,6 +105,7 @@ async function adminRow(ctx: QueryCtx, row: Doc<"googleUpdates">) {
     expectedDays: row.expectedDays ?? DEFAULT_EXPECTED_DAYS,
     meaningEn: row.meaningEn ?? "",
     url: row.url,
+    comingIn: row.comingIn ?? null,
     updatedAt: row.updatedAt,
     translations: await translationProgress(ctx, "googleUpdates", row._id, sourceFields("googleUpdates", row)),
   };
@@ -118,6 +131,9 @@ export function checkedUpdate(input: UpdateInput) {
     throw appError("INVALID_INPUT", `How long it may take is a whole number of days, from 1 to ${MAX_EXPECTED_DAYS}.`);
   }
   const meaningEn = checkedText(input.meaningEn ?? "", "What it means for you", MAX_MEANING, { optional: true });
+  const comingIn = input.comingIn;
+  if (comingIn !== undefined && comingIn !== "" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(comingIn)) throw appError("INVALID_INPUT", "The month it is coming in is YYYY-MM.");
+  if (comingIn !== undefined && finishedOn) throw appError("INVALID_INPUT", "An update that has not started cannot have finished.");
   return {
     titleEn: checkedText(input.titleEn, "A title", MAX_TITLE),
     descriptionEn: checkedText(input.descriptionEn, "A description", MAX_DESCRIPTION),
@@ -126,6 +142,7 @@ export function checkedUpdate(input: UpdateInput) {
     expectedDays,
     meaningEn: meaningEn || undefined,
     url: checkedUrl(input.url, "Google's link"),
+    comingIn,
   };
 }
 
@@ -173,7 +190,8 @@ export const getGoogleUpdate = superAdminQuery({
 /**
  * The updates that started between two days, inclusive, earliest first, in the
  * reader's language: what a Sites chart over those dates marks (phase 10).
- * Every signed-in user's, as News is.
+ * Every signed-in user's, as News is. One Google has only announced has not
+ * started, so no chart marks it.
  */
 export const listGoogleUpdatesBetween = tenantQuery({
   args: { from: v.string(), to: v.string(), language: v.string() },
@@ -182,6 +200,7 @@ export const listGoogleUpdatesBetween = tenantQuery({
     const rows = await ctx.db
       .query("googleUpdates")
       .withIndex("by_started", (q) => q.gte("startedOn", args.from).lte("startedOn", args.to))
+      .filter((q) => q.eq(q.field("comingIn"), undefined))
       .take(MAX_GOOGLE_UPDATES);
     return await Promise.all(rows.map(async (row) => {
       const { title, description } = await updateInLanguage(ctx, row, args.language);
@@ -229,7 +248,8 @@ export const updateGoogleUpdate = superAdminMutation({
   handler: async (ctx, { updateId, ...input }) => {
     const existing = await ctx.db.get(updateId);
     if (!existing) throw appError("NOT_FOUND", "That Google update is no longer here.");
-    const checked = checkedUpdate(input);
+    // Whether Google has released it is Google's to say (`fileFeedUpdate`): an edit by hand keeps it.
+    const checked = checkedUpdate({ ...input, comingIn: existing.comingIn });
     // `replace` rather than `patch`, so clearing the finish day really clears it.
     await ctx.db.replace(updateId, { ...checked, createdAt: existing.createdAt, updatedAt: Date.now() });
     const update = await ctx.db.get(updateId);
@@ -267,15 +287,16 @@ async function removeNewsItem(ctx: MutationCtx, updateId: Id<"googleUpdates">): 
  * update entered by hand would be (search-console-volatility-plan.md, V14;
  * `googleUpdatesFeed.ts`): found by its link, added when new, brought up to
  * date when Google says more (it finished), left alone when nothing changed.
- * Its News item kept in step, its words sent to the Translator.
+ * One Google only announced is found by its link alone, as its start moves to
+ * the day Google releases it. Its News item kept in step, its words sent to
+ * the Translator.
  */
 export const fileFeedUpdate = internalMutation({
-  args: updateInput,
+  args: { ...updateInput, comingIn: v.optional(v.string()) },
   returns: v.union(v.literal("ADDED"), v.literal("CHANGED"), v.literal("SAME")),
   handler: async (ctx, args) => {
     const checked = checkedUpdate(args);
-    const rows = await ctx.db.query("googleUpdates").withIndex("by_started", (q) => q.eq("startedOn", checked.startedOn)).take(MAX_GOOGLE_UPDATES);
-    const held = rows.find((row) => row.url === checked.url) ?? null;
+    const held = await heldFeedUpdate(ctx, checked.url, checked.startedOn);
     const now = Date.now();
     if (!held) {
       const updateId = await ctx.db.insert("googleUpdates", { ...checked, createdAt: now, updatedAt: now });
@@ -284,11 +305,21 @@ export const fileFeedUpdate = internalMutation({
       await requestTranslation(ctx, "googleUpdates", updateId);
       return "ADDED";
     }
-    // What a person wrote stays theirs: only Google's own facts are brought up to date — its finish, its title, its words.
-    const facts = { titleEn: checked.titleEn, descriptionEn: checked.descriptionEn, finishedOn: checked.finishedOn, expectedDays: checked.expectedDays };
-    const same = held.titleEn === facts.titleEn && held.descriptionEn === facts.descriptionEn && (held.finishedOn ?? undefined) === facts.finishedOn && (held.expectedDays ?? DEFAULT_EXPECTED_DAYS) === facts.expectedDays;
+    // What a person wrote stays theirs: only Google's own facts are brought up to date — its finish, its title, its words,
+    // and, for one it had only announced, whether it is out and the day it started.
+    const facts = {
+      titleEn: checked.titleEn,
+      descriptionEn: checked.descriptionEn,
+      finishedOn: checked.finishedOn,
+      expectedDays: checked.expectedDays,
+      comingIn: checked.comingIn,
+      startedOn: isComing(held) ? checked.startedOn : held.startedOn,
+    };
+    const same = held.titleEn === facts.titleEn && held.descriptionEn === facts.descriptionEn && (held.finishedOn ?? undefined) === facts.finishedOn
+      && (held.expectedDays ?? DEFAULT_EXPECTED_DAYS) === facts.expectedDays && held.comingIn === facts.comingIn && held.startedOn === facts.startedOn;
     if (same) return "SAME";
     const { _id: _held, _creationTime: _made, ...kept } = held;
+    // `replace`, so a release clears `comingIn` rather than leaving it.
     await ctx.db.replace(held._id, { ...kept, ...facts, updatedAt: now });
     const update = await ctx.db.get(held._id);
     if (update) await syncNewsItem(ctx, update);
@@ -296,3 +327,12 @@ export const fileFeedUpdate = internalMutation({
     return "CHANGED";
   },
 });
+
+/** The update Google's page filed before at this link: on the same start, or one still only announced, whose start moves when it is released. */
+async function heldFeedUpdate(ctx: MutationCtx, url: string, startedOn: string): Promise<Doc<"googleUpdates"> | null> {
+  const sameDay = await ctx.db.query("googleUpdates").withIndex("by_started", (q) => q.eq("startedOn", startedOn)).take(MAX_GOOGLE_UPDATES);
+  const found = sameDay.find((row) => row.url === url);
+  if (found) return found;
+  const coming = await ctx.db.query("googleUpdates").filter((q) => q.neq(q.field("comingIn"), undefined)).take(MAX_GOOGLE_UPDATES);
+  return coming.find((row) => row.url === url) ?? null;
+}

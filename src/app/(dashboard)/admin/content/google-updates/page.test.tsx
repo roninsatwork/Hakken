@@ -19,7 +19,7 @@ vi.mock("next/navigation", async () => ({
 
 const UPDATE = {
   _id: "update_1", titleEn: "March 2025 core update", descriptionEn: "Google re-ranked results.", startedOn: "2025-03-13",
-  finishedOn: null, url: "https://status.search.google.com/1", updatedAt: 1, translations: { done: 1, total: 1 },
+  finishedOn: null, url: "https://status.search.google.com/1", comingIn: null, updatedAt: 1, translations: { done: 1, total: 1 },
 };
 
 /** Admin → Content → Google updates (docs/plans/active/knowledge-news-and-digest-plan.md, D6). */
@@ -39,6 +39,20 @@ describe("Admin Google updates", () => {
     expect(screen.getByText("admin.contentEditor.translations.done")).toBeInTheDocument();
     fireEvent.click(screen.getByText("March 2025 core update"));
     expect(push).toHaveBeenCalledWith("/admin/content/google-updates/update_1");
+  });
+
+  it("shows an update Google has only announced by the month it starts in, or as not started yet, never as rolling out", () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "googleUpdates:listGoogleUpdates": [
+        { ...UPDATE, _id: "update_2", titleEn: "December 2026 core update", startedOn: "2026-11-24", comingIn: "2026-12" },
+        { ...UPDATE, _id: "update_3", titleEn: "A core update with no month", startedOn: "2026-11-24", comingIn: "" },
+      ],
+    }));
+    renderWithProviders(<GoogleUpdatesAdminPage />);
+
+    expect(screen.getByText("admin.googleUpdates.startsIn")).toBeInTheDocument();
+    expect(screen.getByText("admin.googleUpdates.notStarted")).toBeInTheDocument();
+    expect(screen.queryByText("admin.googleUpdates.rollingOut")).toBeNull();
   });
 
   it("enters a new update in English, with no finish while it rolls out", async () => {

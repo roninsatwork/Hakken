@@ -1,7 +1,7 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { finishScheduled } from "@/src/test/finishScheduled";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import { checkedChannel } from "./followChannels";
 import { useFixedDay } from "@/src/test/realTime";
@@ -77,6 +77,40 @@ describe("News", () => {
     await expect(superAdmin.mutation(api.news.deleteNewsItem, { itemId: item._id })).rejects.toThrow("Delete it in Google updates");
     await superAdmin.mutation(api.googleUpdates.deleteGoogleUpdate, { updateId });
     expect((await member.query(api.news.listNewsItems, { paginationOpts: firstPage, language: "en" })).page).toHaveLength(0);
+  });
+
+  test("an update Google only announced is coming: off the charts, then moved to the day Google released it, never filed twice", async () => {
+    const t = harness();
+    const { superAdmin, member } = await people(t);
+    const announced = {
+      titleEn: "December 2026 core update",
+      descriptionEn: "Preannounced the December 2026 core update. This update is scheduled to be released in December 2026.",
+      startedOn: "2026-09-24",
+      finishedOn: "",
+      url: "https://status.search.google.com/incidents/Dec2026",
+      comingIn: "2026-12",
+    };
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, announced)).toBe("ADDED");
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, announced)).toBe("SAME");
+
+    // No chart marks it, and its story says it is coming rather than drawing a rollout.
+    expect(await member.query(api.googleUpdates.listGoogleUpdatesBetween, { from: "2026-09-01", to: "2026-12-31", language: "en" })).toEqual([]);
+    const [item] = (await member.query(api.news.listNewsItems, { paginationOpts: firstPage, language: "en" })).page;
+    expect((await member.query(api.news.getNewsItem, { itemId: item._id, language: "en" }))?.update).toMatchObject({ comingIn: "2026-12" });
+
+    // An edit by hand leaves it coming: whether it is out is Google's to say.
+    const [held] = await superAdmin.query(api.googleUpdates.listGoogleUpdates, {});
+    const { comingIn: _coming, ...byHand } = announced;
+    await superAdmin.mutation(api.googleUpdates.updateGoogleUpdate, { updateId: held._id, ...byHand, meaningEn: "Nothing to do yet." });
+    expect((await superAdmin.query(api.googleUpdates.getGoogleUpdate, { updateId: held._id }))?.comingIn).toBe("2026-12");
+
+    const released = { ...byHand, descriptionEn: "Released the December 2026 core update.", startedOn: "2026-09-30" };
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, released)).toBe("CHANGED");
+    expect(await superAdmin.query(api.googleUpdates.listGoogleUpdates, {})).toEqual([
+      expect.objectContaining({ _id: held._id, startedOn: "2026-09-30", comingIn: null, descriptionEn: "Released the December 2026 core update.", meaningEn: "Nothing to do yet." }),
+    ]);
+    expect(await member.query(api.googleUpdates.listGoogleUpdatesBetween, { from: "2026-09-01", to: "2026-12-31", language: "en" }))
+      .toEqual([expect.objectContaining({ startedOn: "2026-09-30" })]);
   });
 
   test("refuses an update that finishes before it starts, or links nowhere", async () => {

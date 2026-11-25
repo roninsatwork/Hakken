@@ -12,7 +12,7 @@ import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageH
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pagination";
 import { ContentDeleteDialog } from "../_components/ContentDialogs";
-import { formatContentDay as formatDay } from "../_components/contentDays";
+import { formatContentDay as formatDay, formatContentMonth } from "../_components/contentDays";
 import { TranslationStatus } from "../_components/ContentEditPage";
 import { useContentDelete } from "../_components/useContentDelete";
 
@@ -91,11 +91,26 @@ export default function GoogleUpdatesAdminPage() {
               </span>
             ),
           },
-          { key: "started", header: t("columns.started"), cell: (update) => <span className="text-[12px] text-foreground">{formatDay(update.startedOn)}</span> },
+          {
+            key: "started",
+            header: t("columns.started"),
+            // Announced by Google and not released: its saved day is the announcement's, so it says when it starts instead.
+            cell: (update) => (
+              <span className="whitespace-nowrap text-[12px] text-foreground">
+                {update.comingIn === null
+                  ? formatDay(update.startedOn)
+                  : update.comingIn ? t("startsIn", { month: formatContentMonth(update.comingIn) }) : t("notStarted")}
+              </span>
+            ),
+          },
           {
             key: "finished",
             header: t("columns.finished"),
-            cell: (update) => <span className="text-[12px] text-secondary">{update.finishedOn ? formatDay(update.finishedOn) : t("rollingOut")}</span>,
+            cell: (update) => (
+              <span className="text-[12px] text-secondary">
+                {update.comingIn !== null ? null : update.finishedOn ? formatDay(update.finishedOn) : t("rollingOut")}
+              </span>
+            ),
           },
           { key: "translations", header: t("columns.translations"), cell: (update) => <TranslationStatus progress={update.translations} compact /> },
           {

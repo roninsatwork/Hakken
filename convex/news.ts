@@ -96,12 +96,13 @@ function daysBetween(from: string, to: string): number {
 
 /**
  * Whether a Google update still leads the front page on `today` (R7): from the
- * day it starts while it rolls out — no longer than it was expected to take
+ * day it starts (never while Google has only announced it) while it rolls out — no longer than it was expected to take
  * and a week more, so one whose finish was never entered does not lead for
  * ever — and for a week after it finishes.
  */
-export function updateLeadsOn(update: { startedOn: string; finishedOn?: string; expectedDays?: number }, today: string): boolean {
-  if (update.startedOn > today) return false;
+export function updateLeadsOn(update: { startedOn: string; finishedOn?: string; expectedDays?: number; comingIn?: string }, today: string): boolean {
+  // One Google has only announced has not started: its day is the announcement's.
+  if (update.comingIn !== undefined || update.startedOn > today) return false;
   if (update.finishedOn) return daysBetween(update.finishedOn, today) <= LEAD_AFTER_UPDATE_DAYS;
   return daysBetween(update.startedOn, today) <= (update.expectedDays ?? DEFAULT_EXPECTED_DAYS) + LEAD_AFTER_UPDATE_DAYS;
 }

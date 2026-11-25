@@ -35,7 +35,7 @@ const LEAD = {
   _id: "item_update", kind: "GOOGLE_UPDATE", sourceName: "Google Search Central", title: "September 2026 spam update",
   summary: "Google is rolling out a spam update.", meaning: "Wait for it to finish before changing pages.",
   url: "https://status.search.google.test/2", publishedAt: at("2026-09-24"),
-  update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14 },
+  update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
 };
 const story = (id: string, title: string, day: string, kind: string) => ({
   _id: id, kind, sourceName: "Search news", title, summary: `${title}, in short.`, meaning: "", url: `https://news.test/${id}`, publishedAt: at(day), update: null,
@@ -50,9 +50,9 @@ const FEED = [
 ];
 const ARTICLE = { _id: "article_1", title: "How is traffic worked out?", excerpt: "Traffic is an estimate.", words: 400, topic: "TRAFFIC", publishedAt: at("2026-09-30"), updatedAt: at("2026-09-30") };
 const UPDATES = [
-  { _id: "update_1", title: "September 2026 spam update", itemId: "item_update", startedOn: "2026-09-24", finishedOn: null, expectedDays: 14 },
-  { _id: "update_2", title: "August 2026 core update", itemId: null, startedOn: "2026-08-19", finishedOn: "2026-09-04", expectedDays: 14 },
-  { _id: "update_3", title: "June 2026 core update", itemId: null, startedOn: "2026-06-30", finishedOn: "2026-07-17", expectedDays: 14 },
+  { _id: "update_1", title: "September 2026 spam update", itemId: "item_update", startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
+  { _id: "update_2", title: "August 2026 core update", itemId: null, startedOn: "2026-08-19", finishedOn: "2026-09-04", expectedDays: 14, comingIn: null },
+  { _id: "update_3", title: "June 2026 core update", itemId: null, startedOn: "2026-06-30", finishedOn: "2026-07-17", expectedDays: 14, comingIn: null },
 ];
 const COUNTS = {
   news: { all: 24, GOOGLE_UPDATE: 3, WEBSITE: 5, YOUTUBE: 9, X: 7 },

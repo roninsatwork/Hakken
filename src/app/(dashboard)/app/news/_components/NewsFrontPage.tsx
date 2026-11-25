@@ -13,7 +13,7 @@ import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { GoogleMark } from "../../sites/_components/GoogleMark";
 import { newsKindHref } from "../../_learn/LearnShell";
-import { addDays, formatLongDay, formatShortDay, isoWeek, localDay } from "../../_learn/learnDates";
+import { addDays, formatLongDay, formatMonth, formatShortDay, isoWeek, localDay } from "../../_learn/learnDates";
 import { Dateline, LEAD_PANEL, LEAD_SECTION, LEAD_TITLE, LIST_HEADING, PanelLink, ShowMore, StoryColumns, StoryList, type Story } from "../../_learn/StoryParts";
 import { HelpfulBody, helpfulHref } from "../../helpful-content/_components/HelpfulArticle";
 import { KnowledgeLeadBody, knowledgeHref } from "../../knowledge/_components/KnowledgeFront";
@@ -197,13 +197,14 @@ function NewsDateline({ today, weekCount }: { today: string; weekCount: number }
 /**
  * The last three Google updates beside the lead (R5), each with its dates and
  * a line as long as it took, so the long ones stand out; one rolling out says
- * which day it is on, its line dashed for the days still to come. Each row is
- * one link to its story (IH17).
+ * which day it is on, its line dashed for the days still to come. One Google
+ * has only announced says when it starts, with no line. Each row is one link
+ * to its story (IH17).
  */
 function LatestGoogleUpdates({ updates, today }: { updates: LatestUpdate[] | undefined; today: string }) {
   const t = useTranslations("news.updates");
   const locale = useLocale();
-  const scale = Math.max(UPDATE_SCALE_DAYS, ...(updates ?? []).map((update) => rolloutPlace(update, today).length));
+  const scale = Math.max(UPDATE_SCALE_DAYS, ...(updates ?? []).filter((update) => update.comingIn === null).map((update) => rolloutPlace(update, today).length));
 
   return (
     <aside data-part="latest-google-updates" aria-labelledby="news-google-updates" className="flex flex-col gap-1 border-t border-border-dim pt-7 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-5">
@@ -223,6 +224,17 @@ function LatestGoogleUpdates({ updates, today }: { updates: LatestUpdate[] | und
             {
               key: "update",
               cell: (update) => {
+                if (update.comingIn !== null) {
+                  return (
+                    <span className="flex flex-col gap-1">
+                      <span className="text-[13.5px] font-medium text-foreground">{update.title}</span>
+                      <span className="flex items-center justify-between gap-3 text-[12px] text-secondary">
+                        <span>{update.comingIn ? t("startsIn", { month: formatMonth(update.comingIn, today, locale) }) : t("noStartYet")}</span>
+                        <StatusLabel tone="neutral" icon="waiting">{t("notStarted")}</StatusLabel>
+                      </span>
+                    </span>
+                  );
+                }
                 const { end, length, day, done } = rolloutPlace(update, today);
                 const finished = update.finishedOn !== null;
                 return (
