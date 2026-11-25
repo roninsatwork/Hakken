@@ -15459,7 +15459,7 @@
           "share": "Quota",
           "shareHover": "La sua quota delle volte che un assistente ha citato un'azienda",
           "move": "Su o giù",
-          "moveHover": "Quota, su o giù dal {first} al {newest}",
+          "moveHover": "Quanto è salita o scesa ogni quota dal {first} al {newest}",
           "moveNone": "Niente da confrontare in queste date",
           "named": "Citata",
           "namedHover": "Risposte che la citano"
@@ -15490,11 +15490,11 @@
         "search": "Trova una ricerca…",
         "columns": {
           "track": "Segui",
-          "trackHover": "Spunta una ricerca per seguire la tua posizione su Google a ogni raccolta.",
+          "trackHover": "Spunta una ricerca per continuare a controllare la tua posizione su Google.",
           "search": "Ricerca",
           "intent": "Intento",
           "intentHover": "Cosa vuole chi cerca",
-          "seen": "Viste",
+          "seen": "Volte",
           "seenHover": "Quante volte l'hanno fatta gli assistenti",
           "place": "Tua posizione",
           "placeHover": "Dove ti posizioni su Google"

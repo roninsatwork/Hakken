@@ -15459,7 +15459,7 @@
           "share": "Share",
           "shareHover": "Its share of the times an assistant named a business",
           "move": "Up or down",
-          "moveHover": "Share, up or down from {first} to {newest}",
+          "moveHover": "How much each share went up or down from {first} to {newest}",
           "moveNone": "Nothing to compare in these dates",
           "named": "Named",
           "namedHover": "Answers that named it"
@@ -15490,11 +15490,11 @@
         "search": "Find a search…",
         "columns": {
           "track": "Track",
-          "trackHover": "Tick a search to track where you rank for it on Google at every collection.",
+          "trackHover": "Tick a search to keep checking where you rank for it on Google.",
           "search": "Search",
           "intent": "Intent",
           "intentHover": "What the searcher wants",
-          "seen": "Seen",
+          "seen": "Times run",
           "seenHover": "How many times the assistants ran it",
           "place": "Your place",
           "placeHover": "Where you rank on Google for it"
