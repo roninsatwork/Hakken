@@ -859,6 +859,8 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   "visibility.aiShare": { general: false, find: shareOfVoiceFindings },
   // Generative Search's Share of voice hands its eye the same figures, over the dates chosen (generative-search-share-of-voice-plan-2026-11-24.md, S4).
   "generativeSearch.share": { general: false, find: shareOfVoiceFindings },
+  // A question's own page hands its eye the same shape, for its one question (generative-search-question-plan-2026-11-25.md, Q4).
+  "generativeSearch.question": { general: false, find: shareOfVoiceFindings },
   "visibility.radarOverview": { general: false, find: brandRadarFindings },
   "visibility.mentions": { general: false, find: webMentionsFindings },
   "visibility.mentionsRivals": { general: false, find: mentionsRivalsFindings },

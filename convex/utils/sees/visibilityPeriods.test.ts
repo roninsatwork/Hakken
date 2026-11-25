@@ -120,7 +120,8 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
   });
 
-  test.each(["visibility.aiShare", "generativeSearch.share"])("%s: yours against the rival named most, and the assistant where a rival beats you", (screen) => {
+  // A question's own page hands its eye the same shape for one question, with no date menu (generative-search-question-plan-2026-11-25.md, Q4).
+  test.each(["visibility.aiShare", "generativeSearch.share", "generativeSearch.question"])("%s: yours against the rival named most, and the assistant where a rival beats you", (screen) => {
     const lines = said(screen, shareSeen(UNDATED.share, engine));
     expectClean(lines);
     expect(lines, lines.join("\n")).toContain("morehandles.co.uk: of the mentions in AI answers 31.3%, against 20% for handles4u.co.uk.");

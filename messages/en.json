@@ -15545,6 +15545,44 @@
         "noMatch": "No question matches that.",
         "and": "and"
       }
+    },
+    "question": {
+      "back": "Mentions",
+      "description": "{count, plural, one {A question your customers ask, and how # AI assistant answers it.} other {A question your customers ask, and how # AI assistants answer it.}}",
+      "checked": "{count, plural, one {Checked once, on {day}} other {Checked # times since {day}}}",
+      "lastChecked": "Last checked {day}",
+      "notFoundTitle": "That question isn't on this website's list",
+      "notFoundDescription": "Go back to Mentions and pick one of your questions.",
+      "cut": "Only each assistant's newest {most} answers are shown.",
+      "chart": {
+        "title": "How often AI assistants named you and your rivals",
+        "hint": "Each line is a website, at each check from {from} to {to}. Higher up means more assistants named it at that check. The chart uses only the assistants you've ticked in the Assistants menu.",
+        "waiting": "{count, plural, one {{engines} hasn't been asked this question yet.} other {{engines} haven't been asked this question yet.}}"
+      },
+      "boxes": {
+        "rivalsOnly": "Named only your rivals",
+        "namedYou": "Named you",
+        "none": "Named neither you nor a rival",
+        "outOf": "Out of {count} answers",
+        "namedYouDetail": "Out of {count} answers, {only} named only you."
+      },
+      "table": {
+        "title": "Each assistant's answer at each check",
+        "description": "The answers that named only your rivals come first. Press a row to read the answer and see who else it named.",
+        "every": "All answers",
+        "open": "Read {engine}'s answer on {day}",
+        "whoElse": "Who else {engine} named",
+        "noOne": "No one else",
+        "notKept": "This answer is more than 90 days old, so its words are gone.",
+        "empty": "No assistant has answered this question yet.",
+        "noMatch": "No answer matches what's ticked in the Show menu.",
+        "columns": {
+          "asked": "Checked",
+          "assistant": "Assistant",
+          "named": "Named",
+          "namedHover": "Who the answer named"
+        }
+      }
     }
   },
   "searchConsole": {

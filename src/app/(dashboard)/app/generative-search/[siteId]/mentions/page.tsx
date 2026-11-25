@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useLocale, useTranslations } from "next-intl";
@@ -9,6 +9,7 @@ import { Sparkles } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { MOST_TICKED_QUESTIONS } from "@/convex/utils/generativeSearchLimits";
+import { generativeQuestionPath } from "@/convex/utils/generativeSearchPaths";
 import { aiMentionsSeen } from "@/convex/utils/sees/eyeData/visibility";
 import { mentionsSees } from "@/convex/utils/sees/aiAnswers";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
@@ -26,10 +27,9 @@ import { SiteMarks } from "../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../sites/_components/SiteSees";
 import { datedRow } from "../../../sites/_components/datedRows";
 import { formatDay, toCsv } from "../../../sites/_components/siteFormat";
-import { useSiteListHref } from "../../../sites/_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../sites/_components/useSite";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
-import { useSiteSearch, useSiteTicks } from "../../../sites/_components/useSiteParam";
+import { sharedSiteQuery, useSiteSearch, useSiteTicks } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
 
 type Mentions = FunctionReturnType<typeof api.generativeSearch.generativeMentions>;
@@ -68,7 +68,7 @@ export default function GenerativeMentionsPage() {
   const site = useSite();
   const range = useSiteRange();
   const engineLabel = useEngineLabel();
-  const listHref = useSiteListHref(siteId);
+  const params = useSearchParams();
   const data = useQuery(api.generativeSearch.generativeMentions, { siteId });
 
   // The table: each question once, filtered by the Show menu and the search.
@@ -84,7 +84,8 @@ export default function GenerativeMentionsPage() {
   const pager = useSitePager(sorted, { isLoading: data === undefined });
   const [ticked, setTicked] = useState<string[]>([]);
   const ticks: TableTicks = { keys: ticked, set: setTicked, most: MOST_TICKED_QUESTIONS, limit: t("table.tickLimit", { most: MOST_TICKED_QUESTIONS }) };
-  const answersHref = (prompt: string) => listHref("ai/answers", { question: prompt });
+  // A question opens its own page, inside Generative Search, keeping the dates (generative-search-question-plan-2026-11-25.md, Q1).
+  const answersHref = (prompt: string) => `${generativeQuestionPath(siteId, prompt)}${sharedSiteQuery(params).replace(/^\?/, "&")}`;
 
   // The rivals, the most named first, each keeping its colour on the chart. You keep orange.
   const websites = useMemo(() => new Map((data?.websites ?? []).map((entry) => [entry.websiteId, entry])), [data]);

@@ -1,0 +1,500 @@
+// A question's own page in Generative Search (Anthony, 24 November 2026: "we need to discuss the detail screen", then "can
+// you draw a click through page on the canvas which is new ux"). Today a question in Mentions opens Visibility's Full
+// answers, which doesn't open on the question. This page opens from the question, inside Generative Search.
+// The figures are morehandles.co.uk's saved answers to one question, read from dev on 24 November 2026: four assistants,
+// asked on 5 October, 15 October and 15 November 2026, each answer word for word with the sources it cited.
+import { Fragment, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { MessageSquareQuote } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SegmentedChoice, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Select } from "@/src/ui/components/screens/Select";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { HakkenMarkdown } from "@/src/ui/components/chat/HakkenMarkdown";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { SiteMark, SiteMarks } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import site from "./site.json";
+import hosts from "./hosts.json";
+import names from "./names.json";
+import saved from "./questions.json";
+import history from "./history2.json";
+import answers from "./answers-good.json";
+import { ICONS } from "./icons";
+
+const noop = () => {};
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+const QUESTION = "Where can I buy good quality door handles online in the UK?";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The saved answers to the question.
+
+type Engine = "chatgpt" | "perplexity" | "gemini" | "claude";
+type Stance = "RECOMMENDED" | "NAMED" | "NOT_NAMED" | "WARNED_AGAINST";
+type Answer = { engine: Engine; day: string; text: string | null; sources: string[]; stance: Stance };
+type Site = { websiteId: string; host: string; isYou: boolean };
+const SITES = hosts as Site[];
+const NAMES = names as Record<string, string>;
+const nameOf = (entry: Site) => NAMES[entry.host] ?? entry.host;
+const YOU = SITES.find((entry) => entry.isYou)!;
+const ANSWERS = answers as Answer[];
+const NEWEST_DAY = ANSWERS.reduce((most, answer) => (answer.day > most ? answer.day : most), "");
+const ENGINES: Engine[] = ["chatgpt", "claude", "gemini", "perplexity"];
+const NEWEST = ENGINES.map((engine) => ANSWERS.find((answer) => answer.engine === engine && answer.day === NEWEST_DAY)!).filter(Boolean);
+
+/** Who each assistant named in its newest answer, from the question's saved row. */
+type SavedEngine = { engine: string; sites: Array<{ websiteId: string; newest?: string }> };
+const ROW = (saved as Array<{ prompt: string; engines: SavedEngine[] }>).find((entry) => entry.prompt === QUESTION)!;
+const namedBy = (engine: Engine) => new Set((ROW.engines.find((entry) => entry.engine === engine)?.sites ?? []).filter((entry) => entry.newest && entry.newest !== "NOT_NAMED").map((entry) => entry.websiteId));
+const rivalsBy = (engine: Engine) => SITES.filter((entry) => !entry.isYou && namedBy(engine).has(entry.websiteId));
+
+/** Each check's day, and whether each assistant named each website at it. */
+const CHECK_DAYS: string[] = history.days;
+const NAMED_ON = history.named as Record<string, Record<string, Partial<Record<Engine, number[]>>>>;
+const assistantsAt = (websiteId: string, at: number) => ENGINES.reduce((sum, engine) => sum + (NAMED_ON[websiteId]?.[QUESTION]?.[engine]?.[at] ?? 0), 0);
+
+/** The rivals named on this question at any check, the most named first, each with its colour. You keep orange. */
+const RIVALS = SITES.filter((entry) => !entry.isYou)
+  .map((entry) => ({ site: entry, total: CHECK_DAYS.reduce((sum, _, at) => sum + assistantsAt(entry.websiteId, at), 0) }))
+  .filter((entry) => entry.total > 0)
+  .sort((left, right) => right.total - left.total || left.site.host.localeCompare(right.site.host))
+  .map(({ site: entry }, at) => ({ site: entry, colour: SITE_SERIES_COLOURS[1 + (at % (SITE_SERIES_COLOURS.length - 1))] }));
+
+const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const STANCE: Record<Stance, { words: string; tone: "success" | "neutral" | "danger" }> = {
+  RECOMMENDED: { words: "Recommended you", tone: "success" },
+  NAMED: { words: "Named you", tone: "success" },
+  NOT_NAMED: { words: "Didn't name you", tone: "neutral" },
+  WARNED_AGAINST: { words: "Warned against you", tone: "danger" },
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's own menu, top bar and a record's header, as a page opened from a list.
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="GenerativeSearch" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value="last3Months">
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <DetailHeader
+                    back={{ label: "Mentions", href: "#" }}
+                    icon={<MessageSquareQuote className="h-6 w-6 text-brand" />}
+                    title={QUESTION}
+                    description={`A question your customers ask, and how ${NEWEST.length} AI assistants answer it.`}
+                    pills={
+                      <>
+                        <TagLabel>{`Checked ${CHECK_DAYS.length} times since ${dayWords(CHECK_DAYS[0])}`}</TagLabel>
+                        <StatusLabel tone="success">{`Last checked ${dayWords(NEWEST_DAY)}`}</StatusLabel>
+                      </>
+                    }
+                  />
+                  <SeesStandIn section="generativeSearch" siteId={site.siteId} />
+                  {children}
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The page: four boxes, how it changed, each assistant's newest answer in a table, and the one pressed, word for word.
+
+function QuestionPage() {
+  const engineLabel = useEngineLabel();
+  const [picked, setPicked] = useState<Engine>(NEWEST[0].engine);
+  const [rivalsShown, setRivalsShown] = useState<string[]>(RIVALS.slice(0, 3).map(({ site: entry }) => entry.websiteId));
+
+  const naming = NEWEST.filter((answer) => answer.stance !== "NOT_NAMED");
+  const rivalsNamed = SITES.filter((entry) => !entry.isYou && ENGINES.some((engine) => namedBy(engine).has(entry.websiteId)));
+  const everyTime = ENGINES.filter((engine) => CHECK_DAYS.every((_, at) => (NAMED_ON[YOU.websiteId]?.[QUESTION]?.[engine]?.[at] ?? 0) > 0));
+  const sources = new Set(NEWEST.flatMap((answer) => answer.sources));
+  const listed = (words: string[]) => (words.length <= 1 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+  const drawn = [{ site: YOU, colour: SITE_SERIES_COLOURS[0] }, ...RIVALS.filter(({ site: entry }) => rivalsShown.includes(entry.websiteId))];
+  const chartRows = CHECK_DAYS.map((day, at) => datedRow({ day }, Object.fromEntries(drawn.map(({ site: entry }) => [entry.websiteId, assistantsAt(entry.websiteId, at)]))));
+
+  const pager = useSitePager(NEWEST);
+  const answer = NEWEST.find((entry) => entry.engine === picked) ?? NEWEST[0];
+  const rivalNames = useMemo(() => rivalsBy(answer.engine).map(nameOf), [answer.engine]);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <FigureRow>
+        <Figure emphasis label="Assistants naming you" value={`${naming.length} of ${NEWEST.length}`} detail={`In their answers on ${dayWords(NEWEST_DAY)}`} />
+        <Figure label="Named you every time" value={`${everyTime.length} of ${NEWEST.length}`} detail={everyTime.length > 0 ? listed(everyTime.map(engineLabel)) : "None at every check"} />
+        <Figure label="Rivals named" value={String(rivalsNamed.length)} detail="By one assistant or more" />
+        <Figure label="Sources" value={String(sources.size)} detail="Websites the assistants pointed to" />
+      </FigureRow>
+
+      <SiteChartCard
+        dated={false}
+        title="How many assistants named you and your rivals"
+        hint={`Each line is you or a rival, from ${dayWords(CHECK_DAYS[0])} to ${dayWords(CHECK_DAYS.at(-1)!)}. The higher the line, the more of the ${NEWEST.length} assistants named it.`}
+        controls={<TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={RIVALS.map(({ site: entry }) => ({ key: entry.websiteId, label: nameOf(entry) }))} ticked={rivalsShown} onChange={setRivalsShown} />}
+        exportName="morehandles.co.uk-question-over-time"
+        csv={() => [["Day", ...drawn.map(({ site: entry }) => nameOf(entry))], ...chartRows.map((row) => [row.day, ...drawn.map(({ site: entry }) => String(row[entry.websiteId] ?? 0))])].map((line) => line.join(",")).join("\n")}
+        enoughData
+      >
+        <SiteLineChart sharedScale pointDots={false} data={chartRows} series={drawn.map(({ site: entry, colour }) => ({ key: entry.websiteId, name: entry.isYou ? "You" : nameOf(entry), colour }))} />
+      </SiteChartCard>
+
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.engine}
+        onRowClick={(row) => setPicked(row.engine)}
+        rowClassName={(row) => (row.engine === picked ? "bg-brand/5" : "")}
+        footer={pager.footer}
+        cardHeader={<TableBar footer={pager.footer} noun="assistants" title="What each assistant said" description="Each row is an assistant's newest answer. Press a row to read it below." />}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No answers yet." }}
+        columns={[
+          { key: "engine", header: "Assistant", className: "w-full max-w-0 min-w-[160px]", cell: (row) => <span className="block truncate text-[13px] text-foreground">{engineLabel(row.engine)}</span> },
+          { key: "you", header: <span title="What its newest answer said about you">You</span>, className: "w-px whitespace-nowrap", cell: (row) => <StatusLabel tone={STANCE[row.stance].tone}>{STANCE[row.stance].words}</StatusLabel> },
+          {
+            key: "rivals",
+            header: <span title="The rivals it named">Rivals</span>,
+            className: "w-px whitespace-nowrap",
+            cell: (row) => <SiteMarks sites={rivalsBy(row.engine).map((entry) => ({ key: entry.websiteId, host: entry.host, owned: false, iconUrl: ICONS[entry.host] ?? null }))} label={(entry) => NAMES[entry.host] ?? entry.host} />,
+          },
+          { key: "sources", header: <span title="Websites it pointed to">Sources</span>, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.sources.length}</span> },
+        ]}
+      />
+
+      <SettingsCard title={`${engineLabel(answer.engine)}'s answer on ${dayWords(answer.day)}`}>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <StatusLabel tone={STANCE[answer.stance].tone}>{STANCE[answer.stance].words}</StatusLabel>
+            <span className="flex items-center gap-2 text-[12px] text-secondary"><SiteMark small host={YOU.host} owned iconUrl={ICONS[YOU.host] ?? null} />Your name and your rivals' names are marked.</span>
+          </div>
+          {answer.text === null ? (
+            <p className="text-[13px] text-muted">The words of answers older than 90 days aren't kept.</p>
+          ) : window.__HK_STILL ? (
+            // The still drawing holds only our words: the assistant's own answer shows when the board is played.
+            <p className="text-[13px] text-muted">{`Press Play to read ${engineLabel(answer.engine)}'s whole answer here, word for word.`}</p>
+          ) : (
+            <div className="max-w-[75ch] text-[13px] text-secondary">
+              <HakkenMarkdown content={answer.text} highlight={[NAMES[YOU.host] ?? YOU.host]} highlightOthers={rivalNames} />
+            </div>
+          )}
+        </div>
+      </SettingsCard>
+    </div>
+  );
+}
+
+/** One assistant's newest answer, word for word when played, your name and your rivals' marked. */
+function AnswerCard({ answer, title }: { answer: Answer; title?: string }) {
+  const engineLabel = useEngineLabel();
+  const rivalNames = rivalsBy(answer.engine).map(nameOf);
+  return (
+    <SettingsCard title={title ?? `${engineLabel(answer.engine)}'s answer on ${dayWords(answer.day)}`}>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <StatusLabel tone={STANCE[answer.stance].tone}>{STANCE[answer.stance].words}</StatusLabel>
+          <span className="flex items-center gap-2 text-[12px] text-secondary"><SiteMark small host={YOU.host} owned iconUrl={ICONS[YOU.host] ?? null} />Your name and your rivals' names are marked.</span>
+        </div>
+        {answer.text === null ? (
+          <p className="text-[13px] text-muted">The words of answers older than 90 days aren't kept.</p>
+        ) : window.__HK_STILL ? (
+          <p className="text-[13px] text-muted">{`Press Play to read ${engineLabel(answer.engine)}'s whole answer here, word for word.`}</p>
+        ) : (
+          <div className="max-w-[75ch] text-[13px] text-secondary">
+            <HakkenMarkdown content={answer.text} highlight={[NAMES[YOU.host] ?? YOU.host]} highlightOthers={rivalNames} />
+          </div>
+        )}
+      </div>
+    </SettingsCard>
+  );
+}
+
+const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
+const pathOf = (url: string) => { try { const at = new URL(url); return `${at.pathname}${at.search ? "…" : ""}`; } catch { return ""; } };
+const sameHost = (left: string, right: string) => left === right || left.endsWith(`.${right}`);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: one assistant at a time. Pick it, see what it said about you in three boxes, its answer, and the websites it
+// pointed to.
+
+type SourceRow = { url: string; host: string; path: string; whose: "you" | "rival" | null };
+
+function WayTwo() {
+  const engineLabel = useEngineLabel();
+  const [picked, setPicked] = useState<Engine>(NEWEST[0].engine);
+  const answer = NEWEST.find((entry) => entry.engine === picked) ?? NEWEST[0];
+  const rivals = rivalsBy(answer.engine);
+  // A source is a website, or a business on Google Maps by its name (ChatGPT points at Maps for shops).
+  const rows: SourceRow[] = answer.sources.map((url) => {
+    const host = hostOf(url);
+    const onMaps = /^google\./.test(host) && url.includes("/maps/search/");
+    const label = onMaps ? `${decodeURIComponent(url.split("/maps/search/")[1].split("?")[0]).replace(/\+/g, " ")} on Google Maps` : host;
+    const isOf = (entry: Site) => sameHost(host, entry.host) || (onMaps && label.toLowerCase().startsWith(nameOf(entry).toLowerCase()));
+    return { url, host: label, path: pathOf(url), whose: isOf(YOU) ? "you" : SITES.some((entry) => !entry.isYou && isOf(entry)) ? "rival" : null };
+  });
+  const pager = useSitePager(rows);
+  return (
+    <div className="flex flex-col gap-6">
+      <SegmentedChoice size="compact" label="Assistant" value={picked} options={NEWEST.map((entry) => ({ value: entry.engine, label: engineLabel(entry.engine) }))} onChange={setPicked} />
+      <FigureRow columns={3}>
+        <Figure emphasis named label={`What ${engineLabel(answer.engine)} said about you`} value={STANCE[answer.stance].words} detail={`In its answer on ${dayWords(answer.day)}`} />
+        <Figure label={`Rivals ${engineLabel(answer.engine)} named`} value={String(rivals.length)} detail={rivals.length > 0 ? rivals.map(nameOf).join(", ") : "None of the rivals you watch"} />
+        <Figure label="Websites it pointed to" value={String(rows.length)} detail={(() => { const yours = rows.filter((row) => row.whose === "you").length; return yours === 0 ? "None of them is your website." : yours === 1 ? "One of them is your website." : `${yours} of them are your website.`; })()} />
+      </FigureRow>
+      <AnswerCard answer={answer} />
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.url}
+        footer={pager.footer}
+        cardHeader={<TableBar footer={pager.footer} noun="websites" title={`The websites ${engineLabel(answer.engine)} pointed to`} description="A row opens the page it pointed to." />}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "It pointed to no websites." }}
+        columns={[
+          { key: "host", header: "Website", className: "w-full max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href="#">{row.host}</RecordLinkCell> },
+          { key: "whose", header: <span title="Whether it's your website or a rival's">Whose</span>, className: "w-px whitespace-nowrap", cell: (row) => (row.whose ? <TagLabel>{row.whose === "you" ? "Yours" : "A rival's"}</TagLabel> : <span className="text-[12px] text-muted">–</span>) },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 3: who each assistant named. A row for you and each rival, a column for each assistant, then any answer below.
+
+type NameRow = { site: Site; by: Engine[] };
+
+function WayThree() {
+  const engineLabel = useEngineLabel();
+  const [picked, setPicked] = useState<string>(NEWEST[0].engine);
+  const answer = NEWEST.find((entry) => entry.engine === picked) ?? NEWEST[0];
+  const engines = NEWEST.map((entry) => entry.engine);
+  const rows: NameRow[] = [YOU, ...SITES.filter((entry) => !entry.isYou)]
+    .map((entry) => ({ site: entry, by: engines.filter((engine) => namedBy(engine).has(entry.websiteId)) }))
+    .filter((row) => row.site.isYou || row.by.length > 0)
+    .sort((left, right) => Number(right.site.isYou) - Number(left.site.isYou) || right.by.length - left.by.length);
+  const pager = useSitePager(rows);
+  const named = (row: NameRow, engine: Engine) => (row.by.includes(engine)
+    ? <StatusLabel tone="success">Named</StatusLabel>
+    : <span className="text-[12px] text-muted">–</span>);
+  return (
+    <div className="flex flex-col gap-6">
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.site.websiteId}
+        footer={pager.footer}
+        rowClassName={(row) => (row.site.isYou ? "bg-brand/5" : "")}
+        cardHeader={<TableBar footer={pager.footer} noun="businesses" title="Who each assistant named" description={`In their newest answers on ${dayWords(NEWEST_DAY)}. You come first.`} />}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No one was named." }}
+        columns={[
+          {
+            key: "business",
+            header: "Business",
+            className: "w-full max-w-0 min-w-[160px]",
+            cell: (row) => (
+              <span className="flex min-w-0 items-center gap-2">
+                <SiteMark small host={row.site.host} owned={row.site.isYou} iconUrl={ICONS[row.site.host] ?? null} />
+                <RecordLinkCell cut href="#">{nameOf(row.site)}</RecordLinkCell>
+                {row.site.isYou ? <TagLabel>You</TagLabel> : null}
+              </span>
+            ),
+          },
+          ...engines.map((engine) => ({ key: engine, header: engineLabel(engine), className: "w-px whitespace-nowrap", cell: (row: NameRow) => named(row, engine) })),
+        ]}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Select chip={{ label: "Answer from", choice: engineLabel(answer.engine) }} value={picked} onChange={setPicked}>
+          {NEWEST.map((entry) => <option key={entry.engine} value={entry.engine}>{engineLabel(entry.engine)}</option>)}
+        </Select>
+      </div>
+      <AnswerCard answer={answer} />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The page as Anthony asked for it on 25 November 2026: "this should be mentions over time, allow for all the engines we
+// get for this section", then "show in an obvious way the queries that return a mention for us and more importantly
+// queries that we dont appear in but our competitors do". A query here is one assistant's answer at one check.
+
+/** Every assistant the section asks, in the app's order: those not asked yet still show, so none is left out. */
+const SECTION_ENGINES = ["chatgpt", "gemini", "ai_mode", "claude", "perplexity"] as const;
+type AnyEngine = (typeof SECTION_ENGINES)[number];
+const ASKED = new Set<string>(ENGINES);
+type Kind = "rivalsOnly" | "both" | "youOnly" | "none";
+const KIND_WORDS: Record<Kind, string> = { rivalsOnly: "Only rivals", both: "You and rivals", youOnly: "Only you", none: "No one you watch" };
+const KINDS: Kind[] = ["rivalsOnly", "both", "youOnly", "none"];
+type AnswerRow = { key: string; engine: Engine; day: string; at: number; you: boolean; rivals: Site[]; kind: Kind };
+const ANSWER_ROWS: AnswerRow[] = CHECK_DAYS.flatMap((day, at) => ENGINES.map((engine) => {
+  const said = (entry: Site) => (NAMED_ON[entry.websiteId]?.[QUESTION]?.[engine]?.[at] ?? 0) > 0;
+  const you = said(YOU);
+  const rivals = SITES.filter((entry) => !entry.isYou && said(entry));
+  const kind: Kind = you ? (rivals.length > 0 ? "both" : "youOnly") : rivals.length > 0 ? "rivalsOnly" : "none";
+  return { key: `${engine}:${day}`, engine, day, at, you, rivals, kind };
+})).sort((left, right) => KINDS.indexOf(left.kind) - KINDS.indexOf(right.kind) || right.day.localeCompare(left.day));
+
+/**
+ * Every business an answer named, as it wrote them: the bold names it listed, a linked name where it linked them. On the
+ * build this is read from the saved answer (its names and, for the ChatGPT app, the businesses it showed); the board
+ * reads them off the words. Headings such as "Specialist Door Handle Retailers:" are left out.
+ */
+function businessesIn(text: string | null): string[] {
+  if (!text) return [];
+  const linked = [...text.matchAll(/\*\*\[([^\]]{2,60})\]\([^)]*\)\*\*/g)].map((match) => match[1]);
+  const bold = linked.length > 0 ? linked : [...text.matchAll(/\*\*([^*\[\]]{2,60})\*\*/g)].map((match) => match[1]);
+  const heading = /\b(retailers|suppliers|options|brands|stores|shops)\b/i;
+  const seen = new Set<string>();
+  return bold
+    .map((name) => name.replace(/:$/, "").trim())
+    .filter((name) => name.split(" ").length <= 5 && !heading.test(name))
+    .filter((name) => (seen.has(name.toLowerCase()) ? false : (seen.add(name.toLowerCase()), true)));
+}
+const sameName = (left: string, right: string) => left.toLowerCase().replace(/^the /, "").startsWith(right.toLowerCase().replace(/^the /, "").replace(/\s*\(.*\)$/, ""));
+
+/** One answer, opened in its row: who else it named, then its words, your name and your rivals' marked. */
+function AnswerInRow({ row }: { row: AnswerRow }) {
+  const engineLabel = useEngineLabel();
+  const answer = ANSWERS.find((entry) => entry.engine === row.engine && entry.day === row.day);
+  const named = businessesIn(answer?.text ?? null);
+  const rivalNames = row.rivals.map(nameOf);
+  const others = named.filter((name) => !sameName(name, nameOf(YOU)) && !SITES.some((entry) => !entry.isYou && sameName(name, nameOf(entry))));
+  return (
+    <div className="flex flex-col gap-4 py-2">
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[12px] text-muted">{`Who else ${engineLabel(row.engine)} named`}</span>
+        <span className="text-[13px] text-foreground">{others.length > 0 ? others.map((name, at) => <Fragment key={name}>{at > 0 ? ", " : null}<span>{name}</span></Fragment>) : "None"}</span>
+      </div>
+      {!answer || answer.text === null ? (
+        <p className="text-[13px] text-muted">The words of answers older than 90 days aren't kept.</p>
+      ) : window.__HK_STILL ? (
+        // The still drawing holds only our words: the assistant's own answer shows when the board is played.
+        <p className="text-[13px] text-muted">{`Press Play to read ${engineLabel(row.engine)}'s whole answer here, word for word.`}</p>
+      ) : (
+        <div className="max-w-[75ch] text-[13px] text-secondary">
+          <HakkenMarkdown content={answer.text} highlight={[nameOf(YOU)]} highlightOthers={rivalNames} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function WayFour() {
+  const engineLabel = useEngineLabel();
+  const [enginesShown, setEnginesShown] = useState<string[]>([...ENGINES]);
+  const [rivalsShown, setRivalsShown] = useState<string[]>(RIVALS.slice(0, 3).map(({ site: entry }) => entry.websiteId));
+  const [shown, setShown] = useState<string[]>(KINDS);
+  const counted = ENGINES.filter((engine) => enginesShown.includes(engine));
+  const drawn = [{ site: YOU, colour: SITE_SERIES_COLOURS[0] }, ...RIVALS.filter(({ site: entry }) => rivalsShown.includes(entry.websiteId))];
+  const chartRows = CHECK_DAYS.map((day, at) => datedRow({ day }, Object.fromEntries(drawn.map(({ site: entry }) => [entry.websiteId, counted.reduce((sum, engine) => sum + (NAMED_ON[entry.websiteId]?.[QUESTION]?.[engine]?.[at] ?? 0), 0)]))));
+  const waiting = SECTION_ENGINES.filter((engine) => !ASKED.has(engine));
+  const rows = ANSWER_ROWS.filter((row) => shown.includes(row.kind) && enginesShown.includes(row.engine));
+  const pager = useSitePager(rows);
+  const countOf = (kind: Kind) => ANSWER_ROWS.filter((row) => row.kind === kind && enginesShown.includes(row.engine)).length;
+  const answered = ANSWER_ROWS.filter((row) => enginesShown.includes(row.engine)).length;
+  // The top answer starts open, so its words and who else it named show without a click (Anthony, 25 November 2026).
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    page.current?.querySelector<HTMLButtonElement>('table tbody button[aria-expanded="false"]')?.click();
+  }, []);
+
+  return (
+    <div ref={page} className="flex flex-col gap-6">
+      <SiteChartCard
+        dated={false}
+        title="How often AI assistants named you and your rivals"
+        hint={`Each line is you or a rival, from ${dayWords(CHECK_DAYS[0])} to ${dayWords(CHECK_DAYS.at(-1)!)}. The higher a line, the more assistants named that website. Only the assistants ticked in the Assistants menu count.${waiting.length > 0 ? ` ${waiting.map(engineLabel).join(" and ")} hasn't been asked this question yet.` : ""}`}
+        controls={
+          <div className="flex flex-wrap items-center gap-2">
+            <TickSelect label="Rivals" everyWord="Every rival" changed={false} choices={RIVALS.map(({ site: entry }) => ({ key: entry.websiteId, label: nameOf(entry) }))} ticked={rivalsShown} onChange={setRivalsShown} />
+            <TickSelect label="Assistants" everyWord="Every assistant" changed={false} choices={SECTION_ENGINES.map((engine) => ({ key: engine, label: engineLabel(engine as AnyEngine) }))} ticked={enginesShown} onChange={setEnginesShown} />
+          </div>
+        }
+        exportName="morehandles.co.uk-question-mentions"
+        csv={() => [["Day", ...drawn.map(({ site: entry }) => nameOf(entry))], ...chartRows.map((row) => [row.day, ...drawn.map(({ site: entry }) => String(row[entry.websiteId] ?? 0))])].map((line) => line.join(",")).join("\n")}
+        enoughData
+      >
+        <SiteLineChart sharedScale pointDots={false} data={chartRows} series={drawn.map(({ site: entry, colour }) => ({ key: entry.websiteId, name: entry.isYou ? "You" : nameOf(entry), colour }))} />
+      </SiteChartCard>
+
+      <FigureRow columns={3}>
+        <Figure emphasis label="Named only your rivals" value={String(countOf("rivalsOnly"))} detail={`Answers out of ${answered}`} />
+        <Figure label="Named you" value={String(countOf("both") + countOf("youOnly"))} detail={`Out of ${answered} answers, ${countOf("youOnly")} named only you.`} />
+        <Figure label="Named neither you nor a rival" value={String(countOf("none"))} detail={`Answers out of ${answered}`} />
+      </FigureRow>
+
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.key}
+        footer={pager.footer}
+        filters={<TickSelect align="end" label="Show" everyWord="Every answer" choices={KINDS.map((kind) => ({ key: kind, label: KIND_WORDS[kind] }))} ticked={shown} onChange={setShown} />}
+        rowClassName={(row) => (row.kind === "rivalsOnly" ? "bg-brand/5" : "")}
+        rowDetail={{ label: (row) => `Read ${engineLabel(row.engine)}'s answer on ${dayWords(row.day)}`, content: (row) => <AnswerInRow row={row} /> }}
+        cardHeader={<TableBar footer={pager.footer} noun="answers" title="Each assistant's answer at each check" description="The answers that named only your rivals come first. Press a row to read the answer and see who else it named." />}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No answer matches that." }}
+        columns={[
+          // The day first, as dd/mm/yy (Anthony, 25 November 2026).
+          { key: "day", header: "Asked", className: "w-px whitespace-nowrap", cell: (row) => <span className="block truncate font-mono text-[12px] text-foreground">{`${row.day.slice(8, 10)}/${row.day.slice(5, 7)}/${row.day.slice(2, 4)}`}</span> },
+          { key: "engine", header: "Assistant", className: "w-full max-w-0", cell: (row) => <span className="block truncate text-[13px] text-foreground">{engineLabel(row.engine)}</span> },
+          { key: "kind", header: <span title="Who the answer named">Named</span>, className: "w-px whitespace-nowrap", cell: (row) => <StatusLabel tone={row.kind === "rivalsOnly" ? "danger" : row.you ? "success" : "neutral"}>{KIND_WORDS[row.kind]}</StatusLabel> },
+          {
+            key: "rivals",
+            header: <span title="The rivals the answer named">Rivals</span>,
+            className: "w-px whitespace-nowrap",
+            cell: (row) => <SiteMarks sites={row.rivals.map((entry) => ({ key: entry.websiteId, host: entry.host, owned: false, iconUrl: ICONS[entry.host] ?? null }))} label={(entry) => NAMES[entry.host] ?? entry.host} />,
+          },
+        ]}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = { way1: QuestionPage, way2: WayTwo, way3: WayThree, way4: WayFour } as const;
+
+function mount(element: HTMLElement, view: keyof typeof VIEWS = "way1") {
+  window.__HK_PATH = `/app/generative-search/${site.siteId}/mentions/question`;
+  const root = createRoot(element);
+  const Page = VIEWS[view] ?? QuestionPage;
+  root.render(<Frame><Page /></Frame>);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenQuestion?: { mount: typeof mount }; __HK_PATH?: string; __HK_STILL?: boolean } }
+window.HakkenQuestion = { mount };
+
+// A board asks nothing outside itself. The top bar looks up where a sign-in came from, and that is switched off here.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

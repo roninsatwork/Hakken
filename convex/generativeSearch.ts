@@ -3,7 +3,7 @@ import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import type { Id } from "./_generated/dataModel";
 import { companyHolds, groupOwner, listHold, myRivals, requireMySite, type SiteReader } from "./siteAccess";
-import { holdQuestionAnswers, holdQuestions } from "./holdLists";
+import { holdQuestion, holdQuestionAnswers, holdQuestions } from "./holdLists";
 import { AI_ENGINES, aiEngineValidator, answerPlace, type AiEngine } from "./seoAiEngines";
 import { bucketOf, stepValidator, type Step } from "./siteFigures";
 import { MAX_LIST } from "./websiteSiteRows";
@@ -12,7 +12,8 @@ import { listGroupNames } from "./siteListAi";
 import { websiteIconUrl } from "./websiteIcons";
 import { isTrackedHold } from "./utils/websitePairing";
 import { appError } from "./utils/appError";
-import { MOST_TICKED_QUESTIONS } from "./utils/generativeSearchLimits";
+import { MOST_QUESTION_ANSWERS, MOST_TICKED_QUESTIONS } from "./utils/generativeSearchLimits";
+import { otherBusinesses } from "./utils/answerBusinesses";
 
 /**
  * Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md; Anthony, 24 November 2026: "we
@@ -22,14 +23,17 @@ import { MOST_TICKED_QUESTIONS } from "./utils/generativeSearchLimits";
  */
 
 
-/** The most saved answers read for one question and one assistant over the dates chosen: well past a year of checks. */
-const ANSWERS_A_QUESTION = 400;
+/** The most saved answers read for one question and one assistant: well past a year of checks. */
+const ANSWERS_A_QUESTION = MOST_QUESTION_ANSWERS;
 
 /** The most days of the list's day rows read for one website over the dates chosen. */
 const DAY_ROWS_A_WEBSITE = 400;
 
 /** An answer named a website when its newest answer did and didn't leave it out. */
 const named = (newest: string | undefined) => newest !== undefined && newest !== "NOT_NAMED";
+
+/** The most answers one assistant gave a question on one day: more than any collection asks. */
+const WORDINGS_A_DAY = 20;
 
 type Reader = SiteReader;
 
@@ -166,6 +170,102 @@ export async function readGenerativeMentions(ctx: Reader, siteId: Id<"companyWeb
         .sort((left, right) => right.count - left.count),
     })),
   };
+}
+
+/**
+ * A question's own page (docs/plans/active/generative-search-question-plan-2026-11-25.md, Q2): every saved answer to one
+ * question on this company's list, from each assistant it is asked of, newest first, with whether it named you and
+ * which of your rivals it named. Null for a question not on the list: an address can't open another company's question.
+ * The words of each answer are read one answer at a time (`generativeAnswer`), as a row opens.
+ */
+export const generativeQuestion = moduleQuery({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), prompt: v.string() },
+  returns: v.union(v.null(), v.object({
+    prompt: v.string(),
+    websites: v.array(websiteValidator),
+    /** The assistants the question is asked of, and those that haven't answered it yet. */
+    engines: v.array(aiEngineValidator),
+    waiting: v.array(aiEngineValidator),
+    answers: v.array(v.object({
+      pullId: v.id("seoDataPulls"),
+      engine: aiEngineValidator,
+      day: v.string(),
+      you: v.boolean(),
+      rivals: v.array(v.id("websites")),
+    })),
+    /** True when an assistant has more answers than `ANSWERS_A_QUESTION`: the oldest are left off. */
+    cut: v.boolean(),
+  })),
+  handler: async (ctx, args) => await readGenerativeQuestion(ctx, args.siteId, args.prompt),
+});
+
+export async function readGenerativeQuestion(ctx: Reader, siteId: Id<"companyWebsites">, prompt: string) {
+  const site = await requireMySite(ctx, siteId);
+  const question = await holdQuestion(ctx, listHold(site), prompt);
+  if (!question) return null;
+  const owner = groupOwner(site);
+  const [websites, names] = await Promise.all([websitesOf(ctx, site), owner ? listGroupNames(ctx, owner) : new Map()]);
+  const you = site.website._id;
+  const rivals = new Set(websites.filter((entry) => !entry.isYou).map((entry) => entry.websiteId));
+  const engines = AI_ENGINES.filter((engine) => question.engines.includes(engine));
+  let cut = false;
+  const answers = (await Promise.all(engines.map(async (engine) => {
+    const read = await ctx.db
+      .query("aiAnswers")
+      .withIndex("by_question", (q) => q.eq("prompt", prompt).eq("engine", engine).eq("locationCode", answerPlace(engine, site.place)))
+      .order("desc")
+      .take(ANSWERS_A_QUESTION + 1);
+    if (read.length > ANSWERS_A_QUESTION) cut = true;
+    return answersSeenBy(read.slice(0, ANSWERS_A_QUESTION), names).map((answer) => ({
+      pullId: answer.pullId,
+      engine,
+      day: answer.day,
+      you: answer.named.includes(you),
+      rivals: answer.named.filter((websiteId) => rivals.has(websiteId)),
+    }));
+  }))).flat().sort((left, right) => right.day.localeCompare(left.day) || AI_ENGINES.indexOf(left.engine) - AI_ENGINES.indexOf(right.engine));
+  const waiting = engines.filter((engine) => !answers.some((answer) => answer.engine === engine));
+  return { prompt: question.prompt, websites, engines, waiting, answers, cut };
+}
+
+/**
+ * One answer on a question's page, opened in its row (Q3): its words, or null once they're no longer kept (90 days),
+ * and the other businesses it named, beside you and your rivals. Read only through a question on this company's list,
+ * answered from this website's place: an answer in an address can't open another company's question.
+ */
+export const generativeAnswer = moduleQuery({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), prompt: v.string(), pullId: v.id("seoDataPulls") },
+  returns: v.union(v.null(), v.object({
+    text: v.union(v.string(), v.null()),
+    others: v.array(v.string()),
+  })),
+  handler: async (ctx, args) => await readGenerativeAnswer(ctx, args),
+});
+
+export async function readGenerativeAnswer(ctx: Reader, args: { siteId: Id<"companyWebsites">; prompt: string; pullId: Id<"seoDataPulls"> }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const question = await holdQuestion(ctx, listHold(site), args.prompt);
+  if (!question) return null;
+  const answer = await ctx.db.query("aiAnswers").withIndex("by_pull", (q) => q.eq("pullId", args.pullId)).first();
+  if (!answer || answer.prompt !== question.prompt || !question.engines.includes(answer.engine) || answer.locationCode !== answerPlace(answer.engine, site.place)) return null;
+  const indexed = await ctx.db
+    .query("aiAnswerIndex")
+    .withIndex("by_question", (q) => q.eq("prompt", answer.prompt).eq("engine", answer.engine).eq("locationCode", answer.locationCode).eq("day", answer.day))
+    .take(WORDINGS_A_DAY);
+  const textId = indexed.find((row) => row.pullId === args.pullId)?.textId;
+  const owner = groupOwner(site);
+  const [text, extras, websites, names] = await Promise.all([
+    textId ? ctx.db.get(textId) : null,
+    ctx.db.query("aiAnswerExtras").withIndex("by_pull", (q) => q.eq("pullId", args.pullId)).first(),
+    websitesOf(ctx, site),
+    owner ? listGroupNames(ctx, owner) : new Map<Id<"websites">, Array<{ name: string }>>(),
+  ]);
+  // Yours and your rivals' names and addresses, so the list holds only the others.
+  const ours = websites.flatMap((entry) => [entry.host, ...(names.get(entry.websiteId) ?? []).map((brand) => brand.name)]);
+  const words = text?.text ?? null;
+  return { text: words, others: otherBusinesses(words, (extras?.businesses ?? []).map((business) => business.name), ours) };
 }
 
 const lineValidator = v.object({

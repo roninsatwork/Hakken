@@ -7,6 +7,11 @@ export function generativeMentionsPath(siteId: string): string {
   return `/app/generative-search/${siteId}/mentions`;
 }
 
+/** A question's own page, opened from a question in Mentions (generative-search-question-plan-2026-11-25.md, Q1). */
+export function generativeQuestionPath(siteId: string, prompt: string): string {
+  return `/app/generative-search/${siteId}/mentions/question?question=${encodeURIComponent(prompt)}`;
+}
+
 /** Where a website's Share of voice lives since it moved into Generative Search (generative-search-share-of-voice-plan-2026-11-24.md, S1). */
 export function generativeSharePath(siteId: string): string {
   return `/app/generative-search/${siteId}/share-of-voice`;

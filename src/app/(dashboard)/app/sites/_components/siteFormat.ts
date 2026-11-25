@@ -72,6 +72,11 @@ export function formatShortDay(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString(siteLocale(), { day: "numeric", month: "short", timeZone: "UTC" });
 }
 
+/** `2026-10-15` as "15/10/26": a table's day as its first column, short and on one line (Anthony, 25 November 2026). */
+export function formatNumericDay(day: string): string {
+  return `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(2, 4)}`;
+}
+
 /** `2026-09` as "Sep": a month of any year, where the chart pairs each with the same month a year before. */
 export function formatMonthName(month: string): string {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(siteLocale(), { month: "short", timeZone: "UTC" });

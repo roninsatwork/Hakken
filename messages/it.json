@@ -15545,6 +15545,44 @@
         "noMatch": "Nessuna domanda corrisponde.",
         "and": "e"
       }
+    },
+    "question": {
+      "back": "Menzioni",
+      "description": "{count, plural, one {Una domanda che fanno i tuoi clienti, e come risponde # assistente AI.} other {Una domanda che fanno i tuoi clienti, e come rispondono # assistenti AI.}}",
+      "checked": "{count, plural, one {Controllata una volta, il {day}} other {Controllata # volte dal {day}}}",
+      "lastChecked": "Ultimo controllo il {day}",
+      "notFoundTitle": "Questa domanda non è nell'elenco di questo sito",
+      "notFoundDescription": "Torna a Menzioni e scegli una delle tue domande.",
+      "cut": "Sono mostrate solo le {most} risposte più recenti di ogni assistente.",
+      "chart": {
+        "title": "Quanto spesso gli assistenti AI hanno citato te e i tuoi rivali",
+        "hint": "Ogni linea è un sito, a ogni controllo dal {from} al {to}. Più in alto significa più assistenti che l'hanno citato a quel controllo. Il grafico usa solo gli assistenti che hai spuntato nel menu Assistenti.",
+        "waiting": "{count, plural, one {A {engines} non è ancora stata fatta questa domanda.} other {A {engines} non è ancora stata fatta questa domanda.}}"
+      },
+      "boxes": {
+        "rivalsOnly": "Hanno citato solo i tuoi rivali",
+        "namedYou": "Ti hanno citato",
+        "none": "Non hanno citato né te né un rivale",
+        "outOf": "Su {count} risposte",
+        "namedYouDetail": "Su {count} risposte, {only} hanno citato solo te."
+      },
+      "table": {
+        "title": "La risposta di ogni assistente a ogni controllo",
+        "description": "Prima vengono le risposte che hanno citato solo i tuoi rivali. Premi una riga per leggere la risposta e vedere chi altro ha citato.",
+        "every": "Tutte le risposte",
+        "open": "Leggi la risposta di {engine} del {day}",
+        "whoElse": "Chi altro ha citato {engine}",
+        "noOne": "Nessun altro",
+        "notKept": "Questa risposta ha più di 90 giorni, quindi il suo testo non c'è più.",
+        "empty": "Nessun assistente ha ancora risposto a questa domanda.",
+        "noMatch": "Nessuna risposta corrisponde a ciò che è spuntato nel menu Mostra.",
+        "columns": {
+          "asked": "Controllo",
+          "assistant": "Assistente",
+          "named": "Citati",
+          "namedHover": "Chi ha citato la risposta"
+        }
+      }
     }
   },
   "searchConsole": {

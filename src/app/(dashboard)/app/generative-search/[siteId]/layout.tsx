@@ -72,6 +72,17 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
     );
   }
 
+  // A question's own page opens on top of Mentions, as a record does: its own header leads back, with no website header
+  // or menu beside it (generative-search-question-plan-2026-11-25.md, Q1; drawn so on 25 November 2026).
+  if (pathname.startsWith(`/app/generative-search/${siteId}/mentions/question`)) {
+    return (
+      <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+        <Header />
+        <div className="flex flex-col gap-6 pb-8">{children}</div>
+      </OpeningPeriodContext.Provider>
+    );
+  }
+
   const own = site.holds.filter((hold) => hold.relationship === "OWNED");
   const current = PAGES.find((page) => pathname.startsWith(`/app/generative-search/${siteId}/${page.segment}`))?.id ?? "mentions";
   const named = site.counts.aiNamed === null || site.counts.aiAsked === null ? null : `${site.counts.aiNamed}/${site.counts.aiAsked}`;

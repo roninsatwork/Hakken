@@ -9,6 +9,7 @@ import GenerativeSearchPage from "./page";
 import GenerativeMentionsPage from "./[siteId]/mentions/page";
 import GenerativeSharePage from "./[siteId]/share-of-voice/page";
 import GenerativeFanOutPage from "./[siteId]/fan-out/page";
+import GenerativeQuestionPage from "./[siteId]/mentions/question/page";
 
 /**
  * Generative Search's screens hold to the boards Anthony agreed on "Mentions, redrawn" on 24 November 2026
@@ -90,6 +91,23 @@ const SITE = {
   checked: true, lastCheckedAt: Date.parse("2026-11-15T04:48:06Z"), latestDay: "2026-11-15", nextRunAt: null, heldFrom: "2026-10-05",
   counts: { aiNamed: 4, aiAsked: 4 },
 };
+
+// A question's own page (generative-search-question-plan-2026-11-25.md): each assistant's answer at each check.
+const said = (pullId: string, engine: string, day: string, you: boolean, rivals: string[]) => ({ pullId, engine, day, you, rivals });
+const QUESTION = {
+  prompt: KITCHEN,
+  websites: MENTIONS.websites,
+  engines: ["chatgpt", "perplexity", "ai_mode"],
+  waiting: ["ai_mode"],
+  answers: [
+    said("p_chatgpt_new", "chatgpt", "2026-11-15", true, [HANDLES]),
+    said("p_perplexity_new", "perplexity", "2026-11-15", true, []),
+    said("p_chatgpt_old", "chatgpt", "2026-10-15", false, []),
+    said("p_perplexity_old", "perplexity", "2026-10-15", false, [HANDLES, IRON]),
+  ],
+  cut: false,
+};
+const OLDER_SAID = { text: "Some good shops:\n\n* **Handles4U** has a wide range.\n* **Screwfix** sells them too.", others: ["Screwfix", "Jim Lawrence"] };
 
 function answer(queries: Record<string, unknown>) {
   vi.mocked(useQuery).mockImplementation(answerQueries(queries));
@@ -199,5 +217,49 @@ describe("Mentions, as agreed on the canvas", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: `Count “${KITCHEN}” on the chart` }));
     expect(asked()).toMatchObject({ prompts: [KITCHEN] });
     expect(screen.getByText(/Only the question you've ticked is counted\./)).toBeInTheDocument();
+  });
+});
+
+describe("A question's own page, as drawn on 25 November 2026", () => {
+  const open = () => {
+    nav.pathname = "/app/generative-search/site_1/mentions/question";
+    nav.search = `question=${encodeURIComponent(KITCHEN)}`;
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeQuestion": QUESTION, "generativeSearch:generativeAnswer": OLDER_SAID });
+    return render(<GenerativeQuestionPage />);
+  };
+
+  it("its look", async () => {
+    const { container } = open();
+    await screen.findByText("Each assistant's answer at each check");
+    await expectApprovedLook(container, "generative-search-question", "Question", "Generative Search → Mentions → a question");
+  });
+
+  it("puts the answers naming only rivals first, with the day first as dd/mm/yy, and opens the top one", async () => {
+    open();
+    await screen.findByText("Each assistant's answer at each check");
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(rows[0]).toHaveTextContent(/^15\/10\/26Perplexity/);
+    expect(screen.getAllByText("15/11/26")).toHaveLength(2);
+    // The top answer starts open: who else it named, then its words.
+    expect(screen.getByRole("button", { name: "Read Perplexity's answer on 15 October" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Who else Perplexity named")).toBeInTheDocument();
+    expect(screen.getByText("Screwfix, Jim Lawrence")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Read ChatGPT's answer on 15 November" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("counts the answers in the three boxes, and says the assistant not asked yet", async () => {
+    open();
+    await screen.findByText("Named only your rivals");
+    expect(screen.getByText("Out of 4 answers, 1 named only you.")).toBeInTheDocument();
+    expect(screen.getByText(/Google AI Mode hasn't been asked this question yet\./)).toBeInTheDocument();
+    expect(screen.getByText("Checked 2 times since 15 October")).toBeInTheDocument();
+  });
+
+  it("says so for a question that isn't on the website's list", async () => {
+    nav.pathname = "/app/generative-search/site_1/mentions/question";
+    nav.search = "question=someone%20else%27s";
+    answer({ "sites:getMySite": SITE, "generativeSearch:generativeQuestion": null });
+    render(<GenerativeQuestionPage />);
+    expect(await screen.findAllByText("That question isn't on this website's list")).not.toHaveLength(0);
   });
 });

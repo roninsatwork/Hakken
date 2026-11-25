@@ -27,4 +27,16 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     ],
     never: [...MARKET_MONEY],
   },
+  // A question's own page joined on 25 November 2026 (generative-search-question-plan-2026-11-25.md, Q4). It hands the
+  // eye Share of voice's shape, for one question: each assistant's answers and how many named each business.
+  "generativeSearch.question": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Mentions › a question: every answer each AI assistant gave one question this website is measured on, at each check, and whether each named this website or its rivals",
+    parts: [
+      "the chart: how many of the assistants ticked named this website and each rival ticked, at each check",
+      "the three boxes: the answers that named only rivals, those that named this website, and those that named neither",
+      "the table: each assistant's answer at each check, who it named, and the answer word for word with the other businesses it named",
+    ],
+    never: [...MARKET_MONEY],
+  },
 };

@@ -212,6 +212,56 @@ describe("Generative Search", () => {
     await expect((await member(t, other)).query(api.generativeSearch.generativeShare, { siteId: own.holdId, from: "2026-09-01", to: SECOND, step: "day" })).rejects.toThrow();
   });
 
+  test("gives a question's every answer, newest first, with whether it named you and which rivals", async () => {
+    const t = harness();
+    const { shop, own, ironmonger, handles } = await setUp(t);
+    const question = await (await member(t, shop)).query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: LEEDS });
+    expect(question?.engines).toEqual(["chatgpt", "perplexity"]);
+    expect(question?.waiting).toEqual([]);
+    expect(question?.cut).toBe(false);
+    expect(question?.answers.map((answer) => [answer.day, answer.engine, answer.you, [...answer.rivals].sort()])).toEqual([
+      [SECOND, "chatgpt", false, [handles.websiteId]],
+      [SECOND, "perplexity", false, [ironmonger.websiteId, handles.websiteId].sort()],
+      [FIRST, "chatgpt", false, []],
+      [FIRST, "perplexity", false, [ironmonger.websiteId]],
+    ]);
+  });
+
+  test("opens one answer with its words and the other businesses it named", async () => {
+    const t = harness();
+    const { shop, own } = await setUp(t);
+    const asShop = await member(t, shop);
+    const question = await asShop.query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: SURREY });
+    const newest = question!.answers.find((answer) => answer.engine === "chatgpt" && answer.day === SECOND)!;
+    const text = "Try **morehandles.co.uk**, **Handles4U** or **Screwfix**.";
+    await t.run(async (ctx) => {
+      const place = answerPlace("chatgpt", UK);
+      const textId = await ctx.db.insert("aiAnswerTexts", { pullId: newest.pullId, prompt: SURREY, engine: "chatgpt", locationCode: place, day: SECOND, text, sources: [], createdAt: Date.now() });
+      await ctx.db.insert("aiAnswerIndex", { textId, pullId: newest.pullId, prompt: SURREY, engine: "chatgpt", locationCode: place, day: SECOND });
+      await ctx.db.insert("aiAnswerExtras", { pullId: newest.pullId, prompt: SURREY, engine: "chatgpt", locationCode: place, day: SECOND, businesses: [{ name: "Toolstation" }], read: [], searches: [] });
+    });
+    expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: newest.pullId }))
+      .toEqual({ text, others: ["Screwfix", "Toolstation"] });
+    // An answer whose words are no longer kept still opens, with no words.
+    const older = question!.answers.find((answer) => answer.day === FIRST)!;
+    expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: older.pullId })).toEqual({ text: null, others: [] });
+    // An answer to another question can't be opened through this one.
+    const leeds = (await asShop.query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: LEEDS }))!.answers[0];
+    expect(await asShop.query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: leeds.pullId })).toBeNull();
+  });
+
+  test("never opens another company's question or answer", async () => {
+    const t = harness();
+    const { shop, other, own, theirs } = await setUp(t);
+    const asShop = await member(t, shop);
+    expect(await asShop.query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: THEIRS })).toBeNull();
+    const mine = (await asShop.query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: SURREY }))!.answers[0];
+    await expect((await member(t, other)).query(api.generativeSearch.generativeQuestion, { siteId: own.holdId, prompt: SURREY })).rejects.toThrow();
+    await expect((await member(t, other)).query(api.generativeSearch.generativeAnswer, { siteId: own.holdId, prompt: SURREY, pullId: mine.pullId })).rejects.toThrow();
+    const asOther = await member(t, other);
+    expect(await asOther.query(api.generativeSearch.generativeAnswer, { siteId: theirs.holdId, prompt: THEIRS, pullId: mine.pullId })).toBeNull();
+  });
+
   test("is closed to a company that switched Generative Search off", async () => {
     const t = harness();
     const { shop, own } = await setUp(t);
