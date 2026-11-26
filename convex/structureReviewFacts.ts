@@ -142,6 +142,7 @@ export async function readFacts(ctx: ActionCtx, holdId: Id<"companyWebsites">): 
     before: before ? { from: before.from, to: before.to } : null,
     analytics,
     saleWord: target.saleWord,
+    currency: target.currency,
     pages: asRows(pages), recentPages: asRows(recent), beforePages: asRows(before), keywords: asRows(keywords), pairs, landing,
     kindOf, typeOf, titleOf: (path: string) => titles.get(path) ?? null, verdictOf: (path: string) => verdicts.get(path) ?? null,
   };

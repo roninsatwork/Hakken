@@ -74,6 +74,8 @@ function stepFunction(chain: StepChain) {
       return internal.searchConsolePageChecks.checkPagesStep;
     case "INSIGHTS":
       return internal.insightsRunWorker.continueRun;
+    case "STRUCTURE":
+      return internal.structureReviewRun.continueReview;
   }
 }
 

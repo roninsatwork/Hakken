@@ -17,6 +17,8 @@ export const stepChainValidator = v.union(
   // Search Console's page checks, a day's at a time (search-console-indexing-v1-plan-2026-11-18.md).
   v.literal("SC_CHECKS"),
   v.literal("INSIGHTS"),
+  // The site structure review, made in steps (site-structure-review-plan-2026-11-26.md).
+  v.literal("STRUCTURE"),
 );
 export type StepChain = Infer<typeof stepChainValidator>;
 

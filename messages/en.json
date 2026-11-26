@@ -3290,7 +3290,8 @@
                 "competingAnswer": "How a group of competing pages is answered",
                 "pageAnswer": "How pages' decisions are answered",
                 "boxes": "How a screen's box is answered",
-                "editor": "The Editor's checks"
+                "editor": "The Editor's checks",
+                "structure": "How the site structure review is written"
               }
             }
           }

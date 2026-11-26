@@ -69,6 +69,8 @@ export type ReviewInput = {
   analytics: { from: string; to: string } | null;
   /** Sales when the website counts purchases, else its Conversions. */
   saleWord: SaleWord;
+  /** Google Analytics' currency, for what sales were worth; null without it. */
+  currency: string | null;
   pages: readonly ListRow[];
   recentPages: readonly ListRow[];
   beforePages: readonly ListRow[];
@@ -145,6 +147,7 @@ export const structureFactsValidator = v.object({
   before: v.union(spanValidator, v.null()),
   analytics: v.union(spanValidator, v.null()),
   saleWord: saleWordValidator,
+  currency: v.union(v.string(), v.null()),
   totals: v.object({ clicks: v.number(), impressions: v.number(), pagesShown: v.number(), shared: v.number(), visits: v.number(), sales: v.number(), worth: v.number() }),
   types: v.array(v.object({ type: v.string(), pages: v.number(), clicks: v.number(), position })),
   classes: v.array(v.object({ id: v.string(), name: v.string(), pages: v.number(), clicks: v.number(), position })),
@@ -354,7 +357,7 @@ export function structureFacts(input: ReviewInput): StructureFacts {
   });
 
   return {
-    span: input.span, recent: input.recent, before: input.before, analytics: input.analytics, saleWord: input.saleWord,
+    span: input.span, recent: input.recent, before: input.before, analytics: input.analytics, saleWord: input.saleWord, currency: input.currency,
     totals, types, classes, topKeywords, pairs, sections, gaps, blog, filters, sells: { usual, pages: selling }, pages,
   };
 }

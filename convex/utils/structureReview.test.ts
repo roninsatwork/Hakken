@@ -39,6 +39,7 @@ function input(over: Partial<ReviewInput> = {}): ReviewInput {
     before: { from: "2026-05-28", to: "2026-08-26" },
     analytics: { from: "2025-11-26", to: "2026-11-25" },
     saleWord: "SALES",
+    currency: "GBP",
     pages: [
       row(`${SITE}/`, 900, 40_000, 3),
       row(`${SITE}/door-handles/`, 300, 60_000, 14, { top: "door handles" }),

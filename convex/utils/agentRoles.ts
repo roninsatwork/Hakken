@@ -85,6 +85,8 @@ export const INSIGHTS_ROLES = [
   "INSIGHTS_BEHAVIOUR",
   "INSIGHTS_EDITOR",
   "INSIGHTS_REPORT_WRITER",
+  // The site structure review, written on request rather than in the weekly run (site-structure-review-plan-2026-11-26.md).
+  "INSIGHTS_STRUCTURE",
 ] as const;
 
 export const ASSIGNABLE_AGENT_ROLES = [...DATAFORSEO_ROLES, ...RESEARCH_ROLES, ...NEWS_ROLES, ...SEARCH_CONSOLE_ROLES, ...GOOGLE_ANALYTICS_ROLES, ...BING_WEBMASTER_ROLES, ...INSIGHTS_ROLES] as const;

@@ -16,6 +16,8 @@ import { clockValidator, pageSeenValidator, progressValidator } from "./utils/in
 import { historyKindValidator, historyRowValidator } from "./utils/insightHistory";
 import { competingGroupValidator } from "./utils/insightCompeting";
 import { createValidator, decisionValidator } from "./utils/insightDecisions";
+import { structureFactsValidator } from "./utils/structureReview";
+import { pageWordsValidator, planWordsValidator, sectionWordsValidator } from "./utils/structureReviewWords";
 
 /**
  * What the Insights team keeps (docs/plans/active/insights-analyst-plan.md
@@ -498,5 +500,40 @@ export const insightsTables = {
     createdBy: v.id("users"),
     createdAt: v.number(),
   }),
+  /**
+   * The site structure review (site-structure-review-plan-2026-11-26.md): how a website's pages are laid out, which share
+   * keywords and what to change, page by page. Made in steps (`structureReviewRun.ts`), then Waiting for Hakken's team
+   * to approve it; the client's users see only an approved one. A new one replaces the last on the page; older ones are
+   * kept. Its facts and words are in `structureReviewParts`, each under a document's size.
+   */
+  structureReviews: defineTable({
+    companyId: v.id("companies"),
+    companyWebsiteId: v.id("companyWebsites"),
+    status: v.union(v.literal("MAKING"), v.literal("WAITING"), v.literal("APPROVED"), v.literal("FAILED")),
+    runId: v.id("agentRuns"),
+    host: v.string(),
+    startedAt: v.number(),
+    startedBy: v.optional(v.id("users")),
+    /** Where the making has got to, for the screen while it's made. */
+    place: v.optional(v.string()),
+    madeAt: v.optional(v.number()),
+    approvedAt: v.optional(v.number()),
+    approvedBy: v.optional(v.id("users")),
+    /** Why it couldn't be made, in plain words. */
+    failedWhy: v.optional(v.string()),
+  }).index("by_hold_status", ["companyWebsiteId", "status", "startedAt"]),
+
+  /** A review's facts, then its words as each writing step saves them: one part a document. */
+  structureReviewParts: defineTable({
+    reviewId: v.id("structureReviews"),
+    companyWebsiteId: v.id("companyWebsites"),
+    kind: v.union(v.literal("FACTS"), v.literal("SECTIONS"), v.literal("PAGES"), v.literal("PLAN")),
+    /** A batch's number, for PAGES; 0 for the rest. */
+    part: v.number(),
+    facts: v.optional(structureFactsValidator),
+    sections: v.optional(v.array(sectionWordsValidator)),
+    pages: v.optional(v.array(pageWordsValidator)),
+    plan: v.optional(planWordsValidator),
+  }).index("by_review_kind_part", ["reviewId", "kind", "part"]),
 };
 

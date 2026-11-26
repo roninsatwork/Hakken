@@ -33,6 +33,7 @@ export const reviewTarget = internalQuery({
     searchConsole: v.boolean(),
     analytics: v.boolean(),
     saleWord: v.union(v.literal("SALES"), v.literal("CONVERSIONS")),
+    currency: v.union(v.string(), v.null()),
   })),
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.holdId);
@@ -49,6 +50,7 @@ export const reviewTarget = internalQuery({
       analytics: Boolean(analytics?.property),
       // A shop counts its purchases, and its review says sales; anything else says its Conversions.
       saleWord: counted.some((event) => event.eventName === PURCHASE_EVENT) ? "SALES" as const : "CONVERSIONS" as const,
+      currency: analytics?.currency ?? null,
     };
   },
 });

@@ -3290,7 +3290,8 @@
                 "competingAnswer": "Come si risponde a un gruppo di pagine in concorrenza",
                 "pageAnswer": "Come si risponde con le decisioni sulle pagine",
                 "boxes": "Come si risponde con il riquadro di una schermata",
-                "editor": "I controlli dell’Editor"
+                "editor": "I controlli dell’Editor",
+                "structure": "Come viene scritta la revisione della struttura del sito"
               }
             }
           }

@@ -7,6 +7,7 @@ import { COMPETING_RULE, OWNER_RULE } from "./insightCompeting";
 import { COMPETING_ANSWER } from "./insightCompetingAgent";
 import { PAGE_ANSWER } from "./insightPageAgent";
 import { BOX_FORMAT, screensByRole } from "./insightBoxes";
+import { STRUCTURE_FIXED } from "./structureReviewWords";
 
 /**
  * Each Insights agent's job and brief, as Hakken first gives them (Anthony,
@@ -107,6 +108,14 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
     job: "Checks every finding before a customer sees it: every figure named and filled from its source, none typed, every comparison like with like, real change told from chance, and every claim against its evidence. Its checks are fixed rules, listed below as what is always added; it uses no brief.",
     brief: "",
   },
+  INSIGHTS_STRUCTURE: {
+    job: "When a super admin presses Make a review on Site structure review: reads the review's facts and writes each part's words, what we found and what to do for every page reviewed, and a plan in order. A super admin approves it before the client sees it.",
+    brief: [
+      "You are the Site structure reviewer: the agency's senior SEO who reviews how a website's pages are laid out and which of them compete on Google.",
+      "Start with what works. Then say what to change, page by page, so a business owner can hand each step to their web developer.",
+      "Every page you review gets its own finding and steps. Never write the same finding twice.",
+    ].join("\n"),
+  },
   INSIGHTS_REPORT_WRITER: {
     job: "Writes the week's brief after every run, the monthly report from the 4th, and the quarter's board report, each finished and ready to read.",
     brief: [
@@ -141,7 +150,7 @@ const EDITOR_CHECKS = [
 ].join("\n");
 
 /** Which fixed part each is, for the page's headings. */
-export type FixedPart = "ground" | "shop" | "competing" | "owners" | "competingAnswer" | "pageAnswer" | "boxes" | "findings" | "strategy" | "why" | "review" | "drafts" | "panel" | "month" | "board" | "editor";
+export type FixedPart = "ground" | "shop" | "competing" | "owners" | "competingAnswer" | "pageAnswer" | "boxes" | "findings" | "strategy" | "why" | "review" | "drafts" | "panel" | "month" | "board" | "editor" | "structure";
 
 /** What Hakken always adds to an agent's brief: shown read-only on its Instructions page, never edited there. */
 export function fixedRulesFor(role: InsightsRole): Array<{ part: FixedPart; text: string }> {
@@ -166,6 +175,7 @@ function rolesOwnRules(role: InsightsRole): Array<{ part: FixedPart; text: strin
     case "INSIGHTS_AI_VISIBILITY": return [...ground, { part: "findings", text: FINDINGS_FORMAT }, { part: "panel", text: PANEL_RULES }];
     case "INSIGHTS_REPORT_WRITER": return [...ground, { part: "month", text: MONTH_FORMAT }, { part: "board", text: BOARD_FORMAT }];
     case "INSIGHTS_EDITOR": return [{ part: "editor", text: EDITOR_CHECKS }];
+    case "INSIGHTS_STRUCTURE": return [...ground, { part: "structure", text: STRUCTURE_FIXED }];
     default: return [...ground, { part: "findings", text: FINDINGS_FORMAT }];
   }
 }

@@ -379,6 +379,9 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   insightHistory: cleared("16 months", "insightHistory/saveHistory"),
   insightCompetingGroups: cleared("the newest week", "insightCompeting/saveGroups"),
   insightPageDecisions: cleared("the newest run", "insightDecisions/saveDecisions"),
+  // Each site structure review as made and approved: one made on request, never on a timer (site-structure-review-plan-2026-11-26.md).
+  structureReviews: forever("each site structure review, as made and approved"),
+  structureReviewParts: forever("each site structure review's facts and words"),
   insightScreenBoxes: cleared("the newest week", "insightBoxes/saveBoxes"),
   // The eye's bubble, written by the Insights team: one row per website, page, dates, country and device, replaced on
   // the next press after its three hours (sees-conversion-specialist-plan-2026-10-30.md S3, S9).

@@ -149,65 +149,68 @@ export const teamSetup = internalQuery({
 export const ensureTeamInternal = internalMutation({
   args: {},
   returns: v.array(v.string()),
-  handler: async (ctx) => {
-    const now = Date.now();
-    const made: string[] = [];
-    for (const role of INSIGHTS_ROLES) {
-      const existing = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", role)).first();
-      if (existing) {
-        // Its Instructions page filled with Hakken's own job and brief where blank, so they can be read and refined (12 Oct 2026);
-        // never over what an administrator wrote.
-        const fill = {
-          ...((!existing.systemPrompt?.trim() || EARLIER_BRIEFS[role]?.includes(existing.systemPrompt)) && INSIGHT_BRIEFS[role].brief && existing.systemPrompt !== INSIGHT_BRIEFS[role].brief ? { systemPrompt: INSIGHT_BRIEFS[role].brief } : {}),
-          ...(!existing.standingObjective?.trim() ? { standingObjective: INSIGHT_BRIEFS[role].job } : {}),
-        };
-        if (Object.keys(fill).length > 0) {
-          await ctx.db.patch(existing._id, { ...fill, updatedAt: now });
-          made.push(`${existing.name}: its job and brief filled in`);
-        }
-        // The lead's first schedule was weekly; each client now has its own, so the team looks every morning — unless an administrator changed it.
-        if (role === INSIGHTS_LEAD_ROLE) {
-          const first = await ctx.db.query("schedules").withIndex("by_agent", (q) => q.eq("agentId", existing._id)).first();
-          if (first && first.intervalStr === FIRST_TEAM_SCHEDULE) {
-            await ctx.db.patch(first._id, { name: TEAM_SCHEDULE.name, intervalStr: TEAM_SCHEDULE.intervalStr, nextRunAt: getNextWorkflowScheduleRunAt({ intervalStr: TEAM_SCHEDULE.intervalStr, now: new Date(now) }) });
-            made.push("Insights: the team's run, now every morning");
-          }
-        }
-        continue;
-      }
-      // A specialist joining a team already running takes the Conversion specialist's model, as an administrator set it:
-      // the eye's writers run on the strongest model (what-hakken-sees-guide.md), and a new one should not start weaker.
-      const peer = role !== "INSIGHTS_CONVERSION" ? await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", "INSIGHTS_CONVERSION")).first() : null;
-      const model = peer && peer.modelSelectionMode !== "inherit" ? { modelId: peer.modelId, ...(peer.modelSelectionMode ? { modelSelectionMode: peer.modelSelectionMode } : {}) } : { modelId: "agent (resolved at run time)", modelSelectionMode: "inherit" as const };
-      const agentId = await ctx.db.insert("agents", {
-        name: TEAM_AGENTS[role].name,
-        description: TEAM_AGENTS[role].description,
-        ...(INSIGHT_BRIEFS[role].brief ? { systemPrompt: INSIGHT_BRIEFS[role].brief } : {}),
-        standingObjective: INSIGHT_BRIEFS[role].job,
-        systemKey: role,
-        ...model,
-        thinkingMode: false,
-        isActive: true,
-        isGlobal: true,
-        ...(role === INSIGHTS_LEAD_ROLE ? { maxCostUsd: LEAD_LIMIT_USD, plannerMode: "TEST" as const } : {}),
-        createdAt: now,
-        updatedAt: now,
-      });
-      made.push(TEAM_AGENTS[role].name);
-      if (role === INSIGHTS_LEAD_ROLE) {
-        await ctx.db.insert("schedules", {
-          name: TEAM_SCHEDULE.name,
-          agentId,
-          intervalStr: TEAM_SCHEDULE.intervalStr,
-          isActive: true,
-          nextRunAt: getNextWorkflowScheduleRunAt({ intervalStr: TEAM_SCHEDULE.intervalStr, now: new Date(now) }),
-          createdAt: now,
-        });
-      }
-    }
-    return made;
-  },
+  handler: async (ctx) => await ensureTeam(ctx),
 });
+
+/** The team's agents made where missing, and their jobs and briefs filled where blank; also run by Make a review. */
+export async function ensureTeam(ctx: MutationCtx): Promise<string[]> {
+  const now = Date.now();
+  const made: string[] = [];
+  for (const role of INSIGHTS_ROLES) {
+    const existing = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", role)).first();
+    if (existing) {
+      // Its Instructions page filled with Hakken's own job and brief where blank, so they can be read and refined (12 Oct 2026);
+      // never over what an administrator wrote.
+      const fill = {
+        ...((!existing.systemPrompt?.trim() || EARLIER_BRIEFS[role]?.includes(existing.systemPrompt)) && INSIGHT_BRIEFS[role].brief && existing.systemPrompt !== INSIGHT_BRIEFS[role].brief ? { systemPrompt: INSIGHT_BRIEFS[role].brief } : {}),
+        ...(!existing.standingObjective?.trim() ? { standingObjective: INSIGHT_BRIEFS[role].job } : {}),
+      };
+      if (Object.keys(fill).length > 0) {
+        await ctx.db.patch(existing._id, { ...fill, updatedAt: now });
+        made.push(`${existing.name}: its job and brief filled in`);
+      }
+      // The lead's first schedule was weekly; each client now has its own, so the team looks every morning — unless an administrator changed it.
+      if (role === INSIGHTS_LEAD_ROLE) {
+        const first = await ctx.db.query("schedules").withIndex("by_agent", (q) => q.eq("agentId", existing._id)).first();
+        if (first && first.intervalStr === FIRST_TEAM_SCHEDULE) {
+          await ctx.db.patch(first._id, { name: TEAM_SCHEDULE.name, intervalStr: TEAM_SCHEDULE.intervalStr, nextRunAt: getNextWorkflowScheduleRunAt({ intervalStr: TEAM_SCHEDULE.intervalStr, now: new Date(now) }) });
+          made.push("Insights: the team's run, now every morning");
+        }
+      }
+      continue;
+    }
+    // A specialist joining a team already running takes the Conversion specialist's model, as an administrator set it:
+    // the eye's writers run on the strongest model (what-hakken-sees-guide.md), and a new one should not start weaker.
+    const peer = role !== "INSIGHTS_CONVERSION" ? await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", "INSIGHTS_CONVERSION")).first() : null;
+    const model = peer && peer.modelSelectionMode !== "inherit" ? { modelId: peer.modelId, ...(peer.modelSelectionMode ? { modelSelectionMode: peer.modelSelectionMode } : {}) } : { modelId: "agent (resolved at run time)", modelSelectionMode: "inherit" as const };
+    const agentId = await ctx.db.insert("agents", {
+      name: TEAM_AGENTS[role].name,
+      description: TEAM_AGENTS[role].description,
+      ...(INSIGHT_BRIEFS[role].brief ? { systemPrompt: INSIGHT_BRIEFS[role].brief } : {}),
+      standingObjective: INSIGHT_BRIEFS[role].job,
+      systemKey: role,
+      ...model,
+      thinkingMode: false,
+      isActive: true,
+      isGlobal: true,
+      ...(role === INSIGHTS_LEAD_ROLE ? { maxCostUsd: LEAD_LIMIT_USD, plannerMode: "TEST" as const } : {}),
+      createdAt: now,
+      updatedAt: now,
+    });
+    made.push(TEAM_AGENTS[role].name);
+    if (role === INSIGHTS_LEAD_ROLE) {
+      await ctx.db.insert("schedules", {
+        name: TEAM_SCHEDULE.name,
+        agentId,
+        intervalStr: TEAM_SCHEDULE.intervalStr,
+        isActive: true,
+        nextRunAt: getNextWorkflowScheduleRunAt({ intervalStr: TEAM_SCHEDULE.intervalStr, now: new Date(now) }),
+        createdAt: now,
+      });
+    }
+  }
+  return made;
+}
 
 /** The team's weekly run, started now as the Head of Strategy's run (the operator's way to run it outside its schedule). */
 export const startTeamNowInternal = internalMutation({
