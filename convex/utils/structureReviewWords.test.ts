@@ -55,6 +55,8 @@ describe("the checks on every written line", () => {
     expect(checkLine("It got [[page./nowhere.clicks]] clicks.", keyed).faults[0]).toContain("names keys not given");
     expect(checkLine("Your pages do well — and sell.", keyed).faults[0]).toContain("No em dashes");
     expect(checkLine("", keyed).text).toBeNull();
+    // The first real review wrote its dates as the facts' own numbers (26 November 2026).
+    expect(checkLine("From 2025-11-20 to 2026-11-19, the blog won clicks.", keyed).faults.join(" ")).toContain("writes a date as numbers");
   });
 
   test("keeps the parts and pages that pass and lists what's wrong with the rest", () => {

@@ -168,6 +168,7 @@ const STRUCTURE_RULES = [
   "Never criticise another agency, report or tool. Start with what works, then what to change.",
   "No em dashes. No comma before the \"and\" that ends a list. One idea a sentence, and most sentences under 15 words. A reading age of 12.",
   "Name every month and every span of dates the way the facts give them, never \"the month before\".",
+  "Write a date in words, as the facts give it, such as 20 November 2025. Never write a date as numbers.",
   "Never name the software that made the review. Talk about the pages, the keywords and Google.",
 ].join("\n");
 
@@ -228,6 +229,7 @@ export function checkLine(text: unknown, facts: ReadonlyMap<string, Fact>): { te
   const faults: string[] = [];
   const typed = typedNumbers(text);
   if (typed.length > 0) faults.push(`“${text}” types ${typed.join(", ")}. Name each figure by its key.`);
+  if (/\b\d{4}-\d{2}-\d{2}\b/.test(text)) faults.push(`“${text}” writes a date as numbers. Write it in words, such as 20 November 2025.`);
   const filled = fillReview(text.trim(), facts);
   if (filled.missing.length > 0) faults.push(`“${text}” names keys not given: ${filled.missing.join(", ")}.`);
   for (const fault of writingFaults(filled.text)) faults.push(`“${filled.text}”: ${fault.fix}`);
@@ -337,7 +339,14 @@ export function searchesOf(facts: StructureFacts, paths: readonly string[]): num
 // ---------------------------------------------------------------------------------------------------------------------
 // What each step is given
 
-const factLine = (fact: Fact) => `${fact.key} = ${sayFact(fact)}: ${fact.label}${fact.from ? ` (${fact.from} to ${fact.to})` : ""}`;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/** A day as the review writes it: "20 November 2025". */
+export function dayWords(day: string): string {
+  const [year, month, date] = day.split("-").map(Number);
+  return year && month && date ? `${date} ${MONTHS[month - 1]} ${year}` : day;
+}
+
+const factLine = (fact: Fact) => `${fact.key} = ${sayFact(fact)}: ${fact.label}${fact.from && fact.to ? ` (${dayWords(fact.from)} to ${dayWords(fact.to)})` : ""}`;
 
 /** The figures a prompt lists, each by its key, its value and what it counts: the writer reads the values and names the keys. */
 export function factList(facts: readonly Fact[]): string {
@@ -358,7 +367,7 @@ export function sectionsPrompt(host: string, facts: StructureFacts, keyed: reado
     if (!section) return `${id}: (not held)`;
     return `${id}: The ${section.id === OTHER_SECTION ? "smaller Classifications and pages with none" : `“${section.name}” Classification`}. Its biggest keywords:\n${section.keywords.map(keywordLine).join("\n")}`;
   });
-  return [`Website: ${host}. The figures cover ${facts.span.from} to ${facts.span.to}.`, "The figures you may name:", factList(keyed), "", "The parts to write:", ...parts].join("\n");
+  return [`Website: ${host}. The figures cover ${dayWords(facts.span.from)} to ${dayWords(facts.span.to)}.`, "The figures you may name:", factList(keyed), "", "The parts to write:", ...parts].join("\n");
 }
 
 /** The prompt for one batch of pages: each page's figures, the keywords it shares and Page decisions' verdict. */

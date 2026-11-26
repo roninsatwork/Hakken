@@ -99,6 +99,26 @@ describe("making a site structure review", () => {
     expect(run?.status).toBe("SUCCESS");
   });
 
+  test("asks again for an answer cut off part way, and still finishes the review", async () => {
+    const t = harness();
+    const { holdId } = await seed(t);
+    await seedLists(t, holdId, LANDING);
+    const { team } = await people(t, holdId);
+    let calls = 0;
+    generate.mockImplementation(async ({ systemInstruction, contents }: { systemInstruction: string; contents: Array<{ text: string }> }) => {
+      calls += 1;
+      // The first More Handles review stopped on an answer that ended 66 letters in.
+      if (calls === 1) return { text: "{ \"sections\": [ { \"id\": \"stan", inputTokens: 100, outputTokens: 10 };
+      return { text: answerFor(systemInstruction, contents[0].text), inputTokens: 100, outputTokens: 50 };
+    });
+    await team.mutation(api.structureReviews.makeStructureReview, { siteId: holdId });
+    await finishScheduled(t);
+    const seen = await team.query(api.structureReviews.structureReview, { siteId: holdId });
+    expect(seen.failed).toBeNull();
+    expect(seen.shown?.review.status).toBe("WAITING");
+    expect(seen.shown?.sections.map((section) => section.id)).toEqual(expect.arrayContaining(["stands", "sharing"]));
+  });
+
   test("says why when Search Console isn't connected", async () => {
     const t = harness();
     const { holdId } = await seed(t);

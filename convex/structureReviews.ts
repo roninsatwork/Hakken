@@ -48,29 +48,50 @@ export const makeStructureReview = moduleMutation({
   handler: async (ctx, args) => {
     if (!isTeam(ctx.user)) throw appError("UNAUTHORIZED", "Only a super admin makes a site structure review.");
     const { hold, website } = await requireMySite(ctx, args.siteId);
-    const making = await ctx.db.query("structureReviews").withIndex("by_hold_status", (q) => q.eq("companyWebsiteId", hold._id).eq("status", "MAKING")).first();
-    if (making) return making._id;
-    await ensureTeam(ctx);
-    const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", REVIEWER_ROLE)).first();
-    if (!agent) throw appError("NOT_CONFIGURED", "The Site structure reviewer isn't set up.");
-    if (agent.isActive === false) throw appError("CONFLICT", "The Site structure reviewer is switched off in Admin, Agents.");
-    const host = website.displayHost ?? website.host;
-    const now = Date.now();
-    const runId = await ctx.db.insert("agentRuns", {
-      agentId: agent._id, triggerType: "MANUAL", objective: `Write the site structure review of ${host}.`, title: `Site structure review: ${host}`,
-      status: "RUNNING", companyId: hold.companyId, startedAt: now, updatedAt: now,
-    });
-    const workflowExecutionId = await ctx.db.insert("workflowExecutions", {
-      companyId: hold.companyId, agentId: agent._id, agentRunId: runId, status: "RUNNING", triggerType: "MANUAL", startedAt: now, startedBy: ctx.userId,
-    });
-    const reviewId = await ctx.db.insert("structureReviews", {
-      companyId: hold.companyId, companyWebsiteId: hold._id, status: "MAKING", runId, host, startedAt: now, startedBy: ctx.userId, place: "FACTS",
-    });
-    const stepArgs = { reviewId, runId, workflowExecutionId, holdId: hold._id, companyId: hold.companyId, host, place: "FACTS" };
-    await bookStep(ctx, { key: reviewKey(hold._id), chain: "STRUCTURE", runId, args: stepArgs, place: "FACTS" });
-    return reviewId;
+    return await startReview(ctx, hold, website, ctx.userId);
   },
 });
+
+/**
+ * Make a review of one website from the command line, for an operator on the dev deployment
+ * (`npx convex run structureReviews:makeStructureReviewInternal '{"holdId": …}'`): the same as Make a review, with no
+ * page to press it on. Internal, so only the deployment's own tools reach it.
+ */
+export const makeStructureReviewInternal = internalMutation({
+  args: { holdId: v.id("companyWebsites") },
+  returns: v.id("structureReviews"),
+  handler: async (ctx, args) => {
+    const hold = await ctx.db.get(args.holdId);
+    const website = hold ? await ctx.db.get(hold.websiteId) : null;
+    if (!hold || !website) throw appError("NOT_FOUND", "That website isn't held.");
+    return await startReview(ctx, hold, website, undefined);
+  },
+});
+
+/** A new review of a website, started: one at a time, so a review already being made is returned instead. */
+async function startReview(ctx: MutationCtx, hold: Doc<"companyWebsites">, website: Doc<"websites">, userId: Id<"users"> | undefined): Promise<Id<"structureReviews">> {
+  const making = await ctx.db.query("structureReviews").withIndex("by_hold_status", (q) => q.eq("companyWebsiteId", hold._id).eq("status", "MAKING")).first();
+  if (making) return making._id;
+  await ensureTeam(ctx);
+  const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", REVIEWER_ROLE)).first();
+  if (!agent) throw appError("NOT_CONFIGURED", "The Site structure reviewer isn't set up.");
+  if (agent.isActive === false) throw appError("CONFLICT", "The Site structure reviewer is switched off in Admin, Agents.");
+  const host = website.displayHost ?? website.host;
+  const now = Date.now();
+  const runId = await ctx.db.insert("agentRuns", {
+    agentId: agent._id, triggerType: "MANUAL", objective: `Write the site structure review of ${host}.`, title: `Site structure review: ${host}`,
+    status: "RUNNING", companyId: hold.companyId, startedAt: now, updatedAt: now,
+  });
+  const workflowExecutionId = await ctx.db.insert("workflowExecutions", {
+    companyId: hold.companyId, agentId: agent._id, agentRunId: runId, status: "RUNNING", triggerType: "MANUAL", startedAt: now, ...(userId ? { startedBy: userId } : {}),
+  });
+  const reviewId = await ctx.db.insert("structureReviews", {
+    companyId: hold.companyId, companyWebsiteId: hold._id, status: "MAKING", runId, host, startedAt: now, ...(userId ? { startedBy: userId } : {}), place: "FACTS",
+  });
+  const stepArgs = { reviewId, runId, workflowExecutionId, holdId: hold._id, companyId: hold.companyId, host, place: "FACTS" };
+  await bookStep(ctx, { key: reviewKey(hold._id), chain: "STRUCTURE", runId, args: stepArgs, place: "FACTS" });
+  return reviewId;
+}
 
 /** Approve a review and send it to the client: their users then see it in Insights. Hakken's team only. */
 export const approveStructureReview = moduleMutation({

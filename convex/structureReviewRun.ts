@@ -3,7 +3,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalAction, type ActionCtx } from "./_generated/server";
-import { ASK_LIMIT_MS, ask, type AskRun } from "./insightsAsk";
+import { ask, type AskRun } from "./insightsAsk";
 import type { TeamMember } from "./insightsTeam";
 import { readFacts } from "./structureReviewFacts";
 import { reviewKey, reviewStepArgs, type FailedWhy } from "./structureReviews";
@@ -25,8 +25,11 @@ import {
 
 /** The parts one SECTIONS step writes. */
 const PARTS_A_STEP = 6;
-/** The most an answer may run to: a section's 15 pages, or six parts, comfortably. */
-const MOST_ANSWER_TOKENS = 12_000;
+/**
+ * How often a step asks again for what broke a rule, or for an answer that wasn't whole: twice, each time only for what
+ * is still missing. The first More Handles review (26 November 2026) stopped on one answer cut off after 66 letters.
+ */
+const AGAIN = 2;
 
 /** The parts the review writes about: the website's own (where it has them), then each Classification's section. */
 export function partIds(facts: StructureFacts): string[] {
@@ -112,8 +115,8 @@ export const continueReview = internalAction({
         const ids = partIds(facts).slice(at * PARTS_A_STEP, (at + 1) * PARTS_A_STEP);
         const keyed = reviewFacts(facts, new Set());
         const byKey = factsByKey(keyed);
-        const words = await writeChecked(ctx, run, member, `the review's words, part ${at + 1}`, systemFor(SECTIONS_FORMAT, member.instructions),
-          sectionsPrompt(args.host, facts, keyed, ids), (answer) => checkSections(answer, ids, byKey), (word: SectionWords) => word.id, start.skip);
+        const words = await writeChecked(ctx, run, member, `the review's words, part ${at + 1}`, systemFor(SECTIONS_FORMAT, member.instructions), ids,
+          (some) => sectionsPrompt(args.host, facts, keyed, some), (answer, some) => checkSections(answer, some, byKey), (word: SectionWords) => word.id, start.skip);
         if (words.left.length > 0) await line("Parts left out", `Their words broke the rules twice: ${words.left.join(" ")}`, true);
         await ctx.runMutation(internal.structureReviews.saveWords, { reviewId: args.reviewId, part: at, sections: words.kept, next });
       } else if (kind === "PAGES") {
@@ -123,8 +126,9 @@ export const continueReview = internalAction({
         const ordered = (section?.reviewed ?? []).map((path) => pages.find((page) => page.path === path)).filter((page) => page !== undefined);
         const keyed = reviewFacts(facts, paths);
         const name = !section || section.id === OTHER_SECTION ? "the website's other pages" : `the “${section.name}” Classification`;
-        const words = await writeChecked(ctx, run, member, `pages of ${name}`, systemFor(PAGES_FORMAT, member.instructions),
-          pagesPrompt(args.host, ordered, keyed, name), (answer) => checkPages(answer, ordered.map((page) => page.path), factsByKey(keyed)), (word: PageWords) => word.path, start.skip);
+        const byKey = factsByKey(keyed);
+        const words = await writeChecked(ctx, run, member, `pages of ${name}`, systemFor(PAGES_FORMAT, member.instructions), ordered.map((page) => page.path),
+          (some) => pagesPrompt(args.host, ordered.filter((page) => some.includes(page.path)), keyed, name), (answer, some) => checkPages(answer, some, byKey), (word: PageWords) => word.path, start.skip);
         if (words.left.length > 0) await line("Pages left without words", `Their words broke the rules twice: ${words.left.join(" ")}`, true);
         await ctx.runMutation(internal.structureReviews.saveWords, { reviewId: args.reviewId, part: at, pages: words.kept, next });
       } else if (kind === "PLAN") {
@@ -134,9 +138,14 @@ export const continueReview = internalAction({
         const byKey = factsByKey(keyed);
         const system = systemFor(PLAN_FORMAT, member.instructions);
         const prompt = planPrompt(args.host, facts, keyed, held.sections, held.pages);
-        let checked = checkPlan(await ask(ctx, run, member, "the review's plan", system, prompt, ASK_LIMIT_MS, undefined, false, undefined, MOST_ANSWER_TOKENS), facts, byKey);
-        if (!checked.words) {
-          checked = checkPlan(await ask(ctx, run, member, "the review's plan, again", system, again(prompt, checked.faults), ASK_LIMIT_MS, undefined, false, undefined, MOST_ANSWER_TOKENS), facts, byKey);
+        let checked: ReturnType<typeof checkPlan> = { words: null, faults: [] };
+        for (let attempt = 0; attempt <= AGAIN && !checked.words; attempt += 1) {
+          try {
+            const answer = await ask(ctx, run, member, attempt === 0 ? "the review's plan" : `the review's plan, try ${attempt + 1}`, system, attempt === 0 ? prompt : again(prompt, checked.faults));
+            checked = checkPlan(answer, facts, byKey);
+          } catch (error) {
+            checked = { words: null, faults: [error instanceof Error ? error.message : "The answer wasn't whole."] };
+          }
         }
         if (!checked.words) {
           await fail("PLAN", `The plan's words broke the rules twice, so the review wasn't finished. ${checked.faults.slice(0, 6).join(" ")}`);
@@ -168,8 +177,9 @@ function again(prompt: string, faults: readonly string[]): string {
 }
 
 /**
- * Ask, check, and ask once more with the faults when some of the answer breaks a rule: what passes either time is kept.
- * A step started a third time at the same place (`skip`) keeps what it can from one ask.
+ * Ask for every item, check each, then ask again only for the items that broke a rule or didn't come back, with their
+ * faults, up to `AGAIN` more times: what passes any time is kept, in the items' own order. An answer that isn't whole
+ * counts as every item it was asked for still missing. A step started a third time at the same place (`skip`) asks once.
  */
 async function writeChecked<Word>(
   ctx: ActionCtx,
@@ -177,16 +187,25 @@ async function writeChecked<Word>(
   member: TeamMember,
   what: string,
   system: string,
-  prompt: string,
-  check: (answer: unknown) => { words: Word[]; faults: string[] },
+  ids: readonly string[],
+  promptFor: (ids: string[]) => string,
+  check: (answer: unknown, ids: string[]) => { words: Word[]; faults: string[] },
   idOf: (word: Word) => string,
   skip: boolean,
 ): Promise<{ kept: Word[]; left: string[] }> {
-  const first = check(await ask(ctx, run, member, what, system, prompt, ASK_LIMIT_MS, undefined, false, undefined, MOST_ANSWER_TOKENS));
-  if (first.faults.length === 0 || skip) return { kept: first.words, left: first.faults };
-  const second = check(await ask(ctx, run, member, `${what}, again`, system, again(prompt, first.faults), ASK_LIMIT_MS, undefined, false, undefined, MOST_ANSWER_TOKENS));
   const kept = new Map<string, Word>();
-  for (const word of [...first.words, ...second.words]) kept.set(idOf(word), word);
-  const left = second.faults.filter((fault) => ![...kept.keys()].some((id) => fault.includes(id)));
-  return { kept: [...kept.values()], left };
+  let pending = [...ids];
+  let faults: string[] = [];
+  for (let attempt = 0; attempt <= (skip ? 0 : AGAIN) && pending.length > 0; attempt += 1) {
+    const prompt = attempt === 0 ? promptFor(pending) : again(promptFor(pending), faults);
+    try {
+      const checked = check(await ask(ctx, run, member, attempt === 0 ? what : `${what}, try ${attempt + 1}`, system, prompt), pending);
+      for (const word of checked.words) kept.set(idOf(word), word);
+      faults = checked.faults;
+    } catch (error) {
+      faults = [error instanceof Error ? error.message : "The answer wasn't whole."];
+    }
+    pending = pending.filter((id) => !kept.has(id));
+  }
+  return { kept: ids.flatMap((id) => kept.get(id) ?? []), left: pending.length > 0 ? faults : [] };
 }
