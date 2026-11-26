@@ -226,9 +226,9 @@ export const catchUpSite = internalAction({
 });
 
 /**
- * A website's figures added up after its company's own collection
- * (`searchConsoleSettling.afterCompanyCollection`): the 7 and 30 days, and the
- * 90 days and twelve months when a week old.
+ * A website's figures added up after its company's own collection, when a
+ * night missed them (`searchConsoleSettling.afterCompanyCollection`): the 7
+ * and 30 days, and the 90 days and twelve months when a week old.
  */
 export const refreshSitePeriods = internalAction({
   args: { connectionId: v.id("searchConsoleConnections") },

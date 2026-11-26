@@ -19,14 +19,21 @@ import { count, days } from "./searchConsoleAgentRun";
  * and a half minutes of an action's ten. The connection counts the jobs; the
  * last to finish ends the run (`searchConsoleSettle.ts`).
  *
- * When (Anthony, 2026-10-05: "we rebuild weekly and after each website
- * collection for that website … and when someone opens if it's stale"):
- * Search Console's own nightly fetch adds nothing up but a website's first
- * collection; every website is added up once a week (`weeklyRebuilds`),
- * after its company's own collection (`afterCompanyCollection`), and when a
- * screen opens figures behind the newest day (`searchConsoleCatchUp.ts`).
- * The 90 days and twelve months within a rebuild are added up when a week
- * old (cost review 1): they barely change from one day to the next.
+ * When (Anthony, 2026-11-26: "the over night collection is important as
+ * this catch up UX is terrible", then "Every period"): every website's lists
+ * are added up straight after its nightly fetch, every period from this week
+ * to the last 12 months (`searchConsoleAgentRun.afterDays`). The rest only
+ * catch what a night missed: the weekly rebuild adds up a website not added
+ * up in a week (`weeklyRebuilds`), its company's own collection one whose
+ * lists are older than its last fetch (`afterCompanyCollection`), and a
+ * screen one whose figures it opens behind the newest day
+ * (`searchConsoleCatchUp.ts`).
+ *
+ * From 5 October to 26 November 2026 the nightly fetch added up nothing but
+ * a website's first collection. "We rebuild weekly and after each website
+ * collection for that website" was read as the company's own collection, not
+ * the website's nightly fetch, so for most of each week every screen opened
+ * behind and caught up while it was watched.
  */
 
 /** A website's figures added up whole: one kind of result's Last week page list's first part — web search's unless named — all countries unless named (calendar-periods-plan.md: last week is always inside the days kept, so every build writes it). */
@@ -40,35 +47,16 @@ async function lastBuilt(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsite
 }
 
 /**
- * Whether all countries', or one country's, lists have been added up — or
- * need none. A kind of result Google showed the website in no search for has
- * no lists to add up (`kindsHeld`), so a country kept ready with no searches
- * never has one, and must not make every nightly fetch add the whole website
- * up as if it were its first (2026-10-07: Yemen, kept ready for
- * conterraops.com, did). Web search's list is read first, so a website with
- * it built costs one read; one without web search is judged by the first
- * kind it has.
+ * When a website's lists were last added up, for all countries: web search's,
+ * or for a website Google showed in no web search, the first kind of result
+ * it has (`kindsHeld`). Null when never, or with nothing to add up.
  */
-async function scopeBuilt(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, country?: string): Promise<boolean> {
-  if ((await lastBuilt(ctx, holdId, country)) !== null) return true;
-  const [first] = await kindsHeld(ctx, holdId, country);
-  return first === undefined || (first !== "web" && (await lastBuilt(ctx, holdId, country, first)) !== null);
+async function builtAtOf(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">): Promise<number | null> {
+  const web = await lastBuilt(ctx, holdId);
+  if (web !== null) return web;
+  const [first] = await kindsHeld(ctx, holdId);
+  return first === undefined || first === "web" ? null : await lastBuilt(ctx, holdId, undefined, first);
 }
-
-/** Whether a website's lists have ever been added up, for all countries and each country kept ready, where there is anything to add up: a first collection adds them up. */
-export const reportsBuilt = internalQuery({
-  args: { connectionId: v.id("searchConsoleConnections") },
-  returns: v.boolean(),
-  handler: async (ctx, args) => {
-    const connection = await ctx.db.get(args.connectionId);
-    if (!connection) return true;
-    if (!(await scopeBuilt(ctx, connection.companyWebsiteId))) return false;
-    for (const held of connection.countriesHeld ?? []) {
-      if (!(await scopeBuilt(ctx, connection.companyWebsiteId, held.country))) return false;
-    }
-    return true;
-  },
-});
 
 /** Gap between the websites one sweep asks to be added up, so they do not all start at once. */
 const REBUILD_SPACING_MS = 20 * 1000;
@@ -87,7 +75,7 @@ export const builtTimes = internalQuery({
 /** Websites whose last added-up is read per ask. */
 const BUILT_PER_READ = 100;
 
-/** Every website's figures added up once a week, whatever else adds them up: the daily sweep finds the week-old. */
+/** Every website's figures added up once a week, whatever else adds them up: the daily sweep finds the week-old, which only a website whose nightly add-up keeps failing is. */
 export const weeklyRebuilds = internalAction({
   args: {},
   returns: v.number(),
@@ -112,7 +100,11 @@ export const weeklyRebuilds = internalAction({
 /** Holds read for a company's own websites. */
 const OWN_HOLDS_READ = 200;
 
-/** After a company's own collection finished: each of its own websites' Search Console figures added up. */
+/**
+ * After a company's own collection finished: each of its own websites whose
+ * Search Console lists a night missed, added up. One added up since its last
+ * fetch, as each night's run does, has nothing new to add (2026-11-26).
+ */
 export const afterCompanyCollection = internalMutation({
   args: { cycleId: v.id("seoCollectionCycles") },
   returns: v.number(),
@@ -125,6 +117,8 @@ export const afterCompanyCollection = internalMutation({
       if (isTrackedHold(hold)) continue;
       const connection = await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first();
       if (!connection?.newestDay || settlingNow(connection)) continue;
+      const built = await builtAtOf(ctx, hold._id);
+      if (built !== null && connection.lastCollectedAt !== undefined && built >= connection.lastCollectedAt) continue;
       await ctx.scheduler.runAfter(asked * REBUILD_SPACING_MS, internal.searchConsoleSettle.refreshSitePeriods, { connectionId: connection._id });
       asked += 1;
     }

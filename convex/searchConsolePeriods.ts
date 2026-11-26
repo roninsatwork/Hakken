@@ -562,8 +562,8 @@ export async function buildSitePeriods(
   country?: string,
   /**
    * One kind of result only — a settle's jobs each take one, side by side —
-   * and whether its 90 days and twelve months are added up too: weekly, the
-   * 7 and 30 days nightly (cost review 1 and 4, `searchConsoleSettling.ts`).
+   * and whether its 90 days and twelve months are added up too: every night
+   * since 2026-11-26, as the 7 and 30 days are (`searchConsoleSettling.ts`).
    */
   // `longGroup`, with `onlyLong`: one group of long periods alone, a job of its own; `stopAt`: past it the job stops itself (`RanLong`),
   // its long periods' pairs pausing for the next job a little before (`PairsPaused`); `carry`: where a job before paused them.
@@ -574,7 +574,7 @@ export async function buildSitePeriods(
   let written = 0;
   const builtAt = Date.now();
   const long = options.long ?? true;
-  // Caught up when a screen asks (`searchConsoleCatchUp.ts`): the 90 days and twelve months alone, nothing nightly.
+  // Caught up when a screen asks (`searchConsoleCatchUp.ts`): the 90 days and twelve months alone, the 7 and 30 days left as built.
   const onlyLong = options.onlyLong === true;
   const allSlots = slotsOf(newest, oldest, historyLimitDay(builtAt), ukDay(builtAt), firstDayKeptFor("web", newest));
   const slots = onlyLong

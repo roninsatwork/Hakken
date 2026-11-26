@@ -354,8 +354,9 @@ crons.daily(
 );
 
 // Every website's Search Console figures added up once a week, whatever else
-// adds them up (cost review, 2026-10-05): each day, those a week old. After
-// the nightly fetch, which adds up nothing but a website's first collection.
+// adds them up (cost review, 2026-10-05): each day, those a week old. Since
+// 2026-11-26 each nightly fetch adds its website up straight after, so this
+// finds only a website whose nightly add-up keeps failing.
 crons.daily(
   "search-console-weekly-rebuild",
   { hourUTC: 5, minuteUTC: 0 },

@@ -42,9 +42,10 @@ import { DAILY_CHECKS } from "./utils/pageIndexChecks";
  * scope's day totals and chart weeks and months back to Google's line, where
  * not yet held, paced, each a line on the run.
  *
- * **Then it settles** (`searchConsoleSettle.ts`) on a first collection: the
- * ready-made periods every list reads are added up, as a chain of jobs per
- * kind of result — a step of its own, as a line on the run.
+ * **Then it settles** (`searchConsoleSettle.ts`), every night since
+ * 2026-11-26: the ready-made periods every list reads are added up, from this
+ * week to the last 12 months, as a chain of jobs per kind of result, a step
+ * of its own, as a line on the run (`afterDays`).
  *
  * One schedule's runs at a time: a run the schedule or Run starts while
  * another of those is still going stops at once, saying so. A website's own
@@ -85,8 +86,6 @@ export const days = (from: string, to: string) => (from === to ? dayLabel(from) 
 export const count = (value: number) => value.toLocaleString("en-GB");
 
 const NOT_HISTORY = "The newest days and the last four again; a website, or a country newly kept ready, with nothing held gets its last 90 days, then its day totals back to Google's sixteen months.";
-/** A nightly fetch's last word: its lists are added up at other times (`searchConsoleSettling.ts`). */
-const ADDED_UP_LATER = "Its lists are added up weekly, after the company's own collection, and when a screen opens them behind.";
 
 export async function finishRun(
   ctx: ActionCtx,
@@ -220,21 +219,22 @@ export async function beginSiteRun(ctx: MutationCtx, agentId: Id<"agents">, site
 }
 
 /**
- * A website's run once its days, and its 16 months, are in: added up when its
- * lists have never been built — its first collection — else finished, its
- * lists added up weekly, after its company's own collection, and when a
- * screen opens them behind (`searchConsoleSettling.ts`).
+ * A website's run once its days, and its 16 months, are in: its lists added up
+ * straight after, every period from this week to the last 12 months, so every
+ * screen reads the newest day by the morning (Anthony, 2026-11-26: "the over
+ * night collection is important as this catch up UX is terrible", then
+ * "Every period"). Until then a nightly run added up only a website's first
+ * collection, and the rest waited for the weekly rebuild or a screen opening
+ * them behind: on 26 November every website's lists ended on 19 November,
+ * five days behind, and each screen caught up while it was watched.
  */
 export async function afterDays(ctx: ActionCtx, run: SiteStep): Promise<void> {
   await startDayChecks(ctx, run);
   const summary = `Collected ${run.host}, ${days(run.from, run.top)}: ${count(run.rows)} rows from ${count(run.requests)} asks to Google.${countriesLine(run.countries, "With")} ${NOT_HISTORY}`;
   try {
-    if (await ctx.runQuery(internal.searchConsoleSettling.reportsBuilt, { connectionId: run.connectionId })) {
-      await finishRun(ctx, run.runId, run.workflowExecutionId, "SUCCESS", `${summary} ${ADDED_UP_LATER}`);
-      return;
-    }
-    // Its first collection: its lists added up now, one watched job a kind of result and country, booked from inside
-    // this watched step, so nothing between the days and the adding-up goes unwatched (collection-reliability-plan.md, RR1).
+    // Its lists added up now, one watched job a kind of result and country, booked from inside this watched step, so
+    // nothing between the days and the adding-up goes unwatched (collection-reliability-plan.md, RR1). Every period,
+    // the 90 days and twelve months too: a period already over is kept as built, asking Google nothing.
     const plan = await planParts(ctx, run.connectionId);
     if (plan === null) {
       await finishRun(ctx, run.runId, run.workflowExecutionId, "SUCCESS", summary);
@@ -247,7 +247,7 @@ export async function afterDays(ctx: ActionCtx, run: SiteStep): Promise<void> {
       detail: `The lists added up as ${count(plan.parts.length)} ${plan.parts.length === 1 ? "job" : "jobs"} side by side, then the lines past the 60 days kept cleared.`,
       failed: false,
     });
-    await startParts(ctx, run.connectionId, plan, { runId: run.runId, workflowExecutionId: run.workflowExecutionId, companyId: run.companyId, summary });
+    await startParts(ctx, run.connectionId, plan, { runId: run.runId, workflowExecutionId: run.workflowExecutionId, companyId: run.companyId, summary }, true);
   } catch (error: unknown) {
     await finishRun(ctx, run.runId, run.workflowExecutionId, "FAILED", `The days came in, but adding them up stopped: ${failureSummary(error)} The next run adds them up again.`);
   }

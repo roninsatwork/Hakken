@@ -817,6 +817,36 @@ running against the Sonae deployment.
 
 ## Change Log
 
+* **2026-11-26 (Search Console)** **Every period added up straight after
+  each night's fetch.** Anthony saw "Showing figures to 19 Nov 2026" on
+  every screen and said "the over night collection is important as this
+  catch up UX is terrible", then chose "Every period". The nightly fetch
+  had brought every day in, to 24 November. But since 5 October it added
+  up nothing but a website's first collection. His words that day were "we
+  rebuild weekly and after each website collection for that website". The
+  build took that collection to be the company's Visibility schedule, not
+  the nightly fetch. So the lists every screen reads were added up once a
+  week, and for most of each week every screen opened behind and caught up
+  while it was watched. On 26 November all five websites' lists were last
+  added up on 21 November. Now each website's nightly run adds up every
+  period, from this week to the last 12 months, before it ends
+  (`searchConsoleAgentRun.afterDays`). A period already over, such as last
+  quarter, is kept as built and not asked of Google again. The weekly
+  rebuild and the catch-up line stay, for a night whose add-up fails. The
+  add-up after the Visibility collection now runs only for a website whose
+  lists are older than its last fetch. Counted from the periods, Google is
+  asked about 110 week-long questions for each kind of result, plus about 30
+  for the lists. That's roughly 2,000 to 3,000 asks a night across the five
+  websites' 12 jobs. Google allows 1,200 a minute for each website and 30
+  million a day. A busy answer is never asked again in a loop. That period
+  keeps the day before, and the screen catches it up when opened. Convex's
+  cost goes up from the weekly rebuild. The 5 October record
+  (docs/product/search-console-running-costs-oct-2026.md) put a website the
+  size of More Handles, added up daily, at about $0.95 a month. The long
+  periods each night add to that, so about $1 to $1.50 is the estimate.
+  Still to see on tonight's run: how long each website takes, and whether
+  Google says busy.
+
 * **2026-11-18 (Search Console)** — **Every search kept: the keep rule is
   gone.** Anthony chose it on 18 November 2026 ("You do it", to "keep every
   search in the kept lists"). Since 5 October (finish-off plan, store less

@@ -759,7 +759,7 @@ describe("collecting", () => {
     expect(await slot("query", "28", "BEFORE")).toEqual([]);
   });
 
-  test("lists are added up on a first collection, weekly, after the company's own collection, and when opened behind — not by each nightly fetch", async () => {
+  test("lists are added up after every nightly fetch, every period; the company's own collection and the weekly sweep only catch a night missed (2026-11-26)", async () => {
     const { t, companyId, siteId, admin } = await setup();
     const google = fakeGoogle({ figures: figures() });
     await signIn(t, admin, siteId);
@@ -771,35 +771,54 @@ describe("collecting", () => {
     // A first collection adds its lists up.
     const first = await builtAt("lastWeek");
     expect(first).toBeDefined();
-    // Each list is added up in its own step, a millisecond or more apart (`aboutMs`): this year's own time.
     const firstYear = await builtAt("last12Months");
+    expect(firstYear).toBeDefined();
 
-    // The next night's fetch brings a new day and adds nothing up.
+    // The next night's fetch brings a new day and adds every period up with it, the twelve months too, a day old.
     vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
     google.figures[property].web["2026-09-27"] = { total: row("", 6, 200), query: [row("drain unblocking", 6)] };
     await collect(t);
-    expect(await builtAt("lastWeek")).toBe(first);
-    const runs = await t.run(async (ctx) => await ctx.db.query("agentRuns").collect());
-    expect(runs.at(-1)?.finalOutput).toContain("added up weekly, after the company's own collection, and when a screen opens them behind");
-    // The weekly sweep finds nothing a week old yet.
-    expect(await t.action(internal.searchConsoleSettling.weeklyRebuilds, {})).toBe(0);
-
-    // The company's own collection finishes: its own website's lists inside the days kept are added up; this year, asked of
-    // Google, not yet a week old, is not (on the 8th this quarter has moved on, so this year is the long list watched).
-    const cycleId = await t.run(async (ctx) => await ctx.db.insert("seoCollectionCycles", {
-      companyId, trigger: "SCHEDULE", status: "DONE", plannedCount: 0, reusedCount: 0, sentCount: 0, readyCount: 0, failedCount: 0, totalCostUsd: 0, startedAt: Date.now(),
-    } as never));
-    expect(await t.mutation(internal.searchConsoleSettling.afterCompanyCollection, { cycleId })).toBe(1);
-    await finishScheduled(t);
     const second = await builtAt("lastWeek");
+    const secondYear = await builtAt("last12Months");
     expect(second).toBeGreaterThan(first!);
-    expect(await builtAt("last12Months")).toBe(firstYear);
+    expect(secondYear).toBeGreaterThan(firstYear!);
+    // Its run ends once its lists are in, and no screen opens behind (Anthony: "this catch up UX is terrible").
+    const runs = await t.run(async (ctx) => await ctx.db.query("agentRuns").collect());
+    expect(runs.at(-1)).toMatchObject({ status: "SUCCESS" });
+    expect(runs.at(-1)?.finalOutput).not.toContain("added up weekly");
+    const newest = "2026-09-27";
+    expect(await admin.query(api.searchConsoleCatchUp.searchConsoleCatchUp, { siteId, from: "2026-09-01", to: newest, period: "thisMonth" })).toMatchObject({ behind: false });
+    expect(await admin.query(api.searchConsoleCatchUp.searchConsoleCatchUp, { siteId, from: "2026-06-28", to: newest, period: "last3Months" })).toMatchObject({ behind: false });
+    expect((await connectionOf(t, siteId))?.settling).toBeUndefined();
 
-    // A week on, the sweep adds up the website whole.
-    vi.setSystemTime(NOW + 8 * 24 * 60 * 60 * 1000);
+    // The weekly sweep finds nothing a week old, and the company's own collection nothing a night missed.
+    expect(await t.action(internal.searchConsoleSettling.weeklyRebuilds, {})).toBe(0);
+    const companyCollection = async () => {
+      const cycleId = await t.run(async (ctx) => await ctx.db.insert("seoCollectionCycles", {
+        companyId, trigger: "SCHEDULE", status: "DONE", plannedCount: 0, reusedCount: 0, sentCount: 0, readyCount: 0, failedCount: 0, totalCostUsd: 0, startedAt: Date.now(),
+      } as never));
+      return await t.mutation(internal.searchConsoleSettling.afterCompanyCollection, { cycleId });
+    };
+    expect(await companyCollection()).toBe(0);
+
+    // A night whose add-up never ran: fetched after its lists were added up. The company's own collection adds up its
+    // lists inside the days kept; the twelve months, asked of Google and not a week old, are left.
+    vi.setSystemTime(NOW + 2 * 24 * 60 * 60 * 1000);
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("searchConsoleConnections").first();
+      await ctx.db.patch(connection!._id, { lastCollectedAt: Date.now() });
+    });
+    expect(await companyCollection()).toBe(1);
+    await finishScheduled(t);
+    const third = await builtAt("lastWeek");
+    expect(third).toBeGreaterThan(second!);
+    expect(await builtAt("last12Months")).toBe(secondYear);
+
+    // A week on with no night adding it up, the sweep adds the website up whole.
+    vi.setSystemTime(NOW + 9 * 24 * 60 * 60 * 1000);
     expect(await t.action(internal.searchConsoleSettling.weeklyRebuilds, {})).toBe(1);
     await finishScheduled(t);
-    expect(await builtAt("last12Months")).toBeGreaterThan(first!);
+    expect(await builtAt("last12Months")).toBeGreaterThan(secondYear!);
     // Every job counted and the settle closed.
     expect((await connectionOf(t, siteId))?.settling).toBeUndefined();
   });
@@ -809,11 +828,15 @@ describe("collecting", () => {
     const google = fakeGoogle({ figures: figures() });
     await signIn(t, admin, siteId);
     await collect(t);
-    // A day later a new day comes in, and nothing is added up with it.
+    // A day later Google has a new day, and a night whose add-up never ran left the lists where they were: each night
+    // adds its lists up straight after its fetch (2026-11-26), so its newest day is written here, as that night left it.
     vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
     google.figures[property].web["2026-09-27"] = { total: row("", 6, 200), query: [row("drain unblocking", 6)] };
-    await collect(t);
     const newest = "2026-09-27";
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("searchConsoleConnections").first();
+      await ctx.db.patch(connection!._id, { newestDay: newest });
+    });
     // Monday 28 September: this month and the last 3 months to the newest day (sees-header-and-rolling-dates-plan.md).
     const dates = (period: "thisMonth" | "last3Months") => ({ siteId, from: period === "thisMonth" ? "2026-09-01" : "2026-06-28", to: newest, period });
     const slot = (period: "thisMonth" | "last3Months") => t.run(async (ctx) => await Promise.all((await ctx.db
@@ -865,11 +888,13 @@ describe("collecting", () => {
     const before = google.calls.length;
     await collect(t);
 
-    // Only the days whose totals Google changed are fetched again, list by list (store less round two, 3).
+    // Only the days whose totals Google changed are fetched again, list by list (store less round two, 3). A day's
+    // asks are of that one day, in the run's last five; the lists added up after it ask for their weeks and periods.
     const listsAsked = google.calls.slice(before).flatMap((call) => {
       if (!call.url.includes("searchAnalytics")) return [];
-      const ask = JSON.parse(call.body) as { startDate: string; dimensions: string[] };
-      return ask.dimensions[0] === "date" ? [] : [ask.startDate];
+      const ask = JSON.parse(call.body) as { startDate: string; endDate: string; dimensions: string[] };
+      const aDay = ask.startDate === ask.endDate && ask.startDate >= "2026-09-23";
+      return ask.dimensions[0] === "date" || !aDay ? [] : [ask.startDate];
     });
     expect([...new Set(listsAsked)].sort()).toEqual([NEWEST, "2026-09-27"]);
     expect(await rowsOf(t, siteId, "query", NEWEST)).toEqual([["plumber leeds", 7]]);

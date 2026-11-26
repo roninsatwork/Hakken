@@ -16,12 +16,13 @@ import { settlingNow } from "./searchConsoleSettling";
  * A website's lists caught up when someone opens them behind
  * (docs/plans/active/finish-off-plan.md, cost review — Anthony, 2026-10-05:
  * "we rebuild weekly and after each website collection … and we rebuild when
- * someone opens if it's stale"). Search Console is fetched every night but
- * added up only weekly and after the company's own collection, so a screen's
- * lists may end days before the newest day collected; the screen then shows
- * what is held at once, asks for them to be added up — the periods inside the
- * days kept with the charts, or those asked of Google — and shows how far
- * along that is until the new lists are swapped in.
+ * someone opens if it's stale"). Since 2026-11-26 each night's fetch adds
+ * every period up straight after (`searchConsoleAgentRun.afterDays`), so a
+ * screen's lists end before the newest day collected only when a night's
+ * add-up failed, or is still going. The screen then shows what is held at
+ * once, asks for them to be added up (the periods inside the days kept with
+ * the charts, or those asked of Google) and shows how far along that is until
+ * the new lists are swapped in. Until then it showed for most of each week.
  */
 
 /** A catch-up asked for is not asked for again within this, however many screens open; nor while one is being added up. */

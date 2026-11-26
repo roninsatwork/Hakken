@@ -13,8 +13,8 @@ import { useSearchConsoleRange } from "./useSearchConsole";
 
 /**
  * A screen's lists being caught up (`convex/searchConsoleCatchUp.ts`): added
- * up weekly and after the company's own collection, they may end a few days
- * before the newest day collected. A screen reading them then shows what is
+ * up after each night's fetch, they end before the newest day collected only
+ * when a night's add-up failed or is still going. A screen reading them then shows what is
  * held at once, asks for them to be added up, and says so here with how far
  * along it is; the lists swap in whole when done and the screen updates itself
  * (Anthony, 2026-10-05 — the picture `catching-up.png`).

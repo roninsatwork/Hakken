@@ -158,6 +158,16 @@ website's company's own collection (`afterCompanyCollection`), and when a
 screen opens any period behind (`searchConsoleCatchUp.ts`, the line and bar
 from the picture). Reports are swapped in whole. Costs as left:
 [docs/product/search-console-running-costs-oct-2026.md](../../product/search-console-running-costs-oct-2026.md).
+
+**Changed, 2026-11-26** (Anthony: "the over night collection is important
+as this catch up UX is terrible", then "Every period"). "After each website
+collection" had been read as the company's Visibility schedule, so the
+nightly fetch added up nothing and every screen opened behind for most of
+each week. Each website's nightly run now adds up every period, from this
+week to the last 12 months, before it ends. The weekly rebuild, the add-up
+after the Visibility collection and the catch-up on opening stay, only for
+a night whose add-up failed. PRODUCT.md's change log for 26 November 2026
+has the reasons and Google's cost.
 Not taken: a hard cap of a seventh.
 
 **Next: the DataForSEO side** (Anthony, 2026-10-05: "tomorrow we pick up 2",
