@@ -14,7 +14,9 @@ import { coverLines, reviewParts, type ShownReview } from "./reviewOrder";
  * cover. Each chart is printed from the same spec as the screen's, in the printed colours, with no hover words.
  */
 
-Font.registerHyphenationCallback((word) => [word]);
+// Words are never hyphenated, but one longer than a line (a page's link: More Handles' blog has links of 110 letters)
+// may break where it must: left whole, it can't fit the page and the layout runs past what the PDF maker can write.
+Font.registerHyphenationCallback((word) => (word.length > 40 ? word.match(/.{1,30}/g) ?? [word] : [word]));
 
 /** The page's width inside its edges: A4, 48 points each side. */
 const WIDTH = 595 - 96;
@@ -23,7 +25,9 @@ const s = StyleSheet.create({
   page: { backgroundColor: C.paper, color: C.ink, paddingTop: 64, paddingBottom: 56, paddingHorizontal: 48, fontFamily: "Helvetica", fontSize: 10.5, lineHeight: 1.5 },
   cover: { backgroundColor: C.cover, color: C.coverInk, padding: 56, fontFamily: "Helvetica", justifyContent: "space-between" },
   strip: { position: "absolute", top: 28, left: 48, right: 48, flexDirection: "row", justifyContent: "space-between", fontSize: 8, color: C.muted, borderBottomWidth: 0.5, borderBottomColor: C.rule, paddingBottom: 6 },
-  footer: { position: "absolute", left: 48, right: 48, bottom: 26, flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, color: C.muted },
+  // A set height: the page number is worked out as each page is drawn, and without one the More Handles review's
+  // 50-odd pages laid a block out at -2e21, which the PDF maker refused (26 November 2026).
+  footer: { position: "absolute", left: 48, right: 48, bottom: 26, height: 12, flexDirection: "row", justifyContent: "space-between", fontSize: 7.5, color: C.muted },
   part: { fontSize: 16, fontFamily: "Helvetica-Bold", marginBottom: 6, lineHeight: 1.25 },
   closed: { fontSize: 11, fontFamily: "Helvetica-Bold", marginBottom: 8 },
   heading: { fontSize: 11, fontFamily: "Helvetica-Bold", marginTop: 14, marginBottom: 6 },
@@ -73,7 +77,10 @@ function Squares({ spec }: { spec: Extract<Spec, { kind: "grid" }> }) {
   );
 }
 
-/** Boxes laid out so each one's area is its value, the biggest first (the squarified treemap). */
+/**
+ * Boxes laid out so each one's area is its value, the biggest first (the squarified treemap). Its own sizes only: a
+ * box past the room left was laid out at -2e21 and the PDF maker refused the whole review (More Handles, 26 November 2026).
+ */
 function squarify(values: readonly number[], width: number, height: number) {
   const total = values.reduce((sum, value) => sum + value, 0) || 1;
   const order = values.map((value, at) => ({ at, area: (value / total) * width * height })).sort((a, b) => b.area - a.area);
@@ -82,6 +89,8 @@ function squarify(values: readonly number[], width: number, height: number) {
   let at = 0;
   while (at < order.length) {
     const side = Math.min(w, h);
+    // The room left is too small for a box to be seen: what's left is left out, rather than laid out past the edge.
+    if (side < 1) break;
     const row: typeof order = [];
     let worst = Infinity;
     while (at < order.length) {
@@ -94,7 +103,7 @@ function squarify(values: readonly number[], width: number, height: number) {
       at += 1;
     }
     const sum = row.reduce((total2, item) => total2 + item.area, 0);
-    const thick = sum / side;
+    const thick = Math.min(sum / side, Math.max(w, h));
     let along = 0;
     for (const item of row) {
       const length = item.area / thick;

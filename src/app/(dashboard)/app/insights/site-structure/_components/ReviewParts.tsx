@@ -20,8 +20,9 @@ const mono = (value: ReactNode) => <span className="font-mono text-[12px]">{valu
 const cut = (text: string, size = "text-[13px] text-foreground") => <span className={`block truncate ${size}`} title={text}>{text}</span>;
 const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
 
-/** How the screen writes numbers, positions, days and money, in the reader's language. */
-export function sayFor(locale: string, currency: string | null): Say {
+/** How the screen writes numbers, positions, days and money, in the reader's language: English is British, "20 November 2025". */
+export function sayFor(language: string, currency: string | null): Say {
+  const locale = language === "en" ? "en-GB" : language;
   const count = new Intl.NumberFormat(locale);
   const one = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   let money: Intl.NumberFormat;

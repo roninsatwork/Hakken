@@ -183,10 +183,10 @@ export const SECTIONS_FORMAT = [
 export const PAGES_FORMAT = [
   "Reply with only JSON: {\"pages\": [ ... ]}, one for every page you are given, in the same order. Each:",
   "{\"path\": the page's path exactly as given,",
-  " \"label\": \"KEEP\" when it works and needs nothing, \"CHANGE\" when it should be changed, \"MERGE\" when it should join another page,",
+  " \"label\": \"KEEP\" only when the page needs nothing, \"CHANGE\" when any of your steps changes the page, \"MERGE\" when it should join another page,",
   " \"found\": one to three sentences, what we found, naming its figures by their keys,",
   " \"do\": one to three short steps, each one thing a person can do}.",
-  "Where Page decisions has a verdict on a page, your label agrees with it unless its figures plainly say otherwise.",
+  "Where Page decisions has a verdict on a page, weigh it, but your label always matches your own steps.",
 ].join("\n");
 
 export const PLAN_FORMAT = [
