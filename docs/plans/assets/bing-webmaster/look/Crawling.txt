@@ -8,10 +8,11 @@ figures
   figure: Errors reading your website
   figure: Blocked by robots.txt
 chart-card: Pages Bing read each day, and its errors
-search: Find a page…
-filter: In Bing's index
 table: Page | On Bing | Last read by Bing | Last read by Google
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: In Bing's index
   table-footer
     select: Rows per page

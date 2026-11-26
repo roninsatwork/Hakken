@@ -6,7 +6,6 @@ import { answerQueries } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import { ENGINE_SCREEN_ORDER } from "@/src/ui/components/seo/engineLabel";
 import SiteAnswerPage from "./answers/answer/page";
-import AiOverviewGapsPage from "../radar/gaps/page";
 
 /**
  * Visibility's AI app screens hold to the looks Anthony approved on the canvas
@@ -32,7 +31,6 @@ const PLAN = "discovery-local-reputation-ai";
 const SITE = { host: "ronins.co.uk", placeLabel: "United Kingdom", counts: {} };
 const ANSWER_ID = "a".repeat(32);
 const PROMPT = "Who is the best web design agency in Guildford?";
-const many = <T,>(count: number, make: (at: number) => T) => Array.from({ length: count }, (_, at) => make(at));
 
 const RECORD = {
   prompt: PROMPT,
@@ -65,20 +63,6 @@ const SHOWN = {
   searches: [{ query: "best web design agency guildford reviews", text: "best web design agency guildford reviews", position: 4, tracked: true }],
 };
 
-const GAPS = {
-  searches: 40,
-  quotedBefore: 7,
-  rows: many(38, (at) => ({
-    keyword: at === 0 ? "how much does a website cost uk" : `search ${at}`,
-    volume: 2_900 - at,
-    position: 1 + (at % 12),
-    overview: true,
-    quotesYou: at % 4 === 0,
-    quotes: ["brightsidedigital.co.uk", "clutch.co"],
-    yourPage: "/pricing/",
-  })),
-};
-
 function answer(queries: Record<string, unknown>) {
   vi.mocked(useQuery).mockImplementation(answerQueries({ "sites:getMySite": SITE, ...queries }));
   vi.mocked(useMutation).mockImplementation((() => vi.fn(async () => null)) as never);
@@ -107,13 +91,6 @@ describe("Visibility → AI answers' approved looks", () => {
   });
 
   // Businesses recommended and Read but not cited moved to Generative Search on 25 November 2026: their looks are held
-  // there now (generative-search-four-pages-plan-2026-11-25.md, F6; generativeSearchLook.test.tsx).
-
-  it("AI Overview gaps", async () => {
-    at("/app/sites/site_1/radar/gaps");
-    answer({ "siteAiOverviewGaps:overviewGaps": GAPS });
-    const { container } = render(<AiOverviewGapsPage />);
-    await screen.findByText("how much does a website cost uk", { selector: "a" });
-    await expectApprovedLook(container, PLAN, "AiOverviewGaps", "Visibility → Brand radar → AI Overview gaps");
-  });
+  // there now (generative-search-four-pages-plan-2026-11-25.md, F6; generativeSearchLook.test.tsx). So did Brand radar's
+  // AI Overview gaps on 26 November 2026 (brand-radar-generative-search-plan-2026-11-26.md; brandRadarLook.test.tsx).
 });

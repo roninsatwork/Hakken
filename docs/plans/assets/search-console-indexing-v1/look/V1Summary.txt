@@ -9,9 +9,10 @@ figures
   figure: Clicks on pages not indexed
 chart-card: Pages not indexed each day
 filter: Show
-search: Search reasons…
 table: Reason | Source | Pages | Clicks | Shown | Crawled
   table-bar: Why pages aren't indexed
     download: Download all (CSV)
+  table-controls
+    search: Search reasons…
   table-footer
     select: Rows per page

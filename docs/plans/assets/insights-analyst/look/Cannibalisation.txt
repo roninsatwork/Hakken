@@ -8,9 +8,10 @@ figures
   figure: Times shown
   figure: Google clicks
 chart-card: Each group: times Google showed its pages, the clicks, and the clicks with the right page in the top three
-search: Find a group or a page…
 table: Group | Searches shared | Split | Times shown | Google clicks | Enquiries, # months | Last # months | Should own most of them | How sure
   table-bar: Each group
     download: Download
+  table-controls
+    search: Find a group or a page…
   table-footer
     select: Rows per page

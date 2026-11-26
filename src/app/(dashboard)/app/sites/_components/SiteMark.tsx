@@ -86,18 +86,47 @@ export function MarkedHost({
 export function SiteMarks({
   sites,
   label,
+  most,
 }: {
   sites: ReadonlyArray<{ key: string; host: string; owned: boolean; iconUrl?: string | null }>;
   /** What a mark's hover says: its website, and anything more about it. */
   label: (site: { key: string; host: string }) => string;
+  /**
+   * The most marks drawn, the rest a count: "+4", naming each on hover, so a row stays one line however many websites
+   * an answer cites (Brand radar's AI Overview gaps, 26 November 2026: an AI Overview cites up to nine).
+   */
+  most?: number;
 }) {
   if (sites.length === 0) return <span className="font-mono text-[12px] text-muted">–</span>;
+  const shown = most === undefined ? sites : sites.slice(0, most);
+  const rest = sites.slice(shown.length);
   return (
     <span data-part="site-marks" className="flex items-center gap-1.5">
-      {sites.map((site) => (
+      {shown.map((site) => (
         <Tooltip key={site.key} label={label(site)}>
           <span tabIndex={0} className="inline-flex"><SiteMark small host={site.host} owned={site.owned} iconUrl={site.iconUrl ?? null} /></span>
         </Tooltip>
+      ))}
+      {rest.length > 0 ? (
+        <Tooltip label={rest.map(label).join(", ")}>
+          <span tabIndex={0} className="font-mono text-[12px] text-secondary">{`+${rest.length}`}</span>
+        </Tooltip>
+      ) : null}
+    </span>
+  );
+}
+
+/**
+ * Websites by name: each one's mark and its address, side by side, wrapping onto more lines as needed. For a short
+ * list said in full, such as the websites an AI Overview cites at the top of Google (Brand radar's search page,
+ * 26 November 2026). A row in a table uses `SiteMarks`, which keeps to one line.
+ */
+export function SiteNames({ hosts, own }: { hosts: readonly string[]; own?: string }) {
+  if (hosts.length === 0) return <span className="text-[13px] text-muted">–</span>;
+  return (
+    <span data-part="site-names" className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {hosts.map((host) => (
+        <span key={host} className="flex items-center gap-2 text-[13px] text-foreground"><SiteMark small host={host} owned={host === own} />{host}</span>
       ))}
     </span>
   );

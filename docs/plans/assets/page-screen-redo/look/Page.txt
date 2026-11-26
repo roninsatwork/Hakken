@@ -25,9 +25,10 @@ filter: Split by
 chart-card: Who looks at this page, by country
 filter: By
 chart-card: Busiest days of the week
-search: Find a source…
 table: Source | Type | Visits | Pages seen | Time spent | Scrolled to bottom | Came back | Conversions
   table-bar: Where visitors came from
     download: Download CSV
+  table-controls
+    search: Find a source…
   table-footer
     select: Rows per page

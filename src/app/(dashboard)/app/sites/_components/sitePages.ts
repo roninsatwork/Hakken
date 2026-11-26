@@ -68,7 +68,8 @@ export function setupPaused(page: SitePage, counts: SetupCounts): boolean {
   return false;
 }
 
-export const SITE_PAGE_GROUPS: SitePageGroup[] = ["site", "radar", "ai", "google", "local", "reviews", "keywords", "paid", "competitors", "backlinks", "mentions"];
+// Brand radar's group left with its pages on 26 November 2026 (brand-radar-generative-search-plan-2026-11-26.md).
+export const SITE_PAGE_GROUPS: SitePageGroup[] = ["site", "ai", "google", "local", "reviews", "keywords", "paid", "competitors", "backlinks", "mentions"];
 
 export const SITE_PAGES: SitePage[] = [
   { id: "overview", group: "site", segment: "", built: true },
@@ -78,10 +79,8 @@ export const SITE_PAGES: SitePage[] = [
   { id: "yourPages", group: "site", segment: "your-pages", built: true, count: "yourPages" },
   { id: "siteAudit", group: "site", segment: "audit", built: true },
 
-  // Brand radar: what Google's AI says across the web (discovery-local-reputation-ai-plan.md, steps 3 and 4).
-  { id: "radarOverview", group: "radar", segment: "radar", built: true },
-  { id: "radarSources", group: "radar", segment: "radar/sources", built: true },
-  { id: "radarGaps", group: "radar", segment: "radar/gaps", built: true, needs: "trackedSearches" },
+  // Brand radar's Overview, Websites AI cites and AI Overview gaps moved to Generative Search on 26 November 2026, in
+  // a group of their own (brand-radar-generative-search-plan-2026-11-26.md); their old addresses forward there.
 
   // Mentions, Share of voice and Fan-out queries moved to Generative Search on 24 November 2026
   // (generative-search-mentions-plan-2026-11-24.md, G5; generative-search-share-of-voice-plan-2026-11-24.md, S1;

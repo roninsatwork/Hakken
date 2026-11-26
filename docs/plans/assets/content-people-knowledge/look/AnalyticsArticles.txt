@@ -9,10 +9,11 @@ chart-card: Views, reads and clicks, by day
   checkbox: Views
   checkbox: Reads
   checkbox: Clicks
-filter: From
-filter: Where
-filter: Topic
 table: Article | Views | Reads | Read rate | Clicks | In answers | Trend
   table-bar
     download: Download CSV
+  table-controls
+    filter: From
+    filter: Where
+    filter: Topic
   table-footer

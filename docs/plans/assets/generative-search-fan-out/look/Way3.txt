@@ -4,10 +4,11 @@
 page-header: Fan-out queries
 chart-card: Where you rank for the searches the assistants ran
   filter: Intent
-search: Find a search…
-filter: Question
 table: Track | Search | Intent | Times run | Your place
   table-bar: All searches
     download: Download CSV
+  table-controls
+    search: Find a search…
+    filter: Question
   table-footer
     select: Rows per page

@@ -183,9 +183,11 @@ export function itBehavesLikeAStandardTableScreen(config: StandardTableScreenCon
       const { container } = config.renderScreen();
 
       const input = screen.getByPlaceholderText(placeholder);
+      // The table's own box holds the search row since 2026-11-26 (DataTable), so the count stops there: inside it,
+      // only the search box itself has a border all round.
       let bordered = 0;
-      for (let node = input.parentElement; node && node !== container; node = node.parentElement) {
-        if (/\bborder\b/.test(node.className)) bordered += 1;
+      for (let node = input.parentElement; node && node !== container && node.dataset.part !== "table"; node = node.parentElement) {
+        if (/(?:^|\s)border(?:\s|$)/.test(node.className)) bordered += 1;
       }
 
       expect(bordered, "the search box should sit in exactly one bordered box").toBe(1);

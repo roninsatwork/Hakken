@@ -5,8 +5,9 @@ record-header: Analytics
   choice: Period: Last # days | Last # days | Last # days | Last # months
 tabs: Overview | Articles # | People # | Companies #
 page-header: People
-filter: Topic
 table: Person | Articles | Views | Reads | Read rate | Clicks | In answers | Trend
   table-bar
     download: Download CSV
+  table-controls
+    filter: Topic
   table-footer

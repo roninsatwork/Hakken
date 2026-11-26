@@ -78,6 +78,13 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/generative-search/[siteId]/share-of-voice/page.tsx",
   // A website in Generative Search opens on Mentions: its own address only forwards there.
   "src/app/(dashboard)/app/generative-search/[siteId]/page.tsx",
+  // Brand radar moved to Generative Search (brand-radar-generative-search-plan-2026-11-26.md): its five old addresses
+  // only forward there.
+  "src/app/(dashboard)/app/sites/[siteId]/radar/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/radar/sources/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/radar/sources/website/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/radar/gaps/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/radar/question/page.tsx",
   // Visitors is Visits now (visits-redo-plan-2026-11-03.md): its old address only forwards there.
   "src/app/(dashboard)/app/analytics/[siteId]/visitors/page.tsx",
 ]);

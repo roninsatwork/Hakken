@@ -62,3 +62,40 @@ export function generativeAskedPath(siteId: string, askId: string): string {
 export function generativeTrackedPath(siteId: string): string {
   return `/app/generative-search/${siteId}/tracked`;
 }
+
+/**
+ * Brand radar's pages, moved here from Visibility on 26 November 2026 (brand-radar-generative-search-plan-2026-11-26.md):
+ * the Overview, Websites AI cites and AI Overview gaps, and the four pages they open. Visibility's old addresses forward
+ * here.
+ */
+export function brandRadarPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/brand-radar`;
+}
+
+export function brandRadarWebsitesPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/brand-radar/websites`;
+}
+
+export function brandRadarGapsPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/brand-radar/gaps`;
+}
+
+/** A question's own page: who Google's AI Overview named for it and the pages it cited. */
+export function brandRadarQuestionPath(siteId: string, question: string): string {
+  return `/app/generative-search/${siteId}/brand-radar/question?question=${encodeURIComponent(question)}`;
+}
+
+/** A website AI cites, by its address: "healthcareers.nhs.uk". */
+export function brandRadarWebsitePath(siteId: string, website: string): string {
+  return `/app/generative-search/${siteId}/brand-radar/website?website=${encodeURIComponent(website)}`;
+}
+
+/** A page AI cites, by its full address. */
+export function brandRadarPagePath(siteId: string, url: string): string {
+  return `/app/generative-search/${siteId}/brand-radar/page?url=${encodeURIComponent(url)}`;
+}
+
+/** One of your tracked searches: Google's results at its newest check, and who the AI Overview cites. */
+export function brandRadarSearchPath(siteId: string, keyword: string): string {
+  return `/app/generative-search/${siteId}/brand-radar/search?keyword=${encodeURIComponent(keyword)}`;
+}

@@ -9,10 +9,11 @@ figures
   figure: Days a page broke
 chart-card: Visits where the page broke, each day
 mirror-bars
-search: Search pages…
-filter: Browser
 table: Page | Visits | Errors | Up or down | Mostly on | Actions
   table-bar
     download: Download CSV
+  table-controls
+    search: Search pages…
+    filter: Browser
   table-footer
     select: Rows per page

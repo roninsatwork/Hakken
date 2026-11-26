@@ -8,6 +8,7 @@ import {
   FIRST_PLAN_CREDITS,
   countsWhatCameBack,
   creditKindOfFamily,
+  creditKindOfLine,
   creditMonthOf,
   creditUnitsOfAnswer,
   cycleRunKey,
@@ -218,11 +219,14 @@ async function recountRequest(ctx: MutationCtx, pull: Doc<"seoDataPulls">, kind:
   }
   let moved = 0;
   for (const line of lines) {
-    if (line.creditUnits === after && !line.creditPending) continue;
-    const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, kind));
-    const before = countedBefore(kind, line, pull, charge);
-    if (charge) await owe(ctx, charge._id, after - before);
-    await ctx.db.patch(line._id, { creditUnits: after, creditPending: false });
+    // A tracked question's line counts nothing of its own (`creditKindOfLine`).
+    const lineKind = creditKindOfLine(line, pull.family) ?? kind;
+    const counts = lineKind === kind ? after : unitsNow(lineKind, pull).units;
+    if (line.creditUnits === counts && !line.creditPending) continue;
+    const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, lineKind));
+    const before = countedBefore(lineKind, line, pull, charge);
+    if (charge) await owe(ctx, charge._id, counts - before);
+    await ctx.db.patch(line._id, { creditUnits: counts, creditPending: false });
     moved += 1;
   }
   return moved;

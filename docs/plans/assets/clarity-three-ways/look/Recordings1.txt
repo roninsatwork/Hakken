@@ -3,10 +3,11 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Recordings
 chart-card: Recordings each day
-search: Find a page…
-filter: What it shows
 table: Page | Recording | From | When | Length | Actions
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: What it shows
   table-footer
     select: Rows per page

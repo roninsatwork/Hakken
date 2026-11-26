@@ -1,0 +1,606 @@
+{
+  "saved": "2026-11-26",
+  "note": "Brand radar's Overview, AI Overview gaps, a page AI cites and a search's own page, written by hand in the shape of the reads' answers (radarOverview, overviewGaps, pageDetail, searchDetail), modelled on a college's figures read from dev on 26 November 2026 with every website's name made up.",
+  "overview": {
+    "month": "2026-10",
+    "perCheckUsd": null,
+    "months": [
+      "2026-08",
+      "2026-09",
+      "2026-10"
+    ],
+    "yourCitedAnswers": 12,
+    "businesses": [
+      {
+        "websiteId": "w1",
+        "host": "college.example",
+        "you": true,
+        "mentions": 766,
+        "before": 820,
+        "asks": 52000,
+        "pagesCited": 68,
+        "series": [
+          790,
+          820,
+          766
+        ]
+      },
+      {
+        "websiteId": "w2",
+        "host": "rival-college.example",
+        "you": false,
+        "mentions": 3800,
+        "before": 3400,
+        "asks": 90000,
+        "pagesCited": 210,
+        "series": [
+          3300,
+          3400,
+          3800
+        ]
+      },
+      {
+        "websiteId": "w3",
+        "host": "homelearning.example",
+        "you": false,
+        "mentions": 1600,
+        "before": 1700,
+        "asks": 41000,
+        "pagesCited": 95,
+        "series": [
+          1650,
+          1700,
+          1600
+        ]
+      },
+      {
+        "websiteId": "w4",
+        "host": "oxford-school.example",
+        "you": false,
+        "mentions": 300,
+        "before": 180,
+        "asks": 9000,
+        "pagesCited": 22,
+        "series": [
+          150,
+          180,
+          300
+        ]
+      }
+    ],
+    "questions": [
+      {
+        "question": "online course question 0",
+        "volume": 1000,
+        "you": 2,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 1",
+        "volume": 980,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 2",
+        "volume": 960,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 3",
+        "volume": 940,
+        "you": 2,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 4",
+        "volume": 920,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 5",
+        "volume": 900,
+        "you": null,
+        "rivals": [
+          "homelearning.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 6",
+        "volume": 880,
+        "you": 2,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 7",
+        "volume": 860,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 8",
+        "volume": 840,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 9",
+        "volume": 820,
+        "you": 2,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 10",
+        "volume": 800,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 11",
+        "volume": 780,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 12",
+        "volume": 760,
+        "you": 2,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 13",
+        "volume": 740,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 14",
+        "volume": 720,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 15",
+        "volume": 700,
+        "you": 2,
+        "rivals": [
+          "homelearning.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 16",
+        "volume": 680,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 17",
+        "volume": 660,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 18",
+        "volume": 640,
+        "you": 2,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 19",
+        "volume": 620,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 20",
+        "volume": 600,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 21",
+        "volume": 580,
+        "you": 2,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 22",
+        "volume": 560,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 23",
+        "volume": 540,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 24",
+        "volume": 520,
+        "you": 2,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 25",
+        "volume": 500,
+        "you": null,
+        "rivals": [
+          "homelearning.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 26",
+        "volume": 480,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 27",
+        "volume": 460,
+        "you": 2,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 28",
+        "volume": 440,
+        "you": null,
+        "rivals": [
+          "rival-college.example"
+        ],
+        "yourPage": null,
+        "tracked": false
+      },
+      {
+        "question": "online course question 29",
+        "volume": 420,
+        "you": null,
+        "rivals": [],
+        "yourPage": null,
+        "tracked": false
+      }
+    ]
+  },
+  "gaps": {
+    "searches": 8,
+    "quotedBefore": 3,
+    "beforeDay": "2026-10-20",
+    "rows": [
+      {
+        "keyword": "gcse courses online",
+        "volume": 2900,
+        "position": 88,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": false,
+        "quotes": [
+          "rival-college.example",
+          "homelearning.example",
+          "gov.example"
+        ],
+        "yourPage": "/gcse/"
+      },
+      {
+        "keyword": "home schooling uk online",
+        "volume": 260,
+        "position": 4,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": false,
+        "quotes": [
+          "gov.example",
+          "videos.example",
+          "rival-college.example",
+          "oxford-school.example"
+        ],
+        "yourPage": "/home-educators/"
+      },
+      {
+        "keyword": "a level courses online",
+        "volume": 1900,
+        "position": 6,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": true,
+        "quotes": [
+          "college.example",
+          "rival-college.example"
+        ],
+        "yourPage": "/a-levels/"
+      },
+      {
+        "keyword": "distance learning courses",
+        "volume": 1300,
+        "position": 12,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": true,
+        "quotes": [
+          "college.example",
+          "careers.example"
+        ],
+        "yourPage": "/courses/"
+      },
+      {
+        "keyword": "teaching assistant course",
+        "volume": 8100,
+        "position": null,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": false,
+        "quotes": [
+          "rival-college.example",
+          "careers.example",
+          "jobs.example"
+        ],
+        "yourPage": null
+      },
+      {
+        "keyword": "igcse online",
+        "volume": 720,
+        "position": 3,
+        "checked": "2026-11-02",
+        "overview": false,
+        "quotesYou": false,
+        "quotes": [],
+        "yourPage": "/igcse/"
+      },
+      {
+        "keyword": "college.example",
+        "volume": 590,
+        "position": 1,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": true,
+        "quotes": [
+          "college.example"
+        ],
+        "yourPage": "/"
+      },
+      {
+        "keyword": "functional skills maths",
+        "volume": 12100,
+        "position": 34,
+        "checked": "2026-11-02",
+        "overview": true,
+        "quotesYou": false,
+        "quotes": [
+          "skills.example",
+          "rival-college.example"
+        ],
+        "yourPage": "/functional-skills/"
+      }
+    ]
+  },
+  "page": {
+    "url": "https://www.oxford-school.example/",
+    "host": "oxford-school.example",
+    "path": "/",
+    "kind": "RIVAL",
+    "found": true,
+    "month": "2026-10",
+    "times": 14,
+    "questions": [
+      {
+        "question": "uk homeschooling",
+        "volume": 8100,
+        "you": null,
+        "yourPage": null
+      },
+      {
+        "question": "home schooling uk online",
+        "volume": 260,
+        "you": 3,
+        "yourPage": "/home-educators/"
+      },
+      {
+        "question": "online school uk",
+        "volume": 4400,
+        "you": null,
+        "yourPage": null
+      },
+      {
+        "question": "homeschool curriculum uk",
+        "volume": 1600,
+        "you": 2,
+        "yourPage": "/home-educators/"
+      },
+      {
+        "question": "igcse home study",
+        "volume": 880,
+        "you": null,
+        "yourPage": "/igcse/"
+      },
+      {
+        "question": "british online school",
+        "volume": 2400,
+        "you": null,
+        "yourPage": null
+      }
+    ]
+  },
+  "search": {
+    "keyword": "home schooling uk online",
+    "found": true,
+    "place": 4,
+    "checked": "2026-11-02",
+    "placeBefore": 4,
+    "checkedBefore": "2026-10-20",
+    "volume": 260,
+    "overview": true,
+    "cites": [
+      "gov.example",
+      "videos.example",
+      "rival-college.example",
+      "oxford-school.example",
+      "scope.example",
+      "online-school.example",
+      "learn.example",
+      "kings.example"
+    ],
+    "citedBefore": [
+      "videos.example",
+      "learn.example",
+      "gov.example"
+    ],
+    "rivals": [
+      "rival-college.example",
+      "oxford-school.example",
+      "homelearning.example"
+    ],
+    "results": [
+      {
+        "position": 1,
+        "domain": "scope.example",
+        "url": "https://www.scope.example/advice/homeschooling",
+        "isYou": false
+      },
+      {
+        "position": 2,
+        "domain": "kings.example",
+        "url": "https://kings.example/online-homeschooling/",
+        "isYou": false
+      },
+      {
+        "position": 3,
+        "domain": "oxford-school.example",
+        "url": "https://oxford-school.example/",
+        "isYou": false
+      },
+      {
+        "position": 4,
+        "domain": "college.example",
+        "url": "https://www.college.example/home-educators/",
+        "isYou": true
+      },
+      {
+        "position": 5,
+        "domain": "queens.example",
+        "url": "https://queens.example/homeschooling-resources/",
+        "isYou": false
+      },
+      {
+        "position": 6,
+        "domain": "british.example",
+        "url": "https://british.example/",
+        "isYou": false
+      },
+      {
+        "position": 7,
+        "domain": "gov.example",
+        "url": "https://www.gov.example/home-education",
+        "isYou": false
+      },
+      {
+        "position": 8,
+        "domain": "forum.example",
+        "url": "https://forum.example/threads/homeschool",
+        "isYou": false
+      },
+      {
+        "position": 9,
+        "domain": "wolsey.example",
+        "url": "https://wolsey.example/",
+        "isYou": false
+      },
+      {
+        "position": 10,
+        "domain": "academy.example",
+        "url": "https://academy.example/online",
+        "isYou": false
+      },
+      {
+        "position": 11,
+        "domain": "online-school.example",
+        "url": "https://online-school.example/",
+        "isYou": false
+      }
+    ]
+  }
+}

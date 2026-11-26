@@ -13,9 +13,10 @@ figures
   figure: Real cost this month
   figure: A credit cost us
   figure: Prices not covering their cost
-search: Find a kind of work…
-filter: Status
 table: Work | Costs us | Suggested | In use | Counted this month | Real cost this month | A credit cost us | Use the suggestion
   table-bar
+  table-controls
+    search: Find a kind of work…
+    filter: Status
   table-footer
 save

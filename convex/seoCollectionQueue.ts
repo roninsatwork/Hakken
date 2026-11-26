@@ -4,6 +4,9 @@ import { featureOffCheck } from "./utils/featureSwitchReads";
 
 import { discoveryPartOf } from "./discoveryParts";
 import { engineForOperationId } from "./seoAiEngines";
+import { SEO_KEYWORD_CHECK_OPERATION } from "./dataForSeoRegistry";
+import { AI_OVERVIEW_FAN_OUT_OPERATION } from "./dataForSeoAiOverviewOperations";
+import { RADAR_OPERATION } from "./dataForSeoRadarOperations";
 import { bookAssetsAfter } from "./assetSummaries";
 import { partIsOn } from "./collectionParts";
 import { internalMutation, internalQuery } from "./_generated/server";
@@ -177,9 +180,12 @@ async function stillWanted(ctx: MutationCtx, pull: Doc<"seoDataPulls">): Promise
   for (const line of lines) companies.add(line.companyId);
   if (companies.size === 0) return true;
 
-  // A company with Visibility switched off wants nothing bought (features-switches-plan-2026-11-21.md, FS8).
-  const visibilityOff = await featureOffCheck(ctx, MENU_FEATURES.visibility);
-  for (const companyId of [...companies]) if (await visibilityOff(companyId)) companies.delete(companyId);
+  // A company wants what its sections buy (features-switches-plan-2026-11-21.md, FS8; data-follows-features-2026-11-25.md):
+  // everything while Visibility is on; an assistant's answer, a Google check (a fan-out query's first) or Brand radar's
+  // month while Generative Search is.
+  const [visibilityOff, generativeOff] = [await featureOffCheck(ctx, MENU_FEATURES.visibility), await featureOffCheck(ctx, MENU_FEATURES.generativeSearch)];
+  const generative = engineForOperationId(pull.operationId) !== null || [AI_OVERVIEW_FAN_OUT_OPERATION, SEO_KEYWORD_CHECK_OPERATION, RADAR_OPERATION].includes(pull.operationId);
+  for (const companyId of [...companies]) if (await visibilityOff(companyId) && !(generative && !(await generativeOff(companyId)))) companies.delete(companyId);
   if (companies.size === 0) return false;
 
   // Visibility's Local and Reviews purchases are held by the company's switch

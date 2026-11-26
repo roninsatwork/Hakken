@@ -10,12 +10,13 @@ figures
   figure: That you don't
   figure: Where it is above you
   figure: Visits these bring it
-search: Find a keyword…
-filter: Intent
 table: Tick every keyword on this page | Keyword | Its position | Yours | Volume | Difficulty | Intent
   table-bar
     filter: Tick keywords to add them
     download: Download CSV
+  table-controls
+    search: Find a keyword…
+    filter: Intent
   checkbox: Tick every keyword on this page
   table-footer
     select: Rows per page

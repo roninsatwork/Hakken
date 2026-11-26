@@ -10,9 +10,10 @@ figures
   figure: Visits that enquired
 chart-card: Visits and enquiries from ChatGPT, month by month
 chart-card: Which classifications ChatGPT sends people to
-search: Find a page…
 table: Page | Classification | Visits | Enquiries | Visits that enquired
   table-bar: Pages ChatGPT sent people to
     download: Download
+  table-controls
+    search: Find a page…
   table-footer
     select: Rows per page

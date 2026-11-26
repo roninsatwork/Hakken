@@ -1,0 +1,17 @@
+# Generative Search → Brand radar → a question — the approved look (board "Question2" of docs/plans/assets/brand-radar-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Brand radar
+  page-header: ‹the record's name›
+    primary-action: Track this question
+figures
+  figure: Named first
+  figure: Named you
+  figure: Searched a month
+  figure: Pages it cited
+chart-card: Where its answer comes from
+table: Page | Website | Kind
+  table-bar: The pages it cited
+  table-footer
+    select: Rows per page

@@ -7237,6 +7237,7 @@
         "rankings": "Ogni {per, plural, =1 {parola chiave controllata} other {# parole chiave controllate}}",
         "aiAnswers": "Ogni {per, plural, =1 {risposta} other {# risposte}}: una domanda a un assistente",
         "aiQuestions": "Ogni {per, plural, =1 {domanda, che vada a un assistente o a tutti} other {# domande, che vadano a un assistente o a tutti}}",
+        "questionChecks": "Ogni {per, plural, =1 {domanda controllata} other {# domande controllate}}. Il prezzo comprende le risposte degli assistenti AI e un controllo su Google di ogni nuova query fan-out.",
         "keywordResearch": "Ogni {per, plural, =1 {parola chiave cercata} other {# parole chiave cercate}}",
         "siteAudit": "Ogni {per, plural, =1 {pagina} other {# pagine}}",
         "backlinks": "Ogni {per, plural, =1 {link} other {# link}}",
@@ -7245,7 +7246,8 @@
         "taskReports": "Per {per, plural, =1 {report inviato} other {# report inviati}}",
         "taskResearch": "Per {per, plural, =1 {domanda approfondita} other {# domande approfondite}}",
         "sees": "Per {per, plural, =1 {clic} other {# clic}} sull'occhio",
-        "chatApps": "Per {per, plural, =1 {domanda} other {# domande}}"
+        "chatApps": "Per {per, plural, =1 {domanda} other {# domande}}",
+        "brandRadar": "Ogni {per, plural, =1 {lettura} other {# letture}}. Una lettura è un mese di AI Overview di Google per un sito, il tuo o di un concorrente."
       },
       "was": "era {credits} · non salvato",
       "costFrom": "Dati di {month}",
@@ -10875,7 +10877,17 @@
         "servicesLookedAt": "servizi che le persone hanno guardato",
         "notIndexedPages": "pagine non su Google",
         "checkedPages": "pagine controllate",
-        "notIndexedClicks": "clic sulle pagine non su Google"
+        "notIndexedClicks": "clic sulle pagine non su Google",
+        "overviewSearches": "ricerche con un'AI Overview",
+        "searchesTracked": "ricerche che segui",
+        "searchedMonthly": "ricerche al mese",
+        "citedQuestions": "domande per cui è citata",
+        "overviewCites": "siti citati dall'AI Overview",
+        "searchResults": "siti nei risultati di Google",
+        "citingOthers": "ricerche in cui l'AI Overview cita altri",
+        "citingOthersVolume": "ricerche al mese in cui l'AI Overview cita altri",
+        "overviewCitedPages": "pagine citate dalle AI Overview di Google",
+        "topTenResults": "siti nei primi 10 di Google"
       }
     },
     "sidePanel": {
@@ -15392,7 +15404,8 @@
       "label": "Pagine di Ricerca generativa",
       "groups": {
         "answers": "Risposte dell'IA",
-        "questions": "Le tue domande"
+        "questions": "Le tue domande",
+        "brandRadar": "Brand radar"
       },
       "pages": {
         "mentions": "Menzioni",
@@ -15401,7 +15414,10 @@
         "yourPages": "Le tue pagine",
         "fanOut": "Query fan-out",
         "ask": "Chiedi agli assistenti IA",
-        "tracked": "Domande monitorate"
+        "tracked": "Domande monitorate",
+        "brandRadar": "Panoramica",
+        "brandRadarWebsites": "Siti citati dall'AI",
+        "brandRadarGaps": "Lacune nelle AI Overview"
       }
     },
     "ask": {
@@ -15481,7 +15497,7 @@
         "tracked": "Domande monitorate",
         "trackedDetail": "Puoi monitorarne fino a {limit}",
         "credits": "Crediti a controllo",
-        "creditsDetail": "{each, plural, one {1 credito per ogni risposta} other {# crediti per ogni risposta}}",
+        "creditsDetail": "{each, plural, one {1 credito per ogni domanda} other {# crediti per ogni domanda}}",
         "named": "Domande in cui un assistente ti ha nominato",
         "namedDetail": "{count, plural, =0 {Ancora nessuna domanda monitorata} one {Sull'unica domanda che monitori} other {Sulle # domande che monitori}}"
       },
@@ -15635,7 +15651,7 @@
         "leastSome": "ChatGPT l'ha letta {read, plural, one {una volta} other {# volte}} e collegata {linked, plural, one {una volta} other {# volte}}",
         "beats": "Ti batte più spesso",
         "beatsDetail": "{count, plural, one {Una volta, dopo che ChatGPT ha letto le tue pagine} other {# volte, dopo che ChatGPT ha letto le tue pagine}}",
-        "beatsNone": "ChatGPT non ha collegato un altro sito al posto del tuo"
+        "beatsNone": "ChatGPT non ha collegato nessun altro sito"
       },
       "chart": {
         "title": "Chi riceve i link",
@@ -15860,6 +15876,372 @@
           "assistant": "Assistente",
           "named": "Citati",
           "namedHover": "Chi ha citato la risposta"
+        }
+      }
+    },
+    "brandRadar": {
+      "track": {
+        "button": "Segui “{question}”. Gli assistenti AI rispondono a ogni controllo, per {credits} crediti a controllo.",
+        "hover": "Gli assistenti AI rispondono a ogni controllo, per {credits} crediti a controllo.",
+        "tracked": "Seguita",
+        "failed": "Non è stato possibile seguire la domanda. Riprova."
+      },
+      "kinds": {
+        "one": {
+          "DIRECTORY": "Elenco",
+          "REVIEWS": "Sito di recensioni",
+          "FORUM": "Forum",
+          "NEWS": "Notizie",
+          "VIDEO": "Video",
+          "REFERENCE": "Riferimento",
+          "WEBSITE": "Sito web",
+          "RIVAL": "Concorrente",
+          "YOURS": "Tuo"
+        },
+        "many": {
+          "DIRECTORY": "Elenchi",
+          "REVIEWS": "Siti di recensioni",
+          "FORUM": "Forum",
+          "NEWS": "Notizie",
+          "VIDEO": "Video",
+          "REFERENCE": "Riferimenti",
+          "WEBSITE": "Siti web",
+          "RIVAL": "Concorrenti",
+          "YOURS": "Tuoi"
+        }
+      },
+      "overview": {
+        "title": "Brand radar",
+        "description": "Quanto spesso le AI Overview di Google nominano te e i tuoi concorrenti. Non scegli tu le domande. Sono domande vere che le persone cercano su Google.",
+        "you": "Tu",
+        "place": "{place}º",
+        "figures": {
+          "named": "Ti hanno nominato",
+          "namedDetail": "Volte in cui un'AI Overview ti ha nominato a {month}",
+          "share": "La tua quota",
+          "shareDetail": "Sei {place}º delle {of} attività che segui",
+          "rivalsOnly": "Solo i tuoi concorrenti",
+          "rivalsOnlyDetail": "Domande cercate circa {searched} volte al mese",
+          "pages": "Tue pagine citate",
+          "pagesDetail": "{count, plural, =0 {In nessuna delle AI Overview che ti hanno nominato} =1 {In 1 delle AI Overview che ti hanno nominato} other {In # delle AI Overview che ti hanno nominato}}"
+        },
+        "chart": {
+          "title": "Chi nominano di più le AI Overview",
+          "hint": "Ogni barra è un'attività. Più è lunga, più AI Overview l'hanno nominata a {month}.",
+          "business": "Attività",
+          "named": "Volte nominata"
+        },
+        "table": {
+          "title": "Chi hanno nominato le AI Overview per ogni domanda",
+          "description": "Segui una domanda e gli assistenti AI rispondono a ogni controllo. Costa {credits} crediti a controllo.",
+          "search": "Cerca domande…",
+          "show": "Mostra",
+          "allQuestions": "Tutte le domande",
+          "empty": "Brand radar non ha ancora letto domande per il tuo sito.",
+          "noMatch": "Nessuna domanda corrisponde."
+        },
+        "columns": {
+          "question": "Domanda",
+          "searched": "Cercata",
+          "searchedHover": "Quante volte al mese le persone la cercano su Google, in {place}",
+          "you": "Tu",
+          "youHover": "Dove l'AI Overview ti ha nominato",
+          "rivals": "Concorrenti",
+          "rivalsHover": "I concorrenti nominati dall'AI Overview",
+          "track": "Segui"
+        }
+      },
+      "websites": {
+        "title": "Siti citati dall'AI",
+        "description": "I siti che le AI Overview di Google citano quando nominano te o un concorrente.",
+        "figures": {
+          "cited": "Siti citati",
+          "citedDetail": "A {month}",
+          "there": "Ci sei anche tu",
+          "thereDetail": "Citati accanto a te almeno una volta",
+          "missing": "Ci sono i concorrenti, tu no",
+          "missingDetail": "Mai citati accanto a te",
+          "yours": "Volte in cui il tuo sito è stato citato",
+          "yoursDetail": "{pages, plural, =1 {Da 1 delle tue pagine, a {month}} other {Da # delle tue pagine, a {month}}}"
+        },
+        "chart": {
+          "title": "Gli {count} siti più citati dall'AI",
+          "hint": "La metà in alto sono le volte in cui ognuno è stato citato accanto a te a {month}. La metà in basso è lo stesso accanto ai tuoi concorrenti.",
+          "top": "Accanto a te",
+          "bottom": "Accanto ai concorrenti",
+          "besideYou": "Citato accanto a te",
+          "besideRivals": "Citato accanto ai concorrenti"
+        },
+        "table": {
+          "title": "Ogni sito citato dall'AI",
+          "description": "Fai clic su un sito per vedere le domande per cui è citato.",
+          "search": "Cerca siti…",
+          "show": "Mostra",
+          "allWebsites": "Tutti i siti",
+          "there": {
+            "missing": "Ci sono i concorrenti, tu no",
+            "there": "Ci sei anche tu"
+          },
+          "everyKind": "Ogni tipo",
+          "views": "Cosa mostra l'elenco",
+          "websites": "Siti",
+          "pages": "Pagine",
+          "empty": "Nessun sito ancora citato.",
+          "noMatch": "Nessun sito corrisponde."
+        },
+        "columns": {
+          "website": "Sito",
+          "kind": "Tipo",
+          "cited": "Citato",
+          "citedHover": "Volte in cui un'AI Overview lo ha citato",
+          "you": "Tu",
+          "youHover": "Volte in cui è stato citato accanto a te",
+          "rivals": "Concorrenti",
+          "rivalsHover": "Accanto a quanti dei tuoi {rivals} concorrenti è stato citato",
+          "rivalsOf": "{count} su {rivals}"
+        },
+        "pages": {
+          "title": "Pagine più citate dall'AI",
+          "description": "Una pagina di un concorrente citata spesso merita una risposta con una pagina tua.",
+          "empty": "Nessuna pagina ancora citata.",
+          "page": "Pagina",
+          "whose": "Di chi",
+          "whoseHover": "Di chi è il sito della pagina",
+          "for": "Citata per",
+          "forHover": "Una domanda per cui è citata"
+        }
+      },
+      "gaps": {
+        "title": "Lacune nelle AI Overview",
+        "description": "Ricerche in cui sei su Google ma l'AI Overview in cima cita qualcun altro.",
+        "place": "{place}º",
+        "figures": {
+          "withBox": "Con un'AI Overview",
+          "withBoxDetail": "{count, plural, =1 {Dell'unica ricerca che segui} other {Delle # ricerche che segui}}",
+          "citesYou": "Cita te",
+          "citesYouSame": "Anche {count} il {day}",
+          "citesYouBefore": "{count} il {day}",
+          "citesYouFirst": "Il primo controllo",
+          "pageOne": "Nei primi 10 su Google ma l'AI Overview cita altri",
+          "pageOneRow": "“{search}”, {place}º",
+          "pageOneNone": "Nessuna delle tue ricerche",
+          "citesOthers": "Cita altri",
+          "citesOthersDetail": "Ricerche in cui resti fuori"
+        },
+        "chart": {
+          "title": "Dove sei per le tue ricerche",
+          "hint": "Ogni barra sono le tue ricerche in una parte dei risultati di Google il {day}. L'arancione è dove l'AI Overview cita te, il blu dove cita altri e il grigio dove non c'è un'AI Overview.",
+          "bands": {
+            "top10": "Nei primi 10 di Google",
+            "to100": "Da 11 a 100",
+            "notIn": "Non nei primi 100"
+          },
+          "part": "Parte dei risultati di Google",
+          "you": "Cita te",
+          "others": "Cita altri",
+          "none": "Nessuna AI Overview"
+        },
+        "boxes": {
+          "others": "Cita altri",
+          "you": "Cita te",
+          "none": "Nessuna AI Overview"
+        },
+        "table": {
+          "title": "Le tue ricerche",
+          "description": "Fai clic su una ricerca per vedere i risultati di Google e chi cita l'AI Overview.",
+          "search": "Trova una ricerca…",
+          "allSearches": "Tutte le ricerche",
+          "empty": "Nessuna delle ricerche che segui è stata ancora controllata.",
+          "noMatch": "Nessuna ricerca corrisponde."
+        },
+        "columns": {
+          "search": "Ricerca",
+          "place": "Tua posizione",
+          "placeHover": "Dove sei su Google per questa ricerca, il {day}",
+          "notIn": "Non nei primi 100",
+          "notInHover": "Non nei primi 100 risultati",
+          "box": "AI Overview",
+          "boxHover": "Se l'AI Overview in cima cita te",
+          "cites": "Cita",
+          "citesHover": "I siti citati dall'AI Overview",
+          "searched": "Cercata",
+          "searchedHover": "Quante volte al mese le persone la cercano su Google, in {place}"
+        }
+      },
+      "question": {
+        "back": "Brand radar",
+        "notFoundTitle": "Questa domanda non è in Brand radar",
+        "notFoundDescription": "Brand radar legge nuove domande ogni mese. Questa domanda non è in {month}.",
+        "description": "Chi ha nominato l'AI Overview di Google per questa domanda e quali pagine ha citato. Letto a {month}.",
+        "track": "Segui questa domanda",
+        "you": "Tu",
+        "figures": {
+          "first": "Nominato per primo",
+          "firstNone": "Nessuno che segui",
+          "firstYou": "Sei tu",
+          "firstRival": "Il tuo concorrente",
+          "you": "Ti ha nominato",
+          "youAt": "Sì, {place}º",
+          "youNo": "No",
+          "yourPage": "Ha citato la tua pagina {page}",
+          "noPage": "Non ha citato nessuna tua pagina",
+          "searched": "Cercata al mese",
+          "searchedDetail": "Ricerche in {place}",
+          "pages": "Pagine citate",
+          "kindCount": "{count} {kind}",
+          "and": " e "
+        },
+        "chart": {
+          "title": "Da dove viene la risposta",
+          "hint": "Quante pagine di ogni tipo ha citato l'AI Overview a {month}.",
+          "pages": "Pagine che cita"
+        },
+        "table": {
+          "title": "Le pagine citate",
+          "description": "L'AI Overview ha preso la risposta da queste.",
+          "empty": "Nessuna pagina citata."
+        },
+        "columns": {
+          "page": "Pagina",
+          "website": "Sito",
+          "kind": "Tipo"
+        },
+        "notFoundOpen": "Apri una domanda da Brand radar per vedere la sua pagina."
+      },
+      "website": {
+        "back": "Siti citati dall'AI",
+        "notFoundTitle": "Questo sito non è in Brand radar",
+        "notFoundDescription": "Nessuna AI Overview ha citato questo sito a {month}.",
+        "description": "Le domande per cui le AI Overview hanno citato questo sito a {month}, e accanto a chi.",
+        "open": "Apri il sito",
+        "you": "Tu",
+        "youLower": "te",
+        "figures": {
+          "cited": "Citato",
+          "citedDetail": "A {month}",
+          "besideYou": "Accanto a te",
+          "besideRivals": "{count, plural, =0 {Mai accanto ai concorrenti} =1 {Accanto ai concorrenti una volta} other {Accanto ai concorrenti # volte}}",
+          "questions": "Domande",
+          "questionsDetail": "Cercate {searched} volte al mese",
+          "pages": "Sue pagine citate",
+          "pagesDetail": "Più spesso accanto a {name}"
+        },
+        "chart": {
+          "title": "Accanto a chi è citato",
+          "hint": "Volte in cui è stato citato accanto a ogni attività a {month}.",
+          "business": "Attività",
+          "times": "Volte accanto"
+        },
+        "table": {
+          "title": "Le domande per cui è citato",
+          "description": "Domande in cui l'AI Overview lo cita, accanto a te o a un concorrente.",
+          "search": "Cerca domande…",
+          "noMatch": "Nessuna domanda corrisponde."
+        },
+        "columns": {
+          "question": "Domanda",
+          "searched": "Cercata",
+          "searchedHover": "Quante volte al mese le persone la cercano su Google, in {place}",
+          "page": "Sua pagina",
+          "pageHover": "La sua pagina citata dall'AI Overview"
+        },
+        "notFoundOpen": "Apri un sito da Siti citati dall'AI per vedere la sua pagina."
+      },
+      "page": {
+        "back": "Siti citati dall'AI",
+        "notFoundTitle": "Questa pagina non è in Brand radar",
+        "notFoundDescription": "Nessuna AI Overview ha citato questa pagina a {month}.",
+        "open": "Apri la pagina",
+        "place": "{place}º",
+        "whose": {
+          "yours": "La tua pagina",
+          "rival": "Una pagina di un concorrente su {host}",
+          "other": "Una pagina su {host}"
+        },
+        "figures": {
+          "cited": "Citata",
+          "citedDetail": "A {month}",
+          "questions": "Domande",
+          "questionsDetail": "Cercate {searched} volte al mese",
+          "namedYou": "Ti hanno nominato",
+          "namedYouDetail": "{count, plural, =1 {Della sua unica domanda} other {Delle sue # domande}}",
+          "yourPage": "Tua pagina citata",
+          "yourPageDetail": "Domande in cui l'AI Overview cita anche una delle tue pagine"
+        },
+        "chart": {
+          "title": "Le sue domande più grandi",
+          "hint": "Quante volte al mese ognuna è cercata su Google.",
+          "searched": "Cercata al mese"
+        },
+        "table": {
+          "title": "Le domande per cui è citata",
+          "description": "Rispondi a queste con una tua pagina.",
+          "descriptionYours": "Le domande per cui un'AI Overview cita questa tua pagina.",
+          "search": "Cerca domande…",
+          "noMatch": "Nessuna domanda corrisponde."
+        },
+        "columns": {
+          "question": "Domanda",
+          "searched": "Cercata",
+          "searchedHover": "Quante volte al mese le persone la cercano su Google, in {place}",
+          "you": "Tu",
+          "youHover": "Dove l'AI Overview ti ha nominato",
+          "track": "Segui"
+        },
+        "notFoundOpen": "Apri una pagina da Siti citati dall'AI per vedere la sua pagina."
+      },
+      "search": {
+        "back": "Lacune nelle AI Overview",
+        "notFoundTitle": "Questa ricerca non è nel tuo elenco",
+        "notFoundDescription": "Solo le ricerche che segui hanno una pagina qui.",
+        "open": "Cercala su Google",
+        "place": "{place}º",
+        "notIn": "Non nei primi 100",
+        "yes": "Sì",
+        "no": "No",
+        "about": {
+          "noBox": "Google non ha mostrato un'AI Overview per questa ricerca.",
+          "citesYou": "{count, plural, =0 {L'AI Overview in cima cita solo te.} =1 {L'AI Overview in cima cita te, accanto a 1 altro sito.} other {L'AI Overview in cima cita te, accanto ad altri # siti.}}",
+          "notIn": "Non sei nei primi 100 di Google, e l'AI Overview in cima cita {count, plural, =1 {1 altro sito} other {altri # siti}}.",
+          "citesOthers": "Sei {place}º su Google, ma l'AI Overview in cima cita {count, plural, =1 {1 altro sito} other {altri # siti}}.",
+          "rival": "Uno di loro è il tuo concorrente {rival}.",
+          "checked": "Controllata il {day}."
+        },
+        "figures": {
+          "place": "Tua posizione",
+          "placeSame": "Anche {place} il {day}",
+          "placeBefore": "{place} il {day}",
+          "firstCheck": "Il primo controllo",
+          "citesYou": "Cita te",
+          "citedToo": "Citato anche il {day}",
+          "newSince": "Nuovo dal {day}",
+          "citedThen": "L'AI Overview ti ha citato il {day}",
+          "notEither": "Nemmeno il {day}",
+          "searched": "Cercata al mese",
+          "searchedDetail": "Ricerche in {place}",
+          "rival": "Un concorrente che cita",
+          "noRival": "Nessuno",
+          "noRivalDetail": "Non cita nessuno dei tuoi concorrenti"
+        },
+        "box": {
+          "title": "L'AI Overview, in cima alla pagina",
+          "below": "Cita questi {count} siti. {below, plural, =1 {1 di loro è} other {# di loro sono}} nei risultati di Google qui sotto, in posizione {places}.",
+          "noneBelow": "Cita questi {count} siti. Nessuno di loro è nei risultati di Google qui sotto."
+        },
+        "table": {
+          "title": "I risultati di Google",
+          "titleAfter": "Poi i risultati di Google",
+          "description": "Come Google li ha mostrati il {day}.",
+          "empty": "I risultati di Google per questa ricerca non sono conservati."
+        },
+        "columns": {
+          "website": "Sito",
+          "you": "{host} · tu",
+          "place": "Posizione",
+          "page": "Pagina",
+          "cited": "Citato",
+          "citedHover": "Se l'AI Overview cita questo sito",
+          "citedYes": "Citato"
         }
       }
     }
@@ -16415,7 +16797,6 @@
       "wayUp": "Su",
       "wayDown": "Giù"
     },
-    "common": {},
     "lowCtr": {
       "title": "Tasso di clic basso",
       "description": "Pagine che Google mostra spesso ma che le persone cliccano poco. Un titolo migliore su Google spesso risolve.",
@@ -21787,6 +22168,7 @@
       "rankings": "Posizionamenti",
       "aiAnswers": "Risposte AI",
       "aiQuestions": "Chiedi agli assistenti IA",
+      "questionChecks": "Domande monitorate",
       "keywordResearch": "Ricerca parole chiave",
       "siteAudit": "Analisi del sito",
       "backlinks": "Backlink",
@@ -21795,12 +22177,14 @@
       "taskReports": "Report delle attività",
       "taskResearch": "Scopri perché",
       "sees": "Cosa vede {platformName}",
-      "chatApps": "MCP"
+      "chatApps": "MCP",
+      "brandRadar": "Brand radar"
     },
     "prices": {
       "rankings": "{credits} ogni {per, plural, =1 {parola chiave controllata} other {# parole chiave controllate}}",
       "aiAnswers": "{credits} ogni {per, plural, =1 {risposta} other {# risposte}}",
       "aiQuestions": "{credits} ogni {per, plural, =1 {domanda} other {# domande}}",
+      "questionChecks": "{credits} ogni {per, plural, =1 {domanda controllata} other {# domande controllate}}",
       "keywordResearch": "{credits} ogni {per, plural, =1 {parola chiave cercata} other {# parole chiave cercate}}",
       "siteAudit": "{credits} ogni {per, plural, =1 {pagina} other {# pagine}}",
       "backlinks": "{credits} ogni {per, plural, =1 {link} other {# link}}",
@@ -21809,12 +22193,14 @@
       "taskReports": "{credits} per {per, plural, =1 {report inviato} other {# report inviati}}",
       "taskResearch": "{credits} per {per, plural, =1 {domanda approfondita} other {# domande approfondite}}",
       "sees": "{credits} per {per, plural, =1 {clic} other {# clic}} sull'occhio",
-      "chatApps": "{credits} per {per, plural, =1 {domanda} other {# domande}}"
+      "chatApps": "{credits} per {per, plural, =1 {domanda} other {# domande}}",
+      "brandRadar": "{credits} ogni {per, plural, =1 {lettura} other {# letture}}"
     },
     "units": {
       "rankings": "{count, plural, =1 {# parola chiave} other {# parole chiave}}",
       "aiAnswers": "{count, plural, =1 {# risposta} other {# risposte}}",
       "aiQuestions": "{count, plural, =1 {# domanda} other {# domande}}",
+      "questionChecks": "{count, plural, =1 {# domanda controllata} other {# domande controllate}}",
       "keywordResearch": "{count, plural, =1 {# parola chiave cercata} other {# parole chiave cercate}}",
       "siteAudit": "{count, plural, =1 {# pagina} other {# pagine}}",
       "backlinks": "{count, plural, =1 {# link} other {# link}}",
@@ -21823,12 +22209,14 @@
       "taskReports": "{count, plural, =1 {# report inviato} other {# report inviati}}",
       "taskResearch": "{count, plural, =1 {# domanda approfondita} other {# domande approfondite}}",
       "sees": "{count, plural, =1 {# clic sull'occhio} other {# clic sull'occhio}}",
-      "chatApps": "{count, plural, =1 {# domanda} other {# domande}}"
+      "chatApps": "{count, plural, =1 {# domanda} other {# domande}}",
+      "brandRadar": "{count, plural, =1 {# lettura} other {# letture}}"
     },
     "about": {
       "rankings": "Dove si posizionano su Google i tuoi siti e i concorrenti che segui, controllato secondo una pianificazione.",
-      "aiAnswers": "Le tue domande poste agli assistenti AI, secondo una pianificazione.",
+      "aiAnswers": "Quanto spesso ChatGPT e l'AI di Google nominano te e i concorrenti che segui.",
       "aiQuestions": "Ogni domanda che qualcuno del tuo team ha fatto in Chiedi agli assistenti IA.",
+      "questionChecks": "Le tue domande monitorate, fatte di nuovo a ogni controllo.",
       "keywordResearch": "Ogni parola chiave cercata da qualcuno del tuo team.",
       "siteAudit": "Ogni pagina del tuo sito letta per trovare problemi.",
       "backlinks": "I link verso i tuoi siti, dai più forti.",
@@ -21837,7 +22225,8 @@
       "taskReports": "Ogni report settimanale richiesto da qualcuno.",
       "taskResearch": "Ogni volta che qualcuno ha detto sì a “scopri perché”.",
       "sees": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
-      "chatApps": "Ogni domanda di ChatGPT o Claude sui tuoi siti che ha avuto una risposta."
+      "chatApps": "Ogni domanda di ChatGPT o Claude sui tuoi siti che ha avuto una risposta.",
+      "brandRadar": "Quanto spesso le AI Overview di Google nominano te e i concorrenti che segui, letto una volta al mese."
     },
     "often": {
       "byHand": "Quando lo chiedi",

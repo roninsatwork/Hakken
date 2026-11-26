@@ -12,17 +12,19 @@ figures
 chart-card: This month’s credits, day by day
 chart-card: Where they went
 section: Credits by website
-search: Find a website…
-filter: Owned or tracked
 table: Website | Owned or tracked | Checks | Runs | Credits | Share
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a website…
+    filter: Owned or tracked
   table-footer
 section: What ran this month
-search: Find a check or website…
-filter: Website
-filter: How often
 table: Check | Website | How often | Runs | Each | Credits | Share
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a check or website…
+    filter: Website
+    filter: How often
   table-footer

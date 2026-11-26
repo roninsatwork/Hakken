@@ -6,7 +6,8 @@ page-header: AI Agent Management
 select: What it does
 select: When it runs
 select: Status
-search: Search agents by name...
 table: Agent | What it does | Runs | Model | Status | Actions
   table-bar: All agents
+  table-controls
+    search: Search agents by name...
   table-footer

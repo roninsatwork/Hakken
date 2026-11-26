@@ -14,10 +14,11 @@ minute-bars
 chart-card: The last half hour against usual
 against-bars
 chart-card: What people are looking at
-search: Find a page…
-choice: Showing: Pages | Places | Devices | Events
 table: Page | People | Views
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page…
+    choice: Showing: Pages | Places | Devices | Events
   table-footer
     select: Rows per page

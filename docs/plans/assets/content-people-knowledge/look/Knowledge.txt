@@ -4,11 +4,12 @@
 page-header: Knowledge
   primary-action: New article
 notice (info)
-search: Search articles…
-filter: From
-filter: Topic
-filter: Status
 table: Article | From | Topic | Words | Status | Added | Actions
   table-bar
     download: Download CSV
+  table-controls
+    search: Search articles…
+    filter: From
+    filter: Topic
+    filter: Status
   table-footer

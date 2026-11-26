@@ -70,6 +70,14 @@ agent does it again. The why and the record of what was built:
   Impressions on hover); the name cut to one line with "…", whole on hover, and
   never under 160 pixels. Look at every board's table in a window about 1,330
   wide as well as 1,440. `npm run check:drawing` fails a board on each.
+- **A table's search, filters and view switch sit inside its box**, under
+  its title and count (Anthony, 2026-11-26: "why is this not in the table",
+  then "make this a rule"). Never above it. `DataTable` draws it there: pass
+  `search`, `filters` and `views` as usual. `npm run check:drawing` fails a
+  board with the search above its table.
+- **Filters are tick lists**: `TickSelect`, every choice ticked to start,
+  never a one-choice dropdown with an "all" option. `npm run check:drawing`
+  fails one.
 - **The whole screen**, in the app's frame — the menu, the top bar, the
   page — with real-looking rows and working clicks (sorting, filters,
   ticks, links between screens).

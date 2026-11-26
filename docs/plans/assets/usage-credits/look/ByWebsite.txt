@@ -10,10 +10,11 @@ figures
   figure: Runs
   figure: Checks
   figure: Each run
-search: Find a task, keyword or person…
-filter: Task
-filter: User
 table: Date | Time | Description | User | Out
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a task, keyword or person…
+    filter: Task
+    filter: User
   table-footer

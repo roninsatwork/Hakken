@@ -4,11 +4,12 @@
 page-header: Pages
 chart-card: How far down people read, each day
 filter: Show
-search: Search pages…
-filter: Classification
-filter: How far
 table: On the chart | Page | Visits | Up or down | How far | Left fast | Errors
   table-bar
     download: Download CSV
+  table-controls
+    search: Search pages…
+    filter: Classification
+    filter: How far
   table-footer
     select: Rows per page

@@ -1,0 +1,20 @@
+# Generative Search → Brand radar → Websites AI cites — the approved look (board "Websites3" of docs/plans/assets/brand-radar-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Websites AI cites
+figures
+  figure: Websites cited
+  figure: You're there too
+  figure: Rivals there, you aren't
+  figure: Times your website was cited
+chart-card: The # websites AI cites most
+mirror-bars
+table: Website | Kind | Cited | You | Rivals
+  table-bar: Every website AI cites
+  table-controls
+    search: Search websites…
+    filter: Show
+    filter: Kind
+    choice: What the list shows: Websites | Pages
+  table-footer
+    select: Rows per page

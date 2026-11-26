@@ -230,13 +230,24 @@ type DataTableProps<Row> = {
 };
 
 /**
- * The gap between the search row and the table.
- *
- * Owned here rather than left to the page, because it is one of the things that
- * drifted. `gap-5` is the rhythm the admin list screens already use at their
- * root; the evals screen's `gap-6` was the outlier.
+ * The search row: the search box, the filters and the view switch, inside the
+ * table's own box under its title and count, with a hairline under it (Anthony,
+ * 2026-11-26: "why is this not in the table", then "yes im happy with this make
+ * this a rule"). Above the box it floated between the table and the part over
+ * it. A bare table has no box, so its row keeps only the space under it.
  */
-const CONTROLS_GAP = "gap-5";
+const CONTROLS_ROW: Record<"default" | "panel" | "bare", string> = {
+  default: "border-b border-border-dim/50 px-4 py-3",
+  panel: "border-b border-border-dim/50 px-4 py-3",
+  bare: "pb-3",
+};
+
+/**
+ * A box with a search row lets a tick list's panel spill out of it while the
+ * panel is open, as the box otherwise clips what goes past its rounded edge. Its
+ * first and last parts take the box's rounding so nothing squares off meanwhile.
+ */
+const OPEN_MENU_SPILLS = "has-[[aria-expanded=true]]:overflow-visible [&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]";
 
 /** Both reference screens agree on these, character for character. */
 const ROW_CLASSES = "border-b border-border-dim/50 hover:bg-foreground/[0.02] transition-colors";
@@ -307,26 +318,30 @@ export function DataTable<Row>({
   });
 
   return (
-    <div ref={box} className={`flex flex-col ${CONTROLS_GAP} w-full ${className}`.trim()}>
-      {hasControls && (
-        <div className="flex items-center gap-3 flex-wrap">
-          {views}
-          {search && (
-            <div className="flex-1 min-w-[240px]">
-              <SearchBar
-                value={search.value}
-                onChange={search.onChange}
-                placeholder={search.placeholder}
-              />
-            </div>
-          )}
-          {filters}
-        </div>
-      )}
-
+    <div ref={box} className={`flex flex-col w-full ${className}`.trim()}>
       <TableShell
         variant={variant}
-        header={cardHeader}
+        className={hasControls ? OPEN_MENU_SPILLS : ""}
+        header={
+          hasControls ? (
+            <>
+              {cardHeader}
+              <div data-part="table-controls" className={cn("flex items-center gap-3 flex-wrap", CONTROLS_ROW[variant])}>
+                {views}
+                {search && (
+                  <div className="flex-1 min-w-[240px]">
+                    <SearchBar
+                      value={search.value}
+                      onChange={search.onChange}
+                      placeholder={search.placeholder}
+                    />
+                  </div>
+                )}
+                {filters}
+              </div>
+            </>
+          ) : cardHeader
+        }
         footer={footer ? renderFooter(footer) : undefined}
         {...(minWidthClassName === undefined ? {} : { minWidthClassName })}
       >

@@ -2,8 +2,9 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Generative Search
-search: Find a website…
 table: Website | Questions | Named you | Only rivals
   table-bar
+  table-controls
+    search: Find a website…
   table-footer
     select: Rows per page

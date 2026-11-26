@@ -7,11 +7,12 @@ figures
   figure: Quoted by AI
   figure: Link to # rivals or more
   figure: Already there
-search: Find a website…
-filter: Kind
-filter: Status
 table: Website | Kind | Why it matters | Rivals there | Strength | Actions
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a website…
+    filter: Kind
+    filter: Status
   table-footer
     select: Rows per page

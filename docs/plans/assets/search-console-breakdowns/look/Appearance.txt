@@ -9,9 +9,10 @@ figures
   figure: Pages with extra details
 chart-card: Clicks each month, by how Google showed you
 filter: Count
-search: Search rich results…
 table: Rich result | Clicks | Up or down | Shown | Position | Pages
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search rich results…
   table-footer
     select: Rows per page

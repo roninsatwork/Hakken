@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { useFixedDay } from "@/src/test/realTime";
-import { chatGptRadarSteps, parseRadar } from "./brandRadar";
+import { chatGptRadarSteps, parseRadar, radarSteps } from "./brandRadar";
 import { CHATGPT_RADAR_OPERATION, chatGptCovers, radarHostAskedFor, radarParams } from "./dataForSeoRadarOperations";
 import { discoveryPartOf } from "./discoveryParts";
 import { siteKindOf } from "./utils/siteKinds";
@@ -107,6 +107,25 @@ describe("ChatGPT mentions (insights-intelligence-plan.md phase 5)", () => {
       return { off: off.length, uk: (await chatGptRadarSteps(ctx, cycle, uk, plan)).length, us: (await chatGptRadarSteps(ctx, cycle, us, plan)).length };
     });
     expect(steps).toEqual({ off: 0, uk: 0, us: 1 });
+  });
+
+  // Brand radar's pages moved to Generative Search on 26 November 2026, and their buying with them
+  // (brand-radar-generative-search-plan-2026-11-26.md, step 2).
+  test("planned while Generative Search is on, whatever Visibility is, and never while it's off", async () => {
+    const t = harness();
+    const plan = async () => ({ reused: false, pullId: "pull_1" as Id<"seoDataPulls">, pull: null });
+    const steps = await t.run(async (ctx) => {
+      const companyId = await ctx.db.insert("companies", { name: "Acme", createdAt: 1 });
+      const site = await ctx.db.insert("websites", { host: "acme-shop.test", displayHost: "acme-shop.test", firstSeenAt: 1 });
+      const hold = (await ctx.db.get(await ctx.db.insert("companyWebsites", { companyId, websiteId: site, relationship: "OWNED", locationCode: 2826, createdAt: 1 })))!;
+      const cycle = { companyId, startedAt: Date.now() };
+      const switches = await ctx.db.insert("featureSwitches", { companyId, featuresOff: ["visibility"], updatedAt: 1 });
+      const visibilityOff = (await radarSteps(ctx, cycle, hold, plan)).length;
+      await ctx.db.patch(switches, { featuresOff: ["generativeSearch"] });
+      const generativeOff = (await radarSteps(ctx, cycle, hold, plan)).length;
+      return { visibilityOff, generativeOff };
+    });
+    expect(steps).toEqual({ visibilityOff: 1, generativeOff: 0 });
   });
 
   test("a month of ChatGPT's answers kept in its own series, Google's apart", async () => {

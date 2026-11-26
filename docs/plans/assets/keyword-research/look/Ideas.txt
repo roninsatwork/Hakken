@@ -10,14 +10,15 @@ field: Look up another keyword
 select: This keyword
 page-header: Terms match
 choice: Kind of idea: Terms match · # | Questions · # | Also rank for · #
-search: Find an idea…
-filter: Intent
-filter: Difficulty
-filter: You
 table: Tick every idea on this page | Keyword | Intent | Volume | Difficulty | Position | Your page
   table-bar
     filter: Tick ideas to add them
     download: Download CSV
+  table-controls
+    search: Find an idea…
+    filter: Intent
+    filter: Difficulty
+    filter: You
   checkbox: Tick every idea on this page
   table-footer
     select: Rows per page

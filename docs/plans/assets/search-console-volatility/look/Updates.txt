@@ -5,10 +5,11 @@ page-header: Google updates
 choice: Kind of result: Web | Video | News | Discover | Google News
 chart-card: Clicks, with Google's updates
   checkbox: Clicks
-search: Search updates…
-filter: Finished or not
 table: Update | Dates | Clicks | Up or down | Position | Volatility
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search updates…
+    filter: Finished or not
   table-footer
     select: Rows per page

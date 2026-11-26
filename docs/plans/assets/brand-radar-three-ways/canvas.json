@@ -1,0 +1,326 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-26T09:30:00Z"
+  },
+  "title": "Brand radar, three ways",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 2633,
+      "title": "Brand radar · Way 1 · Who AI Overviews name",
+      "is_interactive": true
+    },
+    "Questions2.dc.html": {
+      "x": 1680,
+      "y": 0,
+      "w": 1600,
+      "h": 2086,
+      "title": "Brand radar · Way 2 · Tick and track",
+      "is_interactive": true
+    },
+    "Questions3.dc.html": {
+      "x": 3360,
+      "y": 0,
+      "w": 1600,
+      "h": 2744,
+      "title": "Brand radar · Way 3 · Out of every 100",
+      "is_interactive": true
+    },
+    "Websites1.dc.html": {
+      "x": 0,
+      "y": 3264,
+      "w": 1600,
+      "h": 2020,
+      "title": "Websites AI cites · Way 1 · Places to get onto",
+      "is_interactive": true
+    },
+    "Websites2.dc.html": {
+      "x": 1680,
+      "y": 3264,
+      "w": 1600,
+      "h": 2605,
+      "title": "Websites AI cites · Way 2 · Each kind, and what to do",
+      "is_interactive": true
+    },
+    "Websites3.dc.html": {
+      "x": 3360,
+      "y": 3264,
+      "w": 1600,
+      "h": 2434,
+      "title": "Websites AI cites · Way 3 · You above the line, rivals below",
+      "is_interactive": true
+    },
+    "Searches1.dc.html": {
+      "x": 0,
+      "y": 6384,
+      "w": 1600,
+      "h": 2020,
+      "title": "AI Overview gaps · Way 1 · Cited or not",
+      "is_interactive": true
+    },
+    "Searches2.dc.html": {
+      "x": 1680,
+      "y": 6384,
+      "w": 1600,
+      "h": 2387,
+      "title": "AI Overview gaps · Way 2 · Where you rank",
+      "is_interactive": true
+    },
+    "Searches3.dc.html": {
+      "x": 3360,
+      "y": 6384,
+      "w": 1600,
+      "h": 1654,
+      "title": "AI Overview gaps · Way 3 · Who it cites instead",
+      "is_interactive": true
+    },
+    "Question1.dc.html": {
+      "x": 0,
+      "y": 9285,
+      "w": 1600,
+      "h": 1128,
+      "title": "A question · Way 1 · The pages it cited",
+      "is_interactive": true
+    },
+    "Question2.dc.html": {
+      "x": 1680,
+      "y": 9285,
+      "w": 1600,
+      "h": 1411,
+      "title": "A question · Way 2 · Where its answer comes from",
+      "is_interactive": true
+    },
+    "Question3.dc.html": {
+      "x": 3360,
+      "y": 9285,
+      "w": 1600,
+      "h": 2113,
+      "title": "A question · Way 3 · The same gap in other questions",
+      "is_interactive": true
+    },
+    "Website1.dc.html": {
+      "x": 0,
+      "y": 11913,
+      "w": 1600,
+      "h": 1913,
+      "title": "A website AI cites · Way 1 · Its questions",
+      "is_interactive": true
+    },
+    "Website2.dc.html": {
+      "x": 1680,
+      "y": 11913,
+      "w": 1600,
+      "h": 2272,
+      "title": "A website AI cites · Way 2 · Who it's cited beside",
+      "is_interactive": true
+    },
+    "Website3.dc.html": {
+      "x": 3360,
+      "y": 11913,
+      "w": 1600,
+      "h": 1913,
+      "title": "A website AI cites · Way 3 · Beside each rival",
+      "is_interactive": true
+    },
+    "Page1.dc.html": {
+      "x": 0,
+      "y": 14700,
+      "w": 1600,
+      "h": 2131,
+      "title": "A page AI cites · Way 1 · Its questions",
+      "is_interactive": true
+    },
+    "Page2.dc.html": {
+      "x": 1680,
+      "y": 14700,
+      "w": 1600,
+      "h": 2610,
+      "title": "A page AI cites · Way 2 · Its biggest questions",
+      "is_interactive": true
+    },
+    "Page3.dc.html": {
+      "x": 3360,
+      "y": 14700,
+      "w": 1600,
+      "h": 2113,
+      "title": "A page AI cites · Way 3 · Who the AI Overview named",
+      "is_interactive": true
+    },
+    "Search1.dc.html": {
+      "x": 0,
+      "y": 17825,
+      "w": 1600,
+      "h": 1912,
+      "title": "A search · Way 1 · Google's results",
+      "is_interactive": true
+    },
+    "Search2.dc.html": {
+      "x": 1680,
+      "y": 17825,
+      "w": 1600,
+      "h": 2023,
+      "title": "A search · Way 2 · The results page",
+      "is_interactive": true
+    },
+    "Search3.dc.html": {
+      "x": 3360,
+      "y": 17825,
+      "w": 1600,
+      "h": 1250,
+      "title": "A search · Way 3 · Check by check",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Questions2.dc.html",
+    "Questions3.dc.html",
+    "Websites1.dc.html",
+    "Websites2.dc.html",
+    "Websites3.dc.html",
+    "Searches1.dc.html",
+    "Searches2.dc.html",
+    "Searches3.dc.html",
+    "Question1.dc.html",
+    "Question2.dc.html",
+    "Question3.dc.html",
+    "Website1.dc.html",
+    "Website2.dc.html",
+    "Website3.dc.html",
+    "Page1.dc.html",
+    "Page2.dc.html",
+    "Page3.dc.html",
+    "Search1.dc.html",
+    "Search2.dc.html",
+    "Search3.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -520,
+      "text": "Brand radar",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "about": {
+      "x": -640,
+      "y": 0,
+      "w": 560,
+      "size": "m",
+      "text": "Brand radar's three pages move out of Visibility into Generative Search. They keep their names, in a group of their own called Brand radar. They read Google's AI Overviews, the AI answer at the top of Google's results.\n\nEach page is drawn three ways, and so is each page it opens. Pick a way for each, or mix parts of them.\n\nThe figures are real. They're from National Extension College's website, nec.ac.uk. Its Brand radar was read in October 2026. Its Google searches were checked on 20 October and 2 November. More Handles has no Brand radar figures yet.\n\nTracking a question costs 6 credits a check.\n\nPress Play on a board to use its menus and see the hovers on each chart."
+    },
+    "found": {
+      "x": -640,
+      "y": 1500,
+      "w": 560,
+      "size": "m",
+      "text": "Two things today's AI Overview gaps page gets wrong. Both are put right here.\n\nIt shows your place on Google from an estimate, not the newest check. For “gcse courses” it said you were 2nd. The check on 2 November found you 88th.\n\nIt shows only the first 3 websites each AI Overview cites. On 2 November the AI Overview for “home schooling uk online” cited 8. Today's page leaves out your rival Wolsey Hall Oxford."
+    },
+    "row0": {
+      "x": 0,
+      "y": -260,
+      "text": "Brand radar",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row0Hint": {
+      "x": -640,
+      "y": 2300,
+      "w": 560,
+      "size": "m",
+      "text": "It was Brand radar's Overview in Visibility. It shows how often AI Overviews name you and your rivals."
+    },
+    "row1": {
+      "x": 0,
+      "y": 3004,
+      "text": "Websites AI cites",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row1Hint": {
+      "x": -640,
+      "y": 3264,
+      "w": 560,
+      "size": "m",
+      "text": "The websites Google's AI Overviews cite when they name you or a rival."
+    },
+    "row2": {
+      "x": 0,
+      "y": 6124,
+      "text": "AI Overview gaps",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row2Hint": {
+      "x": -640,
+      "y": 6384,
+      "w": 560,
+      "size": "m",
+      "text": "Searches where you rank on Google but the AI Overview at the top cites someone else."
+    },
+    "row3": {
+      "x": 0,
+      "y": 9025,
+      "text": "A question's own page",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row3Hint": {
+      "x": -640,
+      "y": 9285,
+      "w": 560,
+      "size": "m",
+      "text": "Opened from Brand radar. Drawn for “uk homeschooling”."
+    },
+    "row4": {
+      "x": 0,
+      "y": 11653,
+      "text": "A website's own page",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row4Hint": {
+      "x": -640,
+      "y": 11913,
+      "w": 560,
+      "size": "m",
+      "text": "Opened from Websites AI cites. Drawn for healthcareers.nhs.uk."
+    },
+    "row5": {
+      "x": 0,
+      "y": 14440,
+      "text": "A page's own page",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row5Hint": {
+      "x": -640,
+      "y": 14700,
+      "w": 560,
+      "size": "m",
+      "text": "Opened from Pages AI cites most. Drawn for Wolsey Hall Oxford's home page."
+    },
+    "row6": {
+      "x": 0,
+      "y": 17565,
+      "text": "A search's own page",
+      "kind": "title1",
+      "maxW": 4960
+    },
+    "row6Hint": {
+      "x": -640,
+      "y": 17825,
+      "w": 560,
+      "size": "m",
+      "text": "Opened from AI Overview gaps. Drawn for “home schooling uk online”."
+    }
+  }
+}

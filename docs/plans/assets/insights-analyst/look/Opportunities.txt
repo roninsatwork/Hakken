@@ -4,11 +4,12 @@
 page-header: Opportunities
 chart-card: Your opportunities by place and how often they're shown
 chart-card: Searches within reach, by classification
-search: Find a search
-filter: Service
-filter: Place
 table: Search | Your place | Searches a month | Shown, # days | Page | Classification | Page converts
   table-bar: # searches · Worth most first
     download: Download CSV
+  table-controls
+    search: Find a search
+    filter: Service
+    filter: Place
   table-footer
     select: Rows per page

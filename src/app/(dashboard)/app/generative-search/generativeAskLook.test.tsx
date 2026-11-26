@@ -49,7 +49,7 @@ const WEBSITES = [
   { websiteId: HANDLES, siteId: "site_2", host: "handles4u.co.uk", name: "Handles4U", isYou: false, iconUrl: null },
   { websiteId: IRON, siteId: "site_3", host: "ironmongerydirect.co.uk", name: "IronmongeryDirect", isYou: false, iconUrl: null },
 ];
-const SETUP = { engines: ["chatgpt", "perplexity", "ai_mode", "claude"], perQuestion: 10, perAnswer: 1, left: 8240, switchedOn: true, tracked: 11, limit: 25 };
+const SETUP = { engines: ["chatgpt", "perplexity", "ai_mode", "claude"], perQuestion: 10, perCheck: 6, left: 8240, switchedOn: true, tracked: 11, limit: 25 };
 const at = (iso: string) => Date.parse(iso);
 const ASKED_ROWS = [
   { askId: "ask_1", prompt: ASKED, askedAt: at("2026-11-23T16:40:00Z"), asked: 4, answered: 3, namedYou: 2, tracked: false },
@@ -79,7 +79,7 @@ const TRACKED = {
     { prompt: MATT, engines: ["chatgpt", "perplexity", "ai_mode", "claude"], answeredBy: 4, namedYou: 1, addedAt: at("2026-11-22T10:06:00Z") },
     { prompt: KITCHEN, engines: ["chatgpt", "perplexity", "claude"], answeredBy: 3, namedYou: 0, addedAt: at("2026-10-02T09:00:00Z") },
   ],
-  perAnswer: 1,
+  perCheck: 6,
   limit: 25,
 };
 
@@ -179,7 +179,7 @@ describe("A question you asked, as drawn on 25 November 2026", () => {
     expect(screen.getByRole("button", { name: "Read ChatGPT's answer" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Recommended you")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Read Perplexity's answer" })).toBeNull();
-    expect(screen.getByText("Track it and it's asked again at every check, so you can see how the answers change. That costs 4 credits a check.")).toBeInTheDocument();
+    expect(screen.getByText("Track it and it's asked again at every check, so you can see how the answers change. That costs 6 credits a check.")).toBeInTheDocument();
   });
 
   it("tracks the question, and once tracked says so in place of the button", async () => {
@@ -215,7 +215,9 @@ describe("Tracked questions, as drawn on 25 November 2026", () => {
     open();
     await screen.findByText(MATT);
     expect(screen.getByText("You can track up to 25")).toBeInTheDocument();
-    expect(screen.getByText("7")).toBeInTheDocument();
+    // Two questions at 6 credits each, whatever number of assistants each goes to.
+    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(screen.getByText("6 credits for each question")).toBeInTheDocument();
     expect(screen.getByText("Out of the 2 questions you track")).toBeInTheDocument();
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent(MATT);

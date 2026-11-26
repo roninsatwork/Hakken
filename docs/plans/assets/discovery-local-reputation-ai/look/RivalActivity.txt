@@ -7,12 +7,13 @@ figures
   figure: Offers running
   figure: Questions on your profile
   figure: Profile changes
-search: Find a word in a post…
-filter: Rival
-filter: What
 table: Date | Rival | What | Detail
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a word in a post…
+    filter: Rival
+    filter: What
   table-footer
     select: Rows per page
 section: Questions people ask on Google profiles

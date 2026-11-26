@@ -3,10 +3,11 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Page reviews
 chart-card: Visitors for each enquiry, page by page
-search: Find a page
-filter: Verdict
 table: Page | Classification | Visitors | Visitors for one enquiry | Last year | Verdict
   table-bar: # pages · Visitors and enquiries over # months
     download: Download CSV
+  table-controls
+    search: Find a page
+    filter: Verdict
   table-footer
     select: Rows per page

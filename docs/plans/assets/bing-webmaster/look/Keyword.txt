@@ -10,9 +10,10 @@ figures
   figure: Click-through rate
   figure: Position
 chart-card: Position each week on Bing
-search: Find a page…
 table: Page | Clicks | Impressions | CTR | Position
   table-bar: Pages Bing showed for it
     download: Download CSV
+  table-controls
+    search: Find a page…
   table-footer
     select: Rows per page

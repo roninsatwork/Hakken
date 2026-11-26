@@ -14,6 +14,8 @@ import {
 import { AI_OVERVIEW_FAN_OUT_OPERATION, aiOverviewFanOutParams, aiOverviewPeriodStart, googleTopicOf } from "./dataForSeoAiOverviewOperations";
 import { readFanOutLimits } from "./fanOutLimits";
 import { partIsOn } from "./collectionParts";
+import { menuFeaturesFor } from "./utils/featureSwitchReads";
+import { MENU_FEATURES } from "./utils/coreModules";
 import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { MAX_PROMPTS_PER_WEBSITE } from "./utils/promptLimits";
 import { buildSeoIdempotencyKey } from "./seoIdempotency";
@@ -35,7 +37,7 @@ import { reviewSteps } from "./reviewPlanning";
 import { chatGptRadarSteps, radarSteps } from "./brandRadar";
 import { mentionSteps } from "./webMentions";
 import { CHATGPT_RADAR_OPERATION, RADAR_OPERATION } from "./dataForSeoRadarOperations";
-import { creditCycleLine } from "./creditHooks";
+import { creditCycleLine, creditQuestionChecked } from "./creditHooks";
 import {
   SEO_DUE_SPACING_MS,
   SEO_EXPANSION_PAGE,
@@ -349,6 +351,14 @@ async function websiteSteps(
   }
   const tracked = against.slice(0, rivalsKept).filter(isTrackedHold);
 
+  // What the company's sections ask for (data-follows-features-2026-11-25.md; Anthony, 25 November 2026: "it's just the
+  // generative search section as we have divorced that from the visibility section"). Generative Search buys the answers
+  // to its questions and the Google checks of the searches the assistants ran; Visibility buys the rest. A company with
+  // only one of them on is still collected for that one.
+  const sections = new Set(await menuFeaturesFor(ctx, cycle.companyId));
+  const visibilityOn = sections.has(MENU_FEATURES.visibility);
+  const generativeOn = sections.has(MENU_FEATURES.generativeSearch);
+
   // A tracked site is collected at the rate of the one it is measured
   // against. Numbers from different weeks are not a comparison.
   const targets = [companyWebsite.websiteId, ...tracked.map((row) => row.websiteId)];
@@ -363,19 +373,20 @@ async function websiteSteps(
   // named in the answers to the owned site's questions and found on the pages
   // of its searches.
   const steps: PlanStep[] = isTrackedHold(companyWebsite) ? [] : [
-    // The questions this company asks the AI engines about its website.
+    // The questions this company asks the AI engines about its website, while Generative Search is on.
     // Planned once per website, not per target: a competitor is named *in*
     // the answer, it is not asked its own question.
-    ...await questionSteps(ctx, cycle, companyWebsite),
-    // The searches on this company's list, checked from this watcher's place.
+    ...(generativeOn ? await questionSteps(ctx, cycle, companyWebsite) : []),
+    // The searches on this company's list, checked from this watcher's place, while Visibility is on; and each fan-out
+    // query's first check, while Generative Search is on.
     // One page per search per place, shared by everyone who tracks it, and it
     // files a position for every known site on it — which is how a rival's
     // position for the same search arrives without a pull of its own.
-    ...await searchSteps(ctx, cycle, companyWebsite),
+    ...await searchSteps(ctx, cycle, companyWebsite, { tracked: visibilityOn, firstChecks: generativeOn }),
     // How many search for its fan-out queries, where no keyword list says (`searchVolumes.ts`).
-    ...await volumeSteps(ctx, cycle, companyWebsite, (params, sendIndex) => planSharedPull(ctx, cycle, {
+    ...(visibilityOn ? await volumeSteps(ctx, cycle, companyWebsite, (params, sendIndex) => planSharedPull(ctx, cycle, {
       operation: findSeoOperation(SEARCH_VOLUME_OPERATION)!, params, sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex,
-    })),
+    })) : []),
     // Visibility's Local pages, when the company has them switched on (`localPlanning.ts`).
     ...await localSteps(ctx, cycle, companyWebsite, (operation, params, keyStartedAt, sendIndex) => planSharedPull(ctx, cycle, {
       operation, params, sentinel: "listing", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt,
@@ -383,8 +394,9 @@ async function websiteSteps(
     // AI demand is no longer bought (Anthony, 24 November 2026: "dont buy the stuff we retire"): its page was taken out
     // as its figure, a supplier's estimate, read as real counts from ChatGPT.
     // What Google's AI answers say of it and its rivals, monthly, when it has Brand radar on (`brandRadar.ts`).
+    // Charged as a Brand radar reading, at its own price, not as one AI answer (26 November 2026).
     ...await radarSteps(ctx, cycle, companyWebsite, (params, keyStartedAt, sendIndex) => planSharedPull(ctx, cycle, {
-      operation: findSeoOperation(RADAR_OPERATION)!, params, sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt,
+      operation: findSeoOperation(RADAR_OPERATION)!, params, sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt, charged: { kind: "brandRadar" },
     })),
     ...await chatGptRadarSteps(ctx, cycle, companyWebsite, (params, keyStartedAt, sendIndex) => planSharedPull(ctx, cycle, {
       operation: findSeoOperation(CHATGPT_RADAR_OPERATION)!, params, sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt,
@@ -398,7 +410,8 @@ async function websiteSteps(
       operation, params, sentinel: "listing", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt,
     })),
   ];
-  for (const websiteId of targets) {
+  // The website's own figures, its keywords, links and the rest, are Visibility's.
+  for (const websiteId of visibilityOn ? targets : []) {
     // A competitor gets only what benchmarking needs (`seoBuyingRules.ts`).
     const competitor = isTrackedHold(holdOf.get(websiteId) ?? companyWebsite);
     for (const operation of seoSiteOperations()) {
@@ -468,10 +481,16 @@ async function questionSteps(
   return prompts.map((prompt) => async (startIndex: number, room: number) => {
     let planned = 0;
     let reused = 0;
+    // Charged by the question checked, whatever number of assistants it goes to (`creditQuestionChecked`).
+    const charged = { kind: "questionChecks", question: prompt._id } as const;
+    const done = async (capped: boolean) => {
+      if (planned + reused > 0) await creditQuestionChecked(ctx, cycle, companyWebsite.websiteId);
+      return { planned, reused, ...(capped ? { capped } : {}) };
+    };
     for (const engine of prompt.engines) {
       const ask = aiAskFor(engine, prompt.prompt, companyWebsite.locationCode, appsOn);
       if (!ask) continue;
-      if (planned >= room) return { planned, reused, capped: true };
+      if (planned >= room) return await done(true);
 
       const outcome = await planSharedPull(ctx, cycle, {
         operation: ask.operation,
@@ -481,13 +500,14 @@ async function questionSteps(
         sentinel: "prompt",
         websiteId: companyWebsite.websiteId,
         sendIndex: startIndex + planned,
+        charged,
       });
       if (outcome.reused) reused += 1;
       else planned += 1;
     }
     const topic = google ? googleTopicOf(prompt.prompt) : "";
     if (google && topic) {
-      if (planned >= room) return { planned, reused, capped: true };
+      if (planned >= room) return await done(true);
       const outcome = await planSharedPull(ctx, cycle, {
         operation: google,
         params: aiOverviewFanOutParams(topic, companyWebsite.locationCode, googleRows),
@@ -496,11 +516,12 @@ async function questionSteps(
         sendIndex: startIndex + planned,
         // Held for its 30 days, not a day: one purchase a period, shared.
         keyStartedAt: aiOverviewPeriodStart(cycle.startedAt),
+        charged,
       });
       if (outcome.reused) reused += 1;
       else planned += 1;
     }
-    return { planned, reused };
+    return await done(false);
   });
 }
 
@@ -523,6 +544,7 @@ async function searchSteps(
   ctx: MutationCtx,
   cycle: Doc<"seoCollectionCycles">,
   companyWebsite: Doc<"companyWebsites">,
+  wanted: { tracked: boolean; firstChecks: boolean },
 ): Promise<PlanStep[]> {
   const operation = findSeoOperation(SEO_KEYWORD_CHECK_OPERATION);
   if (!operation) return [];
@@ -531,12 +553,14 @@ async function searchSteps(
   const { trackedPerSite, fanOutTrackedPerSite } = await readFanOutLimits(ctx, companyWebsite.companyId, companyWebsite._id);
   const searches = await holdSearches(ctx, companyWebsite._id, Math.min(SEO_KEYWORD_CHECKS_PER_WEBSITE, trackedPerSite), { activeOnly: true });
   const checked = withinFanOutLimit(searches, fanOutTrackedPerSite);
-  const check = async (keyword: string, sendIndex: number) => await planSharedPull(ctx, cycle, {
-    operation, params: seoKeywordCheckParams(keyword, { locationCode: companyWebsite.locationCode }), sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex,
+  const check = (charged?: PlanCharge) => async (keyword: string, sendIndex: number) => await planSharedPull(ctx, cycle, {
+    operation, params: seoKeywordCheckParams(keyword, { locationCode: companyWebsite.locationCode }), sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, charged,
   });
+  const listed = wanted.tracked ? checked : [];
   return [
-    ...checked.map((search) => async (sendIndex: number) => counted(await check(search.keyword, sendIndex))),
-    ...await firstCheckSteps(ctx, companyWebsite, SEO_KEYWORD_CHECKS_PER_WEBSITE - checked.length, check),
+    ...listed.map((search) => async (sendIndex: number) => counted(await check()(search.keyword, sendIndex))),
+    // A fan-out query's first check is part of checking the questions: charged with them (`creditKindOfLine`).
+    ...(wanted.firstChecks ? await firstCheckSteps(ctx, companyWebsite, SEO_KEYWORD_CHECKS_PER_WEBSITE - listed.length, check({ kind: "questionChecks" })) : []),
   ];
 }
 
@@ -548,6 +572,9 @@ async function searchSteps(
  * from two companies — or two hosts — is one purchase. The line records it
  * against the website whose cycle asked, so that site's history is complete.
  */
+/** A line charged by the tracked question checked, not as its request's kind: a question's answers and first checks. */
+type PlanCharge = { kind: "questionChecks"; question?: Id<"websiteQuestions"> } | { kind: "brandRadar"; question?: undefined };
+
 async function planSharedPull(
   ctx: MutationCtx,
   cycle: Doc<"seoCollectionCycles">,
@@ -559,6 +586,7 @@ async function planSharedPull(
     sendIndex: number;
     /** What the key is dated by, when a purchase holds longer than a day; the run's start otherwise. */
     keyStartedAt?: number;
+    charged?: PlanCharge;
   },
 ): Promise<PlannedCheck> {
   const idempotencyKey = buildSeoIdempotencyKey({
@@ -595,10 +623,12 @@ async function planSharedPull(
     operationId: args.operation.id,
     pullId,
     reused: Boolean(existing),
+    ...(args.charged ? { creditKind: args.charged.kind } : {}),
+    ...(args.charged?.question ? { question: args.charged.question } : {}),
     createdAt: Date.now(),
   });
   // Charged at the full price, bought or reused (usage-credits-plan.md).
-  await creditCycleLine(ctx, cycle, args.websiteId, existing ?? { family: args.operation.family, taskArgsJson: JSON.stringify(args.params), costUsd: 0, status: "PENDING" }, Boolean(existing), lineId);
+  await creditCycleLine(ctx, cycle, args.websiteId, existing ?? { family: args.operation.family, taskArgsJson: JSON.stringify(args.params), costUsd: 0, status: "PENDING" }, Boolean(existing), lineId, args.charged?.kind);
 
   return { reused: Boolean(existing), pullId, pull: existing };
 }

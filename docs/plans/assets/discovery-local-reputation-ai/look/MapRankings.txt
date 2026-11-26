@@ -9,11 +9,12 @@ figures
   figure: Not on the map
   figure: Top of the map most often
 notice (info)
-search: Find a search…
-filter: Map box
-filter: Moved
 table: Search | Volume | On Maps | Change | Map box | Position | Top of the map
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a search…
+    filter: Map box
+    filter: Moved
   table-footer
     select: Rows per page

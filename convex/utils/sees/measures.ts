@@ -235,7 +235,8 @@ const COUNTS: Record<string, Measure> = {
   // Brand radar says "cited" (its menu, Sources and Overview): the website screen's "times cited", beside you and in all.
   quotes: { words: "times cited", kind: "count" },
   citedBesideYou: { words: "times cited beside you", kind: "count" },
-  quotedBeside: { words: "times Google's AI named them and quoted this website", kind: "count" },
+  // "Cited", Brand radar's word since it moved to Generative Search (26 November 2026): "quoted" read as another thing.
+  quotedBeside: { words: "times Google's AI named them and cited this website", kind: "count" },
   // A part of a list set against the list on screen, named in the figure itself so the panel's "4 of the 50 links listed
   // here" says which 50 (the second fresh reader, 22 November 2026): never "of all", never a set the reader can't see.
   linksListed: { words: "links listed here", kind: "count" },
@@ -246,7 +247,8 @@ const COUNTS: Record<string, Measure> = {
   postsLast30Days: { words: "posts in the last 30 days", kind: "count" },
   rivalPosts: { words: "posts by your rivals", kind: "count" },
   sitemapPages: { words: "pages in your sitemap", kind: "count" },
-  quotedPages: { words: "pages quoted", kind: "count" },
+  // "Cited", as Brand radar says it (26 November 2026): the writer echoed "quoted pages" from this.
+  quotedPages: { words: "pages cited", kind: "count" },
   // Generative Search's own (own/generativeSearch.ts; generative-search-four-pages-plan-2026-11-25.md, F7): the links AI
   // answers gave a page, the times ChatGPT read a page and linked elsewhere, the answers showing a business as a card, and
   // the pages linked in place of yours. Last, and named for these pages alone, so no other table's main figure changes.
@@ -258,6 +260,21 @@ const COUNTS: Record<string, Measure> = {
   linkedInstead: { words: "times linked in place of this page", kind: "count" },
   newestAnswers: { words: "newest AI answers named it", kind: "count" },
   answersSoFar: { words: "AI answers so far", kind: "count" },
+  // Brand radar's pages in Generative Search (own/brandRadar.ts; brand-radar-generative-search-plan-2026-11-26.md, step
+  // 5): searches whose AI Overview cites others, a page's questions, and the websites an AI Overview cites. Last, and
+  // named for these pages alone, so no other table's main figure changes.
+  overviewSearches: { words: "searches showing an AI Overview", kind: "count" },
+  // Named for the set they count, as the panel says "1 of the 8 …" with the measure's own words.
+  citingOthers: { words: "searches where the AI Overview cites others", kind: "count" },
+  // Brand radar's Overview reads Google's AI Overviews, never the assistants: "pages AI assistants cite" said otherwise.
+  overviewCitedPages: { words: "pages Google's AI Overviews cite", kind: "count" },
+  citingOthersVolume: { words: "searches a month where the AI Overview cites others", kind: "count" },
+  searchesTracked: { words: "searches you track", kind: "count" },
+  searchedMonthly: { words: "searches a month", kind: "count" },
+  citedQuestions: { words: "questions it's cited for", kind: "count" },
+  overviewCites: { words: "websites the AI Overview cites", kind: "count" },
+  searchResults: { words: "websites in Google's results", kind: "count" },
+  topTenResults: { words: "websites in Google's top 10", kind: "count" },
 };
 
 /**

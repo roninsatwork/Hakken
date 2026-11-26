@@ -21,10 +21,11 @@ chart-card: Who visits, and who buys
 filter: Split by
 filter: Compare with
 hundred-strips
-search: Find a page
-filter: Classification
 table: Page | Visits | Up or down | Left straight away | Bought
   table-bar: Top pages
     download: Download CSV
+  table-controls
+    search: Find a page
+    filter: Classification
   table-footer
     select: Rows per page

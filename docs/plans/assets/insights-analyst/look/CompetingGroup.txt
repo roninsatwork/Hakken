@@ -12,15 +12,17 @@ figures
 chart-card: How Google splits the clicks between the pages
 chart-card: How often Google showed each page for them
 chart-card: The searches that would bring most in the top three
-search: Find a page…
 table: Page | Classification | What to do | Should own | Times shown | Google clicks | Searches | Visits, # months | Enquiries, # months
   table-bar: The pages, and what to do with each
     download: Download
+  table-controls
+    search: Find a page…
   table-footer
     select: Rows per page
-search: Find a search…
 table: Search | Searched a month | Difficulty | Position | Times shown | Google clicks | Pages shown | Google sends most to | Should own it | Extra clicks a month in the top three
   table-bar: The searches they share
     download: Download
+  table-controls
+    search: Find a search…
   table-footer
     select: Rows per page

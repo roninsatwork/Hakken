@@ -11,9 +11,10 @@ figures
   figure: In your sitemap
 chart-card: Impressions each day
 filter: Show
-search: Search pages…
 table: Page | Last shown | Days | Clicks | Shown
   table-bar: Examples
     download: Download all (CSV)
+  table-controls
+    search: Search pages…
   table-footer
     select: Rows per page

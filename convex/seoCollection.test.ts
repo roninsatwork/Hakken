@@ -28,6 +28,22 @@ const sentFor = (operationId: string, host: string, locationCode?: number) =>
  */
 
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
+
+/**
+ * Two runs hours apart, at a fixed moment: Saturday 3 October 2026, 20:00 UTC, where thirteen hours back is the same day,
+ * and a day back the same week, 30 days and year. A week's purchases (Web mentions, Google profiles) are keyed by a seven-day period counted from 1 January
+ * 1970, a Thursday, and 30 days' likewise, so a run thirteen hours back on the real clock fell in last week's period on a
+ * Thursday morning and was bought again (26 November 2026).
+ */
+async function atMidPeriod(run: () => Promise<void>) {
+  vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+  vi.setSystemTime(Date.UTC(2026, 9, 3, 20));
+  try {
+    await run();
+  } finally {
+    vi.useRealTimers();
+  }
+}
 type Harness = ReturnType<typeof harness>;
 
 const DAILY = JSON.stringify({
@@ -1065,21 +1081,23 @@ describe("collecting now, by hand", () => {
     // first's answers: nothing is bought again while it is fresh, and a
     // Collect now holds anything a day at least (finish-off plan, item 6a).
     // Until 2026-10-05 only the last hour's were reused — about $31 that day.
-    const t = harness();
-    const company = await seedCompany(t, "Conterra Ops");
-    await seedSchedule(t, company, DAILY);
-    await seedCompanyWebsite(t, company, await seedWebsite(t, "conterraops.com"));
-    const first = await openCycle(t, company, Date.now() - 13 * 60 * 60 * 1000, "MANUAL");
-    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: first });
-    await t.run(async (ctx) => {
-      for (const row of await ctx.db.query("seoDataPulls").collect()) {
-        await ctx.db.patch(row._id, { status: "READY", completedAt: Date.now() - 13 * 60 * 60 * 1000 });
-      }
-    });
+    await atMidPeriod(async () => {
+      const t = harness();
+      const company = await seedCompany(t, "Conterra Ops");
+      await seedSchedule(t, company, DAILY);
+      await seedCompanyWebsite(t, company, await seedWebsite(t, "conterraops.com"));
+      const first = await openCycle(t, company, Date.now() - 13 * 60 * 60 * 1000, "MANUAL");
+      await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: first });
+      await t.run(async (ctx) => {
+        for (const row of await ctx.db.query("seoDataPulls").collect()) {
+          await ctx.db.patch(row._id, { status: "READY", completedAt: Date.now() - 13 * 60 * 60 * 1000 });
+        }
+      });
 
-    const second = await openCycle(t, company, Date.now(), "MANUAL");
-    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: second });
-    expect(await cycle(t, second)).toMatchObject({ plannedCount: 0, reusedCount: SITE_OPERATIONS + VISIBILITY_KINDS });
+      const second = await openCycle(t, company, Date.now(), "MANUAL");
+      await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: second });
+      expect(await cycle(t, second)).toMatchObject({ plannedCount: 0, reusedCount: SITE_OPERATIONS + VISIBILITY_KINDS });
+    });
   });
 
   test("a Monthly company's run ten days after Collect now reuses it; a Weekly run reuses only what is under half a week old", async () => {
@@ -1293,7 +1311,7 @@ describe("one website too big for one page", () => {
   onwards was never collected, with nothing to say so.
 */
 describe("the caps on a run", () => {
-  test("a run after one stopped at its ceiling starts where it stopped and goes round to the rest", async () => {
+  test("a run after one stopped at its ceiling starts where it stopped and goes round to the rest", async () => await atMidPeriod(async () => {
     const t = harness();
     const company = await seedCompany(t, "Ronins Agency");
     await seedSchedule(t, company, DAILY);
@@ -1325,7 +1343,7 @@ describe("the caps on a run", () => {
     // Its report says it began where the last one stopped.
     const report = await (await superAdmin(t)).query(api.seoRunReports.getRunReport, { cycleId });
     expect(report?.caps).toEqual({ ceiling: null, startedWhereLastStopped: true, competitorsCut: [], competitorsPerWebsite: SEO_COMPETITORS_PER_WEBSITE });
-  });
+  }));
 
   test("a site with more competitors than a run collects is named on the run", async () => {
     const t = harness();
@@ -1434,6 +1452,48 @@ describe("asking the AI engines", () => {
     const citation = assistantPulls(await pulls(t));
     expect(citation.map((row) => row.operationId).sort())
       .toEqual(["ai_app_chatgpt", "ai_app_gemini"]);
+  });
+
+  // Generative Search buys its own answers, apart from Visibility (data-follows-features-2026-11-25.md; Anthony,
+  // 25 November 2026: "it's just the generative search section as we have divorced that from the visibility section").
+  test("with only Generative Search on, a run asks the assistants and buys none of Visibility's figures", async () => {
+    const t = harness();
+    const company = await seedCompany(t, "Ronins Agency");
+    await seedSchedule(t, company, DAILY);
+    const hold = await seedCompanyWebsite(t, company, await seedWebsite(t, "ourshop.com"));
+    await seedPrompt(t, hold, ["chatgpt", "gemini"]);
+    await t.run(async (ctx) => await ctx.db.insert("featureSwitches", { companyId: company, featuresOff: ["visibility"], updatedAt: Date.now() }));
+    const cycleId = await openCycle(t, company);
+
+    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
+
+    const planned = await pulls(t);
+    expect(assistantPulls(planned).map((row) => row.operationId).sort()).toEqual(["ai_app_chatgpt", "ai_app_gemini"]);
+    // Brand radar's month is Generative Search's own since 26 November 2026 (brand-radar-generative-search-plan-2026-11-26.md).
+    expect(planned.filter((row) => !assistantPulls([row]).length).map((row) => row.operationId)).toEqual(["radar_mentions"]);
+    // Charged by the question checked, in Generative Search, whatever number of assistants it goes to (26 November 2026);
+    // Brand radar's month as AI answers, in Generative Search too.
+    const charges = await t.run(async (ctx) => (await ctx.db.query("creditCharges").collect()).map(({ kind, units, lines, section }) => ({ kind, units, lines, section })));
+    expect(charges).toEqual(expect.arrayContaining([{ kind: "questionChecks", units: 1, lines: 2, section: "generativeSearch" }]));
+    // Brand radar's month as a reading of its own, one for the website, at its own price (26 November 2026).
+    expect(charges).toEqual(expect.arrayContaining([{ kind: "brandRadar", units: 1, lines: 1, section: "generativeSearch" }]));
+    expect(charges.every((charge) => charge.section === "generativeSearch"), JSON.stringify(charges)).toBe(true);
+  });
+
+  test("with Generative Search off, a run asks the assistants nothing and still buys Visibility's figures", async () => {
+    const t = harness();
+    const company = await seedCompany(t, "Ronins Agency");
+    await seedSchedule(t, company, DAILY);
+    const hold = await seedCompanyWebsite(t, company, await seedWebsite(t, "ourshop.com"));
+    await seedPrompt(t, hold, ["chatgpt", "gemini"]);
+    await t.run(async (ctx) => await ctx.db.insert("featureSwitches", { companyId: company, featuresOff: ["generativeSearch"], updatedAt: Date.now() }));
+    const cycleId = await openCycle(t, company);
+
+    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
+
+    const planned = await pulls(t);
+    expect(assistantPulls(planned)).toEqual([]);
+    expect(planned.map((row) => row.operationId)).toEqual(expect.arrayContaining(["backlinks_summary", "domain_ranked_keywords"]));
   });
 
   test("two companies asking the same question in the same place buy one answer", async () => {

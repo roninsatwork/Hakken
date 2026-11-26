@@ -11,11 +11,12 @@ figures
 chart-card: Keywords gained and lost
   checkbox: Gained
   checkbox: Lost
-search: Search keywords…
-filter: What happened
-filter: Position
 table: Keyword | Status | When | Clicks | Shown | Position
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search keywords…
+    filter: What happened
+    filter: Position
   table-footer
     select: Rows per page

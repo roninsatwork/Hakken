@@ -22,10 +22,12 @@ export type CollectionParts = Record<CollectionPart, boolean>;
  * (3fe17627), so it follows nothing and is never bought.
  */
 export const PART_FEATURE: Readonly<Record<CollectionPart, MenuFeature | null>> = {
-  // Visibility's Local, Reviews, Brand radar and Mentions pages.
+  // Visibility's Local, Reviews and Mentions pages.
   local: MENU_FEATURES.visibility,
   reviews: MENU_FEATURES.visibility,
-  brandRadar: MENU_FEATURES.visibility,
+  // Brand radar's pages moved to Generative Search on 26 November 2026, and their buying with them
+  // (brand-radar-generative-search-plan-2026-11-26.md, step 2).
+  brandRadar: MENU_FEATURES.generativeSearch,
   webMentions: MENU_FEATURES.visibility,
   // The assistants' apps: Generative Search's cards, map and pages read, and Google AI Mode's answers.
   aiApps: MENU_FEATURES.generativeSearch,

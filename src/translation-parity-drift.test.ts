@@ -37,6 +37,12 @@ describe('the Italian catalogue is translated, not copied', () => {
    *     to translate.
    */
   const IDENTICAL_ON_PURPOSE: ReadonlyMap<string, string> = new Map([
+  ['usage.kinds.brandRadar', 'Product name (Brand radar): a kind of work in Usage, priced on its own since 26 November 2026'],
+  ['generativeSearch.menu.groups.brandRadar', 'Product name (Brand radar): a group in Generative Search\'s menu (brand-radar-generative-search-plan-2026-11-26.md)'],
+  ['generativeSearch.brandRadar.overview.title', 'Product name (Brand radar): the Overview\'s title'],
+  ['generativeSearch.brandRadar.question.back', 'Product name (Brand radar): the way back from a question\'s page'],
+  ['generativeSearch.brandRadar.gaps.columns.box', 'Google\'s own name (AI Overview): a column on AI Overview gaps'],
+  ['generativeSearch.brandRadar.question.figures.kindCount', 'Placeholders only: a count and a kind of website, each in the reader\'s language'],
   ['dashboard.sections.searchConsole', 'Product name (Search Console): a section heading on the client Dashboard'],
   ['dashboard.sections.googleAnalytics', 'Product name (Google Analytics): a section heading on the client Dashboard'],
   ['dashboard.sections.clarity', 'Product name (Microsoft Clarity): a section heading on the client Dashboard'],

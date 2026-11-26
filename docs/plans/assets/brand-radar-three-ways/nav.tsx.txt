@@ -1,0 +1,8 @@
+// The board's pretend address, set by opening.ts before any part reads it.
+declare global { interface Window { __HK_PATH?: string; __HK_SEARCH?: string } }
+export const usePathname = () => window.__HK_PATH ?? "/app/generative-search";
+export const useRouter = () => ({ push() {}, replace() {}, back() {}, refresh() {}, prefetch() {} });
+export const useSearchParams = () => new URLSearchParams(window.__HK_SEARCH ?? "");
+export const useParams = () => ({});
+export const redirect = () => {};
+export const notFound = () => {};

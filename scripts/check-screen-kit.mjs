@@ -270,8 +270,8 @@ const RULES = {
     part: "a table with no header above it",
     headline: "These put a table on the page with no header above it:",
     fix:
-      "A list screen reads title, then description, then the search box, then the\n" +
-      "table, then its footer. Draw the first two with PageHeader\n" +
+      "A list screen reads title, then description, then the table with its search box\n" +
+      "inside it, then its footer. Draw the first two with PageHeader\n" +
       "(src/ui/components/screens/PageHeader.tsx), or DetailHeader for a page that opens\n" +
       "on top of a record, or DetailLayout for a section whose tabs live in a layout —\n" +
       "above the DataTable, never inside it. `cardHeader` names a table sitting inside a\n" +
@@ -325,6 +325,19 @@ const RULES = {
       "A kind rather than a status — a category, a count, a plan's name — is a TagLabel\n" +
       "(screens/TagLabel.tsx): plain words in the quiet colour. Anthony chose this on\n" +
       "2026-09-29 to replace every pill; see \"Status labels\" in docs/developer/screen-kit.md.",
+  },
+  singleFilters: {
+    part: "a one-choice filter",
+    headline: "These filter a list with more one-choice dropdowns than their frozen count allows:",
+    fix:
+      "A filter that narrows a list is a tick list: TickSelect (src/ui/components/screens/\n" +
+      "TickSelect.tsx), on the table's search row through DataTable's `filters`. Every\n" +
+      "choice starts ticked and the chip says \"All …\" or \"Every …\" until one is\n" +
+      "taken off. Mentions' Show is the one to copy. A one-choice Select chip with an\n" +
+      "\"all\" option, or TableFilterSelect, is the old way (Anthony, 2026-11-26: \"make\n" +
+      "this a rule - multi select drop downs\"). A picker that shows one thing at a time,\n" +
+      "such as the dates, which check or which website, stays a Select. See \"Filters\n" +
+      "are tick lists\" in docs/developer/screen-kit.md.",
   },
   pillNames: {
     part: "a part named as a pill",
@@ -428,6 +441,9 @@ export function loadFrozen(source = ALLOWLIST_FILE) {
     pills: new Map(Object.entries(allowlist.pills ?? {})),
     // Names, not files: a name is what would mislead the next reader.
     pillNames: new Set(allowlist.pillNames ?? []),
+    // Counted per file like pills: the one-choice filters every list had the
+    // day filters became tick lists (2026-11-26).
+    singleFilters: new Map(Object.entries(allowlist.singleFilters ?? {})),
   };
 }
 
@@ -635,6 +651,22 @@ export function countPills(text) {
     }
   }
   return count;
+}
+
+/**
+ * How many one-choice filters a file draws: a `Select` chip whose choice is
+ * empty while nothing is picked (`choice: kind ? … : null`, `choice: x || null`),
+ * which is a filter with an "all" option, and every `TableFilterSelect`. A
+ * picker that always shows a choice (the dates, which website) is not a filter
+ * and isn't counted.
+ */
+export function countSingleFilters(text) {
+  let count = 0;
+  for (const match of text.matchAll(/<Select\b[^>]*?\bchip=\{\{([\s\S]*?)\}\}/g)) {
+    const choice = match[1].match(/\bchoice:\s*([\s\S]*)$/);
+    if (choice && /\|\|\s*null|:\s*null\b/.test(choice[1])) count += 1;
+  }
+  return count + (text.match(/<TableFilterSelect\b/g) ?? []).length;
 }
 
 /** The components a file declares under a pill's name. */
@@ -884,6 +916,12 @@ export function findHandWrittenParts(frozen = loadFrozen(), root = rootDir) {
       offenders.push({ rule: "pills", file: relative, count, frozen: ceiling });
     }
 
+    const filters = countSingleFilters(text);
+    const filterCeiling = frozen.singleFilters.get(relative) ?? 0;
+    if (filters > filterCeiling) {
+      offenders.push({ rule: "singleFilters", file: relative, count: filters, frozen: filterCeiling });
+    }
+
     for (const name of pillNamesIn(text)) {
       if (frozen.pillNames.has(name)) continue;
       offenders.push({ rule: "pillNames", file: relative, line: text.slice(0, text.search(new RegExp(`(?:function|const)\\s+${name}\\b`))).split("\n").length, name });
@@ -927,6 +965,17 @@ export function findStaleFreezes(frozen = loadFrozen(), root = rootDir) {
     }
     if (countPills(fs.readFileSync(full, "utf8")) === 0) {
       stale.push({ rule: "pills", file: relative, reason: "no longer draws a pill" });
+    }
+  }
+
+  for (const relative of frozen.singleFilters.keys()) {
+    const full = path.join(root, relative);
+    if (!fs.existsSync(full)) {
+      stale.push({ rule: "singleFilters", file: relative, reason: "no longer exists" });
+      continue;
+    }
+    if (countSingleFilters(fs.readFileSync(full, "utf8")) === 0) {
+      stale.push({ rule: "singleFilters", file: relative, reason: "no longer draws a one-choice filter" });
     }
   }
 
@@ -990,7 +1039,9 @@ function main() {
         `(across ${frozen.headings.size} files), ${frozen.headerRule.size} hand-drawn ` +
         `header rules, ${[...frozen.pills.values()].reduce((sum, count) => sum + count, 0)} ` +
         `pill-shaped non-statuses (across ${frozen.pills.size} files), ` +
-        `${frozen.pillNames.size} pill-named parts and ${frozen.recipes.size} copied kit looks frozen, no new ones.`
+        `${frozen.pillNames.size} pill-named parts, ` +
+        `${[...frozen.singleFilters.values()].reduce((sum, count) => sum + count, 0)} one-choice filters ` +
+        `(across ${frozen.singleFilters.size} files) and ${frozen.recipes.size} copied kit looks frozen, no new ones.`
     );
     return;
   }

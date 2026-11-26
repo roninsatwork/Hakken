@@ -1,0 +1,17 @@
+# Generative Search → Brand radar → one of your searches — the approved look (board "Search2" of docs/plans/assets/brand-radar-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: AI Overview gaps
+  page-header: ‹the record's name›
+figures
+  figure: Your place
+  figure: Cites you
+  figure: Searched a month
+  figure: A rival it cites
+settings-card: The AI Overview, at the top of the page
+  site-names
+table: Website | Place | Page | Cited
+  table-bar: Then Google's results
+  table-footer
+    select: Rows per page

@@ -4,15 +4,17 @@
 page-header: Funnel
 chart-card: Each step's share, last # days
 chart-card: Visits that enquired, by classification
-search: Find a step
 table: Step | Last # days | Last year | Change | Source
   table-bar: Visitors from Google, the last # days
     download: Download CSV
+  table-controls
+    search: Find a step
   table-footer
     select: Rows per page
-search: Find a source
 table: Source | Visits | Enquiries | Enquiry rate | The year before
   table-bar: # sources · The last # months
     download: Download CSV
+  table-controls
+    search: Find a source
   table-footer
     select: Rows per page

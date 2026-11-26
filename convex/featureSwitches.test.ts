@@ -166,9 +166,10 @@ describe("a switched-off section fetches nothing new for that company", () => {
     expect(await collectorLists(t)).toEqual({ searchConsole: 0, googleAnalytics: 1, bingWebmaster: 1, clarity: 0 });
   });
 
-  test("Visibility off: nothing is bought, and the Planner leaves the company out", async () => {
+  test("Visibility and Generative Search off: nothing is bought, and the Planner leaves the company out", async () => {
     const t = harness();
-    const seeded = await seed(t, ["visibility"]);
+    // Generative Search buys its own answers since 25 November 2026 (data-follows-features-2026-11-25.md), so both go off.
+    const seeded = await seed(t, ["visibility", "generativeSearch"]);
 
     const listed = await t.query(internal.seoAgentRuns.listCollectingCompanies, { cursor: null });
     expect(listed.companies.map((company) => company.companyId)).not.toContain(seeded.companyId);

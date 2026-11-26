@@ -1,0 +1,18 @@
+# Generative Search → Brand radar → a page AI cites — the approved look (board "Page2" of docs/plans/assets/brand-radar-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Websites AI cites
+  page-header: ‹the record's name›
+figures
+  figure: Cited
+  figure: Questions
+  figure: Named you
+  figure: Your page cited
+chart-card: Its biggest questions
+table: Question | Searched | You | Track
+  table-bar: The questions it's cited for
+  table-controls
+    search: Search questions…
+  table-footer
+    select: Rows per page

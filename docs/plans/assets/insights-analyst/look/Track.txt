@@ -7,17 +7,19 @@ figures
   figure: Acted on
   figure: Proved right
   figure: Didn't hold
-search: Search changes...
 table: Change | When | Seen in | What followed | Result
   table-bar: The change log
     download: Download CSV
+  table-controls
+    search: Search changes...
   table-footer
     select: Rows per page
 notice (info)
-search: Search findings...
-filter: Result
 table: Finding | Acted on | Check on | Result
   table-bar: Findings, due first
     download: Download CSV
+  table-controls
+    search: Search findings...
+    filter: Result
   table-footer
     select: Rows per page

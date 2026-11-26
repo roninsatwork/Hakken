@@ -8,12 +8,13 @@ figures
   figure: With # reviews or more
   figure: Rated # or more
   figure: You don't watch yet
-search: Find a business…
-filter: Category
-filter: Distance
-filter: Claimed
 table: Business | Category | Distance | Rating | Reviews | Claimed | On your searches | Actions
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a business…
+    filter: Category
+    filter: Distance
+    filter: Claimed
   table-footer
     select: Rows per page

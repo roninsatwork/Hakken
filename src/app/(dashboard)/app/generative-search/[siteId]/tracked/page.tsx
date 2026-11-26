@@ -68,7 +68,7 @@ export default function GenerativeTrackedPage() {
   const { rows: sorted, tableSort } = useSiteSortedList(rows, SORTS, { opening: "added", name: promptOf });
   const pager = useSitePager(sorted, { isLoading: data === undefined });
   const all = data?.rows ?? [];
-  const credits = all.reduce((sum, row) => sum + row.engines.length, 0) * (data?.perAnswer ?? 0);
+  const credits = all.length * (data?.perCheck ?? 0);
   const namedSome = all.filter((row) => row.namedYou > 0).length;
 
   // What the eye reads: the same figures Mentions gives it, as these are the questions Mentions counts.
@@ -92,7 +92,7 @@ export default function GenerativeTrackedPage() {
       <SiteSees section="generativeSearch" screen="aiMentions" eye="tracked" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />
       <FigureRow columns={3}>
         <Figure emphasis label={t("boxes.tracked")} value={data ? String(all.length) : "–"} detail={data ? t("boxes.trackedDetail", { limit: data.limit }) : undefined} />
-        <Figure label={t("boxes.credits")} value={data ? credits.toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perAnswer }) : undefined} />
+        <Figure label={t("boxes.credits")} value={data ? credits.toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perCheck }) : undefined} />
         <Figure label={t("boxes.named")} value={data ? String(namedSome) : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
       </FigureRow>
 

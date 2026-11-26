@@ -314,6 +314,15 @@ one way to do it, and `src/test-time-limits-drift.test.ts` fails the others.
   file: that is how ten were found in six files. Ignore failures from
   module-level `Date.now()` or real elapsed time, which only that check
   breaks.
+- **Two collection runs hours apart run at a fixed moment** (2026-11-26). A
+  week's purchases (Web mentions, Google profiles) and 30 days' are keyed by a
+  period counted from 1 January 1970, a Thursday. "Collect now pressed twice
+  in a day buys once" opened its first run thirteen hours back on the real
+  clock, which on a Thursday morning was last week's period, so it was bought
+  again and the test failed until 1pm. Such a test runs inside
+  `atMidPeriod(…)` (`convex/seoCollection.test.ts`), and
+  `src/test-time-limits-drift.test.ts` fails an `openCycle(…, Date.now() - …)`
+  without a fixed moment.
 - **A screen whose figures end on a written day runs on a fixed day too**
   (2026-11-02). Search Console's screen tests held figures to 26 September
   and fixed no day: in October "Last month" was September, and on 2 November
@@ -586,6 +595,23 @@ drifted from the app: "We cannot go through this with every agent").
   52 once Search Console's 13 lists were made lean the same day),
   which may shrink, never grow: adding an entry is not the fix. The rest of a
   built table's look is on whoever builds it, so look.
+- **Filters are tick lists** (Anthony, 2026-11-26: "make this a rule - multi
+  select drop downs"). A filter that narrows a list is a `TickSelect` beside
+  the search box, every choice ticked to start, as Mentions' Show. Never a
+  one-choice dropdown with an "all" option, never a row of counts to press,
+  and never a count in a filter or a view switch. A picker that shows one
+  thing at a time (the dates, which website) stays a `Select`.
+  `npm run check:screen-kit` freezes the one-choice filters left in the app
+  (`singleFilters`, may shrink, never grow) and `npm run check:drawing`
+  refuses one on a board.
+- **A table's search sits inside the table's box** (Anthony, 2026-11-26, on the
+  Brand radar canvas: "why is this not in the table FFS i keep asking", then
+  "yes im happy with this make this a rule"). The search box, the filters and
+  the view switch go inside the table's own box, under its title and count,
+  never above it where they float between the table and the part over it.
+  `DataTable` draws it there for every table (`data-part="table-controls"`),
+  and its tests fail a search outside the box. `npm run check:drawing`
+  refuses a board with the search above its table.
 - **Words are Inter, numbers JetBrains Mono.**
 - **A chart never grows with the screen** (Anthony, 2026-11-05: "why is this so
   huge on full screen"). Anthony's screen is 3,200 wide. An `<svg>` with a fixed
@@ -687,9 +713,9 @@ drifted from the app: "We cannot go through this with every agent").
   and copy an existing screen that already does it — Subscription Plans and
   Manage Companies are the reference list screens. Do not infer a layout from
   the screen in front of you: a list screen is assembled in one order — title
-  and description, an explanation box if needed, the search box, the table, its
-  footer, then save controls — and the title goes above the search box, never
-  inside the table via `cardHeader`. Take the parts whole: `DataTable` for a
+  and description, an explanation box if needed, the table with its search box
+  inside its box (since 2026-11-26, above), its footer, then save controls —
+  and the page's title goes above the table, never inside it via `cardHeader`. Take the parts whole: `DataTable` for a
   list, `PageHeader` / `DetailHeader` / `DetailLayout` for the title,
   `Checkbox` for a tick box, `Field` for a text field, `Button` for a button,
   `SaveAction` / `SaveError` for saving. `npm run check:guards` fails on eight

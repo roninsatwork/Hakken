@@ -10,9 +10,10 @@ figures
 chart-card: Your share against your rivals
   filter: Rivals
   filter: Assistants
-search: Search businesses…
-filter: Show
 table: Business | Share | Up or down | Cards | Rating | Map
   table-bar: Every business the assistants name or show
+  table-controls
+    search: Search businesses…
+    filter: Show
   table-footer
     select: Rows per page

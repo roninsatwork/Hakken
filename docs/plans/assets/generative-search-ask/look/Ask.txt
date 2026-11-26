@@ -6,8 +6,9 @@ settings-card: Ask a question
   field: Your question
   filter: Assistants
   primary-action: Ask
-search: Search questions…
 table: Question | Asked | Answers | Named you | Tracked
   table-bar: Questions you've asked
+  table-controls
+    search: Search questions…
   table-footer
     select: Rows per page

@@ -79,7 +79,7 @@ describe("Ask AI assistants (A1)", () => {
     const { t, as, holdId, own, member, collector } = await setUp();
     const setup = await as.query(api.generativeAsk.askSetup, { siteId: holdId });
     // The assistants' apps follow Generative Search since 25 Nov 2026, so Google AI Mode can be asked too; each answer is one credit.
-    expect(setup).toEqual({ engines: [...AI_ENGINES], perQuestion: 10, perAnswer: 1, left: 10_000, switchedOn: true, tracked: 1, limit: 10 });
+    expect(setup).toEqual({ engines: [...AI_ENGINES], perQuestion: 10, perCheck: 6, left: 10_000, switchedOn: true, tracked: 1, limit: 10 });
 
     const askId = await as.mutation(api.generativeAsk.askQuestion, { siteId: holdId, prompt: `  ${QUESTION}  `, engines: ["chatgpt", "claude", "ai_mode"] });
     const pulls = await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect());
@@ -173,7 +173,7 @@ describe("Track this question, Tracked questions and Stop tracking (A1)", () => 
     const tracked = await as.query(api.generativeAsk.trackedQuestions, { siteId: holdId });
     // Google AI Mode counts on the list while the assistants' apps are read, as they are while Generative Search is on.
     expect(tracked.rows.map((row) => [row.prompt, row.engines])).toEqual([[TRACKED, ["chatgpt", "perplexity", "ai_mode"]], [QUESTION, ["chatgpt", "claude"]]]);
-    expect(tracked).toMatchObject({ perAnswer: 1, limit: 2 });
+    expect(tracked).toMatchObject({ perCheck: 6, limit: 2 });
     expect(await as.query(api.generativeAsk.askedQuestion, { siteId: holdId, askId })).toMatchObject({ tracked: true });
 
     // At the limit, another is refused in plain words.

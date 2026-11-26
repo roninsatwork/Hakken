@@ -4,7 +4,8 @@
 record-header: System Settings
 tabs: Identity | Security | System Options | Limits | Classification | Features
 page-header: Features
-search: Search features...
 table: Feature | What it does | Companies | Switched on
+  table-controls
+    search: Search features...
   table-footer
 save

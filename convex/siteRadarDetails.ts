@@ -53,11 +53,13 @@ function stepFor(kind: Kind, host: string): SeenStep | null {
 const websiteDetailArgs = { siteId: v.id("companyWebsites"), host: v.string() };
 
 export const websiteDetail = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.generativeSearch,
   args: websiteDetailArgs,
   returns: v.object({
     host: v.string(),
     kind: kindValidator,
+    /** The month read, "2026-10": your website's own reading's. */
+    month: v.union(v.string(), v.null()),
     times: v.number(),
     besideYou: v.number(),
     besideRivals: v.number(),
@@ -167,6 +169,7 @@ export async function readWebsiteDetail(ctx: SiteReader, args: ObjectType<typeof
   return {
     host,
     kind,
+    month: all.find((reading) => reading.you)?.part?.month ?? null,
     times,
     besideYou,
     besideRivals,
@@ -185,7 +188,7 @@ export async function readWebsiteDetail(ctx: SiteReader, args: ObjectType<typeof
 const questionDetailArgs = { siteId: v.id("companyWebsites"), question: v.string() };
 
 export const questionDetail = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.generativeSearch,
   args: questionDetailArgs,
   returns: v.object({
     question: v.string(),

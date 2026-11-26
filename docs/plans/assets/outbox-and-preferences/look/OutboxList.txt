@@ -3,8 +3,9 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Outbox
 notice (info)
-search: Find an email address…
-filter: Type
-filter: Status
 table: To | Type of communication | Status | Tries | Queued | Sent
+  table-controls
+    search: Find an email address…
+    filter: Type
+    filter: Status
   table-footer

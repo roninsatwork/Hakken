@@ -34,7 +34,10 @@ type QuestionAnswer = {
  */
 export function questionSees(answer: QuestionAnswer | null | undefined, kindName: (kind: string) => string, you: string, names: { yourRivals: string }) {
   if (!answer?.found) return undefined;
-  const named = [...answer.named].sort((left, right) => (left.place ?? Infinity) - (right.place ?? Infinity));
+  // Only the businesses the answer names: you're listed with no place when it didn't name you (`questionDetail`), and
+  // counted in, the eye said "names 2 businesses … ahead of you" of an answer that never named you (nec.ac.uk's "uk
+  // homeschooling", 26 November 2026).
+  const named = answer.named.filter((one) => one.place !== null).sort((left, right) => (left.place ?? Infinity) - (right.place ?? Infinity));
   const kinds = new Map<string, number>();
   for (const page of answer.pages) kinds.set(page.kind, (kinds.get(page.kind) ?? 0) + 1);
   return {

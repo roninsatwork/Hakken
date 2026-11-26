@@ -11,10 +11,11 @@ chart-card: Clicks and impressions each week
   checkbox: Clicks
   checkbox: Impressions
   checkbox: Click-through rate (%)
-search: Find a page…
-filter: Classification
 table: Page | Clicks | Impressions | CTR | Position | Google clicks
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: Classification
   table-footer
     select: Rows per page

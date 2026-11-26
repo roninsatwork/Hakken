@@ -9,12 +9,13 @@ figures
   figure: Name you without a link
 notice (info)
 chart-card: New mentions, by how they speak about you
-search: Find a page or website…
-filter: Tone
-filter: Kind of site
-filter: Link
 table: Date | Page | Kind | Tone | Link | Strength
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page or website…
+    filter: Tone
+    filter: Kind of site
+    filter: Link
   table-footer
     select: Rows per page

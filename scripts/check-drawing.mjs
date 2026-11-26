@@ -78,6 +78,19 @@ export function tableCellWords(html) {
 }
 
 /** The problems in one drawing, each a line a person can act on. */
+/** The parts that may sit on a table's search row: the search box, its filters and the view switch. */
+const TABLE_CONTROL_PARTS = new Set(["search", "filter", "select", "choice", "dates-menu"]);
+
+/** How many table boxes (`data-part="table"`) are open at a point in a board's markup. */
+function openTablesBefore(html, at) {
+  const open = [];
+  for (const tag of html.slice(0, at).matchAll(/<div\b[^>]*>|<\/div>/g)) {
+    if (tag[0] === "</div>") open.pop();
+    else open.push(/\bdata-part="table"/.test(tag[0]));
+  }
+  return open.filter(Boolean).length;
+}
+
 export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
   const problems = [];
   const own = new Set();
@@ -122,6 +135,31 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
   for (const match of html.matchAll(/font-family:\s*([^;"}]+)/g)) {
     const first = match[1].split(",")[0].trim().replace(/['"]/g, "");
     if (!["Inter", "JetBrains Mono", "inherit", "var(--font-sans)", "var(--font-mono)"].includes(first)) problems.push(`font ${first} is not the app's — words are Inter, numbers JetBrains Mono`);
+  }
+
+  // A table's search box, filters and view switch sit inside the table's own box, under its title and count (Anthony,
+  // 2026-11-26: "why is this not in the table", then "yes im happy with this make this a rule"). A search box followed
+  // by a table with only controls between them is a table's search drawn above its box. The shared table has drawn it
+  // inside since the same day, so a copy of today's page is held to it too.
+  for (const search of html.matchAll(/data-part="search"/g)) {
+    if (openTablesBefore(html, search.index) > 0) continue;
+    const next = html.indexOf('data-part="table"', search.index);
+    if (next === -1) continue;
+    const between = [...html.slice(search.index, next).matchAll(/data-part="([^"]+)"/g)].map((part) => part[1]);
+    if (between.every((part) => TABLE_CONTROL_PARTS.has(part))) {
+      problems.push("a table's search box sits above the table. Put the search, the filters and the view switch inside the table's box, under its title and count");
+    }
+  }
+
+  // A filter that narrows a list is a tick list, never a one-choice dropdown with an "all" option (Anthony,
+  // 2026-11-26: "make this a rule - multi select drop downs"). A copy of today's page is let through.
+  if (!/<!--\s*copied-from-app/.test(html)) {
+    for (const chip of html.matchAll(/<div\b[^>]*data-part="filter"[^>]*data-part-label="([^"]*)"[^>]*>[\s\S]*?<select\b[^>]*>([\s\S]*?)<\/select>/g)) {
+      const first = chip[2].match(/<option\b([^>]*)>([^<]*)<\/option>/);
+      if (first && (/value=""/.test(first[1]) || /^(All|Every|Any)\b/.test(first[2].trim()))) {
+        problems.push(`the "${chip[1]}" filter picks one choice. A filter is a tick list: TickSelect, every choice ticked to start, as Mentions' Show`);
+      }
+    }
   }
 
   for (const match of html.matchAll(/min-width:\s*(\d+)px/g)) {

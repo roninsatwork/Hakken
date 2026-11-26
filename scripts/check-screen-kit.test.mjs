@@ -834,3 +834,59 @@ describe("the pill rules", () => {
     });
   });
 });
+
+describe("the one-choice filters rule", () => {
+  const single =
+    'import { Select } from "@/src/ui/components/screens/Select";\n' +
+    "export const Probe = ({ kind, setKind }: { kind: string; setKind: (next: string) => void }) => (\n" +
+    '  <Select chip={{ label: "Kind", choice: kind ? kind : null }} value={kind} onChange={setKind}>\n' +
+    '    <option value="">Every kind</option>\n' +
+    "  </Select>\n" +
+    ");\n";
+
+  it("catches a filter drawn as a one-choice dropdown", () => {
+    write(single);
+
+    expect(findHandWrittenParts()).toContainEqual({ rule: "singleFilters", file: probeRelative, count: 1, frozen: 0 });
+  });
+
+  it("catches the `|| null` form and TableFilterSelect", () => {
+    write(
+      "export const Probe = ({ host }: { host: string }) => (\n" +
+        "  <>\n" +
+        '    <Select chip={{ label: "Website", choice: host || null }} value={host} onChange={() => {}} />\n' +
+        '    <TableFilterSelect label="Owner" options={[]} value={null} onChange={() => {}} allLabel="All" filterPlaceholder="" noMatchesLabel="" />\n' +
+        "  </>\n" +
+        ");\n"
+    );
+
+    expect(findHandWrittenParts()).toContainEqual({ rule: "singleFilters", file: probeRelative, count: 2, frozen: 0 });
+  });
+
+  it("leaves a tick list and a picker that always shows a choice alone", () => {
+    write(
+      "export const Probe = ({ site, kinds }: { site: { id: string; host: string }; kinds: string[] }) => (\n" +
+        "  <>\n" +
+        '    <TickSelect label="Kind" everyWord="Every kind" choices={[]} ticked={kinds} onChange={() => {}} />\n' +
+        '    <Select chip={{ label: "Website", choice: site.host }} value={site.id} onChange={() => {}} />\n' +
+        "  </>\n" +
+        ");\n"
+    );
+
+    expect(findHandWrittenParts().filter((offender) => offender.rule === "singleFilters")).toEqual([]);
+  });
+
+  it("lets a file keep the one-choice filters it had, and no more", () => {
+    write(single);
+
+    expect(findHandWrittenParts(loadFrozen({ singleFilters: { [probeRelative]: 1 } })).some((o) => o.rule === "singleFilters")).toBe(false);
+    expect(findStaleFreezes(loadFrozen({ singleFilters: { [probeRelative]: 1 } }))).toEqual([]);
+
+    write('export const Probe = () => <span>Done</span>;\n');
+    expect(findStaleFreezes(loadFrozen({ singleFilters: { [probeRelative]: 1 } }))).toContainEqual({
+      rule: "singleFilters",
+      file: probeRelative,
+      reason: "no longer draws a one-choice filter",
+    });
+  });
+});

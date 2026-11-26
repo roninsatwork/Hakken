@@ -12,11 +12,12 @@ figures
   figure: plugandplaydesign.co.uk →
   figure: pixelfield.co.uk →
 section: Past lookups
-search: Find a keyword…
-filter: Intent
 table: Keyword | Country | Volume | Difficulty | Intent | Position | Looked up
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a keyword…
+    filter: Intent
   table-footer
     select: Rows per page
 section: Research lists

@@ -11,8 +11,9 @@ figures
   figure: Named only your rivals
   figure: Named you
   figure: Named neither you nor a rival
-filter: Show
 table: Checked | Assistant | Named | Rivals
   table-bar: Each assistant's answer at each check
+  table-controls
+    filter: Show
   table-footer
     select: Rows per page

@@ -113,4 +113,22 @@ describe("check:drawing", () => {
     // DaysChart's score strip is a CompactList: "Than the day before" heads a readout, not a list.
     expect(check(`<div data-part="compact-list" class="w-full"><table><thead><tr><th>Up or down</th><th>Than the day before</th></tr></thead></table></div>`)).toEqual([]);
   });
+
+  it("refuses a filter that picks one choice, and leaves a picker and a copy of today's page alone", () => {
+    const filter = (first) => `<div data-part="filter" data-part-label="Kind"><span>Kind</span><select aria-label="Kind">${first}<option value="news">News</option></select></div>`;
+    expect(check(filter(`<option value="">Every kind</option>`))).toEqual([expect.stringContaining(`the "Kind" filter picks one choice`)]);
+    expect(check(filter(`<option value="every">All websites</option>`))).toHaveLength(1);
+    expect(check(filter(`<option value="2026-11-02">2 November 2026</option>`))).toEqual([]);
+    expect(check(`<!-- copied-from-app -->${filter(`<option value="">Every kind</option>`)}`)).toEqual([]);
+  });
+
+  it("refuses a table's search box drawn above the table, and passes one inside it", () => {
+    const search = `<div data-part="search"><input placeholder="Search questions…"></div>`;
+    const chip = `<div data-part="filter" data-part-label="Show"><button>Show</button></div>`;
+    const table = (inside) => `<div data-part="table"><div data-part="table-bar"><h3 data-part-title>Questions</h3></div>${inside}<table></table></div>`;
+    expect(check(`<div>${search}${chip}</div>${table("")}`)).toEqual([expect.stringContaining("search box sits above the table")]);
+    expect(check(table(`<div>${search}${chip}</div>`))).toEqual([]);
+    expect(check(`<div>${search}</div><div data-part="chart"></div>${table("")}`)).toEqual([]);
+    expect(check(`<!-- copied-from-app --><div>${search}</div>${table("")}`)).toHaveLength(1);
+  });
 });

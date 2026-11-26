@@ -1,6 +1,6 @@
 import type { Doc } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
-import { creditKindOfFamily, creditUnitsOfRequest } from "./creditKinds";
+import { creditKindOfLine, creditUnitsOfRequest } from "./creditKinds";
 import { findSeoOperation } from "./dataForSeoRegistry";
 import { boughtForCompetitor, competitorFirstPageOnly } from "./seoBuyingRules";
 import { sentOffset } from "./sitePagedLists";
@@ -42,7 +42,8 @@ export async function competitorChargeUnderTodaysRules(
   let kept = 0;
   for (const line of lines) {
     const family = findSeoOperation(line.operationId)?.family;
-    if (!family || creditKindOfFamily(family) !== charge.kind) continue;
+    // The line's own kind where it has one: a Brand radar reading, a tracked question's line.
+    if (!family || creditKindOfLine(line, family) !== charge.kind) continue;
     const pull = await ctx.db.get(line.pullId);
     if (!pull) continue;
     const units = creditUnitsOfRequest(charge.kind, pull.taskArgsJson);

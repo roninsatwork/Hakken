@@ -7,11 +7,12 @@ figures
   figure: Crawled →
   figure: Shown by Google →
   figure: Ranking →
-search: Find a page…
-filter: Where it differs
-filter: Group
 table: Page | Group | Sitemap file | Crawled | Shown by Google | Ranks | Clicks (# days)
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Find a page…
+    filter: Where it differs
+    filter: Group
   table-footer
     select: Rows per page

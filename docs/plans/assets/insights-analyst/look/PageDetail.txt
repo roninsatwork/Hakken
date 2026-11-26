@@ -11,21 +11,24 @@ figures
   figure: Visitors
   figure: Google clicks
 chart-card: Visitors for each enquiry
-search: Find a search
 table: Search | Searches a month | Your place | Best rival
   table-bar: # search · The searches this page ranks for, the most searched first
     download: Download CSV
+  table-controls
+    search: Find a search
   table-footer
     select: Rows per page
-search: Search where they came from
 table: Came from | Kind | Share of its views
   table-bar: Where its visitors were just before
     download: Download CSV
+  table-controls
+    search: Search where they came from
   table-footer
     select: Rows per page
-search: Find a page or question
 table: Page | Cited by | For | Times cited
   table-bar: # rival pages · Rivals' pages AI assistants cite for the same questions
     download: Download CSV
+  table-controls
+    search: Find a page or question
   table-footer
     select: Rows per page

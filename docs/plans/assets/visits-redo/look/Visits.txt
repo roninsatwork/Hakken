@@ -14,10 +14,11 @@ chart-card: New and returning visits
 filter: By
 filter: Compare with
 notice (info)
-search: Find a group…
-choice: Showing: New or returning | Browsers | Operating systems | Age | Gender | Interests
 table: Visitor | People | Visits | Engaged | Conversions | Change | Lands most on
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a group…
+    choice: Showing: New or returning | Browsers | Operating systems | Age | Gender | Interests
   table-footer
     select: Rows per page

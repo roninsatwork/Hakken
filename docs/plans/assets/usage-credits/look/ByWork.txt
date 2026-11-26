@@ -10,10 +10,11 @@ figures
   figure: Runs
   figure: Price
   figure: Each run
-search: Find a keyword, question or person…
-filter: Website
-filter: User
 table: Date | Time | Description | User | Out
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a keyword, question or person…
+    filter: Website
+    filter: User
   table-footer

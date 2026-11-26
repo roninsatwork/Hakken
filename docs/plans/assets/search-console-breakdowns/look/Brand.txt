@@ -10,12 +10,13 @@ figures
   figure: Searches Google hides
 chart-card: Clicks each week
 filter: Show
-search: Search keywords…
-filter: Searches
-filter: Position
-filter: Device
 table: Keyword | Clicks | Up or down | Shown | CTR | Position
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search keywords…
+    filter: Searches
+    filter: Position
+    filter: Device
   table-footer
     select: Rows per page

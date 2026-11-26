@@ -9,11 +9,12 @@ figures
   figure: Times Google showed them
   figure: Clicks they got
 chart-card: Which page Google showed for ai agency each day
-search: Search keywords…
-filter: Intent
-filter: Position
 table: On the chart | Keyword | Pages | Swaps | Shown | Clicks | Position
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search keywords…
+    filter: Intent
+    filter: Position
   table-footer
     select: Rows per page

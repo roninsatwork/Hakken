@@ -1,0 +1,17 @@
+# Generative Search → Brand radar → Overview — the approved look (board "Main" of docs/plans/assets/brand-radar-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Brand radar
+figures
+  figure: Named you
+  figure: Your share
+  figure: Named only your rivals
+  figure: Your pages cited →
+chart-card: Who AI Overviews name most
+table: Question | Searched | You | Rivals | Track
+  table-bar: Who AI Overviews named for each question
+  table-controls
+    search: Search questions…
+    filter: Show
+  table-footer
+    select: Rows per page

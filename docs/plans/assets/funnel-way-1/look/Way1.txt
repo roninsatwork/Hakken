@@ -12,10 +12,11 @@ filter: Show
 filter: Compare with
 chart-card: Where people went next
 page-flow
-search: Find a page…
-filter: Classification
 table: On the chart | Page | Visits | Left | Stayed | Most went to | Events
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: Classification
   table-footer
     select: Rows per page

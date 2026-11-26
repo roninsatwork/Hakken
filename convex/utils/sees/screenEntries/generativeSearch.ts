@@ -117,4 +117,76 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     ],
     never: [...MARKET_MONEY],
   },
+  // Brand radar's pages joined on 26 November 2026, moved from Visibility (brand-radar-generative-search-plan-2026-11-26.md,
+  // step 5). They read Google's AI Overviews once a month for real searches, not the company's own questions.
+  "generativeSearch.brandRadar": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › Overview: how often Google's AI Overviews named this website and each rival it watches in the newest month, for real Google searches nobody chose, and the questions behind them",
+    parts: [
+      "the four boxes: the times an AI Overview named this website, its share among the businesses watched, the questions that named only its rivals, and its pages cited",
+      "the chart: the times an AI Overview named each business watched, this website lit",
+      "the table: each question once, how often it's searched, where it named this website, the rivals it named, and a button to track it",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.brandRadarWebsites": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › Websites AI cites: the websites Google's AI Overviews cite when they name this website or a rival, beside whom, in the newest month",
+    parts: [
+      "the four boxes: the websites cited, those cited beside this website too, those cited beside rivals only, and the times this website's own pages were cited",
+      "the chart: the eight websites cited most, the times beside this website above the line and beside its rivals below",
+      "the table: each website, its kind, the times cited, beside this website, and beside how many rivals; or the pages cited most",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.brandRadarGaps": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › AI Overview gaps: this website's tracked Google searches at their newest check, where it ranks, and whether the AI Overview at the top cites it or others",
+    parts: [
+      "the four boxes: the searches showing an AI Overview, those citing this website, those in Google's top 10 that cite others, and those that cite others",
+      "the chart: the searches in Google's top 10, from 11 to 100 and not in the top 100, each split by whether the AI Overview cites this website, others, or isn't shown",
+      "the table: each search, this website's place at the newest check, whether the AI Overview cites it, the websites it cites, and how often it's searched",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.brandRadarQuestion": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › a question: who Google's AI Overview named for one real Google search in the newest month, and the pages it cited",
+    parts: [
+      "the four boxes: the business it named first, whether it named this website, how often the question is searched, and the pages it cited",
+      "the chart: the pages it cited, by the kind of website each is on",
+      "the table: each page it cited, its website and that website's kind",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.brandRadarWebsite": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › a website AI cites: how often Google's AI Overviews cited one website in the newest month, beside this website and beside each rival, and for which questions",
+    parts: [
+      "the four boxes: the times it was cited, beside this website and beside rivals, the questions it's cited for, and its pages cited",
+      "the chart: the times it was cited beside each business watched, this website lit",
+      "the table: each question it's cited for, how often it's searched, and its page the AI Overview cites",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.brandRadarPage": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › a page AI cites: the real Google searches whose AI Overview cited one page in the newest month, and whether each named this website",
+    parts: [
+      "the four boxes: the times it was cited, its questions and how often they're searched, those naming this website, and those citing one of this website's pages too",
+      "the chart: its questions searched most",
+      "the table: each question, how often it's searched, where it named this website, and a button to track it",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.brandRadarSearch": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Brand radar › one of your searches: Google's results for one tracked search at its newest check, and the websites the AI Overview at the top cites",
+    parts: [
+      "the four boxes: this website's place and the check before, whether the AI Overview cites it, how often it's searched, and a rival it cites",
+      "the box: every website the AI Overview cites, and which of them are in Google's results below",
+      "the table: Google's results in order, each website, its place, its page and whether the AI Overview cites it",
+    ],
+    never: [...MARKET_MONEY],
+  },
 };

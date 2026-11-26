@@ -22,9 +22,10 @@ chart-card: How far people got
 filter: Came from
 step-flow
   page-flow
-search: Find a channel…
 table: Came from | Visits | Left straight away | Added to basket | Started checkout | Bought
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a channel…
   table-footer
     select: Rows per page

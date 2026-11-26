@@ -652,6 +652,7 @@ import type * as siteBackfill from "../siteBackfill.js";
 import type * as siteBackfillRaw from "../siteBackfillRaw.js";
 import type * as siteBands from "../siteBands.js";
 import type * as siteBrandRadar from "../siteBrandRadar.js";
+import type * as siteBrandRadarRecords from "../siteBrandRadarRecords.js";
 import type * as siteBusinessDetail from "../siteBusinessDetail.js";
 import type * as siteCharts from "../siteCharts.js";
 import type * as siteChecks from "../siteChecks.js";
@@ -941,6 +942,7 @@ import type * as utils_sees_analyticsVisitors from "../utils/sees/analyticsVisit
 import type * as utils_sees_backlinks from "../utils/sees/backlinks.js";
 import type * as utils_sees_competitors from "../utils/sees/competitors.js";
 import type * as utils_sees_eyeData_bing from "../utils/sees/eyeData/bing.js";
+import type * as utils_sees_eyeData_brandRadar from "../utils/sees/eyeData/brandRadar.js";
 import type * as utils_sees_eyeData_clarity from "../utils/sees/eyeData/clarity.js";
 import type * as utils_sees_eyeData_englishDays from "../utils/sees/eyeData/englishDays.js";
 import type * as utils_sees_eyeData_generativeSearch from "../utils/sees/eyeData/generativeSearch.js";
@@ -979,6 +981,7 @@ import type * as utils_sees_mentions from "../utils/sees/mentions.js";
 import type * as utils_sees_organic from "../utils/sees/organic.js";
 import type * as utils_sees_overviewFigures from "../utils/sees/overviewFigures.js";
 import type * as utils_sees_own_bing from "../utils/sees/own/bing.js";
+import type * as utils_sees_own_brandRadar from "../utils/sees/own/brandRadar.js";
 import type * as utils_sees_own_clarity from "../utils/sees/own/clarity.js";
 import type * as utils_sees_own_dashboard from "../utils/sees/own/dashboard.js";
 import type * as utils_sees_own_generativeSearch from "../utils/sees/own/generativeSearch.js";
@@ -1810,6 +1813,7 @@ declare const fullApi: ApiFromModules<{
   siteBackfillRaw: typeof siteBackfillRaw;
   siteBands: typeof siteBands;
   siteBrandRadar: typeof siteBrandRadar;
+  siteBrandRadarRecords: typeof siteBrandRadarRecords;
   siteBusinessDetail: typeof siteBusinessDetail;
   siteCharts: typeof siteCharts;
   siteChecks: typeof siteChecks;
@@ -2099,6 +2103,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/backlinks": typeof utils_sees_backlinks;
   "utils/sees/competitors": typeof utils_sees_competitors;
   "utils/sees/eyeData/bing": typeof utils_sees_eyeData_bing;
+  "utils/sees/eyeData/brandRadar": typeof utils_sees_eyeData_brandRadar;
   "utils/sees/eyeData/clarity": typeof utils_sees_eyeData_clarity;
   "utils/sees/eyeData/englishDays": typeof utils_sees_eyeData_englishDays;
   "utils/sees/eyeData/generativeSearch": typeof utils_sees_eyeData_generativeSearch;
@@ -2137,6 +2142,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/organic": typeof utils_sees_organic;
   "utils/sees/overviewFigures": typeof utils_sees_overviewFigures;
   "utils/sees/own/bing": typeof utils_sees_own_bing;
+  "utils/sees/own/brandRadar": typeof utils_sees_own_brandRadar;
   "utils/sees/own/clarity": typeof utils_sees_own_clarity;
   "utils/sees/own/dashboard": typeof utils_sees_own_dashboard;
   "utils/sees/own/generativeSearch": typeof utils_sees_own_generativeSearch;

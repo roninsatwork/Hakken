@@ -225,13 +225,33 @@ describe("the standard shape every screen inherits", () => {
       search: { value: "", onChange: vi.fn(), placeholder: "Search people" },
     });
 
+    // The table's own box holds the search row since 2026-11-26, so the count
+    // stops there: inside it, only the search box itself has a border.
     const input = screen.getByPlaceholderText("Search people");
     let bordered = 0;
-    for (let node = input.parentElement; node && node !== container; node = node.parentElement) {
-      if (/\bborder\b/.test(node.className)) bordered += 1;
+    for (let node = input.parentElement; node && node !== container && node.dataset.part !== "table"; node = node.parentElement) {
+      if (/(?:^|\s)border(?:\s|$)/.test(node.className)) bordered += 1;
     }
 
     expect(bordered).toBe(1);
+  });
+
+  it("puts the search row inside the table's box, under its title", () => {
+    // Anthony, 2026-11-26: "why is this not in the table", then "yes im happy
+    // with this make this a rule". Above the box, the row floated between the
+    // table and the part over it.
+    const { container } = renderTable({
+      search: { value: "", onChange: vi.fn(), placeholder: "Search people" },
+      filters: <button type="button">Show</button>,
+      cardHeader: <div data-testid="title">People</div>,
+    });
+
+    const box = container.querySelector('[data-part="table"]');
+    const row = container.querySelector('[data-part="table-controls"]');
+    expect(box?.contains(screen.getByPlaceholderText("Search people"))).toBe(true);
+    expect(box?.contains(screen.getByRole("button", { name: "Show" }))).toBe(true);
+    expect(row?.previousElementSibling).toBe(screen.getByTestId("title"));
+    expect(row?.nextElementSibling?.querySelector("table")).not.toBe(null);
   });
 
   it("renders exactly one table and one search box", () => {

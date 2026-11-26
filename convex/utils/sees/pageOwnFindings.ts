@@ -1,4 +1,5 @@
 import { BING_OWN } from "./own/bing";
+import { BRAND_RADAR_OWN } from "./own/brandRadar";
 import { CLARITY_OWN } from "./own/clarity";
 import { DASHBOARD_OWN } from "./own/dashboard";
 import { GENERATIVE_SEARCH_OWN } from "./own/generativeSearch";
@@ -28,4 +29,5 @@ export const OWN_FINDINGS: Readonly<Record<string, { general: boolean; find: (da
   ...VISIBILITY_OWN,
   ...DASHBOARD_OWN,
   ...GENERATIVE_SEARCH_OWN,
+  ...BRAND_RADAR_OWN,
 };

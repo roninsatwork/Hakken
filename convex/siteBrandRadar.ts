@@ -17,9 +17,10 @@ import { MAX_PROMPTS_PER_WEBSITE } from "./utils/promptLimits";
 import type { Site } from "./websiteSiteRows";
 
 /**
- * Visibility → Brand radar (docs/plans/active/discovery-local-reputation-ai-
- * plan.md, step 4, D18; drawn as "Brand radar · Overview" and "Brand radar ·
- * Websites AI cites"): how often Google's AI answers name the website beside
+ * Generative Search → Brand radar, moved from Visibility on 26 November 2026
+ * (brand-radar-generative-search-plan-2026-11-26.md; first docs/plans/active/
+ * discovery-local-reputation-ai-plan.md, step 4, D18; drawn as "Brand radar ·
+ * Overview" and "Brand radar · Websites AI cites"): how often Google's AI answers name the website beside
  * the rivals watched with it, the questions behind them, and the websites
  * those answers quote — every figure worked out here from each website's
  * monthly reading (rule 4).
@@ -70,7 +71,7 @@ const pathOf = pathOfUrl;
 const onHost = urlIsOnHost;
 
 export const radarOverview = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.generativeSearch,
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({
     month: v.union(v.string(), v.null()),
@@ -176,9 +177,11 @@ const kindValidator = v.union(v.literal("DIRECTORY"), v.literal("REVIEWS"), v.li
 const radarSourcesArgs = { siteId: v.id("companyWebsites") };
 
 export const radarSources = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.generativeSearch,
   args: radarSourcesArgs,
   returns: v.object({
+    /** The month read, "2026-10": your website's own reading's. */
+    month: v.union(v.string(), v.null()),
     websites: v.array(v.object({
       host: v.string(),
       kind: kindValidator,
@@ -227,6 +230,7 @@ export async function readRadarSources(ctx: SiteReader, args: ObjectType<typeof 
   }
   const yours = [...pages.entries()].filter(([url]) => kindOf(hostOf(url)) === "YOURS");
   const result = {
+    month: all.find((reading) => reading.you)?.part?.month ?? null,
     websites: [...websites.entries()].map(([host, row]) => ({ host, kind: kindOf(host), times: row.times, besideYou: row.besideYou, besideRivals: row.besideRivals, rivalsBeside: row.rivals.size })),
     pages: [...pages.entries()].sort((left, right) => right[1].times - left[1].times).slice(0, 5)
       .map(([url, row]) => ({ url, host: hostOf(url), kind: kindOf(hostOf(url)), times: row.times, citedFor: row.citedFor })),

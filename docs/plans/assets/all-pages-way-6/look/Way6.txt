@@ -15,11 +15,12 @@ page-map
 chart-card: Views each day
 filter: Show
 filter: Your whole website
-search: Find a page…
-filter: Classification
-filter: Show
 table: On the chart | Page | Visits | Views | Up or down | Time on page | Conversions | Up or down
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: Classification
+    filter: Show
   table-footer
     select: Rows per page

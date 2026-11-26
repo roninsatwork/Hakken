@@ -11,11 +11,12 @@ figures
 chart-card: Clicks at each position in Google
 filter: Count
 mirror-bars
-search: Search pages…
-filter: Page type
-filter: Position
 table: Page | Shown | Position | Clicks | Usually
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search pages…
+    filter: Page type
+    filter: Position
   table-footer
     select: Rows per page

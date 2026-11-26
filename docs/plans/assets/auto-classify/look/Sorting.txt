@@ -6,8 +6,9 @@ page-header: Page classification
 choice: View: Pages · # | Classifications · #
 notice (info)
 notice (warning)
-search: Find a page…
-filter: Classification
 table: Tick | Page | Classification | How it's set | Clicks | Remove
   table-bar
+  table-controls
+    search: Find a page…
+    filter: Classification
   table-footer

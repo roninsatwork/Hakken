@@ -3,10 +3,11 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: News
 notice (info)
-search: Search stories by title
-filter: From
-filter: Channel
-filter: Knowledge
 table: Story | From | Published | Words kept | In knowledge | Actions
   table-bar
+  table-controls
+    search: Search stories by title
+    filter: From
+    filter: Channel
+    filter: Knowledge
   table-footer

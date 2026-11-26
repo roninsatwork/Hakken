@@ -9,10 +9,11 @@ figures
   figure: Recommended by ChatGPT
   figure: Google rating
   figure: Pages naming it
-choice: What the list shows: Google's AI · # | ChatGPT · # | Google Maps · # | Pages naming it · # | Posts · #
-search: Find in this list…
 table: Search | Volume | It came | You came
   table-bar
     download: Download CSV
+  table-controls
+    choice: What the list shows: Google's AI · # | ChatGPT · # | Google Maps · # | Pages naming it · # | Posts · #
+    search: Find in this list…
   table-footer
     select: Rows per page

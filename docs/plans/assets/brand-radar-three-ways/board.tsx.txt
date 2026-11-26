@@ -1,0 +1,1406 @@
+// Brand radar moves into Generative Search, redrawn three ways each (Anthony, 26 November 2026: "i think we move all 3
+// but its not a straight move, please look at recent agent work about UX upgrades ... draw 3 versions of each page on a
+// canvas and dont forget the detail pages").
+// Figures are nec.ac.uk's (National Extension College), read from dev on 26 November 2026: Brand radar's October 2026
+// reading and the tracked searches' newest Google check, 2 November 2026.
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { FileText, Globe, MessageSquareQuote, Plus, Search as SearchIcon } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { SearchBar } from "@/src/ui/components/screens/Table";
+import { SiteMark, SiteMarks } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { VisitLink } from "@/src/app/(dashboard)/app/sites/_components/VisitLink";
+import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { TickActions, tickColumn, type TableTicks } from "@/src/ui/components/screens/TableTicks";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { HundredGrid } from "@/src/ui/components/screens/HundredGrid";
+import { MirrorBars } from "@/src/ui/components/screens/MirrorBars";
+import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
+import DATA from "./data.json";
+
+const noop = () => {};
+const SITE_ID = "gs7p4yn3y3af2hzrn62fbbbmj98gjxr8";
+const HOST = "nec.ac.uk";
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+const MONTH = "October 2026";
+const CHECKED = "2 November";
+const CHECKED_BEFORE = "20 October";
+/** What tracking a question costs at every check (data-follows-features-2026-11-25.md). */
+const CHECK_CREDITS = 6;
+
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const percent = (value: number) => `${Math.round(value)}%`;
+const place = (value: number | null) => {
+  if (value === null) return "–";
+  const tens = value % 100;
+  const end = tens >= 11 && tens <= 13 ? "th" : value % 10 === 1 ? "st" : value % 10 === 2 ? "nd" : value % 10 === 3 ? "rd" : "th";
+  return `${value}${end}`;
+};
+const pathOf = (url: string) => {
+  try {
+    const parsed = new URL(url);
+    return `${parsed.hostname.replace(/^www\./, "")}${parsed.pathname}`;
+  } catch {
+    return url;
+  }
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The figures.
+
+type Business = { host: string; name: string; you: boolean; mentions: number; asks: number; pages: number };
+type Question = { q: string; v: number; you: number | null; rivals: string[]; page: string | null };
+type WebsiteKind = "WEBSITE" | "REFERENCE" | "NEWS" | "RIVAL" | "FORUM" | "VIDEO" | "REVIEWS" | "YOURS" | "DIRECTORY";
+type Website = { host: string; kind: WebsiteKind; times: number; you: number; rivals: number; rivalCount: number };
+type QuotedPage = { url: string; host: string; kind: WebsiteKind; times: number; for: string };
+type Gap = { keyword: string; overview: boolean; quotesYou: boolean; quotes: string[]; volume: number | null; yourPage: string | null; place: number | null; best: number | null };
+
+const BUSINESSES = DATA.businesses as Business[];
+const QUESTIONS = DATA.questions as Question[];
+const WEBSITES = (DATA.websites as Website[]).filter((row) => row.kind !== "YOURS");
+const OWN_WEBSITE = (DATA.websites as Website[]).find((row) => row.kind === "YOURS")!;
+const QUOTED_PAGES = DATA.pages as QuotedPage[];
+const GAPS = DATA.gaps as Gap[];
+
+const ORDER = ["nec.ac.uk", "openstudycollege.com", "oxbridgehomelearning.uk", "stonebridge.uk.com", "wolseyhalloxford.org.uk"];
+const WATCHED = ORDER.map((host) => BUSINESSES.find((row) => row.host === host)!);
+const YOU = WATCHED[0];
+const RIVALS = WATCHED.slice(1);
+const NAME_OF = new Map(WATCHED.map((row) => [row.host, row.name]));
+const nameOf = (host: string) => NAME_OF.get(host) ?? host;
+// Amber is left out, so no rival's colour sits beside your orange.
+const COLOUR_AT = [0, 1, 2, 4, 5];
+const colourOf = (host: string) => {
+  const at = ORDER.indexOf(host);
+  return at >= 0 ? SITE_SERIES_COLOURS[COLOUR_AT[at]] : CHART_COMPARATOR_GREY;
+};
+const ALL_MENTIONS = WATCHED.reduce((sum, row) => sum + row.mentions, 0);
+const shareOf = (row: Business) => (row.mentions / ALL_MENTIONS) * 100;
+const RANKED = [...WATCHED].sort((left, right) => right.mentions - left.mentions);
+const YOUR_PLACE = RANKED.indexOf(YOU) + 1;
+const LEADER = RANKED[0];
+
+type Who = "every" | "youOnly" | "both" | "rivals" | "noOne";
+const whoOf = (row: Question): Exclude<Who, "every"> => (row.you !== null ? (row.rivals.length > 0 ? "both" : "youOnly") : row.rivals.length > 0 ? "rivals" : "noOne");
+const COUNT: Record<Who, number> = {
+  every: QUESTIONS.length,
+  youOnly: QUESTIONS.filter((row) => whoOf(row) === "youOnly").length,
+  both: QUESTIONS.filter((row) => whoOf(row) === "both").length,
+  rivals: QUESTIONS.filter((row) => whoOf(row) === "rivals").length,
+  noOne: QUESTIONS.filter((row) => whoOf(row) === "noOne").length,
+};
+const RIVALS_ONLY_ASKED = QUESTIONS.filter((row) => whoOf(row) === "rivals").reduce((sum, row) => sum + row.v, 0);
+// Mentions' own groups (generativeSearch.mentions.table.kinds).
+const WHO_WORDS: Record<Exclude<Who, "every">, string> = { youOnly: "Only you", both: "You and rivals", rivals: "Only rivals", noOne: "Not you or a rival" };
+const WHO_KINDS = ["rivals", "noOne", "both", "youOnly"] as const;
+const EVERY_WHO: string[] = [...WHO_KINDS];
+
+const KIND_WORDS: Record<WebsiteKind, string> = {
+  WEBSITE: "Website", REFERENCE: "Reference", NEWS: "News", RIVAL: "Rival", FORUM: "Forum", VIDEO: "Video", REVIEWS: "Review site", YOURS: "Yours", DIRECTORY: "Directory",
+};
+const KIND_PLURAL: Partial<Record<WebsiteKind, string>> = {
+  WEBSITE: "Websites", REFERENCE: "References", NEWS: "News", FORUM: "Forums", VIDEO: "Videos", REVIEWS: "Review sites", RIVAL: "Rivals",
+};
+/** What to do about a website, by its kind, as Brand radar's eye says it today (`siteRadarDetails.stepFor`). */
+const STEP_OF: Partial<Record<WebsiteKind, string>> = {
+  DIRECTORY: "Get listed", REVIEWS: "Get listed", VIDEO: "Make a video", FORUM: "Join in", NEWS: "Get written about", WEBSITE: "Get written about",
+};
+const QUOTE_YOU = WEBSITES.filter((row) => row.you > 0).length;
+const RIVALS_NOT_YOU = WEBSITES.filter((row) => row.you === 0 && row.rivals > 0).length;
+
+const WITH_BOX = GAPS.filter((row) => row.overview);
+const BOX_QUOTES_YOU = WITH_BOX.filter((row) => row.quotesYou);
+const BOX_QUOTES_OTHERS = WITH_BOX.filter((row) => !row.quotesYou);
+const PAGE_ONE_GAPS = BOX_QUOTES_OTHERS.filter((row) => row.place !== null && row.place <= 10);
+type BoxState = "you" | "others" | "none";
+const boxOf = (row: Gap): BoxState => (!row.overview ? "none" : row.quotesYou ? "you" : "others");
+const BOX_WORDS: Record<BoxState, { words: string; tone: StatusTone }> = {
+  you: { words: "Cites you", tone: "success" },
+  others: { words: "Cites others", tone: "warning" },
+  none: { words: "No AI Overview", tone: "neutral" },
+};
+
+const QUESTION = DATA.question as { q: string; v: number; named: Array<{ host: string; you: boolean; place: number | null; page: string | null }>; pages: Array<{ url: string; host: string; kind: WebsiteKind }> };
+const WEBSITE = DATA.website as {
+  host: string; kind: WebsiteKind; times: number; besideYou: number; besideRivals: number; asks: number; namesYou: number; rivals: number;
+  businesses: Array<{ host: string; quotedBeside: number; you: boolean }>;
+  pages: Array<{ url: string; times: number; besideYou: number; besideRivals: number }>;
+  questions: Array<{ q: string; v: number; named: Array<{ host: string; you: boolean }>; page: string | null }>;
+};
+const PAGE = DATA.page as { url: string; host: string; path: string; questions: Array<{ question: string; volume: number; you: number | null }> };
+const PAGE_TIMES = QUOTED_PAGES.find((row) => row.url === PAGE.url)?.times ?? 0;
+const SEARCH = DATA.search as {
+  keyword: string; place: number; best: number; first: string; last: string; volume: number; page: string; quotes: string[];
+  results: Array<{ domain: string; position: number; isYou: boolean; url: string }>; features: string[];
+  rivals: Array<{ host: string; position: number | null; page: string | null }>;
+  quotesBefore: string[];
+};
+/** A check reads Google's first 100 results. */
+const LAST_RESULT_WORDS = "Not in the top 100";
+const andList = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+const placeOn = (host: string) => SEARCH.results.find((row) => row.domain === host)?.position ?? null;
+const RIVAL_QUOTED = SEARCH.quotes.filter((host) => ORDER.includes(host) && host !== HOST);
+const QUOTED_IN_RESULTS = SEARCH.quotes.filter((host) => placeOn(host) !== null);
+
+/** The canvas opens on Way 1 of Questions people ask, its entry board. */
+const questionsBoard = (way: Way) => (way === 1 ? "Main.dc.html" : `Questions${way}.dc.html`);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu, top bar and website header, as Generative Search has them, with the new group.
+
+type PageId = "mentions" | "businesses" | "pages" | "fanOut" | "ask" | "tracked" | "questions" | "websites" | "searches";
+type Way = 1 | 2 | 3;
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="GenerativeSearch" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                {children}
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+const READ_AT = Date.UTC(2026, 9, 19, 7, 39, 47);
+const CHECKED_AT = Date.UTC(2026, 10, 2, 5, 12, 30);
+
+/**
+ * A table's search row inside its own box, under the title and count, so the search and filters read as the table's
+ * own (Anthony, 26 November 2026: "why is this not in the table"). The search box first, then the filters and the
+ * view switch, as DataTable lays them out above the box today.
+ */
+function InTable({ bar, search, filters }: { bar?: ReactNode; search?: { value: string; onChange: (next: string) => void; placeholder: string }; filters?: ReactNode }) {
+  return (
+    <>
+      {bar}
+      <div data-part="table-controls" className="flex flex-wrap items-center gap-3 border-b border-border-dim/50 px-4 py-3">
+        {search ? (
+          <div className="min-w-[240px] flex-1">
+            <SearchBar value={search.value} onChange={search.onChange} placeholder={search.placeholder} />
+          </div>
+        ) : null}
+        {filters}
+      </div>
+    </>
+  );
+}
+
+/** A page of the website: the website header, the section's menu with the new group, then the page. */
+function WebsiteFrame({ current, way, children }: { current: PageId; way: Way; children: ReactNode }) {
+  const searches = current === "searches";
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          layout="compact"
+          back={{ label: "Generative Search", href: "#" }}
+          icon={<SiteMark host={HOST} owned />}
+          title={HOST}
+          pills={
+            <>
+              <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+              <StatusLabel tone="success">{searches ? `Last checked ${formatDateTime(CHECKED_AT)}` : `Last read ${formatDateTime(READ_AT)}`}</StatusLabel>
+            </>
+          }
+          // The section's own dates menu, as every Generative Search, Search Console and Google Analytics page has.
+          action={<SiteDateRange custom />}
+        />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4 lg:self-start">
+            <SectionMenu
+              label="Generative Search pages"
+              currentId={current}
+              openAtFirst={["answers", "questions", "overview"]}
+              groups={[
+                { id: "answers", label: "AI answers", items: [
+                  { id: "mentions", label: "Mentions", href: "#" },
+                  { id: "businesses", label: "Businesses", href: "#" },
+                  { id: "pages", label: "Your pages", href: "#" },
+                  { id: "fanOut", label: "Fan-out queries", href: "#" },
+                ] },
+                { id: "questions", label: "Your questions", items: [
+                  { id: "ask", label: "Ask AI assistants", href: "#" },
+                  { id: "tracked", label: "Tracked questions", href: "#" },
+                ] },
+                // Brand radar's three pages, moved from Visibility (Anthony, 26 November 2026).
+                { id: "overview", label: "Brand radar", items: [
+                  { id: "questions", label: "Overview", href: questionsBoard(way) },
+                  { id: "websites", label: "Websites AI cites", href: `Websites${way}.dc.html` },
+                  { id: "searches", label: "AI Overview gaps", href: `Searches${way}.dc.html` },
+                ] },
+              ]}
+            />
+          </aside>
+          <section className="flex min-w-0 flex-col gap-3">
+            <SeesStandIn section="generativeSearch" />
+            {children}
+          </section>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+/** A record's own page: the header with its way back, and nothing beside it. */
+function RecordFrame({ children }: { children: ReactNode }) {
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <SeesStandIn section="generativeSearch" />
+        {children}
+      </div>
+    </Shell>
+  );
+}
+
+function PageTitle({ title, description }: { title: string; description: string }) {
+  return (
+    <div className="flex flex-col gap-1 pb-2">
+      <h2 className="text-[20px] font-semibold text-foreground">{title}</h2>
+      <p className="max-w-2xl text-[13px] text-secondary">{description}</p>
+    </div>
+  );
+}
+
+const number = (value: number | null, title?: string) => <span className="font-mono text-[12px] text-foreground" title={title}>{value === null ? "–" : fmt(value)}</span>;
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const NARROW = "w-px whitespace-nowrap";
+
+/** A short list in the standard table, with its pager like every other. */
+function Paged<Row>({ rows, children }: { rows: Row[]; children: (pager: ReturnType<typeof useSitePager<Row>>) => ReactNode }) {
+  const pager = useSitePager(rows);
+  return <>{children(pager)}</>;
+}
+
+function Rivals({ hosts, most }: { hosts: string[]; most?: number }) {
+  const shown = most ? hosts.slice(0, most) : hosts;
+  return (
+    <span className="flex items-center gap-2">
+      <SiteMarks sites={shown.map((host) => ({ key: host, host, owned: host === HOST }))} label={(entry) => nameOf(entry.host)} />
+      {hosts.length > shown.length ? <span className="font-mono text-[12px] text-secondary" title={hosts.slice(shown.length).map(nameOf).join(", ")}>{`+${hosts.length - shown.length}`}</span> : null}
+    </span>
+  );
+}
+
+function TrackButton({ question }: { question: string }) {
+  return (
+    <RowActions alwaysVisible>
+      <RowIconButton label={`Track “${question}”. AI assistants answer it at every check, for ${CHECK_CREDITS} credits a check.`} onClick={noop} navigates><Plus className="h-4 w-4" /></RowIconButton>
+    </RowActions>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Questions it answers (Brand radar's Overview).
+
+const QUESTION_SORTS: SiteSortColumns<Question, "question" | "searched" | "you" | "rivals"> = {
+  question: { value: (row) => row.q, first: "asc" },
+  searched: { value: (row) => row.v, first: "desc" },
+  you: { value: (row) => row.you, first: "asc" },
+  rivals: { value: (row) => row.rivals.length, first: "desc" },
+};
+const questionHref = (row: Question, way: Way) => (row.q === QUESTION.q ? `Question${way}.dc.html` : "#");
+
+function QuestionsFigures({ way }: { way: Way }) {
+  return (
+    <FigureRow>
+      <Figure emphasis label="Named you" value={fmt(YOU.mentions)} detail={`Times an AI Overview named you in ${MONTH}`} />
+      <Figure label="Your share" value={percent(shareOf(YOU))} detail={`You're ${place(YOUR_PLACE)} of the 5 businesses you watch`} />
+      <Figure label="Named only your rivals" value={fmt(COUNT.rivals)} detail={`Questions searched about ${fmt(Math.round(RIVALS_ONLY_ASKED / 10_000) * 10_000)} times a month`} />
+      <Figure label="Your pages cited" value={fmt(YOU.pages)} detail={`In ${fmt(DATA.yourCitedAnswers as number)} of the AI Overviews that named you`} />
+    </FigureRow>
+  );
+}
+
+function useQuestionRows(shown: readonly string[], extra?: (row: Question) => boolean) {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = QUESTIONS.filter((row) => shown.includes(whoOf(row)) && (!extra || extra(row)) && (!matches || matches(row.q)));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, QUESTION_SORTS, { opening: "searched", name: (row) => row.q });
+  const pager = useSitePager(sorted);
+  return { search, setSearch, rows, pager, tableSort };
+}
+
+// Filters sit on the search row as chips, named until one is chosen, as Mentions' Show (screen-kit.md, "Filters on the
+// search row"). Counts go in the table's top bar, never beside a filter.
+function whoFilter(shown: string[], setShown: (next: string[]) => void) {
+  return <TickSelect align="end" label="Show" everyWord="All questions" choices={WHO_KINDS.map((kind) => ({ key: kind, label: WHO_WORDS[kind] }))} ticked={shown} onChange={setShown} />;
+}
+
+function questionColumns(way: Way): DataTableColumn<Question>[] {
+  return [
+    { key: "question", header: "Question", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={questionHref(row, way)}>{row.q}</RecordLinkCell> },
+    { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.v) },
+    { key: "you", header: head("You", "Where the AI Overview named you"), sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{place(row.you)}</span> },
+    { key: "rivals", header: head("Rivals", "The rivals the AI Overview named"), sortable: true, className: NARROW, cell: (row) => <Rivals hosts={row.rivals} /> },
+    { key: "track", header: <span className="sr-only">Track</span>, className: NARROW, cell: (row) => <TrackButton question={row.q} /> },
+  ];
+}
+
+/** Way 1: who it names, as bars, then every question. */
+function Questions1() {
+  const [who, setWho] = useState<string[]>(["rivals"]);
+  const { search, setSearch, rows, pager, tableSort } = useQuestionRows(who);
+  const bars = RANKED.map((row) => ({ label: row.you ? "You" : row.name, mentions: row.mentions, host: row.host }));
+  return (
+    <WebsiteFrame current="questions" way={1}>
+      <PageTitle title="Brand radar" description="How often Google's AI Overviews name you and your rivals. You don't pick the questions. They're real ones people search on Google." />
+      <QuestionsFigures way={1} />
+      <SiteChartCard title="Who AI Overviews name most" hint={`Each bar is a business. Longer means more AI Overviews named it in ${MONTH}.`} exportName={`${HOST}-who-it-names`} csv={() => ""} enoughData>
+        <SiteBarChart
+          horizontal
+          height={RANKED.length * 40 + 40}
+          data={bars}
+          series={[{ key: "mentions", name: "Times named", colour: SITE_SERIES_COLOURS[1] }]}
+          highlight={{ colour: SITE_SERIES_COLOURS[0], rows: (row) => row.host === HOST }}
+          formatValue={(value) => fmt(value)}
+          updateKey={false}
+        />
+      </SiteChartCard>
+      <DataTable
+        cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="questions" title="Who AI Overviews named for each question" description={`Track a question and AI assistants answer it at every check. That costs ${CHECK_CREDITS} credits a check.`} />} search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }} filters={whoFilter(who, setWho)} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.q}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={questionColumns(1)}
+      />
+      <span className="hidden">{rows.length}</span>
+    </WebsiteFrame>
+  );
+}
+
+/** Way 2: the questions to win first, ticked and tracked together, with the businesses a switch away. */
+function Questions2() {
+  const [view, setView] = useState<"questions" | "businesses">("questions");
+  const [who, setWho] = useState<string[]>(["rivals"]);
+  const [ticked, setTicked] = useState<string[]>(["uk homeschooling", "teaching assistant course"]);
+  const ticks: TableTicks = { keys: ticked, set: setTicked, most: 10, limit: "You can track up to 10 questions." };
+  const { search, setSearch, pager, tableSort } = useQuestionRows(who);
+  const businessRows = RANKED.map((row) => ({ ...row, share: shareOf(row) }));
+  const views = (
+    <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "questions", label: "Questions" }, { value: "businesses", label: "Businesses" }]} />
+  );
+  return (
+    <WebsiteFrame current="questions" way={2}>
+      <PageTitle title="Brand radar" description="How often Google's AI Overviews name you and your rivals. You don't pick the questions. They're real ones people search on Google." />
+      <QuestionsFigures way={2} />
+      {view === "questions" ? (
+        <DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="questions" title="Who AI Overviews named for each question" description={`Tick the questions you want and track them together. Each costs ${CHECK_CREDITS} credits a check.`} actions={<PagePrimaryAction icon={<Plus className="h-4 w-4" />}>{`Track ${ticked.length} questions`}</PagePrimaryAction>} />} search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }} filters={<div className="flex flex-wrap items-center gap-2">{whoFilter(who, setWho)}{views}</div>} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.q}
+          empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            tickColumn<Question>(ticks, { rowKey: (row) => row.q, label: (row) => `Tick “${row.q}” to track it`, heading: "To track" }),
+            { key: "question", header: "Question", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={questionHref(row, 2)}>{row.q}</RecordLinkCell> },
+            { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.v) },
+            { key: "rivals", header: head("Named", "You, if it named you. If not, the first rival it named."), sortable: true, className: NARROW, cell: (row) => (row.you !== null ? <span className="text-[12px] text-foreground">You</span> : row.rivals.length > 0 ? <span className="flex items-center gap-2 text-[12px] text-foreground"><SiteMark small host={row.rivals[0]} />{nameOf(row.rivals[0])}</span> : <span className="text-[12px] text-muted">Not you or a rival</span>) },
+            { key: "you", header: head("Your page", "Your page it cited, if any"), className: "w-[220px] max-w-[220px]", cell: (row) => (row.page ? <RecordLinkCell cut href="#" className="text-[12px] text-info">{row.page}</RecordLinkCell> : <span className="text-[12px] text-muted">–</span>) },
+          ]}
+        />
+      ) : (
+        <Paged rows={businessRows}>{(pager) => (<DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="businesses" title="Every business you watch" description={`Times an AI Overview named each one in ${MONTH}.`} />} filters={views} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          rowClassName={(row) => (row.you ? "bg-brand/5" : "")}
+          footer={pager.footer}
+          empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No business yet." }}
+          columns={[
+            { key: "name", header: "Business", className: CUT_COLUMN.first, cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} owned={row.you} /><RecordLinkCell cut href="#">{row.you ? `${row.name} · you` : row.name}</RecordLinkCell></span> },
+            { key: "answers", header: head("Named", "Times an AI Overview named it"), align: "right", className: NARROW, cell: (row) => number(row.mentions) },
+            { key: "share", header: head("Share", "Its share of the times an AI Overview named a business you watch"), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{percent(row.share)}</span> },
+            { key: "asked", header: head("Searched", "How often the questions that named it are searched, a month"), align: "right", className: NARROW, cell: (row) => number(row.asks) },
+            { key: "pages", header: head("Pages", "Its pages the AI Overviews cited"), align: "right", className: NARROW, cell: (row) => number(row.pages) },
+          ]}
+        />)}</Paged>
+      )}
+    </WebsiteFrame>
+  );
+}
+
+/** Way 3: every 100 answers as squares, then the questions by the business they name. */
+function Questions3() {
+  const businesses = [{ key: HOST, label: "You" }, ...RIVALS.map((row) => ({ key: row.host, label: row.name }))];
+  const [who, setWho] = useState<string[]>(businesses.map((row) => row.key));
+  const every = who.length === businesses.length;
+  const { search, setSearch, pager, tableSort } = useQuestionRows(EVERY_WHO, (row) => every || who.some((host) => (host === HOST ? row.you !== null : row.rivals.includes(host))));
+  const groups = WATCHED.map((row) => ({
+    key: row.host,
+    name: row.you ? "You" : row.name,
+    count: Math.round(shareOf(row)),
+    colour: colourOf(row.host),
+    readout: [{ value: fmt(row.mentions), label: "Times named" }, { value: percent(shareOf(row)), label: "Its share" }],
+  }));
+  return (
+    <WebsiteFrame current="questions" way={3}>
+      <PageTitle title="Brand radar" description="How often Google's AI Overviews name you and your rivals. You don't pick the questions. They're real ones people search on Google." />
+      <QuestionsFigures way={3} />
+      <SiteChartCard title="Out of every 100 times you or a rival was named" hint={`Every time the AI Overview named you or a rival in ${MONTH}. That's ${fmt(ALL_MENTIONS)} times. Each square is 1 in every 100.`} exportName={`${HOST}-hundred`} csv={() => ""} enoughData>
+        <HundredGrid groups={groups} nowLabel={MONTH} wasLabel="" label="Out of every 100 times you or a rival was named" />
+      </SiteChartCard>
+      <DataTable
+        cardHeader={<InTable bar={<TableBar
+            footer={pager.footer}
+            noun="questions"
+            title="Who AI Overviews named for each question"
+            description={`Track a question and AI assistants answer it at every check. That costs ${CHECK_CREDITS} credits a check.`}
+          />} search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }} filters={<TickSelect align="end" label="Named" everyWord="Every business" choices={businesses} ticked={who} onChange={setWho} />} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.q}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={questionColumns(3)}
+      />
+    </WebsiteFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Websites quoted (Brand radar's Websites AI cites).
+
+const WEBSITE_SORTS: SiteSortColumns<Website, "website" | "kind" | "times" | "you" | "rivals"> = {
+  website: { value: (row) => row.host, first: "asc" },
+  kind: { value: (row) => KIND_WORDS[row.kind], first: "asc" },
+  times: { value: (row) => row.times, first: "desc" },
+  you: { value: (row) => row.you, first: "desc" },
+  rivals: { value: (row) => row.rivals, first: "desc" },
+};
+const websiteHref = (row: Website, way: Way) => (row.host === WEBSITE.host ? `Website${way}.dc.html` : "#");
+const KINDS_SHOWN: WebsiteKind[] = ["WEBSITE", "REFERENCE", "NEWS", "VIDEO", "FORUM", "REVIEWS", "RIVAL"];
+
+function WebsitesFigures({ way }: { way: Way }) {
+  return (
+    <FigureRow>
+      <Figure emphasis label="Websites cited" value={fmt(WEBSITES.length)} detail={`In ${MONTH}`} />
+      <Figure label="You're there too" value={fmt(QUOTE_YOU)} detail="Cited beside you at least once" />
+      <Figure label="Rivals there, you aren't" value={fmt(RIVALS_NOT_YOU)} detail="Never cited beside you" />
+      <Figure label="Times your website was cited" value={fmt(DATA.yourTimes as number)} detail={`From ${fmt(DATA.yourPages as number)} of your pages, in ${MONTH}`} />
+    </FigureRow>
+  );
+}
+
+function useWebsiteRows(there: readonly string[], kinds: string[], opening: "times" | "rivals") {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = WEBSITES.filter((row) =>
+    there.includes(thereOf(row))
+    && (kinds.length === KINDS_SHOWN.length || kinds.includes(row.kind))
+    && (!matches || matches(row.host)));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, WEBSITE_SORTS, { opening, name: (row) => row.host });
+  const pager = useSitePager(sorted);
+  return { search, setSearch, pager, tableSort };
+}
+
+// A filter is a tick list (screen-kit.md, "Filters are tick lists"). Every website is cited beside you or a rival, so
+// the two choices cover them all.
+const THERE_KINDS = ["missing", "there"] as const;
+const THERE_WORDS: Record<(typeof THERE_KINDS)[number], string> = { missing: "Rivals there, you aren't", there: "You're there too" };
+const EVERY_THERE: string[] = [...THERE_KINDS];
+const thereOf = (row: Website) => (row.you > 0 ? "there" : "missing");
+function thereFilter(there: string[], setThere: (next: string[]) => void) {
+  return <TickSelect align="end" label="Show" everyWord="All websites" choices={THERE_KINDS.map((key) => ({ key, label: THERE_WORDS[key] }))} ticked={there} onChange={setThere} />;
+}
+
+const kindSelect = (kinds: string[], setKinds: (next: string[]) => void) => (
+  <TickSelect align="end" label="Kind" everyWord="Every kind" choices={KINDS_SHOWN.map((kind) => ({ key: kind, label: KIND_PLURAL[kind] ?? KIND_WORDS[kind] }))} ticked={kinds} onChange={setKinds} />
+);
+
+/** The pages quoted most, behind the view switch: one table on screen. */
+function PagesQuotedTable({ views, way }: { views: ReactNode; way: Way }) {
+  return (
+    <Paged rows={QUOTED_PAGES}>{(pager) => (<DataTable
+      cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="pages" title="Pages AI cites most" description="A rival's page cited again and again is worth answering with a page of your own." />} filters={views} />}
+      rows={pager.pageRows}
+      rowKey={(row) => row.url}
+      footer={pager.footer}
+      empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: "No page cited yet." }}
+      columns={[
+        { key: "page", header: "Page", className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={row.url === PAGE.url ? `Page${way}.dc.html` : "#"} className="text-[12px] text-info">{pathOf(row.url)}</RecordLinkCell> },
+        { key: "whose", header: head("Whose", "Whose website the page is on"), className: NARROW, cell: (row) => <TagLabel>{row.host === HOST ? "Yours" : row.kind === "RIVAL" ? nameOf(row.host) : KIND_WORDS[row.kind]}</TagLabel> },
+        { key: "times", header: head("Cited", "Times an AI Overview cited it"), align: "right", className: NARROW, cell: (row) => number(row.times) },
+        { key: "for", header: head("Cited for", "The question it's cited for most"), className: "w-[220px] max-w-[220px]", cell: (row) => <span className="block truncate text-[12px] text-secondary" title={row.for}>{row.for}</span> },
+      ]}
+    />)}</Paged>
+  );
+}
+
+function websiteCell(row: Website, way: Way) {
+  return <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} /><RecordLinkCell cut href={websiteHref(row, way)}>{row.host}</RecordLinkCell></span>;
+}
+
+/** Way 1: the places to get onto, rivals there and you not, with the pages a switch away. */
+function Websites1() {
+  const [view, setView] = useState<"websites" | "pages">("websites");
+  const [there, setThere] = useState<string[]>(["missing"]);
+  const [kinds, setKinds] = useState<string[]>([...KINDS_SHOWN]);
+  const { search, setSearch, pager, tableSort } = useWebsiteRows(there, kinds, "rivals");
+  const views = <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "websites", label: "Websites" }, { value: "pages", label: "Pages" }]} />;
+  return (
+    <WebsiteFrame current="websites" way={1}>
+      <PageTitle title="Websites AI cites" description="The websites Google's AI Overviews cite when they name you or a rival." />
+      <WebsitesFigures way={1} />
+      {view === "websites" ? (
+        <DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="websites" title="Places to get onto" description="Get onto the websites cited beside your rivals. Then AI Overviews have a reason to name you." />} search={{ value: search, onChange: setSearch, placeholder: "Search websites…" }} filters={<div className="flex flex-wrap items-center gap-2">{thereFilter(there, setThere)}{kindSelect(kinds, setKinds)}{views}</div>} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "website", header: "Website", sortable: true, className: CUT_COLUMN.first, cell: (row) => websiteCell(row, 1) },
+            { key: "kind", header: "Kind", sortable: true, className: NARROW, cell: (row) => <TagLabel>{KIND_WORDS[row.kind]}</TagLabel> },
+            { key: "times", header: head("Cited", "Times an AI Overview cited it"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.times) },
+            { key: "you", header: head("You", "Times it was cited beside you"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.you) },
+            { key: "rivals", header: head("Rivals", "Times it was cited beside a rival"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.rivals) },
+          ]}
+        />
+      ) : <PagesQuotedTable views={views} way={1} />}
+    </WebsiteFrame>
+  );
+}
+
+/** Way 2: the kinds of website as bars, you against your rivals, then what to do about each website. */
+function Websites2() {
+  const [view, setView] = useState<"websites" | "pages">("websites");
+  const [there, setThere] = useState<string[]>(["missing"]);
+  const [kinds, setKinds] = useState<string[]>([...KINDS_SHOWN]);
+  const { search, setSearch, pager, tableSort } = useWebsiteRows(there, kinds, "rivals");
+  const views = <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "websites", label: "Websites" }, { value: "pages", label: "Pages" }]} />;
+  const bars = KINDS_SHOWN.filter((kind) => kind !== "RIVAL").map((kind) => {
+    const of = WEBSITES.filter((row) => row.kind === kind);
+    return { label: KIND_PLURAL[kind] ?? KIND_WORDS[kind], you: of.reduce((sum, row) => sum + row.you, 0), rivals: of.reduce((sum, row) => sum + row.rivals, 0) };
+  });
+  return (
+    <WebsiteFrame current="websites" way={2}>
+      <PageTitle title="Websites AI cites" description="The websites Google's AI Overviews cite when they name you or a rival." />
+      <WebsitesFigures way={2} />
+      <SiteChartCard title="Cited beside you and beside your rivals" hint={`Each kind of website, in ${MONTH}.`} exportName={`${HOST}-kinds`} csv={() => ""} enoughData>
+        <SiteBarChart
+          horizontal
+          height={bars.length * 52 + 40}
+          data={bars}
+          series={[{ key: "you", name: "Beside you", colour: SITE_SERIES_COLOURS[0] }, { key: "rivals", name: "Beside rivals", colour: CHART_COMPARATOR_GREY }]}
+          formatValue={(value) => fmt(value)}
+          updateKey={false}
+        />
+      </SiteChartCard>
+      {view === "websites" ? (
+        <DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="websites" title="What to do about each website" description="Each kind of website needs a different step." />} search={{ value: search, onChange: setSearch, placeholder: "Search websites…" }} filters={<div className="flex flex-wrap items-center gap-2">{thereFilter(there, setThere)}{kindSelect(kinds, setKinds)}{views}</div>} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "website", header: "Website", sortable: true, className: CUT_COLUMN.first, cell: (row) => websiteCell(row, 2) },
+            { key: "kind", header: "Kind", sortable: true, className: NARROW, cell: (row) => <TagLabel>{KIND_WORDS[row.kind]}</TagLabel> },
+            { key: "rivals", header: head("Rivals", "Times it was cited beside a rival"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.rivals) },
+            { key: "you", header: head("You", "Times it was cited beside you"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.you) },
+            { key: "step", header: head("To do", "What to do about it, for its kind"), className: NARROW, cell: (row) => <span className="text-[12px] text-foreground">{STEP_OF[row.kind] ?? "–"}</span> },
+          ]}
+        />
+      ) : <PagesQuotedTable views={views} way={2} />}
+    </WebsiteFrame>
+  );
+}
+
+/** Way 3: the websites quoted most, you above the line and your rivals below it, then every website. */
+function Websites3() {
+  const [view, setView] = useState<"websites" | "pages">("websites");
+  const [there, setThere] = useState<string[]>(EVERY_THERE);
+  const [kinds, setKinds] = useState<string[]>([...KINDS_SHOWN]);
+  const { search, setSearch, pager, tableSort } = useWebsiteRows(there, kinds, "times");
+  const views = <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "websites", label: "Websites" }, { value: "pages", label: "Pages" }]} />;
+  const top = [...WEBSITES].sort((left, right) => right.times - left.times).slice(0, 8);
+  const SHORT: Record<string, string> = { "youtube.com": "YouTube", "openstudycollege.com": "Open Study College", "learndirect.com": "learndirect", "oxbridgehomelearning.uk": "Oxbridge Home Learning", "wolseyhalloxford.org.uk": "Wolsey Hall Oxford", "stonebridge.uk.com": "Stonebridge", "uk.indeed.com": "Indeed", "nationalcareers.service.gov.uk": "National Careers" };
+  const bars = top.map((row) => ({
+    key: row.host,
+    label: SHORT[row.host] ?? row.host,
+    heading: row.host,
+    top: row.you,
+    bottom: row.rivals,
+    readout: [{ value: fmt(row.you), label: "Cited beside you" }, { value: fmt(row.rivals), label: "Cited beside rivals" }, { value: KIND_WORDS[row.kind], label: "Kind" }],
+  }));
+  return (
+    <WebsiteFrame current="websites" way={3}>
+      <PageTitle title="Websites AI cites" description="The websites Google's AI Overviews cite when they name you or a rival." />
+      <WebsitesFigures way={3} />
+      <SiteChartCard title="The 8 websites AI cites most" hint={`The top half is the times each was cited beside you in ${MONTH}. The bottom half is the same beside your rivals.`} exportName={`${HOST}-top-websites`} csv={() => ""} enoughData>
+        <MirrorBars bars={bars} zones={[]} topLabel="Beside you" bottomLabel="Beside rivals" />
+      </SiteChartCard>
+      {view === "websites" ? (
+        <DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="websites" title="Every website AI cites" description="Click a website to see the questions it's cited for." />} search={{ value: search, onChange: setSearch, placeholder: "Search websites…" }} filters={<div className="flex flex-wrap items-center gap-2">{thereFilter(there, setThere)}{kindSelect(kinds, setKinds)}{views}</div>} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "website", header: "Website", sortable: true, className: CUT_COLUMN.first, cell: (row) => websiteCell(row, 3) },
+            { key: "kind", header: "Kind", sortable: true, className: NARROW, cell: (row) => <TagLabel>{KIND_WORDS[row.kind]}</TagLabel> },
+            { key: "times", header: head("Cited", "Times an AI Overview cited it"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.times) },
+            { key: "you", header: head("You", "Times it was cited beside you"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.you) },
+            { key: "rivals", header: head("Rivals", "How many of your 4 rivals it was cited beside"), sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{`${row.rivalCount} of 4`}</span> },
+          ]}
+        />
+      ) : <PagesQuotedTable views={views} way={3} />}
+    </WebsiteFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Searches you track (Brand radar's AI Overview gaps), from the newest Google check.
+
+const BOX_KINDS: BoxState[] = ["others", "you", "none"];
+const BOX_FILTER_WORDS: Record<BoxState, string> = { others: "Cites others", you: "Cites you", none: "No AI Overview" };
+const GAP_SORTS: SiteSortColumns<Gap, "search" | "place" | "box" | "searched"> = {
+  search: { value: (row) => row.keyword, first: "asc" },
+  place: { value: (row) => row.place, first: "asc" },
+  box: { value: (row) => ["others", "you", "none"].indexOf(boxOf(row)), first: "asc" },
+  searched: { value: (row) => row.volume, first: "desc" },
+};
+const searchHref = (row: Gap, way: Way) => (row.keyword === SEARCH.keyword ? `Search${way}.dc.html` : "#");
+
+function SearchesFigures() {
+  return (
+    <FigureRow>
+      <Figure emphasis label="With an AI Overview" value={fmt(WITH_BOX.length)} detail={`Of the ${GAPS.length} searches you track`} />
+      <Figure label="Cites you" value={fmt(BOX_QUOTES_YOU.length)} detail={`Also ${DATA.gapsBefore} on ${CHECKED_BEFORE}`} />
+      <Figure label="Top 10 on Google but the AI Overview cites others" value={fmt(PAGE_ONE_GAPS.length)} detail={PAGE_ONE_GAPS.map((row) => `“${row.keyword}”, ${place(row.place)}`).join(", ")} />
+      <Figure label="Cites others" value={fmt(BOX_QUOTES_OTHERS.length)} detail="Searches where you're left out" />
+    </FigureRow>
+  );
+}
+
+function useGapRows(box: readonly string[]) {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = GAPS.filter((row) => box.includes(boxOf(row)) && (!matches || matches(row.keyword)));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, GAP_SORTS, { opening: "box", name: (row) => row.keyword });
+  const pager = useSitePager(sorted);
+  return { search, setSearch, pager, tableSort };
+}
+
+function boxFilter(box: string[], setBox: (next: string[]) => void) {
+  return <TickSelect align="end" label="AI Overview" everyWord="All searches" choices={BOX_KINDS.map((kind) => ({ key: kind, label: BOX_FILTER_WORDS[kind] }))} ticked={box} onChange={setBox} />;
+}
+
+function gapColumns(way: Way): DataTableColumn<Gap>[] {
+  return [
+    { key: "search", header: "Search", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={searchHref(row, way)}>{row.keyword}</RecordLinkCell> },
+    { key: "place", header: head("Your place", `Where you rank on Google for it, on ${CHECKED}`), sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]" title={row.place === null ? "Not in the first 100 results" : undefined}>{row.place === null ? "Not in the top 100" : place(row.place)}</span> },
+    { key: "box", header: head("AI Overview", "Whether the AI Overview at the top cites you"), sortable: true, className: NARROW, cell: (row) => <StatusLabel tone={BOX_WORDS[boxOf(row)].tone}>{BOX_WORDS[boxOf(row)].words}</StatusLabel> },
+    { key: "cites", header: head("Cites", "The websites the AI Overview cites"), className: NARROW, cell: (row) => <Rivals hosts={row.quotes} most={4} /> },
+    { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.volume) },
+  ];
+}
+
+/** Way 1: every search, the ones that quote others first. */
+function Searches1() {
+  const [box, setBox] = useState<string[]>(BOX_KINDS);
+  const { search, setSearch, pager, tableSort } = useGapRows(box);
+  return (
+    <WebsiteFrame current="searches" way={1}>
+      <PageTitle title="AI Overview gaps" description="Searches where you rank on Google but the AI Overview at the top cites someone else." />
+      <SearchesFigures />
+      <DataTable
+        cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="searches" title="Your searches" description="Click a search to see Google's results and who the AI Overview cites." />} search={{ value: search, onChange: setSearch, placeholder: "Find a search…" }} filters={boxFilter(box, setBox)} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.keyword}
+        empty={{ icon: <SearchIcon className="h-8 w-8 text-muted/30" />, label: "No search matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={gapColumns(1)}
+      />
+    </WebsiteFrame>
+  );
+}
+
+/** Way 2: where you rank against whether you're quoted, as bars, then every search. */
+function Searches2() {
+  const [box, setBox] = useState<string[]>(BOX_KINDS);
+  const { search, setSearch, pager, tableSort } = useGapRows(box);
+  const bands = [
+    { label: "In Google's top 10", test: (value: number | null) => value !== null && value <= 10 },
+    { label: "11 to 100", test: (value: number | null) => value !== null && value > 10 },
+    { label: "Not in the top 100", test: (value: number | null) => value === null },
+  ];
+  const bars = bands.map((band) => {
+    const rows = GAPS.filter((row) => band.test(row.place));
+    return { label: band.label, you: rows.filter((row) => boxOf(row) === "you").length, others: rows.filter((row) => boxOf(row) === "others").length, none: rows.filter((row) => boxOf(row) === "none").length };
+  });
+  return (
+    <WebsiteFrame current="searches" way={2}>
+      <PageTitle title="AI Overview gaps" description="Searches where you rank on Google but the AI Overview at the top cites someone else." />
+      <SearchesFigures />
+      <SiteChartCard title="Where you rank for your searches" hint={`Each bar is your searches in one part of Google's results on ${CHECKED}. Orange is where the AI Overview cites you, blue is where it cites others and grey is where there's no AI Overview.`} exportName={`${HOST}-rank-against-cite`} csv={() => ""} enoughData>
+        <SiteBarChart
+          stacked
+          height={240}
+          data={bars}
+          series={[{ key: "you", name: "Cites you", colour: SITE_SERIES_COLOURS[0] }, { key: "others", name: "Cites others", colour: SITE_SERIES_COLOURS[1] }, { key: "none", name: "No AI Overview", colour: CHART_COMPARATOR_GREY }]}
+          formatValue={(value) => fmt(value)}
+          updateKey={false}
+        />
+      </SiteChartCard>
+      <DataTable
+        cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="searches" title="Your searches" description="Click a search to see Google's results and who the AI Overview cites." />} search={{ value: search, onChange: setSearch, placeholder: "Find a search…" }} filters={boxFilter(box, setBox)} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.keyword}
+        empty={{ icon: <SearchIcon className="h-8 w-8 text-muted/30" />, label: "No search matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={gapColumns(2)}
+      />
+    </WebsiteFrame>
+  );
+}
+
+/** Way 3: who it quotes instead of you, as bars, then every search with who it quotes. */
+function Searches3() {
+  const [box, setBox] = useState<string[]>(["others"]);
+  const { search, setSearch, pager, tableSort } = useGapRows(box);
+  const counts = new Map<string, number>();
+  for (const row of WITH_BOX) for (const host of row.quotes) counts.set(host, (counts.get(host) ?? 0) + 1);
+  const bars = [...counts.entries()].sort((left, right) => right[1] - left[1]).slice(0, 8).map(([host, count]) => ({ label: host === HOST ? "You" : nameOf(host), searches: count, host }));
+  return (
+    <WebsiteFrame current="searches" way={3}>
+      <PageTitle title="AI Overview gaps" description="Searches where you rank on Google but the AI Overview at the top cites someone else." />
+      <SearchesFigures />
+      <SiteChartCard title="Who the AI Overview cites in your searches" hint={`How often the AI Overview cited each website in your searches on ${CHECKED}.`} exportName={`${HOST}-cited-instead`} csv={() => ""} enoughData>
+        <SiteBarChart
+          horizontal
+          height={bars.length * 36 + 40}
+          data={bars}
+          series={[{ key: "searches", name: "Searches citing it", colour: SITE_SERIES_COLOURS[1] }]}
+          highlight={{ colour: SITE_SERIES_COLOURS[0], rows: (row) => row.host === HOST }}
+          formatValue={(value) => fmt(value)}
+          updateKey={false}
+        />
+      </SiteChartCard>
+      <DataTable
+        cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="searches" title="Your searches" description="Click a search to see Google's results and who the AI Overview cites." />} search={{ value: search, onChange: setSearch, placeholder: "Find a search…" }} filters={boxFilter(box, setBox)} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.keyword}
+        empty={{ icon: <SearchIcon className="h-8 w-8 text-muted/30" />, label: "No search matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={gapColumns(3)}
+      />
+    </WebsiteFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A question's own page, opened from Questions people ask.
+
+const NAMED_FIRST = QUESTION.named.find((row) => row.place === 1);
+const QUESTION_KINDS = QUESTION.pages.reduce((all, row) => all.set(row.kind, (all.get(row.kind) ?? 0) + 1), new Map<WebsiteKind, number>());
+const kindsWords = (kinds: Map<WebsiteKind, number>) => [...kinds.entries()].sort((left, right) => right[1] - left[1]).map(([kind, count]) => `${count} ${(KIND_PLURAL[kind] ?? KIND_WORDS[kind]).toLowerCase()}`);
+
+function QuestionHeader({ way }: { way: Way }) {
+  return (
+    <DetailHeader
+      back={{ label: "Brand radar", href: questionsBoard(way) }}
+      icon={<MessageSquareQuote className="h-6 w-6 text-brand" />}
+      title={QUESTION.q}
+      description={`Who Google's AI Overview named for this question, and which pages it cited. Read in ${MONTH}.`}
+      action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />}>Track this question</PagePrimaryAction>}
+    />
+  );
+}
+
+function QuestionFigures() {
+  return (
+    <FigureRow>
+      <Figure emphasis named label="Named first" value={NAMED_FIRST ? nameOf(NAMED_FIRST.host) : "No one you watch"} detail="Your rival" />
+      <Figure named label="Named you" value="No" detail="It cited none of your pages" />
+      <Figure label="Searched a month" value={fmt(QUESTION.v)} detail="In the United Kingdom" />
+      <Figure label="Pages it cited" value={fmt(QUESTION.pages.length)} detail={kindsWords(QUESTION_KINDS).slice(0, 2).join(" and ")} />
+    </FigureRow>
+  );
+}
+
+function quotedPagesTable(rows: typeof QUESTION.pages, views?: ReactNode) {
+  return (
+    <Paged rows={rows}>{(pager) => (<DataTable
+      cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="pages" title="The pages it cited" description="The AI Overview took its answer from these." />} filters={views} />}
+      rows={pager.pageRows}
+      rowKey={(row) => row.url}
+      footer={pager.footer}
+      empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: "No page cited." }}
+      columns={[
+        { key: "page", header: "Page", className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#" className="text-[12px] text-info">{pathOf(row.url)}</RecordLinkCell> },
+        { key: "website", header: "Website", className: "w-[220px] max-w-[220px]", cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host.replace(/^m\./, "")} /><span className="truncate text-[12px] text-foreground">{row.kind === "RIVAL" ? nameOf(row.host) : row.host}</span></span> },
+        { key: "kind", header: "Kind", className: NARROW, cell: (row) => <TagLabel>{KIND_WORDS[row.kind]}</TagLabel> },
+      ]}
+    />)}</Paged>
+  );
+}
+
+/** Way 1: what it says, then the pages it quotes or the businesses it names. */
+function Question1() {
+  const [view, setView] = useState<"pages" | "named">("pages");
+  const views = <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "pages", label: "Pages it cited" }, { value: "named", label: "Businesses" }]} />;
+  return (
+    <RecordFrame>
+      <QuestionHeader way={1} />
+      <QuestionFigures />
+      {view === "pages" ? quotedPagesTable(QUESTION.pages, views) : (
+        <Paged rows={QUESTION.named}>{(pager) => (<DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="businesses" title="You and your rivals" description="In the order the AI Overview named them." />} filters={views} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          rowClassName={(row) => (row.you ? "bg-brand/5" : "")}
+          footer={pager.footer}
+          empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "It names no one you watch." }}
+          columns={[
+            { key: "name", header: "Business", className: CUT_COLUMN.first, cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} owned={row.you} /><RecordLinkCell cut href="#">{row.you ? `${nameOf(row.host)} · you` : nameOf(row.host)}</RecordLinkCell></span> },
+            { key: "place", header: head("Named", "Where the AI Overview names it"), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{row.place === null ? "Not named" : place(row.place)}</span> },
+            { key: "page", header: head("Its page", "Its page the AI Overview cites"), className: "w-[260px] max-w-[260px]", cell: (row) => (row.page ? <RecordLinkCell cut href="#" className="text-[12px] text-info">{pathOf(row.page)}</RecordLinkCell> : <span className="text-[12px] text-muted">None</span>) },
+          ]}
+        />)}</Paged>
+      )}
+    </RecordFrame>
+  );
+}
+
+/** Way 2: the kinds of page it trusts, as bars, then the pages. */
+function Question2() {
+  const bars = [...QUESTION_KINDS.entries()].sort((left, right) => right[1] - left[1]).map(([kind, count]) => ({ label: KIND_PLURAL[kind] ?? KIND_WORDS[kind], pages: count }));
+  return (
+    <RecordFrame>
+      <QuestionHeader way={2} />
+      <QuestionFigures />
+      <SiteChartCard title="Where its answer comes from" hint={`How many pages of each kind the AI Overview cited in ${MONTH}.`} exportName={`${HOST}-question-kinds`} csv={() => ""} enoughData>
+        <SiteBarChart horizontal height={bars.length * 40 + 40} data={bars} series={[{ key: "pages", name: "Pages it cites", colour: SITE_SERIES_COLOURS[1] }]} formatValue={(value) => fmt(value)} updateKey={false} />
+      </SiteChartCard>
+      {quotedPagesTable(QUESTION.pages)}
+    </RecordFrame>
+  );
+}
+
+/** Way 3: the same gap in other questions, so one page of yours can answer them all. */
+function Question3() {
+  const rival = NAMED_FIRST?.host ?? "";
+  const like = QUESTIONS.filter((row) => row.you === null && row.rivals.includes(rival));
+  const likeAsked = like.reduce((sum, row) => sum + row.v, 0);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = like.filter((row) => !matches || matches(row.q));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, QUESTION_SORTS, { opening: "searched", name: (row) => row.q });
+  const pager = useSitePager(sorted);
+  return (
+    <RecordFrame>
+      <QuestionHeader way={3} />
+      <FigureRow>
+        <Figure emphasis named label="Named first" value={nameOf(rival)} detail="Your rival" />
+        <Figure label="Questions like this" value={fmt(like.length)} detail={`In ${MONTH}`} />
+        <Figure label="Searched a month" value={fmt(likeAsked)} detail={`The ${like.length} questions together`} />
+        <Figure label="Pages it cited" value={fmt(QUESTION.pages.length)} detail={kindsWords(QUESTION_KINDS).slice(0, 2).join(" and ")} />
+      </FigureRow>
+      <DataTable
+        cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="questions" title={`Questions where the AI Overview named ${nameOf(rival)}, not you`} description="One good page of yours can answer many of these." />} search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.q}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "question", header: "Question", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#">{row.q}</RecordLinkCell> },
+          { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.v) },
+          { key: "rivals", header: head("Rivals", "The rivals the AI Overview named"), sortable: true, className: NARROW, cell: (row) => <Rivals hosts={row.rivals} /> },
+          { key: "track", header: <span className="sr-only">Track</span>, className: NARROW, cell: (row) => <TrackButton question={row.q} /> },
+        ]}
+      />
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A website's own page, opened from Websites quoted.
+
+type SiteQuestion = (typeof WEBSITE.questions)[number];
+const SITE_QUESTION_SORTS: SiteSortColumns<SiteQuestion, "question" | "searched"> = {
+  question: { value: (row) => row.q, first: "asc" },
+  searched: { value: (row) => row.v, first: "desc" },
+};
+type SitePage = (typeof WEBSITE.pages)[number];
+const SITE_PAGE_SORTS: SiteSortColumns<SitePage, "page" | "times" | "rivals"> = {
+  page: { value: (row) => row.url, first: "asc" },
+  times: { value: (row) => row.times, first: "desc" },
+  rivals: { value: (row) => row.besideRivals, first: "desc" },
+};
+const BESIDE = [...WEBSITE.businesses].sort((left, right) => right.quotedBeside - left.quotedBeside);
+const MOST_BESIDE = BESIDE[0];
+
+function WebsiteHeader({ way }: { way: Way }) {
+  return (
+    <DetailHeader
+      back={{ label: "Websites AI cites", href: `Websites${way}.dc.html` }}
+      icon={<SiteMark host={WEBSITE.host} />}
+      title={WEBSITE.host}
+      description={`The questions AI Overviews cited this website for in ${MONTH}, and who it was cited beside.`}
+      action={<VisitLink icon href="#">Open the website</VisitLink>}
+    />
+  );
+}
+
+function WebsiteFigures() {
+  return (
+    <FigureRow>
+      <Figure emphasis label="Cited" value={fmt(WEBSITE.times)} detail={`In ${MONTH}`} />
+      <Figure label="Beside you" value={fmt(WEBSITE.besideYou)} detail={`Beside rivals ${WEBSITE.besideRivals} times`} />
+      <Figure label="Questions" value={fmt(WEBSITE.questions.length)} detail={`Searched ${fmt(WEBSITE.asks)} times a month`} />
+      <Figure label="Its pages cited" value={fmt(WEBSITE.pages.length)} detail={`Most beside ${nameOf(MOST_BESIDE.host)}`} />
+    </FigureRow>
+  );
+}
+
+function useSiteQuestions() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = WEBSITE.questions.filter((row) => !matches || matches(row.q));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, SITE_QUESTION_SORTS, { opening: "searched", name: (row) => row.q });
+  const pager = useSitePager(sorted);
+  return { search, setSearch, pager, tableSort };
+}
+
+function siteQuestionsTable(state: ReturnType<typeof useSiteQuestions>, views?: ReactNode) {
+  return (
+    <DataTable
+      cardHeader={<InTable bar={<TableBar footer={state.pager.footer} noun="questions" title="The questions it's cited for" description="Questions where the AI Overview cites it beside a rival." />} search={{ value: state.search, onChange: state.setSearch, placeholder: "Search questions…" }} filters={views} />}
+      rows={state.pager.pageRows}
+      rowKey={(row) => row.q}
+      empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+      footer={state.pager.footer}
+      sort={state.tableSort}
+      columns={[
+        { key: "question", header: "Question", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#">{row.q}</RecordLinkCell> },
+        { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.v) },
+        { key: "page", header: head("Its page", "Its page the AI Overview cites"), className: "w-[300px] max-w-[300px]", cell: (row) => (row.page ? <RecordLinkCell cut href="#" className="text-[12px] text-info">{pathOf(row.page).replace(/^[^/]+/, "")}</RecordLinkCell> : <span className="text-[12px] text-muted">–</span>) },
+      ]}
+    />
+  );
+}
+
+/** Way 1: the questions it's quoted for, with its pages a switch away. */
+function Website1() {
+  const [view, setView] = useState<"questions" | "pages">("questions");
+  const questions = useSiteQuestions();
+  const { rows: pages, tableSort: pageSort } = useSiteSortedList(WEBSITE.pages, SITE_PAGE_SORTS, { opening: "times", name: (row) => row.url });
+  const pagesPager = useSitePager(pages);
+  const views = <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "questions", label: "Questions" }, { value: "pages", label: "Its pages" }]} />;
+  return (
+    <RecordFrame>
+      <WebsiteHeader way={1} />
+      <WebsiteFigures />
+      {view === "questions" ? siteQuestionsTable(questions, views) : (
+        <DataTable
+          cardHeader={<InTable bar={<TableBar footer={pagesPager.footer} noun="pages" title="Its pages AI cites" description="Each page, and how often it was cited." />} filters={views} />}
+          rows={pagesPager.pageRows}
+          rowKey={(row) => row.url}
+          empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: "No page cited." }}
+          footer={pagesPager.footer}
+          sort={pageSort}
+          columns={[
+            { key: "page", header: "Page", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#" className="text-[12px] text-info">{pathOf(row.url).replace(/^[^/]+/, "")}</RecordLinkCell> },
+            { key: "times", header: head("Cited", "Times an AI Overview cited it"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.times) },
+            { key: "rivals", header: head("Rivals", "Times it was cited beside a rival"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.besideRivals) },
+          ]}
+        />
+      )}
+    </RecordFrame>
+  );
+}
+
+/** Way 2: who it's quoted beside, as bars, then the questions. */
+function Website2() {
+  const questions = useSiteQuestions();
+  const bars = BESIDE.map((row) => ({ label: row.you ? "You" : nameOf(row.host), times: row.quotedBeside, host: row.host }));
+  return (
+    <RecordFrame>
+      <WebsiteHeader way={2} />
+      <WebsiteFigures />
+      <SiteChartCard title="Who it's cited beside" hint={`Times it was cited beside each business in ${MONTH}.`} exportName={`${HOST}-website-beside`} csv={() => ""} enoughData>
+        <SiteBarChart horizontal height={bars.length * 40 + 40} data={bars} series={[{ key: "times", name: "Times beside it", colour: SITE_SERIES_COLOURS[1] }]} highlight={{ colour: SITE_SERIES_COLOURS[0], rows: (row) => row.host === HOST }} formatValue={(value) => fmt(value)} updateKey={false} />
+      </SiteChartCard>
+      {siteQuestionsTable(questions)}
+    </RecordFrame>
+  );
+}
+
+/** Way 3: you beside each rival in the figures, then the questions it could name you for. */
+function Website3() {
+  const questions = useSiteQuestions();
+  return (
+    <RecordFrame>
+      <WebsiteHeader way={3} />
+      <FigureRow>
+        {BESIDE.filter((row) => !row.you).slice(0, 4).map((row, at) => (
+          <Figure key={row.host} emphasis={at === 0} label={`Beside ${nameOf(row.host)}`} value={fmt(row.quotedBeside)} detail={`Of the ${WEBSITE.times} times it was cited`} />
+        ))}
+      </FigureRow>
+      {siteQuestionsTable(questions)}
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A page's own page, opened from Websites quoted's pages.
+
+type PageQuestion = (typeof PAGE.questions)[number];
+const PAGE_QUESTION_SORTS: SiteSortColumns<PageQuestion, "question" | "searched"> = {
+  question: { value: (row) => row.question, first: "asc" },
+  searched: { value: (row) => row.volume, first: "desc" },
+};
+const PAGE_ASKED = PAGE.questions.reduce((sum, row) => sum + row.volume, 0);
+const yourPageFor = (question: string) => QUESTIONS.find((row) => row.q === question)?.page ?? null;
+const PAGE_YOURS = PAGE.questions.filter((row) => yourPageFor(row.question));
+
+function PageHeaderOf({ way }: { way: Way }) {
+  return (
+    <DetailHeader
+      back={{ label: "Websites AI cites", href: `Websites${way}.dc.html` }}
+      icon={<FileText className="h-6 w-6 text-brand" />}
+      title={pathOf(PAGE.url)}
+      description={`A rival's page · ${nameOf(PAGE.host)}`}
+      action={<VisitLink icon href="#">Open the page</VisitLink>}
+    />
+  );
+}
+
+function PageFigures() {
+  return (
+    <FigureRow>
+      <Figure emphasis label="Cited" value={fmt(PAGE_TIMES)} detail={`In ${MONTH}`} />
+      <Figure label="Questions" value={fmt(PAGE.questions.length)} detail={`Searched ${fmt(PAGE_ASKED)} times a month`} />
+      <Figure label="Named you" value={fmt(PAGE.questions.filter((row) => row.you !== null).length)} detail={`Of its ${PAGE.questions.length} questions`} />
+      <Figure label="Your page cited" value={fmt(PAGE_YOURS.length)} detail="Questions where the AI Overview cites one of your pages too" />
+    </FigureRow>
+  );
+}
+
+function usePageQuestions() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = PAGE.questions.filter((row) => !matches || matches(row.question));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, PAGE_QUESTION_SORTS, { opening: "searched", name: (row) => row.question });
+  const pager = useSitePager(sorted);
+  return { search, setSearch, pager, tableSort };
+}
+
+function pageQuestionsTable(state: ReturnType<typeof usePageQuestions>, withYours: boolean) {
+  return (
+    <DataTable
+      cardHeader={<InTable bar={<TableBar footer={state.pager.footer} noun="questions" title="The questions it's cited for" description="Answer these on a page of yours." />} search={{ value: state.search, onChange: state.setSearch, placeholder: "Search questions…" }} />}
+      rows={state.pager.pageRows}
+      rowKey={(row) => row.question}
+      empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+      footer={state.pager.footer}
+      sort={state.tableSort}
+      columns={[
+        { key: "question", header: "Question", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#">{row.question}</RecordLinkCell> },
+        { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.volume) },
+        { key: "you", header: head("You", "Where the AI Overview named you"), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{place(row.you)}</span> },
+        ...(withYours ? [{ key: "yours", header: head("Your page", "Your page it cites for the same question"), className: "w-[260px] max-w-[260px]", cell: (row: PageQuestion) => { const page = yourPageFor(row.question); return page ? <RecordLinkCell cut href="#" className="text-[12px] text-info">{page}</RecordLinkCell> : <span className="text-[12px] text-muted">None</span>; } }] : []),
+        { key: "track", header: <span className="sr-only">Track</span>, className: NARROW, cell: (row) => <TrackButton question={row.question} /> },
+      ]}
+    />
+  );
+}
+
+/** Way 1: the figures, then the questions it's quoted for. */
+function Page1() {
+  const questions = usePageQuestions();
+  return (
+    <RecordFrame>
+      <PageHeaderOf way={1} />
+      <PageFigures />
+      {pageQuestionsTable(questions, false)}
+    </RecordFrame>
+  );
+}
+
+/** Way 2: its biggest questions as bars, then all of them. */
+function Page2() {
+  const questions = usePageQuestions();
+  const bars = [...PAGE.questions].sort((left, right) => right.volume - left.volume).slice(0, 8).map((row) => ({ label: row.question, searched: row.volume }));
+  return (
+    <RecordFrame>
+      <PageHeaderOf way={2} />
+      <PageFigures />
+      <SiteChartCard title="Its biggest questions" hint="How many times a month each is searched on Google." exportName={`${HOST}-page-questions`} csv={() => ""} enoughData>
+        <SiteBarChart horizontal height={bars.length * 36 + 40} data={bars} series={[{ key: "searched", name: "Searched a month", colour: SITE_SERIES_COLOURS[1] }]} formatValue={(value) => fmt(value)} updateKey={false} />
+      </SiteChartCard>
+      {pageQuestionsTable(questions, false)}
+    </RecordFrame>
+  );
+}
+
+/** Way 3: who the AI Overview names for each of its questions, when it quotes this page. */
+function Page3() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const namedFor = (question: string) => QUESTIONS.find((row) => row.q === question);
+  const rows = PAGE.questions.filter((row) => !matches || matches(row.question));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, PAGE_QUESTION_SORTS, { opening: "searched", name: (row) => row.question });
+  const pager = useSitePager(sorted);
+  const namesOwner = PAGE.questions.filter((row) => namedFor(row.question)?.rivals.includes(PAGE.host)).length;
+  return (
+    <RecordFrame>
+      <PageHeaderOf way={3} />
+      <FigureRow>
+        <Figure emphasis label="Cited" value={fmt(PAGE_TIMES)} detail={`In ${MONTH}`} />
+        <Figure label="Questions" value={fmt(PAGE.questions.length)} detail={`Searched ${fmt(PAGE_ASKED)} times a month`} />
+        <Figure label={`Named ${nameOf(PAGE.host)}`} value={fmt(namesOwner)} detail={`Of its ${PAGE.questions.length} questions`} />
+        <Figure label="Named you" value={fmt(PAGE.questions.filter((row) => row.you !== null).length)} detail={`Of its ${PAGE.questions.length} questions`} />
+      </FigureRow>
+      <DataTable
+        cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="questions" title="Who the AI Overview named when it cited this page" description="Track the ones you want to win." />} search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }} />}
+        rows={pager.pageRows}
+        rowKey={(row) => row.question}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "question", header: "Question", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={row.question === QUESTION.q ? "Question3.dc.html" : "#"}>{row.question}</RecordLinkCell> },
+          { key: "searched", header: head("Searched", "How many times a month people search it on Google, in the United Kingdom"), sortable: true, align: "right", className: NARROW, cell: (row) => number(row.volume) },
+          { key: "names", header: head("Named", "The businesses you watch that the AI Overview named"), className: NARROW, cell: (row) => { const found = namedFor(row.question); const hosts = [...(found?.you ? [HOST] : []), ...(found?.rivals ?? [])]; return hosts.length > 0 ? <Rivals hosts={hosts} /> : <span className="text-[12px] text-muted">No one you watch</span>; } },
+          { key: "track", header: <span className="sr-only">Track</span>, className: NARROW, cell: (row) => <TrackButton question={row.question} /> },
+        ]}
+      />
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A search's own page, opened from Searches you track.
+
+type Result = (typeof SEARCH.results)[number];
+const QUOTED_HOSTS = new Set(SEARCH.quotes);
+const RESULT_SORTS: SiteSortColumns<Result, "place" | "website"> = {
+  place: { value: (row) => row.position, first: "asc" },
+  website: { value: (row) => row.domain, first: "asc" },
+};
+
+function SearchHeader({ way }: { way: Way }) {
+  return (
+    <DetailHeader
+      back={{ label: "AI Overview gaps", href: `Searches${way}.dc.html` }}
+      icon={<SearchIcon className="h-6 w-6 text-brand" />}
+      title={SEARCH.keyword}
+      description={`You're ${place(SEARCH.place)} on Google, but the AI Overview at the top cites ${SEARCH.quotes.length} other websites. One is your rival ${nameOf(RIVAL_QUOTED[0])}. Checked on ${CHECKED}.`}
+      action={<VisitLink icon href="#">Search it on Google</VisitLink>}
+    />
+  );
+}
+
+function SearchFigures() {
+  return (
+    <FigureRow>
+      <Figure emphasis label="Your place" value={place(SEARCH.place)} detail={`Also ${place(SEARCH.best)} on ${CHECKED_BEFORE}`} />
+      <Figure named label="Cites you" value="No" detail={`Not on ${CHECKED_BEFORE} either`} />
+      <Figure label="Searched a month" value={fmt(SEARCH.volume)} detail="In the United Kingdom" />
+      <Figure named label="A rival it cites" value={nameOf(RIVAL_QUOTED[0])} detail={SEARCH.quotesBefore.includes(RIVAL_QUOTED[0]) ? `Cited on ${CHECKED_BEFORE} too` : `New since ${CHECKED_BEFORE}`} />
+    </FigureRow>
+  );
+}
+
+function useResults() {
+  const { rows, tableSort } = useSiteSortedList(SEARCH.results, RESULT_SORTS, { opening: "place", name: (row) => row.domain });
+  const pager = useSitePager(rows);
+  return { pager, tableSort };
+}
+
+function resultsTable(state: ReturnType<typeof useResults>, views?: ReactNode, title = "Google's results") {
+  return (
+    <DataTable
+      cardHeader={<InTable bar={<TableBar footer={state.pager.footer} noun="results" title={title} description={`As Google showed them on ${CHECKED}.`} />} filters={views} />}
+      rows={state.pager.pageRows}
+      rowKey={(row) => row.url}
+      rowClassName={(row) => (row.isYou ? "bg-brand/5" : "")}
+      empty={{ icon: <SearchIcon className="h-8 w-8 text-muted/30" />, label: "No result kept." }}
+      footer={state.pager.footer}
+      sort={state.tableSort}
+      columns={[
+        { key: "website", header: "Website", sortable: true, className: CUT_COLUMN.first, cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.domain} owned={row.isYou} /><RecordLinkCell cut href="#">{row.isYou ? `${row.domain} · you` : row.domain}</RecordLinkCell></span> },
+        { key: "place", header: "Place", sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{place(row.position)}</span> },
+        { key: "page", header: "Page", className: "w-[360px] max-w-[360px]", cell: (row) => <RecordLinkCell cut href="#" className="text-[12px] text-info">{pathOf(row.url).replace(/^[^/]+/, "") || "/"}</RecordLinkCell> },
+        { key: "cited", header: head("Cited", "Whether the AI Overview cites this website"), className: NARROW, cell: (row) => (QUOTED_HOSTS.has(row.domain) ? <StatusLabel tone="success">Cited</StatusLabel> : <span className="text-[12px] text-muted">–</span>) },
+      ]}
+    />
+  );
+}
+
+/** Way 1: Google's results, with who the AI Overview quotes a switch away. */
+function Search1() {
+  const [view, setView] = useState<"results" | "cited">("results");
+  const results = useResults();
+  const views = <SegmentedChoice size="compact" label="What the list shows" value={view} onChange={setView} options={[{ value: "results", label: "Google's results" }, { value: "cited", label: "In the AI Overview" }]} />;
+  const quoted = SEARCH.quotes.map((host) => ({ host, place: placeOn(host) }));
+  return (
+    <RecordFrame>
+      <SearchHeader way={1} />
+      <SearchFigures />
+      {view === "results" ? resultsTable(results, views) : (
+        <Paged rows={quoted}>{(pager) => (<DataTable
+          cardHeader={<InTable bar={<TableBar footer={pager.footer} noun="websites" title="Who the AI Overview cites" description="And where each is in Google's results below it." />} filters={views} />}
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          footer={pager.footer}
+          empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "It cites no one." }}
+          columns={[
+            { key: "website", header: "Website", className: CUT_COLUMN.first, cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} /><RecordLinkCell cut href="#">{ORDER.includes(row.host) ? `${nameOf(row.host)} · your rival` : row.host}</RecordLinkCell></span> },
+            { key: "place", header: head("Place", "Where it is in Google's results"), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{row.place === null ? LAST_RESULT_WORDS : place(row.place)}</span> },
+          ]}
+        />)}</Paged>
+      )}
+    </RecordFrame>
+  );
+}
+
+/** Way 2: the results page as Google draws it: the AI Overview's websites first, then the results, you lit. */
+function Search2() {
+  const results = useResults();
+  return (
+    <RecordFrame>
+      <SearchHeader way={2} />
+      <SearchFigures />
+      <div data-part="settings-card" className="flex flex-col gap-3 rounded-lg border border-border-dim bg-card/40 p-5">
+        <span className="text-[13px] font-semibold text-foreground">The AI Overview, at the top of the page</span>
+        <div className="flex flex-wrap items-center gap-6">
+          {SEARCH.quotes.map((host) => (
+            <span key={host} className="flex items-center gap-2 text-[13px] text-foreground"><SiteMark small host={host} />{host}</span>
+          ))}
+        </div>
+        <span className="text-[12px] text-secondary">{`It cites these ${SEARCH.quotes.length} websites. Only ${QUOTED_IN_RESULTS.length} of them ${QUOTED_IN_RESULTS.length === 1 ? "is" : "are"} in Google's results below, at ${andList(QUOTED_IN_RESULTS.map((host) => placeOn(host) ?? 0).sort((left, right) => left - right).map((value) => place(value)))}.`}</span>
+      </div>
+      {resultsTable(results, undefined, "Then Google's results")}
+    </RecordFrame>
+  );
+}
+
+/** Way 3: who it quoted at each check, so you see who came and went. */
+function Search3() {
+  const hosts = [...new Set([...SEARCH.quotes, ...SEARCH.quotesBefore])];
+  const both = hosts.filter((host) => SEARCH.quotes.includes(host) && SEARCH.quotesBefore.includes(host));
+  const added = SEARCH.quotes.filter((host) => !SEARCH.quotesBefore.includes(host));
+  const gone = SEARCH.quotesBefore.filter((host) => !SEARCH.quotes.includes(host));
+  const rows = [HOST, ...hosts].map((host) => ({ host, now: SEARCH.quotes.includes(host), before: SEARCH.quotesBefore.includes(host), place: host === HOST ? SEARCH.place : placeOn(host) }));
+  const mark = (on: boolean) => (on ? <StatusLabel tone="success">Cited</StatusLabel> : <span className="text-[12px] text-muted">–</span>);
+  return (
+    <RecordFrame>
+      <SearchHeader way={3} />
+      <FigureRow>
+        <Figure emphasis label="Your place" value={place(SEARCH.place)} detail={`Also ${place(SEARCH.best)} on ${CHECKED_BEFORE}. Never cited.`} />
+        <Figure label="Cited both times" value={fmt(both.length)} detail={`On ${CHECKED_BEFORE} and ${CHECKED}`} />
+        <Figure label="New on 2 November" value={fmt(added.length)} detail={added.join(", ")} />
+        <Figure label="Gone since 20 October" value={fmt(gone.length)} detail={gone.join(", ")} />
+      </FigureRow>
+      <Paged rows={rows}>{(pager) => (<DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.host}
+        rowClassName={(row) => (row.host === HOST ? "bg-brand/5" : "")}
+        footer={pager.footer}
+        cardHeader={<TableBar footer={pager.footer} noun="websites" title="Who the AI Overview cited, check by check" description="You, then every website it cited at either check." />}
+        empty={{ icon: <SearchIcon className="h-8 w-8 text-muted/30" />, label: "It cited no one." }}
+        columns={[
+          { key: "website", header: "Website", className: CUT_COLUMN.first, cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} owned={row.host === HOST} /><RecordLinkCell cut href="#">{row.host === HOST ? `${row.host} · you` : ORDER.includes(row.host) ? `${nameOf(row.host)} · your rival` : row.host}</RecordLinkCell></span> },
+          { key: "before", header: head("20 Oct", `Cited on ${CHECKED_BEFORE}`), className: NARROW, cell: (row) => mark(row.before) },
+          { key: "now", header: head("2 Nov", `Cited on ${CHECKED}`), className: NARROW, cell: (row) => mark(row.now) },
+          { key: "place", header: head("Place", `Where it was in Google's results on ${CHECKED}`), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{row.place === null ? LAST_RESULT_WORDS : place(row.place)}</span> },
+        ]}
+      />)}</Paged>
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = {
+  questions1: Questions1, questions2: Questions2, questions3: Questions3,
+  websites1: Websites1, websites2: Websites2, websites3: Websites3,
+  searches1: Searches1, searches2: Searches2, searches3: Searches3,
+  question1: Question1, question2: Question2, question3: Question3,
+  website1: Website1, website2: Website2, website3: Website3,
+  page1: Page1, page2: Page2, page3: Page3,
+  search1: Search1, search2: Search2, search3: Search3,
+} as const;
+type View = keyof typeof VIEWS;
+const SEGMENT: Record<string, string> = {
+  questions: "questions", websites: "websites-cited", searches: "searches",
+  question: "questions/question", website: "websites-cited/website", page: "websites-cited/page", search: "searches/search",
+};
+
+function mount(element: HTMLElement, view: View = "questions1") {
+  window.__HK_PATH = `/app/generative-search/${SITE_ID}/${SEGMENT[view.replace(/\d$/, "")] ?? "questions"}`;
+  const Page = VIEWS[view] ?? VIEWS.questions1;
+  const root = createRoot(element);
+  root.render(<Page />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenRadar?: { mount: typeof mount }; __HK_PATH?: string; __HK_SEARCH?: string } }
+window.HakkenRadar = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};
+void useMemo;

@@ -11,8 +11,9 @@ figures
   figure: Rating
 chart-card: Its share against yours
   filter: Assistants
-search: Search questions…
 table: Question | Checked | Assistant | How | You too
   table-bar: Answers that named it or showed its card
+  table-controls
+    search: Search questions…
   table-footer
     select: Rows per page

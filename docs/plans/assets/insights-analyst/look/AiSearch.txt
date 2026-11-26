@@ -10,24 +10,27 @@ figures
 chart-card: Visits from each AI assistant, month by month
 chart-card: Visits from each assistant: Q# # against Q# #
 chart-card: The classifications AI visitors land on, Q# #
-search: Find an assistant…
 table: Assistant | Last # months | # months before | A year before | Enquiries
   table-bar: Each assistant
     download: Download
+  table-controls
+    search: Find an assistant…
   table-footer
     select: Rows per page
 chart-card: Answers naming each website, October #
 chart-card: Answers recommending each website, October #
-search: Find an assistant…
 table: Assistant | Answers | Naming you | Recommending you | Your pages cited | Rival named most
   table-bar: Each assistant this month
     download: Download
+  table-controls
+    search: Find an assistant…
   table-footer
     select: Rows per page
 chart-card: Times your pages were cited, month by month
-search: Find a page…
 table: Page | Times cited | Assistants
   table-bar: Each page cited
     download: Download
+  table-controls
+    search: Find a page…
   table-footer
     select: Rows per page

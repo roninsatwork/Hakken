@@ -9,9 +9,10 @@ figures
   figure: Positions # to #
 chart-card: Click-through rate at each position, on mobile and desktop
 filter: Show
-search: Search positions…
 table: Position | Keywords | Shown | Clicks | Mobile | Desktop
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search positions…
   table-footer
     select: Rows per page

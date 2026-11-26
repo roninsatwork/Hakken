@@ -11,12 +11,13 @@ figures
 chart-card: Clicks each day
 filter: Show
 filter: Compare with
-search: Search pages…
-filter: Tracked
-filter: Position
-filter: Page type
 table: On the chart | Page | Clicks | Up or down | Shown | CTR | Position
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search pages…
+    filter: Tracked
+    filter: Position
+    filter: Page type
   table-footer
     select: Rows per page

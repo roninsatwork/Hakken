@@ -8,11 +8,12 @@ figures
   figure: Losing people
   figure: Not there at all →
 notice (info)
-search: Find an asset…
-filter: Kind
-filter: Stage
 table: Asset | Seen | Chosen | Weakest stage | Fix first
   table-bar
     download: Download CSV
+  table-controls
+    search: Find an asset…
+    filter: Kind
+    filter: Stage
   table-footer
     select: Rows per page

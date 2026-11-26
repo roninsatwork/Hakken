@@ -69,6 +69,10 @@ const NEWEST_WRITTEN = /\bnewestDay:\s*["'`]20\d\d-\d\d-\d\d["'`]/
 const DAY_FIXED = /\buse(?:ScreenDay|FixedDay|MiddayUtc)\s*\(|\bsetSystemTime\s*\(/
 /** Rows saved through the test database. */
 const ROWS_SAVED = /\bctx\.db\.(?:insert|patch|replace)\s*\(|\.mutation\s*\(/
+/** A collection run opened some time back on the real clock: `openCycle(t, company, Date.now() - …)`. */
+const RUN_BACK_ON_CLOCK = /\bopenCycle\s*\(/g
+/** A moment fixed for runs hours apart: the collection tests' own helper, or the pretend clock set to one. */
+const MOMENT_FIXED = /\batMidPeriod\s*\(|\buseFixedDay\s*\(|\bsetSystemTime\s*\(/
 
 /** A wait on screen given its own limit, or Vitest's own wait, which no default reaches. */
 const SCREEN_WAIT = /\b(?:find(?:All)?By\w+|waitFor(?:ElementToBeRemoved)?)\s*\(/g
@@ -239,6 +243,24 @@ describe('test time limits', () => {
       'A screen test whose website\'s figures end on a written day ("newestDay: \\"2026-09-26\\"", here or in a shared fixture) passes '
       + 'the month it is written and fails when the calendar moves past them. Call `useScreenDay("<the day after>")` '
       + '(src/test/realTime.ts) before each test, and `vi.useRealTimers()` after.',
+    ).toEqual([])
+  })
+
+  test('two collection runs hours apart run at a fixed moment', () => {
+    // A week's purchases are keyed by a seven-day period counted from 1 January 1970, a Thursday: a run thirteen hours
+    // back on the real clock fell in last week's on a Thursday morning, was bought again, and "Collect now pressed twice
+    // in a day buys once" failed until 1pm (2026-11-26). The test's own text up to the run must fix the moment.
+    const offenders = offendersOf((_, source) => Array.from(source.matchAll(RUN_BACK_ON_CLOCK))
+      .filter((match) => /\bDate\.now\(\)\s*-/.test(callArguments(source, (match.index ?? 0) + match[0].length - 1)))
+      .filter((match) => {
+        const opened = source.lastIndexOf('test(', match.index)
+        return !MOMENT_FIXED.test(source.slice(Math.max(0, opened), match.index))
+      })
+      .map((match) => match.index ?? 0))
+    expect(
+      offenders,
+      'Two collection runs a few hours apart on the real clock cross a day, a week or 30 days when the run happens near one. '
+      + 'Run the test inside `atMidPeriod(…)` (convex/seoCollection.test.ts), or set the pretend clock to a fixed moment.',
     ).toEqual([])
   })
 

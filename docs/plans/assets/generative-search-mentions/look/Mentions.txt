@@ -5,9 +5,10 @@ page-header: Mentions
 chart-card: How often AI assistants name you and your rivals
   filter: Rivals
   filter: Assistants
-search: Search questions…
-filter: Show
 table: On the chart | Question | You | Rivals
   table-bar: Who the assistants named for each question
+  table-controls
+    search: Search questions…
+    filter: Show
   table-footer
     select: Rows per page

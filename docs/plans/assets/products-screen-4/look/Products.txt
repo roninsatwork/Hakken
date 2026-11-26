@@ -13,12 +13,13 @@ filter: The sale
 chart-card: Products most often left in baskets
 filter: Show
 filter: Category
-choice: What the table shows: Products | Categories
-search: Find a product…
-filter: Show
-filter: Category
 table: Product | Bought | % of items sold | Added
   table-bar
     download: Download CSV
+  table-controls
+    choice: What the table shows: Products | Categories
+    search: Find a product…
+    filter: Show
+    filter: Category
   table-footer
     select: Rows per page

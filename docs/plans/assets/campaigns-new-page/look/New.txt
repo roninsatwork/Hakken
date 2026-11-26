@@ -17,11 +17,12 @@ chart-card: What people did after they arrived
   filter: Count
 conversions-map
   channel-map
-search: Find a campaign…
-filter: Came from
-choice: Showing: Campaigns | Ad keywords
 table: Campaign | Came from | Visits | Before | Up or down | Events
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a campaign…
+    filter: Came from
+    choice: Showing: Campaigns | Ad keywords
   table-footer
     select: Rows per page

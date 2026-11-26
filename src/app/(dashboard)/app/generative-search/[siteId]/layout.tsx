@@ -8,6 +8,7 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { useSeesSectionLinks } from "@/src/ui/components/screens/hakkenSeesStore";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TitleSwitch } from "@/src/ui/components/screens/TitleSwitch";
@@ -41,10 +42,19 @@ const PAGES = [
   // at every check. Both open with no questions set up, as that's how a company adds its first.
   { id: "ask", group: "questions", segment: "ask", counted: false },
   { id: "tracked", group: "questions", segment: "tracked", counted: false },
+  // Brand radar's three pages moved here from Visibility on 26 November 2026, keeping their names, in a group of their
+  // own (brand-radar-generative-search-plan-2026-11-26.md). They read Google's AI Overviews for real searches, not the
+  // company's own questions, so they open with none set up.
+  { id: "brandRadar", group: "brandRadar", segment: "brand-radar", counted: false },
+  { id: "brandRadarWebsites", group: "brandRadar", segment: "brand-radar/websites", counted: false },
+  { id: "brandRadarGaps", group: "brandRadar", segment: "brand-radar/gaps", counted: false },
 ] as const;
 
 /** The menu's groups, in its order. */
-const GROUPS = ["answers", "questions"] as const;
+const GROUPS = ["answers", "questions", "brandRadar"] as const;
+
+/** The pages that need no questions of the company's own: asking its first, and Brand radar's Google searches. */
+const OPEN_WITHOUT_QUESTIONS: ReadonlySet<string> = new Set(["ask", "tracked", "brandRadar", "brandRadarWebsites", "brandRadarGaps"]);
 
 /**
  * One website in Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md, G1; drawn as
@@ -65,6 +75,20 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
   const wasOpen = useWebsiteWasOpen(siteId, Boolean(site));
   // Only the dates travel to another website or page; a page's own filters stay on it.
   const query = sharedSiteQuery(params);
+  // A question's own page opens on top of Mentions, as a record does: its own header leads back, with no website header
+  // or menu beside it (generative-search-question-plan-2026-11-25.md, Q1; drawn so on 25 November 2026).
+  // A business and one of your pages open the same way, on top of Businesses and Your pages
+  // (generative-search-four-pages-plan-2026-11-25.md, F2 and F4).
+  // A question you asked opens the same way, on top of Ask AI assistants (generative-search-ask-plan-2026-11-25.md, A2).
+  // Brand radar's four pages open the same way, on top of its three (brand-radar-generative-search-plan-2026-11-26.md).
+  const records = ["mentions/question", "businesses/business", "your-pages/page", "ask/question", "brand-radar/question", "brand-radar/website", "brand-radar/page", "brand-radar/search"];
+  // The whole address, not its start: Brand radar's "websites" begins with its record "website".
+  const recordPath = (record: string) => `/app/generative-search/${siteId}/${record}`;
+  const onRecord = records.some((record) => pathname === recordPath(record) || pathname.startsWith(`${recordPath(record)}/`));
+  // A record draws no menu, so it hands its eye the menu's pages itself, as the menu does on every other page: somewhere
+  // for its "Do first" steps to point. Without them every step was dropped for linking nowhere, and a website's, a page's
+  // and a search's answers came out with no "Do first" at all (Brand radar's presses, 26 November 2026).
+  useSeesSectionLinks(onRecord ? PAGES.map((page) => ({ label: t(`menu.pages.${page.id}`), href: `/app/generative-search/${siteId}/${page.segment}${query}` })) : null);
 
   if (site === undefined) {
     return (
@@ -83,13 +107,7 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
     );
   }
 
-  // A question's own page opens on top of Mentions, as a record does: its own header leads back, with no website header
-  // or menu beside it (generative-search-question-plan-2026-11-25.md, Q1; drawn so on 25 November 2026).
-  // A business and one of your pages open the same way, on top of Businesses and Your pages
-  // (generative-search-four-pages-plan-2026-11-25.md, F2 and F4).
-  // A question you asked opens the same way, on top of Ask AI assistants (generative-search-ask-plan-2026-11-25.md, A2).
-  const records = ["mentions/question", "businesses/business", "your-pages/page", "ask/question"];
-  if (records.some((record) => pathname.startsWith(`/app/generative-search/${siteId}/${record}`))) {
+  if (onRecord) {
     return (
       <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
         <Header />
@@ -99,7 +117,9 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
   }
 
   const own = site.holds.filter((hold) => hold.relationship === "OWNED");
-  const current = PAGES.find((page) => pathname.startsWith(`/app/generative-search/${siteId}/${page.segment}`))?.id ?? "mentions";
+  // The longest address that matches: Brand radar's Overview is the start of its other two pages' addresses.
+  const current = [...PAGES].sort((left, right) => right.segment.length - left.segment.length)
+    .find((page) => pathname.startsWith(`/app/generative-search/${siteId}/${page.segment}`))?.id ?? "mentions";
   const named = site.counts.aiNamed === null || site.counts.aiAsked === null ? null : `${site.counts.aiNamed}/${site.counts.aiAsked}`;
 
   return (
@@ -154,7 +174,7 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
             {/* Every page here reads the website's questions: with none set up it says so once, in place of an empty
                 page, and with every one paused it keeps what came in before and says nothing new is coming, as
                 Visibility's AI answers pages do. */}
-            {!site.counts.questionsSetUp && current !== "ask" && current !== "tracked" ? (
+            {!site.counts.questionsSetUp && !OPEN_WITHOUT_QUESTIONS.has(current) ? (
               <HakkenEmptyState icon={Sparkles} title={tsu("questions.title")} description={tsu("questions.body")} />
             ) : (
               <>

@@ -5,6 +5,7 @@ page-header: Auto Setup
   primary-action: Working: # of # done
 notice (info)
 page-header: What it fills
-search: Search websites...
 table: Website | Names | Profile | Google searches | AI questions | Home countries
+  table-controls
+    search: Search websites...
   table-footer

@@ -300,10 +300,12 @@ export const listCollectingCompanies = internalQuery({
   handler: async (ctx, args) => {
     const page = await ctx.db.query("companies").paginate({ cursor: args.cursor, numItems: COMPANIES_PER_READ });
     const companies: Array<{ companyId: Id<"companies">; name: string }> = [];
-    // Visibility switched off for a company leaves it out (features-switches-plan-2026-11-21.md, FS8).
+    // A company with both Visibility and Generative Search switched off is left out (features-switches-plan-2026-11-21.md,
+    // FS8). With either on it is collected, for that section's purchases alone (data-follows-features-2026-11-25.md).
     const visibilityOff = await featureOffCheck(ctx, MENU_FEATURES.visibility);
+    const generativeOff = await featureOffCheck(ctx, MENU_FEATURES.generativeSearch);
     for (const company of page.page) {
-      if (await visibilityOff(company._id)) continue;
+      if (await visibilityOff(company._id) && await generativeOff(company._id)) continue;
       const schedule = await companyCollectionSchedule(ctx, company._id);
       if (schedule?.isActive) companies.push({ companyId: company._id, name: company.name });
     }

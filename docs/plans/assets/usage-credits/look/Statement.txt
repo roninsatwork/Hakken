@@ -8,11 +8,12 @@ figures
   figure: In
   figure: Out
   figure: Balance now
-search: Find a task, keyword or question…
-filter: Task
-filter: Website
-filter: User
 table: Date | Time | Description | User | Out | In | Balance
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a task, keyword or question…
+    filter: Task
+    filter: Website
+    filter: User
   table-footer

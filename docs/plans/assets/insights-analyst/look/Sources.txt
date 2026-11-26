@@ -2,10 +2,11 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Sources
-search: Search sources
-filter: Website
 table: Source | Status | History | What it gives Hakken
   table-bar: # sources · ronins.co.uk
     download: Download CSV
+  table-controls
+    search: Search sources
+    filter: Website
   table-footer
     select: Rows per page

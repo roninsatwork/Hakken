@@ -15,10 +15,11 @@ chart-card: Where Organic Search lands, by page classification
 chart-card: The pages behind the change
 change-bars
 chart-card: Each source a day
-search: Find a source…
-choice: Show: Landing pages | Classifications | Key events | Sources
 table: Source | Visits | Engaged | Conversions | Change
   table-bar
     download: Download CSV
+  table-controls
+    search: Find a source…
+    choice: Show: Landing pages | Classifications | Key events | Sources
   table-footer
     select: Rows per page

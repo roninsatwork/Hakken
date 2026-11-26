@@ -1,0 +1,17 @@
+# Generative Search → Brand radar → AI Overview gaps — the approved look (board "Searches2" of docs/plans/assets/brand-radar-three-ways/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: AI Overview gaps
+figures
+  figure: With an AI Overview
+  figure: Cites you
+  figure: Top # on Google but the AI Overview cites others
+  figure: Cites others
+chart-card: Where you rank for your searches
+table: Search | Your place | AI Overview | Cites | Searched
+  table-bar: Your searches
+  table-controls
+    search: Find a search…
+    filter: AI Overview
+  table-footer
+    select: Rows per page

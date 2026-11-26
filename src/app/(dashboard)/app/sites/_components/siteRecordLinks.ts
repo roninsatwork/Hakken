@@ -57,11 +57,12 @@ const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   anchor: { segment: "backlinks/anchors/anchor", key: "anchor", parent: "backlinksAnchors" },
   problem: { segment: "audit/problem", key: "check", parent: "siteAudit" },
   bandMove: { segment: "keywords/bands/moved", key: "move", parent: "keywordsBands" },
-  website: { segment: "radar/sources/website", key: "website", parent: "radarSources" },
-  question: { segment: "radar/question", key: "question", parent: "radarOverview" },
+  // A website and a question moved to Generative Search with Brand radar (26 November 2026): these addresses forward there.
+  website: { segment: "radar/sources/website", key: "website", parent: "overview" },
+  question: { segment: "radar/question", key: "question", parent: "overview" },
   business: { segment: "local/market/business", key: "business", parent: "localMarket" },
-  // Read but not cited moved to Generative Search (F6); the page record stays for Brand radar, which opens it.
-  aiPage: { segment: "ai/read/page", key: "url", parent: "radarSources" },
+  // Read but not cited moved to Generative Search (F6); the page record stays for Full answers, which opens it.
+  aiPage: { segment: "ai/read/page", key: "url", parent: "aiAnswers" },
 };
 
 /** The address key holding the way back. */

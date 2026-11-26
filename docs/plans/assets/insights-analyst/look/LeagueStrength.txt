@@ -8,9 +8,10 @@ figures
   figure: Gap to the place above
   figure: Leader
 chart-card: The league
-search: Search websites...
 table: Place | Website | Domain authority | Move | Gap to the place above
   table-bar
     download: Download CSV
+  table-controls
+    search: Search websites...
   table-footer
     select: Rows per page

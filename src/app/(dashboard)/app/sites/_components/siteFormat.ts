@@ -126,3 +126,13 @@ export function toCsv(headers: string[], rows: Array<Array<string | number | nul
   };
   return [headers, ...rows].map((row) => row.map(cell).join(",")).join("\n");
 }
+
+/**
+ * A website's short name for a chart's axis: its address without "www." or a country's part in front, cut at the
+ * first dot, "uk.indeed.com" as "indeed" (Anthony, 24 November 2026: "i dont like too long axis labels"). The whole
+ * address goes in the hover.
+ */
+export function shortHost(host: string): string {
+  const bare = host.toLowerCase().replace(/^(?:www\d?|uk|en|m)\./, "");
+  return bare.split(".")[0] || bare;
+}

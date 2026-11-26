@@ -599,7 +599,7 @@ function brandRadarFindings(data: Row): OwnFound[] {
   if (without !== null && allQuestions >= VS_LEAST_WHOLE && without / allQuestions >= VS_LEAST_SHARE) found.push(vsShared.partOf("questions", vsText(names.rivalsNotYou, "Questions naming rivals and not you"), "questions", without, allQuestions, 1.1 + without / allQuestions / 2));
   const cited = rivals.filter((row) => vsNum(row.pagesCited) !== null).sort((left, right) => (right.pagesCited as number) - (left.pagesCited as number))[0];
   const mineCited = vsNum(you.pagesCited) ?? 0;
-  if (cited && (cited.pagesCited as number) >= VS_LEAST_COUNT && vsGap(mineCited, cited.pagesCited as number) >= VS_LEAST_GAP) found.push(vsBeside("cited", youName, "aiCitedPages", mineCited, cited.pagesCited as number, vsShared.named(cited)!, 1));
+  if (cited && (cited.pagesCited as number) >= VS_LEAST_COUNT && vsGap(mineCited, cited.pagesCited as number) >= VS_LEAST_GAP) found.push(vsBeside("cited", youName, "overviewCitedPages", mineCited, cited.pagesCited as number, vsShared.named(cited)!, 1));
   return found;
 }
 

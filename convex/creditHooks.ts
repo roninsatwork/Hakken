@@ -4,11 +4,13 @@ import { calculateModelCostUsd } from "./aiCostService";
 import { assistantReplyDetail, chatAppQuestionDetail, seesPressDetail } from "./creditDetail";
 import {
   creditKindOfFamily,
+  creditKindOfLine,
   creditUnitsOfAnswer,
   creditUnitsOfRequest,
   creditUnitsUpFront,
   cycleRunKey,
   type CreditKind,
+  type LineCreditKind,
 } from "./creditKinds";
 import {
   addToCreditRun,
@@ -108,11 +110,13 @@ export async function creditCycleLine(
   request: RequestShape | Id<"seoDataPulls">,
   reused: boolean,
   lineId?: Id<"seoCycleLines">,
+  /** The line's own kind (`creditKindOfLine`): a tracked question's lines are charged by the question checked. */
+  lineKind?: LineCreditKind,
 ): Promise<void> {
   await quietly("a collection's planned line", async () => {
     const pull = typeof request === "string" ? await ctx.db.get(request) : request;
     if (!pull) return;
-    const kind = creditKindOfFamily(pull.family);
+    const kind = creditKindOfLine({ creditKind: lineKind }, pull.family);
     if (!kind) return;
     const charge = await cycleRun(ctx, cycle, websiteId, kind, Date.now());
     const { units, out } = unitsNow(kind, pull);
@@ -130,13 +134,47 @@ export async function creditCycleLine(
 export async function creditCycleLineDropped(ctx: MutationCtx, line: Doc<"seoCycleLines">, pullId: Id<"seoDataPulls">): Promise<void> {
   await quietly("a dropped line", async () => {
     const pull = await ctx.db.get(pullId);
-    const kind = pull ? creditKindOfFamily(pull.family) : null;
+    const kind = pull ? creditKindOfLine(line, pull.family) : null;
     if (!pull || !kind) return;
     const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, kind));
     if (!charge) return;
-    const units = countedBefore(kind, line, pull, charge);
+    // A tracked question none of whose answers was sent, or came back, isn't charged.
+    const question = line.question && !(await questionStillAnswered(ctx, line)) ? 1 : 0;
+    const units = countedBefore(kind, line, pull, charge) + question;
     await addToCreditRun(ctx, charge, { units: -units, lines: -1, ...(line.creditPending ? { pendingLines: -1 } : {}) });
     await closeRunIfDone(ctx, charge._id, Date.now());
+  });
+}
+
+/** A tracked question's lines in one run read at most: an answer from each assistant, and Google's AI Overview searches. */
+const QUESTION_LINES = 20;
+
+/**
+ * Whether a tracked question has an answer in this line's run besides the line's own: one that came back, or may still
+ * come. False when every other answer failed, or there is none, so the question is given back.
+ */
+async function questionStillAnswered(ctx: MutationCtx, line: Doc<"seoCycleLines">): Promise<boolean> {
+  const siblings = await ctx.db
+    .query("seoCycleLines")
+    .withIndex("by_cycle_question", (q) => q.eq("cycleId", line.cycleId).eq("question", line.question))
+    .take(QUESTION_LINES);
+  for (const sibling of siblings) {
+    if (sibling._id === line._id || sibling.websiteId !== line.websiteId) continue;
+    const pull = await ctx.db.get(sibling.pullId);
+    if (pull && pull.status !== "FAILED") return true;
+  }
+  return false;
+}
+
+/**
+ * A tracked question checked at a scheduled check: one unit in the run's charge, at the question's own price, whatever
+ * number of assistants it went to and whether their answers were bought or reused (Anthony, 26 November 2026). Its
+ * answers' lines add only their cost; it is given back if every answer fails.
+ */
+export async function creditQuestionChecked(ctx: MutationCtx, cycle: Doc<"seoCollectionCycles">, websiteId: Id<"websites">): Promise<void> {
+  await quietly("a tracked question checked", async () => {
+    const charge = await cycleRun(ctx, cycle, websiteId, "questionChecks", Date.now());
+    await addToCreditRun(ctx, charge, { units: 1 });
   });
 }
 
@@ -211,17 +249,18 @@ export async function creditPullSettled(
       await creditLoneRequest(ctx, row, status, costUsd, now);
       return;
     }
-    const kind = creditKindOfFamily(row.family);
-    if (!kind) return;
+    const familyKind = creditKindOfFamily(row.family);
+    if (!familyKind) return;
     // The request as it now stands, with what its answer brought back.
     const settled = status === "SUBMITTED" ? null : { ...row, status, rowsReturned: (await ctx.db.get(row._id))?.rowsReturned };
     const lines = await ctx.db.query("seoCycleLines").withIndex("by_pull", (q) => q.eq("pullId", row._id)).take(LINES_PER_REQUEST);
     if (lines.length === 0) {
-      await creditListPage(ctx, row, kind, settled, costUsd);
+      await creditListPage(ctx, row, familyKind, settled, costUsd);
       return;
     }
     let paid = false;
     for (const line of lines) {
+      const kind = creditKindOfLine(line, row.family) ?? familyKind;
       const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, kind));
       if (!charge) continue;
       const change: CreditRunChange = {};
@@ -236,6 +275,11 @@ export async function creditPullSettled(
         const after = unitsNow(kind, settled).units;
         change.units = after - before;
         if (status === "FAILED") change.failedUnits = before;
+        // The last of a tracked question's answers to fail gives the question back.
+        if (status === "FAILED" && line.question && !(await questionStillAnswered(ctx, line))) {
+          change.units -= 1;
+          change.failedUnits = before + 1;
+        }
         if (line.creditPending) change.pendingLines = -1;
         await ctx.db.patch(line._id, { creditUnits: after, creditPending: false });
       }
@@ -276,8 +320,8 @@ async function creditListPage(
  */
 export async function creditCostRefunded(ctx: MutationCtx, pull: Doc<"seoDataPulls">, refundUsd: number): Promise<void> {
   await quietly("a refund of a request's cost", async () => {
-    const kind = creditKindOfFamily(pull.family);
-    if (!kind || refundUsd <= 0) return;
+    const familyKind = creditKindOfFamily(pull.family);
+    if (!familyKind || refundUsd <= 0) return;
     if (!pull.cycleId) {
       const charge = await findCreditRun(ctx, `pull:${pull._id}`);
       if (charge) await addToCreditRun(ctx, charge, { realCostUsd: -refundUsd });
@@ -286,13 +330,13 @@ export async function creditCostRefunded(ctx: MutationCtx, pull: Doc<"seoDataPul
     const lines = await ctx.db.query("seoCycleLines").withIndex("by_pull", (q) => q.eq("pullId", pull._id)).take(LINES_PER_REQUEST);
     if (lines.length === 0 && pull.websiteId) {
       // A list's later page: its collection's run paid for it.
-      const charge = await findCreditRun(ctx, cycleRunKey(pull.cycleId, pull.websiteId, kind));
+      const charge = await findCreditRun(ctx, cycleRunKey(pull.cycleId, pull.websiteId, familyKind));
       if (charge) await addToCreditRun(ctx, charge, { realCostUsd: -refundUsd });
       return;
     }
     let paid = false;
     for (const line of lines) {
-      const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, kind));
+      const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, creditKindOfLine(line, pull.family) ?? familyKind));
       if (!charge) continue;
       const payer = !paid && line.cycleId === pull.cycleId;
       if (payer) paid = true;

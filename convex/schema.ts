@@ -530,10 +530,15 @@ export default defineSchema({
     /** Units it put in its credit charge, and whether that charge waits on its answer (finish-off-plan.md, item 3). */
     creditUnits: v.optional(v.number()),
     creditPending: v.optional(v.boolean()),
+    /** Charged by the question checked rather than as its request's kind (`creditKindOfLine`): a tracked question's lines. */
+    creditKind: v.optional(v.union(v.literal("questionChecks"), v.literal("brandRadar"))),
+    /** The tracked question a line's answer is for: a question whose every answer fails isn't charged. */
+    question: v.optional(v.id("websiteQuestions")),
     createdAt: v.number(),
   })
     .index("by_cycle", ["cycleId"])
     .index("by_pull", ["pullId"])
+    .index("by_cycle_question", ["cycleId", "question"])
     /** "When did we last collect this host for this company", in one read. */
     .index("by_company_website", ["companyId", "websiteId", "createdAt"]),
 

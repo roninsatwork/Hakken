@@ -90,7 +90,7 @@ export default function GenerativeAskedPage() {
   }
 
   const day = data ? new Date(data.askedAt).toLocaleDateString(locale === "en" ? "en-GB" : locale, { day: "numeric", month: "long", timeZone: "Europe/London" }) : "";
-  const credits = (data?.answers.length ?? 0) * (setup?.perAnswer ?? 0);
+  const credits = setup?.perCheck ?? 0;
   return (
     <>
       <DetailHeader

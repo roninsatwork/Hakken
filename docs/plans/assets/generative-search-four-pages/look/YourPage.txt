@@ -11,9 +11,10 @@ figures
   figure: Linked instead
 chart-card: Links to this page
   filter: Assistants
-choice: What the table shows: Answers · # | Linked instead · #
-search: Search questions…
 table: Question | Checked | Assistant | This page
   table-bar: Answers that linked to it or read it
+  table-controls
+    choice: What the table shows: Answers · # | Linked instead · #
+    search: Search questions…
   table-footer
     select: Rows per page

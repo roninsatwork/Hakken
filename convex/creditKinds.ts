@@ -4,7 +4,7 @@
  * (docs/plans/active/usage-credits-plan.md). Pure: no database.
  */
 
-export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps";
+export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "questionChecks" | "brandRadar" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps";
 
 export type CreditPrice = { credits: number; per: number };
 
@@ -20,6 +20,15 @@ export const DEFAULT_CREDIT_PRICES: Record<CreditKind, CreditPrice> = {
   // just charge for the service of asking the question"). Four assistants cost about 7.8 cents together on dev, which
   // the 80% margin puts at 9 credits: 10 is its price.
   aiQuestions: { credits: 10, per: 1 },
+  // A tracked question checked at a scheduled check, with every assistant's answer and the first Google check of each
+  // search they ran (data-follows-features-2026-11-25.md; Anthony, 26 November 2026, "Yes, build it"). Measured on dev:
+  // five answers cost 3.72 cents and the first checks about 1.45 cents more a check, 5.17 cents in all, which the 80%
+  // margin puts at 6 credits.
+  questionChecks: { credits: 6, per: 1 },
+  // A month of Brand radar for one website, yours or a rival's (brand-radar-generative-search-plan-2026-11-26.md; Anthony,
+  // 26 November 2026, "yeah do that"). It was charged as one AI answer, 1 credit, while a reading cost 11 to 30 cents
+  // on dev: 24 readings, most of them 30. The 80% margin puts 30 cents at 30 credits.
+  brandRadar: { credits: 30, per: 1 },
   keywordResearch: { credits: 5, per: 1 },
   siteAudit: { credits: 1, per: 50 },
   backlinks: { credits: 10, per: 1_000 },
@@ -88,6 +97,19 @@ export function creditKindOfFamily(family: string): CreditKind | null {
   }
 }
 
+/** The kinds a plan line may carry of its own, in place of its request's (`seoCycleLines.creditKind`). */
+export type LineCreditKind = "questionChecks" | "brandRadar";
+
+/**
+ * The kind a collection's plan line is charged as: its own when it has one, else its request's. A tracked question's
+ * answers, and the first Google check of each search they ran, are charged by the question checked (`questionChecks`):
+ * each such line counts nothing and adds only its cost, and the question counts one (`creditQuestionChecked`). A Brand
+ * radar reading is its own kind (`brandRadar`), one reading a request, at its own price.
+ */
+export function creditKindOfLine(line: { creditKind?: LineCreditKind }, family: string): CreditKind | null {
+  return line.creditKind ?? creditKindOfFamily(family);
+}
+
 function readArgs(taskArgsJson: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(taskArgsJson);
@@ -116,7 +138,9 @@ function rowsAskedFor(args: Record<string, unknown>): number | null {
  * planned before then had counted, and as the most an answer can count.
  */
 export function creditUnitsOfRequest(kind: CreditKind, taskArgsJson: string): number {
-  if (kind === "aiAnswers") return 1;
+  if (kind === "questionChecks") return 0;
+  // One answer, or one website's month of Brand radar, whatever its request asks for (up to 500 questions).
+  if (kind === "aiAnswers" || kind === "brandRadar") return 1;
   const args = readArgs(taskArgsJson);
   if (kind === "siteAudit") return countOf(args.max_crawl_pages) ?? 1;
   return rowsAskedFor(args) ?? 1;
@@ -124,7 +148,7 @@ export function creditUnitsOfRequest(kind: CreditKind, taskArgsJson: string): nu
 
 /** Whether a request is counted by what comes back — a crawl, a list, a batch — rather than as one answer. */
 export function countsWhatCameBack(kind: CreditKind, taskArgsJson: string): boolean {
-  if (kind === "aiAnswers") return false;
+  if (kind === "aiAnswers" || kind === "brandRadar") return false;
   if (kind === "siteAudit") return true;
   return rowsAskedFor(readArgs(taskArgsJson)) !== null;
 }
@@ -135,6 +159,7 @@ export function countsWhatCameBack(kind: CreditKind, taskArgsJson: string): bool
  * for a crawl or a list, which count what comes back when it comes.
  */
 export function creditUnitsUpFront(kind: CreditKind, taskArgsJson: string): number {
+  if (kind === "questionChecks") return 0;
   return countsWhatCameBack(kind, taskArgsJson) ? 0 : 1;
 }
 
@@ -147,6 +172,7 @@ export function creditUnitsUpFront(kind: CreditKind, taskArgsJson: string): numb
  * asked for, as it did then.
  */
 export function creditUnitsOfAnswer(kind: CreditKind, taskArgsJson: string, rowsReturned: number | undefined): number {
+  if (kind === "questionChecks") return 0;
   if (!countsWhatCameBack(kind, taskArgsJson)) return 1;
   const asked = creditUnitsOfRequest(kind, taskArgsJson);
   if (rowsReturned === undefined || !Number.isFinite(rowsReturned)) return asked;
@@ -242,11 +268,15 @@ export function sectionOfWork(kind: CreditKind, screen?: string): CreditSection 
   if (kind === "sees") return fromScreen;
   switch (kind) {
     case "rankings":
-    case "aiAnswers":
     case "backlinks":
     case "siteAudit":
       return "visibility";
+    // The AI answers are Generative Search's: the assistants' apps, Google's AI Mode, the fan-out queries and, since
+    // 26 November 2026, Brand radar (brand-radar-generative-search-plan-2026-11-26.md, step 2).
+    case "aiAnswers":
     case "aiQuestions":
+    case "questionChecks":
+    case "brandRadar":
       return "generativeSearch";
     case "keywordResearch":
       return "keywordResearch";

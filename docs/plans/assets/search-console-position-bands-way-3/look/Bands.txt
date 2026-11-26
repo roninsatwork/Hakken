@@ -13,12 +13,13 @@ chart-card: Keywords in each band, week by week
   checkbox: #–#
   checkbox: #–#
   checkbox: # and below
-search: Search keywords…
-filter: Position
-filter: Intent
-filter: Device
 table: Keyword | Band | Position | Up or down | Clicks | Shown
   table-bar
     download: Download all (CSV)
+  table-controls
+    search: Search keywords…
+    filter: Position
+    filter: Intent
+    filter: Device
   table-footer
     select: Rows per page

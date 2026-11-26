@@ -18,9 +18,10 @@ chart-card: Conversions by classification, channel, device or country
   filter: Compare
 conversions-map
   channel-map
-search: Find an event…
 table: Event | Conversions | Visits | Change
   table-bar
     download: Download CSV
+  table-controls
+    search: Find an event…
   table-footer
     select: Rows per page

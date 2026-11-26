@@ -47,6 +47,8 @@ describe("a charge's section", () => {
     expect(sectionOfWork("sees", "insights.thisWeek")).toBe("insights");
     expect(sectionOfWork("rankings")).toBe("visibility");
     expect(sectionOfWork("backlinks")).toBe("visibility");
+    // The AI answers are Generative Search's since Brand radar moved there (26 November 2026).
+    expect(sectionOfWork("aiAnswers")).toBe("generativeSearch");
     expect(sectionOfWork("assistant")).toBe("assistant");
     expect(sectionOfWork("chatApps", "searchConsole.keywords")).toBe("mcp");
     expect(sectionOfWork("taskReports")).toBe("hakkenTasks");

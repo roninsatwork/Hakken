@@ -107,8 +107,8 @@ export const askSetup = moduleQuery({
     engines: v.array(aiEngineValidator),
     /** What asking a question costs, whatever number of assistants are ticked (A7). */
     perQuestion: v.number(),
-    /** What each assistant's answer costs at every check, once a question is tracked. */
-    perAnswer: v.number(),
+    /** What a tracked question costs at every check, whatever number of assistants it goes to. */
+    perCheck: v.number(),
     left: v.number(),
     switchedOn: v.boolean(),
     tracked: v.number(),
@@ -121,7 +121,7 @@ export const askSetup = moduleQuery({
     const [appsOn, schedule, price, questionPrice, left, limits, tracked] = await Promise.all([
       partIsOn(ctx, companyId, "aiApps"),
       companyCollectionSchedule(ctx, companyId),
-      readCreditPrice(ctx, "aiAnswers"),
+      readCreditPrice(ctx, "questionChecks"),
       readCreditPrice(ctx, "aiQuestions"),
       creditsLeftNow(ctx, companyId, Date.now()),
       readFanOutLimits(ctx, companyId, holdId ?? undefined),
@@ -130,7 +130,7 @@ export const askSetup = moduleQuery({
     return {
       engines: askableEngines(appsOn, askedPlace(site)),
       perQuestion: creditsForUnits(questionPrice, 1),
-      perAnswer: creditsForUnits(price, 1),
+      perCheck: creditsForUnits(price, 1),
       left,
       switchedOn: schedule?.isActive === true,
       tracked: tracked.length,
@@ -358,6 +358,33 @@ export const trackAsked = moduleMutation({
 });
 
 /**
+ * Track a question Brand radar found: a real one people search on Google, asked of every assistant the company can ask
+ * at each check from then on (brand-radar-generative-search-plan-2026-11-26.md). The same limit and price as a question
+ * tracked from Ask AI assistants.
+ */
+export const trackQuestion = moduleMutation({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), question: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const companyId = requireAsker(ctx);
+    const site = await requireMySite(ctx, args.siteId);
+    const holdId = requireList(site);
+    const prompt = args.question.trim().replace(/\s+/g, " ");
+    if (prompt.length < MIN_PROMPT_LENGTH) throw appError("INVALID_INPUT", "Write the question the way a customer would ask it.");
+    if (prompt.length > MAX_PROMPT_LENGTH) throw appError("INVALID_INPUT", `A question can be ${MAX_PROMPT_LENGTH} characters at most.`);
+    if (await holdQuestion(ctx, holdId, prompt)) return null;
+    const [list, limits, appsOn] = await Promise.all([holdQuestions(ctx, holdId, MAX_LIST), readFanOutLimits(ctx, companyId, holdId), partIsOn(ctx, companyId, "aiApps")]);
+    if (list.some((question) => question.prompt.toLowerCase() === prompt.toLowerCase())) return null;
+    if (list.length >= limits.promptsPerSite) {
+      throw appError("CONFLICT", `You track ${list.length} questions, the most you can. Stop tracking one to track this.`);
+    }
+    await addWebsiteQuestionCore(ctx, { companyWebsiteId: holdId, prompt, engines: askableEngines(appsOn, askedPlace(site)), userId: ctx.userId });
+    return null;
+  },
+});
+
+/**
  * Tracked questions: every question asked at each check, the assistants a check asks it of, how many named you, and when
  * it was added.
  */
@@ -372,7 +399,8 @@ export const trackedQuestions = moduleQuery({
       namedYou: v.number(),
       addedAt: v.number(),
     })),
-    perAnswer: v.number(),
+    /** What each tracked question costs at every check. */
+    perCheck: v.number(),
     limit: v.number(),
   }),
   handler: async (ctx, args) => {
@@ -380,7 +408,7 @@ export const trackedQuestions = moduleQuery({
     const site = await requireMySite(ctx, args.siteId);
     const [rows, price, limits, appsOn] = await Promise.all([
       questionRows(ctx, site),
-      readCreditPrice(ctx, "aiAnswers"),
+      readCreditPrice(ctx, "questionChecks"),
       readFanOutLimits(ctx, companyId, listHold(site) ?? undefined),
       partIsOn(ctx, companyId, "aiApps"),
     ]);
@@ -395,7 +423,7 @@ export const trackedQuestions = moduleQuery({
         namedYou: row.namedBy.get(site.website._id)?.length ?? 0,
         addedAt: row.addedAt,
       })),
-      perAnswer: creditsForUnits(price, 1),
+      perCheck: creditsForUnits(price, 1),
       limit: limits.promptsPerSite,
     };
   },
