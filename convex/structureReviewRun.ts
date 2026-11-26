@@ -12,7 +12,7 @@ import { appError } from "./utils/appError";
 import { OTHER_SECTION, type StructureFacts } from "./utils/structureReview";
 import {
   OWN_PARTS, PAGES_FORMAT, PLAN_FORMAT, SECTIONS_FORMAT, checkPages, checkPlan, checkSections, pagesPrompt, planPrompt, reviewFacts,
-  sectionsPrompt, systemFor, type PageWords, type SectionWords,
+  sectionsPrompt, systemFor, type PageWords, type PlanWords, type SectionWords,
 } from "./utils/structureReviewWords";
 
 /**
@@ -138,15 +138,21 @@ export const continueReview = internalAction({
         const byKey = factsByKey(keyed);
         const system = systemFor(PLAN_FORMAT, member.instructions);
         const prompt = planPrompt(args.host, facts, keyed, held.sections, held.pages);
+        // Asked again while some of it broke a rule, keeping the fullest plan any ask gave (most steps, then most rules).
         let checked: ReturnType<typeof checkPlan> = { words: null, faults: [] };
-        for (let attempt = 0; attempt <= AGAIN && !checked.words; attempt += 1) {
+        let faults: string[] = [];
+        const size = (words: PlanWords | null) => (words ? words.steps.length * 100 + words.tidy.length + words.first.steps.length : -1);
+        for (let attempt = 0; attempt <= AGAIN && (attempt === 0 || faults.length > 0); attempt += 1) {
+          let answer: ReturnType<typeof checkPlan>;
           try {
-            const answer = await ask(ctx, run, member, attempt === 0 ? "the review's plan" : `the review's plan, try ${attempt + 1}`, system, attempt === 0 ? prompt : again(prompt, checked.faults));
-            checked = checkPlan(answer, facts, byKey);
+            answer = checkPlan(await ask(ctx, run, member, attempt === 0 ? "the review's plan" : `the review's plan, try ${attempt + 1}`, system, attempt === 0 ? prompt : again(prompt, faults)), facts, byKey);
           } catch (error) {
-            checked = { words: null, faults: [error instanceof Error ? error.message : "The answer wasn't whole."] };
+            answer = { words: null, faults: [error instanceof Error ? error.message : "The answer wasn't whole."] };
           }
+          faults = answer.faults;
+          if (size(answer.words) > size(checked.words)) checked = answer;
         }
+        if (checked.words && checked.faults.length > 0) await line("Plan lines left out", `They broke the rules every time: ${checked.faults.slice(0, 8).join(" ")}`, true);
         if (!checked.words) {
           await fail("PLAN", `The plan's words broke the rules twice, so the review wasn't finished. ${checked.faults.slice(0, 6).join(" ")}`);
           return null;

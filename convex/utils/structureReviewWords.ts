@@ -169,6 +169,7 @@ const STRUCTURE_RULES = [
   "No em dashes. No comma before the \"and\" that ends a list. One idea a sentence, and most sentences under 15 words. A reading age of 12.",
   "Name every month and every span of dates the way the facts give them, never \"the month before\".",
   "Write a date in words, as the facts give it, such as 20 November 2025. Never write a date as numbers.",
+  "Name a page by its name, as given in quote marks, never by its link.",
   "Never name the software that made the review. Talk about the pages, the keywords and Google.",
 ].join("\n");
 
@@ -230,6 +231,8 @@ export function checkLine(text: unknown, facts: ReadonlyMap<string, Fact>): { te
   const typed = typedNumbers(text);
   if (typed.length > 0) faults.push(`“${text}” types ${typed.join(", ")}. Name each figure by its key.`);
   if (/\b\d{4}-\d{2}-\d{2}\b/.test(text)) faults.push(`“${text}” writes a date as numbers. Write it in words, such as 20 November 2025.`);
+  // A page by its link, not its name: "`/handles/door-handles-on-backplate/brass-door-handles.html`" (the second More Handles review).
+  if (/`|(^|\s)\/[\w-]+(\/[\w.-]+)+/.test(text.replace(/\[\[[^\]]+\]\]/g, " "))) faults.push(`“${text}” names a page by its link. Name it by its name, as given in quote marks.`);
   const filled = fillReview(text.trim(), facts);
   if (filled.missing.length > 0) faults.push(`“${text}” names keys not given: ${filled.missing.join(", ")}.`);
   for (const fault of writingFaults(filled.text)) faults.push(`“${filled.text}”: ${fault.fix}`);
@@ -277,13 +280,20 @@ export function checkPages(answer: unknown, paths: readonly string[], facts: Rea
   return { words, faults };
 }
 
-/** The plan as written, with each step's searches worked out from its pages, or its faults. */
+/**
+ * The plan as written: every step that passes, numbered again in order, with its searches worked out from its pages;
+ * what to change first, keeping the steps it names that passed; and the rules that pass. A step or a line that breaks a
+ * rule is left out and listed in `faults`, never the whole plan: the second More Handles review lost its plan to two
+ * steps a little over the reading age (26 November 2026). `words` is null only when no step passes.
+ */
 export function checkPlan(answer: unknown, factsOf: StructureFacts, facts: ReadonlyMap<string, Fact>): { words: PlanWords | null; faults: string[] } {
   const given = (answer ?? {}) as { steps?: unknown; first?: { says?: unknown; steps?: unknown }; tidy?: unknown };
   const faults: string[] = [];
   const paths = new Set(factsOf.pages.map((page) => page.path));
   const ids = new Set<string>([...OWN_PARTS, ...factsOf.sections.map((section) => section.id)]);
   const steps: PlanWords["steps"] = [];
+  /** Each step's number as written, against its number once the steps that failed are left out. */
+  const renumbered = new Map<number, number>();
   lines(given.steps).slice(0, MOST_STEPS).forEach((raw, at) => {
     const entry = (raw ?? {}) as { when?: unknown; title?: unknown; sections?: unknown; issue?: unknown; pages?: unknown; tasks?: unknown };
     const when = STEP_WHENS.find((one) => one === entry.when);
@@ -299,28 +309,26 @@ export function checkPlan(answer: unknown, factsOf: StructureFacts, facts: Reado
     ];
     if (tasks.length === 0) these.push("It has no tasks.");
     if (these.length > 0) { faults.push(`Step ${at + 1}: ${these.join(" ")}`); return; }
-    steps.push({ at: at + 1, when: when!, title: title.text!, sections, issue: issue.text!, pages, tasks: tasks.map((task) => task.text!), searches: searchesOf(factsOf, pages) });
+    renumbered.set(at + 1, steps.length + 1);
+    steps.push({ at: steps.length + 1, when: when!, title: title.text!, sections, issue: issue.text!, pages, tasks: tasks.map((task) => task.text!), searches: searchesOf(factsOf, pages) });
   });
-  if (steps.length === 0) faults.push("The plan has no steps.");
-  const says = lines(given.first?.says).map((line) => checkLine(line, facts));
-  const firstSteps = lines(given.first?.steps).slice(0, 3).map((raw) => {
+  if (steps.length === 0) return { words: null, faults: [...faults, "The plan has no steps that pass."] };
+  const kept = (checked: Array<{ text: string | null; faults: string[] }>, what: string) => checked.flatMap((line) => {
+    if (line.text !== null) return [line.text];
+    faults.push(`${what}: ${line.faults.join(" ")}`);
+    return [];
+  });
+  const says = kept(lines(given.first?.says).map((line) => checkLine(line, facts)), "What to change first");
+  const firstSteps = lines(given.first?.steps).slice(0, 3).flatMap((raw) => {
     const entry = (raw ?? {}) as { step?: unknown; words?: unknown };
-    return { step: typeof entry.step === "number" ? entry.step : 0, words: checkLine(entry.words, facts) };
+    const step = typeof entry.step === "number" ? renumbered.get(entry.step) : undefined;
+    const words = checkLine(entry.words, facts);
+    if (step === undefined) { faults.push(`What to change first names step ${String(entry.step)}, which isn't in the plan.`); return []; }
+    if (words.text === null) { faults.push(`What to change first: ${words.faults.join(" ")}`); return []; }
+    return [{ step, words: words.text }];
   });
-  const tidy = lines(given.tidy).slice(0, MOST_TIDY).map((line) => checkLine(line, facts));
-  faults.push(...says.flatMap((line) => line.faults), ...firstSteps.flatMap((entry) => entry.words.faults), ...tidy.flatMap((line) => line.faults));
-  for (const entry of firstSteps) if (!steps.some((step) => step.at === entry.step)) faults.push(`What to change first names step ${entry.step}, which isn't in the plan.`);
-  if (says.length === 0 || firstSteps.length === 0) faults.push("What to change first is missing.");
-  if (tidy.length === 0) faults.push("The rules for keeping the website tidy are missing.");
-  if (faults.length > 0) return { words: null, faults };
-  return {
-    words: {
-      steps,
-      first: { says: says.map((line) => line.text!), steps: firstSteps.map((entry) => ({ step: entry.step, words: entry.words.text! })) },
-      tidy: tidy.map((line) => line.text!),
-    },
-    faults,
-  };
+  const tidy = kept(lines(given.tidy).slice(0, MOST_TIDY).map((line) => checkLine(line, facts)), "Keeping your website tidy");
+  return { words: { steps, first: { says, steps: firstSteps }, tidy }, faults };
 }
 
 /** A step's searches a month: its pages' top keywords and the keywords they share, each counted once. */

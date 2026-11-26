@@ -68,23 +68,53 @@ export const makeStructureReviewInternal = internalMutation({
   },
 });
 
-/** A new review of a website, started: one at a time, so a review already being made is returned instead. */
-async function startReview(ctx: MutationCtx, hold: Doc<"companyWebsites">, website: Doc<"websites">, userId: Id<"users"> | undefined): Promise<Id<"structureReviews">> {
-  const making = await ctx.db.query("structureReviews").withIndex("by_hold_status", (q) => q.eq("companyWebsiteId", hold._id).eq("status", "MAKING")).first();
-  if (making) return making._id;
+/**
+ * Start a review that couldn't be made again from one of its steps (`FACTS`, `SECTIONS:n`, `PAGES:n`, `PLAN`), under a
+ * new run of the reviewer's, keeping every word it saved before that step: for an operator on the dev deployment, so a
+ * review that stopped at its plan doesn't pay again for its pages (the second More Handles review, 26 November 2026).
+ */
+export const resumeStructureReviewInternal = internalMutation({
+  args: { reviewId: v.id("structureReviews"), place: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const review = await ctx.db.get(args.reviewId);
+    if (!review) throw appError("NOT_FOUND", "That review isn't held.");
+    if (review.status !== "FAILED") throw appError("CONFLICT", "Only a review that couldn't be made is started again.");
+    if (!/^(FACTS|PLAN|SECTIONS:\d+|PAGES:\d+)$/.test(args.place)) throw appError("INVALID_INPUT", "Start it at FACTS, SECTIONS:n, PAGES:n or PLAN.");
+    const making = await ctx.db.query("structureReviews").withIndex("by_hold_status", (q) => q.eq("companyWebsiteId", review.companyWebsiteId).eq("status", "MAKING")).first();
+    if (making) throw appError("CONFLICT", "Another review of this website is being made.");
+    const { runId, workflowExecutionId } = await newRun(ctx, review.companyId, review.host, undefined);
+    await ctx.db.patch(review._id, { status: "MAKING", runId, place: args.place, failedWhy: undefined });
+    const stepArgs = { reviewId: review._id, runId, workflowExecutionId, holdId: review.companyWebsiteId, companyId: review.companyId, host: review.host, place: args.place };
+    await bookStep(ctx, { key: reviewKey(review.companyWebsiteId), chain: "STRUCTURE", runId, args: stepArgs, place: args.place });
+    return null;
+  },
+});
+
+/** The reviewer's run for one review, with its workflow record, so its calls and their cost are kept on it. */
+async function newRun(ctx: MutationCtx, companyId: Id<"companies">, host: string, userId: Id<"users"> | undefined) {
   await ensureTeam(ctx);
   const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", REVIEWER_ROLE)).first();
   if (!agent) throw appError("NOT_CONFIGURED", "The Site structure reviewer isn't set up.");
   if (agent.isActive === false) throw appError("CONFLICT", "The Site structure reviewer is switched off in Admin, Agents.");
-  const host = website.displayHost ?? website.host;
   const now = Date.now();
   const runId = await ctx.db.insert("agentRuns", {
     agentId: agent._id, triggerType: "MANUAL", objective: `Write the site structure review of ${host}.`, title: `Site structure review: ${host}`,
-    status: "RUNNING", companyId: hold.companyId, startedAt: now, updatedAt: now,
+    status: "RUNNING", companyId, startedAt: now, updatedAt: now,
   });
   const workflowExecutionId = await ctx.db.insert("workflowExecutions", {
-    companyId: hold.companyId, agentId: agent._id, agentRunId: runId, status: "RUNNING", triggerType: "MANUAL", startedAt: now, ...(userId ? { startedBy: userId } : {}),
+    companyId, agentId: agent._id, agentRunId: runId, status: "RUNNING", triggerType: "MANUAL", startedAt: now, ...(userId ? { startedBy: userId } : {}),
   });
+  return { runId, workflowExecutionId };
+}
+
+/** A new review of a website, started: one at a time, so a review already being made is returned instead. */
+async function startReview(ctx: MutationCtx, hold: Doc<"companyWebsites">, website: Doc<"websites">, userId: Id<"users"> | undefined): Promise<Id<"structureReviews">> {
+  const making = await ctx.db.query("structureReviews").withIndex("by_hold_status", (q) => q.eq("companyWebsiteId", hold._id).eq("status", "MAKING")).first();
+  if (making) return making._id;
+  const host = website.displayHost ?? website.host;
+  const now = Date.now();
+  const { runId, workflowExecutionId } = await newRun(ctx, hold.companyId, host, userId);
   const reviewId = await ctx.db.insert("structureReviews", {
     companyId: hold.companyId, companyWebsiteId: hold._id, status: "MAKING", runId, host, startedAt: now, ...(userId ? { startedBy: userId } : {}), place: "FACTS",
   });

@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { finishScheduled } from "@/src/test/finishScheduled";
@@ -117,6 +117,34 @@ describe("making a site structure review", () => {
     expect(seen.failed).toBeNull();
     expect(seen.shown?.review.status).toBe("WAITING");
     expect(seen.shown?.sections.map((section) => section.id)).toEqual(expect.arrayContaining(["stands", "sharing"]));
+  });
+
+  test("starts a review that stopped at its plan again from the plan, keeping the pages it wrote", async () => {
+    const t = harness();
+    const { holdId } = await seed(t);
+    await seedLists(t, holdId, LANDING);
+    const { team } = await people(t, holdId);
+    let planOk = false;
+    generate.mockImplementation(async ({ systemInstruction, contents }: { systemInstruction: string; contents: Array<{ text: string }> }) => {
+      const isPlan = !systemInstruction.includes("{\"sections\"") && !systemInstruction.includes("{\"pages\"");
+      // Every plan step types a number until the review is started again.
+      const text = isPlan && !planOk ? JSON.stringify({ steps: [{ when: "FIRST", title: "Fix 2 pages", sections: [], issue: "Two pages.", pages: [], tasks: ["Do 3 things."] }], first: { says: [], steps: [] }, tidy: [] }) : answerFor(systemInstruction, contents[0].text);
+      return { text, inputTokens: 100, outputTokens: 50 };
+    });
+    const reviewId = await team.mutation(api.structureReviews.makeStructureReview, { siteId: holdId });
+    await finishScheduled(t);
+    const failed = await team.query(api.structureReviews.structureReview, { siteId: holdId });
+    expect(failed.failed?.failedWhy).toBe("PLAN");
+    const calls = generate.mock.calls.length;
+    planOk = true;
+    await t.mutation(internal.structureReviews.resumeStructureReviewInternal, { reviewId, place: "PLAN" });
+    await finishScheduled(t);
+    const seen = await team.query(api.structureReviews.structureReview, { siteId: holdId });
+    expect(seen.shown?.review.status).toBe("WAITING");
+    expect(seen.shown?.plan?.steps[0].title).toBe("Give each page its own keyword");
+    expect(seen.shown?.pages.length).toBeGreaterThan(0);
+    // Only the plan was asked again: one call, its parts and pages kept.
+    expect(generate.mock.calls.length).toBe(calls + 1);
   });
 
   test("says why when Search Console isn't connected", async () => {
