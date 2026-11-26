@@ -519,7 +519,7 @@ export const insightsTables = {
     madeAt: v.optional(v.number()),
     approvedAt: v.optional(v.number()),
     approvedBy: v.optional(v.id("users")),
-    /** Why it couldn't be made, in plain words. */
+    /** Why it couldn't be made: one of `FAILED_WHYS`, which the screen words in the reader's language. */
     failedWhy: v.optional(v.string()),
   }).index("by_hold_status", ["companyWebsiteId", "status", "startedAt"]),
 

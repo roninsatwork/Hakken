@@ -40,6 +40,8 @@ export const INSIGHTS_PAGES: readonly InsightsPage[] = [
   { id: "aiSearch", segment: "ai-search", group: "growth", built: true },
   { id: "opportunities", segment: "opportunities", group: "growth", built: true },
   { id: "pagePlan", segment: "page-plan", group: "growth", built: true },
+  // How the pages are laid out and what to change, page by page (site-structure-review-plan-2026-11-26.md).
+  { id: "structure", segment: "site-structure", group: "growth", built: true },
   { id: "funnel", segment: "funnel", group: "growth", built: true },
   { id: "pageReviews", segment: "page-reviews", group: "growth", built: true },
   { id: "experiments", segment: "experiments", group: "growth", built: true },

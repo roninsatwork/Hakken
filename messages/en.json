@@ -10515,7 +10515,10 @@
       "companies": "{count, plural, =1 {# company} other {# companies}}",
       "peopleRead": "{count, plural, =1 {# person read} other {# people read}}",
       "agents": "{count, plural, =1 {# agent} other {# agents}}",
-      "recordings": "{count, plural, =1 {# recording} other {# recordings}}"
+      "recordings": "{count, plural, =1 {# recording} other {# recordings}}",
+      "steps": "{count, plural, =1 {# step} other {# steps}}",
+      "posts": "{count, plural, =1 {# post} other {# posts}}",
+      "pairs": "{count, plural, =1 {# pair} other {# pairs}}"
     },
     "tableTicks": {
       "clearAll": "Clear all",
@@ -22545,6 +22548,7 @@
         "reviews": "Google reviews",
         "opportunities": "Opportunities",
         "pagePlan": "Page decisions",
+        "structure": "Site structure review",
         "funnel": "Funnel",
         "pageReviews": "Page reviews",
         "experiments": "Experiments",
@@ -23695,6 +23699,311 @@
         "hint": "The 12 months before against the last 12.",
         "before": "The 12 months before",
         "now": "The last 12 months"
+      }
+    },
+    "structure": {
+      "title": "Site structure review",
+      "description": "How your pages are laid out, which ones share keywords and what to change, page by page.",
+      "make": "Make a review",
+      "makeAgain": "Make a new review",
+      "download": "Download PDF",
+      "downloading": "Making the PDF…",
+      "approve": "Approve and send to {client}",
+      "waiting": "Waiting for your approval",
+      "approved": "Approved on {day}",
+      "emptyTitle": "No review yet",
+      "emptyTeam": "Press Make a review to see how this website's pages are laid out and what to change.",
+      "emptyClient": "Your site structure review isn't ready yet.",
+      "noSite": "Choose a website to see its review.",
+      "makingTitle": "Making the review",
+      "making": {
+        "FACTS": "Working out the figures from Search Console and Google Analytics.",
+        "SECTIONS": "Writing each part of the review.",
+        "PAGES": "Writing what we found on each page.",
+        "PLAN": "Writing the plan in order.",
+        "DONE": "Finishing the review."
+      },
+      "first": "What to change first",
+      "seeStep": "See step {step}",
+      "figures": {
+        "clicks": "Clicks from Google",
+        "dates": "{from} to {to}",
+        "impressions": "Impressions",
+        "impressionsDetail": "Times Google showed your pages",
+        "shared": "Keywords two pages share",
+        "sharedDetail": "Each page got at least 1 in 10 impressions",
+        "sold": "{sale, select, SALES {Sales} other {Conversions}}",
+        "worth": "Worth {worth} from {from} to {to}",
+        "visits": "From {visits} visits, {from} to {to}"
+      },
+      "about": "About this review",
+      "aboutSays": "This review counts every page of {host} that Google showed from {from} to {to}.",
+      "contents": "In this review",
+      "parts": {
+        "stands": "Where your website stands",
+        "sharing": "Keyword cannibalisation",
+        "gaps": "Pages you could add",
+        "blog": "Your blog",
+        "filters": "Filtered and option pages",
+        "sells": "Which pages sell",
+        "plan": "The plan in order",
+        "tidy": "Keeping your website tidy",
+        "cover": "What these figures cover",
+        "other": "Other pages",
+        "only": "Your pages",
+        "homeLeftOut": "This part leaves out your home page and its keywords."
+      },
+      "tidySays": "These rules help keep pages from sharing keywords as you add new ones.",
+      "section": {
+        "clicks": "Clicks",
+        "share": "{share} in 100",
+        "shareUnder": "Under 1 in 100",
+        "shareHover": "Its share of your clicks from Google, {from} to {to}",
+        "position": "Position",
+        "positionHover": "Google's own average",
+        "shared": "Shared keywords",
+        "sharedHover": "Keywords two of its pages share",
+        "reviewed": "Reviewed",
+        "reviewedHover": "Pages reviewed one by one below"
+      },
+      "keywords": {
+        "title": "The keywords Google showed {name} for most",
+        "topTitle": "The keywords Google showed your website for most",
+        "keyword": "Keyword",
+        "searches": "Searches",
+        "searchesHover": "About how many times people search for it each month",
+        "position": "Position",
+        "positionHover": "Google's own average",
+        "pages": "Pages",
+        "pagesHover": "The pages Google shows for it",
+        "otherTitle": "The keywords Google showed your other pages for most",
+        "topCategoryTitle": "The keywords Google showed your category pages for most",
+        "onlyTitle": "The keywords Google showed your pages for most"
+      },
+      "pairsTable": {
+        "title": "Which pairs of pages share keywords",
+        "kind": "Pages",
+        "kindHover": "What the two pages are",
+        "example": "Keyword",
+        "exampleHover": "The biggest keyword they share",
+        "keywords": "Keywords",
+        "keywordsHover": "Keywords that pairs like these share"
+      },
+      "gapsTable": {
+        "title": "Options people search for",
+        "adds": "Adds to",
+        "addsHover": "The keyword it adds an option to"
+      },
+      "groundTable": {
+        "title": "Posts that cover the same ground",
+        "posts": "Posts",
+        "keywords": "Keywords",
+        "keywordsHover": "How many keywords both posts were shown for",
+        "shown": "Shown",
+        "shownHover": "Impressions"
+      },
+      "sellsTable": {
+        "title": "The pages that sell most",
+        "page": "Page",
+        "visits": "Visits",
+        "visitsHover": "Visits that started on this page, {from} to {to}",
+        "sold": "{sale, select, SALES {Sales} other {Converted}}",
+        "soldHover": "{sale, select, SALES {Sales} other {Conversions}} from those visits",
+        "worth": "Worth",
+        "worthHover": "What those {sale, select, SALES {sales} other {conversions}} were worth"
+      },
+      "pages": {
+        "title": "{name}, page by page",
+        "page": "Page",
+        "clicks": "Clicks",
+        "clicksHover": "From Google, {from} to {to}",
+        "position": "Position",
+        "positionHover": "Google's own average",
+        "sold": "{sale, select, SALES {Sales} other {Converted}}",
+        "soldHover": "From visits that started on each page, {from} to {to}",
+        "worth": "Worth",
+        "worthHover": "What those {sale, select, SALES {sales} other {conversions}} were worth",
+        "label": "What to do",
+        "open": "Open {name}",
+        "labels": {
+          "KEEP": "Keep as it is",
+          "CHANGE": "Change it",
+          "MERGE": "Merge it",
+          "NONE": "No advice"
+        },
+        "impressions": "Impressions",
+        "recent": "Clicks in the last 3 months",
+        "recentHover": "Clicks from {from} to {to}",
+        "before": "Clicks in the 3 months before",
+        "beforeHover": "Clicks from {from} to {to}",
+        "visits": "Visits",
+        "visitsHover": "Visits that started on this page, {from} to {to}",
+        "topKeyword": "Top keyword",
+        "searchesAMonth": "{searches} searches a month",
+        "found": "What we found",
+        "do": "What to do"
+      },
+      "plan": {
+        "title": "The plan, step by step",
+        "step": "Step",
+        "when": "When",
+        "parts": "Part",
+        "searches": "Searches",
+        "searchesHover": "Searches a month, for the keywords this step helps",
+        "whens": {
+          "FIRST": "First",
+          "NEXT": "Next",
+          "LATER": "Later"
+        },
+        "open": "Open step {step}",
+        "issue": "The issue",
+        "pages": "Pages",
+        "tasks": "Step by step",
+        "everyPage": "Every page"
+      },
+      "cover": {
+        "console": "The impressions, clicks and positions are Search Console's, from {from} to {to}.",
+        "moves": "The last 3 months run from {from} to {to}. The 3 months before run from {beforeFrom} to {beforeTo}.",
+        "analytics": "Visits and {sale, select, SALES {sales} other {conversions}} are from Google Analytics, {from} to {to}.",
+        "noAnalytics": "This review has no visits or {sale, select, SALES {sales} other {conversions}}. None had come in from Google Analytics when the review was made.",
+        "counts": "Google counts clicks a little differently for each page. So the page figures add up to more than your website's clicks."
+      },
+      "pdf": {
+        "made": "Made on {day}",
+        "footer": "From Search Console and Google Analytics.",
+        "page": "Page {page} of {of}",
+        "footerConsole": "From Search Console."
+      },
+      "charts": {
+        "readoutShare": "{share} in 100",
+        "readoutKeywords": "Keywords",
+        "readoutClicks": "Clicks",
+        "types": {
+          "title": "Out of every 100 clicks from Google",
+          "label": "Out of every 100 clicks, by type of page",
+          "now": "In 100",
+          "was": "Position",
+          "hint": "Each square is 1 in every 100 of your clicks from {from} to {to}. Hover a row or a square to see how many pages Google showed.",
+          "names": {
+            "HOME": "Home page",
+            "CATEGORY": "Category pages",
+            "PRODUCT": "Product pages",
+            "ARTICLE": "Blog posts and guides",
+            "SERVICE": "Service pages",
+            "OTHER": "Other pages"
+          }
+        },
+        "classes": {
+          "title": "Each Classification's share of your clicks",
+          "hint": "Each box is a Classification, sized by its clicks from Google. Hover a box to see its position."
+        },
+        "pairs": {
+          "title": "Who gets the shared keywords' impressions",
+          "hint": "Each bar is a kind of pair. The longer the bar, the more of those impressions it got.",
+          "key": "Share of the impressions",
+          "line": "{share} in 100 impressions",
+          "names": {
+            "PARENT_CHILD": "A category and its own sub-category",
+            "ACROSS_SECTIONS": "Two pages in different Classifications",
+            "SIDE_BY_SIDE": "Two sub-categories side by side",
+            "CATEGORY_PRODUCT": "A category and a product",
+            "TWO_PRODUCTS": "Two products",
+            "TWO_POSTS": "Two blog posts",
+            "POST_AND_PAGE": "A blog post and another page",
+            "OTHER": "Two other pages"
+          }
+        },
+        "gaps": {
+          "title": "Searches a month for each option",
+          "hint": "{sale, select, SALES {Each bar is a keyword that adds an option, such as a colour, to one of your keywords.} other {Each bar is a keyword that adds an option to one of your keywords.}}",
+          "key": "Searches a month",
+          "line": "{searches} searches · position {position}"
+        },
+        "mirror": {
+          "title": "Where the keywords for {name} sit on Google",
+          "hint": "Each bar is a position in Google's results, 1 at the top. The top half is how many keywords sit there. The bottom half is their clicks.",
+          "top3": "Top 3",
+          "page1": "Rest of page 1",
+          "page2": "Page 2 onwards",
+          "one": "Position {place}",
+          "many": "Positions {place}",
+          "otherTitle": "Where the keywords for your other pages sit on Google",
+          "onlyTitle": "Where the keywords for your pages sit on Google"
+        },
+        "map": {
+          "title": "The pages in {name} that Google showed most",
+          "hint": "Each box is a page. Bigger boxes had more impressions. The arrows show how clicks changed.",
+          "more": "More clicks than the 3 months before",
+          "fewer": "Fewer clicks than the 3 months before",
+          "figure": "{clicks, plural, =0 {No clicks} one {# click} other {# clicks}} in the last 3 months",
+          "recent": "clicks in the last 3 months",
+          "before": "clicks in the 3 months before",
+          "otherTitle": "Your other pages that Google showed most",
+          "onlyTitle": "Your pages that Google showed most"
+        },
+        "moves": {
+          "title": "The pages in {name} that gained or lost the most clicks",
+          "hint": "Each bar is one page's change in clicks, the last 3 months against the 3 months before.",
+          "lost": "Fewer clicks",
+          "gained": "More clicks",
+          "hover": "{name} had {before} clicks in the 3 months before. It had {now} in the last 3 months.",
+          "otherTitle": "Your other pages that gained or lost the most clicks",
+          "onlyTitle": "Your pages that gained or lost the most clicks"
+        },
+        "dots": {
+          "title": "Visits against {sale, select, SALES {sales} other {conversions}}, page by page",
+          "hint": "Each dot is a page with at least one {sale, select, SALES {sale} other {conversion}}. The further right, the more visits it had from {from} to {to}. The higher up, the more {sale, select, SALES {sales} other {conversions}} it had.",
+          "posts": "Blog posts",
+          "others": "Other pages",
+          "x": "Visits",
+          "y": "{sale, select, SALES {Sales} other {Conversions}}"
+        },
+        "sells": {
+          "title": "How often a visit ends in a {sale, select, SALES {sale} other {conversion}}, page by page",
+          "hint": "Each bar is a page. The mark on it is your whole website. In all, 1 in {usual} of your visits from {from} to {to} ended in a {sale, select, SALES {sale} other {conversion}}.",
+          "now": "1 in {visits}",
+          "none": "None",
+          "usual": "{sale, select, SALES {{sold, plural, one {# sale} other {# sales}}} other {{sold, plural, one {# conversion} other {# conversions}}}} from {visits, plural, one {# visit} other {# visits}}",
+          "thisPage": "This page",
+          "yours": "Your whole website"
+        },
+        "filters": {
+          "title": "What's on the end of your filter and option links",
+          "label": "What's on the end of your filter and option links",
+          "now": "In 100",
+          "was": "On the end",
+          "hint": "Each square is 1 in every 100 of the filters and options on the end of your links. Hover a row or a square to see how many pages have it."
+        },
+        "plan": {
+          "title": "The searches each step helps",
+          "hint": "Each bar is how many searches a month a step's keywords get. Steps with no searches of their own aren't on the chart.",
+          "key": "Searches a month",
+          "line": "Step {step} · {when} · {searches} searches"
+        },
+        "readout": {
+          "ofClicks": "of your clicks",
+          "pagesShown": "pages Google showed",
+          "position": "average position",
+          "ofShared": "of the impressions for shared keywords",
+          "searches": "searches a month",
+          "keywords": "keywords",
+          "clicks": "clicks",
+          "impressions": "impressions",
+          "visits": "visits",
+          "sold": "{sale, select, SALES {sales} other {conversions}}",
+          "worth": "worth",
+          "pages": "pages",
+          "ofEndings": "of the filters and options"
+        }
+      },
+      "failedTitle": "The new review couldn't be made",
+      "failedWhy": {
+        "NO_WEBSITE": "{client} doesn't have this website any more.",
+        "NO_SEARCH_CONSOLE": "Search Console isn't connected for this website. Connect it, then make the review again.",
+        "NOT_BUILT": "This website's last 12 months haven't come in from Search Console yet. Make the review once they have.",
+        "STOPPED": "It kept stopping before it was done. Make the review again.",
+        "PLAN": "Its plan broke the writing rules twice. Make the review again.",
+        "ERROR": "Something stopped it part way. Make the review again."
       }
     },
     "verdicts": {

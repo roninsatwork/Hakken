@@ -6,7 +6,7 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { ASK_LIMIT_MS, ask, type AskRun } from "./insightsAsk";
 import type { TeamMember } from "./insightsTeam";
 import { readFacts } from "./structureReviewFacts";
-import { reviewKey, reviewStepArgs } from "./structureReviews";
+import { reviewKey, reviewStepArgs, type FailedWhy } from "./structureReviews";
 import { factsByKey } from "./utils/insightFacts";
 import { appError } from "./utils/appError";
 import { OTHER_SECTION, type StructureFacts } from "./utils/structureReview";
@@ -66,14 +66,14 @@ export const continueReview = internalAction({
     const start = await ctx.runMutation(internal.collectionSteps.stepStarted, { key, booking: args.booking });
     if (!start.go) return null;
     const base = { reviewId: args.reviewId, runId: args.runId, workflowExecutionId: args.workflowExecutionId, holdId: args.holdId, companyId: args.companyId, host: args.host };
-    const fail = async (why: string) => { await ctx.runMutation(internal.structureReviews.failReview, { ...base, place: args.place, booking: args.booking, why }); };
+    const fail = async (why: FailedWhy, detail: string) => { await ctx.runMutation(internal.structureReviews.failReview, { ...base, place: args.place, booking: args.booking, why, detail }); };
     const line = async (heading: string, detail: string, failed = false) => { await ctx.runMutation(internal.structureReviews.reviewLine, { runId: args.runId, companyId: args.companyId, heading, detail, failed }); };
     const handOn = async (place: string) => {
       await ctx.runMutation(internal.collectionSteps.handOn, { key, chain: "STRUCTURE", runId: args.runId, args: { ...base, place }, place, from: args.booking });
     };
     try {
       if (args.closeOnly) {
-        await fail("The platform stopped the review's steps too often, so it couldn't be finished. Make it again.");
+        await fail("STOPPED", "The platform stopped the review's steps too often, so it couldn't be finished.");
         return null;
       }
       const held = await ctx.runQuery(internal.structureReviews.reviewForRun, { reviewId: args.reviewId });
@@ -85,10 +85,10 @@ export const continueReview = internalAction({
       if (args.place === "FACTS") {
         const result = await readFacts(ctx, args.holdId);
         if ("missing" in result) {
-          await fail({
-            NO_WEBSITE: "This website isn't held any more.",
-            NO_SEARCH_CONSOLE: "Search Console isn't connected for this website, and the review is made from its figures.",
-            NOT_BUILT: "Search Console hasn't saved this website's last 12 months yet. Make the review once it has.",
+          await fail(result.missing, {
+            NO_WEBSITE: "The website isn't held any more.",
+            NO_SEARCH_CONSOLE: "Search Console isn't connected for this website.",
+            NOT_BUILT: "Search Console hasn't saved this website's last 12 months yet.",
           }[result.missing]);
           return null;
         }
@@ -128,7 +128,9 @@ export const continueReview = internalAction({
         if (words.left.length > 0) await line("Pages left without words", `Their words broke the rules twice: ${words.left.join(" ")}`, true);
         await ctx.runMutation(internal.structureReviews.saveWords, { reviewId: args.reviewId, part: at, pages: words.kept, next });
       } else if (kind === "PLAN") {
-        const keyed = reviewFacts(facts, new Set(held.pages.map((page) => page.path)));
+        // The website's and the sections' figures only: each page comes with its label and first step, and a step's
+        // searches are worked out by code. Every reviewed page's figures would be thousands of lines (More Handles: 2,000).
+        const keyed = reviewFacts(facts, new Set());
         const byKey = factsByKey(keyed);
         const system = systemFor(PLAN_FORMAT, member.instructions);
         const prompt = planPrompt(args.host, facts, keyed, held.sections, held.pages);
@@ -137,7 +139,7 @@ export const continueReview = internalAction({
           checked = checkPlan(await ask(ctx, run, member, "the review's plan, again", system, again(prompt, checked.faults), ASK_LIMIT_MS, undefined, false, undefined, MOST_ANSWER_TOKENS), facts, byKey);
         }
         if (!checked.words) {
-          await fail(`The plan's words broke the rules twice, so the review wasn't finished. ${checked.faults.slice(0, 6).join(" ")}`);
+          await fail("PLAN", `The plan's words broke the rules twice, so the review wasn't finished. ${checked.faults.slice(0, 6).join(" ")}`);
           return null;
         }
         await ctx.runMutation(internal.structureReviews.saveWords, { reviewId: args.reviewId, part: 0, plan: checked.words, next });
@@ -154,7 +156,7 @@ export const continueReview = internalAction({
       await handOn(next);
       return null;
     } catch (error) {
-      await fail(error instanceof Error ? error.message : "The review stopped on an error.");
+      await fail("ERROR", error instanceof Error ? error.message : "The review stopped on an error.");
       return null;
     }
   },

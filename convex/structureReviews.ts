@@ -146,6 +146,8 @@ export const structureReview = moduleQuery({
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({
     team: v.boolean(),
+    /** The client's name, for Approve and send. */
+    client: v.string(),
     shown: v.union(v.null(), v.object({
       review: reviewMetaValidator,
       facts: structureFactsValidator,
@@ -157,7 +159,7 @@ export const structureReview = moduleQuery({
     failed: v.union(v.null(), reviewMetaValidator),
   }),
   handler: async (ctx, args) => {
-    const { hold } = await requireMySite(ctx, args.siteId);
+    const { hold, company, website } = await requireMySite(ctx, args.siteId);
     const team = isTeam(ctx.user);
     const shownReview = await newest(ctx, hold._id, team ? ["WAITING", "APPROVED"] : ["APPROVED"]);
     const words = shownReview ? await readReview(ctx, shownReview._id) : null;
@@ -165,6 +167,7 @@ export const structureReview = moduleQuery({
     const failed = team ? await newest(ctx, hold._id, ["FAILED"]) : null;
     return {
       team,
+      client: company?.name ?? website.displayHost ?? website.host,
       shown: shownReview && words?.facts
         ? { review: metaOf(shownReview), facts: words.facts, sections: words.sections, pages: words.pages, plan: words.plan }
         : null,
@@ -254,14 +257,18 @@ export const finishReview = internalMutation({
   },
 });
 
-/** The review couldn't be made: it says why, its run closes as failed, and its chain ends. */
+/** Why a review couldn't be made, as the screen words it in the reader's language (insights.structure.failedWhy). */
+export const FAILED_WHYS = ["NO_WEBSITE", "NO_SEARCH_CONSOLE", "NOT_BUILT", "STOPPED", "PLAN", "ERROR"] as const;
+export type FailedWhy = (typeof FAILED_WHYS)[number];
+
+/** The review couldn't be made: it keeps why, its run closes as failed with the detail, and its chain ends. */
 export const failReview = internalMutation({
-  args: { ...reviewStepArgs, booking: v.optional(v.number()), why: v.string() },
+  args: { ...reviewStepArgs, booking: v.optional(v.number()), why: v.union(...FAILED_WHYS.map((why) => v.literal(why))), detail: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const review = await ctx.db.get(args.reviewId);
     if (review?.status === "MAKING") await ctx.db.patch(args.reviewId, { status: "FAILED", failedWhy: args.why });
-    await closeRoleRun(ctx, { runId: args.runId, workflowExecutionId: args.workflowExecutionId, status: "FAILED", summary: args.why });
+    await closeRoleRun(ctx, { runId: args.runId, workflowExecutionId: args.workflowExecutionId, status: "FAILED", summary: args.detail });
     await closeStep(ctx, reviewKey(args.holdId), args.booking);
     return null;
   },

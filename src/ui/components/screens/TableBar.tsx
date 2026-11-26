@@ -60,7 +60,9 @@ export type TableNoun =
   // Admin → Content → Analytics (content-people-knowledge-plan.md, boards 8, 9, 11, 12).
   | "articlesAndStories" | "companies" | "peopleRead"
   // Admin → Agents (agents-and-clarity-plan.md, AG3).
-  | "agents";
+  | "agents"
+  // The site structure review: its plan's steps, the blog's posts and pairs of posts (site-structure-review-plan-2026-11-26.md).
+  | "steps" | "posts" | "pairs";
 
 /**
  * The bar across the top of every Sites table, inside its card (`DataTable`'s

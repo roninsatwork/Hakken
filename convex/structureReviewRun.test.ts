@@ -111,7 +111,7 @@ describe("making a site structure review", () => {
     await finishScheduled(t);
     const seen = await team.query(api.structureReviews.structureReview, { siteId: holdId });
     expect(seen.shown).toBeNull();
-    expect(seen.failed?.failedWhy).toBe("Search Console isn't connected for this website, and the review is made from its figures.");
+    expect(seen.failed?.failedWhy).toBe("NO_SEARCH_CONSOLE");
     expect(generate).not.toHaveBeenCalled();
   });
 

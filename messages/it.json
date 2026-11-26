@@ -10515,7 +10515,10 @@
       "companies": "{count, plural, =1 {# azienda} other {# aziende}}",
       "peopleRead": "{count, plural, =1 {# persona ha letto} other {# persone hanno letto}}",
       "agents": "{count, plural, =1 {# agente} other {# agenti}}",
-      "recordings": "{count, plural, =1 {# registrazione} other {# registrazioni}}"
+      "recordings": "{count, plural, =1 {# registrazione} other {# registrazioni}}",
+      "steps": "{count, plural, =1 {# passo} other {# passi}}",
+      "posts": "{count, plural, =1 {# articolo} other {# articoli}}",
+      "pairs": "{count, plural, =1 {# coppia} other {# coppie}}"
     },
     "tableTicks": {
       "clearAll": "Deseleziona tutto",
@@ -22545,6 +22548,7 @@
         "reviews": "Recensioni Google",
         "opportunities": "Opportunità",
         "pagePlan": "Decisioni sulle pagine",
+        "structure": "Revisione della struttura del sito",
         "funnel": "Imbuto",
         "pageReviews": "Analisi delle pagine",
         "experiments": "Esperimenti",
@@ -23695,6 +23699,311 @@
         "hint": "I 12 mesi precedenti contro gli ultimi 12.",
         "before": "I 12 mesi precedenti",
         "now": "Gli ultimi 12 mesi"
+      }
+    },
+    "structure": {
+      "title": "Revisione della struttura del sito",
+      "description": "Come sono organizzate le tue pagine, quali condividono parole chiave e cosa cambiare, pagina per pagina.",
+      "make": "Crea una revisione",
+      "makeAgain": "Crea una nuova revisione",
+      "download": "Scarica PDF",
+      "downloading": "Creazione del PDF…",
+      "approve": "Approva e invia a {client}",
+      "waiting": "In attesa della tua approvazione",
+      "approved": "Approvata il {day}",
+      "emptyTitle": "Ancora nessuna revisione",
+      "emptyTeam": "Premi Crea una revisione per vedere come sono organizzate le pagine di questo sito e cosa cambiare.",
+      "emptyClient": "La revisione della struttura del tuo sito non è ancora pronta.",
+      "noSite": "Scegli un sito per vederne la revisione.",
+      "makingTitle": "Creazione della revisione",
+      "making": {
+        "FACTS": "Calcolo dei dati da Search Console e Google Analytics.",
+        "SECTIONS": "Scrittura di ogni parte della revisione.",
+        "PAGES": "Scrittura di ciò che abbiamo trovato su ogni pagina.",
+        "PLAN": "Scrittura del piano in ordine.",
+        "DONE": "Completamento della revisione."
+      },
+      "first": "Cosa cambiare per primo",
+      "seeStep": "Vedi il passo {step}",
+      "figures": {
+        "clicks": "Clic da Google",
+        "dates": "Dal {from} al {to}",
+        "impressions": "Impressioni",
+        "impressionsDetail": "Volte in cui Google ha mostrato le tue pagine",
+        "shared": "Parole chiave condivise da due pagine",
+        "sharedDetail": "Ogni pagina ha avuto almeno 1 impressione su 10",
+        "sold": "{sale, select, SALES {Vendite} other {Conversioni}}",
+        "worth": "Valore {worth} dal {from} al {to}",
+        "visits": "Da {visits} visite, dal {from} al {to}"
+      },
+      "about": "Su questa revisione",
+      "aboutSays": "Questa revisione conta ogni pagina di {host} mostrata da Google dal {from} al {to}.",
+      "contents": "In questa revisione",
+      "parts": {
+        "stands": "A che punto è il tuo sito",
+        "sharing": "Cannibalizzazione delle parole chiave",
+        "gaps": "Pagine che potresti aggiungere",
+        "blog": "Il tuo blog",
+        "filters": "Pagine filtrate e con opzioni",
+        "sells": "Quali pagine vendono",
+        "plan": "Il piano in ordine",
+        "tidy": "Tenere in ordine il sito",
+        "cover": "Cosa coprono questi dati",
+        "other": "Altre pagine",
+        "only": "Le tue pagine",
+        "homeLeftOut": "Questa parte esclude la tua home page e le sue parole chiave."
+      },
+      "tidySays": "Queste regole aiutano a evitare che le pagine condividano parole chiave quando ne aggiungi di nuove.",
+      "section": {
+        "clicks": "Clic",
+        "share": "{share} su 100",
+        "shareUnder": "Meno di 1 su 100",
+        "shareHover": "La sua quota dei tuoi clic da Google, dal {from} al {to}",
+        "position": "Posizione",
+        "positionHover": "La media di Google",
+        "shared": "Parole chiave condivise",
+        "sharedHover": "Parole chiave condivise da due delle sue pagine",
+        "reviewed": "Esaminate",
+        "reviewedHover": "Pagine esaminate una per una qui sotto"
+      },
+      "keywords": {
+        "title": "Le parole chiave per cui Google ha mostrato di più {name}",
+        "topTitle": "Le parole chiave per cui Google ha mostrato di più il tuo sito",
+        "keyword": "Parola",
+        "searches": "Ricerche",
+        "searchesHover": "Circa quante volte viene cercata ogni mese",
+        "position": "Posizione",
+        "positionHover": "La media di Google",
+        "pages": "Pagine",
+        "pagesHover": "Le pagine che Google mostra per essa",
+        "otherTitle": "Le parole chiave per cui Google ha mostrato di più le tue altre pagine",
+        "topCategoryTitle": "Le parole chiave per cui Google ha mostrato di più le tue pagine di categoria",
+        "onlyTitle": "Le parole chiave per cui Google ha mostrato di più le tue pagine"
+      },
+      "pairsTable": {
+        "title": "Quali coppie di pagine condividono parole chiave",
+        "kind": "Pagine",
+        "kindHover": "Cosa sono le due pagine",
+        "example": "Parola",
+        "exampleHover": "La parola chiave più grande che condividono",
+        "keywords": "Parole",
+        "keywordsHover": "Le parole chiave che coppie come queste condividono"
+      },
+      "gapsTable": {
+        "title": "Opzioni che le persone cercano",
+        "adds": "Aggiunge a",
+        "addsHover": "La parola chiave a cui aggiunge un’opzione"
+      },
+      "groundTable": {
+        "title": "Articoli che trattano lo stesso tema",
+        "posts": "Articoli",
+        "keywords": "Parole",
+        "keywordsHover": "Per quante parole chiave sono stati mostrati entrambi gli articoli",
+        "shown": "Mostrati",
+        "shownHover": "Impressioni"
+      },
+      "sellsTable": {
+        "title": "Le pagine che vendono di più",
+        "page": "Pagina",
+        "visits": "Visite",
+        "visitsHover": "Visite iniziate su questa pagina, dal {from} al {to}",
+        "sold": "{sale, select, SALES {Vendite} other {Convertite}}",
+        "soldHover": "{sale, select, SALES {Vendite} other {Conversioni}} da quelle visite",
+        "worth": "Valore",
+        "worthHover": "Quanto valevano quelle {sale, select, SALES {vendite} other {conversioni}}"
+      },
+      "pages": {
+        "title": "{name}, pagina per pagina",
+        "page": "Pagina",
+        "clicks": "Clic",
+        "clicksHover": "Da Google, dal {from} al {to}",
+        "position": "Posizione",
+        "positionHover": "La media di Google",
+        "sold": "{sale, select, SALES {Vendite} other {Convertite}}",
+        "soldHover": "Da visite iniziate su ogni pagina, dal {from} al {to}",
+        "worth": "Valore",
+        "worthHover": "Quanto valevano quelle {sale, select, SALES {vendite} other {conversioni}}",
+        "label": "Cosa fare",
+        "open": "Apri {name}",
+        "labels": {
+          "KEEP": "Lasciala così",
+          "CHANGE": "Cambiala",
+          "MERGE": "Uniscila",
+          "NONE": "Nessun consiglio"
+        },
+        "impressions": "Impressioni",
+        "recent": "Clic negli ultimi 3 mesi",
+        "recentHover": "Clic dal {from} al {to}",
+        "before": "Clic nei 3 mesi prima",
+        "beforeHover": "Clic dal {from} al {to}",
+        "visits": "Visite",
+        "visitsHover": "Visite iniziate su questa pagina, dal {from} al {to}",
+        "topKeyword": "Parola chiave principale",
+        "searchesAMonth": "{searches} ricerche al mese",
+        "found": "Cosa abbiamo trovato",
+        "do": "Cosa fare"
+      },
+      "plan": {
+        "title": "Il piano, passo per passo",
+        "step": "Passo",
+        "when": "Quando",
+        "parts": "Parte",
+        "searches": "Ricerche",
+        "searchesHover": "Ricerche al mese, per le parole chiave che questo passo aiuta",
+        "whens": {
+          "FIRST": "Prima",
+          "NEXT": "Poi",
+          "LATER": "Più avanti"
+        },
+        "open": "Apri il passo {step}",
+        "issue": "Il problema",
+        "pages": "Pagine",
+        "tasks": "Passo per passo",
+        "everyPage": "Ogni pagina"
+      },
+      "cover": {
+        "console": "Impressioni, clic e posizioni sono quelli di Search Console, dal {from} al {to}.",
+        "moves": "Gli ultimi 3 mesi vanno dal {from} al {to}. I 3 mesi prima vanno dal {beforeFrom} al {beforeTo}.",
+        "analytics": "Visite e {sale, select, SALES {vendite} other {conversioni}} vengono da Google Analytics, dal {from} al {to}.",
+        "noAnalytics": "Questa revisione non ha visite né {sale, select, SALES {vendite} other {conversioni}}. Da Google Analytics non era arrivato nulla quando è stata creata.",
+        "counts": "Google conta i clic in modo un po’ diverso per ogni pagina. Per questo i dati delle pagine sommati superano i clic del sito."
+      },
+      "pdf": {
+        "made": "Creata il {day}",
+        "footer": "Da Search Console e Google Analytics.",
+        "page": "Pagina {page} di {of}",
+        "footerConsole": "Da Search Console."
+      },
+      "charts": {
+        "readoutShare": "{share} su 100",
+        "readoutKeywords": "Parole chiave",
+        "readoutClicks": "Clic",
+        "types": {
+          "title": "Su ogni 100 clic da Google",
+          "label": "Su ogni 100 clic, per tipo di pagina",
+          "now": "Su 100",
+          "was": "Posizione",
+          "hint": "Ogni quadrato è 1 su 100 dei tuoi clic dal {from} al {to}. Passa su una riga o un quadrato per vedere quante pagine ha mostrato Google.",
+          "names": {
+            "HOME": "Pagina iniziale",
+            "CATEGORY": "Pagine di categoria",
+            "PRODUCT": "Pagine di prodotto",
+            "ARTICLE": "Articoli e guide",
+            "SERVICE": "Pagine di servizio",
+            "OTHER": "Altre pagine"
+          }
+        },
+        "classes": {
+          "title": "La quota dei tuoi clic di ogni Classificazione",
+          "hint": "Ogni riquadro è una Classificazione, grande quanto i suoi clic da Google. Passa su un riquadro per vederne la posizione."
+        },
+        "pairs": {
+          "title": "Chi riceve le impressioni delle parole chiave condivise",
+          "hint": "Ogni barra è un tipo di coppia. Più è lunga la barra, più impressioni ha avuto.",
+          "key": "Quota delle impressioni",
+          "line": "{share} impressioni su 100",
+          "names": {
+            "PARENT_CHILD": "Una categoria e la sua sottocategoria",
+            "ACROSS_SECTIONS": "Due pagine in Classificazioni diverse",
+            "SIDE_BY_SIDE": "Due sottocategorie affiancate",
+            "CATEGORY_PRODUCT": "Una categoria e un prodotto",
+            "TWO_PRODUCTS": "Due prodotti",
+            "TWO_POSTS": "Due articoli del blog",
+            "POST_AND_PAGE": "Un articolo e un’altra pagina",
+            "OTHER": "Due pagine di altro tipo"
+          }
+        },
+        "gaps": {
+          "title": "Ricerche al mese per ogni opzione",
+          "hint": "{sale, select, SALES {Ogni barra è una parola chiave che aggiunge un’opzione, come un colore, a una delle tue parole chiave.} other {Ogni barra è una parola chiave che aggiunge un’opzione a una delle tue parole chiave.}}",
+          "key": "Ricerche al mese",
+          "line": "{searches} ricerche · posizione {position}"
+        },
+        "mirror": {
+          "title": "Dove sono su Google le parole chiave di {name}",
+          "hint": "Ogni barra è una posizione nei risultati di Google, 1 in cima. La metà in alto mostra quante parole chiave si trovano lì. La metà in basso mostra i loro clic.",
+          "top3": "Primi 3",
+          "page1": "Resto della pagina 1",
+          "page2": "Dalla pagina 2",
+          "one": "Posizione {place}",
+          "many": "Posizioni {place}",
+          "otherTitle": "Dove sono su Google le parole chiave delle tue altre pagine",
+          "onlyTitle": "Dove sono su Google le parole chiave delle tue pagine"
+        },
+        "map": {
+          "title": "Le pagine di {name} che Google ha mostrato di più",
+          "hint": "Ogni riquadro è una pagina. I riquadri più grandi hanno avuto più impressioni. Le frecce mostrano come sono cambiati i clic.",
+          "more": "Più clic rispetto ai 3 mesi prima",
+          "fewer": "Meno clic rispetto ai 3 mesi prima",
+          "figure": "{clicks, plural, =0 {Nessun clic} one {# clic} other {# clic}} negli ultimi 3 mesi",
+          "recent": "clic negli ultimi 3 mesi",
+          "before": "clic nei 3 mesi prima",
+          "otherTitle": "Le tue altre pagine che Google ha mostrato di più",
+          "onlyTitle": "Le tue pagine che Google ha mostrato di più"
+        },
+        "moves": {
+          "title": "Le pagine di {name} che hanno guadagnato o perso più clic",
+          "hint": "Ogni barra è la variazione dei clic di una pagina, gli ultimi 3 mesi contro i 3 mesi prima.",
+          "lost": "Meno clic",
+          "gained": "Più clic",
+          "hover": "{name} aveva {before} clic nei 3 mesi prima. Ne ha avuti {now} negli ultimi 3 mesi.",
+          "otherTitle": "Le tue altre pagine che hanno guadagnato o perso più clic",
+          "onlyTitle": "Le tue pagine che hanno guadagnato o perso più clic"
+        },
+        "dots": {
+          "title": "Visite contro {sale, select, SALES {vendite} other {conversioni}}, pagina per pagina",
+          "hint": "Ogni punto è una pagina con almeno una {sale, select, SALES {vendita} other {conversione}}. Più è a destra, più visite ha avuto dal {from} al {to}. Più è in alto, più {sale, select, SALES {vendite} other {conversioni}} ha avuto.",
+          "posts": "Articoli del blog",
+          "others": "Altre pagine",
+          "x": "Visite",
+          "y": "{sale, select, SALES {Vendite} other {Conversioni}}"
+        },
+        "sells": {
+          "title": "Quanto spesso una visita si conclude con una {sale, select, SALES {vendita} other {conversione}}, pagina per pagina",
+          "hint": "Ogni barra è una pagina. Il segno su di essa è tutto il tuo sito. In tutto, 1 visita ogni {usual} dal {from} al {to} si è conclusa con una {sale, select, SALES {vendita} other {conversione}}.",
+          "now": "1 ogni {visits}",
+          "none": "Nessuna",
+          "usual": "{sale, select, SALES {{sold, plural, one {# vendita} other {# vendite}}} other {{sold, plural, one {# conversione} other {# conversioni}}}} da {visits, plural, one {# visita} other {# visite}}",
+          "thisPage": "Questa pagina",
+          "yours": "Tutto il tuo sito"
+        },
+        "filters": {
+          "title": "Cosa c’è alla fine dei tuoi link con filtri e opzioni",
+          "label": "Cosa c’è alla fine dei tuoi link con filtri e opzioni",
+          "now": "Su 100",
+          "was": "Alla fine",
+          "hint": "Ogni quadrato è 1 su 100 dei filtri e delle opzioni alla fine dei tuoi link. Passa su una riga o un quadrato per vedere quante pagine li hanno."
+        },
+        "plan": {
+          "title": "Le ricerche che ogni passo aiuta",
+          "hint": "Ogni barra mostra quante ricerche al mese hanno le parole chiave di un passo. I passi senza ricerche proprie non sono nel grafico.",
+          "key": "Ricerche al mese",
+          "line": "Passo {step} · {when} · {searches} ricerche"
+        },
+        "readout": {
+          "ofClicks": "dei tuoi clic",
+          "pagesShown": "pagine mostrate da Google",
+          "position": "posizione media",
+          "ofShared": "delle impressioni per le parole chiave condivise",
+          "searches": "ricerche al mese",
+          "keywords": "parole chiave",
+          "clicks": "clic",
+          "impressions": "impressioni",
+          "visits": "visite",
+          "sold": "{sale, select, SALES {vendite} other {conversioni}}",
+          "worth": "valore",
+          "pages": "pagine",
+          "ofEndings": "dei filtri e delle opzioni"
+        }
+      },
+      "failedTitle": "Non è stato possibile creare la nuova revisione",
+      "failedWhy": {
+        "NO_WEBSITE": "{client} non ha più questo sito.",
+        "NO_SEARCH_CONSOLE": "Search Console non è collegato per questo sito. Collegalo, poi crea di nuovo la revisione.",
+        "NOT_BUILT": "Gli ultimi 12 mesi di questo sito non sono ancora arrivati da Search Console. Crea la revisione quando saranno arrivati.",
+        "STOPPED": "Continuava a fermarsi prima di finire. Crea di nuovo la revisione.",
+        "PLAN": "Il suo piano ha violato due volte le regole di scrittura. Crea di nuovo la revisione.",
+        "ERROR": "Qualcosa l’ha fermata a metà. Crea di nuovo la revisione."
       }
     },
     "verdicts": {

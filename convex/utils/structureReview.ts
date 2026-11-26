@@ -152,6 +152,10 @@ export const structureFactsValidator = v.object({
   types: v.array(v.object({ type: v.string(), pages: v.number(), clicks: v.number(), position })),
   classes: v.array(v.object({ id: v.string(), name: v.string(), pages: v.number(), clicks: v.number(), position })),
   topKeywords: v.array(keywordFactsValidator),
+  /** Whether the biggest keywords are the category pages' or, for a website Hakken can tell none of, every page's. */
+  topFor: v.union(v.literal("CATEGORY"), v.literal("ALL")),
+  /** The section the home page would sit in: every section leaves it out, and this one says so. */
+  homeSection: v.string(),
   pairs: v.array(v.object({ kind: pairKindValidator, share: v.number(), keywords: v.number(), keyword: v.string() })),
   sections: v.array(sectionFactsValidator),
   gaps: v.array(v.object({ keyword: v.string(), head: v.string(), searches: v.number(), position, pages: v.array(v.string()) })),
@@ -358,7 +362,7 @@ export function structureFacts(input: ReviewInput): StructureFacts {
 
   return {
     span: input.span, recent: input.recent, before: input.before, analytics: input.analytics, saleWord: input.saleWord, currency: input.currency,
-    totals, types, classes, topKeywords, pairs, sections, gaps, blog, filters, sells: { usual, pages: selling }, pages,
+    totals, types, classes, topKeywords, topFor: forCategories.length > 0 ? "CATEGORY" : "ALL", homeSection: sectionIdOf("/"), pairs, sections, gaps, blog, filters, sells: { usual, pages: selling }, pages,
   };
 }
 
