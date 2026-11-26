@@ -174,3 +174,27 @@ before it runs and waits for Anthony's go.
   approved one.
 - A review isn't charged to the client's credits. The run's spending limit is
   the budget.
+
+## Where it stands, 26 November 2026
+
+All seven phases are built on dev, in three local commits: the facts (7920d9a0), the run and its
+reviewer (d585de40), and the page, its PDF and approving (a36b8fe4). Nothing is pushed.
+
+What changed from the plan while it was built:
+
+- **Pages you could add** builds on a keyword of two words or more that Google showed the website
+  for 1,000 times or more. A word that joins, such as "and" or "for", is never an option. A page
+  made for the option still counts when it sits past position 10.
+- **Keyword lists** are in order of how often Google showed each keyword. A saved search volume is
+  shared by a whole cluster, so ordering by searches put "why" at 74,000 on More Handles.
+- **The pages that sell** leave out the home page, the basket, the checkout, the website's own
+  search and account pages.
+- **Approve and send** makes the review visible to the client's users. It sends no email, and the
+  status after it says "Approved on" a day.
+- **A review that can't be made** keeps a reason the screen says in the reader's language.
+- **The writer's words** are checked by `convex/utils/writingRules.ts`, a copy of the screens' own
+  checks that its test holds to them line for line.
+
+Every screen word passed seven fresh reads. The first real review of More Handles waits for
+Anthony's go. It asks the reviewer 15 times and sends about 285,000 tokens. On the default agent
+model that's about $1 to $3.

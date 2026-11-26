@@ -100,4 +100,3 @@ export async function seedLists(t: Harness, holdId: Id<"companyWebsites">, landi
     for (const [part, packed] of parts.entries()) await ctx.db.insert("googleAnalyticsPeriods", { companyWebsiteId: holdId, key, slot: 0, part, ...packed } as never);
   });
 }
-
