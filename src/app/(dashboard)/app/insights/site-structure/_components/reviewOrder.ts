@@ -1,26 +1,16 @@
-import type { Id } from "@/convex/_generated/dataModel";
 import { OTHER_SECTION, type StructureFacts } from "@/convex/utils/structureReview";
-import type { PageWords, PlanWords, SectionWords } from "@/convex/utils/structureReviewWords";
+import type { SectionWords } from "@/convex/utils/structureReviewWords";
 import {
   classesSpec, dotsSpec, filtersSpec, gapsSpec, mapSpec, mirrorSpec, movesSpec, pairsSpec, sellsSpec, typesSpec, type ChartWords, type Say, type Spec,
 } from "./ReviewCharts";
 
 /**
- * The site structure review's order, shared by the screen and the PDF (site-structure-review-plan-2026-11-26.md): where
+ * The site structure review's order on screen (site-structure-review-plan-2026-11-26.md): where
  * the website stands, keyword cannibalisation, pages to add, each Classification's section, the blog, filtered pages and
  * the pages that sell; then the plan, keeping the website tidy and what the figures cover.
  */
 
-/** A review as the screen reads it. */
-export type ShownReview = {
-  review: { _id: Id<"structureReviews">; host: string; status: string; madeAt: number | null; approvedAt: number | null };
-  facts: StructureFacts;
-  sections: SectionWords[];
-  pages: PageWords[];
-  plan: PlanWords | null;
-};
-
-/** The parts the review draws, in order, from its facts and words: shared by the screen and the PDF's order. */
+/** The parts the review draws, in order, from its facts and words. */
 export function reviewParts(facts: StructureFacts, sections: readonly SectionWords[], t: ChartWords, tc: ChartWords, say: Say): Array<{ id: string; title: string; words: SectionWords | null; charts: Spec[] }> {
   const wordsOf = new Map(sections.map((section) => [section.id, section]));
   const out: Array<{ id: string; title: string; words: SectionWords | null; charts: Spec[] }> = [];

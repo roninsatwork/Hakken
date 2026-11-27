@@ -19,8 +19,8 @@ import type { PlanWords } from "@/convex/utils/structureReviewWords";
 /**
  * The site structure review's charts (site-structure-review-plan-2026-11-26.md; Anthony, 26 November 2026: "the pages
  * are really boring we need to create charts"): each worked out once from the review's saved facts as a spec, then
- * drawn on screen with the kit's chart parts, hovers and all, and printed in the PDF from the same spec
- * (`ReviewPdf.tsx`). The specs are the canvas's, drawn first (version 8), with every word from the screen's dictionary.
+ * drawn on screen with the kit's chart parts, hovers and all. The specs are the canvas's, drawn first (version 8), with
+ * every word from the screen's dictionary.
  */
 
 /** The screen's words for the charts, as `usePlatformTranslations("insights.structure.charts")` gives them. */

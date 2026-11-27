@@ -30,6 +30,12 @@ const PARTS_A_STEP = 6;
  * is still missing. The first More Handles review (26 November 2026) stopped on one answer cut off after 66 letters.
  */
 const AGAIN = 2;
+/**
+ * How long the reviewer may think before it writes: Low. Left unsaid, every call went at Medium
+ * (`withVertexThinkingDefault`), and on the first More Handles review (26 November 2026, $5.11) thinking was most of
+ * the tokens. Anthony, the same day: "the thinking level is causing the costs, put it on low".
+ */
+export const STRUCTURE_THINKING_LEVEL = "LOW";
 
 /** The parts the review writes about: the website's own (where it has them), then each Classification's section. */
 export function partIds(facts: StructureFacts): string[] {
@@ -145,7 +151,7 @@ export const continueReview = internalAction({
         for (let attempt = 0; attempt <= AGAIN && (attempt === 0 || faults.length > 0); attempt += 1) {
           let answer: ReturnType<typeof checkPlan>;
           try {
-            answer = checkPlan(await ask(ctx, run, member, attempt === 0 ? "the review's plan" : `the review's plan, try ${attempt + 1}`, system, attempt === 0 ? prompt : again(prompt, faults)), facts, byKey);
+            answer = checkPlan(await ask(ctx, run, member, attempt === 0 ? "the review's plan" : `the review's plan, try ${attempt + 1}`, system, attempt === 0 ? prompt : again(prompt, faults), undefined, undefined, false, STRUCTURE_THINKING_LEVEL), facts, byKey);
           } catch (error) {
             answer = { words: null, faults: [error instanceof Error ? error.message : "The answer wasn't whole."] };
           }
@@ -205,7 +211,7 @@ async function writeChecked<Word>(
   for (let attempt = 0; attempt <= (skip ? 0 : AGAIN) && pending.length > 0; attempt += 1) {
     const prompt = attempt === 0 ? promptFor(pending) : again(promptFor(pending), faults);
     try {
-      const checked = check(await ask(ctx, run, member, attempt === 0 ? what : `${what}, try ${attempt + 1}`, system, prompt), pending);
+      const checked = check(await ask(ctx, run, member, attempt === 0 ? what : `${what}, try ${attempt + 1}`, system, prompt, undefined, undefined, false, STRUCTURE_THINKING_LEVEL), pending);
       for (const word of checked.words) kept.set(idOf(word), word);
       faults = checked.faults;
     } catch (error) {

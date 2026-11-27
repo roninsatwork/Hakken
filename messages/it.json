@@ -23706,8 +23706,6 @@
       "description": "Come sono organizzate le tue pagine, quali condividono parole chiave e cosa cambiare, pagina per pagina.",
       "make": "Crea una revisione",
       "makeAgain": "Crea una nuova revisione",
-      "download": "Scarica PDF",
-      "downloading": "Creazione del PDF…",
       "approve": "Approva e invia a {client}",
       "waiting": "In attesa della tua approvazione",
       "approved": "Approvata il {day}",
@@ -23867,12 +23865,6 @@
         "analytics": "Visite e {sale, select, SALES {vendite} other {conversioni}} vengono da Google Analytics, dal {from} al {to}.",
         "noAnalytics": "Questa revisione non ha visite né {sale, select, SALES {vendite} other {conversioni}}. Da Google Analytics non era arrivato nulla quando è stata creata.",
         "counts": "Google conta i clic in modo un po’ diverso per ogni pagina. Per questo i dati delle pagine sommati superano i clic del sito."
-      },
-      "pdf": {
-        "made": "Creata il {day}",
-        "footer": "Da Search Console e Google Analytics.",
-        "page": "Pagina {page} di {of}",
-        "footerConsole": "Da Search Console."
       },
       "charts": {
         "readoutShare": "{share} su 100",

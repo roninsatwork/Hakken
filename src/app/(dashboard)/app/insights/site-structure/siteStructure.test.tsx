@@ -112,7 +112,8 @@ describe("Site structure review", () => {
     expect(screen.queryByText("Waiting for your approval")).toBeNull();
     expect(screen.queryByRole("button", { name: /Approve and send/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Make/ })).toBeNull();
-    expect(screen.getByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+    // The screen is the review: there is no PDF (26 November 2026).
+    expect(screen.queryByRole("button", { name: /PDF/ })).toBeNull();
   });
 
   it("asks the team to make the first review, and says when one is being made", () => {

@@ -75,6 +75,8 @@ describe("making a site structure review", () => {
     // Pressed again while it's made: the same review.
     expect(await team.mutation(api.structureReviews.makeStructureReview, { siteId: holdId })).toBe(reviewId);
     await finishScheduled(t);
+    // Every ask thinks at Low: at Medium, thinking was most of the first real review's cost (26 November 2026).
+    expect(new Set(generate.mock.calls.map(([request]) => (request as { thinkingLevel?: string }).thinkingLevel))).toEqual(new Set(["LOW"]));
 
     const seen = await team.query(api.structureReviews.structureReview, { siteId: holdId });
     expect(seen.team).toBe(true);

@@ -198,3 +198,13 @@ What changed from the plan while it was built:
 Every screen word passed seven fresh reads. The first real review of More Handles waits for
 Anthony's go. It asks the reviewer 15 times and sends about 285,000 tokens. On the default agent
 model that's about $1 to $3.
+
+## Changed after the first review, 27 November 2026
+
+- **No PDF.** Anthony, 26 November 2026: "drop the pdf the screen is fine". The download button,
+  the review's PDF document and its words are gone. The screen is the review. The board reports
+  keep their own PDF, so `@react-pdf/renderer` stays.
+- **The reviewer thinks at Low.** Every call went at Medium, which Hakken sends when a caller names
+  no level. The first More Handles review cost $5.11 over 44 calls: 1,272,630 tokens read ($1.91)
+  and 426,951 written ($3.20), of which about 388,000 were thinking. Anthony: "the thinking level
+  is causing the costs, put it on low" (`STRUCTURE_THINKING_LEVEL`, `convex/structureReviewRun.ts`).

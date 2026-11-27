@@ -1,15 +1,13 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useLocale } from "next-intl";
 import { FileText, Network } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { usePlatformTranslations } from "@/src/hooks/usePlatformTranslations";
-import { useToast } from "@/src/context/ToastContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
-import { DownloadButton } from "@/src/ui/components/screens/DownloadButton";
 import { Button } from "@/src/ui/components/screens/Button";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
@@ -33,7 +31,8 @@ import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSit
  * approved on the canvas first (version 8). The page opens with every section closed to one line (Anthony, 26 November
  * 2026: "we should have expandable and collapsible sections on the screen"); the long tables open a row at a time. A
  * super admin makes a review and approves it; the client's users see only an approved one. Its figures are worked out
- * by rule from what the sections saved; the Site structure reviewer writes its words.
+ * by rule from what the sections saved; the Site structure reviewer writes its words. There is no PDF: the screen is
+ * the review (Anthony, 26 November 2026: "drop the pdf the screen is fine").
  */
 export default function SiteStructureReviewPage() {
   const t = usePlatformTranslations("insights.structure") as unknown as ChartWords;
@@ -43,32 +42,16 @@ export default function SiteStructureReviewPage() {
   const data = useQuery(api.structureReviews.structureReview, siteId ? { siteId } : "skip");
   const make = useMutation(api.structureReviews.makeStructureReview);
   const approve = useMutation(api.structureReviews.approveStructureReview);
-  const { showErrorToast } = useToast();
   const action = useAdminAction({ scope: "site-structure-review" });
-  const [pdfBusy, setPdfBusy] = useState(false);
   const folds = useFolds();
   const shown = data?.shown ?? null;
   const say = useMemo(() => sayFor(locale, shown?.facts.currency ?? null), [locale, shown?.facts.currency]);
-
-  const download = async () => {
-    if (!shown) return;
-    setPdfBusy(true);
-    try {
-      const { downloadReviewPdf } = await import("./_components/ReviewPdf");
-      await downloadReviewPdf({ review: shown, t, tc, say, client: data?.client ?? "" });
-    } catch (error) {
-      showErrorToast(error, { scope: "site-structure-review-pdf" });
-    } finally {
-      setPdfBusy(false);
-    }
-  };
 
   const team = data?.team === true;
   const waiting = shown?.review.status === "WAITING";
   const making = data?.making ?? null;
   const actions = (
     <div className="flex flex-wrap items-center gap-3">
-      {shown ? <DownloadButton label={t("download")} busyLabel={t("downloading")} busy={pdfBusy} onClick={() => void download()} /> : null}
       {team && shown && !making ? (
         <Button variant="outline" disabled={action.isBusy()} onClick={() => siteId && void action.run(() => make({ siteId }))}>{t("makeAgain")}</Button>
       ) : null}

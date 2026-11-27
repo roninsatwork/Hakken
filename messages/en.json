@@ -23706,8 +23706,6 @@
       "description": "How your pages are laid out, which ones share keywords and what to change, page by page.",
       "make": "Make a review",
       "makeAgain": "Make a new review",
-      "download": "Download PDF",
-      "downloading": "Making the PDF…",
       "approve": "Approve and send to {client}",
       "waiting": "Waiting for your approval",
       "approved": "Approved on {day}",
@@ -23867,12 +23865,6 @@
         "analytics": "Visits and {sale, select, SALES {sales} other {conversions}} are from Google Analytics, {from} to {to}.",
         "noAnalytics": "This review has no visits or {sale, select, SALES {sales} other {conversions}}. None had come in from Google Analytics when the review was made.",
         "counts": "Google counts clicks a little differently for each page. So the page figures add up to more than your website's clicks."
-      },
-      "pdf": {
-        "made": "Made on {day}",
-        "footer": "From Search Console and Google Analytics.",
-        "page": "Page {page} of {of}",
-        "footerConsole": "From Search Console."
       },
       "charts": {
         "readoutShare": "{share} in 100",
