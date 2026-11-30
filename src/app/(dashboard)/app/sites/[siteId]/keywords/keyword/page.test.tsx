@@ -54,11 +54,11 @@ const FROM_AI = {
   }],
 };
 
-function open(fromAi: Record<string, unknown> | null, record: Record<string, unknown> = RECORD, positions: unknown[] = []) {
+function open(fromAi: Record<string, unknown> | null, record: Record<string, unknown> = RECORD, lines: unknown[] = []) {
   vi.mocked(useQuery).mockImplementation(answerQueries({
     "sites:getMySite": { host: "ronins.co.uk", relationship: "OWNED", counts: {} },
     "siteRecords:keywordRecord": record,
-    "siteGoogle:searchPositions": positions,
+    "siteGoogle:searchPositionsAcross": lines,
     "siteAngles:keywordAngle": fromAi,
   }));
   render(<SiteKeywordPage />);
@@ -138,7 +138,7 @@ describe("a search's own page, as a fan-out query", () => {
 
   it("a day by day chart reaching back past the 90 days says where it turns to a check a week (B1)", () => {
     open(null, RECORD, [{
-      keyword: "carp rods",
+      siteId: "site_1",
       points: [{ day: "2026-09-27", lastDay: "2026-09-27", position: 16 }, { day: "2026-10-01", lastDay: "2026-10-01", position: 20 }],
       weeklyBefore: "2026-10-01",
     }]);
@@ -168,7 +168,7 @@ describe("a search's own page, as a fan-out query", () => {
       status: "NEW", traffic: 224.8, trafficValue: 218.02, trend: [49500], url: "https://www.morehandles.co.uk/door-handles.html", volume: 49500,
     };
     open(null, { ...RECORD, checkedOnce: null, rank, search: { competitionLevel: "HIGH", cpc: 0.97, difficulty: 3, intent: "BUYING", resultsCount: 206, searchIntent: "transactional", serpFeatures: [], trend: [49500], volume: 49500 } });
-    expect(screen.getByText("sites.keywordRecord.rankingPage.linkingWebsites")).toBeInTheDocument();
+    expect(screen.getByText("sites.keywordRecord.about.difficulty")).toBeInTheDocument();
     expect(screen.queryByText("sites.keywordRecord.figures.cpc")).not.toBeInTheDocument();
     expect(screen.queryByText("sites.keywordRecord.rankingPage.value")).not.toBeInTheDocument();
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument();

@@ -23,8 +23,8 @@ const OLD_NAMES: Record<"en" | "it", RegExp> = {
 const KEPT = new Set<string>([]);
 /** A source's link to the analyst's own findings names the section it opens (insights-analyst-plan.md §4.4). */
 const LINKS_TO_INSIGHTS = /\.seeInsights(\.|$)/;
-/** The analyst's section, the one place "Insights" belongs (menu-names-plan.md phase 7). */
-const INSIGHTS_KEYS = /^(insights\.|sidebar\.insights|admin\.insights\.|admin\.companyDataCollection\.insights\.|admin\.agents\.details\.settings\.sections\.role\.(groups\.insights|roles\.INSIGHTS_))/;
+/** The analyst's section, the one place "Insights" belongs (menu-names-plan.md phase 7), and Usage's name for it (usage-for-clients-plan-2026-11-23.md). */
+const INSIGHTS_KEYS = /^(insights\.|sidebar\.insights|usage\.sections\.insights$|admin\.insights\.|admin\.companyDataCollection\.insights\.|admin\.agents\.details\.settings\.sections\.role\.(groups\.insights|roles\.INSIGHTS_))/;
 const DISCOVERY: Record<"en" | "it", RegExp> = { en: /\bDiscovery\b/, it: /\b(Discovery|Scoperta)\b/ };
 
 function strings(messages: unknown, prefix = ""): [string, string][] {

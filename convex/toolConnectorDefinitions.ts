@@ -962,6 +962,35 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
       },
     ],
   },
+  {
+    // The company's credits, for the Assistant, in its own connector (usage-for-clients-plan-2026-11-23.md).
+    key: "assistant-usage",
+    name: "Assistant usage",
+    description:
+      "Lets the Assistant read the company's credits, from the same reads the Usage pages use: what each section and website used, what's left and what's booked. Never what the work cost in money.",
+    category: "KNOWLEDGE",
+    authMode: "NONE",
+    tenantAvailability: "GLOBAL",
+    requiredScopes: ["company:read"],
+    requiredSecretRefs: [],
+    toolDefinitions: [
+      {
+        name: "Read usage",
+        description:
+          "The company's credits for one month, as its Usage pages show them: what it used against the month before, what's left now and when unused credits end, next month's credits, what its schedules have booked to the month's end and whether it will run out at its usual pace; the credits by section (Search Console, Google Analytics, Visibility, Insights and the rest, as the client's menu names them), by website, each against the month before, and its busiest days. Give section or website for that one's newest charges too: when, what, who and the credits. Read it for any question about credits, such as what used most this month, how much a website used, or whether they will run out. Answer in credits only, never money, and give the link returned.",
+        handlerMapping: "assistant.usage.read",
+        modelName: "read_usage",
+        requiredRole: "ADMIN",
+        sideEffectLevel: "READ",
+        confirmationRequired: false,
+        inputSchema: JSON.stringify({ type: "object", properties: {
+            month: { type: "string", description: "A month as YYYY-MM, such as 2026-10. Leave it out for this month." },
+            section: { type: "string", enum: ["visibility", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "insights", "dashboard", "assistant", "mcp", "hakkenTasks", "keywordResearch"], description: "One section, for its newest charges: assistant is questions asked in this chat, mcp is questions from ChatGPT and Claude. Optional." },
+            website: { type: "string", description: "One website's address, such as example.co.uk, for its newest charges: the company's own or a competitor it tracks. Optional." },
+        } }),
+      },
+    ],
+  },
 ];
 
 export function getBuiltInToolConnector(key: string) {

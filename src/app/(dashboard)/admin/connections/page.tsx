@@ -78,11 +78,8 @@ export default function ConnectionsPage() {
         }
       />
 
-      <div
-        className={`rounded-[16px] border px-5 py-4 ${
-          needAttention > 0 ? "border-warning/40 bg-warning/5" : "border-border-dim bg-card/40"
-        }`}
-      >
+      {/* No tint when something is broken (Anthony, 2026-11-24, of the notices: "i dont like the background colour of these"): the icon and the words say it. */}
+      <div className="rounded-[16px] border border-border-dim bg-card/40 px-5 py-4">
         <p className="flex items-center gap-2 text-[14px] text-foreground">
           {needAttention > 0 ? (
             <AlertTriangle className="w-4 h-4 text-warning" />

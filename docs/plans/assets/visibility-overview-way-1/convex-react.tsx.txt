@@ -1,0 +1,30 @@
+// The board's database: who is signed in, the website, and Google's updates, as dev answered them on 28 November 2026.
+import { getFunctionName } from "convex/server";
+import DATA from "./data.json";
+
+type Update = { startedOn: string; finishedOn?: string };
+const FIXTURES: Record<string, (args: Record<string, unknown>) => unknown> = {
+  "users:getMe": () => ({ _id: "user", name: "Anthony Basker", email: "anthony@example.com", role: "ADMIN", image: null, companyId: "company" }),
+  "notifications:countMineUnread": () => 0,
+  "sites:getMySite": () => DATA.site,
+  "googleUpdates:listGoogleUpdatesBetween": (args) => (DATA.updates as Update[]).filter((update) => update.startedOn <= String(args.to) && (update.finishedOn ?? update.startedOn) >= String(args.from)),
+};
+
+// One answer per question asked, kept, so a part that watches its answer sees the same one each render, as Convex gives it.
+const answers = new Map<string, unknown>();
+export const useQuery = (ref: unknown, args?: unknown) => {
+  if (args === "skip") return undefined;
+  try {
+    const name = getFunctionName(ref as never);
+    const answer = FIXTURES[name];
+    if (!answer) return undefined;
+    const key = `${name}:${JSON.stringify(args ?? {})}`;
+    if (!answers.has(key)) answers.set(key, answer((args ?? {}) as Record<string, unknown>));
+    return answers.get(key);
+  } catch { return undefined; }
+};
+export const useMutation = () => async () => undefined;
+export const useAction = () => async () => undefined;
+export const useConvex = () => ({});
+export const useConvexAuth = () => ({ isAuthenticated: true, isLoading: false });
+export const usePaginatedQuery = () => ({ results: [], status: "Exhausted", loadMore() {}, isLoading: false });

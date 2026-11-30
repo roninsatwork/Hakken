@@ -81,11 +81,12 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     never: LINKS_KEYWORDS_NEVER,
   },
   "visibility.keywordRecord": {
-    about: "one search's own screen: where the website ranks for it, how that moved over the dates, and where the rivals you watch rank",
+    // Way 3, picked 27 November 2026: every figure from a check follows the dates; the tracked websites sit beside it.
+    about: "one search's own screen: where the website and its tracked websites ranked for it at the newest check in the dates chosen, and how that moved",
     parts: [
-      "three figures: its place, monthly searches and estimated visitors",
-      "the chart: its place at each check in the dates",
-      "the ranking page, the rivals on the same search, and how AI answers ran it",
+      "three figures: its position, and Google's estimated searches a month and estimated visits (both estimates, never counts)",
+      "the chart: its position and each tracked website's at each check in the dates",
+      "the tracked websites on the same search, what's known about the search, and how AI answers ran it",
     ],
     never: LINKS_KEYWORDS_NEVER,
   },
@@ -121,7 +122,16 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     parts: ["the chart: ranking pages and estimated visitors at each check in the dates", "the table: each page with its kind, estimated visitors, searches, best place and linking websites"],
     never: [...LINKS_KEYWORDS_NEVER, "asking the reader to sort, group or classify pages, or pages not sorted yet: that is done for them"],
   },
-  "visibility.pageRecord": { about: "one page's own screen: the searches it ranks for" },
+  "visibility.pageRecord": {
+    // Way 3, picked 27 November 2026: every figure from a check follows the dates; the tracked websites sit beside it.
+    about: "one page's own screen: the searches it ranks for at each check in the dates chosen, and how many of them it and its tracked websites have on Google's first page",
+    parts: [
+      "four figures: the searches it ranks for, its best position, its estimated visits a month (an estimate, known for the newest check only) and the websites whose links still point at it",
+      "the chart: how many of its searches it and each tracked website had on page one, at each check in the dates",
+      "its searches with their positions and moves, and what's known about the page: its biggest search, folder, strength, the site audit and AI answers",
+    ],
+    never: LINKS_KEYWORDS_NEVER,
+  },
   "visibility.keywordsStructure": {
     about: "Keywords › Site structure: the website's sections, each with its pages, searches, top-three places and estimated visitors",
     parts: ["the sections as a map, each sized by its searches", "the table: each section with its pages, searches, top three and estimated visitors"],

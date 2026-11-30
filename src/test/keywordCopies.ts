@@ -5,8 +5,11 @@ import { KEYWORD_COPY_FIELDS, keywordsCopyKey } from "@/convex/utils/keywordCopy
 /** A keyword as a website's compact keyword copy holds it, with what a test does not care about filled in. */
 export type CopiedKeyword = {
   keyword: string;
-  position: number;
+  /** Null for a search lost since: the copy keeps it with its page, marked LOST. */
+  position: number | null;
   day: string;
+  /** The page it ranks with; the home page when left out. */
+  page?: string;
   volume?: number | null;
   intent?: string;
   difficulty?: number | null;
@@ -28,7 +31,7 @@ export async function writeKeywordCopy(
 ): Promise<void> {
   const key = keywordsCopyKey(websiteId, place);
   const rows = keywords.map((entry, index) => [
-    `k${index}`, entry.keyword, entry.position, "p04_10", "/", entry.volume ?? null, entry.intent ?? "BUYING", "SAME", 0, entry.day,
+    `k${index}`, entry.keyword, entry.position, entry.position === null ? "zz_none" : "p04_10", entry.page ?? "/", entry.volume ?? null, entry.intent ?? "BUYING", entry.position === null ? "LOST" : "SAME", 0, entry.day,
     null, null, entry.traffic ?? null, entry.difficulty ?? null,
   ]);
   await ctx.db.insert("siteListCopies", {

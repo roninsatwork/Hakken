@@ -374,6 +374,12 @@ const listPagesArgs = {
   section: v.optional(v.string()),
   /** A page type; or, once the website has classifications, a classification's id or Not sorted. */
   pageType: v.optional(v.string()),
+  /**
+   * The folders and types ticked in Top pages' tick lists (Anthony, 2026-11-26: "multi select drop downs"): a page in any
+   * of them. An empty list ticks nothing, so it matches no page; left out, every page.
+   */
+  sections: v.optional(v.array(v.string())),
+  pageTypes: v.optional(v.array(v.string())),
   sort: v.optional(v.union(v.literal("page"), v.literal("traffic"), v.literal("keywords"), v.literal("best"), v.literal("linking"))),
   direction: sortDirectionArg,
 };
@@ -421,6 +427,8 @@ export async function readListPages(ctx: SiteReader, args: ObjectType<typeof lis
   const list = pagesHeld
     .filter((row) => (!args.section || row.section === args.section)
       && (!args.pageType || kindOf(row) === args.pageType)
+      && (!args.sections || args.sections.includes(row.section))
+      && (!args.pageTypes || args.pageTypes.includes(kindOf(row)))
       // The address only, never its keywords (Anthony, 2026-09-30): Keywords searches those.
       && (!matches || matches(row.path)))
     .sort(listOrder(PAGE_SORTS, args.sort ?? "keywords", args.direction, name));

@@ -726,6 +726,16 @@ describe("the copied kit looks rule", () => {
     expect(recipeHits()[0]).toMatchObject({ line: 3 });
   });
 
+  it("catches the notice's outline look copied by hand", () => {
+    write(
+      "export const Probe = () => (\n" +
+        '  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[12px] border border-border-dim p-4 text-secondary">careful</div>\n' +
+        ");\n"
+    );
+
+    expect(recipeHits().map((hit) => hit.name)).toEqual(["Notice"]);
+  });
+
   it("leaves a comment that mentions an arrow, and a different padding, alone", () => {
     write(
       "/** Places a position rose (▲) or fell (▼). */\n" +

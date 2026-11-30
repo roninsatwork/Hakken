@@ -1,7 +1,7 @@
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/src/test/renderWithProviders";
-import { AlongTick, SiteBarChart, drawnRows } from "./SiteCharts";
+import { AlongTick, SiteBarChart, drawnRows, lineShading } from "./SiteCharts";
 
 vi.mock("convex/react", async () => (await import("@/src/test/screenMocks")).convexReact());
 
@@ -13,6 +13,28 @@ const drawn = (props: Parameters<typeof AlongTick>[0]) => {
   const { container } = render(<svg><AlongTick x={200} y={40} {...props} /></svg>);
   return [...container.querySelectorAll("tspan")].map((line) => ({ text: line.textContent, dy: line.getAttribute("dy") }));
 };
+
+/**
+ * A line's shading (2026-11-27): one line alone is shaded, and on a position scale, where 1 sits at the top, the
+ * shading fills below the line, towards the bottom of Google, never the space above it.
+ */
+describe("a line's shading", () => {
+  const line = { key: "position", name: "door handles", colour: "#f97316" };
+
+  it("shades one line alone, down to the axis on an ordinary scale", () => {
+    expect(lineShading([line], false)).toEqual({ filled: line, down: false });
+  });
+
+  it("shades below the line on a position scale", () => {
+    expect(lineShading([line], true)).toEqual({ filled: line, down: true });
+    expect(lineShading([{ ...line, reversed: true }], false)).toEqual({ filled: { ...line, reversed: true }, down: true });
+  });
+
+  it("leaves two lines, or a dashed one, bare", () => {
+    expect(lineShading([line, { ...line, key: "rival", dashed: true }], true)).toEqual({ filled: null, down: false });
+    expect(lineShading([{ ...line, dashed: true }], true)).toEqual({ filled: null, down: false });
+  });
+});
 
 describe("a name beside bars along", () => {
   it("is one line centred on its row", () => {

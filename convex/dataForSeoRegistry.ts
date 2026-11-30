@@ -13,7 +13,7 @@ import {
   type ModelEngine,
 } from "./seoAiEngines";
 import { DEFAULT_LOCATION_CODE, countryCodeOf, findSeoLocation } from "./utils/seoLocations";
-import { SITE_LINK_OPERATIONS } from "./dataForSeoLinkOperations";
+import { SITE_HISTORY_OPERATIONS, SITE_LINK_OPERATIONS } from "./dataForSeoLinkOperations";
 import { CRAWL_OPERATIONS } from "./dataForSeoCrawlOperations";
 import { KEYWORD_LIST_OPERATIONS } from "./dataForSeoKeywordListOperations";
 import { AI_OVERVIEW_OPERATIONS } from "./dataForSeoAiOverviewOperations";
@@ -129,6 +129,12 @@ export type SeoOperation = {
   refresh?: { everyDays: number };
   /** Settings sent with every call exactly as written: filters, sort order, grouping. */
   fixed?: Record<string, unknown>;
+  /**
+   * Bought only when someone asks for it by hand (`requestSeoPull`), never by
+   * a collection: left out of `seoSiteOperations`, so no plan ever holds it.
+   * The two history calls (`SITE_HISTORY_OPERATIONS`), bought once a website.
+   */
+  byHandOnly?: true;
 };
 
 /**
@@ -204,6 +210,7 @@ export const SEO_OPERATIONS: readonly SeoOperation[] = [
   ...AI_CITATION_OPERATIONS,
   ...AI_APP_OPERATIONS,
   ...SITE_LINK_OPERATIONS,
+  ...SITE_HISTORY_OPERATIONS,
   ...CRAWL_OPERATIONS,
   ...KEYWORD_LIST_OPERATIONS,
   ...AI_OVERVIEW_OPERATIONS,
@@ -483,10 +490,13 @@ export function seoBulkOperations(): readonly SeoOperation[] {
  * a keyword and so is one task *per keyword per site*: a site with ten
  * thousand tracked keywords is ten thousand paid tasks a cycle, which is a
  * plan decision and not something a cycle may start doing by itself.
+ *
+ * A call bought only by hand (`byHandOnly`, the two history calls) is left
+ * out, so no collection plans it.
  */
 export function seoSiteOperations(): readonly SeoOperation[] {
   return SEO_OPERATIONS.filter((operation) => {
-    if (operation.bulk || operation.aiEngine) return false;
+    if (operation.bulk || operation.aiEngine || operation.byHandOnly) return false;
     const required = Object.entries(operation.params).filter(([, param]) => param.required);
     return required.length === 1 && required[0][1].kind === "host";
   });

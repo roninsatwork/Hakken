@@ -142,10 +142,12 @@ export async function openSeoCycle(
   },
 ): Promise<{ ok: boolean; cycleId: Id<"seoCollectionCycles"> | null; message: string }> {
   {
-    // Visibility switched off for this company, for everyone or for it alone: nothing is bought for it. Every way a
+    // Visibility and Generative Search both switched off for this company, for everyone or for it alone: nothing is
+    // bought for it. With either on, its run buys that section's alone (data-follows-features-2026-11-25.md). Every way a
     // collection opens comes here (features-switches-plan-2026-11-21.md, FS8).
-    if (!(await companyHasFeature(ctx, args.companyId, MENU_FEATURES.visibility))) {
-      return { ok: false, cycleId: null, message: "Visibility is switched off for this company, so nothing is collected." };
+    if (!(await companyHasFeature(ctx, args.companyId, MENU_FEATURES.visibility))
+      && !(await companyHasFeature(ctx, args.companyId, MENU_FEATURES.generativeSearch))) {
+      return { ok: false, cycleId: null, message: "Visibility and Generative Search are switched off for this company, so nothing is collected." };
     }
 
     const schedule = await ctx.db

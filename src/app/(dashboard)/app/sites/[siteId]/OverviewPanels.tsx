@@ -6,235 +6,231 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
-import { CompactList } from "@/src/ui/components/screens/CompactList";
-import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
-import {
-  CHART_SERIES_BLUE,
-  CHART_SERIES_ORANGE,
-  CHART_SERIES_TEAL,
-  CHART_SERIES_VIOLET,
-} from "@/src/ui/components/charts/chartPalette";
-import { RecordLinkCell } from "../_components/SiteCells";
 import { Figure } from "@/src/ui/components/screens/Figure";
-import { formatNumber, movement } from "../_components/siteFormat";
+import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { CHART_SERIES_BLUE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { SITE_SERIES_COLOURS } from "../_components/SiteCharts";
+import { formatMonth, formatMonthInWords, formatNumber } from "../_components/siteFormat";
 import { useSiteListHref, useSiteRecordHref } from "../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../_components/useSite";
 
 type Point = FunctionReturnType<typeof api.siteCharts.siteSeries>[number]["points"][number];
 type Extras = FunctionReturnType<typeof api.siteOverview.overviewExtras>;
 
-/**
- * The assistants' colours, in the order the server lists them. The engines
- * themselves are named in one place only (`engineLabel.ts`, see the provider
- * guard), so this panel takes their order from the query.
- */
-const ASSISTANT_COLOURS = [CHART_SERIES_TEAL, CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_ORANGE] as const;
+/** A month inside a sentence: "September", or "November 2025" when it isn't this year. */
+function monthWords(day: string): string {
+  return day.startsWith(String(new Date().getUTCFullYear())) ? formatMonthInWords(day.slice(0, 7)) : formatMonth(day.slice(0, 7));
+}
 
-/**
- * How far a figure moved since the day before the dates chosen, with an arrow
- * that carries the meaning without the colour; the kit's `ChangeLine` keeps
- * the one rule for its colour.
- */
-function ChangeSince({ now, before }: { now: number | null | undefined; before: number | null | undefined }) {
-  const t = useTranslations("sites.overview");
-  if (now === null || now === undefined || before === null || before === undefined) return <span className="text-muted">{t("noComparison")}</span>;
-  const by = Math.round(now - before);
-  const moved = movement(by);
-  return <ChangeLine by={by}>{moved.tone === "none" ? t("unchanged") : moved.text}</ChangeLine>;
+/** Every AI answer naming the website at a check, and every answer asked: the assistants' own counts added up. */
+export function aiNamed(point: Point | null | undefined): { named: number; asked: number } | null {
+  if (!point || point.ai.length === 0) return null;
+  return point.ai.reduce((sum, engine) => ({ named: sum.named + engine.named, asked: sum.asked + engine.asked }), { named: 0, asked: 0 });
 }
 
 /**
- * A figure's change, then what else it means, on one line. Before there is
- * a check to compare with, the change is left out rather than saying so under
- * every figure: nine "nothing to compare yet"s were a wall of noise.
+ * A figure's change since the check before the dates, the month named, as the redone screens say it ("5 more than
+ * September", after its arrow). The kit's `ChangeLine` keeps the one rule for its colour, and the arrow carries the
+ * meaning, so it never rests on the colour alone.
  */
-function Detail({ now, before, extra }: { now: number | null | undefined; before: number | null | undefined; extra?: ReactNode }) {
-  const comparable = now !== null && now !== undefined && before !== null && before !== undefined;
-  if (!comparable) return extra ? <span className="text-secondary">{extra}</span> : null;
+function Versus({ now, then, thenDay }: { now: number | null | undefined; then: number | null | undefined; thenDay: string | null }) {
+  const t = useTranslations("sites.overview.change");
+  if (now === null || now === undefined) return null;
+  if (then === null || then === undefined || thenDay === null) return <ChangeLine by={null}>{t("nothing")}</ChangeLine>;
+  const before = monthWords(thenDay);
+  const by = Math.round(now - then);
   return (
-    <>
-      <ChangeSince now={now} before={before} />
-      {extra ? <span className="text-secondary"> · {extra}</span> : null}
-    </>
+    <ChangeLine by={by}>
+      {by === 0 ? t("same", { before }) : by > 0 ? t("more", { change: formatNumber(by), before }) : t("fewer", { change: formatNumber(-by), before })}
+    </ChangeLine>
   );
 }
 
-/** One of the Overview's three headline panels: the kit's chart card, without a download. */
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+type YearValue = { month: string; value: number };
+
+/** A figure in a card: its number, its change, a second figure under that, and its last 12 months as a small line. */
+function YearFigure({ label, href, value, shown, then, thenDay, extra, year, colour }: {
+  label: string;
+  href?: string;
+  value: number | null | undefined;
+  /** How the number reads, when not a plain count: "109 searches". */
+  shown?: (value: number) => string;
+  then: number | null | undefined;
+  thenDay: string | null;
+  extra?: ReactNode;
+  year: YearValue[];
+  colour: string;
+}) {
+  const t = useTranslations("sites.overview.cards");
+  const write = shown ?? formatNumber;
   return (
-    <ChartCard title={title}>
-      <div className="flex flex-col gap-4">{children}</div>
-    </ChartCard>
+    <Figure
+      framed={false}
+      label={label}
+      href={href}
+      value={value === null || value === undefined ? "–" : write(value)}
+      detail={
+        <span className="flex flex-col gap-0.5">
+          <Versus now={value} then={then} thenDay={thenDay} />
+          {extra ? <span className="text-secondary">{extra}</span> : null}
+        </span>
+      }
+      foot={year.length > 1 ? (
+        <Sparkline
+          values={year.map((entry) => entry.value)}
+          colour={colour}
+          label={t("eachMonth", { name: label })}
+          hover={{ days: year.map((entry) => formatMonth(entry.month)), figure: write, name: label }}
+        />
+      ) : undefined}
+    />
   );
 }
 
-/** A strength out of 1,000, as a ring: website strength, home page strength. */
-function StrengthRing({ label, value, colour, href }: { label: string; value: number | null; colour: string; href?: string }) {
-  const t = useTranslations("sites.overview.panels");
+/** A strength out of 1,000, its ring at the figure's foot where the other figures have their line. */
+function StrengthFigure({ label, href, value, then, thenDay, colour }: {
+  label: string;
+  href?: string;
+  value: number | null;
+  then?: number | null;
+  thenDay?: string | null;
+  colour: string;
+}) {
+  const t = useTranslations("sites.overview.cards");
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
   const filled = value === null ? 0 : (Math.min(value, 1000) / 1000) * circumference;
   return (
-    <div className="flex items-center gap-3">
-      <svg width="60" height="60" viewBox="0 0 60 60" role="img" aria-label={`${label}: ${value ?? "–"} ${t("ofThousand")}`}>
-        <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke="currentColor" className="text-border-dim" />
-        <circle
-          cx="30"
-          cy="30"
-          r={radius}
-          fill="none"
-          strokeWidth="8"
-          stroke={colour}
-          strokeDasharray={`${filled.toFixed(1)} ${circumference.toFixed(1)}`}
-          transform="rotate(-90 30 30)"
-        />
-      </svg>
-      <Figure framed={false} label={label} value={value ?? "–"} href={href} detail={<span className="text-muted">{t("ofThousand")}</span>} />
-    </div>
+    <Figure
+      framed={false}
+      label={label}
+      href={href}
+      value={value === null ? "–" : formatNumber(value)}
+      detail={
+        <span className="flex flex-col gap-0.5">
+          {then !== undefined ? <Versus now={value} then={then} thenDay={thenDay ?? null} /> : null}
+          <span className="text-muted">{t("ofThousand")}</span>
+        </span>
+      }
+      foot={
+        <svg width="60" height="60" viewBox="0 0 60 60" role="img" aria-label={`${label}: ${value ?? "–"} ${t("ofThousand")}`}>
+          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke="currentColor" className="text-border-dim" />
+          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke={colour} strokeDasharray={`${filled.toFixed(1)} ${circumference.toFixed(1)}`} transform="rotate(-90 30 30)" />
+        </svg>
+      }
+    />
   );
 }
 
 /**
- * The Overview's three headline panels, as Ahrefs lays out a site's
- * dashboard (drawn and agreed 2026-09-25): Search, Backlink profile and AI
- * answers. Each figure shows what changed since the day before the dates
- * chosen, and opens the records behind it.
+ * The Overview's top (docs/plans/active/visibility-overview-way-1-plan-2026-11-28.md, drawn and approved 28 November
+ * 2026): two full-width cards, Search and AI answers, and Backlink profile. Each figure is the newest in the dates
+ * chosen, beside the check before them, with its last 12 months as a small line under it (Anthony: "wanted what we had
+ * but better laid out with more charts and graphs"). Paid searches, paid visits and each assistant's list left the top
+ * at his word; their own pages still show them.
  */
-export function OverviewPanels({ latest, before, extras }: { latest: Point | null; before: Point | null; extras: Extras | undefined }) {
-  const t = useTranslations("sites.overview.panels");
+export function OverviewPanels({ latest, before, beforeAi = null, extras, year }: {
+  latest: Point | null;
+  before: Point | null;
+  /** The check before the dates read on its own day, which carries its AI answers. */
+  beforeAi?: Point | null;
+  extras: Extras | undefined;
+  /** The website's last 12 months, a point a month, for the small lines. */
+  year: readonly Point[];
+}) {
+  const t = useTranslations("sites.overview.cards");
   const siteId = useSiteId();
   const site = useSite();
-  const engineLabel = useEngineLabel();
   const listHref = useSiteListHref(siteId);
   const recordHref = useSiteRecordHref(siteId);
-
-  const keywords = latest?.rankedKeywordsTotal ?? latest?.keywords ?? null;
-  const keywordsBefore = before?.rankedKeywordsTotal ?? before?.keywords ?? null;
+  const thenDay = before?.day ?? null;
+  const yearOf = (read: (point: Point) => number | null | undefined): YearValue[] => year.flatMap((point) => {
+    const value = read(point);
+    return value === null || value === undefined ? [] : [{ month: point.day.slice(0, 7), value }];
+  });
+  const keywordsOf = (point: Point | null | undefined) => point?.rankedKeywordsTotal ?? point?.keywords ?? null;
   const top3 = (latest?.allBands ?? latest?.bands)?.p01_03 ?? null;
-  const named = new Map((latest?.ai ?? []).map((entry) => [entry.engine, entry]));
-  const assistantRows = (extras?.assistants ?? []).map((entry, index) => ({
-    engine: entry.engine,
-    colour: ASSISTANT_COLOURS[index % ASSISTANT_COLOURS.length],
-    day: named.get(entry.engine) ?? null,
-    pages: entry.pages,
-  }));
+  const named = aiNamed(latest);
+  const namedBefore = aiNamed(beforeAi) ?? aiNamed(before);
   const aiPages = extras ? `${formatNumber(extras.aiOverviewPages)}${extras.aiOverviewCapped ? "+" : ""}` : null;
 
   return (
-    <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-      <Panel title={t("search.title")}>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5">
-          <Figure
-            framed={false}
+    <div className="flex flex-col gap-6">
+      <ChartCard title={t("search.title")}>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <YearFigure
             label={t("search.keywords")}
-            value={formatNumber(keywords)}
             href={listHref("keywords")}
-            detail={<Detail now={keywords} before={keywordsBefore} extra={top3 !== null ? t("search.top3", { count: formatNumber(top3) }) : undefined} />}
+            value={keywordsOf(latest)}
+            then={keywordsOf(before)}
+            thenDay={thenDay}
+            extra={top3 !== null ? t("search.top3", { count: formatNumber(top3) }) : null}
+            year={yearOf(keywordsOf)}
+            colour={SITE_SERIES_COLOURS[1]}
           />
-          <Figure
-            framed={false}
+          <YearFigure
             label={t("search.visits")}
-            value={formatNumber(latest?.estimatedTraffic)}
-            href={listHref("keywords/pages", { sort: "traffic" })}
             // Never what the visits would be worth as adverts: a guess, not money anyone measured (decision 4 of
             // ask-hakken-every-chart-page-plan-2026-11-03.md; Anthony, 2026-11-03: "Yes, all of it").
-            detail={<Detail now={latest?.estimatedTraffic} before={before?.estimatedTraffic} />}
+            href={listHref("keywords/pages", { sort: "traffic" })}
+            value={latest?.estimatedTraffic}
+            then={before?.estimatedTraffic}
+            thenDay={thenDay}
+            year={yearOf((point) => point.estimatedTraffic)}
+            colour={SITE_SERIES_COLOURS[0]}
           />
-          <Figure
-            framed={false}
-            label={t("search.paidSearches")}
-            value={formatNumber(latest?.paidKeywords)}
-            href={listHref("paid/keywords")}
-            detail={<Detail now={latest?.paidKeywords} before={before?.paidKeywords} />}
+          <YearFigure
+            label={t("search.overviews")}
+            href={recordHref({ kind: "feature", feature: "ai_overview_reference" })}
+            value={latest?.aiOverviewRefs}
+            shown={(value) => t("search.searches", { count: formatNumber(value) })}
+            then={before?.aiOverviewRefs}
+            thenDay={thenDay}
+            extra={aiPages !== null ? t("search.pagesLinked", { count: aiPages }) : null}
+            year={yearOf((point) => point.aiOverviewRefs)}
+            colour={CHART_SERIES_BLUE}
           />
-          <Figure
-            framed={false}
-            label={t("search.paidVisits")}
-            value={formatNumber(latest?.paidTraffic)}
-            // The adverts by the visits they bring, never by the guessed spend ("Take it off", 2026-11-03).
-            href={listHref("paid/keywords", { sort: "traffic" })}
-            detail={<Detail now={latest?.paidTraffic} before={before?.paidTraffic} />}
+          <YearFigure
+            label={t("search.named")}
+            href={listHref("ai/mentions")}
+            value={named?.named}
+            then={namedBefore?.named}
+            thenDay={thenDay}
+            // A website that asks nothing, a competitor, is named in answers to the owned site's questions: a count,
+            // never "1 of 0" (4.8).
+            extra={named ? (named.asked > 0 ? t("search.outOf", { count: formatNumber(named.asked) }) : null) : (site && !site.counts.questionsSetUp ? t("search.addQuestions") : null)}
+            year={yearOf((point) => aiNamed(point)?.named)}
+            colour={CHART_SERIES_ROSE}
           />
         </div>
-      </Panel>
+      </ChartCard>
 
-      <Panel title={t("links.title")}>
-        <div className="flex flex-col gap-3">
-          <StrengthRing label={t("links.websiteStrength")} value={latest?.domainRank ?? null} colour={CHART_SERIES_VIOLET} href={listHref("backlinks")} />
-          <StrengthRing
-            label={t("links.homeStrength")}
-            value={extras?.homePageRank ?? null}
-            colour={CHART_SERIES_TEAL}
-            href={recordHref({ kind: "page", page: "/" })}
-          />
-        </div>
-        <div className="grid grid-cols-2 gap-4 border-t border-border-dim pt-4">
-          <Figure
-            framed={false}
+      <ChartCard title={t("links.title")}>
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <StrengthFigure label={t("links.websiteStrength")} href={listHref("backlinks")} value={latest?.domainRank ?? null} then={before?.domainRank} thenDay={thenDay} colour={CHART_SERIES_VIOLET} />
+          <StrengthFigure label={t("links.homeStrength")} href={recordHref({ kind: "page", page: "/" })} value={extras?.homePageRank ?? null} colour={CHART_SERIES_TEAL} />
+          <YearFigure
             label={t("links.links")}
-            value={formatNumber(latest?.backlinks)}
             href={listHref("backlinks/all", { links: "every" })}
-            detail={<Detail now={latest?.backlinks} before={before?.backlinks} extra={latest?.brokenBacklinks !== undefined ? t("links.broken", { count: formatNumber(latest.brokenBacklinks) }) : undefined} />}
+            value={latest?.backlinks}
+            then={before?.backlinks}
+            thenDay={thenDay}
+            extra={latest?.brokenBacklinks !== undefined ? t("links.broken", { count: formatNumber(latest.brokenBacklinks) }) : null}
+            year={yearOf((point) => point.backlinks)}
+            colour={SITE_SERIES_COLOURS[4]}
           />
-          <Figure
-            framed={false}
+          <YearFigure
             label={t("links.linkingWebsites")}
-            value={formatNumber(latest?.referringDomains)}
             href={listHref("backlinks/domains")}
-            detail={<Detail now={latest?.referringDomains} before={before?.referringDomains} extra={latest?.linkingDomains !== undefined && latest.linkingDomains !== latest.referringDomains ? t("links.withSubdomains", { count: formatNumber(latest.linkingDomains) }) : undefined} />}
+            value={latest?.referringDomains}
+            then={before?.referringDomains}
+            thenDay={thenDay}
+            extra={latest?.linkingDomains !== undefined && latest.linkingDomains !== latest.referringDomains ? t("links.withSubdomains", { count: formatNumber(latest.linkingDomains) }) : null}
+            year={yearOf((point) => point.referringDomains)}
+            colour={SITE_SERIES_COLOURS[3]}
           />
         </div>
-      </Panel>
-
-      <Panel title={t("ai.title")}>
-        <Figure
-          framed={false}
-          label={t("ai.overviews")}
-          value={latest?.aiOverviewRefs === undefined ? "–" : t("ai.searches", { count: formatNumber(latest.aiOverviewRefs) })}
-          href={recordHref({ kind: "feature", feature: "ai_overview_reference" })}
-          detail={<Detail now={latest?.aiOverviewRefs} before={before?.aiOverviewRefs} extra={aiPages !== null ? t("ai.pagesLinked", { count: aiPages }) : undefined} />}
-        />
-        <CompactList
-          // Tight, flush with the panel: three columns in a third of the page
-          // fit without a sideways scroll (design-drift-plan D4).
-          density="tight"
-          rows={assistantRows}
-          rowKey={(row) => row.engine}
-          empty="–"
-          columns={[
-            {
-              key: "assistant",
-              header: t("ai.assistant"),
-              cell: (row) => (
-                <span className="flex items-center gap-2 text-[13px]">
-                  <span className="h-2 w-2 rounded-full" style={{ background: row.colour }} aria-hidden="true" />
-                  <RecordLinkCell href={listHref("ai/mentions", { engine: row.engine })}>{engineLabel(row.engine)}</RecordLinkCell>
-                </span>
-              ),
-            },
-            {
-              key: "named",
-              header: t("ai.naming"),
-              align: "right",
-              // A website that asks nothing — a competitor — is named in answers
-              // to the owned site's questions: a count, never "1 of 0" (4.8).
-              cell: (row) => (
-                <span className="font-mono text-[12px] text-secondary">
-                  {!row.day ? "–" : row.day.asked > 0 ? t("ai.namedOf", { named: row.day.named, asked: row.day.asked }) : t("ai.namedIn", { count: row.day.named })}
-                </span>
-              ),
-            },
-            {
-              key: "pages",
-              header: t("ai.pages"),
-              align: "right",
-              // Nothing to count before the assistant has answered (4.9).
-              cell: (row) => <span className="font-mono text-[12px] text-secondary">{site?.counts.questionsSetUp && row.pages !== null ? formatNumber(row.pages) : "–"}</span>,
-            },
-          ]}
-        />
-        {site && !site.counts.questionsSetUp ? <p className="text-[12px] text-secondary">{t("ai.addQuestions")}</p> : null}
-      </Panel>
+      </ChartCard>
     </div>
   );
 }

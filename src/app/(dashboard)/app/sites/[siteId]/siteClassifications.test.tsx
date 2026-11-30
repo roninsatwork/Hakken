@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
@@ -57,7 +57,11 @@ function openAt(answers: Record<string, unknown>) {
   vi.mocked(useQuery).mockImplementation(answerQueries({ "sites:getMySite": SITE, ...answers }));
 }
 
-const optionsOf = (label: string) => within(screen.getByRole("combobox", { name: label })).getAllByRole("option").map((option) => option.textContent);
+/** A tick list's choices, as its menu lists them once opened. */
+async function choicesOf(chip: string) {
+  fireEvent.click(screen.getByRole("button", { name: chip }));
+  return within(await screen.findByRole("group")).getAllByRole("checkbox").map((choice) => choice.closest("label")?.textContent ?? choice.getAttribute("aria-label"));
+}
 
 beforeEach(() => {
   vi.mocked(useQuery).mockReset();
@@ -65,15 +69,15 @@ beforeEach(() => {
 });
 
 describe("Top pages", () => {
-  it("shows Hakken's page types, and filters by them, while the website has no classifications", () => {
+  it("shows Hakken's page types, and filters by them in a tick list, while the website has no classifications", async () => {
     openAt({ "pageKinds:pageKindChoices": null, "siteKeywords:listPages": pages([{ page: "/hub/boilers/", pageType: "ARTICLE", kind: "ARTICLE" }]) });
     render(<SitePagesPage />);
-    expect(screen.getByRole("columnheader", { name: "sites.pages.columns.type" })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: "sites.pages.typeShort" })).toBeInTheDocument();
     expect(screen.getAllByText("sites.common.pageTypes.ARTICLE").length).toBeGreaterThan(0);
-    expect(optionsOf("sites.pages.typeFilter")[0]).toBe("sites.pages.anyType");
+    expect(await choicesOf("sites.pages.typeShort: sites.pages.everyType")).toContain("sites.common.pageTypes.ARTICLE");
   });
 
-  it("shows each page's classification by name, Not sorted in words, and filters by them", () => {
+  it("shows each page's classification by name, Not sorted in words, and filters by them in a tick list", async () => {
     openAt({
       "pageKinds:pageKindChoices": CHOICES,
       "siteKeywords:listPages": pages([
@@ -82,39 +86,50 @@ describe("Top pages", () => {
       ]),
     });
     render(<SitePagesPage />);
-    expect(screen.getByRole("columnheader", { name: "sites.common.classification" })).toBeInTheDocument();
+    // "Category", with Classification on hover, as Search Console's redone Classifications screen heads it.
+    expect(screen.getByRole("columnheader", { name: "sites.pages.columns.category" })).toBeInTheDocument();
+    expect(screen.getByTitle("sites.common.classification")).toHaveTextContent("sites.pages.columns.category");
     const table = screen.getByRole("table");
     expect(within(table).getByText("Content hub")).toBeInTheDocument();
     expect(within(table).getByText("sites.common.notSorted")).toBeInTheDocument();
     expect(within(table).queryByText("sites.common.pageTypes.ARTICLE")).not.toBeInTheDocument();
-    expect(optionsOf("sites.common.classification")).toEqual(["sites.common.anyClassification", "Content hub", "Plumbing services", "sites.common.notSorted"]);
+    expect(await choicesOf("sites.pages.categoryFilter: sites.pages.everyCategory")).toEqual(["Content hub", "Plumbing services", "sites.common.notSorted"]);
   });
 });
 
-describe("the Overview's pages by kind", () => {
+describe("the Overview's Ranking pages", () => {
   const extras = (pagesPart: Record<string, unknown>) => ({
     homePageRank: null, aiOverviewPages: 0, aiOverviewCapped: false, assistants: [],
-    pages: { total: 3, visits: 600, capped: false, visitBands: [], ...pagesPart },
+    pages: { total: 3, visits: 600, capped: false, visitBands: [{ band: "to100", pages: 3, visits: 600 }], ...pagesPart },
     competitors: { found: 0, read: 0, readOf: null, you: { keywords: null, visits: null }, rivals: [] },
   }) as unknown as Parameters<typeof OverviewSections>[0]["extras"];
 
-  it("reads by kind without classifications", () => {
+  it("splits by kind without classifications", () => {
     openAt({ "pageKinds:pageKindChoices": null });
     render(<OverviewSections latest={null} extras={extras({ kinds: [{ pageType: "ARTICLE", pages: 2, visits: 500 }], classified: null })} />);
-    expect(screen.getByText("sites.overview.pageKinds.title")).toBeInTheDocument();
+    expect(screen.getByText("sites.overview.rankingPages.title")).toBeInTheDocument();
     expect(screen.getByText("sites.common.pageTypes.ARTICLE")).toBeInTheDocument();
   });
 
-  it("becomes pages by classification: a bar for each, and one for Not sorted, each opening its pages", () => {
+  it("splits by classification: a bar for each, and one for Not sorted, each opening its pages", () => {
     openAt({ "pageKinds:pageKindChoices": CHOICES });
     render(<OverviewSections latest={null} extras={extras({
       kinds: [{ pageType: "ARTICLE", pages: 2, visits: 500 }],
       classified: [{ kind: "class_hub", pages: 2, visits: 500 }, { kind: "NOT_SORTED", pages: 1, visits: 100 }],
     })} />);
-    expect(screen.getByText("sites.overview.pageKinds.titleClassified")).toBeInTheDocument();
     const hub = screen.getByRole("link", { name: "Content hub" });
     expect(hub.getAttribute("href")).toContain("type=class_hub");
     expect(screen.getByRole("link", { name: "sites.common.notSorted" }).getAttribute("href")).toContain("type=NOT_SORTED");
     expect(screen.queryByText("sites.common.pageTypes.ARTICLE")).not.toBeInTheDocument();
+  });
+
+  // Pages by classification and Pages by visits are one chart (Anthony, 28 November 2026: "can we merge into one
+  // chart with drop down selectors").
+  it("splits by the visits a month each page brings, in the same chart", () => {
+    openAt({ "pageKinds:pageKindChoices": CHOICES });
+    render(<OverviewSections latest={null} extras={extras({ kinds: [], classified: [{ kind: "class_hub", pages: 3, visits: 600 }] })} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "sites.overview.rankingPages.splitBy" }), { target: { value: "visits" } });
+    expect(screen.getByRole("link", { name: "sites.overview.rankingPages.bands.to100" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Content hub" })).not.toBeInTheDocument();
   });
 });

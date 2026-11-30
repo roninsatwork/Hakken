@@ -10,7 +10,7 @@ import {
   radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen, shareSeen, sideBySideSeen, webMentionsSeen, winsLossesSeen,
 } from "../utils/sees/eyeData/visibility";
 import { anchorsSees, comparedSees, ipsSees, linkChangesSees, qualitySees, summarySees, whereSees } from "../utils/sees/eyeData/visibilityBacklinks";
-import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pagesSees, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
+import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
 import { allBacklinksSees, anchorSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
 import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
 import { questionSees, sourceWebsiteSees, sourcesSees, yourPagesEye } from "../utils/sees/eyeData/visibilityRadar";
@@ -100,7 +100,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
   const own = (held.series as never[])[0];
   const rival = "ironmongerydirect.co.uk";
   switch (screen) {
-    case "visibility.overview": return overviewSeen(own, UNDATED.extras, engine, { middle: "The rival in the middle of your group", shared: "searches you share" });
+    case "visibility.overview": return overviewSeen(own, UNDATED.extras, engine, { middle: "A typical tracked website", shared: "searches you share" });
     case "visibility.googleAbove": return aboveSeen(UNDATED.above, { aboveYou: "above you", first: "Searches where you rank first", notOnPage: "Searches where you are not in the top 100" });
     case "visibility.googleFeatures": return featuresSeen(UNDATED.features, own, feature, { host: HOST, withSite: "With this website in it" });
     case "visibility.googleSearches": return searchesSeen(UNDATED.searches, undefined, { pageOne: "Searches on Google's first page", best: "Its best", slipping: "Dropping" });
@@ -228,6 +228,8 @@ describe("Wins and losses names its usual line by the chart's step", () => {
 // --- Backlinks, Keywords and Brand radar, on More Handles' saved figures ---
 
 type LinksPeriod = Record<string, never> & { range: Range };
+/** The saved search's own checks in a period, as `vis.searchPositions` answered them. */
+const ownPoints = (held: LinksPeriod): unknown[] => (held.positions as { points?: unknown[] }[])[0]?.points ?? [];
 const LINKS = readFixture<{ periods: Record<string, LinksPeriod>; undated: Record<string, never> & { dhc: Record<string, never> } }>("moreHandlesVisibilityLinksKeywords");
 const U = LINKS.undated;
 const NAMES = en.sites.seesNames;
@@ -260,6 +262,8 @@ function linksRun(period: CalendarPeriod, rival = false, asked: string[] = []): 
     "vis.checks": (args) => (rival ? (before(args) ? held.dhcChecksBefore : held.dhcChecks) : before(args) ? held.checksBefore : held.checks),
     "vis.keywordRecord": () => U.record,
     "vis.searchPositions": () => held.positions,
+    // This website's line, as the page reads it with its tracked websites' (Way 3): the fixture keeps only its own.
+    "vis.searchPositionsAcross": (args) => [{ siteId: (args.siteIds as string[])[0], points: ownPoints(held), weeklyBefore: null }],
     "vis.pages": () => dhc.pages,
     "vis.pageFigures": () => dhc.pageFigures,
     "vis.sections": () => dhc.sections,
@@ -308,7 +312,11 @@ function linksScreenData(screen: string, period: CalendarPeriod): unknown {
     case "visibility.keywords": return keywordsSees(U.keywords, U.keywordFigures, held.series, { rivals: NAMES.rivals, rose: NAMES.rose, fell: NAMES.fell });
     case "visibility.keywordsBands": return bandsSees(held.series, U.bandMoves, U.bandMoved, { rivals: NAMES.rivals, pageOne: en.sites.bands.pageOne, pageTwo: en.sites.bands.pageTwo, closestOthers: NAMES.closestOthers });
     case "visibility.keywordsNewLost": return newLostSees(held.checks, held.checksBefore, undefined, U.coverageMoves, held.series, { rivals: NAMES.rivals, rose: NAMES.rose, fell: NAMES.fell });
-    case "visibility.keywordRecord": return searchSees(U.record, held.positions, null, HOST, { rivals: NAMES.rivals, rivalsAbove: NAMES.rivalsAbove, rivalsMissing: NAMES.rivalsMissing });
+    case "visibility.keywordRecord": return searchSees(
+      U.record, [{ keyword: (U.record as { keyword: string }).keyword, points: ownPoints(held), weeklyBefore: null }] as never, null, HOST,
+      { rivals: NAMES.trackedTypical, rivalsAbove: NAMES.trackedAbove, rivalsMissing: NAMES.trackedMissing },
+      { lines: [{ siteId: SITE, points: ownPoints(held) as never }], dates: { from: held.range.from, to: held.range.to } },
+    );
     case "visibility.keywordsPages": return pagesSees(dhc.pages, dhc.pageFigures, held.dhcSeries, (kind) => (en.sites.common.pageTypes as Record<string, string>)[kind] ?? "–", {
       website: RIVAL, itsSearches: NAMES.itsSearches, quietPages: NAMES.quietPages, topFive: NAMES.topFive, oneSearch: NAMES.oneSearch,
     });
@@ -508,13 +516,29 @@ describe("Visibility's list and record screens hand their eye the screen's own r
     expect(await ask("visibility.keywordsBandsMoved", echoRun(), "page one")).toBeNull();
   });
 
-  test("a page's own screen reads the page by its path, whole address or not, with its searches best placed first", async () => {
-    const asked: string[] = [];
-    const built = await ask("visibility.pageRecord", echoRun(HEADER, asked), "https://morehandles.co.uk/door-handles.html") as { record: Row; keywords: Row };
-    expect(built.record).toEqual({ read: "vis.pageRecord", args: { siteId: SITE, page: "/door-handles.html" } });
-    expect(built.keywords).toEqual({ read: "vis.keywords", args: { siteId: SITE, path: "/door-handles.html", ...opening("position", "asc") } });
+  test("a page's own screen reads the page by its path, whole address or not, with its checks in the period's dates", async () => {
+    // Way 3 (27 November 2026): the page's record and its checks in the dates, built as the page builds them.
+    const RECORD = {
+      page: "/door-handles.html", crawl: null, cited: { times: 0 }, links: [],
+      rank: { traffic: 225, trafficValue: 218, cpc: 0.97, topKeyword: "door handles", topKeywordVolume: 49_500, section: "/", pageRank: 150, firstSeenDay: "2026-10-05", day: "2026-11-15" },
+    };
+    const CHECKS = {
+      steps: [{ day: "2026-10-05", lastDay: "2026-10-05", ranking: 50, best: 3, pageOne: 10 }, { day: "2026-11-09", lastDay: "2026-11-15", ranking: 52, best: 2, pageOne: 12 }],
+      searches: [{ keyword: "door handles", position: 12, before: 14, volume: 49_500, traffic: 266 }],
+      visitsDay: "2026-11-15", tracked: [{ host: "handlestore.com", steps: [{ day: "2026-11-09", lastDay: "2026-11-15", pageOne: 30 }] }],
+      links: { live: 5, websites: 1, preparing: false }, cut: null,
+    };
+    const calls: Array<[string, Row]> = [];
+    const run: EyeRun = async (read, args) => {
+      calls.push([read, args as Row]);
+      return read === "vis.site" ? HEADER : read === "vis.pageRecord" ? RECORD : read === "vis.pageChecks" ? CHECKS : null;
+    };
+    const built = await ask("visibility.pageRecord", run, "https://morehandles.co.uk/door-handles.html");
+    expect(calls.find(([read]) => read === "vis.pageRecord")?.[1]).toEqual({ siteId: SITE, page: "/door-handles.html" });
+    const checksArgs = calls.find(([read]) => read === "vis.pageChecks")?.[1] as { from: string; to: string };
+    expect(checksArgs).toMatchObject({ siteId: SITE, page: "/door-handles.html" });
+    expect(built).toEqual(pageSees(RECORD, CHECKS, { thisPage: en.sites.pageRecord.chart.thisPage, rivals: NAMES.trackedTypical }, { from: checksArgs.from, to: checksArgs.to }));
     // No guessed money reaches the eye, whatever the record carries.
-    const priced = await ask("visibility.pageRecord", echoRun(HEADER, [], { "vis.pageRecord": { rank: { cpc: 0.97, trafficValue: 218, traffic: 225 } } }), "/door-handles.html");
-    expect(JSON.stringify(priced)).not.toMatch(/cpc|trafficValue/);
+    expect(JSON.stringify(built)).not.toMatch(/cpc|trafficValue/);
   });
 });

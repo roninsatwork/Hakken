@@ -174,6 +174,43 @@ export const searchPositions = moduleQuery({
   handler: async (ctx, args) => await readSearchPositions(ctx, args),
 });
 
+/** A website and its tracked websites at most: the owned one and the most a company can track beside it. */
+const MAX_SITES_ACROSS = 12;
+const searchPositionsAcrossArgs = {
+  siteIds: v.array(v.id("companyWebsites")),
+  keyword: v.string(),
+  from: v.string(),
+  to: v.string(),
+  step: stepValidator,
+};
+
+/**
+ * Where each of these websites stood on one search at each check between two days: a website's own and its tracked
+ * websites', for a search's own page, where every figure follows the dates menu (Anthony picked Way 3 of the keyword
+ * page, 27 November 2026). One read in place of one a website. Each website is read through the caller's own hold,
+ * exactly as `searchPositions` reads one, so a website that isn't the caller's company's is refused.
+ */
+export const searchPositionsAcross = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: searchPositionsAcrossArgs,
+  returns: v.array(v.object({
+    siteId: v.id("companyWebsites"),
+    points: v.array(v.object({ day: v.string(), lastDay: v.string(), position: v.union(v.number(), v.null()) })),
+    weeklyBefore: v.union(v.string(), v.null()),
+  })),
+  handler: async (ctx, args) => await readSearchPositionsAcross(ctx, args),
+});
+
+/** searchPositionsAcross's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
+export async function readSearchPositionsAcross(ctx: SiteReader, args: ObjectType<typeof searchPositionsAcrossArgs>) {
+  const read = [];
+  for (const siteId of [...new Set(args.siteIds)].slice(0, MAX_SITES_ACROSS)) {
+    const [line] = await readSearchPositions(ctx, { siteId, keywords: [args.keyword], from: args.from, to: args.to, step: args.step });
+    read.push({ siteId, points: line?.points ?? [], weeklyBefore: line?.weeklyBefore ?? null });
+  }
+  return read;
+}
+
 /** searchPositions's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
 export async function readSearchPositions(ctx: SiteReader, args: ObjectType<typeof searchPositionsArgs>) {
   const site = await requireMySite(ctx, args.siteId);

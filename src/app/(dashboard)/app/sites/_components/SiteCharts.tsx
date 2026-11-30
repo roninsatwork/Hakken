@@ -161,6 +161,17 @@ const AXIS_PROPS = {
   className: "text-muted",
 } as const;
 
+/**
+ * Which line is shaded, and which way. One line alone fills the area under it, its colour fading to nothing at the axis
+ * (Anthony, 2026-10-29, every line chart, from Ahrefs' organic traffic); two or more lines stay bare, a comparison line
+ * included. On a position scale 1 sits at the top, so the shading fills below the line, towards the bottom of Google,
+ * never the space above it (Anthony picked Way 3 of the keyword page, 27 November 2026, drawn this way).
+ */
+export function lineShading(series: readonly SiteSeries[], reversed: boolean): { filled: SiteSeries | null; down: boolean } {
+  const filled = series.length === 1 && !series[0].dashed ? series[0] : null;
+  return { filled, down: Boolean(filled && (reversed || filled.reversed)) };
+}
+
 export function SiteLineChart({
   data,
   series,
@@ -250,9 +261,7 @@ export function SiteLineChart({
   // Each scale once, coloured as its line when it holds only one.
   const axes = [...new Map(series.map((entry) => [axisOf(entry), entry])).entries()]
     .map(([id, entry]) => ({ id, entry, alone: series.filter((other) => axisOf(other) === id).length === 1 }));
-  // One line alone fills the area under it, its colour fading to nothing at the axis (Anthony, 2026-10-29, every line
-  // chart, from Ahrefs' organic traffic); two or more lines stay bare, a comparison line included.
-  const filled = series.length === 1 && !series[0].dashed ? series[0] : null;
+  const { filled, down: shadedDown } = lineShading(series, reversed);
   const fillId = `fill-${(filled?.key ?? "none").replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <GoogleUpdateFrame google={google}>
@@ -299,6 +308,7 @@ export function SiteLineChart({
                 dataKey={filled.key}
                 stroke="none"
                 fill={`url(#${fillId})`}
+                {...(shadedDown ? { baseValue: "dataMax" as const } : {})}
                 legendType="none"
                 tooltipType="none"
                 activeDot={false}

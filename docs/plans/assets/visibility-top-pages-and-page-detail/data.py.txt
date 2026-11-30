@@ -1,0 +1,23 @@
+# The boards' figures, read off dev on 27 November 2026 (More Handles, morehandles.co.uk), trimmed to what they draw.
+import json
+P = "pgpage/"
+pages = json.load(open(P + "pages.json"))
+kinds = {k["id"]: k["name"] for k in json.load(open(P + "kinds.json"))}
+series = json.load(open(P + "series.json"))[0]["points"]
+sections = [r["section"] for r in json.load(open(P + "sections.json"))["rows"]]
+record = json.load(open(P + "record.json"))
+figures = json.load(open(P + "figures.json"))
+icons = json.load(open(P + "icons.json"))
+out = {
+  "pages": {"total": pages["total"], "rows": [{k: r[k] for k in ("page", "kind", "section", "traffic", "keywords", "bestPosition", "referringDomains")} for r in pages["rows"]]},
+  "kinds": kinds,
+  "series": [{"day": p["day"], "pages": p.get("pages"), "traffic": p.get("estimatedTraffic")} for p in series if "pages" in p or "estimatedTraffic" in p],
+  "sections": sections,
+  "record": {"page": record["page"], "kind": kinds.get(record["kind"]), "rank": record["rank"], "crawl": record["crawl"], "cited": record["cited"],
+             "links": [{k: l.get(k) for k in ("domainFrom", "urlFrom", "anchor", "dofollow", "status", "domainRank")} for l in record["links"]]},
+  "searches": figures["rows"],
+  "before": figures["before"],
+  "icons": icons,
+}
+json.dump(out, open(P + "data.json", "w"))
+print(len(out["pages"]["rows"]), "pages,", len(out["searches"]), "searches,", len(out["record"]["links"]), "links,", out["series"])

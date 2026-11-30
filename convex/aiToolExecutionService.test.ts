@@ -427,6 +427,8 @@ describe("ai tool execution service", () => {
       "assistant.tasks.proposeRankingAlert",
       "assistant.tasks.proposeReport",
       "assistant.tasks.proposeResearch",
+      // The company's credits, as Usage shows them (usage-for-clients-plan-2026-11-23.md).
+      "assistant.usage.read",
       "assistant.websites",
       "company.overview.update",
       // The four DataForSEO doors: what can be asked, start a company's

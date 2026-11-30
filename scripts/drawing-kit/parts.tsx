@@ -17,6 +17,8 @@ import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
 import { IntentLabel, PageLinkCell, PositionCell, RecordLinkCell, TrendCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
 import { SITE_SERIES_COLOURS, SitePieChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { YearBars } from "@/src/app/(dashboard)/app/sites/_components/YearBars";
+import { YearChart, lastTwelveMonths } from "@/src/app/(dashboard)/app/sites/_components/YearChart";
 import { Button } from "@/src/ui/components/screens/Button";
 import { AgainstBars } from "@/src/ui/components/screens/AgainstBars";
 import { Change } from "@/src/ui/components/screens/Change";
@@ -226,6 +228,41 @@ const PARTS: Part[] = [
       <ChartCard title="Searches a month in the United Kingdom" hint="The last 24 months, from Google Ads." exportName="searches-a-month" csv={() => ""}>
         <div className="h-[200px] rounded-lg border border-dashed border-border-dim" />
       </ChartCard>
+    ),
+  },
+  {
+    id: "year-chart",
+    name: "Year chart — the last 12 months as lines",
+    source: "src/app/(dashboard)/app/sites/_components/YearChart.tsx (YearChart, lastTwelveMonths)",
+    use: "The last 12 months whatever the dates say, a point a month (visibility-overview-way-1-plan-2026-11-28.md). A Lines menu (Your website, Tracked websites, Years) and a Show tick list, never tick boxes.",
+    render: () => (
+      <YearChart
+        title="Performance"
+        exportName="site-performance"
+        host="example.co.uk"
+        months={lastTwelveMonths("2026-11-28")}
+        measures={[{ key: "visits", name: "Estimated visits" }, { key: "keywords", name: "Keywords" }]}
+        opening={["visits", "keywords"]}
+        own={() => null}
+        years={() => null}
+      />
+    ),
+  },
+  {
+    id: "year-bars",
+    name: "Year bars — a stacked bar a month",
+    source: "src/app/(dashboard)/app/sites/_components/YearBars.tsx",
+    use: "The last 12 months whatever the dates say, each bar split into parts picked in a tick list (Organic positions' Positions).",
+    render: () => (
+      <YearBars
+        title="Organic positions"
+        hint="Where your keywords sit in Google, month by month."
+        exportName="site-positions"
+        months={lastTwelveMonths("2026-11-28")}
+        pick="Positions"
+        parts={[{ key: "p01_03", name: "1–3", colour: SITE_SERIES_COLOURS[0] }, { key: "p04_10", name: "4–10", colour: SITE_SERIES_COLOURS[1] }]}
+        value={() => null}
+      />
     ),
   },
   {

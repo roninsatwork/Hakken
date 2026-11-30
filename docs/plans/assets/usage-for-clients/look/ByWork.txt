@@ -1,0 +1,18 @@
+# Usage → By work — the approved look (board "ByWork" of docs/plans/assets/usage-for-clients/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: By work
+filter: This month
+select: Usage
+section: Search Console
+figures
+  figure: Used in October
+  figure: Presses of the eye
+table: Page | When | Website | User | Credits
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: Website
+    filter: User
+  table-footer

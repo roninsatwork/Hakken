@@ -1,0 +1,42 @@
+# The figures the page detail boards draw, worked out from the lists read off dev on 27 November 2026.
+import json, glob, collections
+PAGE = "/cupboard-handles-knobs.html"
+OWN = "gs7s64z25gddkrkcarvpfjxw7x8fqkwn"
+rivals = json.load(open("kwpage/data.json"))["record"]["rivals"]
+host = {r["siteId"]: r["host"] for r in rivals}
+def rows(site):
+    out = []
+    for f in sorted(glob.glob(f"kw/{site}_*.json")):
+        out += json.load(open(f))["rows"]
+    return out
+own = rows(OWN)
+print("own rows", len(own))
+mine = [r for r in own if r["page"] == PAGE]
+print("page searches now", len(mine))
+before = [r for r in own if r.get("previousPage") == PAGE and r.get("previousPosition") is not None]
+print("ranked with the page at the check before", len(before), "best", min((r["previousPosition"] for r in before), default=None))
+days = collections.Counter(r["day"] for r in mine); print("days", days)
+prev = collections.Counter(r.get("previousDay") for r in mine); print("prev days", prev)
+rivalPos = {}
+for sid in host:
+    for r in rows(sid):
+        if r.get("position") is None: continue
+        k = r["keyword"]
+        if k not in rivalPos or r["position"] < rivalPos[k][0]:
+            rivalPos[k] = (r["position"], host[sid], r["page"])
+covered = [r for r in mine if r["keyword"] in rivalPos]
+ahead = [r for r in covered if rivalPos[r["keyword"]][0] < r["position"]]
+print("searches with a tracked website held", len(covered), "tracked ahead", len(ahead))
+who = collections.Counter(rivalPos[r["keyword"]][1] for r in ahead); print("ahead by", who.most_common())
+# A search that ranked with this page at the check before and with another page now still counts for that check.
+moved = [r for r in own if r.get("previousPage") == PAGE and r["page"] != PAGE]
+print("moved to another page since", len(moved), [r["keyword"] for r in moved])
+top = sorted(mine, key=lambda r: (r["position"], -(r["volume"] or 0))) + moved
+out = {
+  "rows": [{**{k: r.get(k) for k in ("keyword","page","position","previousPosition","previousPage","change","volume","traffic","status","day")},
+            "tracked": (lambda t: {"position": t[0], "host": t[1], "page": t[2]} if t else None)(rivalPos.get(r["keyword"]))} for r in top],
+  "before": {"count": len(before), "best": min((r["previousPosition"] for r in before), default=None)},
+  "trackedHeld": len(covered), "trackedAhead": len(ahead), "aheadBy": who.most_common(),
+}
+json.dump(out, open("pgpage/figures.json", "w"), indent=1)
+print(json.dumps(out["rows"][:3], indent=0)[:600])

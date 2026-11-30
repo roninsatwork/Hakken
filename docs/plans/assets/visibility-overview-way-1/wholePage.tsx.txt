@@ -1,0 +1,279 @@
+// Way 1, the whole page (Anthony, 28 November 2026: "we will focus on way 1 but i want the whole page not just two
+// charts", after "when did I ask to drop information from the current page"). Every figure today's page shows stays:
+// Way 1's four boxes and four more for what the other panels held, the two 12-month charts he kept, each AI assistant's
+// answers, then today's lower parts with their words in the house style and their tick boxes and switches as menus.
+import { useState } from "react";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { Figure } from "@/src/ui/components/screens/Figure";
+import { Meter } from "@/src/ui/components/screens/Meter";
+import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { ChartTooltipRow, ChartTooltipSurface, type ChartTooltipEntry } from "@/src/ui/components/charts/ChartTooltip";
+import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { KindBars } from "@/src/app/(dashboard)/app/_components/KindBars";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { MarkedHost } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { HoverArea, useHoverReadout } from "@/src/app/(dashboard)/app/sites/_components/HoverReadout";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteScatterChart, type SiteScatterGroup } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import DATA from "./data.json";
+
+type Engine = "chatgpt" | "perplexity" | "gemini" | "claude" | "ai_mode";
+type Intent = Record<"branded" | "buying" | "researching" | "other", { searches: number; visits: number }>;
+export type WholePoint = { day: string; aiBy?: Partial<Record<Engine, [number, number]>>; intent?: Intent };
+
+const fmt = (value: number) => Math.round(value).toLocaleString("en-GB");
+const pct = (part: number, whole: number) => {
+  if (whole <= 0 || part <= 0) return "0%";
+  const share = (part / whole) * 100;
+  return share < 1 ? "under 1%" : `${Math.round(share)}%`;
+};
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const HOST = DATA.site.host as string;
+const ICONS = DATA.icons as Record<string, string | null>;
+const EXTRAS = DATA.extras as {
+  homePageRank: number; aiOverviewPages: number;
+  assistants: Array<{ engine: Engine; pages: number | null }>;
+  pages: { total: number; visits: number; classified: Array<{ kind: string; pages: number; visits: number }>; visitBands: Array<{ band: string; pages: number; visits: number }> };
+  competitors: { found: number; you: { keywords: number; visits: number }; rivals: Array<{ host: string; siteId: string; keywords: number | null; shared: number | null; sharedVisits: number | null; visits: number | null }> };
+};
+const KIND_NAMES = Object.fromEntries((DATA.kinds as Array<{ id: string; name: string }>).map((kind) => [kind.id, kind.name]));
+export const HOME_PAGE_STRENGTH = EXTRAS.homePageRank;
+export const AI_OVERVIEW_PAGES = EXTRAS.aiOverviewPages;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Each AI assistant's answers, as today's AI answers box listed them.
+
+const ASSISTANT_COLOURS = [CHART_SERIES_TEAL, CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_ORANGE];
+
+/** Each assistant's answers naming you, as a bar out of its answers, and the pages it linked to: today's list, with bars. */
+export function AssistantList({ point }: { point: WholePoint | null }) {
+  const engineLabel = useEngineLabel();
+  const rows = EXTRAS.assistants.map((entry, index) => ({ ...entry, colour: ASSISTANT_COLOURS[index % ASSISTANT_COLOURS.length], answers: point?.aiBy?.[entry.engine] ?? null }));
+  return (
+      <CompactList
+        rows={rows}
+        rowKey={(row) => row.engine}
+        empty="–"
+        columns={[
+          {
+            key: "assistant",
+            header: "Assistant",
+            cell: (row) => (
+              <span className="flex items-center gap-2 text-[13px]">
+                <span className="h-2 w-2 rounded-full" style={{ background: row.colour }} aria-hidden="true" />
+                <RecordLinkCell href="#">{engineLabel(row.engine)}</RecordLinkCell>
+              </span>
+            ),
+          },
+          {
+            key: "named",
+            header: head("Naming you", "Answers that named you"),
+            cell: (row) => (
+              <span className="flex items-center gap-3">
+                <Meter value={row.answers && row.answers[1] > 0 ? row.answers[0] / row.answers[1] : null} colour={row.colour} className="w-full max-w-40" />
+                <span className="whitespace-nowrap font-mono text-[12px] text-secondary">{row.answers ? `${row.answers[0]} of ${row.answers[1]}` : "–"}</span>
+              </span>
+            ),
+          },
+          { key: "pages", header: head("Pages", "Your pages it linked to"), align: "right", cell: (row) => <span className="font-mono text-[12px] text-secondary">{row.pages === null ? "–" : fmt(row.pages)}</span> },
+        ]}
+      />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Your ranking pages in one chart, split by Classification or by the visits each brings (Anthony, 28 November 2026: "can
+// we merge into one chart with drop down selectors"): today's Pages by classification and Pages by visits, as one.
+
+const BAND_NAMES: Record<string, string> = { none: "None", to100: "1–100", to1000: "101–1,000", to10000: "1,001–10,000", over10000: "10,001+" };
+
+export function RankingPages() {
+  const pages = EXTRAS.pages;
+  const [split, setSplit] = useState<"classification" | "visits">("classification");
+  const [shown, setShown] = useState<string[]>(["pages", "visits"]);
+  const groups = split === "classification"
+    ? pages.classified.map((row) => ({ key: row.kind, label: KIND_NAMES[row.kind] ?? "Not sorted", pages: row.pages, visits: row.visits }))
+    : ["none", "to100", "to1000", "to10000", "over10000"].map((band) => {
+      const row = pages.visitBands.find((entry) => entry.band === band) ?? { band, pages: 0, visits: 0 };
+      return { key: band, label: BAND_NAMES[band], pages: row.pages, visits: row.visits };
+    });
+  return (
+    <SiteChartCard
+      dated={false}
+      title="Ranking pages"
+      hint={`Your ${fmt(pages.total)} ranking pages on 27 November, and the visits they bring.`}
+      exportName={`${HOST}-ranking-pages-by-${split}`}
+      csv={() => ""}
+      enoughData={groups.length > 0}
+      controls={
+        <div className="flex flex-wrap items-center gap-3">
+          <Select chip={{ label: `Split by: ${split === "classification" ? "Classification" : "Visits a month"}` }} aria-label="Split by" value={split} onChange={(next) => setSplit(next as "classification" | "visits")}>
+            <option value="classification">Classification</option>
+            <option value="visits">Visits a month</option>
+          </Select>
+          <TickSelect label="Show" everyWord="" changed={false} choices={[{ key: "pages", label: "Pages" }, { key: "visits", label: "Visits" }]} ticked={shown} onChange={setShown} />
+        </div>
+      }
+    >
+      <KindBars
+        colours={[CHART_SERIES_BLUE, CHART_SERIES_ORANGE]}
+        shown={[shown.includes("pages"), shown.includes("visits")]}
+        rows={groups.map((row) => ({
+          key: row.key,
+          label: row.label,
+          href: "#",
+          shares: [row.pages / pages.total, row.visits / pages.visits],
+          line: `${fmt(row.pages)} ${row.pages === 1 ? "page" : "pages"} · ${pct(row.visits, pages.visits)} of visits`,
+          readout: [
+            { value: fmt(row.pages), label: `${row.pages === 1 ? "page" : "pages"} (${pct(row.pages, pages.total)})` },
+            { value: fmt(row.visits), label: `visits a month (${pct(row.visits, pages.visits)})` },
+          ],
+        }))}
+      />
+    </SiteChartCard>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Branded and other searches, for the newest check in the dates chosen.
+
+const GROUPS = [
+  { key: "branded", name: "Brand", colour: CHART_SERIES_ORANGE },
+  { key: "buying", name: "Commercial", colour: CHART_SERIES_BLUE },
+  { key: "researching", name: "Informational", colour: CHART_SERIES_VIOLET },
+  { key: "other", name: "Other", colour: CHART_SERIES_SLATE },
+] as const;
+
+export function BrandedSearches({ point, dayWords }: { point: WholePoint | null; dayWords: string | null }) {
+  const { hover, bind } = useHoverReadout<(typeof GROUPS)[number]["key"]>();
+  const split = point?.intent ?? null;
+  const total = split ? GROUPS.reduce((sum, group) => sum + split[group.key].visits, 0) : 0;
+  return (
+    <SiteChartCard
+      dated={false}
+      title="Branded and other searches"
+      hint={split && dayWords ? `Where your ${fmt(total)} estimated visits a month came from on ${dayWords}.` : undefined}
+      exportName={`${HOST}-branded-and-other-searches`}
+      csv={() => ""}
+      enoughData={split !== null && total > 0}
+    >
+      {split ? (
+        <div className="flex flex-col gap-5">
+          <HoverArea
+            hover={hover}
+            readout={(key) => {
+              const group = GROUPS.find((entry) => entry.key === key);
+              if (!group) return null;
+              return (
+                <ChartTooltipSurface heading={group.name}>
+                  <ChartTooltipRow colour={group.colour} value={fmt(split[group.key].visits)} label={`visits a month (${pct(split[group.key].visits, total)})`} />
+                  <ChartTooltipRow colour={group.colour} value={fmt(split[group.key].searches)} label={split[group.key].searches === 1 ? "search" : "searches"} />
+                </ChartTooltipSurface>
+              );
+            }}
+          >
+            <div className="flex h-7 gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
+              {GROUPS.map((group) => (
+                <span key={group.key} {...bind(group.key)} className={`block h-full transition-opacity ${hover && hover.key !== group.key ? "opacity-40" : ""}`} style={{ width: `${(split[group.key].visits / total) * 100}%`, background: group.colour }} />
+              ))}
+            </div>
+          </HoverArea>
+          <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
+            {GROUPS.map((group) => (
+              <Figure
+                key={group.key}
+                framed={false}
+                label={group.name}
+                href={group.key === "other" ? undefined : "#"}
+                value={<span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: group.colour }} aria-hidden="true" />{pct(split[group.key].visits, total)}</span>}
+                detail={<span className="text-secondary">{`${fmt(split[group.key].visits)} visits from ${fmt(split[group.key].searches)} ${split[group.key].searches === 1 ? "search" : "searches"}`}</span>}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </SiteChartCard>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Your tracked websites: today's Competitors card, named as Visibility names them, its switch a menu.
+
+export function TrackedWebsites() {
+  const competitors = EXTRAS.competitors;
+  const [view, setView] = useState<"searches" | "visits">("searches");
+  const visitsView = view === "visits";
+  const rivals = visitsView
+    ? [...competitors.rivals].sort((left, right) => (right.visits ?? -1) - (left.visits ?? -1))
+    : competitors.rivals;
+  const you = `${HOST} (you)`;
+  const groups: SiteScatterGroup[] = [
+    { key: "you", name: you, colour: SITE_SERIES_COLOURS[0], labelled: true, points: [{ x: competitors.you.keywords, y: Math.round(competitors.you.visits), label: you }] },
+    { key: "tracked", name: "Tracked websites", colour: CHART_SERIES_BLUE, labelled: true, points: rivals.map((row) => ({ x: row.keywords ?? 0, y: Math.round(row.visits ?? 0), label: row.host })) },
+  ];
+  const number = (value: number | null, strong = false) => <span className={`font-mono text-[12px] ${strong ? "text-foreground" : "text-secondary"}`}>{value === null ? "–" : fmt(value)}</span>;
+  const overlap = (row: (typeof rivals)[number]) => (visitsView
+    ? (row.sharedVisits === null ? null : row.sharedVisits / competitors.you.visits)
+    : (row.shared === null ? null : row.shared / competitors.you.keywords));
+  type Row = (typeof rivals)[number];
+  return (
+    <SiteChartCard
+      dated={false}
+      title="Your tracked websites"
+      hint={`You and the ${rivals.length} websites you track, on 27 November. Further right ranks for more searches. Higher up gets more visits.`}
+      exportName={`${HOST}-tracked-websites-${view}`}
+      csv={() => ""}
+      enoughData={rivals.length > 0}
+      controls={
+        <div className="flex flex-wrap items-center gap-3">
+          <Select chip={{ label: `Count: ${visitsView ? "Visits" : "Searches"}` }} aria-label="Count" value={view} onChange={(next) => setView(next as "searches" | "visits")}>
+            <option value="searches">Searches</option>
+            <option value="visits">Visits</option>
+          </Select>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <SiteScatterChart groups={groups} xLabel="Searches it ranks for" yLabel="Estimated visits a month" readout={{ x: "searches it ranks for", y: "estimated visits a month" }} height={360} />
+        <CompactList
+          rows={rivals}
+          rowKey={(row) => row.siteId}
+          empty="–"
+          columns={[
+            {
+              key: "website",
+              header: "Website",
+              className: "whitespace-nowrap",
+              cell: (row: Row) => (
+                <MarkedHost host={row.host} iconUrl={ICONS[row.host]} owned={false}>
+                  <RecordLinkCell href="#">{row.host}</RecordLinkCell>
+                </MarkedHost>
+              ),
+            },
+            { key: "overlap", header: head("Overlap", visitsView ? "Share of your visits from searches you share" : "Share of your searches it ranks for too"), cell: (row: Row) => <Meter value={overlap(row)} colour={CHART_SERIES_BLUE} className="w-full max-w-40" /> },
+            ...(visitsView
+              ? [
+                { key: "visits", header: head("Visits", "Its estimated visits a month"), align: "right" as const, cell: (row: Row) => number(row.visits, true) },
+                { key: "searches", header: head("Searches", "Searches it ranks for"), align: "right" as const, cell: (row: Row) => number(row.keywords) },
+                { key: "shared", header: head("In common", "Your visits from searches you share"), align: "right" as const, cell: (row: Row) => number(row.sharedVisits) },
+                { key: "ofYours", header: head("Of yours", "Share of your visits from searches you share"), align: "right" as const, cell: (row: Row) => <span className="font-mono text-[12px] text-secondary">{row.sharedVisits === null ? "–" : pct(row.sharedVisits, competitors.you.visits)}</span> },
+              ]
+              : [
+                { key: "shared", header: head("In common", "Searches you both rank for"), align: "right" as const, cell: (row: Row) => number(row.shared, true) },
+                { key: "ofYours", header: head("Of yours", "Share of your searches it ranks for too"), align: "right" as const, cell: (row: Row) => <span className="font-mono text-[12px] text-secondary">{row.shared === null ? "–" : pct(row.shared, competitors.you.keywords)}</span> },
+                { key: "searches", header: head("Searches", "Searches it ranks for"), align: "right" as const, cell: (row: Row) => number(row.keywords) },
+                { key: "visits", header: head("Visits", "Its estimated visits a month"), align: "right" as const, cell: (row: Row) => number(row.visits) },
+              ]),
+          ]}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+          <span className="text-secondary">{`${competitors.found} websites rank for the same searches as you.`}</span>
+          <RecordLinkCell href="#" className="text-[12px] text-info">See Organic competitors →</RecordLinkCell>
+        </div>
+      </div>
+    </SiteChartCard>
+  );
+}

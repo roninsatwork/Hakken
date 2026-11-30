@@ -101,6 +101,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   creditMonthRollups: forever("the Usage totals by month"),
   creditPlatformMonths: forever("the platform's totals by month"),
   creditDayTotals: forever("the Usage totals by day"),
+  creditSectionMonths: forever("the Usage totals by section and month"),
   uploadReservations: cleared("10 minutes when not attached", "uploadReservations/cleanup"),
   uploadQuotas: cleared("its hour or day", "uploadReservations/cleanup"),
   uploadControl: LATEST,

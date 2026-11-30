@@ -9,8 +9,11 @@ import { websiteIconUrl } from "./websiteIcons";
 import { cadenceOf, DAY_MS, EVERY_DAYS } from "./seoRunEstimate";
 import { competitorChargeUnderTodaysRules } from "./creditForecastRules";
 import { readCreditPrice } from "./creditLedger";
-import { DEFAULT_CREDIT_PRICES, DEFAULT_PLAN_CREDITS, creditDayOf, creditMonthNamed, creditMonthOf, creditsForUnits, type CreditKind } from "./creditKinds";
-import { creditEntryValidator, creditKindValidator, creditReasonValidator, creditSourceValidator } from "./creditSchema";
+import { CREDIT_SECTIONS, DEFAULT_CREDIT_PRICES, DEFAULT_PLAN_CREDITS, creditDayOf, creditMonthNamed, creditMonthOf, creditsForUnits, type CreditKind, type CreditSection } from "./creditKinds";
+import { creditAppValidator, creditEntryValidator, creditKindValidator, creditReasonValidator, creditSectionValidator, creditSourceValidator } from "./creditSchema";
+import { sectionOfCharge } from "./creditLedger";
+import { companyFeaturesOff, featuresOffForEveryone } from "./utils/featureSwitchReads";
+import { MENU_FEATURES, OUTSIDE_MENU_FEATURES, type SwitchedFeature } from "./utils/coreModules";
 
 /**
  * What the Usage screens read (docs/plans/active/usage-credits-plan.md,
@@ -67,7 +70,7 @@ async function runsBeingCounted(ctx: Reader, companyId: Id<"companies">) {
     .withIndex("by_company_state_at", (q) => q.eq("companyId", companyId).eq("state", "open"))
     .take(COUNTING_READ);
   return open.flatMap((charge) => (charge.kind && charge.entry === "charge"
-    ? [{ kind: charge.kind, websiteKey: charge.websiteId ?? "none", credits: countingCredits(charge) }]
+    ? [{ kind: charge.kind, websiteKey: charge.websiteId ?? "none", section: sectionOfCharge(charge), credits: countingCredits(charge) }]
     : []));
 }
 
@@ -130,6 +133,41 @@ async function monthlyPlanCredits(ctx: Reader, companyId: Id<"companies">): Prom
   if (plan?.monthlyCredits !== undefined) return plan.monthlyCredits;
   const settings = await ctx.db.query("creditSettings").withIndex("by_key", (q) => q.eq("key", "platform")).first();
   return settings?.planCredits ?? DEFAULT_PLAN_CREDITS;
+}
+
+/**
+ * The switch each of By work's sections answers to (usage-for-clients-plan-2026-11-23.md: "assume this displays only
+ * the turned on items for the client"). Keyword research sits under Visibility in the menu; the Dashboard and Ask
+ * Hakken have no switch, so they're always on.
+ */
+const SECTION_FEATURE: Partial<Record<CreditSection, SwitchedFeature>> = {
+  visibility: MENU_FEATURES.visibility,
+  keywordResearch: MENU_FEATURES.visibility,
+  searchConsole: MENU_FEATURES.searchConsole,
+  bingWebmaster: MENU_FEATURES.bingWebmaster,
+  googleAnalytics: MENU_FEATURES.googleAnalytics,
+  clarity: MENU_FEATURES.clarity,
+  insights: MENU_FEATURES.insights,
+  hakkenTasks: MENU_FEATURES.hakkenTasks,
+  mcp: OUTSIDE_MENU_FEATURES.chatApps,
+};
+
+/** The sections switched on for a company: off for everyone or for it, a section isn't listed. Its charges stay on the Statement. */
+async function sectionsSwitchedOn(ctx: Reader, companyId: Id<"companies">): Promise<Set<CreditSection>> {
+  const [own, everyone] = await Promise.all([companyFeaturesOff(ctx, companyId), featuresOffForEveryone(ctx)]);
+  const off = new Set<string>([...own, ...everyone]);
+  return new Set(CREDIT_SECTIONS.filter((section) => {
+    const feature = SECTION_FEATURE[section];
+    return !feature || !off.has(feature);
+  }));
+}
+
+/** A month's credits by section (`creditSectionMonths`): a row a section, a dozen at most. */
+async function sectionMonths(ctx: Reader, companyId: Id<"companies">, month: string) {
+  return await ctx.db
+    .query("creditSectionMonths")
+    .withIndex("by_company_month_section", (q) => q.eq("companyId", companyId).eq("month", month))
+    .take(CREDIT_SECTIONS.length);
 }
 
 // ---------------------------------------------------------------- what is booked
@@ -299,8 +337,12 @@ const summaryShape = v.object({
   /** This month only: credits of runs still being counted, not yet taken — a collection under way (item 4). */
   counting: v.number(),
   byDay: v.array(v.number()),
-  previous: v.object({ month: v.string(), granted: v.number(), byDay: v.array(v.number()) }),
+  /** The month before: its plan, each day's credits, and what it used in all. */
+  previous: v.object({ month: v.string(), granted: v.number(), byDay: v.array(v.number()), used: v.number() }),
+  /** Credits the plan gives the month after this one: the Overview's "Next month". */
+  nextPlan: v.number(),
   kinds: v.array(kindTotalShape),
+  /** Each website with credits this month, and work tied to none, with what it used the month before beside it. */
   websites: v.array(v.object({
     website: v.union(websiteShape, v.null()),
     credits: v.number(),
@@ -308,7 +350,13 @@ const summaryShape = v.object({
     people: v.number(),
     counting: v.number(),
     kinds: v.array(creditKindValidator),
+    previousCredits: v.number(),
   })),
+  /**
+   * By work: each section switched on that used credits this month, biggest first
+   * (usage-for-clients-plan-2026-11-23.md). `pages` counts the eye's pages pressed in it.
+   */
+  sections: v.array(v.object({ section: creditSectionValidator, credits: v.number(), runs: v.number(), counting: v.number(), pages: v.number() })),
   lines: v.array(v.object({
     kind: creditKindValidator,
     website: v.union(websiteShape, v.null()),
@@ -330,110 +378,148 @@ export const usageSummary = tenantQuery({
   handler: async (ctx, args) => {
     const companyId = ctx.companyId;
     if (!companyId) return null;
-    const now = Date.now();
-    const month = monthBounds(args.month, now);
-    const previous = monthBounds(creditMonthOf(month.startsAt - 1).month, now);
-
-    const [rows, days, previousDays, batches, account, planCredits] = await Promise.all([
-      monthRollups(ctx, companyId, month.month),
-      dayTotals(ctx, companyId, month.startDay, month.endDay),
-      dayTotals(ctx, companyId, previous.startDay, previous.endDay),
-      ctx.db.query("creditBatches").withIndex("by_company_state_ends", (q) => q.eq("companyId", companyId).eq("state", "open")).take(50),
-      ctx.db.query("creditAccounts").withIndex("by_company", (q) => q.eq("companyId", companyId)).first(),
-      monthlyPlanCredits(ctx, companyId),
-    ]);
-    const planBatch = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month.month)).first();
-    const previousPlan = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", previous.month)).first();
-    const topUps = batches.filter((batch) => batch.source === "topup" && batch.left > 0 && batch.endsAt > now);
-
-    type Total = { credits: number; runs: number; counting: number; people: Set<string>; kinds: Set<CreditKind> };
-    const total = (): Total => ({ credits: 0, runs: 0, counting: 0, people: new Set<string>(), kinds: new Set<CreditKind>() });
-    const kinds = new Map<CreditKind, Total>();
-    const sites = new Map<string, Total>();
-    const lines = new Map<string, Total & { kind: CreditKind; websiteKey: string }>();
-    /** One month's row, or one run still being counted, into the kind, the website and the check it belongs to. */
-    const add = (kind: CreditKind, websiteKey: string, change: { credits?: number; runs?: number; counting?: number; people?: readonly string[] }) => {
-      const lineKey = `${kind}:${websiteKey}`;
-      const targets = [
-        kinds.get(kind) ?? kinds.set(kind, total()).get(kind)!,
-        sites.get(websiteKey) ?? sites.set(websiteKey, total()).get(websiteKey)!,
-        lines.get(lineKey) ?? lines.set(lineKey, { ...total(), kind, websiteKey }).get(lineKey)!,
-      ];
-      for (const target of targets) {
-        target.credits += change.credits ?? 0;
-        target.runs += change.runs ?? 0;
-        target.counting += change.counting ?? 0;
-        target.kinds.add(kind);
-        for (const userId of change.people ?? []) target.people.add(userId);
-      }
-    };
-    for (const row of rows) add(row.kind as CreditKind, row.websiteKey, { credits: row.credits, runs: row.runs, people: row.byHandUsers });
-    // This month, runs still being counted: what has come back so far, at their price (finish-off-plan.md, item 4).
-    const counting = month.current ? await runsBeingCounted(ctx, companyId) : [];
-    for (const run of counting) add(run.kind, run.websiteKey, { counting: run.credits });
-
-    const websiteIds = [...sites.keys()].filter((key) => key !== "none") as Id<"websites">[];
-    const websites = await websitesOf(ctx, companyId, websiteIds);
-    const scheduled = month.current ? await scheduledChecks(ctx, companyId, now) : [];
-    const everyOf = new Map(scheduled.map((check) => [`${check.kind}:${check.website?.websiteId ?? "none"}`, check.everyDays]));
-
-    const used = rows.reduce((sum, row) => sum + row.credits, 0);
-    const beingCounted = counting.reduce((sum, run) => sum + run.credits, 0);
-    const today = month.current ? Math.floor((now - month.startsAt) / DAY_MS) + 1 : null;
-    const granted = planBatch?.granted ?? planCredits;
-    const planLeft = planBatch ? (planBatch.state === "open" ? planBatch.left : 0) : granted;
-    let forecast: Infer<typeof summaryShape>["forecast"] = null;
-    if (today !== null) {
-      const booked = scheduled.reduce((sum, check) => sum + check.toMonthEnd, 0);
-      const byHand = days.reduce((sum, day) => sum + day.byHand, 0);
-      const pace = Math.round((byHand / today) * (month.days - today));
-      forecast = { booked, pace, leftAtEnd: planLeft - beingCounted - booked - pace };
-    }
-
-    const nextTopUp = topUps[0] ?? null;
-    const prices = await ctx.db.query("creditPrices").take(20);
-    return {
-      month: month.month,
-      startsAt: month.startsAt,
-      endsAt: month.endsAt,
-      days: month.days,
-      today,
-      plan: { granted, left: planLeft, endsAt: month.endsAt },
-      bought: {
-        left: topUps.reduce((sum, batch) => sum + batch.left, 0),
-        nextEndsAt: nextTopUp?.endsAt ?? null,
-        nextEndsLeft: nextTopUp?.left ?? 0,
-      },
-      owed: account?.owed ?? 0,
-      used,
-      counting: beingCounted,
-      byDay: creditsByDay(days, month.month, month.days),
-      previous: { month: previous.month, granted: previousPlan?.granted ?? planCredits, byDay: creditsByDay(previousDays, previous.month, previous.days) },
-      // Biggest first, what is being counted included.
-      kinds: [...kinds.entries()]
-        .map(([kind, sum]) => ({ kind, credits: sum.credits, runs: sum.runs, people: sum.people.size, counting: sum.counting }))
-        .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
-      websites: [...sites.entries()]
-        .map(([key, sum]) => ({ website: key === "none" ? null : websites.get(key) ?? null, credits: sum.credits, runs: sum.runs, people: sum.people.size, counting: sum.counting, kinds: [...sum.kinds] }))
-        .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
-      lines: [...lines.values()]
-        .map((line) => ({
-          kind: line.kind,
-          website: line.websiteKey === "none" ? null : websites.get(line.websiteKey) ?? null,
-          credits: line.credits,
-          runs: line.runs,
-          counting: line.counting,
-          everyDays: everyOf.get(`${line.kind}:${line.websiteKey}`) ?? null,
-        }))
-        .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
-      prices: (Object.keys(DEFAULT_CREDIT_PRICES) as CreditKind[]).map((kind) => {
-        const saved = prices.find((price) => price.kind === kind);
-        return { kind, credits: saved?.credits ?? DEFAULT_CREDIT_PRICES[kind].credits, per: saved?.per ?? DEFAULT_CREDIT_PRICES[kind].per };
-      }),
-      forecast,
-    };
+    return await readUsageSummary(ctx, companyId, args.month, Date.now());
   },
 });
+
+export type UsageSummary = Infer<typeof summaryShape>;
+
+/** A company's month of credits: the Overview's, By work's and By website's figures, and Ask Hakken's (`read_usage`). */
+export async function readUsageSummary(ctx: Reader, companyId: Id<"companies">, monthArg: string | undefined, now: number): Promise<UsageSummary> {
+  const month = monthBounds(monthArg, now);
+  const previous = monthBounds(creditMonthOf(month.startsAt - 1).month, now);
+
+  const [rows, previousRows, days, previousDays, batches, account, planCredits, sectionRows, switchedOn] = await Promise.all([
+    monthRollups(ctx, companyId, month.month),
+    monthRollups(ctx, companyId, previous.month),
+    dayTotals(ctx, companyId, month.startDay, month.endDay),
+    dayTotals(ctx, companyId, previous.startDay, previous.endDay),
+    ctx.db.query("creditBatches").withIndex("by_company_state_ends", (q) => q.eq("companyId", companyId).eq("state", "open")).take(50),
+    ctx.db.query("creditAccounts").withIndex("by_company", (q) => q.eq("companyId", companyId)).first(),
+    monthlyPlanCredits(ctx, companyId),
+    sectionMonths(ctx, companyId, month.month),
+    sectionsSwitchedOn(ctx, companyId),
+  ]);
+  const planBatch = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month.month)).first();
+  const previousPlan = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", previous.month)).first();
+  const topUps = batches.filter((batch) => batch.source === "topup" && batch.left > 0 && batch.endsAt > now);
+
+  type Total = { credits: number; runs: number; counting: number; people: Set<string>; kinds: Set<CreditKind> };
+  const total = (): Total => ({ credits: 0, runs: 0, counting: 0, people: new Set<string>(), kinds: new Set<CreditKind>() });
+  const kinds = new Map<CreditKind, Total>();
+  const sites = new Map<string, Total>();
+  const lines = new Map<string, Total & { kind: CreditKind; websiteKey: string }>();
+  /** One month's row, or one run still being counted, into the kind, the website and the check it belongs to. */
+  const add = (kind: CreditKind, websiteKey: string, change: { credits?: number; runs?: number; counting?: number; people?: readonly string[] }) => {
+    const lineKey = `${kind}:${websiteKey}`;
+    const targets = [
+      kinds.get(kind) ?? kinds.set(kind, total()).get(kind)!,
+      sites.get(websiteKey) ?? sites.set(websiteKey, total()).get(websiteKey)!,
+      lines.get(lineKey) ?? lines.set(lineKey, { ...total(), kind, websiteKey }).get(lineKey)!,
+    ];
+    for (const target of targets) {
+      target.credits += change.credits ?? 0;
+      target.runs += change.runs ?? 0;
+      target.counting += change.counting ?? 0;
+      target.kinds.add(kind);
+      for (const userId of change.people ?? []) target.people.add(userId);
+    }
+  };
+  for (const row of rows) add(row.kind as CreditKind, row.websiteKey, { credits: row.credits, runs: row.runs, people: row.byHandUsers });
+  // This month, runs still being counted: what has come back so far, at their price (finish-off-plan.md, item 4).
+  const counting = month.current ? await runsBeingCounted(ctx, companyId) : [];
+  for (const run of counting) add(run.kind, run.websiteKey, { counting: run.credits });
+
+  const websiteIds = [...sites.keys()].filter((key) => key !== "none") as Id<"websites">[];
+  const websites = await websitesOf(ctx, companyId, websiteIds);
+  const scheduled = month.current ? await scheduledChecks(ctx, companyId, now) : [];
+  const everyOf = new Map(scheduled.map((check) => [`${check.kind}:${check.website?.websiteId ?? "none"}`, check.everyDays]));
+
+  const used = rows.reduce((sum, row) => sum + row.credits, 0);
+  const beingCounted = counting.reduce((sum, run) => sum + run.credits, 0);
+  const today = month.current ? Math.floor((now - month.startsAt) / DAY_MS) + 1 : null;
+  const granted = planBatch?.granted ?? planCredits;
+  const planLeft = planBatch ? (planBatch.state === "open" ? planBatch.left : 0) : granted;
+  let forecast: Infer<typeof summaryShape>["forecast"] = null;
+  if (today !== null) {
+    const booked = scheduled.reduce((sum, check) => sum + check.toMonthEnd, 0);
+    const byHand = days.reduce((sum, day) => sum + day.byHand, 0);
+    const pace = Math.round((byHand / today) * (month.days - today));
+    forecast = { booked, pace, leftAtEnd: planLeft - beingCounted - booked - pace };
+  }
+
+  const nextTopUp = topUps[0] ?? null;
+  const prices = await ctx.db.query("creditPrices").take(20);
+  // What each website used the month before, for the Overview's table.
+  const previousBySite = new Map<string, number>();
+  for (const row of previousRows) previousBySite.set(row.websiteKey, (previousBySite.get(row.websiteKey) ?? 0) + row.credits);
+  // Each section switched on, with what is still being counted in it.
+  const bySection = new Map<CreditSection, { credits: number; runs: number; counting: number; pages: number }>();
+  const sectionTotal = (section: CreditSection) => bySection.get(section) ?? bySection.set(section, { credits: 0, runs: 0, counting: 0, pages: 0 }).get(section)!;
+  for (const row of sectionRows) Object.assign(sectionTotal(row.section), { credits: row.credits, runs: row.runs, pages: row.screens?.length ?? 0 });
+  for (const run of counting) if (run.section) sectionTotal(run.section).counting += run.credits;
+  return {
+    month: month.month,
+    startsAt: month.startsAt,
+    endsAt: month.endsAt,
+    days: month.days,
+    today,
+    plan: { granted, left: planLeft, endsAt: month.endsAt },
+    bought: {
+      left: topUps.reduce((sum, batch) => sum + batch.left, 0),
+      nextEndsAt: nextTopUp?.endsAt ?? null,
+      nextEndsLeft: nextTopUp?.left ?? 0,
+    },
+    owed: account?.owed ?? 0,
+    used,
+    counting: beingCounted,
+    byDay: creditsByDay(days, month.month, month.days),
+    previous: {
+      month: previous.month,
+      granted: previousPlan?.granted ?? planCredits,
+      byDay: creditsByDay(previousDays, previous.month, previous.days),
+      used: previousRows.reduce((sum, row) => sum + row.credits, 0),
+    },
+    nextPlan: planCredits,
+    // Biggest first, what is being counted included.
+    kinds: [...kinds.entries()]
+      .map(([kind, sum]) => ({ kind, credits: sum.credits, runs: sum.runs, people: sum.people.size, counting: sum.counting }))
+      .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
+    // A website with nothing this month is left out, like October's "Not tied to a website" at 0 (usage-for-clients-plan, "The reads").
+    websites: [...sites.entries()]
+      .filter(([, sum]) => sum.credits + sum.counting !== 0)
+      .map(([key, sum]) => ({
+        website: key === "none" ? null : websites.get(key) ?? null,
+        credits: sum.credits,
+        runs: sum.runs,
+        people: sum.people.size,
+        counting: sum.counting,
+        kinds: [...sum.kinds],
+        previousCredits: previousBySite.get(key) ?? 0,
+      }))
+      .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
+    sections: [...bySection.entries()]
+      .filter(([section, sum]) => switchedOn.has(section) && sum.credits + sum.counting !== 0)
+      .map(([section, sum]) => ({ section, ...sum }))
+      .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
+    lines: [...lines.values()]
+      .map((line) => ({
+        kind: line.kind,
+        website: line.websiteKey === "none" ? null : websites.get(line.websiteKey) ?? null,
+        credits: line.credits,
+        runs: line.runs,
+        counting: line.counting,
+        everyDays: everyOf.get(`${line.kind}:${line.websiteKey}`) ?? null,
+      }))
+      .sort((a, b) => b.credits + b.counting - (a.credits + a.counting)),
+    prices: (Object.keys(DEFAULT_CREDIT_PRICES) as CreditKind[]).map((kind) => {
+      const saved = prices.find((price) => price.kind === kind);
+      return { kind, credits: saved?.credits ?? DEFAULT_CREDIT_PRICES[kind].credits, per: saved?.per ?? DEFAULT_CREDIT_PRICES[kind].per };
+    }),
+    forecast,
+  };
+
+}
 
 // ---------------------------------------------------------------- what is booked
 
@@ -498,6 +584,16 @@ const statementLineShape = v.object({
   batch: v.union(v.object({ source: creditSourceValidator, month: v.union(v.string(), v.null()), startsAt: v.number(), endsAt: v.number() }), v.null()),
   /** A run still being counted — a collection under way (finish-off-plan.md, item 4): its credits so far, not yet taken, and no balance after it. */
   counting: v.boolean(),
+  /**
+   * Where the work was (usage-for-clients-plan-2026-11-23.md): its section, the eye's page or the screen an MCP tool
+   * read, the app page an Ask Hakken conversation began on, and an MCP question's app, tool and dates.
+   */
+  section: v.union(creditSectionValidator, v.null()),
+  screen: v.union(v.string(), v.null()),
+  page: v.union(v.string(), v.null()),
+  app: v.union(creditAppValidator, v.null()),
+  tool: v.union(v.string(), v.null()),
+  period: v.union(v.string(), v.null()),
 });
 
 /** The statement's balance before a moment: the newest charged line's before it, among the last few. */
@@ -536,6 +632,8 @@ export const usageStatement = tenantQuery({
     kind: v.optional(creditKindValidator),
     /** By website, or the Website filter: one website's lines only, or `none` for work tied to no website. */
     website: v.optional(v.string()),
+    /** By work: one section's lines only (usage-for-clients-plan-2026-11-23.md). */
+    section: v.optional(creditSectionValidator),
     /** The User filter: one person's lines. */
     userId: v.optional(v.id("users")),
     /** The search box, and the kinds of work whose names (in the reader's language) it matches. */
@@ -553,22 +651,27 @@ export const usageStatement = tenantQuery({
     if (!companyId) return { page: [], isDone: true, continueCursor: "" };
     const kind = args.kind;
     const website = args.website;
+    const section = args.section;
     const term = args.search?.trim().toLowerCase() ?? "";
-    // One kind on one website — By website's Task filter — reads the kind's index and narrows by website as it goes.
-    const bothKindAndWebsite = kind !== undefined && website !== undefined;
-    const narrowed = args.userId !== undefined || term.length > 0 || bothKindAndWebsite || args.chargesOnly === true;
+    // One section's lines read its own index; a kind or a website besides it, or a kind on a website (By website's
+    // Task filter), narrow the page as it is read.
+    const indexes = [section, kind, website].filter((value) => value !== undefined).length;
+    const narrowed = args.userId !== undefined || term.length > 0 || indexes > 1 || args.chargesOnly === true;
     const opts = narrowed ? { ...args.paginationOpts, numItems: Math.max(args.paginationOpts.numItems, STATEMENT_SCAN) } : args.paginationOpts;
     const { startsAt, endsAt } = month;
     const websiteId = website === undefined || website === "none" ? undefined : website as Id<"websites">;
-    const query = kind
-      ? ctx.db.query("creditCharges").withIndex("by_company_kind_at", (q) => q.eq("companyId", companyId).eq("kind", kind).gte("at", startsAt).lt("at", endsAt))
-      : website !== undefined
-        ? ctx.db.query("creditCharges").withIndex("by_company_website_at", (q) => q.eq("companyId", companyId).eq("websiteId", websiteId).gte("at", startsAt).lt("at", endsAt))
-        : ctx.db.query("creditCharges").withIndex("by_company_at", (q) => q.eq("companyId", companyId).gte("at", startsAt).lt("at", endsAt));
+    const query = section
+      ? ctx.db.query("creditCharges").withIndex("by_company_section_at", (q) => q.eq("companyId", companyId).eq("section", section).gte("at", startsAt).lt("at", endsAt))
+      : kind
+        ? ctx.db.query("creditCharges").withIndex("by_company_kind_at", (q) => q.eq("companyId", companyId).eq("kind", kind).gte("at", startsAt).lt("at", endsAt))
+        : website !== undefined
+          ? ctx.db.query("creditCharges").withIndex("by_company_website_at", (q) => q.eq("companyId", companyId).eq("websiteId", websiteId).gte("at", startsAt).lt("at", endsAt))
+          : ctx.db.query("creditCharges").withIndex("by_company_at", (q) => q.eq("companyId", companyId).gte("at", startsAt).lt("at", endsAt));
     const page = await query.order(args.order ?? "asc").paginate(opts);
     // Charged lines, and runs still being counted (item 4).
     const rows = page.page.filter((row) => (row.state === "charged" || (row.state === "open" && row.entry === "charge"))
       && (args.userId === undefined || row.userId === args.userId)
+      && (kind === undefined || row.kind === kind)
       && (website === undefined || row.websiteId === websiteId)
       && (args.chargesOnly !== true || row.entry === "charge"));
     const lines = await statementLines(ctx, companyId, rows);
@@ -635,7 +738,7 @@ export const usageStatementTotals = tenantQuery({
 const PEOPLE_LISTED = 200;
 
 /** Lines as the screens show them: each website, person and batch named, and nothing a company may not see. */
-async function statementLines(ctx: Reader, companyId: Id<"companies">, charged: Doc<"creditCharges">[]): Promise<StatementLine[]> {
+export async function statementLines(ctx: Reader, companyId: Id<"companies">, charged: Doc<"creditCharges">[]): Promise<StatementLine[]> {
   const websites = await websitesOf(ctx, companyId, charged.flatMap((row) => (row.websiteId ? [row.websiteId] : [])));
   const names = await namesOf(ctx, charged.flatMap((row) => (row.userId ? [row.userId] : [])));
   const batches = new Map<string, Doc<"creditBatches"> | null>();
@@ -668,5 +771,30 @@ async function statementLines(ctx: Reader, companyId: Id<"companies">, charged: 
       const batch = row.batchId ? batches.get(row.batchId) : null;
       return batch ? { source: batch.source, month: batch.month ?? null, startsAt: batch.startsAt, endsAt: batch.endsAt } : null;
     })(),
+    section: sectionOfCharge(row),
+    screen: row.screen ?? null,
+    page: row.page ?? null,
+    app: row.app ?? null,
+    tool: row.tool ?? null,
+    period: row.period ?? null,
   }));
 }
+
+/**
+ * Usage → one charge's own page (usage-for-clients-plan-2026-11-23.md, row 3): a line of the signed-in company's
+ * statement, with everything its row no longer shows. Another company's line answers exactly as a missing one does,
+ * and nothing about what the work really cost leaves here.
+ */
+export const usageCharge = tenantQuery({
+  args: { chargeId: v.string() },
+  returns: v.union(statementLineShape, v.null()),
+  handler: async (ctx, args) => {
+    const companyId = ctx.companyId;
+    if (!companyId) return null;
+    const chargeId = ctx.db.normalizeId("creditCharges", args.chargeId);
+    const charge = chargeId ? await ctx.db.get(chargeId) : null;
+    if (!charge || charge.companyId !== companyId || charge.state === "void") return null;
+    const [line] = await statementLines(ctx, companyId, [charge]);
+    return line ?? null;
+  },
+});

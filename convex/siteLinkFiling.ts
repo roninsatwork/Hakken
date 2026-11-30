@@ -41,10 +41,11 @@ import { writeLinkChanges } from "./siteLinkWeeks";
  *
  * **Histories fill in.** Links gained and lost are kept a row per week,
  * replaced by any later answer about the same week. The two history calls
- * (`backlinks_history`, `ranking_history`) are no longer collected — the owner
- * withdrew backfilling on 2026-09-23 (`dataForSeoLinkOperations.ts`) — but the
- * few bought in testing are still read here: they fill the day summaries the
- * charts read, and only where our own collection has no figure for that day.
+ * (`backlinks_history`, `ranking_history`) are bought only by hand, once a
+ * website (`SITE_HISTORY_OPERATIONS`, 2026-11-27; never planned since the
+ * owner withdrew backfilling on 2026-09-23). Their answers are read here:
+ * they fill the day summaries the charts read, and only where our own
+ * collection has no figure for that day.
  */
 
 const LINK_OPERATIONS = new Set([

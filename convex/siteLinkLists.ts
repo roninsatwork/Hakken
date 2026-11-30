@@ -174,6 +174,11 @@ const listBacklinksArgs = {
   group: v.optional(v.string()),
   changedFrom: v.optional(v.string()),
   changedUntil: v.optional(v.string()),
+  /**
+   * Only the links to one page of the site: every link kept, from the copy. A page's own screen opens All backlinks so
+   * from its Websites linking to it box (Anthony's Way 3, 27 November 2026).
+   */
+  pageTo: v.optional(v.string()),
 };
 
 /**
@@ -199,8 +204,8 @@ export async function readListBacklinks(ctx: SiteReader, args: ObjectType<typeof
   const websiteId = site.website._id;
   const narrowed = Boolean(args.group || (args.changedFrom && args.changedUntil));
   // What Hakken sees is of the links listed: those the filters and search leave.
-  const filtered = narrowed || Boolean(args.search || args.status || args.follow);
-  if (!args.every || narrowed) {
+  const filtered = narrowed || Boolean(args.search || args.status || args.follow || args.pageTo);
+  if ((!args.every || narrowed) && !args.pageTo) {
     const read = await ctx.db
       .query("siteBacklinks")
       .withIndex("by_site_pass_rank", (q) => q.eq("websiteId", websiteId).eq("pass", "ONE_PER_DOMAIN"))
@@ -228,7 +233,8 @@ export async function readListBacklinks(ctx: SiteReader, args: ObjectType<typeof
     domainRank: domainRank as number,
     firstSeen: firstSeen as string | null,
   }));
-  const list = narrowLinks(links, args);
+  // A page's links are those still pointing at it, as its box counts them; a lost one shows when asked for by its status.
+  const list = narrowLinks(args.pageTo ? links.filter((link) => link.pageTo === args.pageTo && (args.status !== undefined || link.status !== "LOST")) : links, args);
   const page = pageOfList(list, args.page, args.rows, copy.cut);
   const full = await Promise.all(page.rows.map((link) => ctx.db.get(link.id)));
   return { ...page, rows: full.flatMap((row) => (row ? [shapeBacklink(row)] : [])), seen: allLinksSees(list, filtered) };

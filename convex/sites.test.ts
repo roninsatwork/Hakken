@@ -534,6 +534,10 @@ describe("what the raw answers hold, read out (Phase 2)", () => {
       (await asRonins.query(api.siteKeywords.listPages, { siteId: own.holdId, ...first, ...args })).rows.map((row) => row.page);
     expect(await listPages({ sort: "traffic" })).toEqual(["/hub/what-is-a-web-app/", "/ai-agency/", "/"]);
     expect(await listPages({ pageType: "ARTICLE" })).toEqual(["/hub/what-is-a-web-app/"]);
+    // Top pages' tick lists (2026-11-27): a page in any ticked folder or type, and nothing when nothing is ticked.
+    expect(await listPages({ pageTypes: ["ARTICLE", "HOME"], sort: "page" })).toEqual(["/", "/hub/what-is-a-web-app/"]);
+    expect(await listPages({ sections: ["/hub/"] })).toEqual(["/hub/what-is-a-web-app/"]);
+    expect(await listPages({ sections: [] })).toEqual([]);
     // Best position and linking websites are held in the copy for every page,
     // so they order the whole list (docs/plans/active/sites-table-sorting-plan.md §4.6).
     expect(await listPages({ sort: "best" })).toEqual(["/", "/ai-agency/", "/hub/what-is-a-web-app/"]);

@@ -19,7 +19,7 @@ import { readContentGap, readListRivals, readMarketMap, readOrganicCompetitors, 
 import { readSiteAudit } from "../siteCrawl";
 import { readCrawlProblemPages } from "../siteCrawlDetail";
 import { readDiscoveryTotal, readSharedWithRival } from "../siteDiscovery";
-import { readListSearches, readSearchPositions } from "../siteGoogle";
+import { readListSearches, readSearchPositions, readSearchPositionsAcross } from "../siteGoogle";
 import { readListAbove, readListFeatures, readListQuestions } from "../siteGoogleSerp";
 import { readKeywordFigures, readListKeywords, readListMoves, readListPages, readListSections, readPageFigures } from "../siteKeywords";
 import {
@@ -36,6 +36,7 @@ import { readOverviewExtras } from "../siteOverview";
 import { readListPaidKeywords } from "../sitePaid";
 import { readQuestionDetail, readWebsiteDetail } from "../siteRadarDetails";
 import { readFeatureKeywords, readKeywordRecord, readPageRecord, readSharedSearches } from "../siteRecords";
+import { readPageChecks } from "../sitePageChecks";
 import { readReviewsAgainstRivals, readWhatCustomersSay, readYourReviews } from "../siteReviews";
 import { readRivalCitedPages } from "../siteRivalCited";
 import { readRivalMoves } from "../siteRivalMoves";
@@ -51,7 +52,7 @@ import {
 import {
   anchorsSees, comparedSees, ipsSees, linkChangesSees, linkGroupNameFrom, qualitySees, summarySees, whereSees,
 } from "../utils/sees/eyeData/visibilityBacklinks";
-import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pagesSees, readBandMove, searchSees, structureSees, withoutGuessedMoney } from "../utils/sees/eyeData/visibilityKeywords";
+import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, readBandMove, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
 import { allBacklinksSees, anchorSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
 import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
 import { questionSees, sourceWebsiteSees, sourcesSees, yourPagesEye } from "../utils/sees/eyeData/visibilityRadar";
@@ -115,6 +116,7 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.questions": read(readListQuestions),
   "vis.searches": read(readListSearches),
   "vis.searchPositions": read(readSearchPositions),
+  "vis.searchPositionsAcross": read(readSearchPositionsAcross),
   "vis.trackedFanOut": read(readTrackedFanOut),
   "vis.moves": read(readListMoves),
   "vis.featureKeywords": read(readFeatureKeywords),
@@ -178,6 +180,7 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.pageFigures": read(readPageFigures),
   "vis.pageKinds": pageKindsForEye,
   "vis.pageRecord": read(readPageRecord),
+  "vis.pageChecks": read(readPageChecks),
   "vis.sections": read(readListSections),
   // Local.
   "vis.localProfile": read(readBusinessProfile),
@@ -648,12 +651,25 @@ export const VISIBILITY_EYES: EyeBuilders = {
   "visibility.keywordRecord": async (run, { siteId, period, key }) => {
     const keyword = key?.trim();
     if (!keyword) return null;
-    const [open, record, fromAi] = await Promise.all([site(run, siteId), run("vis.keywordRecord", { siteId, keyword }) as Promise<{ keyword: string } | null>, run("vis.keywordAngle", { siteId, keyword })]);
+    const [open, record, fromAi] = await Promise.all([
+      site(run, siteId),
+      run("vis.keywordRecord", { siteId, keyword }) as Promise<{ keyword: string; rivals: ReadonlyArray<{ siteId: string }> } | null>,
+      run("vis.keywordAngle", { siteId, keyword }),
+    ]);
     if (!record) return null;
     const dates = datesOf(period);
-    const positions = await run("vis.searchPositions", { siteId, keywords: [record.keyword], from: dates.from, to: dates.to, step: dates.step });
+    // This website's line and each tracked website's, in one read, as the page reads them (Way 3, 27 November 2026).
+    const lines = (await run("vis.searchPositionsAcross", {
+      siteIds: [siteId, ...record.rivals.map((rival) => rival.siteId)], keyword: record.keyword, from: dates.from, to: dates.to, step: dates.step,
+    })) as Array<{ siteId: string; points: Array<{ day: string; lastDay: string; position: number | null }>; weeklyBefore: string | null }> | null;
+    const own = lines?.find((line) => line.siteId === siteId);
+    const positions = own ? [{ keyword: record.keyword, points: own.points, weeklyBefore: own.weeklyBefore }] : [];
     const names = seesNames();
-    return searchSees(record as Any, (positions ?? undefined) as Any, fromAi as Any, open?.host ?? "", { rivals: names("rivals"), rivalsAbove: names("rivalsAbove"), rivalsMissing: names("rivalsMissing") }) ?? null;
+    return searchSees(
+      record as Any, positions as Any, fromAi as Any, open?.host ?? "",
+      { rivals: names("trackedTypical"), rivalsAbove: names("trackedAbove"), rivalsMissing: names("trackedMissing") },
+      lines ? { lines, dates: { from: dates.from, to: dates.to } } : undefined,
+    ) ?? null;
   },
 
   /** Top pages (`keywords/pages`): the most searches first, every page summed, each kind of page by the name its Type column gives it. */
@@ -669,12 +685,21 @@ export const VISIBILITY_EYES: EyeBuilders = {
     }) ?? null;
   },
 
-  /** A page's own screen (`keywords/pages/page`): the page from the key, its record and its searches, best placed first, without guessed money. */
-  "visibility.pageRecord": async (run, { siteId, key }) => {
+  /**
+   * A page's own screen (`keywords/pages/page`, Way 3, 27 November 2026): the page from the key, its record and its
+   * checks in the period's dates, built as the page builds them (`pageSees`), without guessed money.
+   */
+  "visibility.pageRecord": async (run, { siteId, period, key }) => {
     const page = key ? pathOfKey(key) : null;
     if (!page) return null;
-    const [record, keywords] = await Promise.all([run("vis.pageRecord", { siteId, page }), listPage(run, "vis.keywords", { siteId, path: page, ...firstPage("position", "asc") })]);
-    return record ? withoutGuessedMoney({ record, keywords: keywords ?? undefined }) : null;
+    const dates = datesOf(period);
+    const [record, checks] = await Promise.all([
+      run("vis.pageRecord", { siteId, page }),
+      run("vis.pageChecks", { siteId, page, from: dates.from, to: dates.to, step: dates.step }),
+    ]);
+    if (!record) return null;
+    const names = seesNames();
+    return pageSees(record as Any, checks as Any, { thisPage: englishWords("sites.pageRecord")("chart.thisPage"), rivals: names("trackedTypical") }, { from: dates.from, to: dates.to }) ?? null;
   },
 
   /** Site structure (`keywords/structure`): every section, each one's share worked out over them all. */

@@ -1,0 +1,595 @@
+// Visibility's Top pages and a page's own page, drawn for Anthony (27 November 2026: "lets do the same exercise to these
+// two pages please on canvas first, update the wording and lets look at the ui of the page detail page ... the pages
+// overview page is good"). Top pages keeps its layout with its words in the house style and its table lean. A page's own
+// page is drawn three ways, each following the dates menu, saying "estimated" where it is, and showing only figures whose
+// rows sit a click away.
+// Figures are morehandles.co.uk's on dev, read on 27 November 2026, checks of 5 October and 15 November.
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { FileText, Link2 } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SettingsCard, SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+import { SectionMenu, type SectionMenuGroup } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { useSearchParams } from "next/navigation";
+import { OpeningPeriodContext, useOpeningPeriod } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { parseSitePeriod } from "@/src/app/(dashboard)/app/sites/_components/siteRange";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { CUT_COLUMN, ExternalUrlCell, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { SiteFacts, type SiteFact } from "@/src/app/(dashboard)/app/sites/_components/SiteRecordParts";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Change } from "@/src/ui/components/screens/Change";
+import DATA from "./data.json";
+
+const noop = () => {};
+const SITE_ID = "gs7s64z25gddkrkcarvpfjxw7x8fqkwn";
+const HOST = "morehandles.co.uk";
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks", "sites", "keywordResearch"]);
+const LAST_CHECKED_AT = Date.UTC(2026, 10, 26, 16, 42, 28);
+const fmt = (value: number) => Math.round(value).toLocaleString("en-GB");
+const ICONS = DATA.icons as Record<string, string>;
+const iconOf = (host: string) => (ICONS[host] ? `/_blob/${ICONS[host]}` : null);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The dates chosen, read as the app reads them (`parseSitePeriod`) and said as Mentions' chart says them.
+
+const BEFORE = "2026-10-05";
+const NOW = "2026-11-15";
+const CHECK_DAYS = [BEFORE, NOW];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const dayWords = (day: string) => `${Number(day.slice(8, 10))} ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}`;
+const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
+const andList = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+type Dates = { from: string; to: string; when: string; checks: string[]; first: string | null; last: string | null };
+function useDates(): Dates {
+  const params = useSearchParams();
+  const opening = useOpeningPeriod();
+  const range = parseSitePeriod(params, new Date(), opening);
+  const wholeMonth = range.from.endsWith("-01") && range.to === lastOfMonth(range.from);
+  const when = wholeMonth ? `in ${MONTH_NAMES[Number(range.from.slice(5, 7)) - 1]}` : `from ${dayWords(range.from)} to ${dayWords(range.to)}`;
+  const checks = CHECK_DAYS.filter((day) => day >= range.from && day <= range.to);
+  return { from: range.from, to: range.to, when, checks, first: checks[0] ?? null, last: checks.at(-1) ?? null };
+}
+
+/** A heading cut to a word or two, with the whole term on hover (the table rule). */
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+/** Sorts a list a board holds whole when a heading is pressed, best first, blanks last, as every Sites table does. */
+function useBoardSort<Row>(rows: Row[], values: Record<string, (row: Row) => number | string | null>, opening: string, firsts: Record<string, "asc" | "desc">) {
+  const [order, setOrder] = useState<{ key: string; direction: "asc" | "desc" }>({ key: opening, direction: firsts[opening] });
+  const sorted = useMemo(() => {
+    const value = values[order.key];
+    return [...rows].sort((left, right) => {
+      const a = value(left);
+      const b = value(right);
+      if (a === null || a === undefined) return b === null || b === undefined ? 0 : 1;
+      if (b === null || b === undefined) return -1;
+      const by = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+      return order.direction === "asc" ? by : -by;
+    });
+  }, [rows, values, order]);
+  const sort: DataTableSort = {
+    key: order.key,
+    direction: order.direction,
+    onSort: (key) => setOrder((now) => (now.key === key ? { key, direction: now.direction === "asc" ? "desc" : "asc" } : { key, direction: firsts[key] ?? "desc" })),
+  };
+  return { sorted, sort };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu, top bar and website header, as Visibility has them.
+
+function menuGroups(): SectionMenuGroup[] {
+  const item = (id: string, label: string, count?: string) => ({ id, label, href: "#", count: count ?? null });
+  return [
+    { id: "site", label: "Site", items: [item("overview", "Overview"), item("assets", "Your assets", "12"), item("yourPages", "Your pages", "14,336"), item("audit", "Site audit")] },
+    { id: "keywords", label: "Organic search", items: [item("keywordsAll", "Keywords", "5,397"), item("keywordsPages", "Top pages", "817"), item("keywordsBands", "Position bands", "435"), item("keywordsNewLost", "New and lost"), item("keywordsStructure", "Site structure")] },
+    { id: "ai", label: "AI answers", items: [item("aiAnswers", "Full answers")] },
+    { id: "google", label: "Google results", items: [item("googleSearches", "Your searches"), item("googleTrackedFanOut", "Tracked fan-out queries"), item("googleMoves", "Wins and losses"), item("googleAbove", "Who ranks above you"), item("googleFeatures", "Search features"), item("googleQuestions", "Questions people ask")] },
+    { id: "local", label: "Local", items: [item("localProfile", "Business profile"), item("localMaps", "Map rankings"), item("localMarket", "Local market"), item("localActivity", "Rival activity"), item("localListings", "Your listings")] },
+    { id: "reviews", label: "Reviews", items: [item("reviewsYours", "Your reviews"), item("reviewsSay", "What customers say"), item("reviewsRivals", "Against rivals")] },
+    { id: "paid", label: "Paid search", items: [item("paidSummary", "Summary"), item("paidKeywords", "Paid keywords")] },
+    { id: "competitors", label: "Competitors", items: [item("competitorsSideBySide", "Side by side"), item("competitorsOrganic", "Organic competitors"), item("competitorsGap", "Content gap"), item("competitorsMap", "Market map"), item("competitorsSuggested", "Suggested competitors", "46")] },
+    { id: "backlinks", label: "Backlinks", items: [item("backlinksSummary", "Summary"), item("backlinksCompared", "Compared with rivals"), item("backlinksQuality", "Link quality"), item("backlinksWhere", "Where links come from"), item("backlinksAll", "All backlinks"), item("backlinksDomains", "Referring domains"), item("backlinksAnchors", "Anchors"), item("backlinksIps", "Referring IPs"), item("backlinksBroken", "Broken backlinks"), item("backlinksNewLost", "New and lost links")] },
+    { id: "mentions", label: "Web mentions", items: [item("mentionsAll", "All mentions"), item("mentionsRivals", "Against rivals"), item("mentionsListed", "Where to get listed")] },
+  ];
+}
+
+function Frame({ children, current }: { children: ReactNode; current: string }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="Sites" setActiveItem={noop} openSections={{ sites: true }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <DetailHeader
+                    layout="compact"
+                    back={{ label: "Websites", href: "#" }}
+                    icon={<SiteMark host={HOST} owned iconUrl={iconOf(HOST)} />}
+                    title={HOST}
+                    pills={
+                      <>
+                        <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+                        <StatusLabel tone="success">{`Last checked ${formatDateTime(LAST_CHECKED_AT)}`}</StatusLabel>
+                      </>
+                    }
+                    action={<SiteDateRange custom />}
+                  />
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+                    <aside className="lg:sticky lg:top-4 lg:self-start">
+                      <SectionMenu label="Visibility pages" jump={{ label: "Jump to a page", placeholder: "Jump to a page…" }} currentId={current} openAtFirst={["site", "keywords"]} groups={menuGroups()} />
+                    </aside>
+                    <section className="flex min-w-0 flex-col gap-6">
+                      <SeesStandIn section="visibility" />
+                      {children}
+                    </section>
+                  </div>
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Top pages: today's layout ("the pages overview page is good"), its words in the house style, its table lean.
+
+type PageRow = { page: string; kind: string | null; section: string; traffic: number | null; keywords: number; bestPosition: number; referringDomains: number | null };
+const KINDS = DATA.kinds as Record<string, string>;
+const PAGES = DATA.pages as { total: number; rows: PageRow[] };
+const SERIES = DATA.series as Array<{ day: string; pages: number | null; traffic: number | null }>;
+const SECTIONS = DATA.sections as string[];
+const NOT_SORTED = "Not sorted";
+const kindName = (kind: string | null) => (kind && KINDS[kind]) || NOT_SORTED;
+const PAGE_VALUES: Record<string, (row: PageRow) => number | string | null> = {
+  page: (row) => row.page, traffic: (row) => row.traffic, keywords: (row) => row.keywords, best: (row) => row.bestPosition, linking: (row) => row.referringDomains,
+};
+const PAGE_FIRSTS = { page: "asc", traffic: "desc", keywords: "desc", best: "asc", linking: "desc" } as const;
+
+function TopPages() {
+  const dates = useDates();
+  // The check of 5 October never counted ranking pages: it saved 0. The chart leaves that count out rather than draw a 0.
+  const points = SERIES.filter((point) => point.day >= dates.from && point.day <= dates.to);
+  const data = points.map((point) => datedRow({ day: point.day }, { pages: point.pages || null, traffic: point.traffic }));
+  const [search, setSearch] = useState("");
+  // Filters are tick lists, every choice ticked to start (Anthony, 2026-11-26: "multi select drop downs").
+  const [folders, setFolders] = useState<string[]>(SECTIONS);
+  const kindChoices = [...Object.values(KINDS), NOT_SORTED];
+  const [kinds, setKinds] = useState<string[]>(kindChoices);
+  const narrowed = search !== "" || folders.length < SECTIONS.length || kinds.length < kindChoices.length;
+  const shown = PAGES.rows.filter((row) => row.page.includes(search.trim()) && folders.includes(row.section) && kinds.includes(kindName(row.kind)));
+  const { sorted, sort } = useBoardSort(shown, PAGE_VALUES, "keywords", PAGE_FIRSTS);
+  const pager = useSitePager(sorted);
+  // The board holds the first 25 of the 817 pages: the count says the whole list's, as the app's server pager does.
+  const footer = narrowed ? pager.footer : { ...pager.footer, totalCount: PAGES.total, totalPages: Math.ceil(PAGES.total / pager.footer.pageSize) };
+  const columns: DataTableColumn<PageRow>[] = [
+    { key: "page", header: "Page", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#" className="text-[12px] text-info">{row.page || "/"}</RecordLinkCell> },
+    { key: "type", header: head("Category", "Classification"), cell: (row) => <TagLabel>{kindName(row.kind)}</TagLabel> },
+    // One line a row: the share of the website's visits that sat under each figure is gone (the table rule, 2026-11-17).
+    { key: "traffic", header: head("Visits", "Estimated visits a month"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[13px] text-foreground">{row.traffic === null ? "–" : fmt(row.traffic)}</span> },
+    { key: "keywords", header: head("Searches", "Searches it ranks for"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[13px]">{fmt(row.keywords)}</span> },
+    { key: "best", header: head("Best", "Best position"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{row.bestPosition}</span> },
+  ];
+  return (
+    <>
+      <PageHeader
+        icon={<FileText className="h-5 w-5 text-brand" />}
+        title="Top pages"
+        description="Every page of yours that ranks on Google. Click one to see everything about it."
+      />
+      <SiteChartCard
+        title="Ranking pages"
+        hint={`Pages that rank, and their estimated visits, ${dates.when}.`}
+        exportName={`${HOST}-ranking-pages`}
+        csv={() => ""}
+        enoughData={data.length > 0}
+      >
+        <SiteLineChart
+          data={data}
+          series={[
+            { key: "pages", name: "Ranking pages", colour: SITE_SERIES_COLOURS[1] },
+            { key: "traffic", name: "Estimated visits", colour: SITE_SERIES_COLOURS[0] },
+          ]}
+        />
+      </SiteChartCard>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.page}
+        onRowClick={noop}
+        search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
+        filters={
+          <>
+            <TickSelect label="Folder" everyWord="Every folder" choices={SECTIONS.map((section) => ({ key: section, label: section }))} ticked={folders} onChange={setFolders} />
+            <TickSelect label="Category" everyWord="Every category" choices={kindChoices.map((kind) => ({ key: kind, label: kind }))} ticked={kinds} onChange={setKinds} />
+          </>
+        }
+        cardHeader={<TableBar footer={footer} noun="pages" />}
+        footer={footer}
+        sort={sort}
+        columns={columns}
+      />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A page's own page. Every figure from a check follows the dates menu, as the keyword page does.
+
+type Search = {
+  keyword: string; page: string; position: number; previousPosition: number | null; previousPage: string | null; volume: number | null; traffic: number | null;
+  tracked: { position: number; host: string; page: string } | null;
+  /** Each tracked website's place on the search at each check, where it's in that website's top 1,000. */
+  trackedAll: Record<string, { now: number | null; before: number | null }>;
+};
+type Link = { domainFrom: string; urlFrom: string; anchor: string | null; dofollow: boolean; status: string; domainRank: number };
+const RECORD = DATA.record as {
+  page: string; kind: string;
+  rank: { url: string; keywords: number; bestPosition: number; top3: number; traffic: number; topKeyword: string; topKeywordVolume: number; section: string; pageRank: number; firstSeenDay: string; day: string };
+  links: Link[];
+};
+const PAGE = RECORD.page;
+const RANK = RECORD.rank;
+const SEARCHES = DATA.searches as Search[];
+/** The searches the page ranks for at the newest check. */
+const NOW_SEARCHES = SEARCHES.filter((search) => search.page === PAGE);
+const LINKS = RECORD.links;
+/** The links still pointing at the page: a lost one is gone ("ask for them back"), though the table still lists it. */
+const LIVE_LINKS = LINKS.filter((link) => link.status !== "LOST");
+const LINKING_WEBSITES = [...new Set(LIVE_LINKS.map((link) => link.domainFrom))];
+const ONLY_NEWEST = `Only known for ${dayWords(NOW)}`;
+
+/** Where a search stood with this page at a check, or null where the page didn't rank for it then. */
+const positionOn = (search: Search, day: string | null) => (day === NOW ? (search.page === PAGE ? search.position : null)
+  : day === BEFORE && search.previousPage === PAGE ? search.previousPosition : null);
+const rankingOn = (day: string | null) => SEARCHES.filter((search) => positionOn(search, day) !== null);
+const bestOn = (day: string | null) => {
+  const positions = rankingOn(day).map((search) => positionOn(search, day) as number);
+  return positions.length > 0 ? Math.min(...positions) : null;
+};
+
+function PageTitle() {
+  return (
+    <DetailHeader
+      back={{ label: "Back to Top pages", href: "#" }}
+      icon={<FileText className="h-5 w-5 text-brand" />}
+      title={PAGE}
+      description={`A page on ${HOST}.`}
+      pills={<StatusLabel size="md" tone="success">{RECORD.kind}</StatusLabel>}
+      action={<ExternalUrlCell url={RANK.url} label="Open the page ↗" />}
+    />
+  );
+}
+
+/** A box's line under a count: the move since the first check in the dates, in the redone screens' words. */
+function countLine(dates: Dates, now: number | null, then: number | null): string {
+  if (!dates.last) return `Not checked ${dates.when}`;
+  if (dates.first === dates.last || then === null || now === null) return `Checked once, on ${dayWords(dates.last)}`;
+  if (now === then) return `No change since ${dayWords(dates.first!)}`;
+  return now > then ? `▲ ${fmt(now - then)} more than ${dayWords(dates.first!)}` : `▼ ${fmt(then - now)} fewer than ${dayWords(dates.first!)}`;
+}
+/** The same for a position, where lower is better: "3 places better since 5 October". */
+function placeLine(dates: Dates, now: number | null, then: number | null): string {
+  if (!dates.last) return `Not checked ${dates.when}`;
+  if (dates.first === dates.last || then === null || now === null) return `Checked once, on ${dayWords(dates.last)}`;
+  if (now === then) return `No change since ${dayWords(dates.first!)}`;
+  const by = Math.abs(then - now);
+  return `${now < then ? "▲" : "▼"} ${by} ${by === 1 ? "place" : "places"} ${now < then ? "better" : "worse"} than ${dayWords(dates.first!)}`;
+}
+
+/** The four boxes, each for the dates chosen. Links aren't checked by date, so their box counts the links found. */
+function PageFigures({ linksHref }: { linksHref?: string }) {
+  const dates = useDates();
+  const now = dates.last ? rankingOn(dates.last).length : null;
+  const then = dates.first ? rankingOn(dates.first).length : null;
+  const visitsKnown = dates.last === NOW;
+  return (
+    <FigureRow columns={4}>
+      <Figure emphasis label="Searches it ranks for" value={now === null ? "–" : fmt(now)} detail={countLine(dates, now, then)} />
+      <Figure label="Best position" value={bestOn(dates.last) ?? "–"} detail={placeLine(dates, bestOn(dates.last), bestOn(dates.first))} />
+      <Figure label="Estimated visits a month" value={visitsKnown ? fmt(RANK.traffic) : "–"} detail={visitsKnown ? `On ${dayWords(NOW)}` : ONLY_NEWEST} />
+      {/* Only the websites whose links were found, so every one can be listed (back-up-every-stat). */}
+      <Figure label="Websites linking to it" value={fmt(LINKING_WEBSITES.length)} detail={`${LIVE_LINKS.length} links`} href={linksHref} />
+    </FigureRow>
+  );
+}
+
+/** The searches table's columns, for the dates chosen: the position at the newest check in them, the move since the first. */
+function searchColumns(dates: Dates): DataTableColumn<Search>[] {
+  const visitsKnown = dates.last === NOW;
+  return [
+    { key: "keyword", header: "Keyword", sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href="#">{row.keyword}</RecordLinkCell> },
+    {
+      key: "position", header: "Position", align: "right", sortable: true,
+      cell: (row) => (positionOn(row, dates.last) === null
+        ? <span className="text-[12px] text-muted" title={dates.last ? `Not ranking on ${dayWords(dates.last)}` : "Not ranking"}>–</span>
+        : <span className="font-mono text-[12px] text-foreground">{positionOn(row, dates.last)}</span>),
+    },
+    {
+      key: "change", header: head("Up or down", dates.first && dates.first !== dates.last ? `Position, up or down since ${dayWords(dates.first)}` : "Position, up or down"), align: "right", sortable: true,
+      cell: (row) => {
+        const now = positionOn(row, dates.last);
+        const then = positionOn(row, dates.first);
+        return dates.first !== dates.last && now !== null && then !== null ? <Change by={then - now} /> : <span className="text-[12px] text-muted">–</span>;
+      },
+    },
+    { key: "volume", header: head("Searched", "Estimated searches a month"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{row.volume === null ? "–" : fmt(row.volume)}</span> },
+    {
+      key: "traffic", header: head("Visits", "Estimated visits a month"), align: "right", sortable: true,
+      cell: (row) => (visitsKnown ? <span className="font-mono text-[12px] text-foreground">{row.traffic === null ? "–" : row.traffic < 1 ? "<1" : fmt(row.traffic)}</span> : <span className="text-[12px] text-muted" title={ONLY_NEWEST}>–</span>),
+    },
+  ];
+}
+const searchValues = (dates: Dates): Record<string, (row: Search) => number | string | null> => ({
+  keyword: (row) => row.keyword,
+  position: (row) => positionOn(row, dates.last),
+  change: (row) => {
+    const now = positionOn(row, dates.last);
+    const then = positionOn(row, dates.first);
+    return now !== null && then !== null ? then - now : null;
+  },
+  volume: (row) => row.volume,
+  traffic: (row) => (dates.last === NOW ? row.traffic : null),
+});
+const SEARCH_FIRSTS = { keyword: "asc", position: "asc", change: "desc", volume: "desc", traffic: "desc" } as const;
+const tableLine = (dates: Dates) => (!dates.last ? "Nothing in these dates." : `At the check on ${dayWords(dates.last)}.`);
+
+/** The links found to this page, strongest first: the rows behind the fourth box. */
+const LINK_COLUMNS: DataTableColumn<Link>[] = [
+  {
+    key: "website", header: "Website", className: CUT_COLUMN.first,
+    cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark host={row.domainFrom} iconUrl={iconOf(row.domainFrom)} /><span className="truncate text-[13px] text-foreground">{row.domainFrom}</span></span>,
+  },
+  { key: "from", header: head("Link from", "The page the link is on"), className: "w-[320px] max-w-[320px]", cell: (row) => <ExternalUrlCell url={row.urlFrom} label={new URL(row.urlFrom).pathname} /> },
+  { key: "follow", header: head("Followed", "Whether Google follows it"), cell: (row) => <span className="text-[12px] text-secondary">{row.dofollow ? "Yes" : "No"}</span> },
+  { key: "status", header: "Status", cell: (row) => <StatusLabel tone={row.status === "LOST" ? "danger" : row.status === "NEW" ? "success" : "neutral"}>{row.status === "LOST" ? "Lost" : row.status === "NEW" ? "New" : "Kept"}</StatusLabel> },
+  { key: "strength", header: head("Strength", "The linking website's strength, out of 1,000"), align: "right", cell: (row) => <span className="font-mono text-[12px] text-secondary">{fmt(row.domainRank)}</span> },
+];
+
+/** About this page: today's How it ranks, What the site audit found and AI answers, as one card of facts. */
+function pageFacts(dates: Dates, links: ReactNode | null): SiteFact[] {
+  return [
+    {
+      key: "top", label: "Biggest search",
+      value: <span className="flex flex-col items-end"><RecordLinkCell href="#">{RANK.topKeyword}</RecordLinkCell><span className="text-[11px] text-muted" title="Estimated">{`${fmt(RANK.topKeywordVolume)} searches a month`}</span></span>,
+    },
+    { key: "folder", label: "Folder", value: <RecordLinkCell href="#">{RANK.section}</RecordLinkCell> },
+    { key: "strength", label: "Page strength", value: `${fmt(RANK.pageRank)} out of 1,000` },
+    ...(links ? [{ key: "links", label: "Websites linking to it", value: links }] : []),
+    { key: "audit", label: "Site audit", value: <span className="text-secondary">Not reached yet</span> },
+    { key: "ai", label: "AI answers", value: <span className="text-secondary">None link to it yet</span> },
+    { key: "firstSeen", label: "In the keyword list since", value: dayWords(RANK.firstSeenDay) },
+    { key: "checks", label: "Checks", value: dates.checks.length === 0 ? "None in these dates" : andList(dates.checks.map(dayWords)) },
+  ];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The three ways.
+
+/** Way 1: the boxes, then one table with a switch between its searches and the links to it. */
+function Page1() {
+  const dates = useDates();
+  const [view, setView] = useState<"searches" | "links">("searches");
+  const values = useMemo(() => searchValues(dates), [dates.first, dates.last]);
+  const { sorted, sort } = useBoardSort(SEARCHES, values, "position", SEARCH_FIRSTS);
+  const searchPager = useSitePager(view === "searches" ? sorted.filter((row) => positionOn(row, dates.last) !== null || dates.last === null) : sorted);
+  const linkPager = useSitePager(LINKS, { table: "links" });
+  const views = <SegmentedChoice size="compact" label="Show" value={view} onChange={setView} options={[{ value: "searches", label: "Searches" }, { value: "links", label: "Links" }]} />;
+  return (
+    <>
+      <PageTitle />
+      <PageFigures linksHref="#links" />
+      {view === "searches" ? (
+        <DataTable
+          rows={searchPager.pageRows}
+          rowKey={(row) => row.keyword}
+          onRowClick={noop}
+          views={views}
+          cardHeader={<TableBar footer={searchPager.footer} noun="searches" title="Its searches" description={tableLine(dates)} />}
+          footer={searchPager.footer}
+          sort={sort}
+          columns={searchColumns(dates)}
+        />
+      ) : (
+        <DataTable
+          rows={linkPager.pageRows}
+          rowKey={(row) => row.urlFrom}
+          onRowClick={noop}
+          views={views}
+          cardHeader={<TableBar footer={linkPager.footer} noun="links" title="Links to it" description="Strongest first." />}
+          footer={linkPager.footer}
+          columns={LINK_COLUMNS}
+        />
+      )}
+      <SettingsCard title="About this page">
+        <SiteFacts facts={pageFacts(dates, null)} />
+      </SettingsCard>
+    </>
+  );
+}
+
+/** Way 2: this page's searches beside your tracked websites' best position on each, the comparison only Visibility has. */
+type Standing = "ahead" | "behind" | "alone";
+const standingOf = (row: Search): Standing => (!row.tracked ? "alone" : row.tracked.position < row.position ? "ahead" : "behind");
+const STANDING_WORDS: Record<Standing, string> = { ahead: "A tracked website is higher", behind: "This page is higher", alone: "No tracked website seen" };
+const NOT_IN_TOP = "Not in any tracked website's top 1,000 searches";
+function Page2() {
+  const dates = useDates();
+  const known = dates.last === NOW;
+  const [ticked, setTicked] = useState<string[]>(Object.keys(STANDING_WORDS));
+  const shown = NOW_SEARCHES.filter((row) => ticked.includes(standingOf(row)));
+  const values = useMemo(() => ({ ...searchValues(dates), tracked: (row: Search) => row.tracked?.position ?? null, website: (row: Search) => row.tracked?.host ?? null }), [dates.first, dates.last]);
+  const { sorted, sort } = useBoardSort(shown, values, "position", { ...SEARCH_FIRSTS, tracked: "asc", website: "asc" });
+  const pager = useSitePager(sorted);
+  const withTracked = NOW_SEARCHES.filter((row) => row.tracked).length;
+  const ahead = NOW_SEARCHES.filter((row) => standingOf(row) === "ahead").length;
+  const now = dates.last ? rankingOn(dates.last).length : null;
+  const then = dates.first ? rankingOn(dates.first).length : null;
+  const columns: DataTableColumn<Search>[] = [
+    searchColumns(dates)[0],
+    searchColumns(dates)[1],
+    {
+      key: "tracked", header: head("Tracked", "Best tracked website's position"), align: "right", sortable: true,
+      cell: (row) => (known && row.tracked ? <span className={`font-mono text-[12px] ${row.tracked.position < row.position ? "text-foreground" : "text-secondary"}`}>{row.tracked.position}</span> : <span className="text-[12px] text-muted" title={known ? NOT_IN_TOP : ONLY_NEWEST}>–</span>),
+    },
+    {
+      key: "website", header: head("Website", "The tracked website in that position"), sortable: true, className: "w-[220px] max-w-[220px]",
+      cell: (row) => (known && row.tracked ? <span className="flex min-w-0 items-center gap-2"><SiteMark host={row.tracked.host} iconUrl={iconOf(row.tracked.host)} /><span className="truncate text-[12px] text-secondary">{row.tracked.host}</span></span> : <span className="text-[12px] text-muted">–</span>),
+    },
+    searchColumns(dates)[4],
+  ];
+  return (
+    <>
+      <PageTitle />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Searches it ranks for" value={now === null ? "–" : fmt(now)} detail={countLine(dates, now, then)} />
+        <Figure label="With a tracked website" value={known ? fmt(withTracked) : "–"} detail={known ? `Of ${fmt(NOW_SEARCHES.length)} searches` : ONLY_NEWEST} />
+        <Figure label="A tracked website is higher" value={known ? fmt(ahead) : "–"} detail={known ? `Of those ${fmt(withTracked)}` : ONLY_NEWEST} />
+        <Figure label="Estimated visits a month" value={known ? fmt(RANK.traffic) : "–"} detail={known ? `On ${dayWords(NOW)}` : ONLY_NEWEST} />
+      </FigureRow>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.keyword}
+        onRowClick={noop}
+        filters={<TickSelect label="Show" everyWord="Every search" choices={(Object.keys(STANDING_WORDS) as Standing[]).map((key) => ({ key, label: STANDING_WORDS[key] }))} ticked={ticked} onChange={setTicked} />}
+        cardHeader={<TableBar footer={pager.footer} noun="searches" title="Beside your tracked websites" description={known ? `At the check on ${dayWords(NOW)}.` : `${ONLY_NEWEST}.`} />}
+        footer={pager.footer}
+        sort={sort}
+        columns={columns}
+      />
+      <SettingsCard title="About this page">
+        <SiteFacts facts={pageFacts(dates, <RecordLinkCell href="#">{`${fmt(LINKING_WEBSITES.length)} website, ${LIVE_LINKS.length} links`}</RecordLinkCell>)} />
+      </SettingsCard>
+    </>
+  );
+}
+
+/**
+ * Way 3: how many of this page's searches each website had on page one at each check, the page's own line solid and each
+ * tracked website's dashed, behind a tick list (Anthony, on the canvas: "i think we need to make this a line chart", then
+ * "can we add a multi select drop down to this chart - for the tracked sites"). Links open from the fourth box.
+ */
+const PAGE_ONE = 10;
+const placeOn = (search: Search, host: string, day: string) => (day === NOW ? search.trackedAll[host]?.now ?? null : day === BEFORE ? search.trackedAll[host]?.before ?? null : null);
+const pageOneOn = (day: string) => rankingOn(day).filter((search) => (positionOn(search, day) as number) <= PAGE_ONE).length;
+const trackedPageOneOn = (host: string, day: string) => rankingOn(day).filter((search) => {
+  const place = placeOn(search, host, day);
+  return place !== null && place <= PAGE_ONE;
+}).length;
+/** The tracked websites with a page-one place on any of this page's searches, the most first. */
+const TRACKED_HOSTS = [...new Set(SEARCHES.flatMap((search) => Object.keys(search.trackedAll)))]
+  .map((host) => ({ host, most: Math.max(...CHECK_DAYS.map((day) => trackedPageOneOn(host, day))) }))
+  .filter((entry) => entry.most > 0)
+  .sort((left, right) => right.most - left.most || left.host.localeCompare(right.host))
+  .map((entry) => entry.host);
+// Each tracked website keeps one colour whichever are ticked. Orange is this page's, and amber is left out so no tracked
+// website's colour sits beside it, as on the keyword page.
+const TRACKED_COLOURS = [SITE_SERIES_COLOURS[1], SITE_SERIES_COLOURS[2], SITE_SERIES_COLOURS[4], SITE_SERIES_COLOURS[6], SITE_SERIES_COLOURS[5]];
+const hostKey = (host: string) => host.replace(/[^a-z0-9]/gi, "");
+function Page3() {
+  const dates = useDates();
+  const [shown, setShown] = useState<string[]>(TRACKED_HOSTS);
+  const drawn = TRACKED_HOSTS.filter((host) => shown.includes(host));
+  const data = dates.checks.map((day) => datedRow({ day }, { page: pageOneOn(day), ...Object.fromEntries(drawn.map((host) => [hostKey(host), trackedPageOneOn(host, day)])) }));
+  const series = [
+    { key: "page", name: "This page", colour: SITE_SERIES_COLOURS[0] },
+    ...drawn.map((host) => ({ key: hostKey(host), name: host, colour: TRACKED_COLOURS[TRACKED_HOSTS.indexOf(host) % TRACKED_COLOURS.length], dashed: true })),
+  ];
+  // Words copied from the keyword page's chart: the tick list says only "Tracked websites", every one ticked to start.
+  const trackedMenu = <TickSelect align="end" label="Tracked websites" everyWord="" choices={TRACKED_HOSTS.map((host) => ({ key: host, label: host }))} ticked={shown} onChange={setShown} changed={false} />;
+  const values = useMemo(() => searchValues(dates), [dates.first, dates.last]);
+  const [search, setSearch] = useState("");
+  const { sorted, sort } = useBoardSort(SEARCHES.filter((row) => positionOn(row, dates.last) !== null && row.keyword.includes(search.trim().toLowerCase())), values, "position", SEARCH_FIRSTS);
+  const pager = useSitePager(sorted);
+  return (
+    <>
+      <PageTitle />
+      <PageFigures linksHref="#links" />
+      <SiteChartCard
+        title="Its searches on page one"
+        hint={`How many of this page's searches each website had on page one, at each check ${dates.when}.`}
+        controls={trackedMenu}
+        exportName={`${HOST}-page-searches-by-position`}
+        csv={() => ""}
+        enoughData={data.length > 0}
+      >
+        <SiteLineChart sharedScale data={data} series={series} />
+      </SiteChartCard>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.keyword}
+        onRowClick={noop}
+        search={{ value: search, onChange: setSearch, placeholder: "Search keywords…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="searches" title="Its searches" description={tableLine(dates)} />}
+        footer={pager.footer}
+        sort={sort}
+        columns={searchColumns(dates)}
+      />
+      <SettingsCard title="About this page">
+        <SiteFacts facts={pageFacts(dates, null)} />
+      </SettingsCard>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = {
+  pages: { Page: TopPages, path: "/keywords/pages", search: "period=last6Months", menu: "keywordsPages" },
+  page1: { Page: Page1, path: "/keywords/pages/page", search: "path=%2Fcupboard-handles-knobs.html&period=last6Months", menu: "keywordsPages" },
+  page2: { Page: Page2, path: "/keywords/pages/page", search: "path=%2Fcupboard-handles-knobs.html&period=last6Months", menu: "keywordsPages" },
+  page3: { Page: Page3, path: "/keywords/pages/page", search: "path=%2Fcupboard-handles-knobs.html&period=last6Months", menu: "keywordsPages" },
+} as const;
+type View = keyof typeof VIEWS;
+
+function mount(element: HTMLElement, view: View = "pages") {
+  const chosen = VIEWS[view] ?? VIEWS.pages;
+  window.__HK_PATH = `/app/sites/${SITE_ID}${chosen.path}`;
+  window.__HK_SEARCH = chosen.search;
+  const root = createRoot(element);
+  root.render(<Frame current={chosen.menu}><chosen.Page /></Frame>);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenPagesBoard?: { mount: typeof mount }; __HK_PATH?: string; __HK_SEARCH?: string } }
+window.HakkenPagesBoard = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

@@ -4,8 +4,8 @@ import { internalMutation } from "./_generated/server";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { holdFor } from "./assistantReads";
-import { creditDayOf, sectionOfWork } from "./creditKinds";
-import type { CreditRunStart } from "./creditLedger";
+import { CREDIT_SECTIONS, creditDayOf, creditMonthNamed, creditMonthOf, sectionOfWork } from "./creditKinds";
+import { bumpSectionMonth, type CreditRunStart } from "./creditLedger";
 
 /**
  * What a charge saves beside its credits, for Usage to show (Anthony, 2026-11-23, on the Usage canvas: "lets add all
@@ -126,6 +126,87 @@ async function moveToWebsite(ctx: MutationCtx, charge: Doc<"creditCharges">, web
   }
   // Its refund line, if it had one, names the website too.
   if (back && !back.websiteId) await ctx.db.patch(back._id, { websiteId });
+}
+
+/** A company's charges read a page while its month's section totals are worked out again. */
+const SECTION_REBUILD_PAGE = 200;
+
+/**
+ * One company's month of section totals, worked out again from its charges (usage-for-clients-plan-2026-11-23.md,
+ * "The reads"): what each charge stands at, less anything given back, under its section. A page of charges at a
+ * time, each booking the next. The first page clears the month's rows and notes when it began; a charge that closes
+ * after that is counted as it closes, so the pages count only the ones before it. Run it while nothing is being
+ * recounted. Safe to run again.
+ */
+export const rebuildSectionMonth = internalMutation({
+  args: { companyId: v.id("companies"), month: v.string(), cursor: v.optional(v.string()), startedAt: v.optional(v.number()) },
+  returns: v.object({ counted: v.number(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const startedAt = args.startedAt ?? now;
+    if (args.cursor === undefined) {
+      const before = await ctx.db
+        .query("creditSectionMonths")
+        .withIndex("by_company_month_section", (q) => q.eq("companyId", args.companyId).eq("month", args.month))
+        .take(CREDIT_SECTIONS.length);
+      for (const row of before) await ctx.db.delete(row._id);
+    }
+    const { startsAt, endsAt } = creditMonthNamed(args.month);
+    const page = await ctx.db
+      .query("creditCharges")
+      .withIndex("by_company_at", (q) => q.eq("companyId", args.companyId).gte("at", startsAt).lt("at", Math.min(endsAt, startedAt)))
+      .paginate({ cursor: args.cursor ?? null, numItems: SECTION_REBUILD_PAGE });
+    let counted = 0;
+    for (const charge of page.page) {
+      if (charge.entry !== "charge" || charge.state !== "charged" || !charge.kind) continue;
+      const back = await ctx.db.query("creditCharges").withIndex("by_run_key", (q) => q.eq("runKey", `refund:${charge._id}`)).first();
+      const given = back && back.at < startedAt ? back.creditsIn : 0;
+      await bumpSectionMonth(ctx, charge, args.month, { credits: (charge.creditsNow ?? charge.creditsOut) - given, runs: 1 }, now);
+      counted += 1;
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.creditDetail.rebuildSectionMonth, { companyId: args.companyId, month: args.month, cursor: page.continueCursor, startedAt });
+    }
+    return { counted, done: page.isDone };
+  },
+});
+
+/** Companies handled a page, each booking a rebuild for every month it has credits in. */
+const SECTION_FILL_COMPANIES = 20;
+
+/**
+ * Fill every company's section totals for the months before they were kept, a page of companies at a time, each
+ * month its own run of pages (`rebuildSectionMonth`): from the company's first month with credits to this one. Run
+ * once `fillChargeDetail` has given old charges their section.
+ *
+ *   npx convex run creditDetail:fillSectionMonths '{}'
+ */
+export const fillSectionMonths = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())), months: v.optional(v.number()) },
+  returns: v.object({ months: v.number(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const thisMonth = creditMonthOf(Date.now()).month;
+    const page = await ctx.db.query("companies").paginate({ cursor: args.cursor ?? null, numItems: SECTION_FILL_COMPANIES });
+    let months = args.months ?? 0;
+    for (const company of page.page) {
+      const first = await ctx.db.query("creditMonthRollups").withIndex("by_company_month", (q) => q.eq("companyId", company._id)).first();
+      for (let month = first?.month; month && month <= thisMonth; month = nextMonthOf(month)) {
+        await ctx.scheduler.runAfter(0, internal.creditDetail.rebuildSectionMonth, { companyId: company._id, month });
+        months += 1;
+      }
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.creditDetail.fillSectionMonths, { cursor: page.continueCursor, months });
+    }
+    return { months, done: page.isDone };
+  },
+});
+
+/** The month after `YYYY-MM`. */
+function nextMonthOf(month: string): string {
+  const year = Number(month.slice(0, 4));
+  const index = Number(month.slice(5, 7));
+  return index === 12 ? `${year + 1}-01` : `${year}-${String(index + 1).padStart(2, "0")}`;
 }
 
 const FILL_PAGE = 100;

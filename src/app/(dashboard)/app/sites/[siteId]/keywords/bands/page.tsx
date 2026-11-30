@@ -12,7 +12,7 @@ import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIE
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { CUT_COLUMN, PageLinkCell, PositionCell, RecordLinkCell } from "../../../_components/SiteCells";
+import { CUT_COLUMN, PositionCell, RecordLinkCell } from "../../../_components/SiteCells";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
 import { SiteLineChart } from "../../../_components/SiteCharts";
 import { useSiteRange } from "../../../_components/SiteDateRange";
@@ -28,7 +28,6 @@ import { SiteSees } from "../../../_components/SiteSees";
 import { bandsSees } from "@/convex/utils/sees/eyeData/visibilityKeywords";
 import { useSitePager } from "../../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
-import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 
 const BANDS = ["p01_03", "p04_10", "p11_20", "p21_50", "p51_up"] as const;
 type Band = (typeof BANDS)[number];
@@ -44,12 +43,13 @@ const MOVE_COLOURS = { up: CHART_SERIES_TEAL, down: CHART_SERIES_AMBER, fresh: C
 const tint = (colour: string) => `color-mix(in srgb, ${colour} 20%, transparent)`;
 
 type MovedRow = FunctionReturnType<typeof api.siteBands.listBandMoves>["rows"][number];
-type ClosestRow = FunctionReturnType<typeof api.siteBands.bandMoves>["closest"]["rows"][number];
 
 /**
  * The columns that sort (docs/plans/active/sites-table-sorting-plan.md): the
  * search A to Z, where it was and is from the top, the band it landed in from
- * the top, and the most searched first — the order both lists open on.
+ * the top, and the most searched first, the order it opens on. The list of
+ * searches closest to page one came off on 27 November 2026 (Anthony: "on the
+ * position bands page remove this table"); Page two's box opens them all.
  */
 const MOVED_SORTS: SiteSortColumns<MovedRow, "keyword" | "was" | "now" | "band" | "volume"> = {
   keyword: { value: (row) => row.keyword, first: "asc" },
@@ -57,12 +57,6 @@ const MOVED_SORTS: SiteSortColumns<MovedRow, "keyword" | "was" | "now" | "band" 
   now: { value: (row) => row.now, first: "asc" },
   band: { value: (row) => BANDS.indexOf(row.to), first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
-};
-const CLOSEST_SORTS: SiteSortColumns<ClosestRow, "keyword" | "position" | "volume" | "traffic"> = {
-  keyword: { value: (row) => row.keyword, first: "asc" },
-  position: { value: (row) => row.position, first: "asc" },
-  volume: { value: (row) => row.volume, first: "desc" },
-  traffic: { value: (row) => row.traffic, first: "desc" },
 };
 const keywordOf = (row: { keyword: string }) => row.keyword;
 
@@ -126,13 +120,6 @@ export default function SiteBandsPage() {
 
   const { rows: movedSorted, tableSort: movedSort } = useSiteSortedList(moved?.rows, MOVED_SORTS, { opening: "volume", name: keywordOf });
   const movedPager = useSitePager(movedSorted, { isLoading: moved === undefined, cut: moved?.cut });
-  const closestRows = moves?.closest.rows;
-  const { rows: closestSorted, tableSort: closestSort } = useSiteSortedList(closestRows, CLOSEST_SORTS, { opening: "volume", name: keywordOf, table: "closest" });
-  const closestPager = useSitePager(closestSorted, {
-    isLoading: moves === undefined,
-    cut: moves && moves.closest.total > moves.closest.rows.length ? moves.closest.rows.length : null,
-    table: "closest",
-  });
   // On a list held in part a search can be new to it and have ranked before, below the list's limit (§4.C).
   const bandName = (from: From) => (from === "none" ? t(partHeld ? "moves.newToList" : "moves.notRanking") : tb(from));
   // Where a search moved, band to band: "11–20 → 1–3", or "new → 51+".
@@ -269,37 +256,6 @@ export default function SiteBandsPage() {
         ]}
       />
 
-      <DataTable
-        rows={closestPager.pageRows}
-        rowKey={(row) => row.keyword}
-        onRowClick={(row) => router.push(recordHref({ kind: "keyword", keyword: row.keyword }))}
-        cardHeader={<TableBar
-          footer={closestPager.footer}
-          noun="searches"
-          title={t("closest.title")}
-          description={partHeld ? t("closest.descriptionHeld") : t("closest.description")}
-          actions={moves && moves.bands.p11_20 > 0 ? (
-            <Link href={listHref("keywords", { band: "p11_20" })} className="whitespace-nowrap text-[13px] text-info hover:underline">
-              {t("closest.all", { count: formatNumber(moves.bands.p11_20) })} →
-            </Link>
-          ) : null}
-        />}
-        empty={{ icon: <Layers className="h-8 w-8 text-muted/30" />, label: t("closest.empty") }}
-        footer={closestPager.footer}
-        sort={closestSort}
-        columns={[
-          { key: "keyword", header: t("closest.columns.keyword"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "keyword", keyword: row.keyword })}>{row.keyword}</RecordLinkCell> },
-          { key: "position", header: t("closest.columns.position"), align: "right", sortable: true, cell: (row) => <PositionCell position={row.position} /> },
-          { key: "volume", header: t("closest.columns.volume"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.volume)}</span> },
-          { key: "traffic", header: t("closest.columns.traffic"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.traffic)}</span> },
-          {
-            key: "page",
-            header: t("closest.columns.page"),
-            className: CUT_COLUMN.second,
-            cell: (row) => (row.page ? <PageLinkCell href={recordHref({ kind: "page", page: row.page })} page={row.page} /> : <NoFigure />),
-          },
-        ]}
-      />
     </div>
   );
 }

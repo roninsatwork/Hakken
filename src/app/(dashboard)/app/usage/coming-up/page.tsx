@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
 import type { FunctionReturnType } from "convex/server";
 import { CalendarClock, Gauge } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import Header from "@/src/ui/components/layout/Header";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Meter } from "@/src/ui/components/screens/Meter";
@@ -13,16 +13,21 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pagination";
 import { ListDownload } from "../../sites/_components/SiteDownloads";
+import { RecordLinkCell } from "../../sites/_components/SiteCells";
+import { UsageFrame } from "../_components/UsageFrame";
 import { UsageWebsiteName } from "../_components/UsageParts";
+import { checkHref, checkKey } from "./checkKey";
 import { useUsageWords } from "../_components/usageWords";
 
 /**
  * Usage → Coming up (docs/plans/active/usage-credits-plan.md, board
  * ComingUp): what the company's schedules will use — to the end of this
  * month and in the next — worked out from how each scheduled check has run.
+ *
+ * Inside Usage's menu since 2026-11-23, with a lean table (usage-for-clients-plan-2026-11-23.md, row 6): one line a
+ * row, each opening the check's own page, which says who set it up and what a run uses.
  */
 
 type ComingUp = NonNullable<FunctionReturnType<typeof api.creditUsage.usageComingUp>>;
@@ -35,6 +40,7 @@ export default function UsageComingUpPage() {
   const [website, setWebsite] = useState("");
   const [often, setOften] = useState("");
   const [page, setPage] = useState(1);
+  const router = useRouter();
 
   const checks = data?.checks;
   const oftenOf = (check: Check) => words.often(check.everyDays);
@@ -54,10 +60,11 @@ export default function UsageComingUpPage() {
   const shownNextMonth = rows?.reduce((sum, check) => sum + check.nextMonth, 0) ?? 0;
 
   return (
-    <>
-      <Header />
-      <div className="flex flex-col gap-6 pb-8">
-        <PageHeader divider icon={<Gauge className="h-6 w-6 text-brand" />} title={words.t("comingUp.title")} description={words.t("comingUp.description")} />
+    <UsageFrame
+      current="comingUp"
+      month={false}
+      header={<PageHeader divider icon={<Gauge className="h-6 w-6 text-brand" />} title={words.t("comingUp.title")} description={words.t("comingUp.description")} />}
+    >
         <Notice>{words.t("comingUp.notice")}</Notice>
         {data === null ? <Notice>{words.t("noCompany")}</Notice> : (
           <>
@@ -74,7 +81,8 @@ export default function UsageComingUpPage() {
 
             <DataTable
               rows={rows === undefined ? undefined : paged.items}
-              rowKey={(check) => check.taskId ?? `${check.kind}:${check.website?.websiteId ?? "none"}`}
+              rowKey={checkKey}
+              onRowClick={(check) => router.push(checkHref(check))}
               search={{ value: search, onChange: (next) => { setSearch(next); setPage(1); }, placeholder: words.t("comingUp.search") }}
               filters={(
                 <>
@@ -110,37 +118,24 @@ export default function UsageComingUpPage() {
               footer={{ mode: "paged", page: paged.page, totalPages: paged.totalPages, totalCount: paged.totalItems, pageSize: paged.pageSize, isLoading: data === undefined, onPageChange: setPage }}
               columns={[
                 {
-                  key: "next",
-                  header: words.t("comingUp.columns.next"),
-                  cell: (check) => (
-                    <span className="flex flex-col font-mono text-[12px] tabular-nums">
-                      <span className="whitespace-nowrap text-foreground">{words.date(check.nextAt)}</span>
-                      <span className="text-secondary">{words.time(check.nextAt)}</span>
-                    </span>
-                  ),
-                },
-                {
                   key: "task",
                   header: words.t("comingUp.columns.task"),
-                  // A Hakken task by its title, with its kind beneath (hakken-tasks-plan.md, across all of it).
-                  cell: (check) => check.title ? (
-                    <span className="flex flex-col">
-                      <span className="text-[13px] text-foreground">{check.title}</span>
-                      <span className="text-[11px] text-secondary">{words.kind(check.kind)}</span>
-                    </span>
-                  ) : <span className="text-[13px] text-foreground">{words.kind(check.kind)}</span>,
+                  // A check's name is short ("Rankings"): the name's least, so the website beside it isn't cut.
+                  className: "w-[24%] min-w-[160px] max-w-0",
+                  // A Hakken task by its title (hakken-tasks-plan.md, across all of it); its kind is on its own page.
+                  cell: (check) => <RecordLinkCell href={checkHref(check)} cut>{check.title ?? words.kind(check.kind)}</RecordLinkCell>,
                 },
-                { key: "website", header: words.t("comingUp.columns.website"), cell: (check) => <UsageWebsiteName website={check.website} words={words} /> },
-                { key: "often", header: words.t("comingUp.columns.often"), cell: (check) => <TagLabel>{oftenOf(check)}</TagLabel> },
-                { key: "setUpBy", header: words.t("comingUp.columns.setUpBy"), cell: (check) => <span className="whitespace-nowrap text-[13px] text-foreground">{check.setUpBy ?? "–"}</span> },
-                { key: "each", header: words.t("comingUp.columns.each"), align: "right", cell: (check) => <span className="font-mono text-[12px] tabular-nums text-secondary">{words.number(check.each)}</span> },
-                { key: "thisMonth", header: words.t("comingUp.columns.thisMonth"), align: "right", cell: (check) => <span className="font-mono text-[13px] text-foreground">{check.toMonthEnd ? words.number(check.toMonthEnd) : "–"}</span> },
-                { key: "nextMonth", header: words.t("comingUp.columns.nextMonth"), align: "right", cell: (check) => <span className="font-mono text-[13px] text-foreground">{words.number(check.nextMonth)}</span> },
+                { key: "website", header: words.t("comingUp.columns.website"), className: "w-[22%] min-w-[120px] max-w-0", cell: (check) => <UsageWebsiteName website={check.website} words={words} cut /> },
+                { key: "next", header: <span className="whitespace-nowrap">{words.t("comingUp.columns.next")}</span>, cell: (check) => // The day alone: its time is on the check's own page (usage-for-clients-plan-2026-11-23.md, "Every table is lean").
+                  <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-secondary">{words.date(check.nextAt)}</span> },
+                { key: "often", header: <span className="whitespace-nowrap">{words.t("comingUp.columns.often")}</span>, cell: (check) => <span className="whitespace-nowrap text-[13px] text-secondary">{oftenOf(check)}</span> },
+                // "This month" as drawn, ten letters at most; the longer name on hover (AGENTS.md, "Tables are lean").
+                { key: "thisMonth", header: <span className="whitespace-nowrap" title={words.t("comingUp.columns.thisMonth")}>{words.t("month.thisMonth")}</span>, align: "right", cell: (check) => <span className="font-mono text-[13px] text-foreground">{check.toMonthEnd ? words.number(check.toMonthEnd) : "–"}</span> },
+                { key: "nextMonth", header: <span className="whitespace-nowrap">{words.t("comingUp.columns.nextMonth")}</span>, align: "right", cell: (check) => <span className="font-mono text-[13px] text-foreground">{words.number(check.nextMonth)}</span> },
               ]}
             />
           </>
         )}
-      </div>
-    </>
+    </UsageFrame>
   );
 }

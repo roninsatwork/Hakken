@@ -1,0 +1,23 @@
+// The board's pretend address, set by opening.ts before any part reads it. The address's query is live: a menu that
+// changes it (the dates menu) moves every part that reads it, as the app's own address does.
+import { useMemo, useSyncExternalStore } from "react";
+declare global { interface Window { __HK_PATH?: string; __HK_SEARCH?: string } }
+
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => listeners.delete(listener); };
+const readSearch = () => window.__HK_SEARCH ?? "";
+function go(url: string) {
+  const at = url.indexOf("?");
+  window.__HK_SEARCH = at >= 0 ? url.slice(at + 1) : "";
+  listeners.forEach((listener) => listener());
+}
+
+export const usePathname = () => window.__HK_PATH ?? "/app/sites";
+export const useRouter = () => ({ push: go, replace: go, back() {}, refresh() {}, prefetch() {} });
+export const useSearchParams = () => {
+  const search = useSyncExternalStore(subscribe, readSearch, readSearch);
+  return useMemo(() => new URLSearchParams(search), [search]);
+};
+export const useParams = () => ({});
+export const redirect = () => {};
+export const notFound = () => {};

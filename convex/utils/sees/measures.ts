@@ -199,12 +199,15 @@ const COUNTS: Record<string, Measure> = {
   swaps: { words: "days Google swapped pages", kind: "count", lessIsBetter: true },
   // Visibility's Backlinks and Keywords (own/visibility.ts, `linksAndKeywords`; ask-hakken-every-chart-page-plan-2026-11-03.md
   // section 10): links gained and lost, the servers links come from, the searches on Google's first page as each Keywords
-  // page counts them, and the rivals you watch. Last, and named for these pages alone, so no other table's main figure changes.
+  // page counts them, and the tracked websites. Last, and named for these pages alone, so no other table's main figure changes.
+  // A rival is a tracked website on Visibility (Anthony, 27 November 2026), so the share reads "of all the tracked websites".
   linksGained: { words: "links gained", kind: "count" },
   linksLost: { words: "links lost", kind: "count", lessIsBetter: true },
   linkServers: { words: "servers linking here", kind: "count" },
   pageOneSearches: { words: "searches on Google's first page", kind: "count" },
-  rivalsWatched: { words: "rivals you watch", kind: "count" },
+  rivalsWatched: { words: "tracked websites", kind: "count" },
+  // Local listings count rivals' Google profiles, not websites, so they keep the listings table's own name ("Rivals you watch").
+  localRivalsWatched: { words: "rivals you watch", kind: "count" },
   // Google Analytics' own (own/googleAnalytics.ts, 2026-11-04): the visits or views a few pages lost or gained, as a share
   // of all a channel or the website lost, and Live's people in the last 30 minutes. Worked out by its rules, never a field.
   visitsLost: { words: "visits lost", kind: "count", lessIsBetter: true },

@@ -91,6 +91,22 @@ export function formatShortMonth(month: string): string {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(siteLocale(), { month: "short", year: "2-digit", timeZone: "UTC" });
 }
 
+/**
+ * `2026-10-05` as "5 October": a day inside a sentence, as the redone screens write it ("No change since 5 October").
+ * The year only when it isn't this one.
+ */
+export function formatDayInWords(day: string): string {
+  const thisYear = String(new Date().getUTCFullYear());
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString(siteLocale(), {
+    day: "numeric", month: "long", ...(day.startsWith(thisYear) ? {} : { year: "numeric" as const }), timeZone: "UTC",
+  });
+}
+
+/** `2026-10` as "October": a month inside a sentence ("in October"). */
+export function formatMonthInWords(month: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(siteLocale(), { month: "long", timeZone: "UTC" });
+}
+
 /** `2026-09` as "September 2026". */
 export function formatMonth(month: string): string {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(siteLocale(), { month: "long", year: "numeric", timeZone: "UTC" });

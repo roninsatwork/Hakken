@@ -69,7 +69,9 @@ export function setupPaused(page: SitePage, counts: SetupCounts): boolean {
 }
 
 // Brand radar's group left with its pages on 26 November 2026 (brand-radar-generative-search-plan-2026-11-26.md).
-export const SITE_PAGE_GROUPS: SitePageGroup[] = ["site", "ai", "google", "local", "reviews", "keywords", "paid", "competitors", "backlinks", "mentions"];
+// Organic search sits straight after Site (Anthony, 27 November 2026: "move organic search on the secondary menu to be the
+// secondary nav item under site").
+export const SITE_PAGE_GROUPS: SitePageGroup[] = ["site", "keywords", "ai", "google", "local", "reviews", "paid", "competitors", "backlinks", "mentions"];
 
 export const SITE_PAGES: SitePage[] = [
   { id: "overview", group: "site", segment: "", built: true },
@@ -204,6 +206,8 @@ export const DATED_SEGMENTS: ReadonlySet<string> = new Set([
   "keywords",
   "keywords/keyword",
   "keywords/pages",
+  // A page's own screen follows the dates since Way 3 (27 November 2026).
+  "keywords/pages/page",
   "keywords/bands",
   "keywords/new-lost",
   "paid",

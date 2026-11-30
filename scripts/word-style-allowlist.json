@@ -426,7 +426,6 @@
       "sites.googleQuestions.description",
       "sites.keywordRecord.about.notInList",
       "sites.keywordRecord.about.tooFew",
-      "sites.keywordRecord.chartHint",
       "sites.keywordRecord.checkedOnceNotice",
       "sites.linkCard.none",
       "sites.linkSources.largestOnly",
@@ -446,12 +445,6 @@
       "sites.newLost.startNotes.FIRST",
       "sites.newLost.startNotes.FIRST_LIST",
       "sites.organic.readOf",
-      "sites.overview.branded.hint",
-      "sites.overview.branded.hintHeld",
-      "sites.overview.pageKinds.hint",
-      "sites.overview.pageKinds.hintClassified",
-      "sites.overview.pageKinds.hintHeld",
-      "sites.overview.pageKinds.hintHeldClassified",
       "sites.paidKeywords.listing",
       "sites.radar.notice",
       "sites.radar.noticeUnpriced",
@@ -550,14 +543,10 @@
       "ui.hakkenSees.findings.trackingBehaviour",
       "ui.hakkenSees.findings.trackingCheck",
       "usage.byWebsite.description",
-      "usage.byWork.description",
       "usage.comingUp.description",
-      "usage.lines.description",
       "usage.owed",
       "usage.statement.description",
       "usage.statement.soFar",
-      "usage.websites.description",
-      "usage.where.statement",
       "user.preferences.theme.what"
     ],
     "dash": [
@@ -680,7 +669,6 @@
       "ai.knowledge.empty.description",
       "sites.linkSources.description",
       "sites.reviews.rivals.description",
-      "usage.byWork.description",
       "user.preferences.theme.what"
     ],
     "swap": [

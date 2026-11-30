@@ -1,0 +1,441 @@
+// Visibility's keyword page (a search's own page) in a new look, three ways (Anthony, 27 November 2026, of today's page:
+// "it def need looking from a ui perspective ... lets add this to a canvas with a new look"). Each way keeps every fact
+// today's page shows and its Position over time chart ("i like the chart of over time of the current version"). The look
+// follows Search Console's redone keyword page: a back row, the title with its icon, the boxes, the chart, then cards
+// stacked full width.
+// Figures are morehandles.co.uk's "door handles" on dev (siteRecords:keywordRecord), checks of 5 October and 15 November 2026.
+import "./opening";
+import { useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { Globe, Search as SearchIcon } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SettingsCard, SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+import { SectionMenu, type SectionMenuGroup } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { useSearchParams } from "next/navigation";
+import { OpeningPeriodContext, useOpeningPeriod } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { parseSitePeriod } from "@/src/app/(dashboard)/app/sites/_components/siteRange";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { CUT_COLUMN, RecordLinkCell, TrendCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteLineChart, type SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { SiteFacts, type SiteFact } from "@/src/app/(dashboard)/app/sites/_components/SiteRecordParts";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import DATA from "./data.json";
+
+const noop = () => {};
+const SITE_ID = "gs7s64z25gddkrkcarvpfjxw7x8fqkwn";
+const HOST = "morehandles.co.uk";
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks", "sites", "keywordResearch"]);
+const LAST_CHECKED_AT = Date.UTC(2026, 10, 26, 16, 42, 28);
+// Dates as the redone screens write them: "5 October", never "5 Oct 2026".
+const BEFORE = { day: "2026-10-05", words: "5 October" };
+const NOW = { day: "2026-11-15", words: "15 November" };
+const fmt = (value: number) => value.toLocaleString("en-GB");
+
+const ICONS = DATA.icons as Record<string, string>;
+const iconOf = (host: string) => (ICONS[host] ? `/_blob/${ICONS[host]}` : null);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The figures, as today's page reads them (siteRecords:keywordRecord).
+
+type Rival = { host: string; position: number | null; page: string | null };
+const RECORD = DATA.record as {
+  keyword: string;
+  rank: { position: number; previousPosition: number; volume: number; traffic: number; page: string; pageRank: number; pageReferringDomains: number; pageBacklinks: number; firstSeenDay: string; day: string };
+  search: { competitionLevel: string; difficulty: number; resultsCount: number; searchIntent: string; serpFeatures: string[]; trend: number[] };
+  rivals: Rival[];
+};
+const KEYWORD = RECORD.keyword;
+const RANK = RECORD.rank;
+const SEARCH = RECORD.search;
+type Site = { host: string; position: number | null; page: string | null; you: boolean };
+const SITES: Site[] = [
+  { host: HOST, position: RANK.position, page: RANK.page, you: true },
+  ...RECORD.rivals.map((rival) => ({ host: rival.host, position: rival.position, page: rival.page, you: false })),
+].sort((left, right) => (left.position ?? 999) - (right.position ?? 999));
+const SEEN_RIVALS = SITES.filter((site) => !site.you && site.position !== null);
+
+// Today's page's own words for these (sites.common.features, sites.keywordRecord.about).
+const FEATURE_WORDS: Record<string, string> = {
+  popular_products: "Popular products", people_also_search: "People also search for", people_also_ask: "People also ask",
+  find_results_on: "Find results on", local_pack: "Map pack", images: "Images", related_searches: "Related searches",
+};
+const INTENT_WORDS: Record<string, string> = { transactional: "To buy or book", informational: "To find something out" };
+const LEVEL_WORDS: Record<string, string> = { HIGH: "Lots", MEDIUM: "Some", LOW: "A few" };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu, top bar and website header, as Visibility has them, with Organic search after Site.
+
+function menuGroups(): SectionMenuGroup[] {
+  const item = (id: string, label: string, count?: string) => ({ id, label, href: "#", count: count ?? null });
+  return [
+    { id: "site", label: "Site", items: [item("overview", "Overview"), item("assets", "Your assets", "12"), item("yourPages", "Your pages", "14,336"), item("audit", "Site audit")] },
+    { id: "keywords", label: "Organic search", items: [item("keywordsAll", "Keywords", "5,397"), item("keywordsPages", "Top pages", "817"), item("keywordsBands", "Position bands", "435"), item("keywordsNewLost", "New and lost"), item("keywordsStructure", "Site structure")] },
+    { id: "ai", label: "AI answers", items: [item("aiAnswers", "Full answers")] },
+    { id: "google", label: "Google results", items: [item("googleSearches", "Your searches"), item("googleTrackedFanOut", "Tracked fan-out queries"), item("googleMoves", "Wins and losses"), item("googleAbove", "Who ranks above you"), item("googleFeatures", "Search features"), item("googleQuestions", "Questions people ask")] },
+    { id: "local", label: "Local", items: [item("localProfile", "Business profile"), item("localMaps", "Map rankings"), item("localMarket", "Local market"), item("localActivity", "Rival activity"), item("localListings", "Your listings")] },
+    { id: "reviews", label: "Reviews", items: [item("reviewsYours", "Your reviews"), item("reviewsSay", "What customers say"), item("reviewsRivals", "Against rivals")] },
+    { id: "paid", label: "Paid search", items: [item("paidSummary", "Summary"), item("paidKeywords", "Paid keywords")] },
+    { id: "competitors", label: "Competitors", items: [item("competitorsSideBySide", "Side by side"), item("competitorsOrganic", "Organic competitors"), item("competitorsGap", "Content gap"), item("competitorsMap", "Market map"), item("competitorsSuggested", "Suggested competitors", "46")] },
+    { id: "backlinks", label: "Backlinks", items: [item("backlinksSummary", "Summary"), item("backlinksCompared", "Compared with rivals"), item("backlinksQuality", "Link quality"), item("backlinksWhere", "Where links come from"), item("backlinksAll", "All backlinks"), item("backlinksDomains", "Referring domains"), item("backlinksAnchors", "Anchors"), item("backlinksIps", "Referring IPs"), item("backlinksBroken", "Broken backlinks"), item("backlinksNewLost", "New and lost links")] },
+    { id: "mentions", label: "Web mentions", items: [item("mentionsAll", "All mentions"), item("mentionsRivals", "Against rivals"), item("mentionsListed", "Where to get listed")] },
+  ];
+}
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="Sites" setActiveItem={noop} openSections={{ sites: true }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <DetailHeader
+                    layout="compact"
+                    back={{ label: "Websites", href: "#" }}
+                    icon={<SiteMark host={HOST} owned iconUrl={iconOf(HOST)} />}
+                    title={HOST}
+                    pills={
+                      <>
+                        <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+                        <StatusLabel tone="success">{`Last checked ${formatDateTime(LAST_CHECKED_AT)}`}</StatusLabel>
+                      </>
+                    }
+                    action={<SiteDateRange custom />}
+                  />
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+                    <aside className="lg:sticky lg:top-4 lg:self-start">
+                      <SectionMenu label="Visibility pages" jump={{ label: "Jump to a page", placeholder: "Jump to a page…" }} currentId="keywordsAll" openAtFirst={["site", "keywords"]} groups={menuGroups()} />
+                    </aside>
+                    <section className="flex min-w-0 flex-col gap-6">
+                      <SeesStandIn section="visibility" />
+                      {children}
+                    </section>
+                  </div>
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The parts every way shares.
+
+/** The title as Search Console's redone keyword page has it: a way back above, the search's icon, its words. */
+function KeywordHeader() {
+  return (
+    <DetailHeader
+      back={{ label: "Back to Keywords", href: "#" }}
+      icon={<SearchIcon className="h-5 w-5 text-brand" />}
+      title={KEYWORD}
+      // "Tracked websites", the app's own mark for them (Anthony, 27 November 2026: "why do you called it rival these are tracked sites").
+      description="What Google shows for this search, and where this website and your tracked websites ranked in the dates chosen."
+      pills={<StatusLabel size="md" tone="success">Commercial</StatusLabel>}
+    />
+  );
+}
+
+// Each website's real position at each check (siteGoogle:searchPositions), never one check copied to the other.
+const HISTORY = DATA.history as Record<string, Record<string, number>>;
+const CHECK_DAYS = [BEFORE.day, NOW.day];
+const positionOn = (host: string, day: string | null) => (day ? HISTORY[host]?.[day] ?? null : null);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The dates chosen. Every part of the page follows the dates menu (Anthony, 27 November 2026: "the screen needs to reflect
+// the time period in scope", then "obviously otherwise why have a date range picker"), reading it as the app does
+// (`parseSitePeriod`), and says them as Mentions' chart does: "in October", else "from 27 August to 26 November".
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const dayWords = (day: string) => `${Number(day.slice(8, 10))} ${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}`;
+const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
+const andList = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+type Dates = { when: string; checks: string[]; first: string | null; last: string | null };
+function useDates(): Dates {
+  const params = useSearchParams();
+  const opening = useOpeningPeriod();
+  const range = parseSitePeriod(params, new Date(), opening);
+  const wholeMonth = range.from.endsWith("-01") && range.to === lastOfMonth(range.from);
+  const when = wholeMonth ? `in ${MONTH_NAMES[Number(range.from.slice(5, 7)) - 1]}` : `from ${dayWords(range.from)} to ${dayWords(range.to)}`;
+  const checks = CHECK_DAYS.filter((day) => day >= range.from && day <= range.to);
+  return { when, checks, first: checks[0] ?? null, last: checks.at(-1) ?? null };
+}
+
+/** The three boxes, each for the dates chosen. */
+function KeywordFigures() {
+  const dates = useDates();
+  const now = positionOn(HOST, dates.last);
+  const then = positionOn(HOST, dates.first);
+  const moved = now !== null && then !== null ? then - now : 0;
+  const positionDetail = !dates.last ? `Not checked ${dates.when}`
+    : dates.first === dates.last ? `Checked once, on ${dayWords(dates.last)}`
+    : moved === 0 ? `No change since ${dayWords(dates.first!)}`
+    : moved > 0 ? `Up ${moved} since ${dayWords(dates.first!)}` : `Down ${-moved} since ${dayWords(dates.first!)}`;
+  // Visits are known for the newest check only.
+  const visitsKnown = dates.last === NOW.day;
+  return (
+    <FigureRow columns={3}>
+      <Figure emphasis label="Position" value={now === null ? "–" : String(now)} detail={positionDetail} />
+      {/* Both say "estimated" in their names, since they differ from Search Console's and Analytics' counts (Anthony, 27 November 2026). */}
+      <Figure label="Estimated searches a month" value={fmt(RANK.volume)} detail="Google's figure for an average month in the last year" />
+      <Figure label="Estimated visits a month" value={visitsKnown ? fmt(Math.round(RANK.traffic)) : "–"} detail={visitsKnown ? "Visits Google sends this website from this search" : `Only known for the newest check, on ${NOW.words}`} />
+    </FigureRow>
+  );
+}
+// Each rival keeps one colour. Amber is left out, so no rival's colour sits beside your orange.
+const RIVAL_COLOURS = [SITE_SERIES_COLOURS[1], SITE_SERIES_COLOURS[2], SITE_SERIES_COLOURS[4], SITE_SERIES_COLOURS[5]];
+
+/** Today's Position over time chart. With rivals, each rival's line is dashed beside yours, as Visibility's charts draw rivals. */
+function PositionOverTime({ rivals = false }: { rivals?: boolean }) {
+  // A tick list of rivals to draw, every one ticked to start (Anthony, 27 November 2026, on Way 3: "i want to see a drop
+  // down multi select to turn on and off tracked sites"). Your own line always stays. Words copied from Mentions' chart.
+  const [shown, setShown] = useState<string[]>(SEEN_RIVALS.map((site) => site.host));
+  const rivalsMenu = rivals ? (
+    <TickSelect align="end" label="Tracked websites" everyWord="" choices={SEEN_RIVALS.map((site) => ({ key: site.host, label: site.host }))} ticked={shown} onChange={setShown} changed={false} />
+  ) : undefined;
+  const drawn = rivals ? [SITES.find((site) => site.you)!, ...SEEN_RIVALS.filter((site) => shown.includes(site.host))] : [SITES.find((site) => site.you)!];
+  const keyOf = (site: Site) => site.host.replace(/[^a-z0-9]/gi, "");
+  // Each rival keeps its colour whichever are ticked.
+  const colourOf = (site: Site) => RIVAL_COLOURS[SEEN_RIVALS.findIndex((rival) => rival.host === site.host) % RIVAL_COLOURS.length];
+  const series: SiteSeries[] = drawn.map((site) => ({
+    key: keyOf(site),
+    name: site.you ? `${HOST} · This website` : site.host,
+    colour: site.you ? SITE_SERIES_COLOURS[0] : colourOf(site),
+    ...(site.you ? {} : { dashed: true }),
+  }));
+  if (rivals) series[0] = { ...series[0], name: `${HOST} · This website` };
+  // Only the checks in the dates chosen.
+  const dates = useDates();
+  const data = dates.checks.map((day) => datedRow({ day }, Object.fromEntries(drawn.map((site) => [keyOf(site), positionOn(site.host, day)]))));
+  return (
+    <SiteChartCard
+      title="Position over time"
+      hint={rivals
+        ? `Where this website and your tracked websites stood at each check ${dates.when}. Higher on the chart is better. Position 1 is the top of Google.`
+        : `Where this website stood at each check ${dates.when}. Higher on the chart is better. Position 1 is the top of Google.`}
+      exportName={`${HOST}-${KEYWORD.replace(/[^a-z0-9]+/gi, "-")}-positions`}
+      csv={() => ""}
+      controls={rivalsMenu}
+      enoughData={data.length > 0}
+    >
+      <SiteLineChart reversed sharedScale={rivals} data={data} series={series} />
+    </SiteChartCard>
+  );
+}
+
+/** About this search, every fact today's page lists, in its words. */
+function searchFacts(dates: Dates): SiteFact[] {
+  const low = Math.min(...SEARCH.trend);
+  const high = Math.max(...SEARCH.trend);
+  return [
+    // In the house style (Anthony, 27 November 2026: "Yes, rewrite them"). "How we sort it" is left out: the header says Commercial.
+    { key: "hard", label: "How hard it is to get onto page one", value: `${SEARCH.difficulty} out of 100` },
+    { key: "adverts", label: "Advertisers paying to show on it", value: LEVEL_WORDS[SEARCH.competitionLevel] ?? "–" },
+    { key: "want", label: "What searchers want", value: INTENT_WORDS[SEARCH.searchIntent] ?? "–" },
+    { key: "results", label: "Pages Google found for it", value: fmt(SEARCH.resultsCount) },
+    {
+      key: "shows",
+      label: "What Google shows beside the plain results",
+      // Each of Google's parts its own label, not one long line of commas.
+      value: <span className="flex flex-wrap justify-end gap-x-3 gap-y-1">{SEARCH.serpFeatures.map((key) => <TagLabel key={key}>{FEATURE_WORDS[key] ?? key}</TagLabel>)}</span>,
+    },
+    {
+      key: "trend",
+      label: "Searches each month in the last year",
+      value: (
+        <span className="inline-flex items-center gap-3">
+          <TrendCell trend={SEARCH.trend} label={`Searches each month in the last year: ${SEARCH.trend.join(", ")}`} />
+          <span className="text-secondary">{`Between ${fmt(low)} and ${fmt(high)} a month`}</span>
+        </span>
+      ),
+    },
+    { key: "first", label: "First seen in Google", value: BEFORE.words },
+    { key: "checks", label: "Checked in the dates chosen", value: dates.checks.length > 0 ? andList(dates.checks.map(dayWords)) : "Not checked" },
+  ];
+}
+
+const ONLY_NEWEST = `Only known for the newest check, on ${NOW.words}`;
+const unknown = () => <span className="text-muted" title={ONLY_NEWEST}>–</span>;
+
+/** Your page at the last check in the dates chosen. Its page is known at both checks; its links only at the newest. */
+function pageFacts(dates: Dates): SiteFact[] {
+  const newest = dates.last === NOW.day;
+  return [
+    { key: "page", label: "Page", value: dates.last ? <RecordLinkCell cut href="#" className="text-[12px] text-info">{RANK.page}</RecordLinkCell> : "–" },
+    { key: "strength", label: "How strong its links make it", value: newest ? `${fmt(RANK.pageRank)} out of 1,000` : unknown() },
+    { key: "websites", label: "Other websites linking to it", value: newest ? fmt(RANK.pageReferringDomains) : unknown() },
+    { key: "links", label: "Links to it", value: newest ? fmt(RANK.pageBacklinks) : unknown() },
+  ];
+}
+
+// "Plain results" is the redone screens' name (searchConsole.appearance.months.plain). Known at the newest check only.
+const WHERE_ELSE = "Only in the plain results.";
+const whereElse = (dates: Dates) => (dates.last === NOW.day ? WHERE_ELSE : ONLY_NEWEST);
+const WHERE_ELSE_TITLE = "Where else Google shows this website";
+const PAGE_TITLE = "Your page";
+
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const NARROW = "w-px whitespace-nowrap";
+// The reason sits on hover, so the cell stays one short line in a lean table.
+const NOT_SEEN = "Not in the 1,000 searches that bring it the most visits";
+
+const websiteColumn: DataTableColumn<Site> = {
+  key: "website", header: "Website", className: CUT_COLUMN.first,
+  cell: (site) => (
+    <span className="flex min-w-0 items-center gap-2">
+      <SiteMark small host={site.host} owned={site.you} iconUrl={iconOf(site.host)} />
+      <RecordLinkCell cut href="#">{site.you ? `${site.host} · This website` : site.host}</RecordLinkCell>
+    </span>
+  ),
+};
+const positionColumn: DataTableColumn<Site> = {
+  key: "position", header: head("Position", "Each website's position in Google"), align: "right", className: NARROW,
+  cell: (site) => (site.position === null
+    ? <span className="text-[12px] text-muted" title={NOT_SEEN}>–</span>
+    : <span className="font-mono text-[12px] text-foreground">{site.position}</span>),
+};
+const pageColumn: DataTableColumn<Site> = {
+  key: "page", header: "Page", className: "w-[280px] max-w-[280px]",
+  cell: (site) => (site.page ? <RecordLinkCell cut href="#" className="text-[12px] text-info">{site.page}</RecordLinkCell> : <span className="text-[12px] text-muted" title={ONLY_NEWEST}>–</span>),
+};
+
+/** Every website at the last check in the dates chosen, best first, those with no position last. Pages are known for the newest check. */
+function sitesOn(day: string | null): Site[] {
+  return SITES.map((site) => ({ ...site, position: positionOn(site.host, day), page: day === NOW.day ? site.page : null }))
+    .sort((left, right) => (left.position ?? 999) - (right.position ?? 999));
+}
+
+/** Your rivals on this search, as a standard lean table: you lit, the rivals we don't see last. */
+function RivalsTable({ withPage, views }: { withPage: boolean; views?: ReactNode }) {
+  const dates = useDates();
+  const pager = useSitePager(sitesOn(dates.last));
+  return (
+    <DataTable
+      cardHeader={<TableBar footer={pager.footer} noun="websites" title="Tracked websites on this search" description={!dates.last ? `Not checked ${dates.when}.` : dates.first === dates.last ? `From the check on ${dayWords(dates.last)}, the only one in the dates chosen.` : `From the newest check in the dates chosen, on ${dayWords(dates.last)}.`} />}
+      views={views}
+      rows={pager.pageRows}
+      rowKey={(site) => site.host}
+      rowClassName={(site) => (site.you ? "bg-brand/5" : "")}
+      footer={pager.footer}
+      empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "No tracked website ranks for it." }}
+      columns={withPage ? [websiteColumn, positionColumn, pageColumn] : [websiteColumn, positionColumn]}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The three ways.
+
+/** Way 1: stacked as Search Console's redone keyword page, every card full width. */
+function Keyword1() {
+  const dates = useDates();
+  return (
+    <Frame>
+      <KeywordHeader />
+      <KeywordFigures />
+      <PositionOverTime />
+      <RivalsTable withPage={false} />
+      <SettingsCard title="About this search"><SiteFacts facts={searchFacts(dates)} empty="–" /></SettingsCard>
+      {/* Your page is gone (Anthony, 27 November 2026: "then lets remove the your page section"): its link counts can't be backed up. */}
+      {/* Where else Google shows this website is gone too (Anthony, 27 November 2026: "remove this panel"). */}
+    </Frame>
+  );
+}
+
+/** Way 2: one card under the chart, with a switch between your rivals, the search and your page. */
+function Keyword2() {
+  const [view, setView] = useState<"rivals" | "search">("rivals");
+  const dates = useDates();
+  const views = (
+    <SegmentedChoice size="compact" label="What the card shows" value={view} onChange={setView} options={[{ value: "rivals", label: "Tracked websites" }, { value: "search", label: "About this search" }]} />
+  );
+  return (
+    <Frame>
+      <KeywordHeader />
+      <KeywordFigures />
+      <PositionOverTime />
+      {view === "rivals" ? <RivalsTable withPage views={views} /> : (
+        <div data-part="settings-card" className="flex flex-col gap-4 rounded-lg border border-border-dim bg-card/40 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[14px] font-semibold text-foreground">About this search</span>
+            {views}
+          </div>
+          <SiteFacts
+            facts={searchFacts(dates)}
+            empty="–"
+          />
+        </div>
+      )}
+    </Frame>
+  );
+}
+
+/** Way 3: each rival's position on the chart beside yours, then the same cards stacked. */
+function Keyword3() {
+  const dates = useDates();
+  return (
+    <Frame>
+      <KeywordHeader />
+      <KeywordFigures />
+      <PositionOverTime rivals />
+      <RivalsTable withPage />
+      <SettingsCard title="About this search"><SiteFacts facts={searchFacts(dates)} empty="–" /></SettingsCard>
+      {/* Your page is gone (Anthony, 27 November 2026: "then lets remove the your page section"): its link counts can't be backed up. */}
+      {/* Where else Google shows this website is gone too (Anthony, 27 November 2026: "remove this panel"). */}
+    </Frame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = { keyword1: Keyword1, keyword2: Keyword2, keyword3: Keyword3 } as const;
+type View = keyof typeof VIEWS;
+
+function mount(element: HTMLElement, view: View = "keyword1") {
+  window.__HK_PATH = `/app/sites/${SITE_ID}/keywords/keyword`;
+  const Page = VIEWS[view] ?? VIEWS.keyword1;
+  const root = createRoot(element);
+  root.render(<Page />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenKeywordPage?: { mount: typeof mount }; __HK_PATH?: string; __HK_SEARCH?: string } }
+window.HakkenKeywordPage = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

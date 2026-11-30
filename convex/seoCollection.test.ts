@@ -610,7 +610,7 @@ describe("the reuse ladder", () => {
     expect(planned).not.toContain("backlinks_list");
     expect(planned).toContain("anchors_list");
     expect((await cycle(t, cycleId))?.reusedCount).toBe(1);
-    // No history is ever bought: the plan does not backfill (2026-09-23).
+    // No collection plans history: it is bought only by hand, once a website (2026-11-27).
     expect(planned).not.toContain("backlinks_history");
     expect(planned).not.toContain("ranking_history");
   });

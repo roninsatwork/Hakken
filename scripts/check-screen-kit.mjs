@@ -603,7 +603,8 @@ const HAND_DRAWN_DIVIDER = /\blast:border-(?:b-)?0\b/;
 const KIT_RECIPES = [
   { part: "Figure", pattern: /rounded-2xl border border-border-dim bg-card\/40 px-5 py-4/ },
   { part: "ChartCard", pattern: /rounded-2xl border border-border-dim bg-card\/40 p-5(?![\w./-])/ },
-  { part: "Notice", pattern: /border-border-dim\/50 bg-foreground\/\[0\.015\]|border-warning\/30 bg-warning\/5/ },
+  // The notice's look since 2026-11-24 (a thin grey outline, no fill), and its tinted looks before then: a copy of either.
+  { part: "Notice", pattern: /rounded-\[12px\] border border-border-dim p-4 text-secondary|border-border-dim\/50 bg-foreground\/\[0\.015\]|border-warning\/30 bg-warning\/5/ },
   { part: "Meter", pattern: /rounded-full bg-hover/ },
   { part: "Change", pattern: /[>"'`{]\s*[▲▼]/ },
 ];

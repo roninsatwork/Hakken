@@ -1,0 +1,19 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-27T09:05:00Z" },
+  "title": "A keyword's page, new look",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1600, "h": 2028, "title": "A keyword's page · Way 1 · Stacked like Search Console", "is_interactive": true },
+    "Keyword2.dc.html": { "x": 1680, "y": 0, "w": 1600, "h": 1652, "title": "A keyword's page · Way 2 · One card with a switch", "is_interactive": true },
+    "Keyword3.dc.html": { "x": 3360, "y": 0, "w": 1600, "h": 2078, "title": "A keyword's page · Way 3 · Tracked websites on the chart", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "Keyword2.dc.html", "Keyword3.dc.html"],
+  "notes": {
+    "titleKeyword": { "x": 0, "y": -320, "text": "A keyword's page, new look", "kind": "title1", "maxW": 4960 },
+    "whatsNew": { "x": -760, "y": 0, "w": 640, "size": "l", "fill": "orange", "text": "What's new\n\nAll three ways keep what today's page says about a search. The Your page card comes off, because the saved links can't show where its link counts come from. The boxes for searches and visits now say Estimated. Their figures differ from what Search Console and Google Analytics count. The look copies Search Console's keyword page. Back to Keywords sits at the top. A magnifying glass sits beside the keyword.\n\nEvery card is full width, never two side by side. Tracked websites sit in a table like the app's other tables. In About this search, each thing Google shows beside the plain results now stands on its own, not in one long line." },
+    "theChart": { "x": -760, "y": 900, "w": 640, "size": "l", "fill": "blue", "text": "The chart\n\nPosition over time is today's chart, with one fix. On today's page, a chart with one line is shaded above that line. That's because position 1 is at the top. On these boards the shading sits below the line. The fix would change every position chart in Visibility.\n\nThe search for door handles was checked twice, on 5 October and 15 November. On each board the dates menu starts on Last 6 months, so the chart shows both checks." },
+    "pick": { "x": -760, "y": 1800, "w": 640, "size": "l", "fill": "green", "text": "Which way?\n\nComment on the way you like. You can mix parts from different ways.\n\nEvery figure from a check follows the dates menu. Press Play on a board to pick other dates and see the hovers on its chart." }
+  }
+}

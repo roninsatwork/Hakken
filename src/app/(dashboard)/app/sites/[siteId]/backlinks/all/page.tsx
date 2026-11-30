@@ -58,6 +58,8 @@ export default function SiteAllBacklinksPage() {
   const [group, setGroup] = useSiteParam<string>("group", "");
   const [changedFrom] = useSiteParam<string>("changedFrom", "");
   const [changedUntil] = useSiteParam<string>("changedUntil", "");
+  // Opened from a page's own screen (its Websites linking to it box, Way 3, 27 November 2026): every link to that page.
+  const [toPage] = useSiteParam<string>("to", "");
   const setParams = useSetSiteParams();
   const groupName = useLinkGroupName();
   const chosenGroup = group ? readLinkGroup(group) : null;
@@ -71,6 +73,7 @@ export default function SiteAllBacklinksPage() {
     ...(every ? { every } : {}),
     ...(chosenGroup ? { group } : {}),
     ...(changed ? { changedFrom, changedUntil } : {}),
+    ...(toPage ? { pageTo: toPage } : {}),
     ...(term ? { search: term } : {}),
     ...(status ? { status } : {}),
     ...(follow ? { follow } : {}),
@@ -99,10 +102,10 @@ export default function SiteAllBacklinksPage() {
       <PageHeader
         icon={<Link2 className="h-5 w-5 text-brand" />}
         title={t("title")}
-        description={every ? t("descriptionEvery") : t("description")}
+        description={every || toPage ? t("descriptionEvery") : t("description")}
       />
       <SiteSees screen="backlinksAll" seen={table.result?.seen} data={allBacklinksSees(table.result, totals, { lostLinks: tn("lostLinks"), lostStrongest: tn("lostStrongest"), redirectedLinks: tn("redirectedLinks"), notFollowedLinks: tn("notFollowedLinks") })} />
-      {narrowed ? <Notice>{t("narrowedNotice")}</Notice> : <ListHeldLine held={!term && !status && !follow ? table.result?.total : undefined} total={totals?.[every ? "backlinks" : "oneEach"]} />}
+      {toPage ? <Notice>{t("toPageNotice", { page: toPage })}</Notice> : narrowed ? <Notice>{t("narrowedNotice")}</Notice> : <ListHeldLine held={!term && !status && !follow ? table.result?.total : undefined} total={totals?.[every ? "backlinks" : "oneEach"]} />}
       <DataTable
         rows={table.pageRows}
         rowKey={(row) => row._id}
@@ -110,7 +113,8 @@ export default function SiteAllBacklinksPage() {
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         filters={
           <>
-            {narrowed ? null : (
+            {/* The links to one page are every link to it, so there's no "strongest from each website" to choose. */}
+            {narrowed || toPage ? null : (
               <Select chip={{ label: every ? t("showEvery") : t("showOne") }} aria-label={t("showLabel")} value={links} onChange={(value) => setLinks(value as "one" | "every")}>
                 <option value="one">{t("showOne")}</option>
                 <option value="every">{t("showEvery")}</option>

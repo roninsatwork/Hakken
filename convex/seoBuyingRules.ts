@@ -52,6 +52,9 @@ export function isCrawl(operationId: string): boolean {
  * whether the AI engines name it come free, from the company's own searches
  * and questions.
  *
+ * Its two-year history too, bought only by hand, once a website
+ * (`SITE_HISTORY_OPERATIONS`, 2026-11-27): no collection plans it.
+ *
  * Not bought for a competitor: the crawl, which feeds only a company's own
  * websites' Site audit, page list and AI search checks (item 6 — on
  * 2026-10-05 about $5.19 of the $5.21 that day's crawls really cost was
@@ -64,6 +67,8 @@ const BOUGHT_FOR_COMPETITORS = new Set([
   KEYWORD_LIST_OPERATION_ID,
   "backlinks_summary",
   "referring_domains_list",
+  "backlinks_history",
+  "ranking_history",
 ]);
 
 /** Whether a kind of request is bought for a competitor. */

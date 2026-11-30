@@ -5,7 +5,7 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useMutation } from "convex/react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { Blocks, Info } from "lucide-react";
+import { Blocks } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -13,6 +13,7 @@ import { COMPANY_MODULES } from "@/convex/utils/companyModules";
 import { normalizeSwitchesOff, type SwitchedFeature } from "@/convex/utils/coreModules";
 import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import {
@@ -173,22 +174,17 @@ export function CompanyFeaturesContent({
       />
 
       {planGrants && planGrants.grantedModules.length > 0 && (
-        <div className="flex items-start gap-4 p-4 bg-foreground/[0.015] border border-border-dim/50 rounded-[12px] text-secondary">
-          <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted" />
-          <div className="flex flex-col gap-0.5">
-            <h3 className="text-[13px] font-medium text-foreground tracking-wide">
-              {t("featuresPlanNote")}
-            </h3>
-            <p className="text-[12.5px] leading-relaxed text-secondary opacity-80 tracking-wide">
-              <span className="text-foreground">{planGrants.planName}</span> already switches on{" "}
-              <span className="text-foreground">
-                {planGrants.grantedModules.map((key) => t(`modules.${key}.name`)).join(", ")}
-              </span>
-              {". Those stay on whatever the boxes below say. To switch one off, move the"}
-              {" company to a plan without it."}
-            </p>
-          </div>
-        </div>
+        <Notice>
+          <span className="block font-medium text-foreground">{t("featuresPlanNote")}</span>
+          <span className="block">
+            <span className="text-foreground">{planGrants.planName}</span> already switches on{" "}
+            <span className="text-foreground">
+              {planGrants.grantedModules.map((key) => t(`modules.${key}.name`)).join(", ")}
+            </span>
+            {". Those stay on whatever the boxes below say. To switch one off, move the"}
+            {" company to a plan without it."}
+          </span>
+        </Notice>
       )}
 
       <DataTable<Row>

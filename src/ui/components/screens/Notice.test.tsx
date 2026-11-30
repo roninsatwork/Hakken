@@ -12,10 +12,20 @@ describe("Notice", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
   });
 
-  it("draws a warning in the warning colours, its icon saying so too", () => {
+  it("gives a warning its triangle in the warning colour", () => {
     render(<Notice tone="warning">Google has not finished adding up.</Notice>);
 
-    expect(screen.getByRole("status")).toHaveClass("border-warning/30");
     expect(screen.getByRole("status").querySelector("svg")).toHaveClass("text-warning");
+  });
+
+  // The approved look (docs/plans/assets/notice-look/, look 3; Anthony, 2026-11-24): a thin grey outline and no fill,
+  // the same box for a note and a warning. He did not like a coloured or tinted background.
+  it.each(["info", "warning"] as const)("draws a %s in a thin grey outline with no fill", (tone) => {
+    render(<Notice tone={tone}>The sitemap lists more pages than are read for this website.</Notice>);
+
+    const box = screen.getByRole("status");
+    expect(box).toHaveClass("rounded-[12px]", "border", "border-border-dim", "p-4");
+    expect(box.className).not.toMatch(/\bbg-/);
+    expect(box.className).not.toMatch(/border-warning/);
   });
 });

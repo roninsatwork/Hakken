@@ -2,6 +2,7 @@
 
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { useConvex } from "convex/react";
+import { useRouter } from "next/navigation";
 import { ReceiptText } from "lucide-react";
 import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
@@ -16,6 +17,8 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { toCsv } from "../../sites/_components/siteFormat";
+import { CUT_COLUMN, RecordLinkCell } from "../../sites/_components/SiteCells";
+import { UsageWebsiteName } from "./UsageParts";
 import { CREDIT_KIND_ORDER, useUsageWords, type UsageWords } from "./usageWords";
 
 /**
@@ -47,7 +50,7 @@ const DOWNLOAD_PAGE = 500;
 const DOWNLOAD_MOST = 50_000;
 
 /** A line in words: what it was, and the facts a reader would ask about it. */
-function describe(line: StatementLine, words: UsageWords, platformName: string) {
+export function describeLine(line: StatementLine, words: UsageWords, platformName: string) {
   // Credits given back went to a batch; credits used came from one.
   const back = line.in > 0 && (line.entry === "refund" || line.entry === "recount");
   const fromWords = line.from.map((batch) => (batch.source === "plan" && batch.month
@@ -95,13 +98,24 @@ function describe(line: StatementLine, words: UsageWords, platformName: string) 
   return { title, detail: parts.join(" · "), user, how: words.t(`how.${line.how}`) };
 }
 
+/** What a line is for, in a word or two, as By work's first column names it: the eye's page, a conversation, a tool. */
+export function lineName(line: StatementLine, words: UsageWords, title: string): string {
+  if (line.kind === "sees") return words.screen(line.screen) ?? title;
+  if (line.kind === "assistant") return line.detail ?? title;
+  if (line.kind === "chatApps") return words.screen(line.screen) ?? line.tool ?? title;
+  return title;
+}
+
 /**
  * The statement table's props: the page draws the table itself, below its own
  * header, as every list screen does.
+ *
+ * Every layout is lean (usage-for-clients-plan-2026-11-23.md, "Every table is lean"): one line a row, the name and at
+ * most five more columns, and each row opens the line's own page, which shows what its second line used to.
  */
 export function useStatementTable({
   base,
-  statement = false,
+  layout,
   opening,
   closing,
   totals,
@@ -111,11 +125,16 @@ export function useStatementTable({
   people,
   searchPlaceholder,
   fileName,
+  nameHeader,
+  from,
 }: {
-  /** The month, and the kind or website a By work or By website page is showing; "skip" until it knows. */
-  base: Pick<StatementArgs, "month" | "kind" | "website" | "chargesOnly"> | "skip";
-  /** The statement itself: credits in, the balance after each line, and the month's opening and closing balances. */
-  statement?: boolean;
+  /** The month, and the section, kind or website a By work or By website page is showing; "skip" until it knows. */
+  base: Pick<StatementArgs, "month" | "kind" | "website" | "section" | "chargesOnly"> | "skip";
+  /**
+   * `statement`: credits in, the balance after each line, and the month's opening and closing balances. `website`:
+   * By website's, what went out. `work`: By work's, the page or what it was for, and the website.
+   */
+  layout: "statement" | "website" | "work";
   opening?: number;
   closing?: number;
   /** The words beside the count: the month's totals, from its figures. */
@@ -127,10 +146,17 @@ export function useStatementTable({
   people: Array<{ userId: Id<"users">; name: string }>;
   searchPlaceholder: string;
   fileName: string;
+  /** By work's first heading: "Page" for a section of the eye's presses, else "What for". */
+  nameHeader?: string;
+  /** This page's address, for the way back from a line's own page. */
+  from: string;
 }) {
   const words = useUsageWords();
   const { platformName } = useSystemSettings();
   const convex = useConvex();
+  const router = useRouter();
+  const statement = layout === "statement";
+  const lineHref = (line: StatementLine) => `/app/usage/charge/${line.id}?from=${encodeURIComponent(from)}`;
   const [search, setSearch] = useState("");
   const [task, setTask] = useState("");
   const [website, setWebsite] = useState("");
@@ -150,7 +176,7 @@ export function useStatementTable({
   };
   const pages = useServerPagedTable(api.creditUsage.usageStatement, args, TABLE_PAGE_SIZE, { fill: true });
 
-  const described = (line: StatementLine) => ({ kind: "line" as const, line, ...describe(line, words, platformName) });
+  const described = (line: StatementLine) => ({ kind: "line" as const, line, ...describeLine(line, words, platformName) });
   const narrowed = Boolean(task || website || user || term);
   // The month's opening and closing balances, as a bank statement prints them:
   // only around the whole month, in date order — the first page opens, the last closes.
@@ -189,38 +215,46 @@ export function useStatementTable({
   const lineOnly = (render: (row: Extract<Row, { kind: "line" }>) => ReactNode, balanceRow?: (row: Extract<Row, { kind: "opening" | "closing" }>) => ReactNode) =>
     (row: Row) => (row.kind === "line" ? render(row) : balanceRow ? balanceRow(row) : null);
 
+  // The name: what it was for, cut to one line with the whole of it on hover, opening the line's own page.
+  const nameColumn: DataTableColumn<Row> = {
+    key: layout === "work" ? "page" : "description",
+    header: layout === "work" ? nameHeader ?? words.t("statement.columns.description") : words.t("statement.columns.description"),
+    className: `${CUT_COLUMN.first} min-w-[160px]`,
+    cell: lineOnly(
+      (row) => <RecordLinkCell href={lineHref(row.line)} cut>{layout === "work" ? lineName(row.line, words, row.title) : row.title}</RecordLinkCell>,
+      (row) => <span className="text-[13px] font-medium text-foreground">{row.kind === "opening" ? words.t("statement.opening") : words.t("statement.closing")}</span>,
+    ),
+  };
+  const whenColumn: DataTableColumn<Row> = {
+    key: "when",
+    header: words.t("statement.columns.when"),
+    sortable: true,
+    cell: lineOnly((row) => <span className={`${mono} whitespace-nowrap text-secondary`}>{words.when(row.line.at)}</span>),
+  };
+  const userColumn: DataTableColumn<Row> = {
+    key: "user",
+    header: words.t("statement.columns.user"),
+    cell: lineOnly((row) => <span className="whitespace-nowrap text-[13px] text-secondary">{row.user}</span>),
+  };
+  const outColumn: DataTableColumn<Row> = {
+    key: "out",
+    header: layout === "work" ? words.t("websites.columns.credits") : words.t("statement.columns.out"),
+    align: "right",
+    cell: lineOnly((row) => <span className="font-mono text-[13px] text-foreground">{row.line.out ? words.number(row.line.out) : ""}</span>),
+  };
+  const websiteColumn: DataTableColumn<Row> = {
+    key: "website",
+    header: words.t("websites.columns.website"),
+    className: "w-[22%] min-w-[150px] max-w-0",
+    cell: lineOnly((row) => <UsageWebsiteName website={row.line.website} words={words} cut />),
+  };
+
   const columns: DataTableColumn<Row>[] = [
-    {
-      key: "when",
-      header: words.t("statement.columns.date"),
-      sortable: true,
-      cell: (row) => (row.kind === "line" ? <span className={`${mono} whitespace-nowrap text-foreground`}>{words.date(row.line.at)}</span> : null),
-    },
-    { key: "time", header: words.t("statement.columns.time"), cell: lineOnly((row) => <span className={`${mono} text-secondary`}>{words.time(row.line.at)}</span>) },
-    {
-      key: "description",
-      header: words.t("statement.columns.description"),
-      cell: lineOnly(
-        (row) => (
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[13px] text-foreground">{row.title}</span>
-            {row.detail ? <span className="text-[12px] text-secondary [overflow-wrap:anywhere]">{row.detail}</span> : null}
-          </span>
-        ),
-        (row) => <span className="text-[13px] font-medium text-foreground">{row.kind === "opening" ? words.t("statement.opening") : words.t("statement.closing")}</span>,
-      ),
-    },
-    {
-      key: "user",
-      header: words.t("statement.columns.user"),
-      cell: lineOnly((row) => (
-        <span className="flex flex-col">
-          <span className="whitespace-nowrap text-[13px] text-foreground">{row.user}</span>
-          <span className="text-[12px] text-secondary">{row.how}</span>
-        </span>
-      )),
-    },
-    { key: "out", header: words.t("statement.columns.out"), align: "right", cell: lineOnly((row) => <span className="font-mono text-[13px] text-foreground">{row.line.out ? words.number(row.line.out) : ""}</span>) },
+    nameColumn,
+    whenColumn,
+    ...(layout === "work" ? [websiteColumn] : []),
+    userColumn,
+    outColumn,
     ...(statement ? [
       { key: "in", header: words.t("statement.columns.in"), align: "right" as const, cell: lineOnly((row) => <span className="font-mono text-[13px] text-foreground">{row.line.in ? words.number(row.line.in) : ""}</span>) },
       {
@@ -273,6 +307,9 @@ export function useStatementTable({
     rowKey: (row) => (row.kind === "line" ? row.line.id : row.kind),
     columns,
     rowClassName: (row) => (row.kind === "line" ? "" : "bg-foreground/[0.02]"),
+    // Each line opens its own page; the opening and closing balances open nothing.
+    onRowClick: (row) => { if (row.kind === "line") router.push(lineHref(row.line)); },
+    rowClickable: (row) => row.kind === "line",
     search: { value: search, onChange: (next) => reset(() => setSearch(next)), placeholder: searchPlaceholder },
     filters: chips,
     // By date, either way; the statement itself oldest first.

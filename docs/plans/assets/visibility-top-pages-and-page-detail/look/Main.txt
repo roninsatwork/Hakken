@@ -1,0 +1,14 @@
+# Visibility → Top pages — the approved look (board "Main" of docs/plans/assets/visibility-top-pages-and-page-detail/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Pages
+chart-card: Ranking pages
+table: Page | Category | Visits | Searches | Best
+  table-bar
+    download: Download all (CSV)
+  table-controls
+    search: Search pages…
+    filter: Folder
+    filter: Category
+  table-footer
+    select: Rows per page

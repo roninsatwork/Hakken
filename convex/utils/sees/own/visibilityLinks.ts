@@ -445,17 +445,10 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     if (one !== null && two !== null && one > 0 && two >= one * 0.8) {
       found.push(versus("pageTwo", text(names.pageTwo, "Page two"), "searches", two, one, text(names.pageOne, "Page one"), 0.9 + Math.min(0.4, two / one - 0.8)));
     }
-    pushed(found, againstRivals(data, "pageTwoShare", "pageTwoPercent", pointsScore(0.8)));
+    // Page two's share beside a typical tracked website's, always: the page's Page two box shows it. It took the place of
+    // the search just off page one, whose table came off on 27 November 2026 (Anthony: "remove this table").
+    pushed(found, againstRivals(data, "pageTwoShare", "pageTwoPercent", pointsScore(0.8), true));
     pushed(found, againstRivals(data, "further", "furtherPercent", pointsScore(0.7)));
-    // The search just off page one searched far more than the others there: the one climb worth most.
-    const closest = isRow(data.closest) ? rowsOf(data.closest).filter((row) => named(row) && isNumber(row.volume)) : [];
-    if (closest.length >= 3) {
-      const [top, ...rest] = [...closest].sort((left, right) => (right.volume as number) - (left.volume as number));
-      const typical = middle(rest.map((row) => row.volume as number));
-      if (typical !== null && typical > 0 && (top.volume as number) >= typical * 2) {
-        found.push(versus("closest", named(top)!, "volume", top.volume as number, typical, text(names.closestOthers, "The other searches just off page one"), 0.9 + Math.min(0.5, Math.log(ratioOf(top.volume as number, typical)) / 5), isNumber(top.position) ? [{ key: "position", value: top.position as number, unit: "score", label: `${named(top)}: place in search results` }] : []));
-      }
-    }
     return found;
   }
 
@@ -485,7 +478,41 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     if (rivals.length >= 2) found.push(partOf("above", text(names.rivalsAbove, "Rivals ranking above you"), "rivalsWatched", above.length, rivals.length, 1.0 + Math.min(0.3, above.length / rivals.length)));
     // Rivals you watch who are not in the results for it at all.
     const missing = rivals.length - ranking.length;
-    if (rivals.length >= 2 && missing > 0) found.push(partOf("missing", text(names.rivalsMissing, "Rivals not in the results"), "rivalsWatched", missing, rivals.length, 0.6));
+    if (rivals.length >= 2 && missing > 0) found.push(partOf("missing", text(names.rivalsMissing, "Tracked websites with no place known"), "rivalsWatched", missing, rivals.length, 0.6));
+    return found;
+  }
+
+  // -------------------------------------------------------------------------------------------------------------------------
+  // Top pages › a page: its searches over the dates, its page-one searches beside your tracked websites', and the searches
+  // that moved most (Way 3, 27 November 2026; `pageSees`).
+  // -------------------------------------------------------------------------------------------------------------------------
+  function pageRecordFindings(data: Row): OwnFound[] {
+    const found: OwnFound[] = [];
+    const page = isRow(data.page) ? data.page : null;
+    // The headline: the searches it ranks for, moved over the dates.
+    const now = numberIn(page, "keywords");
+    const before = beforeIn(page, "keywords");
+    if (page && named(page) && now !== null && before !== null && before > 0 && now !== before) {
+      found.push(moved("page", named(page)!, "keywords", now, before, 1.6 + Math.min(0.4, Math.abs(now - before) / before)));
+    }
+    // Its searches on page one beside the tracked website with the most, or the next one down where it leads them.
+    const { you, rivals } = websitesIn(data);
+    const mine = numberIn(you, "pageOneSearches");
+    const ranked = rivals.filter((row) => isNumber(row.pageOneSearches)).sort((left, right) => (right.pageOneSearches as number) - (left.pageOneSearches as number));
+    if (you && mine !== null && ranked.length > 0) {
+      const other = (ranked[0].pageOneSearches as number) > mine ? ranked[0] : ranked.find((row) => (row.pageOneSearches as number) < mine) ?? ranked[0];
+      if (other.pageOneSearches !== mine) found.push(versus("best", named(you)!, "pageOneSearches", mine, other.pageOneSearches as number, named(other)!, found.length > 0 ? 1.3 : 1.6));
+    }
+    pushed(found, youMoved(data, "page", "pageOneSearches", 1.1));
+    pushed(found, againstRivals(data, "typical", "pageOneSearches", apartScore(0.9)));
+    pushed(found, rivalMovedMost(data, "page", "pageOneSearches", 0.9));
+    // The searches that rose and fell most, the bigger move the bigger news.
+    for (const list of ["rose", "fell"]) {
+      const top = rowsOf(data[list])[0];
+      if (top && named(top) && isNumber(top.position) && isNumber(top.positionBefore)) {
+        found.push(placeMoved(list, named(top)!, top.position as number, top.positionBefore as number, 1.0 + Math.min(0.4, Math.abs((top.positionBefore as number) - (top.position as number)) / 20)));
+      }
+    }
     return found;
   }
 
@@ -622,6 +649,7 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     "visibility.keywords": { general: false, find: keywordsFindings },
     "visibility.keywordsBands": { general: false, find: bandsFindings },
     "visibility.keywordRecord": { general: false, find: searchFindings },
+    "visibility.pageRecord": { general: false, find: pageRecordFindings },
     "visibility.keywordsNewLost": { general: false, find: newLostFindings },
     "visibility.keywordsPages": { general: false, find: pagesFindings },
     "visibility.keywordsStructure": { general: false, find: structureFindings },

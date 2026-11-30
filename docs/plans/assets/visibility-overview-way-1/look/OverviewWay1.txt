@@ -1,0 +1,44 @@
+# Visibility → Overview — the approved look (board "OverviewWay1" of docs/plans/assets/visibility-overview-way-1/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Overview
+chart-card: Search and AI answers
+figure: Keywords →
+  figure-foot
+    sparkline
+figure: Estimated visits a month →
+  figure-foot
+    sparkline
+figure: In Google's AI Overviews →
+  figure-foot
+    sparkline
+figure: Named by AI →
+  figure-foot
+    sparkline
+chart-card: Backlink profile
+figure: Website strength →
+  figure-foot
+figure: Home page strength →
+  figure-foot
+figure: Links to you →
+  figure-foot
+    sparkline
+figure: Linking websites →
+  figure-foot
+    sparkline
+chart-card: Performance
+  filter: Lines: Your website
+  filter: Show
+chart-card: Organic positions
+  filter: Positions
+chart-card: Ranking pages
+  filter: Split by: Classification
+  filter: Show
+chart-card: Branded and other searches
+figure: Brand →
+figure: Commercial →
+figure: Informational →
+figure: Other
+chart-card: Your tracked websites
+  filter: Count: Searches
+compact-list: Website | Overlap | In common | Of yours | Searches | Visits

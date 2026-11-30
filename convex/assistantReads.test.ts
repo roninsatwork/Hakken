@@ -229,6 +229,8 @@ describe("the Assistant's company figures", () => {
       "assistant.tasks.proposeRankingAlert",
       "assistant.tasks.proposeReport",
       "assistant.tasks.proposeResearch",
+      // The company's credits, as Usage shows them (usage-for-clients-plan-2026-11-23.md).
+      "assistant.usage.read",
       "assistant.websites",
     ]);
   });

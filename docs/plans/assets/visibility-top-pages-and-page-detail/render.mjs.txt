@@ -1,0 +1,127 @@
+// Renders each board from the bundle in Chrome, keeps its drawn markup for the canvas and a picture to look at.
+// Usage: node render.mjs <kitBlobId> <bundleBlobId> [view…]
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire("/Users/ants/Projects/Hakken/package.json");
+const { chromium } = require("playwright");
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const KIT = "/Users/ants/Projects/Hakken/docs/design/drawing-kit/build/kit.css";
+const [kitBlob, bundleBlob, ...only] = process.argv.slice(2);
+const BOARDS = [
+  { view: "pages", file: "Main.dc.html", title: "Top pages · Today's layout, new words" },
+  { view: "page1", file: "Page1.dc.html", title: "A page's own page · Way 1 · One table with a switch" },
+  { view: "page2", file: "Page2.dc.html", title: "A page's own page · Way 2 · Beside your tracked websites" },
+  { view: "page3", file: "Page3.dc.html", title: "A page's own page · Way 3 · Its searches on page one" },
+];
+const WIDTH = Number(process.env.BOARD_WIDTH ?? 1600);
+const FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap";
+
+fs.mkdirSync(path.join(HERE, "project"), { recursive: true });
+fs.mkdirSync(path.join(HERE, "shots"), { recursive: true });
+const HOST_PAGE = `<!doctype html><html><head><meta charset="utf-8"><link href="${FONTS}" rel="stylesheet"><link rel="stylesheet" href="/kit.css"><script src="/out/board.js"></script><style>body{margin:0;background:#222224}</style></head><body><div id="live"></div></body></html>`;
+// The icons the boards name by their canvas address (/_blob/<id>), served from the files they were uploaded from.
+const ICON_FILES = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(path.join(HERE, "data.json"), "utf8")).icons).map(([site, id]) => [id, path.join(HERE, "icons", `${site}.png`)]));
+const http = await import("node:http");
+const server = http.createServer((request, response) => {
+  const url = request.url.split("?")[0];
+  const send = (file, type) => { response.writeHead(200, { "content-type": type }); response.end(fs.readFileSync(file)); };
+  if (url === "/") return void (response.writeHead(200, { "content-type": "text/html" }), response.end(HOST_PAGE));
+  if (url === "/kit.css") return send(KIT, "text/css");
+  if (url === "/out/board.js") return send(path.join(HERE, "out/board.js"), "text/javascript");
+  const blob = /^\/_blob\/([0-9a-f]{32})$/.exec(url);
+  if (blob && ICON_FILES[blob[1]]) return send(ICON_FILES[blob[1]], "image/png");
+  response.writeHead(404); response.end();
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const ORIGIN = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch({ channel: "chrome" });
+const sizes = {};
+for (const board of BOARDS) {
+  if (only.length && !only.includes(board.view)) continue;
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: 1000 }, reducedMotion: "reduce", colorScheme: "dark" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("response", (response) => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
+  await page.goto(`${ORIGIN}/`);
+  await page.evaluate((view) => window.HakkenPagesBoard.mount(document.getElementById("live"), view), board.view);
+  await page.waitForTimeout(2500);
+  const height = await page.evaluate(() => Math.ceil(document.getElementById("live").getBoundingClientRect().height));
+  const markup = await page.evaluate(() => document.getElementById("live").innerHTML);
+  await page.screenshot({ path: path.join(HERE, "shots", `${board.view}-${WIDTH}.png`), fullPage: true });
+  sizes[board.file] = { w: WIDTH, h: height, title: board.title };
+  if (kitBlob && bundleBlob && WIDTH === 1600) {
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${board.title}</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/${kitBlob}">
+<script src="/_blob/${bundleBlob}"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="${FONTS}" rel="stylesheet">
+<style>
+body{margin:0;background:#222224}
+</style>
+</helmet>
+<div id="hk-root">
+${markup}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":${WIDTH},"height":${height}}}'>
+class Component extends DCLogic {
+  // While the canvas is editing this board it marks the body (data-dc-editor-on): the drawing shows, so every part of it
+  // can be picked, changed and commented on. In Play the mark goes, and the app's real parts run in its place.
+  componentDidMount() {
+    var self = this;
+    this.sync = function () {
+      var editing = document.body && document.body.hasAttribute('data-dc-editor-on');
+      if (editing) self.stopLive(); else self.startLive();
+    };
+    this.watch = new MutationObserver(this.sync);
+    this.watch.observe(document.body, { attributes: true, attributeFilter: ['data-dc-editor-on'] });
+    setTimeout(this.sync, 0);
+  }
+  startLive() {
+    var still = document.getElementById('hk-root');
+    if (this.live || !still || !window.HakkenPagesBoard) return;
+    this.hide = document.createElement('style');
+    this.hide.textContent = '#hk-root{display:none}';
+    document.head.appendChild(this.hide);
+    this.live = document.createElement('div');
+    still.parentNode.insertBefore(this.live, still.nextSibling);
+    this.stop = window.HakkenPagesBoard.mount(this.live, '${board.view}');
+  }
+  stopLive() {
+    if (this.stop) this.stop();
+    if (this.live) this.live.remove();
+    if (this.hide) this.hide.remove();
+    this.stop = null;
+    this.live = null;
+    this.hide = null;
+  }
+  componentWillUnmount() {
+    if (this.watch) this.watch.disconnect();
+    this.stopLive();
+  }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
+`;
+    fs.writeFileSync(path.join(HERE, "project", board.file), html);
+  }
+  console.log(board.view, WIDTH, height, errors.length ? `ERRORS: ${errors.join(" | ")}` : "ok");
+  await page.close();
+}
+fs.writeFileSync(path.join(HERE, `sizes-${WIDTH}.json`), JSON.stringify(sizes, null, 1));
+await browser.close();
+server.close();

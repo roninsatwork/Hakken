@@ -474,22 +474,18 @@ export function UserNavTree({
   />
   )}
 
-  {/* Usage, after Hakken tasks: where the company's credits go (docs/plans/active/usage-credits-plan.md, step 3). */}
+  {/*
+    Usage, after Hakken tasks: where the company's credits go (docs/plans/active/usage-credits-plan.md, step 3). One
+    item, as Google Analytics has, since 2026-11-23: its pages are in its own menu beside them
+    (usage-for-clients-plan-2026-11-23.md).
+  */}
   <NavItem
     icon={Gauge}
     label={t('usage')}
+    href="/app/usage"
     isActive={activeItem === 'Usage' || pathname.startsWith('/app/usage')}
     onClick={() => setActiveItem('Usage')}
-    hasChildren
-    isOpen={openSections.usage}
-    onToggle={() => toggleSection('usage')}
-  >
-    <SubNavItem label={t('usageOverview')} href="/app/usage" isActive={pathname === '/app/usage'} onClick={() => setActiveItem('Usage')} />
-    <SubNavItem label={t('usageByWork')} href="/app/usage/work" isActive={pathname.startsWith('/app/usage/work')} onClick={() => setActiveItem('Usage')} />
-    <SubNavItem label={t('usageByWebsite')} href="/app/usage/websites" isActive={pathname.startsWith('/app/usage/websites')} onClick={() => setActiveItem('Usage')} />
-    <SubNavItem label={t('usageComingUp')} href="/app/usage/coming-up" isActive={pathname.startsWith('/app/usage/coming-up')} onClick={() => setActiveItem('Usage')} />
-    <SubNavItem label={t('usageStatement')} href="/app/usage/statement" isActive={pathname.startsWith('/app/usage/statement')} onClick={() => setActiveItem('Usage')} />
-  </NavItem>
+  />
 
   {hasCapability(CORE_MODULES.reception) && (
   <NavItem

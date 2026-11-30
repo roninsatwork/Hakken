@@ -345,11 +345,6 @@
     "outbox": "Outbox",
     "learn": "Reading room",
     "usage": "Usage",
-    "usageOverview": "Overview",
-    "usageByWork": "By work",
-    "usageByWebsite": "By website",
-    "usageComingUp": "Coming up",
-    "usageStatement": "Statement",
     "creditPrices": "Credit prices",
     "topics": "Topics",
     "contentAnalytics": "Analytics",
@@ -10116,7 +10111,7 @@
       },
       "seoPageType": {
         "name": "What kind of page is this?",
-        "description": "Labels each page a site ranks with — service, article, case study, location and so on — so Visibility's Top pages report shows which page types bring the visitors.",
+        "description": "Labels each page a site ranks with — service, article, case study, location and so on — so Visibility's Pages report shows which page types bring the visitors.",
         "rule": "Without it, only pages whose address says what they are (the home page, /contact, anything under /blog) are labelled; the rest show as not classified yet.",
         "answers": {
           "home": "Home page",
@@ -10849,7 +10844,8 @@
         "linksLost": "links lost",
         "linkServers": "servers linking here",
         "pageOneSearches": "searches on Google's first page",
-        "rivalsWatched": "rivals you watch",
+        "rivalsWatched": "tracked websites",
+        "localRivalsWatched": "rivals you watch",
         "linksPerWebsite": "links from each linking website, on average",
         "nofollowWebsitesPercent": "of linking websites ask Google not to follow their links",
         "linksSharePercent": "of the links",
@@ -11269,7 +11265,10 @@
       "neverShown": "Pages Google didn't show in the last 90 days",
       "notInSitemap": "Pages missing from your sitemap",
       "ranking": "Pages ranking for a search",
-      "notCrawled": "Pages the site audit couldn't reach"
+      "notCrawled": "Pages the site audit couldn't reach",
+      "trackedTypical": "A typical tracked website",
+      "trackedAbove": "Tracked websites ranking above you",
+      "trackedMissing": "Tracked websites with no place known"
     },
     "list": {
       "title": "Websites",
@@ -11372,7 +11371,7 @@
         "reviewsSay": "What customers say",
         "reviewsRivals": "Against rivals",
         "keywordsAll": "Keywords",
-        "keywordsPages": "Top pages",
+        "keywordsPages": "Pages",
         "keywordsBands": "Position bands",
         "keywordsNewLost": "New and lost",
         "keywordsStructure": "Site structure",
@@ -11489,7 +11488,8 @@
         "google_posts": "Google posts",
         "app": "Apps",
         "podcasts": "Podcasts",
-        "courses": "Courses"
+        "courses": "Courses",
+        "people_also_search": "People also search for"
       },
       "pageTypes": {
         "HOME": "Home page",
@@ -11516,28 +11516,33 @@
     },
     "overview": {
       "title": "Overview",
-      "description": "How is this website doing? The headline numbers for the dates chosen, and what changed since the day before them.",
+      "description": "How you're doing on Google and in AI answers. The top cards show the check on {day}. Each small line is the last 12 months.",
+      "descriptionNone": "How you're doing on Google and in AI answers. No check to show for these dates.",
       "eye": {
-        "middle": "The rival in the middle of your group",
+        "middle": "A typical tracked website",
         "shared": "searches you share"
       },
-      "noComparison": "Nothing to compare yet",
-      "unchanged": "Unchanged",
       "performance": "Performance",
-      "performanceHint": "Tick the measures to draw. Each line has its own scale, so small and large numbers can be read together.",
-      "competitorsHint": "This website beside the others in its group, on one measure and one scale. The dashed lines are the others.",
-      "yearsHint": "This year against last year, month by month.",
-      "yearsCaption": "{year} against {lastYear} · Monthly",
-      "chartView": "Chart view",
-      "measure": "Measure",
-      "tabs": {
-        "metrics": "Metrics",
-        "competitors": "Competitors",
-        "years": "Years"
-      },
-      "thisSite": "{host} (this site)",
       "positions": "Organic positions",
       "positionsHint": "How many keywords sit in each band of Google's results.",
+      "yearPositionsHint": "Where your keywords sit in Google, month by month.",
+      "positionsPick": "Positions",
+      "change": {
+        "more": "▲ {change} more than {before}",
+        "fewer": "▼ {change} fewer than {before}",
+        "same": "The same as {before}",
+        "nothing": "Nothing to compare with yet"
+      },
+      "measures": {
+        "estimatedTraffic": "Estimated visits",
+        "keywords": "Keywords",
+        "pages": "Ranking pages",
+        "referringDomains": "Linking websites",
+        "backlinks": "Links to you",
+        "domainRank": "Website strength",
+        "aiNamed": "Named by AI",
+        "crawledPages": "Crawled pages"
+      },
       "bands": {
         "p01_03": "1–3",
         "p04_10": "4–10",
@@ -11545,36 +11550,29 @@
         "p21_50": "21–50",
         "p51_up": "51+"
       },
-      "panels": {
+      "cards": {
+        "eachMonth": "{name}, last 12 months",
         "ofThousand": "of 1,000",
         "search": {
-          "title": "Search",
+          "title": "Search and AI answers",
           "keywords": "Keywords",
-          "top3": "Top 3 · {count}",
-          "visits": "Visits a month",
-          "paidSearches": "Paid searches",
-          "paidVisits": "Paid visits"
+          "top3": "{count} in the top 3",
+          "visits": "Estimated visits a month",
+          "overviews": "In Google's AI Overviews",
+          "searches": "{count} searches",
+          "pagesLinked": "{count} pages linked",
+          "named": "Named by AI",
+          "outOf": "Out of {count} answers",
+          "addQuestions": "Add the questions your customers ask, and this fills in."
         },
         "links": {
           "title": "Backlink profile",
           "websiteStrength": "Website strength",
           "homeStrength": "Home page strength",
-          "links": "Links",
-          "broken": "Broken · {count}",
+          "links": "Links to you",
+          "broken": "{count} broken",
           "linkingWebsites": "Linking websites",
           "withSubdomains": "{count} counting each subdomain"
-        },
-        "ai": {
-          "title": "AI answers",
-          "overviews": "In Google's AI Overviews",
-          "searches": "{count} searches",
-          "pagesLinked": "Pages linked · {count}",
-          "assistant": "Assistant",
-          "naming": "Naming you",
-          "pages": "Pages",
-          "namedOf": "{named} of {asked}",
-          "addQuestions": "Add the questions your customers ask, and these four fill in.",
-          "namedIn": "Named in {count, plural, =1 {# answer} other {# answers}}"
         }
       },
       "readout": {
@@ -11582,91 +11580,111 @@
         "visits": "visits a month ({share})",
         "searches": "{count, plural, one {search} other {searches}}"
       },
-      "pageKinds": {
-        "title": "Pages by classification",
-        "hint": "All {count} ranking pages, each sorted into a classification: its share of the pages, and of the visits.",
+      "rankingPages": {
+        "title": "Ranking pages",
+        "hint": "Your {count} ranking pages on {day}, and the visits they bring.",
+        "hintHeld": "The {count} pages of the searches held on {day}, and the visits they bring.",
+        "splitBy": "Split by",
+        "split": {
+          "classification": "Classification",
+          "visits": "Visits a month"
+        },
+        "show": "Show",
         "pages": "Pages",
         "visits": "Visits",
-        "kind": "Classification",
         "pagesShare": "Share of pages",
         "visitsShare": "Share of visits",
-        "row": "{count, plural, one {# page} other {# pages}} ({pagesShare}) · {visitsShare} of visits",
+        "visitsGroup": "Visits a month",
+        "row": "{count, plural, one {# page} other {# pages}} · {visitsShare} of visits",
         "capped": "Counted over the {count} pages ranking for the most searches.",
-        "hintHeld": "The {count} pages of the searches held, each sorted into a classification: its share of those pages, and of all the site's visits.",
-        "titleClassified": "Pages by classification",
-        "hintClassified": "All {count} ranking pages, each by your own classification: its share of the pages, and of the visits.",
-        "hintHeldClassified": "The {count} pages of the searches held, each by your own classification: its share of those pages, and of all the site's visits."
-      },
-      "pageVisits": {
-        "title": "Pages by visits",
-        "hint": "Ranking pages grouped by the visits a month each brings, and how much of all the visits each group carries.",
-        "percentage": "Percentage",
-        "number": "Number",
-        "pages": "Pages",
-        "visits": "Visits",
-        "pagesShare": "Share of pages",
-        "visitsShare": "Share of visits",
-        "group": "Visits a month",
         "bands": {
           "none": "None",
           "to100": "1–100",
           "to1000": "101–1,000",
           "to10000": "1,001–10,000",
           "over10000": "10,001+"
-        },
-        "hintHeld": "The pages of the searches held, grouped by the visits a month each brings, and each group's share of all the site's visits."
+        }
       },
       "branded": {
         "title": "Branded and other searches",
-        "hint": "Where the {visits} visits a month come from: searches naming your brand, searches ready to buy, people researching, and the rest.",
+        "hint": "Where your {visits} estimated visits a month came from on {day}.",
         "groups": {
           "branded": "Brand",
           "buying": "Commercial",
           "researching": "Informational",
           "other": "Other"
         },
-        "row": "{visits} visits · {searches} searches",
+        "row": "{visits} visits from {searches} searches",
         "group": "Searches",
         "searches": "Searches",
         "visits": "Visits a month",
         "share": "Share of visits",
-        "hintHeld": "Where the site's {visits} visits a month come from: searches naming your brand, searches ready to buy, people researching, the rest of the searches held, and searches outside them."
+        "hintHeld": "Where your {visits} estimated visits a month came from on {day}."
       },
-      "competitors": {
-        "title": "Competitors",
-        "hint": "{count, plural, one {The one website} other {The # websites}} this company compares {host} with, and {host} itself. Further right ranks for more searches in all; higher gets more visits in all. Estimated as watched from {place}.",
-        "hintTraffic": "{count, plural, one {The one website} other {The # websites}} this company compares {host} with, the most visits first, and {host} itself. Further right ranks for more searches in all; higher gets more visits in all. Estimated as watched from {place}.",
-        "view": "Show competitors by",
+      "tracked": {
+        "title": "Your tracked websites",
+        "hint": "You and the {count, plural, one {website} other {# websites}} you track, on {day}. Further right ranks for more searches. Higher up gets more visits.",
+        "count": "Count",
         "views": {
           "searches": "Searches",
-          "traffic": "Traffic"
+          "visits": "Visits"
         },
-        "sharedUnknown": "A dash under Shared searches means that website is not among those found ranking for your searches, so how many searches you share is not known.",
-        "sharedVisitsUnknown": "A dash under Your visits on shared searches means that website is not among those found ranking for your searches, so how many of your visits come from searches it ranks for too is not known.",
         "you": "{host} (you)",
         "xAxis": "Searches it ranks for",
-        "yAxis": "Visits a month",
+        "yAxis": "Estimated visits a month",
         "columns": {
           "website": "Website",
           "overlap": "Overlap",
-          "shared": "Shared searches",
+          "shared": "In common",
           "ofYours": "Of yours",
-          "sharedVisits": "Your visits on shared searches",
-          "theirSearches": "Their searches",
-          "theirVisits": "Their visits",
-          "ofYourVisits": "Of your visits"
+          "searches": "Searches",
+          "visits": "Visits"
         },
-        "found": "{count} competitors found ranking for your searches",
-        "seeAll": "See them all",
-        "foundOf": "{count} competitors found among the {read} websites read of the {total} ranking for your searches",
+        "hover": {
+          "searches": {
+            "overlap": "Share of your searches it ranks for too",
+            "shared": "Searches you both rank for",
+            "ofYours": "Share of your searches it ranks for too",
+            "searches": "Searches it ranks for",
+            "visits": "Its estimated visits a month"
+          },
+          "visits": {
+            "overlap": "Share of your visits from searches you share",
+            "shared": "Your visits from searches you share",
+            "ofYours": "Share of your visits from searches you share",
+            "searches": "Searches it ranks for",
+            "visits": "Its estimated visits a month"
+          }
+        },
+        "unknown": "A dash means that website wasn't found ranking for your searches.",
+        "found": "{count, plural, one {# website ranks} other {{figure} websites rank}} for the same searches as you.",
+        "seeAll": "See Organic competitors →",
         "readout": {
-          "searches": "searches",
-          "visits": "visits a month"
+          "searches": "searches it ranks for",
+          "visits": "estimated visits a month"
         }
       },
-      "competitorsHintSome": "This website beside the {shown} of its {total} competitors with the most traffic at their newest check, on one measure and one scale. The dashed lines are the others.",
-      "outsideHeld": "{share} of the site's visits come from searches outside those held, shown as the rest.",
+      "outsideHeld": "{share} of your visits come from searches that aren't held.",
       "outsideGroup": "Outside the searches held"
+    },
+    "yearChart": {
+      "lines": "Lines",
+      "views": {
+        "you": "Your website",
+        "tracked": "Tracked websites",
+        "years": "Years"
+      },
+      "show": "Show",
+      "websites": "Websites",
+      "everyWebsite": "Every website",
+      "you": "{host} (you)",
+      "hint": {
+        "you": "The last 12 months, whatever dates you choose. Each line has its own scale.",
+        "tracked": "The last 12 months, whatever dates you choose.",
+        "years": "This year against last year, month by month."
+      },
+      "caption": "Last 12 months · Monthly",
+      "yearsCaption": "{year} against {lastYear} · Monthly"
     },
     "aiMentions": {
       "title": "Mentions",
@@ -11894,8 +11912,8 @@
       "competitorTop": "For a competitor, this list holds its top 1,000 searches, the ones bringing it most visits, refreshed once a month. Its totals are checked at every collection."
     },
     "pages": {
-      "title": "Top pages",
-      "description": "Which of this website's pages bring the visits? Its pages by how many searches each ranks for. Open one for its searches, links and problems.",
+      "title": "Pages",
+      "description": "Every page of yours that ranks on Google. Click one to see everything about it.",
       "searchPlaceholder": "Search pages…",
       "sectionFilter": "Section",
       "allSections": "Every section",
@@ -11908,14 +11926,20 @@
         "ai": "AI responses",
         "lastChecked": "Last checked",
         "type": "Type",
-        "traffic": "Traffic",
+        "traffic": "Visits",
         "value": "Traffic value",
         "pageRank": "Page rank",
-        "linking": "Linking websites"
+        "linking": "Linking websites",
+        "trafficHover": "Estimated visits a month",
+        "searches": "Searches",
+        "searchesHover": "Searches it ranks for",
+        "bestShort": "Best",
+        "bestHover": "Best position",
+        "category": "Category"
       },
       "citedBy": "Cited {times} times",
       "chartTitle": "Ranking pages",
-      "chartHint": "How many of this website's pages rank for at least one search, and the visits they are estimated to bring.",
+      "chartHint": "Pages that rank, and their estimated visits, {when}.",
       "empty": "No ranking pages yet.",
       "noMatch": "No page matches that.",
       "typeFilter": "Page type",
@@ -11923,7 +11947,14 @@
       "pageRankHint": "How strong this page is, from the links pointing at it: 0 to 1,000",
       "shareOf": "{share} of traffic",
       "backlinksTitle": "{count} backlinks",
-      "ofHeld": "These are the pages of the searches held, and their counts are of those searches. A page that ranks only for searches outside them is not listed."
+      "ofHeld": "These are the pages of the searches held, and their counts are of those searches. A page that ranks only for searches outside them is not listed.",
+      "chartVisits": "Estimated visits",
+      "folderFilter": "Folder",
+      "everyFolder": "Every folder",
+      "categoryFilter": "Category",
+      "everyCategory": "Every category",
+      "typeShort": "Type",
+      "everyType": "Every type"
     },
     "record": {
       "back": "Back",
@@ -11954,26 +11985,31 @@
         "unchangedSince": "No change since {day}",
         "newAtCheck": "New at this check",
         "lostAtCheck": "Lost at this check",
-        "volume": "Searches a month",
-        "volumeDetail": "How often people search for it",
-        "traffic": "Visits a month",
-        "trafficDetail": "Estimated visits it brings this website",
+        "volume": "Estimated searches a month",
+        "volumeDetail": "Google's figure for an average month in the last year",
+        "traffic": "Estimated visits a month",
+        "trafficDetail": "Visits Google sends this website from this search",
         "cpc": "Cost per click",
         "cpcDetail": "What advertisers pay, in US dollars",
         "notInHeld": "Not in the list held",
-        "checkedOn": "Checked on Google, {day}"
+        "checkedOn": "Checked on Google, {day}",
+        "onlyNewest": "Only known for the newest check, on {day}",
+        "notChecked": "Not checked {when}",
+        "checkedOnce": "Checked once, on {day}",
+        "upSince": "{count, plural, one {# place} other {# places}} better since {day}",
+        "downSince": "{count, plural, one {# place} other {# places}} worse since {day}"
       },
       "chartTitle": "Position over time",
-      "chartHint": "Where this website stood at each check. Higher on the chart is better: 1 is the top of Google.",
+      "chartHint": "Where this website stood at each check {when}. Higher on the chart is better. Position 1 is the top of Google.",
       "about": {
         "title": "About this search",
-        "difficulty": "How hard it is to reach page one",
-        "outOf100": "{value} of 100",
-        "competition": "Competition for adverts",
+        "difficulty": "How hard it is to get onto page one",
+        "outOf100": "{value} out of 100",
+        "competition": "Advertisers paying to show on it",
         "competitionLevels": {
-          "LOW": "Low",
-          "MEDIUM": "Medium",
-          "HIGH": "High"
+          "LOW": "A few",
+          "MEDIUM": "Some",
+          "HIGH": "Lots"
         },
         "searchIntent": "What searchers want",
         "searchIntents": {
@@ -11983,16 +12019,19 @@
           "transactional": "To buy or book"
         },
         "ourIntent": "How we sort it",
-        "results": "Results on Google",
-        "features": "What the results page shows",
-        "trend": "Searches over the last year",
-        "trendRange": "From {low} to {high} a month",
-        "firstSeen": "First seen ranking",
+        "features": "What Google shows beside the plain results",
+        "trend": "Searches each month in the last year",
+        "trendRange": "Between {low} and {high} a month",
+        "firstSeen": "First found in this website's keyword list",
         "lastChecked": "Last checked",
         "notInList": "Not known: this search is not in the website's keyword list",
         "tooFew": "Too few to report: Google gives no figure",
         "volumeFrom": "Figures from",
-        "googleAds": "Google Ads, {day}"
+        "googleAds": "Google Ads, {day}",
+        "checks": "Checked in the dates chosen",
+        "notChecked": "Not checked",
+        "manyChecks": "{count} checks, the newest on {day}",
+        "and": "and"
       },
       "rankingPage": {
         "title": "The page that ranks",
@@ -12018,11 +12057,20 @@
         "none": "Only in the ordinary results."
       },
       "rivals": {
-        "title": "Your competitors on this search",
+        "title": "Tracked websites on this search",
         "thisWebsite": "This website",
-        "notRanking": "Not in their keyword list held",
-        "none": "No competitors are set up for this website yet.",
-        "notOnPage": "Not in Google's top {count}"
+        "notRanking": "Not in the 1,000 searches that bring it the most visits",
+        "none": "No tracked websites are set up for this website yet.",
+        "notOnPage": "Not in Google's top {count}",
+        "website": "Website",
+        "position": "Position",
+        "positionHover": "Each website's position in Google",
+        "page": "Page",
+        "newestCheck": "From the newest check in the dates chosen, on {day}.",
+        "onlyCheck": "From the check on {day}, the only one in the dates chosen.",
+        "eachNewest": "From each website's newest check in the dates chosen.",
+        "notChecked": "Not checked {when}.",
+        "thisWebsiteNamed": "{host} · This website"
       },
       "tracked": {
         "title": "Checked as one of your searches",
@@ -12078,12 +12126,19 @@
           "NAMED": "Mentions {host}",
           "WARNED_AGAINST": "Warns against {host}"
         }
-      }
+      },
+      "description": "What Google shows for this search, and where this website and your tracked websites ranked in the dates chosen.",
+      "chartHintTracked": "Where this website and your tracked websites stood at each check {when}. Higher on the chart is better. Position 1 is the top of Google.",
+      "when": {
+        "inMonth": "in {month}",
+        "fromTo": "from {from} to {to}"
+      },
+      "trackedWebsites": "Tracked websites"
     },
     "pageRecord": {
-      "description": "What this page ranks for, the visits it brings, what the site audit found on it, and the websites linking to it.",
+      "description": "A page on {host}.",
       "missingTitle": "No page chosen",
-      "missingBody": "Open a page from Top pages or the Site audit to see it here.",
+      "missingBody": "Open a page from Pages or the Site audit to see it here.",
       "notRanking": "This page does not rank for any search at the newest check.",
       "openPage": "Open the page",
       "citedPill": "Linked in AI answers",
@@ -12091,10 +12146,19 @@
         "keywords": "Searches it ranks for",
         "top3": "{count} in the top three",
         "best": "Best position",
-        "traffic": "Visits a month",
+        "traffic": "Estimated visits a month",
         "worth": "Worth {value} as adverts",
         "linking": "Websites linking to it",
-        "links": "{count} links"
+        "links": "{count, plural, one {# link} other {# links}}",
+        "more": "▲ {change} more than {before}",
+        "fewer": "▼ {change} fewer than {before}",
+        "same": "No change since {before}",
+        "better": "▲ {change, plural, one {# place} other {# places}} better than {before}",
+        "worse": "▼ {change, plural, one {# place} other {# places}} worse than {before}",
+        "checkedOnce": "Checked once, on {day}",
+        "notChecked": "Not checked {when}",
+        "visitsOn": "On {day}",
+        "onlyNewest": "Only known for {day}"
       },
       "keywordsTitle": "Searches this page ranks for",
       "ranks": {
@@ -12141,7 +12205,47 @@
         "strength": "Strength {rank}",
         "none": "No links to this page in the newest list."
       },
-      "notInHeld": "This page ranks for none of the searches held at the newest check. It may still rank for searches outside them."
+      "notInHeld": "This page ranks for none of the searches held at the newest check. It may still rank for searches outside them.",
+      "chart": {
+        "title": "Its searches on page one",
+        "hint": "How many of this page's searches each website had on page one, at each check {when}.",
+        "thisPage": "This page",
+        "tracked": "Tracked websites"
+      },
+      "searches": {
+        "title": "Its searches",
+        "at": "At the check on {day}.",
+        "nothing": "Nothing in these dates.",
+        "cut": "The {shown} most searched, of {total}.",
+        "search": "Search keywords…",
+        "keyword": "Keyword",
+        "position": "Position",
+        "change": "Up or down",
+        "changeHover": "Position, up or down since {day}",
+        "changeHoverPlain": "Position, up or down",
+        "searched": "Searched",
+        "searchedHover": "Estimated searches a month",
+        "visits": "Visits",
+        "visitsHover": "Estimated visits a month"
+      },
+      "about": {
+        "title": "About this page",
+        "biggest": "Biggest search",
+        "searchesAMonth": "{count} searches a month",
+        "estimated": "Estimated",
+        "folder": "Folder",
+        "strength": "Page strength",
+        "strengthValue": "{value} out of 1,000",
+        "audit": "Site audit",
+        "auditNotReached": "Not reached yet",
+        "auditClear": "No problems found",
+        "ai": "AI answers",
+        "aiNone": "None link to it yet",
+        "since": "In the keyword list since",
+        "checks": "Checks",
+        "checksNone": "None in these dates",
+        "and": "and"
+      }
     },
     "featureRecord": {
       "titles": {
@@ -12913,7 +13017,8 @@
       "everyGroup": "Every group",
       "changedFilter": "Gained or lost",
       "changedRange": "{from} to {until}",
-      "anyTime": "Any time"
+      "anyTime": "Any time",
+      "toPageNotice": "Every link to {page}."
     },
     "backlinksDomains": {
       "title": "Referring domains",
@@ -14605,7 +14710,7 @@
         "seeRival": "See the competitor",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
-        "topPages": "Top pages",
+        "topPages": "Pages",
         "seeAsset": "See the asset",
         "seePages": "See the pages",
         "openWebsite": "Open the website"
@@ -16801,6 +16906,7 @@
       "wayUp": "Up",
       "wayDown": "Down"
     },
+    "common": {},
     "lowCtr": {
       "title": "Low click rate",
       "description": "Pages Google shows a lot that people rarely click. A better title in Google often fixes it.",
@@ -22156,14 +22262,129 @@
   },
   "usage": {
     "title": "Usage",
-    "description": "Where your credits go, and how many are left.",
-    "notice": "Your plan gives you {plan} credits on the 1st of each month; whatever is left at midnight on the last day ends. Credits you buy last 12 months, and are used only once your plan’s have run out.",
+    "description": "How many credits you’ve used, and what they were for.",
     "owed": "Your credits ran out this month: {owed} more were used. Nothing has been stopped.",
     "noCompany": "Choose a company to see its usage.",
     "nothingYet": "Nothing has used credits this month yet.",
-    "counting": "includes {counting} being counted",
-    "beingCounted": "{counting} being counted",
     "download": "Download CSV",
+    "menu": {
+      "overview": "Overview",
+      "comingUp": "Coming up",
+      "statement": "Statement",
+      "byWork": "By work",
+      "byWebsite": "By website"
+    },
+    "sections": {
+      "visibility": "Visibility",
+      "generativeSearch": "Generative Search",
+      "searchConsole": "Search Console",
+      "bingWebmaster": "Bing Webmaster",
+      "googleAnalytics": "Google Analytics",
+      "clarity": "Microsoft Clarity",
+      "insights": "Insights",
+      "dashboard": "Dashboard",
+      "assistant": "Ask {platformName}",
+      "mcp": "MCP",
+      "hakkenTasks": "{platformName} tasks",
+      "keywordResearch": "Keyword research"
+    },
+    "sectionAbout": {
+      "visibility": "Your rankings, AI answers, links and site audits, checked on a schedule. Each press of the eye on Visibility’s pages counts here too.",
+      "searchConsole": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
+      "bingWebmaster": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
+      "googleAnalytics": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
+      "clarity": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
+      "insights": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
+      "dashboard": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
+      "assistant": "Every question someone on your team asked.",
+      "mcp": "Each question ChatGPT or Claude asked about your websites and got an answer to.",
+      "hakkenTasks": "Each alert or report your team set up, every time it ran. Each press of “Yes, find out” in Ask {platformName} counts too.",
+      "keywordResearch": "Every keyword someone on your team looked up."
+    },
+    "overview": {
+      "used": "Used in {month}",
+      "usedBefore": "{credits} in {month}",
+      "leftNow": "Left now",
+      "leftEnds": "Unused credits end at midnight on {date}",
+      "nextMonth": "Next month",
+      "nextComes": "Your new credits come on {date}",
+      "cameIn": "Came in",
+      "cameInOn": "Your credits for {month}, on {date}",
+      "eachDay": "Credits each day",
+      "eachDayHint": "How many credits you used each day in {month}.",
+      "day": "Day",
+      "websitesHint": "Your websites and the competitors you track. Click a website to see every charge for it.",
+      "seeStatement": "See every charge",
+      "seeComingUp": "See what’s coming up"
+    },
+    "charge": {
+      "missing": "Charge not found",
+      "missingDetail": "This charge isn’t on your statement. The link may be wrong.",
+      "section": "Section",
+      "app": "Asked from",
+      "apps": {
+        "chatgpt": "ChatGPT",
+        "claude": "Claude",
+        "local": "Another app"
+      },
+      "how": "How",
+      "counting": "Counted so far",
+      "paidFrom": "Paid from",
+      "paidBackTo": "Given back to",
+      "plan": "{month}’s plan",
+      "topUp": "A top-up on {date}"
+    },
+    "check": {
+      "missing": "Check not found",
+      "missingDetail": "This check isn’t booked any more. It may have stopped, or its website’s schedule changed."
+    },
+    "screens": {
+      "clarity_page": "A page",
+      "bing_keyword": "A keyword",
+      "bing_page": "A page",
+      "dashboard_home": "Dashboard",
+      "googleAnalytics_event": "An event",
+      "googleAnalytics_channelsPage": "Channels",
+      "googleAnalytics_channelPage": "A channel",
+      "googleAnalytics_channel": "A channel",
+      "googleAnalytics_landing": "Funnel",
+      "googleAnalytics_landingPage": "A landing page",
+      "googleAnalytics_page": "A page",
+      "googleAnalytics_conversionPages": "Pages behind a conversion",
+      "insights_thisWeek": "This week",
+      "insights_yourMonth": "Your month",
+      "insights_report": "A report",
+      "insights_finding": "A finding",
+      "insights_enquiriesSource": "Enquiries from one source",
+      "insights_cannibalisationGroup": "A group in Keyword cannibalisation",
+      "insights_leaderboards": "Leaderboards",
+      "insights_leaderboard": "A league",
+      "insights_pageReview": "A page review",
+      "insights_trackRecord": "Track record",
+      "insights_findingsSection": "Findings in one section",
+      "insights_strategyService": "A service in the strategy",
+      "searchConsole_record": "A keyword or a page",
+      "searchConsole_keyword": "A keyword",
+      "searchConsole_page": "A page",
+      "searchConsole_indexingReason": "A reason pages aren’t indexed",
+      "visibility_backlinks": "Backlinks",
+      "visibility_keywords": "Keywords",
+      "visibility_keywordRecord": "A keyword",
+      "visibility_keywordsBandsMoved": "Keywords that moved",
+      "visibility_pageRecord": "A page",
+      "visibility_competitors": "Competitors",
+      "visibility_competitorsRival": "A competitor",
+      "visibility_aiShare": "Share of voice",
+      "visibility_mentions": "Web mentions",
+      "visibility_reviews": "Your reviews",
+      "visibility_paid": "Paid search",
+      "visibility_audit": "Site audit",
+      "visibility_backlinksDomain": "A linking website",
+      "visibility_backlinksAnchor": "An anchor",
+      "visibility_business": "A local business",
+      "visibility_question": "A question",
+      "visibility_website": "A website AI cites"
+    },
     "month": {
       "label": "Month",
       "thisMonth": "This month"
@@ -22254,15 +22475,6 @@
       "everyUser": "Everyone"
     },
     "figures": {
-      "planLeft": "Plan credits left",
-      "planEnds": "They end at midnight on {date}",
-      "planEnded": "They ended at midnight on {date}",
-      "boughtLeft": "Bought credits left",
-      "boughtEnds": "The next {left} end on {date}",
-      "noneBought": "None bought",
-      "used": "Used this month, of {plan}",
-      "leftAtEnd": "Left on {date}",
-      "atThisPace": "At this pace; unused, they end that night",
       "endedUnused": "Ended unused",
       "endedOn": "At midnight on {date}",
       "creditsThisMonth": "Credits this month",
@@ -22270,77 +22482,49 @@
       "runs": "Runs",
       "startedBy": "Started by {count, plural, =1 {# person} other {# people}}",
       "allScheduled": "All on a schedule",
-      "price": "Price",
       "checks": "Checks",
       "eachRun": "Each run",
       "eachRunDetail": "Credits a run, on average",
       "includesCounting": "Includes {counting} being counted"
     },
-    "chart": {
-      "title": "This month’s credits, day by day",
-      "hint": "What was left of your plan’s {plan} at the end of each day.",
-      "left": "Credits left",
-      "expected": "Booked, and your usual pace",
-      "empty": "The chart fills in as work uses credits."
-    },
-    "where": {
-      "title": "Where they went",
-      "hint": "This month’s {credits} credits, by kind of work.",
-      "hintCounting": "This month’s {credits} credits, by kind of work, {counting} of them still being counted.",
-      "empty": "Nothing has used credits this month yet.",
-      "statement": "Your statement: every credit in and out"
-    },
     "websites": {
       "title": "Credits by website",
-      "description": "This month, for each website: the ones you own and the competitors you track. Pick one to see its breakdown below.",
       "search": "Find a website…",
-      "relationship": "Owned or tracked",
-      "everyRelationship": "Owned and tracked",
       "owned": "Owned",
       "tracked": "Tracked",
       "none": "Not tied to a website",
       "noMatch": "No website matches.",
       "empty": "No credits were used this month.",
-      "totals": "{owned} credits on websites you own · {tracked} on those you track",
       "columns": {
         "website": "Website",
-        "relationship": "Owned or tracked",
-        "checks": "Checks",
-        "runs": "Runs",
-        "credits": "Credits",
-        "share": "Share"
+        "credits": "Credits"
       }
     },
     "lines": {
-      "title": "What ran this month",
-      "titleFor": "What ran this month: {website}",
-      "description": "Each kind of check on each website: how often it runs, what one run uses, and what it used. Open one to see every charge.",
-      "search": "Find a check or website…",
       "often": "How often",
-      "everyOften": "Every schedule",
-      "noMatch": "No check matches.",
-      "empty": "Nothing ran this month.",
-      "totals": "{credits} credits",
-      "columns": {
-        "check": "Check",
-        "website": "Website",
-        "often": "How often",
-        "runs": "Runs",
-        "each": "Each",
-        "credits": "Credits",
-        "share": "Share"
-      }
+      "everyOften": "Every schedule"
     },
     "byWork": {
-      "title": "Credits by work",
-      "description": "Pick a kind of work to see every charge it made: who, when, and what it used.",
-      "menu": "Kinds of work",
-      "search": "Find a keyword, question or person…"
+      "pick": "Pick a kind of work to see every charge for it.",
+      "search": "Find a keyword, question or person…",
+      "searchPage": "Find a page…",
+      "page": "Page",
+      "whatFor": "What for",
+      "outOf": "Out of {credits} in all",
+      "presses": "Presses of the eye",
+      "onPages": "On {count, plural, =1 {# page} other {# pages}}",
+      "each": "{credits, plural, =1 {About 1 credit each} other {About # credits each}}",
+      "did": {
+        "visibility": "Checks run",
+        "keywordResearch": "Lookups",
+        "assistant": "Questions answered",
+        "mcp": "Questions answered",
+        "hakkenTasks": "Tasks run"
+      }
     },
     "byWebsite": {
       "title": "Credits by website",
       "description": "Pick a website to see every charge made for it: the ones you own, and the competitors you track.",
-      "menu": "Websites",
       "search": "Find a task, keyword or person…",
       "notTied": "Keyword research and questions, which belong to no one website."
     },
@@ -22416,6 +22600,7 @@
       "columns": {
         "date": "Date",
         "time": "Time",
+        "when": "When",
         "description": "Description",
         "detail": "Detail",
         "user": "User",

@@ -14,6 +14,12 @@ import { cn } from "@/src/ui/lib/utils";
  *
  * The icon says which it is — an "i" or a warning triangle — so the meaning
  * never rests on colour alone (Anthony is red/green colour blind).
+ *
+ * The look is look 3 of the "Six looks for the notice" canvas (Anthony,
+ * 2026-11-24: "i dont like the background colour of these", then "3"): a thin
+ * grey outline and no fill, the same for both tones. Only the icon takes the
+ * warning colour. The drawing and the rule are in
+ * docs/plans/assets/notice-look/.
  */
 export function Notice({ tone = "info", children, action, className }: {
   tone?: "info" | "warning";
@@ -29,8 +35,7 @@ export function Notice({ tone = "info", children, action, className }: {
       data-part-variant={tone}
       role="status"
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[12px] border p-4 text-secondary",
-        tone === "warning" ? "border-warning/30 bg-warning/5" : "border-border-dim/50 bg-foreground/[0.015]",
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[12px] border border-border-dim p-4 text-secondary",
         className,
       )}
     >

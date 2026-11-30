@@ -474,7 +474,7 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
     window.localStorage.clear();
   });
 
-  it("a competitor's Overview says how many answers named it, never \"1 of 0\", and no pages before an answer", () => {
+  it("a competitor's Overview says how many answers named it, never \"1 of 0\"", () => {
     openAt("/app/sites/site_rival", "", { "sites:getMySite": { ...SITE, counts: { questionsSetUp: true } } });
     const point = {
       day: "2026-09-25", lastDay: "2026-09-25", rankedUp: 0, rankedDown: 0, rankedNew: 0, rankedLost: 0,
@@ -486,16 +486,17 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
       pages: { total: 0, visits: 0, capped: false, kinds: [], visitBands: [] },
       competitors: { found: 0, you: { keywords: null, visits: null }, rivals: [] },
     } as unknown as Parameters<typeof OverviewPanels>[0]["extras"];
-    render(<OverviewPanels latest={point} before={null} extras={extras} />);
+    render(<OverviewPanels latest={point} before={null} extras={extras} year={[]} />);
 
-    expect(screen.getByText("sites.overview.panels.ai.namedIn 1")).toBeTruthy();
-    expect(screen.queryByText(/panels\.ai\.namedOf/)).toBeNull();
-    // ChatGPT links to two of its pages; Perplexity has not answered, so none are counted.
-    expect(screen.getByText("2")).toBeTruthy();
+    // Named by AI counts the answers to the company's questions that named it; it asks nothing itself, so no "out of".
+    const named = screen.getByRole("link", { name: /sites\.overview\.cards\.search\.named/ });
+    expect(named.textContent).toContain("1");
+    expect(screen.queryByText(/cards\.search\.outOf/)).toBeNull();
   });
 
-  // Decision 4 of ask-hakken-every-chart-page-plan-2026-11-03.md (Anthony, 2026-11-03: "Yes, all of it").
-  it("the Overview's Search panel shows visits, never what they would be worth or the adverts' guessed cost", () => {
+  // Decision 4 of ask-hakken-every-chart-page-plan-2026-11-03.md (Anthony, 2026-11-03: "Yes, all of it"). Paid searches
+  // and paid visits left the Overview's top on 28 November 2026 at his word; Paid search still shows them.
+  it("the Overview's top shows visits, never what they would be worth or the adverts' guessed cost", () => {
     openAt("/app/sites/site_1", "", { "sites:getMySite": { ...SITE, counts: {} } });
     const point = {
       day: "2026-09-25", lastDay: "2026-09-25", rankedUp: 0, rankedDown: 0, rankedNew: 0, rankedLost: 0, ai: [],
@@ -506,13 +507,14 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
       pages: { total: 0, visits: 0, capped: false, kinds: [], visitBands: [] },
       competitors: { found: 0, you: { keywords: null, visits: null }, rivals: [] },
     } as unknown as Parameters<typeof OverviewPanels>[0]["extras"];
-    render(<OverviewPanels latest={point} before={null} extras={extras} />);
+    render(<OverviewPanels latest={point} before={null} extras={extras} year={[]} />);
 
-    expect(screen.queryByText(/panels\.search\.(worth|cost)/)).toBeNull();
+    expect(screen.queryByText(/(worth|cost)/)).toBeNull();
     expect(document.body.textContent).not.toContain("$");
-    const paidVisits = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "").filter((href) => href.includes("paid/keywords"));
-    expect(paidVisits.some((href) => href.includes("sort=cost"))).toBe(false);
-    expect(paidVisits.some((href) => href.includes("sort=traffic"))).toBe(true);
+    const visits = screen.getByRole("link", { name: /sites\.overview\.cards\.search\.visits/ });
+    expect(visits.textContent).toContain("11,820");
+    expect(visits.getAttribute("href")).toContain("sort=traffic");
+    expect(screen.getAllByRole("link").some((link) => (link.getAttribute("href") ?? "").includes("paid/"))).toBe(false);
   });
 
   const figures = (websiteId: string, host: string, isYou = false) => ({

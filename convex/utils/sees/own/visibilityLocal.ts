@@ -188,7 +188,7 @@ function listingsFindings(data: Row): OwnFound[] {
   const best = mostFirst(rivals, "rating")[0];
   if (lowest && best && (best.rating as number) - (lowest.rating as number) >= 0.1) found.push(vsBeside("rating", named(lowest)!, "rating", lowest.rating as number, best.rating as number, named(best)!, 1.1 + Math.min(0.5, (best.rating as number) - (lowest.rating as number))));
   const ahead = rivals.filter((row) => isNumber(row.reviews) && (row.reviews as number) > reviews);
-  if (ahead.length > 0) found.push(withRowNames(partWithFacts("ahead", nameIn(data, "rivalsAhead", "Rivals with more reviews than all your offices"), "rivalsWatched", ahead.length, rivals.length, 1 + ahead.length / rivals.length / 2), ahead.map((row) => named(row)!)));
+  if (ahead.length > 0) found.push(withRowNames(partWithFacts("ahead", nameIn(data, "rivalsAhead", "Rivals with more reviews than all your offices"), "localRivalsWatched", ahead.length, rivals.length, 1 + ahead.length / rivals.length / 2), ahead.map((row) => named(row)!)));
   return found;
 }
 

@@ -1,6 +1,6 @@
 # Usage for clients: build plan
 
-**Status:** Plan, waiting for Anthony's go. The screens aren't built. The capture work (step 0) is built and running on the dev deployment, but it isn't committed.
+**Status:** Built on dev, 23 November 2026 (Anthony: "lets build it"). Not committed or pushed. See "Built" at the end. The capture work (step 0) was committed and pushed with 194837b4 before the build began.
 **Date:** 23 November 2026
 **Drawn on:** the canvas "Usage for your clients" (https://claude.ai/artifact/RzbWT2SpnyfAGXroKRRTrm), version 14. The boards are saved in `docs/plans/assets/usage-for-clients/`, with `board.tsx.txt`, the React source that drew the Overview, By work and the two detail pages from the app's real parts. The Statement, By website and Coming up boards are copies of today's pages, made lean.
 
@@ -115,3 +115,31 @@ About 12.5 developer days, or 4 agent days:
 - words: 0.5
 - Ask Hakken's `read_usage` tool and its tests: 1.5
 - tests, look tests, the gate and the Chrome check: 2
+
+## Built
+
+Built on dev on 23 November 2026, the same day as the plan. Nothing is committed or pushed.
+
+**The reads.**
+
+- `creditSectionMonths` keeps each company's credits a month by section, with the eye's pages pressed. `bumpSectionMonth` in `convex/creditLedger.ts` writes it as a charge closes, is given back or is counted again.
+- `creditDetail:rebuildSectionMonth` works a month out again from its charges, and `creditDetail:fillSectionMonths` books it for every company and month. The fill ran on dev: 12 months. Period House Group's November matched the drawn figures exactly (Search Console 216, Google Analytics 214, Ask Hakken 145, Visibility 140, MCP 12, Dashboard 8, Insights 8).
+- A refund or recount line now carries its charge's section, screen, page, app, tool and dates.
+- `usageSummary` adds `sections` (switched on, used this month), `previous.used`, `nextPlan` and each website's `previousCredits`, and leaves out a website with nothing this month. It's `readUsageSummary`, shared with Ask Hakken.
+- `usageStatement` takes `section`, on the new `by_company_section_at` index. Each line says its section, screen, page, app, tool and dates.
+- `usageCharge({ chargeId })` returns one of the company's own lines, or null.
+
+**The pages.** One Usage item in the sidebar. Every page sits in `UsageFrame`, with Usage's menu beside it (`_components/UsageFrame.tsx`). Overview, By work, By website, Coming up and Statement are as drawn, plus a charge's own page at `/app/usage/charge/[chargeId]` and a check's own page at `/app/usage/coming-up/check?key=`. An eye page is named by its section menu's own name, or by `usage.screens` for the 45 pages with no menu item (`_components/usageNames.ts`).
+
+**Ask Hakken.** `read_usage`, in its own connector `assistant-usage` (`convex/creditUsageAssistant.ts`). Members may use it, as they can open Usage.
+
+**Decided while building.**
+
+- Left now is the plan's credits left, as drawn. Top-ups are still parked.
+- A month gone by shows Ended unused and Came in in place of Left now and Next month.
+- Coming up's table shows the next run's day only, with its time on the check's page, as the plan's table moves it there. Its "To month end" column is headed "This month", as drawn, with the longer name on hover, so no heading wraps.
+- By work's first column is "Page" for a section of eye presses and "What for" for the rest: a conversation's title, an MCP tool's page, or the work's name.
+- A charge's page adds Section and Page to the drawn facts, and says "Given back to" for credits that came back.
+- The three old wide Usage tables came off `scripts/table-columns-allowlist.json`. Four removed lines came off `scripts/word-style-allowlist.json`.
+
+**Checked.** Every page in Anthony's Chrome at 1,330 and 3,200 wide, on This month and October. The tables fit, and the chart keeps its 220-pixel height at 3,200. The looks are saved in `docs/plans/assets/usage-for-clients/look/` and held by `usageLook.test.tsx`. The backend is held by `convex/creditUsageClients.test.ts`.

@@ -1,0 +1,710 @@
+// Visibility's Overview, drawn three ways for Anthony (28 November 2026: "I don't like the hero boxes. We need to rethink
+// the charts if we are only going to get them once a month. Perhaps we have a chart that does not respect the time box on
+// the page and shows the last 12 months ... on the performance graph there are too many ticks that should be in a
+// multi-select drop down"). Every way loses the three panels, moves the eight tick boxes into one Show menu (TickSelect)
+// and draws Organic positions as a column a month. Under the two charts the page stays as today, so the boards stop there.
+// Figures are ronins.co.uk's and its 4 tracked websites', read off dev on 28 November 2026 (checks to 27 November, history
+// to November 2024).
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { LayoutDashboard } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionMenu, type SectionMenuGroup } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { useSearchParams } from "next/navigation";
+import { OpeningPeriodContext, useOpeningPeriod } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { parseSitePeriod, shiftDay } from "@/src/app/(dashboard)/app/sites/_components/siteRange";
+import { openingPeriod, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { MarkedHost, SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { datedRow, monthRow, type DatedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { formatMonthName } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+import { DataTable, type DataTableColumn, type DataTableSort } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Select } from "@/src/ui/components/screens/Select";
+import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import DATA from "./data.json";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { CHART_SERIES_BLUE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { AI_OVERVIEW_PAGES, BrandedSearches, HOME_PAGE_STRENGTH, RankingPages, TrackedWebsites, type WholePoint } from "./wholePage";
+
+const noop = () => {};
+// Ronins Agency's menu has every section on, but not the framework's Tasks, Calls and Reception.
+const HIDDEN_MODULES = new Set<string>(["tasks", "calls", "reception"]);
+const fmt = (value: number) => Math.round(value).toLocaleString("en-GB");
+const csvOf = (rows: Array<Array<string | number | null>>) => rows.map((row) => row.map((cell) => (cell === null ? "" : String(cell))).join(",")).join("\n");
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The figures: each website's checks, and its history on the first and last day of each month.
+
+type Key = "visits" | "keywords" | "pages" | "linking" | "backlinks" | "strength" | "ai" | "crawled" | "paidSearches" | "paidVisits" | "broken" | "subdomains" | "aio";
+type Bands = { p01_03: number; p04_10: number; p11_20: number; p21_50: number; p51_up: number };
+type Point = Partial<Record<Key, number>> & WholePoint & { bands?: Bands };
+type Website = { host: string; isYou: boolean; points: Point[] };
+
+const WEBSITES = (DATA.websites as Website[]).map((site) => ({ ...site, points: [...site.points].sort((a, b) => a.day.localeCompare(b.day)) }));
+const YOU = WEBSITES.find((site) => site.isYou)!;
+const HOST = YOU.host;
+const ICONS = DATA.icons as Record<string, string | null>;
+const LAST_CHECKED_AT = DATA.site.lastCheckedAt as number;
+
+/** Every measure the chart can draw, in today's order, named as the boxes name them. */
+const MEASURES: Key[] = ["visits", "keywords", "pages", "linking", "backlinks", "strength", "ai", "crawled"];
+const NAMES: Record<Key, string> = {
+  paidSearches: "Paid searches",
+  paidVisits: "Paid visits",
+  broken: "Broken links",
+  subdomains: "Linking websites, with subdomains",
+  aio: "In Google's AI Overviews",
+  visits: "Estimated visits",
+  keywords: "Keywords",
+  pages: "Ranking pages",
+  linking: "Linking websites",
+  backlinks: "Backlinks",
+  strength: "Website strength",
+  ai: "Named by AI",
+  crawled: "Crawled pages",
+};
+/** What can be set beside the tracked websites: counted the same way for each. */
+const COMPARABLE: Key[] = ["visits", "keywords", "linking", "backlinks", "strength", "ai"];
+const colourOf = (key: Key) => SITE_SERIES_COLOURS[MEASURES.indexOf(key) % SITE_SERIES_COLOURS.length];
+
+const BANDS = ["p01_03", "p04_10", "p11_20", "p21_50", "p51_up"] as const;
+const BAND_NAMES: Record<(typeof BANDS)[number], string> = { p01_03: "1–3", p04_10: "4–10", p11_20: "11–20", p21_50: "21–50", p51_up: "51+" };
+
+/** The newest figure a website holds for a measure in the days given. */
+function newestIn(site: Website, key: Key, from: string, to: string): { day: string; value: number } | null {
+  for (let index = site.points.length - 1; index >= 0; index -= 1) {
+    const point = site.points[index];
+    if (point.day < from || point.day > to) continue;
+    // A tracked website named in none of your answers on a day they were asked is named 0 times, not unknown.
+    if (key === "ai" && !site.isYou) {
+      const asked = newestIn(YOU, "ai", from, to);
+      if (!asked) return null;
+      const same = site.points.find((one) => one.day === asked.day);
+      return { day: asked.day, value: same?.ai ?? 0 };
+    }
+    const value = point[key];
+    if (value !== undefined) return { day: point.day, value };
+  }
+  return null;
+}
+const newestBands = (from: string, to: string) => {
+  const found = [...YOU.points].reverse().find((point) => point.bands && point.day >= from && point.day <= to);
+  return found?.bands ?? null;
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Dates, read as the app reads them (`parseSitePeriod`), and said as the redone screens say them.
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const TODAY = ukDay();
+const THIS_YEAR = TODAY.slice(0, 4);
+const monthWords = (day: string) => `${MONTH_NAMES[Number(day.slice(5, 7)) - 1]}${day.slice(0, 4) === THIS_YEAR ? "" : ` ${day.slice(0, 4)}`}`;
+const dayWords = (day: string) => `${Number(day.slice(8, 10))} ${monthWords(day)}`;
+const lastOfMonth = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+const addMonths = (month: string, by: number) => {
+  const date = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1));
+  return date.toISOString().slice(0, 7);
+};
+const monthsBetween = (from: string, to: string) => {
+  const months: string[] = [];
+  for (let month = from.slice(0, 7); month <= to.slice(0, 7); month = addMonths(month, 1)) months.push(month);
+  return months;
+};
+/** The last 12 months: this month and the 11 before it, whatever the dates menu says. */
+const LAST_12 = monthsBetween(`${addMonths(TODAY.slice(0, 7), -11)}-01`, TODAY);
+
+type Dates = { from: string; to: string; step: "day" | "week" | "month"; before: string; beforeName: string };
+function useDates(): Dates {
+  const params = useSearchParams();
+  const range = parseSitePeriod(params, new Date(), useOpeningPeriod());
+  const before = shiftDay(range.from, -1);
+  return { from: range.from, to: range.to, step: range.step, before, beforeName: monthWords(before) };
+}
+
+/** A chart's rows over the dates chosen, in the step chosen: each row holds each website's newest figure in it. */
+type Span = { day: string; lastDay: string; month?: string };
+function spansOf(dates: { from: string; to: string; step: "day" | "week" | "month" }): Span[] {
+  if (dates.step === "month") return monthsBetween(dates.from, dates.to).map((month) => ({ day: `${month}-01` < dates.from ? dates.from : `${month}-01`, lastDay: lastOfMonth(month), month }));
+  const days = [...new Set(WEBSITES.flatMap((site) => site.points.map((point) => point.day)))].filter((day) => day >= dates.from && day <= dates.to).sort();
+  if (dates.step === "day") return days.map((day) => ({ day, lastDay: day }));
+  const weekStart = (day: string) => { const date = new Date(`${day}T00:00:00Z`); return shiftDay(day, -((date.getUTCDay() + 6) % 7)); };
+  return [...new Set(days.map(weekStart))].map((day) => ({ day, lastDay: shiftDay(day, 6) }));
+}
+const spanRow = (span: Span, values: Record<string, unknown>): DatedRow =>
+  span.month ? monthRow(span.month, values, { part: span.lastDay > TODAY }) : datedRow({ day: span.day, lastDay: span.lastDay }, values);
+const lastTwelve = (): Span[] => LAST_12.map((month) => ({ day: `${month}-01`, lastDay: lastOfMonth(month), month }));
+
+/** Sorts a list a board holds whole when a heading is pressed, best first, as every Sites table does. */
+function useBoardSort<Row>(rows: Row[], values: Record<string, (row: Row) => number | string | null>, opening: string) {
+  const [order, setOrder] = useState<{ key: string; direction: "asc" | "desc" }>({ key: opening, direction: "desc" });
+  const sorted = useMemo(() => {
+    const value = values[order.key];
+    return [...rows].sort((left, right) => {
+      const a = value(left);
+      const b = value(right);
+      if (a === null) return b === null ? 0 : 1;
+      if (b === null) return -1;
+      const by = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+      return order.direction === "asc" ? by : -by;
+    });
+  }, [rows, values, order]);
+  const sort: DataTableSort = {
+    key: order.key,
+    direction: order.direction,
+    onSort: (key) => setOrder((now) => (now.key === key ? { key, direction: now.direction === "asc" ? "desc" : "asc" } : { key, direction: key === "site" ? "asc" : "desc" })),
+  };
+  return { sorted, sort };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu, top bar and website header, as Visibility has them for ronins.co.uk.
+
+function menuGroups(): SectionMenuGroup[] {
+  const item = (id: string, label: string, count?: string) => ({ id, label, href: "#", count: count ?? null });
+  return [
+    { id: "site", label: "Site", items: [item("overview", "Overview"), item("assets", "Your assets", "15"), item("yourPages", "Your pages", "175"), item("audit", "Site audit")] },
+    { id: "keywords", label: "Organic search", items: [item("keywordsAll", "Keywords", "784"), item("keywordsPages", "Top pages", "73"), item("keywordsBands", "Position bands"), item("keywordsNewLost", "New and lost"), item("keywordsStructure", "Site structure")] },
+    { id: "ai", label: "AI answers", items: [item("aiAnswers", "Full answers")] },
+    { id: "google", label: "Google results", items: [item("googleSearches", "Your searches"), item("googleMoves", "Wins and losses"), item("googleAbove", "Who ranks above you"), item("googleFeatures", "Search features"), item("googleQuestions", "Questions people ask")] },
+    { id: "local", label: "Local", items: [item("localProfile", "Business profile"), item("localMaps", "Map rankings"), item("localMarket", "Local market")] },
+    { id: "reviews", label: "Reviews", items: [item("reviewsYours", "Your reviews"), item("reviewsSay", "What customers say")] },
+    { id: "paid", label: "Paid search", items: [item("paidSummary", "Summary"), item("paidKeywords", "Paid keywords")] },
+    { id: "competitors", label: "Competitors", items: [item("competitorsSideBySide", "Side by side"), item("competitorsOrganic", "Organic competitors"), item("competitorsGap", "Content gap")] },
+    { id: "backlinks", label: "Backlinks", items: [item("backlinksSummary", "Summary"), item("backlinksAll", "All backlinks"), item("backlinksDomains", "Referring domains")] },
+    { id: "mentions", label: "Web mentions", items: [item("mentionsAll", "All mentions")] },
+  ];
+}
+
+function Frame({ children, opening }: { children: ReactNode; opening: MenuPeriod }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="Sites" setActiveItem={noop} openSections={{ sites: true }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => !HIDDEN_MODULES.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={opening}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <DetailHeader
+                    layout="compact"
+                    back={{ label: "Websites", href: "#" }}
+                    icon={<SiteMark host={HOST} owned iconUrl={ICONS[HOST]} />}
+                    title={HOST}
+                    pills={
+                      <>
+                        <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+                        <StatusLabel tone="success">{`Last checked ${formatDateTime(LAST_CHECKED_AT)}`}</StatusLabel>
+                      </>
+                    }
+                    action={<SiteDateRange custom />}
+                  />
+                  <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+                    <aside className="lg:sticky lg:top-4 lg:self-start">
+                      <SectionMenu label="Visibility pages" jump={{ label: "Jump to a page", placeholder: "Jump to a page…" }} currentId="overview" openAtFirst={["site"]} groups={menuGroups()} />
+                    </aside>
+                    <section className="flex min-w-0 flex-col gap-6">
+                      <SeesStandIn section="visibility" />
+                      {children}
+                    </section>
+                  </div>
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The parts the three ways share.
+
+/** The page's title, and which check its figures come from. */
+function OverviewHeader({ checkDay, boxesOnly = false, lines = false }: { checkDay?: string | null; boxesOnly?: boolean; lines?: boolean }) {
+  const said = checkDay === undefined ? "" : checkDay === null ? " No check to show for these dates." : boxesOnly ? ` The boxes show the check on ${dayWords(checkDay)}.` : ` Figures from the check on ${dayWords(checkDay)}.${lines ? " Each small line is the last 12 months." : ""}`;
+  const top = checkDay && lines ? ` The top cards show the check on ${dayWords(checkDay)}. Each small line is the last 12 months.` : null;
+  return (
+    <PageHeader
+      icon={<LayoutDashboard className="h-5 w-5 text-brand" />}
+      title="Overview"
+      description={`How you're doing on Google and in AI answers.${top ?? said}`}
+    />
+  );
+}
+
+/** A box's change since the check before the dates, as the Dashboard's boxes say it. */
+function Versus({ now, then }: { now: number | null; then: { day: string; value: number } | null }) {
+  if (now === null) return null;
+  if (then === null) return <span className="text-secondary">Nothing to compare with yet</span>;
+  const before = monthWords(then.day);
+  if (now === then.value) return <span className="text-secondary">{`The same as ${before}`}</span>;
+  return now > then.value
+    ? <span className="text-success">{`▲ ${fmt(now - then.value)} more than ${before}`}</span>
+    : <span className="text-destructive">{`▼ ${fmt(then.value - now)} fewer than ${before}`}</span>;
+}
+
+const BOXES: Array<{ key: Key; label: string }> = [
+  { key: "visits", label: "Estimated visits a month" },
+  { key: "keywords", label: "Keywords" },
+  { key: "linking", label: "Linking websites" },
+  { key: "ai", label: "Named by AI" },
+];
+
+/** The four boxes: your newest figure in the dates chosen, against your newest before them. With `lines`, each box's
+ * figure over the same dates in the step chosen, as the Dashboard's boxes draw their days. */
+function Boxes({ dates, lines = false }: { dates: Dates; lines?: boolean }) {
+  const spans = spansOf(dates);
+  return (
+    <FigureRow>
+      {BOXES.map((box) => {
+        const now = newestIn(YOU, box.key, dates.from, dates.to);
+        const held = newestIn(YOU, box.key, "0000-00-00", lastOfMonth(dates.before.slice(0, 7)));
+        const then = held && now && held.day < now.day ? held : null;
+        const values = spans.map((span) => ({ span, found: newestIn(YOU, box.key, span.day, span.lastDay) })).filter((one) => one.found);
+        return (
+          <Figure
+            key={box.key}
+            label={box.label}
+            href="#"
+            value={now ? fmt(now.value) : "–"}
+            detail={<Versus now={now?.value ?? null} then={then} />}
+            foot={lines ? (
+              <Sparkline
+                values={values.map((one) => one.found!.value)}
+                colour={colourOf(box.key)}
+                label={`${NAMES[box.key]} each ${dates.step}`}
+                hover={{ days: values.map((one) => (one.span.month ? monthWords(`${one.span.month}-01`) : dayWords(one.span.day))), figure: fmt, name: NAMES[box.key] }}
+              />
+            ) : undefined}
+          />
+        );
+      })}
+    </FigureRow>
+  );
+}
+
+type View = "you" | "tracked" | "years";
+const VIEW_NAMES: Record<View, string> = { you: "Your website", tracked: "Tracked websites", years: "Years" };
+
+/**
+ * Performance. `fixed` draws the last 12 months whatever the dates say (Ways 1 and 2); without it the chart follows the
+ * dates menu and its step (Way 3). The eight tick boxes are one Show menu, a tick list.
+ */
+function Performance({ fixed, openOn = "you" }: { fixed: boolean; openOn?: View }) {
+  const dates = useDates();
+  const [view, setView] = useState<View>(openOn);
+  const [shown, setShown] = useState<string[]>(["visits", "keywords"]);
+  const [measure, setMeasure] = useState<Key>("visits");
+  const [sites, setSites] = useState<string[]>(WEBSITES.map((site) => site.host));
+  const spans = fixed ? lastTwelve() : spansOf(dates);
+  const picked = view === "tracked" && !COMPARABLE.includes(measure) ? "visits" : measure;
+
+  let chart: ReactNode;
+  let rows: Array<Record<string, unknown>>;
+  if (view === "you") {
+    const chosen = MEASURES.filter((key) => shown.includes(key));
+    rows = spans.map((span) => spanRow(span, Object.fromEntries(chosen.map((key) => [key, newestIn(YOU, key, span.day, span.lastDay)?.value ?? null]))))
+      .filter((row) => chosen.some((key) => row[key] !== null));
+    chart = <SiteLineChart data={rows} series={chosen.map((key) => ({ key, name: NAMES[key], colour: colourOf(key) }))} />;
+  } else if (view === "tracked") {
+    const drawn = WEBSITES.filter((site) => sites.includes(site.host));
+    rows = spans.map((span) => spanRow(span, Object.fromEntries(drawn.map((site) => [site.host, newestIn(site, picked, span.day, span.lastDay)?.value ?? null]))))
+      .filter((row) => drawn.some((site) => row[site.host] !== null));
+    chart = (
+      <SiteLineChart
+        data={rows}
+        sharedScale
+        series={drawn.map((site) => ({
+          key: site.host,
+          name: site.isYou ? `${site.host} (you)` : site.host,
+          colour: SITE_SERIES_COLOURS[WEBSITES.indexOf(site) % SITE_SERIES_COLOURS.length],
+          dashed: !site.isYou,
+        }))}
+      />
+    );
+  } else {
+    // This year against last year, January to December, matched by month.
+    const year = Number(THIS_YEAR);
+    rows = Array.from({ length: 12 }, (_, index) => {
+      const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+      const last = `${year - 1}-${String(index + 1).padStart(2, "0")}`;
+      return {
+        label: formatMonthName(month).split(" ")[0].slice(0, 3),
+        thisYear: month <= TODAY.slice(0, 7) ? newestIn(YOU, measure, `${month}-01`, lastOfMonth(month))?.value ?? null : null,
+        lastYear: newestIn(YOU, measure, `${last}-01`, lastOfMonth(last))?.value ?? null,
+      };
+    });
+    chart = (
+      <SiteLineChart
+        data={rows}
+        sharedScale
+        series={[
+          { key: "thisYear", name: String(year), colour: SITE_SERIES_COLOURS[0] },
+          { key: "lastYear", name: String(year - 1), colour: SITE_SERIES_COLOURS[1], dashed: true },
+        ]}
+      />
+    );
+  }
+
+  const hint = view === "years"
+    ? "This year against last year, month by month."
+    : fixed
+      ? `The last 12 months, whatever dates you choose.${view === "you" ? " Each line has its own scale." : ""}`
+      : view === "you" ? "Each line has its own scale." : undefined;
+  const measureMenu = (keys: Key[], value: Key) => (
+    <Select chip={{ label: `Show: ${NAMES[value]}` }} aria-label="Show" value={value} onChange={(next) => setMeasure(next as Key)}>
+      {keys.map((key) => <option key={key} value={key}>{NAMES[key]}</option>)}
+    </Select>
+  );
+
+  return (
+    <SiteChartCard
+      title="Performance"
+      hint={hint}
+      exportName={`${HOST}-performance-${view}`}
+      csv={() => csvOf(rows.map((row) => Object.values(row).map((cell) => (typeof cell === "number" || typeof cell === "string" ? cell : null))))}
+      enoughData={rows.length > 0}
+      dates={fixed || view === "years" ? (view === "years" ? `${THIS_YEAR} against ${Number(THIS_YEAR) - 1} · Monthly` : "Last 12 months · Monthly") : undefined}
+      controls={
+        <div className="flex flex-wrap items-center gap-3">
+          {/* A dropdown, as the Show menu is (Anthony, 28 November 2026, on the canvas: "make this a drop down too please"). Its
+              label copies Google Analytics Services' "Lines" menu. */}
+          <Select chip={{ label: `Lines: ${VIEW_NAMES[view]}` }} aria-label="Lines" value={view} onChange={(next) => setView(next as View)}>
+            {(["you", "tracked", "years"] as const).map((value) => <option key={value} value={value}>{VIEW_NAMES[value]}</option>)}
+          </Select>
+          {view === "you" ? (
+            <TickSelect label="Show" everyWord="" changed={false} choices={MEASURES.map((key) => ({ key, label: NAMES[key] }))} ticked={shown} onChange={setShown} />
+          ) : view === "tracked" ? (
+            <>
+              {measureMenu(COMPARABLE, picked)}
+              <TickSelect label="Websites" everyWord="Every website" changed={false} choices={WEBSITES.map((site) => ({ key: site.host, label: site.isYou ? `${site.host} (you)` : site.host }))} ticked={sites} onChange={setSites} />
+            </>
+          ) : measureMenu(MEASURES, measure)}
+        </div>
+      }
+    >
+      {chart}
+    </SiteChartCard>
+  );
+}
+
+/** Organic positions as a column for each month (or each step of the dates chosen), its bands stacked. */
+function Positions({ fixed }: { fixed: boolean }) {
+  const dates = useDates();
+  // Which positions to draw, a tick list (Anthony, 28 November 2026: "can we add a multi select position drop down here").
+  const [bands, setBands] = useState<string[]>([...BANDS]);
+  const spans = fixed ? lastTwelve() : spansOf(dates);
+  const rows = spans.flatMap((span) => {
+    const bands = newestBands(span.day, span.lastDay);
+    return bands ? [spanRow(span, { ...bands })] : [];
+  });
+  return (
+    <SiteChartCard
+      title="Organic positions"
+      hint={`Where your keywords sit in Google, ${fixed ? "month" : dates.step} by ${fixed ? "month" : dates.step}.`}
+      exportName={`${HOST}-positions`}
+      csv={() => csvOf([["day", ...BANDS.map((band) => BAND_NAMES[band])], ...rows.map((row) => [String(row.day), ...BANDS.map((band) => Number(row[band]))])])}
+      enoughData={rows.length > 0}
+      dates={fixed ? "Last 12 months · Monthly" : undefined}
+      controls={<TickSelect label="Positions" everyWord="" changed={false} choices={BANDS.map((band) => ({ key: band, label: BAND_NAMES[band] }))} ticked={bands} onChange={setBands} />}
+    >
+      <SiteBarChart data={rows} stacked height={260} series={BANDS.flatMap((band, index) => (bands.includes(band) ? [{ key: band, name: BAND_NAMES[band], colour: SITE_SERIES_COLOURS[index] }] : []))} />
+    </SiteChartCard>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1: four boxes for the dates chosen, then the two charts over the last 12 months, whatever the dates say.
+
+function Way1() {
+  const dates = useDates();
+  const check = newestIn(YOU, "visits", dates.from, dates.to);
+  return (
+    <>
+      <OverviewHeader checkDay={check?.day ?? null} boxesOnly />
+      <Boxes dates={dates} />
+      <Performance fixed />
+      <Positions fixed />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: you beside your tracked websites at the top, then the charts over the last 12 months, opening on them.
+
+type SiteRow = { host: string; isYou: boolean } & Record<Key, number | null>;
+const SITE_VALUES: Record<string, (row: SiteRow) => number | string | null> = {
+  site: (row) => row.host, visits: (row) => row.visits, keywords: (row) => row.keywords, linking: (row) => row.linking, strength: (row) => row.strength, ai: (row) => row.ai,
+};
+/** A heading cut to a word or two, with the whole term on hover (the table rule). */
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const numberCell = (value: number | null, strong = false) => (
+  <span className={`font-mono text-[13px] ${strong ? "text-foreground" : "text-secondary"}`}>{value === null ? "–" : fmt(value)}</span>
+);
+
+function TrackedTable() {
+  const dates = useDates();
+  const rows: SiteRow[] = WEBSITES.map((site) => ({
+    host: site.host,
+    isYou: site.isYou,
+    ...(Object.fromEntries(MEASURES.map((key) => [key, newestIn(site, key, dates.from, dates.to)?.value ?? null])) as Record<Key, number | null>),
+  }));
+  const { sorted, sort } = useBoardSort(rows, SITE_VALUES, "visits");
+  const check = newestIn(YOU, "visits", dates.from, dates.to);
+  const columns: DataTableColumn<SiteRow>[] = [
+    {
+      key: "site",
+      header: "Website",
+      sortable: true,
+      className: CUT_COLUMN.first,
+      cell: (row) => (
+        <MarkedHost host={row.host} owned={row.isYou} iconUrl={ICONS[row.host]}>
+          <RecordLinkCell cut href="#">{row.isYou ? `${row.host} (you)` : row.host}</RecordLinkCell>
+        </MarkedHost>
+      ),
+    },
+    { key: "visits", header: head("Visits", "Estimated visits a month"), align: "right", sortable: true, cell: (row) => numberCell(row.visits, true) },
+    { key: "keywords", header: "Keywords", align: "right", sortable: true, cell: (row) => numberCell(row.keywords) },
+    { key: "linking", header: head("Linking", "Linking websites"), align: "right", sortable: true, cell: (row) => numberCell(row.linking) },
+    { key: "strength", header: head("Strength", "Website strength, out of 1,000"), align: "right", sortable: true, cell: (row) => numberCell(row.strength) },
+    { key: "ai", header: head("AI", "Named by AI, in answers to your questions"), align: "right", sortable: true, cell: (row) => numberCell(row.ai) },
+  ];
+  return (
+    <DataTable
+      rows={sorted}
+      rowKey={(row) => row.host}
+      onRowClick={noop}
+      columns={columns}
+      sort={sort}
+      empty={{ icon: <LayoutDashboard className="h-5 w-5" />, label: "No check to show for these dates." }}
+      cardHeader={<TableBar footer={{ isLoading: false, totalCount: rows.length }} noun="websites" title="You and your tracked websites" description={check ? `On ${dayWords(check.day)}.` : "No check to show for these dates."} />}
+    />
+  );
+}
+
+function Way2() {
+  return (
+    <>
+      <OverviewHeader />
+      <TrackedTable />
+      <Performance fixed openOn="tracked" />
+      <Positions fixed />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 3: Visibility opens on the last 12 months, so every figure follows the dates, and each box carries its line.
+
+function Way3() {
+  const dates = useDates();
+  const check = newestIn(YOU, "visits", dates.from, dates.to);
+  return (
+    <>
+      <OverviewHeader checkDay={check?.day ?? null} />
+      <Boxes dates={dates} lines />
+      <Performance fixed={false} />
+      <Positions fixed={false} />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1, the whole page: every figure today's page shows, in eight boxes, then the charts and the rest of the page.
+
+/** Each box's second figure, from the same check, or the newest where today's page reads it so. */
+type Extra = (dates: Dates, check: string | null) => string | null;
+const at = (key: Key): ((dates: Dates) => number | null) => (dates) => newestIn(YOU, key, dates.from, dates.to)?.value ?? null;
+const FULL_BOXES: Array<{ key: Key; label: string; value?: (value: number) => string; extra: Extra }> = [
+  { key: "visits", label: "Estimated visits a month", extra: () => null },
+  { key: "keywords", label: "Keywords", extra: (dates) => { const bands = newestBands(dates.from, dates.to); return bands ? `${fmt(bands.p01_03)} in the top 3` : null; } },
+  { key: "linking", label: "Linking websites", extra: (dates) => { const value = at("subdomains")(dates); return value === null ? null : `${fmt(value)} counting each subdomain`; } },
+  { key: "ai", label: "Named by AI", extra: (dates) => { const point = [...YOU.points].reverse().find((one) => one.aiBy && one.day >= dates.from && one.day <= dates.to); return point?.aiBy ? `Out of ${fmt(Object.values(point.aiBy).reduce((sum, pair) => sum + (pair?.[1] ?? 0), 0))} answers` : null; } },
+  { key: "paidVisits", label: "Paid visits", extra: (dates) => { const value = at("paidSearches")(dates); return value === null ? null : `${fmt(value)} paid ${value === 1 ? "search" : "searches"}`; } },
+  { key: "backlinks", label: "Links to you", extra: (dates) => { const value = at("broken")(dates); return value === null ? null : `${fmt(value)} broken`; } },
+  { key: "strength", label: "Website strength", extra: () => `${fmt(HOME_PAGE_STRENGTH)} for your home page` },
+  { key: "aio", label: "In Google's AI Overviews", value: (value) => `${fmt(value)} searches`, extra: () => `${fmt(AI_OVERVIEW_PAGES)} pages linked` },
+];
+
+function FullBoxes({ dates }: { dates: Dates }) {
+  return (
+    <FigureRow>
+      {FULL_BOXES.map((box) => {
+        const now = newestIn(YOU, box.key, dates.from, dates.to);
+        const held = newestIn(YOU, box.key, "0000-00-00", lastOfMonth(dates.before.slice(0, 7)));
+        const then = held && now && held.day < now.day ? held : null;
+        const extra = now ? box.extra(dates, now.day) : null;
+        return (
+          <Figure
+            key={box.key}
+            label={box.label}
+            href="#"
+            value={now ? (box.value ?? fmt)(now.value) : "–"}
+            detail={<Versus now={now?.value ?? null} then={then} />}
+            foot={extra ? <span className="text-[12px] text-secondary">{extra}</span> : undefined}
+          />
+        );
+      })}
+    </FigureRow>
+  );
+}
+
+// The top, as today's three cards (Anthony, 28 November 2026, on the canvas: "wanted what we had but better laid out with
+// more charts and graphs"): Search, Backlink profile and AI answers, each full width, every figure with its last 12 months.
+
+/** A figure's last 12 months, a point a month, for the line under it. */
+function yearLine(key: Key) {
+  return LAST_12.flatMap((month) => {
+    const found = newestIn(YOU, key, `${month}-01`, lastOfMonth(month));
+    return found ? [{ month, value: found.value }] : [];
+  });
+}
+
+function HeroFigure({ dates, keyName, label, value, extra }: { dates: Dates; keyName: Key; label: string; value?: (value: number) => string; extra?: string | null }) {
+  const now = newestIn(YOU, keyName, dates.from, dates.to);
+  const held = newestIn(YOU, keyName, "0000-00-00", lastOfMonth(dates.before.slice(0, 7)));
+  const then = held && now && held.day < now.day ? held : null;
+  const line = yearLine(keyName);
+  return (
+    <Figure
+      framed={false}
+      label={label}
+      href="#"
+      value={now ? (value ?? fmt)(now.value) : "–"}
+      detail={
+        <span className="flex flex-col gap-0.5">
+          <Versus now={now?.value ?? null} then={then} />
+          {extra ? <span className="text-secondary">{extra}</span> : null}
+        </span>
+      }
+      foot={line.length > 1 ? (
+        <Sparkline
+          values={line.map((one) => one.value)}
+          colour={MEASURES.includes(keyName) ? colourOf(keyName) : keyName === "aio" ? CHART_SERIES_BLUE : CHART_SERIES_SLATE}
+          label={`${label} each month`}
+          hover={{ days: line.map((one) => monthWords(`${one.month}-01`)), figure: value ?? fmt, name: label }}
+        />
+      ) : undefined}
+    />
+  );
+}
+
+/** A strength out of 1,000 as a ring, as today's Backlink profile card draws it. */
+function StrengthRing({ label, value, colour, change }: { label: string; value: number | null; colour: string; change?: ReactNode }) {
+  const radius = 24;
+  const circumference = 2 * Math.PI * radius;
+  const filled = value === null ? 0 : (Math.min(value, 1000) / 1000) * circumference;
+  return (
+    <Figure
+      framed={false}
+      label={label}
+      value={value === null ? "–" : fmt(value)}
+      href="#"
+      detail={<span className="flex flex-col gap-0.5">{change}<span className="text-muted">of 1,000</span></span>}
+      foot={
+        <svg width="60" height="60" viewBox="0 0 60 60" role="img" aria-label={`${label}: ${value ?? "–"} of 1,000`}>
+          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke="currentColor" className="text-border-dim" />
+          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke={colour} strokeDasharray={`${filled.toFixed(1)} ${circumference.toFixed(1)}`} transform="rotate(-90 30 30)" />
+        </svg>
+      }
+    />
+  );
+}
+
+function Hero({ dates }: { dates: Dates }) {
+  const bands = newestBands(dates.from, dates.to);
+  const subdomains = newestIn(YOU, "subdomains", dates.from, dates.to);
+  const broken = newestIn(YOU, "broken", dates.from, dates.to);
+  const strength = newestIn(YOU, "strength", dates.from, dates.to);
+  const aiPoint = [...YOU.points].reverse().find((one) => one.aiBy && one.day >= dates.from && one.day <= dates.to) ?? null;
+  const asked = aiPoint?.aiBy ? Object.values(aiPoint.aiBy).reduce((sum, pair) => sum + (pair?.[1] ?? 0), 0) : null;
+  return (
+    <>
+      {/* Paid keywords and paid visits gave way to the AI answers figures (Anthony, 28 November 2026: "remove paid keyword
+          and replace with AI answers"). */}
+      <ChartCard title="Search and AI answers">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <HeroFigure dates={dates} keyName="keywords" label="Keywords" extra={bands ? `${fmt(bands.p01_03)} in the top 3` : null} />
+          <HeroFigure dates={dates} keyName="visits" label="Estimated visits a month" />
+          <HeroFigure dates={dates} keyName="aio" label="In Google's AI Overviews" value={(value) => `${fmt(value)} searches`} extra={`${fmt(AI_OVERVIEW_PAGES)} pages linked`} />
+          <HeroFigure dates={dates} keyName="ai" label="Named by AI" extra={asked ? `Out of ${fmt(asked)} answers` : null} />
+        </div>
+      </ChartCard>
+      <ChartCard title="Backlink profile">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <StrengthRing label="Website strength" value={strength?.value ?? null} colour={CHART_SERIES_VIOLET} change={<Versus now={strength?.value ?? null} then={(() => { const held = newestIn(YOU, "strength", "0000-00-00", lastOfMonth(dates.before.slice(0, 7))); return held && strength && held.day < strength.day ? held : null; })()} />} />
+          <StrengthRing label="Home page strength" value={HOME_PAGE_STRENGTH} colour={CHART_SERIES_TEAL} />
+          <HeroFigure dates={dates} keyName="backlinks" label="Links to you" extra={broken ? `${fmt(broken.value)} broken` : null} />
+          <HeroFigure dates={dates} keyName="linking" label="Linking websites" extra={subdomains ? `${fmt(subdomains.value)} counting each subdomain` : null} />
+        </div>
+      </ChartCard>
+    </>
+  );
+}
+
+function WholePage() {
+  const dates = useDates();
+  const check = newestIn(YOU, "visits", dates.from, dates.to);
+  const aiPoint = [...YOU.points].reverse().find((one) => one.aiBy && one.day >= dates.from && one.day <= dates.to) ?? null;
+  const intentPoint = [...YOU.points].reverse().find((one) => one.intent && one.day >= dates.from && one.day <= dates.to) ?? null;
+  return (
+    <>
+      <OverviewHeader checkDay={check?.day ?? null} lines />
+      <Hero dates={dates} />
+      <Performance fixed />
+      <Positions fixed />
+      <RankingPages />
+      <BrandedSearches point={intentPoint} dayWords={intentPoint ? dayWords(intentPoint.day) : null} />
+      <TrackedWebsites />
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+type Board = "way1" | "way2" | "way3" | "page1";
+function Root({ view }: { view: Board }) {
+  // Ways 1 and 2 open as Visibility does today, on Last month; Way 3 opens on the last 12 months.
+  const opening: MenuPeriod = view === "way3" ? "last12Months" : openingPeriod(DATA.site.heldFrom as string, TODAY);
+  return (
+    <Frame opening={opening}>
+      {view === "way1" ? <Way1 /> : view === "way2" ? <Way2 /> : view === "page1" ? <WholePage /> : <Way3 />}
+    </Frame>
+  );
+}
+
+function mount(element: HTMLElement, view: Board = "way1") {
+  window.__HK_SEARCH = "";
+  const root = createRoot(element);
+  root.render(<Root view={view} />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenOverviewBoard?: { mount: typeof mount } } }
+window.HakkenOverviewBoard = { mount };

@@ -301,6 +301,58 @@ export async function noteByHandUser(ctx: MutationCtx, charge: Charge): Promise<
   if (row && byHandUsers) await ctx.db.patch(row._id, { byHandUsers });
 }
 
+/** The detail a refund or a recount line carries from the charge it follows: where the work was, never what it cost. */
+function chargeDetailOf(charge: Charge): Partial<Pick<Charge, "section" | "screen" | "page" | "app" | "tool" | "period">> {
+  const section = sectionOfCharge(charge);
+  return {
+    ...(section ? { section } : {}),
+    ...(charge.screen ? { screen: charge.screen } : {}),
+    ...(charge.page ? { page: charge.page } : {}),
+    ...(charge.app ? { app: charge.app } : {}),
+    ...(charge.tool ? { tool: charge.tool } : {}),
+    ...(charge.period ? { period: charge.period } : {}),
+  };
+}
+
+/** The eye's pages a section's month names at most: enough for "On 17 pages", never a list that grows without end. */
+const SECTION_SCREENS = 100;
+
+/** The section a charge counts under on Usage's By work: its own, or worked out as it would be today. */
+export function sectionOfCharge(charge: Pick<Charge, "kind" | "section" | "screen">): CreditSection | null {
+  if (charge.section) return charge.section;
+  return charge.kind ? sectionOfWork(charge.kind, charge.screen) : null;
+}
+
+/**
+ * A charge's credits into its section's month (usage-for-clients-plan-2026-11-23.md, "The reads"): By work's menu and
+ * figures. `runs` is 1 as a charge closes and 0 when one is given back or counted again, as the month's rollups do.
+ */
+export async function bumpSectionMonth(
+  ctx: MutationCtx,
+  charge: Pick<Charge, "companyId" | "kind" | "section" | "screen">,
+  month: string,
+  change: { credits: number; runs: number },
+  now: number,
+): Promise<void> {
+  const section = sectionOfCharge(charge);
+  if (!section || (change.credits === 0 && change.runs === 0)) return;
+  const row = await ctx.db
+    .query("creditSectionMonths")
+    .withIndex("by_company_month_section", (q) => q.eq("companyId", charge.companyId).eq("month", month).eq("section", section))
+    .first();
+  const screen = charge.kind === "sees" ? charge.screen : undefined;
+  if (row) {
+    const known = row.screens ?? [];
+    const screens = screen && change.runs > 0 && !known.includes(screen) && known.length < SECTION_SCREENS ? [...known, screen] : null;
+    await ctx.db.patch(row._id, { credits: row.credits + change.credits, runs: row.runs + change.runs, ...(screens ? { screens } : {}), updatedAt: now });
+  } else {
+    await ctx.db.insert("creditSectionMonths", {
+      companyId: charge.companyId, month, section, credits: change.credits, runs: change.runs,
+      ...(screen && change.runs > 0 ? { screens: [screen] } : {}), updatedAt: now,
+    });
+  }
+}
+
 /** A charge's credits into its month's rollup (per kind and website), its day's total, and every company's month. */
 async function bumpCreditRollup(ctx: MutationCtx, charge: Charge, credits: number, now: number): Promise<void> {
   if (!charge.kind) return;
@@ -329,6 +381,7 @@ async function bumpCreditRollup(ctx: MutationCtx, charge: Charge, credits: numbe
   await bumpPlatformMonth(ctx, month, kind, {
     credits, runs: 1, units: charge.units, realCostUsd: charge.realCostUsd, reusedValueUsd: charge.reusedValueUsd,
   }, now);
+  await bumpSectionMonth(ctx, charge, month, { credits, runs: 1 }, now);
   const byHand = charge.how === "byHand" ? credits : 0;
   const total = await ctx.db.query("creditDayTotals").withIndex("by_company_day", (q) => q.eq("companyId", charge.companyId).eq("day", day)).first();
   if (total) await ctx.db.patch(total._id, { credits: total.credits + credits, byHand: total.byHand + byHand, updatedAt: now });
@@ -354,6 +407,7 @@ async function moveChargeRollups(ctx: MutationCtx, charge: Charge, credits: numb
   if (row && credits !== 0) await ctx.db.patch(row._id, { credits: row.credits + credits, updatedAt: now });
   await bumpPlatformMonth(ctx, month, kind, { credits, units }, now);
   if (credits === 0) return;
+  await bumpSectionMonth(ctx, charge, month, { credits, runs: 0 }, now);
   const total = await ctx.db.query("creditDayTotals").withIndex("by_company_day", (q) => q.eq("companyId", charge.companyId).eq("day", day)).first();
   if (total) {
     await ctx.db.patch(total._id, {
@@ -558,6 +612,7 @@ export async function recountCreditRun(
     reusedValueUsd: 0,
     refundOf: chargeId,
     ...(charge.detail ? { detail: charge.detail } : {}),
+    ...chargeDetailOf(charge),
     reason,
     before: unitsBefore,
     createdAt: now,
@@ -667,6 +722,8 @@ export async function refundCreditCharge(ctx: MutationCtx, chargeId: Id<"creditC
     reusedValueUsd: 0,
     runKey: `refund:${chargeId}`,
     refundOf: chargeId,
+    // Usage's detail goes with it, so a section's or a page's lines show what was given back (usage-for-clients-plan).
+    ...chargeDetailOf(charge),
     createdAt: now,
   });
 }

@@ -1,0 +1,18 @@
+# Visibility → a keyword's page — the approved look (board "Keyword3" of docs/plans/assets/visibility-keyword-page-way-3/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Back to Keywords
+  page-header: ‹the record's name›
+figures
+  figure: Position
+  figure: Estimated searches a month
+  figure: Estimated visits a month
+chart-card: Position over time
+  filter: Tracked websites
+table: Website | Position | Page
+  table-bar: Tracked websites on this search
+  table-footer
+    select: Rows per page
+settings-card: About this search
+  compact-list

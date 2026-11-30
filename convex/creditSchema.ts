@@ -188,6 +188,8 @@ export const creditTables = {
     /** By work and By website: one kind's or one website's lines in a month, a page at a time (finish-off-plan.md, item 10). */
     .index("by_company_kind_at", ["companyId", "kind", "at"])
     .index("by_company_website_at", ["companyId", "websiteId", "at"])
+    /** Usage → By work: one section's lines in a month, a page at a time (usage-for-clients-plan-2026-11-23.md, "The reads"). */
+    .index("by_company_section_at", ["companyId", "section", "at"])
     /** A company's runs still being counted, for Usage while a collection runs (finish-off-plan.md, item 4). */
     .index("by_company_state_at", ["companyId", "state", "at"])
     .index("by_run_key", ["runKey"])
@@ -277,6 +279,26 @@ export const creditTables = {
     reusedValueUsd: v.number(),
     updatedAt: v.number(),
   }).index("by_month_kind", ["month", "kind"]),
+
+  /**
+   * Credits charged per company, month and section: what Usage's By work menu
+   * and pages read (docs/plans/active/usage-for-clients-plan-2026-11-23.md,
+   * "The reads"). A press of the eye's section is its page's, so it can't be
+   * read off the month's rollups by kind; it's kept here as each charge closes
+   * or moves, beside them. `screens` names the eye's pages pressed this month,
+   * a few at most, for "On 17 pages".
+   */
+  creditSectionMonths: defineTable({
+    companyId: v.id("companies"),
+    /** `YYYY-MM`, UTC. */
+    month: v.string(),
+    section: creditSectionValidator,
+    credits: v.number(),
+    runs: v.number(),
+    screens: v.optional(v.array(v.string())),
+    updatedAt: v.number(),
+  })
+    .index("by_company_month_section", ["companyId", "month", "section"]),
 
   /** Credits charged per company and day, and how many of them by hand: the Usage chart's days and its pace. */
   creditDayTotals: defineTable({

@@ -346,6 +346,18 @@ export async function seriesFor(
   return [...points.values()].map(asLinkingWebsites).sort((left, right) => left.day.localeCompare(right.day));
 }
 
+/** The figures counted from the list held: searches, pages and their bands. */
+const HELD_LIST_LEVELS: ReadonlySet<string> = new Set(["keywords", "pages", "bands"]);
+
+/**
+ * A day whose list was never counted: it saved no searches held while Google's own total says the website ranks for
+ * some. More Handles' first check, 5 October 2026, saved 0 searches and 0 pages beside a total of 6,355, and Top pages'
+ * chart drew 0 ranking pages that day. Such a day's held counts are left out, never drawn as 0.
+ */
+export function listNotCounted(row: { keywords?: number; rankedKeywordsTotal?: number }): boolean {
+  return row.keywords === 0 && (row.rankedKeywordsTotal ?? 0) > 0;
+}
+
 /** A day row as a point of its own. */
 function pointFrom(row: Summary, day: string, starts: CheckStarts = NO_STARTS): Point {
   return addInto({ day, lastDay: row.day, rankedUp: 0, rankedDown: 0, rankedNew: 0, rankedLost: 0, ai: [] }, row, starts);
@@ -354,7 +366,9 @@ function pointFrom(row: Summary, day: string, starts: CheckStarts = NO_STARTS): 
 /** Fold a later day into a point: its levels replace, its flows add — but a start's, which are not moves. */
 function addInto(point: Point, row: Summary, starts: CheckStarts = NO_STARTS): Point {
   if (row.day > point.lastDay) point.lastDay = row.day;
+  const uncounted = listNotCounted(row);
   for (const level of LEVELS) {
+    if (uncounted && HELD_LIST_LEVELS.has(level)) continue;
     const value = row[level];
     if (value !== undefined) (point as Record<string, unknown>)[level] = value;
   }

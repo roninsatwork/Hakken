@@ -11,14 +11,14 @@ import {
   CreditCard,
   Plus,
   Trash2,
-  Edit2,
-  Info
+  Edit2
 } from "lucide-react";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { COMPANY_MODULES } from "@/convex/utils/companyModules";
 import { useTranslations } from "next-intl";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { RowActions, RowIconButton, SearchBar } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -161,16 +161,10 @@ export default function SubscriptionPlansPage() {
         }
       />
 
-      {/* Explanation Notice */}
-      <div className="flex items-start gap-4 p-4 bg-foreground/[0.015] border border-border-dim/50 rounded-[12px] text-secondary">
-         <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted" />
-         <div className="flex flex-col gap-0.5">
-            <h3 className="text-[13px] font-medium text-foreground tracking-wide">{t('infoTitle')}</h3>
-            <p className="text-[12.5px] leading-relaxed text-secondary opacity-80 tracking-wide">
-              {t('infoDesc')}
-            </p>
-         </div>
-      </div>
+      <Notice>
+        <span className="block font-medium text-foreground">{t('infoTitle')}</span>
+        <span className="block">{t('infoDesc')}</span>
+      </Notice>
 
       <SearchBar value={searchTerm} onChange={handleSearch} placeholder={t('searchPlaceholder')} />
 

@@ -1,14 +1,15 @@
-# Usage → Statement — the approved look (board "Statement" of docs/plans/assets/usage-credits/).
+# Usage → Statement — the approved look (board "Statement" of docs/plans/assets/usage-for-clients/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Statement
 filter: This month
+select: Usage
 figures
   figure: Opening balance
   figure: In
   figure: Out
   figure: Balance now
-table: Date | Time | Description | User | Out | In | Balance
+table: Description | When | User | Out | In | Balance
   table-bar
     download: Download CSV
   table-controls

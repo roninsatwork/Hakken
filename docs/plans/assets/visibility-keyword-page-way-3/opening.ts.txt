@@ -1,0 +1,4 @@
+// The board's pretend address, set before any part reads it.
+window.__HK_PATH = "/app/sites/gs7s64z25gddkrkcarvpfjxw7x8fqkwn/keywords/keyword";
+window.__HK_SEARCH = "keyword=door+handles&period=last6Months";
+export {};

@@ -313,6 +313,10 @@ describe("link lists", () => {
     const every = await asKorda.query(api.siteLinkLists.listBacklinks, { siteId: own.holdId, page: 1, rows: 25, every: true });
     expect(every).toMatchObject({ total: 3, pages: 1, preparing: false });
     expect(every.rows.map((row) => row.domainFrom)).toEqual(["a.com", "a.com", "b.com"]);
+    // A page's own screen opens the links to that page alone (Way 3, 2026-11-27).
+    const toPage = async (pageTo: string) => (await asKorda.query(api.siteLinkLists.listBacklinks, { siteId: own.holdId, page: 1, rows: 25, pageTo })).rows.length;
+    expect(await toPage("/")).toBe(3);
+    expect(await toPage("/elsewhere.html")).toBe(0);
     // The strongest link from each website is a list of its own.
     const one = await asKorda.query(api.siteLinkLists.listBacklinks, { siteId: own.holdId, page: 1, rows: 25 });
     expect(one.rows).toEqual([]);

@@ -267,6 +267,15 @@ collection from now on. Neither call is in the registry; nothing collects
 them. (Before the message arrived, the night's testing had bought them once
 for each of the five sites, $0.89 in all; those answers are filed and stay.)
 
+**History by hand only (2026-11-27).** More Handles' charts had two points
+each, and Anthony said "Yes, buy history". Both calls are registered again,
+bought only by hand (`byHandOnly`, `requestSeoPull`), once a website; no
+collection plans them (`SITE_HISTORY_OPERATIONS`,
+`convex/dataForSeoLinkOperations.ts`). Bought that day for More Handles and
+its 7 tracked websites: 16 calls, $1.42 ($0.15 ranking history, $0.027 link
+history each). Ranking history starts on the first of the month two years
+back, worked out on the day it is bought.
+
 **How the new calls are run — the same rules as every call today:**
 
 - Planned by the Planner agent and sent by the Collector agent, never by a

@@ -6,13 +6,15 @@ import type { SeoOperation } from "./dataForSeoRegistry";
  * domains, Anchors, Referring IPs and Broken backlinks, and links gained and
  * lost over time.
  *
- * **No backfilling.** The plan first had two history calls, bought once per
- * site, to give the two-year charts data on day one. The owner withdrew them
- * on 2026-09-23 — "we are not backfilling the data as part of this plan, we
- * are coding as if we have the data … so we don't spend a fortune backdating
- * all the data" — so they are not in the registry and nothing collects them.
- * The few bought in testing that night are still filed (`siteLinkFiling.ts`
- * reads them), and the charts fill from our own collection from now on.
+ * **History, by hand only.** The plan first had two history calls, bought
+ * once per site, to give the two-year charts data on day one. The owner
+ * withdrew them on 2026-09-23 ("we are not backfilling the data as part of
+ * this plan, we are coding as if we have the data … so we don't spend a
+ * fortune backdating all the data"). On 2026-11-27 he asked for them back for
+ * More Handles, whose charts had two points each: "Yes, buy history". So they
+ * are registered again (`SITE_HISTORY_OPERATIONS`), bought only by hand
+ * (`byHandOnly`, `requestSeoPull`), once a website, and no collection ever
+ * plans them. The charts carry on from our own collection.
  *
  * Every path, field and default here was read from DataForSEO's own docs on
  * 2026-09-23 (docs.dataforseo.com/v3/backlinks/…, …/dataforseo_labs/google/
@@ -147,5 +149,65 @@ export const SITE_LINK_OPERATIONS: readonly SeoOperation[] = [
     // no week is missed; weeks are filed under their Monday (`siteLinkFiling.ts`).
     fixed: { group_range: "week" },
     params: { target: TARGET },
+  },
+];
+
+/** The first of the month two years before `now`, as DataForSEO takes a date: where a ranking history starts. */
+export function rankingHistoryStart(now: Date): string {
+  const start = new Date(Date.UTC(now.getUTCFullYear() - 2, now.getUTCMonth(), 1));
+  return start.toISOString().slice(0, 10);
+}
+
+/**
+ * Two years of a website's figures in one call each, bought only by hand
+ * (`byHandOnly`), once a website (2026-11-27). Both are filed into the day
+ * summaries without overwriting a figure our own collection saved
+ * (`siteLinkFiling.ts`, `fillDaySummaries`).
+ *
+ * Sent exactly as the requests that worked on 2026-09-23: links by month with
+ * no start date ($0.027 each; DataForSEO refused a `date_from` that night,
+ * uncharged), and the ranking history from two years back ($0.15 each). The
+ * start date is worked out on the day it is bought, so its two years never
+ * grow into more paid months.
+ */
+export const SITE_HISTORY_OPERATIONS: readonly SeoOperation[] = [
+  {
+    id: "backlinks_history",
+    question: "How many links and linking websites did this website have, month by month? Bought by hand, once.",
+    family: "Backlinks",
+    mode: "LIVE",
+    path: "/v3/backlinks/timeseries_summary/live",
+    costBand: "low",
+    byHandOnly: true,
+    fixed: { group_range: "month" },
+    params: { target: TARGET },
+  },
+  {
+    id: "ranking_history",
+    question: "How many searches did this website rank for, and how many visits did they bring, month by month for two years? Bought by hand, once.",
+    family: "DataForSEO Labs",
+    mode: "LIVE",
+    path: "/v3/dataforseo_labs/google/historical_rank_overview/live",
+    costBand: "medium",
+    byHandOnly: true,
+    // Read when the request is made (`seoSiteOperationParams`), so the start is two years before that day.
+    get fixed() {
+      return { date_from: rankingHistoryStart(new Date()) };
+    },
+    params: {
+      target: TARGET,
+      location_code: {
+        kind: "number",
+        required: false,
+        description: "Which country's results to read. Leave unset for the United Kingdom.",
+        default: 2826,
+      },
+      language_code: {
+        kind: "keyword",
+        required: false,
+        description: "Which language's results to read. Leave unset for English.",
+        default: "en",
+      },
+    },
   },
 ];

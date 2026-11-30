@@ -32,39 +32,38 @@ const extras = {
   },
 } as unknown as Extras;
 
-const card = () => screen.getByRole("heading", { name: "sites.overview.competitors.title" }).closest("div.rounded-2xl") as HTMLElement;
+const card = () => screen.getByRole("heading", { name: "sites.overview.tracked.title" }).closest("div.rounded-2xl") as HTMLElement;
 const hosts = () => within(card()).getAllByRole("link").map((link) => link.textContent).filter((text) => text?.includes(".co.uk"));
+const count = () => within(card()).getByRole("combobox", { name: "sites.overview.tracked.count" }) as HTMLSelectElement;
 
 /**
- * The Competitors card's two views (Anthony, 2026-09-26): Searches, as it
- * was, and Traffic, the most visits first — each drawing every site at its
- * totals, every search it ranks for against its visits, the site among them
- * (2026-09-27: "it should be total traffic vs total keywords") — with the
- * words, the columns and the order following the view.
+ * The tracked websites card's two counts (Anthony, 2026-09-26), in a Count menu since 28 November 2026 ("make this a
+ * drop down too", visibility-overview-way-1-plan-2026-11-28.md): Searches, as it was, and Visits, the most visits first.
+ * Each draws every site at its totals, every search it ranks for against its visits, the site among them (2026-09-27:
+ * "it should be total traffic vs total keywords"), with the headings' hovers, the columns and the order following.
  */
-describe("the Competitors card", () => {
+describe("the Your tracked websites card", () => {
   it("opens on Searches: most searches shared first", () => {
     vi.mocked(useQuery).mockReturnValue({ host: "ronins.co.uk" } as never);
     renderWithProviders(<OverviewSections latest={null} extras={extras} />);
 
-    expect(within(card()).getByRole("radio", { name: "sites.overview.competitors.views.searches" })).toHaveAttribute("aria-checked", "true");
-    expect(within(card()).getByText("sites.overview.competitors.hint")).toBeInTheDocument();
-    expect(within(card()).getByText("sites.overview.competitors.columns.shared")).toBeInTheDocument();
+    expect(count().value).toBe("searches");
+    expect(within(card()).getByText("sites.overview.tracked.hint")).toBeInTheDocument();
+    expect(within(card()).getByTitle("sites.overview.tracked.hover.searches.shared")).toHaveTextContent("sites.overview.tracked.columns.shared");
     expect(hosts()).toEqual(["chilliapple.co.uk", "pixelfield.co.uk", "plugandplaydesign.co.uk", "lightflows.co.uk"]);
   });
 
-  it("switches to Traffic: the words, the columns and the order follow", () => {
+  it("counts Visits: the hovers, the columns and the order follow", () => {
     vi.mocked(useQuery).mockReturnValue({ host: "ronins.co.uk" } as never);
     renderWithProviders(<OverviewSections latest={null} extras={extras} />);
 
-    fireEvent.click(within(card()).getByRole("radio", { name: "sites.overview.competitors.views.traffic" }));
+    fireEvent.change(count(), { target: { value: "visits" } });
 
-    expect(within(card()).getByRole("radio", { name: "sites.overview.competitors.views.traffic" })).toHaveAttribute("aria-checked", "true");
-    expect(within(card()).getByText("sites.overview.competitors.hintTraffic")).toBeInTheDocument();
-    expect(within(card()).getByText("sites.overview.competitors.columns.sharedVisits")).toBeInTheDocument();
-    expect(within(card()).queryByText("sites.overview.competitors.columns.shared")).not.toBeInTheDocument();
-    // The most visits in all first — the market's leaders, as its totals show them (Anthony, 2026-09-27).
+    expect(count().value).toBe("visits");
+    expect(within(card()).getByTitle("sites.overview.tracked.hover.visits.shared")).toBeInTheDocument();
+    expect(within(card()).queryByTitle("sites.overview.tracked.hover.searches.shared")).not.toBeInTheDocument();
+    // The most visits in all first: the market's leaders, as its totals show them (Anthony, 2026-09-27).
     expect(hosts()).toEqual(["chilliapple.co.uk", "lightflows.co.uk", "pixelfield.co.uk", "plugandplaydesign.co.uk"]);
-    expect(within(card()).getByText("sites.overview.competitors.sharedVisitsUnknown")).toBeInTheDocument();
+    expect(within(card()).getByText("sites.overview.tracked.unknown")).toBeInTheDocument();
   });
 });

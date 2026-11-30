@@ -227,6 +227,22 @@ describe("asking for one website now", () => {
     expect(await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect())).toHaveLength(0);
   });
 
+  test("a competitor's two-year history is bought by hand, and only once a day", async () => {
+    const t = harness();
+    const company = await seedCompany(t, "Ronins Agency");
+    const rival = await seedWebsite(t, "rival.com");
+    await t.run(async (ctx) => await ctx.db.insert("companyWebsites", { companyId: company, websiteId: rival, relationship: "TRACKED", createdAt: Date.now() }));
+
+    for (const operationId of ["ranking_history", "backlinks_history"]) {
+      expect(await t.mutation(internal.seoTools.requestSeoPull, { companyId: company, host: "rival.com", operationId }))
+        .toMatchObject({ ok: true, reused: false });
+    }
+    expect(await t.mutation(internal.seoTools.requestSeoPull, { companyId: company, host: "rival.com", operationId: "ranking_history" }))
+      .toMatchObject({ ok: true, reused: true });
+    const queued = await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect());
+    expect(queued.map((pull) => pull.operationId).sort()).toEqual(["backlinks_history", "ranking_history"]);
+  });
+
   test("an invented data type is refused rather than sent", async () => {
     const t = harness();
     const company = await seedCompany(t, "Ronins Agency");

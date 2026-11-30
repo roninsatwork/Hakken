@@ -1,0 +1,16 @@
+# Usage → Overview — the approved look (board "Way2" of docs/plans/assets/usage-for-clients/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Usage
+filter: This month
+select: Usage
+figures
+  figure: Used in October
+  figure: Left now
+  figure: Next month
+chart-card: Credits each day
+table: Website | Credits | September
+  table-bar: Credits by website
+  table-controls
+    search: Find a website…
+  table-footer

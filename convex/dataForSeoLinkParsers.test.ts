@@ -14,6 +14,7 @@ import {
 import { expandSeoResult, rowsLeftOffIn, slimSeoResult, STORED_LIST_BYTES } from "./dataForSeoSlim";
 import { ANSWER_PART_BYTES, utf8Length } from "./seoPullAnswers";
 import { buildSeoTask, findSeoOperation, seoSiteOperationParams, seoSiteOperations } from "./dataForSeoRegistry";
+import { rankingHistoryStart } from "./dataForSeoLinkOperations";
 
 /**
  * The Sites link calls (docs/plans/active/user-sites-plan.md, Phase 4): what
@@ -32,9 +33,27 @@ describe("what the link calls are sent", () => {
     expect(findSeoOperation("anchors_list")?.refresh).toEqual({ everyDays: 30 });
   });
 
-  test("no history is collected: the plan does not backfill (2026-09-23)", () => {
-    expect(findSeoOperation("backlinks_history")).toBeNull();
-    expect(findSeoOperation("ranking_history")).toBeNull();
+  test("the two history calls are bought by hand only: no collection plans them (2026-11-27)", () => {
+    const planned = seoSiteOperations().map((operation) => operation.id);
+    for (const id of ["backlinks_history", "ranking_history"]) {
+      expect(findSeoOperation(id)?.byHandOnly).toBe(true);
+      expect(planned).not.toContain(id);
+    }
+  });
+
+  test("the history calls go as the requests that worked on 2026-09-23", () => {
+    expect(seoSiteOperationParams(findSeoOperation("backlinks_history")!, "ronins.co.uk")).toEqual({
+      target: "ronins.co.uk", group_range: "month",
+    });
+    expect(seoSiteOperationParams(findSeoOperation("ranking_history")!, "ronins.co.uk")).toEqual({
+      target: "ronins.co.uk", location_code: 2826, language_code: "en", date_from: expect.stringMatching(/^\d{4}-\d{2}-01$/),
+    });
+  });
+
+  test("a ranking history starts on the first of the month two years back, never further", () => {
+    expect(rankingHistoryStart(new Date("2026-11-27T12:00:00Z"))).toBe("2024-11-01");
+    expect(rankingHistoryStart(new Date("2026-01-31T12:00:00Z"))).toBe("2024-01-01");
+    expect(rankingHistoryStart(new Date("2028-02-29T12:00:00Z"))).toBe("2026-02-01");
   });
 
   test("fixed settings go as written, with no start date DataForSEO refuses", () => {

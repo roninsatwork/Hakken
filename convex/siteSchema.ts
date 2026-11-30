@@ -151,6 +151,9 @@ export const siteTables = {
     .index("by_site_band_position", ["websiteId", "locationCode", "band", "position"])
     .index("by_site_volume", ["websiteId", "locationCode", "volume"])
     .index("by_site_page_band_position", ["websiteId", "locationCode", "page", "band", "position"])
+    // A page's searches at the check before, whatever page they rank with now: a page's own screen counts them for
+    // that check (`sitePageChecks.ts`, Anthony's Way 3, 27 November 2026).
+    .index("by_site_previous_page", ["websiteId", "locationCode", "previousPage"])
     .index("by_site_traffic", ["websiteId", "locationCode", "traffic"])
     .index("by_keyword", ["keyword"]),
 

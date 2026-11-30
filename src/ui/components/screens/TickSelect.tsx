@@ -92,7 +92,9 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
           narrowed ? "border-secondary/40 bg-hover" : "border-border-dim bg-background hover:bg-hover/40",
         )}
       >
-        <span className="min-w-0 truncate"><span className="text-secondary">{label}:</span> {words}</span>
+        {/* Empty "every" words show the label alone when every choice is ticked: "Tracked websites" (Anthony, 27 November 2026,
+            "Just - Tracked Websites"). Anything narrower still says what's ticked after the label. */}
+        <span className="min-w-0 truncate">{words ? <><span className="text-secondary">{label}:</span> {words}</> : label}</span>
         <ChevronDown className={cn("pointer-events-none h-4 w-4", narrowed ? "text-foreground" : "text-muted")} aria-hidden="true" />
       </Button>
       {open ? (

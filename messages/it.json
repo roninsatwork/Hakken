@@ -345,11 +345,6 @@
     "outbox": "Posta in uscita",
     "learn": "Sala di lettura",
     "usage": "Utilizzo",
-    "usageOverview": "Panoramica",
-    "usageByWork": "Per lavoro",
-    "usageByWebsite": "Per sito web",
-    "usageComingUp": "In arrivo",
-    "usageStatement": "Estratto conto",
     "creditPrices": "Prezzi dei crediti",
     "topics": "Argomenti",
     "contentAnalytics": "Analytics",
@@ -10116,7 +10111,7 @@
       },
       "seoPageType": {
         "name": "Che tipo di pagina è?",
-        "description": "Etichetta ogni pagina con cui un sito si posiziona — servizio, articolo, caso di studio, località e così via — così il report Pagine principali di Visibilità mostra quali tipi di pagina portano i visitatori.",
+        "description": "Etichetta ogni pagina con cui un sito si posiziona — servizio, articolo, caso di studio, località e così via — così il report Pagine di Visibilità mostra quali tipi di pagina portano i visitatori.",
         "rule": "Senza, sono etichettate solo le pagine il cui indirizzo dice cosa sono (la home, /contact, tutto sotto /blog); le altre risultano non ancora classificate.",
         "answers": {
           "home": "Pagina iniziale",
@@ -10849,7 +10844,8 @@
         "linksLost": "link persi",
         "linkServers": "server che rimandano qui",
         "pageOneSearches": "ricerche sulla prima pagina di Google",
-        "rivalsWatched": "concorrenti che segui",
+        "rivalsWatched": "siti seguiti",
+        "localRivalsWatched": "concorrenti che segui",
         "linksPerWebsite": "link da ogni sito che rimanda qui, in media",
         "nofollowWebsitesPercent": "dei siti che rimandano qui chiedono a Google di non seguire i loro link",
         "linksSharePercent": "dei link",
@@ -11269,7 +11265,10 @@
       "neverShown": "Pagine che Google non ha mostrato negli ultimi 90 giorni",
       "notInSitemap": "Pagine assenti dalla tua sitemap",
       "ranking": "Pagine posizionate per una ricerca",
-      "notCrawled": "Pagine che l'analisi del sito non ha raggiunto"
+      "notCrawled": "Pagine che l'analisi del sito non ha raggiunto",
+      "trackedTypical": "Un sito seguito tipico",
+      "trackedAbove": "Siti seguiti sopra di te",
+      "trackedMissing": "Siti seguiti senza posizione nota"
     },
     "list": {
       "title": "Siti web",
@@ -11372,7 +11371,7 @@
         "reviewsSay": "Cosa dicono i clienti",
         "reviewsRivals": "Contro i concorrenti",
         "keywordsAll": "Parole chiave",
-        "keywordsPages": "Pagine principali",
+        "keywordsPages": "Pagine",
         "keywordsBands": "Fasce di posizione",
         "keywordsNewLost": "Nuove e perse",
         "keywordsStructure": "Struttura del sito",
@@ -11489,7 +11488,8 @@
         "google_posts": "Post di Google",
         "app": "App",
         "podcasts": "Podcast",
-        "courses": "Corsi"
+        "courses": "Corsi",
+        "people_also_search": "Le persone cercano anche"
       },
       "pageTypes": {
         "HOME": "Pagina iniziale",
@@ -11516,28 +11516,33 @@
     },
     "overview": {
       "title": "Panoramica",
-      "description": "Come sta andando questo sito? I numeri principali per le date scelte, e cosa è cambiato rispetto al giorno prima.",
+      "description": "Come vai su Google e nelle risposte dell'IA. I riquadri in alto mostrano il controllo del {day}. Ogni linea piccola sono gli ultimi 12 mesi.",
+      "descriptionNone": "Come vai su Google e nelle risposte dell'IA. Nessun controllo da mostrare per queste date.",
       "eye": {
-        "middle": "Il concorrente a metà del tuo gruppo",
+        "middle": "Un sito seguito tipico",
         "shared": "ricerche in comune"
       },
-      "noComparison": "Ancora niente da confrontare",
-      "unchanged": "Invariato",
       "performance": "Andamento",
-      "performanceHint": "Spunta le misure da disegnare. Ogni linea ha la sua scala, così numeri piccoli e grandi si leggono insieme.",
-      "competitorsHint": "Questo sito accanto agli altri del suo gruppo, su una misura e una scala. Le linee tratteggiate sono gli altri.",
-      "yearsHint": "Quest'anno contro l'anno scorso, mese per mese.",
-      "yearsCaption": "{year} rispetto al {lastYear} · Mensile",
-      "chartView": "Vista del grafico",
-      "measure": "Misura",
-      "tabs": {
-        "metrics": "Metriche",
-        "competitors": "Concorrenti",
-        "years": "Anni"
-      },
-      "thisSite": "{host} (questo sito)",
       "positions": "Posizioni organiche",
       "positionsHint": "Quante parole chiave stanno in ogni fascia dei risultati di Google.",
+      "yearPositionsHint": "Dove si trovano le tue parole chiave su Google, mese per mese.",
+      "positionsPick": "Posizioni",
+      "change": {
+        "more": "▲ {change} in più rispetto a {before}",
+        "fewer": "▼ {change} in meno rispetto a {before}",
+        "same": "Uguale a {before}",
+        "nothing": "Ancora niente da confrontare"
+      },
+      "measures": {
+        "estimatedTraffic": "Visite stimate",
+        "keywords": "Parole chiave",
+        "pages": "Pagine posizionate",
+        "referringDomains": "Siti che ti linkano",
+        "backlinks": "Link verso di te",
+        "domainRank": "Forza del sito",
+        "aiNamed": "Citato dall'IA",
+        "crawledPages": "Pagine scansionate"
+      },
       "bands": {
         "p01_03": "1–3",
         "p04_10": "4–10",
@@ -11545,36 +11550,29 @@
         "p21_50": "21–50",
         "p51_up": "51+"
       },
-      "panels": {
+      "cards": {
+        "eachMonth": "{name}, ultimi 12 mesi",
         "ofThousand": "su 1.000",
         "search": {
-          "title": "Ricerca",
+          "title": "Ricerca e risposte dell'IA",
           "keywords": "Parole chiave",
-          "top3": "Prime 3 · {count}",
-          "visits": "Visite al mese",
-          "paidSearches": "Ricerche a pagamento",
-          "paidVisits": "Visite a pagamento"
+          "top3": "{count} nei primi 3",
+          "visits": "Visite stimate al mese",
+          "overviews": "Nelle panoramiche AI di Google",
+          "searches": "{count} ricerche",
+          "pagesLinked": "{count} pagine linkate",
+          "named": "Citato dall'IA",
+          "outOf": "Su {count} risposte",
+          "addQuestions": "Aggiungi le domande dei tuoi clienti, e questo si riempie."
         },
         "links": {
           "title": "Profilo dei backlink",
           "websiteStrength": "Forza del sito",
           "homeStrength": "Forza della home page",
-          "links": "Link",
-          "broken": "Non funzionanti · {count}",
+          "links": "Link verso di te",
+          "broken": "{count} non funzionanti",
           "linkingWebsites": "Siti che rimandano",
           "withSubdomains": "{count} contando ogni sottodominio"
-        },
-        "ai": {
-          "title": "Risposte AI",
-          "overviews": "Nelle panoramiche AI di Google",
-          "searches": "{count} ricerche",
-          "pagesLinked": "Pagine citate · {count}",
-          "assistant": "Assistente",
-          "naming": "Ti citano",
-          "pages": "Pagine",
-          "namedOf": "{named} su {asked}",
-          "addQuestions": "Aggiungi le domande che fanno i tuoi clienti e questi quattro si riempiono.",
-          "namedIn": "Citato in {count, plural, =1 {# risposta} other {# risposte}}"
         }
       },
       "readout": {
@@ -11582,91 +11580,111 @@
         "visits": "visite al mese ({share})",
         "searches": "{count, plural, one {ricerca} other {ricerche}}"
       },
-      "pageKinds": {
-        "title": "Pagine per classificazione",
-        "hint": "Tutte le {count} pagine posizionate, ognuna con la sua classificazione: la sua quota di pagine e di visite.",
+      "rankingPages": {
+        "title": "Pagine posizionate",
+        "hint": "Le tue {count} pagine posizionate il {day}, e le visite che portano.",
+        "hintHeld": "Le {count} pagine delle ricerche tenute il {day}, e le visite che portano.",
+        "splitBy": "Dividi per",
+        "split": {
+          "classification": "Classificazione",
+          "visits": "Visite al mese"
+        },
+        "show": "Mostra",
         "pages": "Pagine",
         "visits": "Visite",
-        "kind": "Classificazione",
         "pagesShare": "Quota di pagine",
         "visitsShare": "Quota di visite",
-        "row": "{count, plural, one {# pagina} other {# pagine}} ({pagesShare}) · {visitsShare} delle visite",
+        "visitsGroup": "Visite al mese",
+        "row": "{count, plural, one {# pagina} other {# pagine}} · {visitsShare} delle visite",
         "capped": "Contate sulle {count} pagine posizionate per più ricerche.",
-        "hintHeld": "Le {count} pagine delle ricerche conservate, ciascuna con la sua classificazione: la sua quota di quelle pagine, e di tutte le visite del sito.",
-        "titleClassified": "Pagine per classificazione",
-        "hintClassified": "Tutte le {count} pagine posizionate, ognuna con la tua classificazione: la sua quota di pagine e di visite.",
-        "hintHeldClassified": "Le {count} pagine delle ricerche conservate, ciascuna con la tua classificazione: la sua quota di quelle pagine, e di tutte le visite del sito."
-      },
-      "pageVisits": {
-        "title": "Pagine per visite",
-        "hint": "Le pagine posizionate raggruppate per le visite al mese che portano, e quanta parte di tutte le visite porta ogni gruppo.",
-        "percentage": "Percentuale",
-        "number": "Numero",
-        "pages": "Pagine",
-        "visits": "Visite",
-        "pagesShare": "Quota di pagine",
-        "visitsShare": "Quota di visite",
-        "group": "Visite al mese",
         "bands": {
           "none": "Nessuna",
           "to100": "1–100",
           "to1000": "101–1.000",
           "to10000": "1.001–10.000",
           "over10000": "Oltre 10.000"
-        },
-        "hintHeld": "Le pagine delle ricerche conservate, raggruppate per visite al mese, e la quota di tutte le visite del sito di ciascun gruppo."
+        }
       },
       "branded": {
         "title": "Ricerche di marca e altre",
-        "hint": "Da dove arrivano le {visits} visite al mese: ricerche che nominano il tuo marchio, ricerche pronte all'acquisto, persone che si informano e il resto.",
+        "hint": "Da dove sono arrivate le tue {visits} visite stimate al mese il {day}.",
         "groups": {
           "branded": "Brand",
           "buying": "Commerciale",
           "researching": "Informativa",
           "other": "Altre"
         },
-        "row": "{visits} visite · {searches} ricerche",
+        "row": "{visits} visite da {searches} ricerche",
         "group": "Ricerche",
         "searches": "Ricerche",
         "visits": "Visite al mese",
         "share": "Quota di visite",
-        "hintHeld": "Da dove arrivano le {visits} visite al mese del sito: ricerche che nominano il tuo marchio, ricerche pronte all’acquisto, persone che si informano, il resto delle ricerche conservate e le ricerche fuori da queste."
+        "hintHeld": "Da dove sono arrivate le tue {visits} visite stimate al mese il {day}."
       },
-      "competitors": {
-        "title": "Concorrenti",
-        "hint": "{count, plural, one {L’unico sito} other {I # siti}} con cui questa azienda confronta {host}, e {host} stesso. Più a destra si posiziona per più ricerche in tutto; più in alto riceve più visite in tutto. Stime come osservate da {place}.",
-        "hintTraffic": "{count, plural, one {L’unico sito} other {I # siti}} con cui questa azienda confronta {host}, prima quelli con più visite, e {host} stesso. Più a destra si posiziona per più ricerche in tutto; più in alto riceve più visite in tutto. Stime come osservate da {place}.",
-        "view": "Mostra i concorrenti per",
+      "tracked": {
+        "title": "I tuoi siti seguiti",
+        "hint": "Tu e {count, plural, one {il sito} other {i # siti}} che segui, il {day}. Più a destra, più ricerche. Più in alto, più visite.",
+        "count": "Conta",
         "views": {
           "searches": "Ricerche",
-          "traffic": "Traffico"
+          "visits": "Visite"
         },
-        "sharedUnknown": "Un trattino sotto Ricerche in comune significa che quel sito non è tra quelli trovati sulle tue ricerche, quindi non si sa quante ricerche condividete.",
-        "sharedVisitsUnknown": "Un trattino sotto Le tue visite sulle ricerche condivise significa che quel sito non è tra quelli trovati per le tue ricerche, quindi non si sa quante delle tue visite arrivino da ricerche per cui si posiziona anche lui.",
         "you": "{host} (tu)",
         "xAxis": "Ricerche per cui si posiziona",
-        "yAxis": "Visite al mese",
+        "yAxis": "Visite stimate al mese",
         "columns": {
           "website": "Sito",
           "overlap": "Sovrapposizione",
-          "shared": "Ricerche in comune",
+          "shared": "In comune",
           "ofYours": "Delle tue",
-          "sharedVisits": "Le tue visite sulle ricerche condivise",
-          "theirSearches": "Le loro ricerche",
-          "theirVisits": "Le loro visite",
-          "ofYourVisits": "Delle tue visite"
+          "searches": "Ricerche",
+          "visits": "Visite"
         },
-        "found": "{count} concorrenti trovati sulle tue ricerche",
-        "seeAll": "Vedili tutti",
-        "foundOf": "{count} concorrenti trovati tra i {read} siti letti dei {total} che si posizionano per le tue ricerche",
+        "hover": {
+          "searches": {
+            "overlap": "Quota delle tue ricerche per cui si posiziona anche lui",
+            "shared": "Ricerche per cui vi posizionate entrambi",
+            "ofYours": "Quota delle tue ricerche per cui si posiziona anche lui",
+            "searches": "Ricerche per cui si posiziona",
+            "visits": "Le sue visite stimate al mese"
+          },
+          "visits": {
+            "overlap": "Quota delle tue visite dalle ricerche in comune",
+            "shared": "Le tue visite dalle ricerche in comune",
+            "ofYours": "Quota delle tue visite dalle ricerche in comune",
+            "searches": "Ricerche per cui si posiziona",
+            "visits": "Le sue visite stimate al mese"
+          }
+        },
+        "unknown": "Un trattino vuol dire che quel sito non è stato trovato per le tue ricerche.",
+        "found": "{count, plural, one {# sito si posiziona} other {{figure} siti si posizionano}} per le tue stesse ricerche.",
+        "seeAll": "Vedi Concorrenti organici →",
         "readout": {
-          "searches": "ricerche",
-          "visits": "visite al mese"
+          "searches": "ricerche per cui si posiziona",
+          "visits": "visite stimate al mese"
         }
       },
-      "competitorsHintSome": "Questo sito accanto ai {shown} dei suoi {total} concorrenti con più traffico all'ultimo controllo, su una sola misura e una sola scala. Le linee tratteggiate sono gli altri.",
-      "outsideHeld": "Il {share} delle visite del sito arriva da ricerche fuori da quelle conservate, mostrate come il resto.",
+      "outsideHeld": "Il {share} delle tue visite arriva da ricerche non tenute.",
       "outsideGroup": "Fuori dalle ricerche conservate"
+    },
+    "yearChart": {
+      "lines": "Linee",
+      "views": {
+        "you": "Il tuo sito",
+        "tracked": "Siti seguiti",
+        "years": "Anni"
+      },
+      "show": "Mostra",
+      "websites": "Siti",
+      "everyWebsite": "Tutti i siti",
+      "you": "{host} (tu)",
+      "hint": {
+        "you": "Gli ultimi 12 mesi, qualunque date tu scelga. Ogni linea ha la sua scala.",
+        "tracked": "Gli ultimi 12 mesi, qualunque date tu scelga.",
+        "years": "Quest'anno contro l'anno scorso, mese per mese."
+      },
+      "caption": "Ultimi 12 mesi · Mensile",
+      "yearsCaption": "{year} rispetto al {lastYear} · Mensile"
     },
     "aiMentions": {
       "title": "Menzioni",
@@ -11894,8 +11912,8 @@
       "competitorTop": "Per un concorrente questo elenco contiene le sue prime 1.000 ricerche, quelle che gli portano più visite, aggiornate una volta al mese. I suoi totali vengono controllati a ogni raccolta."
     },
     "pages": {
-      "title": "Pagine principali",
-      "description": "Quali pagine di questo sito portano le visite? Le sue pagine per numero di ricerche per cui si posizionano. Aprine una per le sue ricerche, i link e i problemi.",
+      "title": "Pagine",
+      "description": "Ogni tua pagina che si posiziona su Google. Fai clic su una per vedere tutto di lei.",
       "searchPlaceholder": "Cerca tra le pagine…",
       "sectionFilter": "Sezione",
       "allSections": "Tutte le sezioni",
@@ -11908,14 +11926,20 @@
         "ai": "Risposte AI",
         "lastChecked": "Ultimo controllo",
         "type": "Tipo",
-        "traffic": "Traffico",
+        "traffic": "Visite",
         "value": "Valore del traffico",
         "pageRank": "Rank della pagina",
-        "linking": "Siti che rimandano"
+        "linking": "Siti che rimandano",
+        "trafficHover": "Visite stimate al mese",
+        "searches": "Ricerche",
+        "searchesHover": "Ricerche per cui si posiziona",
+        "bestShort": "Migliore",
+        "bestHover": "Posizione migliore",
+        "category": "Categoria"
       },
       "citedBy": "Citata {times} volte",
       "chartTitle": "Pagine posizionate",
-      "chartHint": "Quante pagine di questo sito si posizionano per almeno una ricerca, e le visite che si stima portino.",
+      "chartHint": "Le pagine che si posizionano e le loro visite stimate, {when}.",
       "empty": "Nessuna pagina posizionata per ora.",
       "noMatch": "Nessuna pagina corrisponde.",
       "typeFilter": "Tipo di pagina",
@@ -11923,7 +11947,14 @@
       "pageRankHint": "Quanto è forte questa pagina, in base ai link che puntano a essa: da 0 a 1.000",
       "shareOf": "{share} del traffico",
       "backlinksTitle": "{count} backlink",
-      "ofHeld": "Queste sono le pagine delle ricerche conservate, e i loro conteggi riguardano quelle ricerche. Una pagina che si posiziona solo per ricerche fuori da queste non è elencata."
+      "ofHeld": "Queste sono le pagine delle ricerche conservate, e i loro conteggi riguardano quelle ricerche. Una pagina che si posiziona solo per ricerche fuori da queste non è elencata.",
+      "chartVisits": "Visite stimate",
+      "folderFilter": "Cartella",
+      "everyFolder": "Ogni cartella",
+      "categoryFilter": "Categoria",
+      "everyCategory": "Ogni categoria",
+      "typeShort": "Tipo",
+      "everyType": "Ogni tipo"
     },
     "record": {
       "back": "Indietro",
@@ -11954,26 +11985,31 @@
         "unchangedSince": "Nessun cambiamento dal {day}",
         "newAtCheck": "Nuova a questo controllo",
         "lostAtCheck": "Persa a questo controllo",
-        "volume": "Ricerche al mese",
-        "volumeDetail": "Quante volte la cercano",
-        "traffic": "Visite al mese",
-        "trafficDetail": "Visite stimate che porta a questo sito",
+        "volume": "Ricerche al mese stimate",
+        "volumeDetail": "La cifra di Google per un mese medio dell'ultimo anno",
+        "traffic": "Visite al mese stimate",
+        "trafficDetail": "Visite che Google manda a questo sito da questa ricerca",
         "cpc": "Costo per clic",
         "cpcDetail": "Quanto pagano gli inserzionisti, in dollari USA",
         "notInHeld": "Non nell’elenco conservato",
-        "checkedOn": "Controllata su Google, {day}"
+        "checkedOn": "Controllata su Google, {day}",
+        "onlyNewest": "Nota solo per il controllo più recente, il {day}",
+        "notChecked": "Non controllata {when}",
+        "checkedOnce": "Controllata una volta, il {day}",
+        "upSince": "{count, plural, one {# posizione} other {# posizioni}} meglio dal {day}",
+        "downSince": "{count, plural, one {# posizione} other {# posizioni}} peggio dal {day}"
       },
       "chartTitle": "Posizione nel tempo",
-      "chartHint": "Dove si trovava questo sito a ogni controllo. Più in alto nel grafico è meglio: 1 è il primo posto su Google.",
+      "chartHint": "Dove si trovava questo sito a ogni controllo {when}. Più in alto nel grafico è meglio. La posizione 1 è il primo posto su Google.",
       "about": {
         "title": "Questa ricerca",
         "difficulty": "Quanto è difficile arrivare in prima pagina",
         "outOf100": "{value} su 100",
-        "competition": "Concorrenza negli annunci",
+        "competition": "Inserzionisti che pagano per comparire",
         "competitionLevels": {
-          "LOW": "Bassa",
-          "MEDIUM": "Media",
-          "HIGH": "Alta"
+          "LOW": "Pochi",
+          "MEDIUM": "Alcuni",
+          "HIGH": "Molti"
         },
         "searchIntent": "Cosa vogliono le persone",
         "searchIntents": {
@@ -11983,16 +12019,19 @@
           "transactional": "Comprare o prenotare"
         },
         "ourIntent": "Come la classifichiamo",
-        "results": "Risultati su Google",
-        "features": "Cosa mostra la pagina dei risultati",
-        "trend": "Ricerche nell'ultimo anno",
-        "trendRange": "Da {low} a {high} al mese",
-        "firstSeen": "Posizionata la prima volta",
+        "features": "Cosa mostra Google oltre ai risultati semplici",
+        "trend": "Ricerche ogni mese nell'ultimo anno",
+        "trendRange": "Tra {low} e {high} al mese",
+        "firstSeen": "Trovata per la prima volta nell'elenco delle parole chiave del sito",
         "lastChecked": "Ultimo controllo",
         "notInList": "Non noto: questa ricerca non è nell'elenco delle parole chiave del sito",
         "tooFew": "Troppo poche: Google non dà una cifra",
         "volumeFrom": "Dati da",
-        "googleAds": "Google Ads, il {day}"
+        "googleAds": "Google Ads, il {day}",
+        "checks": "Controllata nelle date scelte",
+        "notChecked": "Non controllata",
+        "manyChecks": "{count} controlli, il più recente il {day}",
+        "and": "e"
       },
       "rankingPage": {
         "title": "La pagina che si posiziona",
@@ -12018,11 +12057,20 @@
         "none": "Solo nei risultati normali."
       },
       "rivals": {
-        "title": "I tuoi concorrenti su questa ricerca",
+        "title": "Siti che segui su questa ricerca",
         "thisWebsite": "Questo sito",
-        "notRanking": "Non nel loro elenco conservato",
-        "none": "Nessun concorrente impostato per questo sito.",
-        "notOnPage": "Non tra i primi {count} di Google"
+        "notRanking": "Non tra le 1.000 ricerche che gli portano più visite",
+        "none": "Nessun sito da seguire impostato per questo sito.",
+        "notOnPage": "Non tra i primi {count} di Google",
+        "website": "Sito",
+        "position": "Posizione",
+        "positionHover": "La posizione di ogni sito su Google",
+        "page": "Pagina",
+        "newestCheck": "Dal controllo più recente nelle date scelte, il {day}.",
+        "onlyCheck": "Dal controllo del {day}, l'unico nelle date scelte.",
+        "eachNewest": "Dal controllo più recente di ogni sito nelle date scelte.",
+        "notChecked": "Non controllata {when}.",
+        "thisWebsiteNamed": "{host} · Questo sito"
       },
       "tracked": {
         "title": "Controllata come una delle tue ricerche",
@@ -12078,12 +12126,19 @@
           "NAMED": "Cita {host}",
           "WARNED_AGAINST": "Sconsiglia {host}"
         }
-      }
+      },
+      "description": "Cosa mostra Google per questa ricerca, e dove si sono posizionati questo sito e i siti che segui nelle date scelte.",
+      "chartHintTracked": "Dove si trovavano questo sito e i siti che segui a ogni controllo {when}. Più in alto nel grafico è meglio. La posizione 1 è il primo posto su Google.",
+      "when": {
+        "inMonth": "a {month}",
+        "fromTo": "dal {from} al {to}"
+      },
+      "trackedWebsites": "Siti che segui"
     },
     "pageRecord": {
-      "description": "Per cosa si posiziona questa pagina, le visite che porta, cosa ha trovato il controllo del sito e i siti che rimandano a essa.",
+      "description": "Una pagina di {host}.",
       "missingTitle": "Nessuna pagina scelta",
-      "missingBody": "Apri una pagina da Pagine principali o dal Controllo del sito per vederla qui.",
+      "missingBody": "Apri una pagina da Pagine o dal Controllo del sito per vederla qui.",
       "notRanking": "All'ultimo controllo questa pagina non si posiziona per nessuna ricerca.",
       "openPage": "Apri la pagina",
       "citedPill": "Citata nelle risposte AI",
@@ -12091,10 +12146,19 @@
         "keywords": "Ricerche per cui si posiziona",
         "top3": "{count} tra le prime tre",
         "best": "Posizione migliore",
-        "traffic": "Visite al mese",
+        "traffic": "Visite stimate al mese",
         "worth": "Valgono {value} in annunci",
         "linking": "Siti che rimandano a essa",
-        "links": "{count} link"
+        "links": "{count, plural, one {# link} other {# link}}",
+        "more": "▲ {change} in più rispetto al {before}",
+        "fewer": "▼ {change} in meno rispetto al {before}",
+        "same": "Nessun cambiamento dal {before}",
+        "better": "▲ {change, plural, one {# posizione} other {# posizioni}} meglio rispetto al {before}",
+        "worse": "▼ {change, plural, one {# posizione} other {# posizioni}} peggio rispetto al {before}",
+        "checkedOnce": "Controllata una volta, il {day}",
+        "notChecked": "Non controllata {when}",
+        "visitsOn": "Il {day}",
+        "onlyNewest": "Nota solo per il {day}"
       },
       "keywordsTitle": "Ricerche per cui si posiziona questa pagina",
       "ranks": {
@@ -12141,7 +12205,47 @@
         "strength": "Forza {rank}",
         "none": "Nessun link verso questa pagina nell'ultimo elenco."
       },
-      "notInHeld": "Questa pagina non si posiziona per nessuna delle ricerche conservate all’ultimo controllo. Potrebbe posizionarsi per ricerche fuori da queste."
+      "notInHeld": "Questa pagina non si posiziona per nessuna delle ricerche conservate all’ultimo controllo. Potrebbe posizionarsi per ricerche fuori da queste.",
+      "chart": {
+        "title": "Le sue ricerche in prima pagina",
+        "hint": "Quante delle ricerche di questa pagina ogni sito aveva in prima pagina, a ogni controllo {when}.",
+        "thisPage": "Questa pagina",
+        "tracked": "Siti seguiti"
+      },
+      "searches": {
+        "title": "Le sue ricerche",
+        "at": "Al controllo del {day}.",
+        "nothing": "Niente in queste date.",
+        "cut": "Le {shown} più cercate, su {total}.",
+        "search": "Cerca parole chiave…",
+        "keyword": "Parola chiave",
+        "position": "Posizione",
+        "change": "Su o giù",
+        "changeHover": "Posizione, su o giù dal {day}",
+        "changeHoverPlain": "Posizione, su o giù",
+        "searched": "Cercata",
+        "searchedHover": "Ricerche stimate al mese",
+        "visits": "Visite",
+        "visitsHover": "Visite stimate al mese"
+      },
+      "about": {
+        "title": "Su questa pagina",
+        "biggest": "Ricerca più grande",
+        "searchesAMonth": "{count} ricerche al mese",
+        "estimated": "Stimato",
+        "folder": "Cartella",
+        "strength": "Forza della pagina",
+        "strengthValue": "{value} su 1.000",
+        "audit": "Audit del sito",
+        "auditNotReached": "Non ancora raggiunta",
+        "auditClear": "Nessun problema trovato",
+        "ai": "Risposte IA",
+        "aiNone": "Nessuna la collega ancora",
+        "since": "Nell'elenco delle parole chiave dal",
+        "checks": "Controlli",
+        "checksNone": "Nessuno in queste date",
+        "and": "e"
+      }
     },
     "featureRecord": {
       "titles": {
@@ -12913,7 +13017,8 @@
       "everyGroup": "Ogni gruppo",
       "changedFilter": "Acquisiti o persi",
       "changedRange": "dal {from} al {until}",
-      "anyTime": "Sempre"
+      "anyTime": "Sempre",
+      "toPageNotice": "Ogni link a {page}."
     },
     "backlinksDomains": {
       "title": "Domini di riferimento",
@@ -14605,7 +14710,7 @@
         "seeRival": "Vedi il concorrente",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
-        "topPages": "Pagine principali",
+        "topPages": "Pagine",
         "seeAsset": "Vedi la risorsa",
         "seePages": "Vedi le pagine",
         "openWebsite": "Apri il sito"
@@ -16801,6 +16906,7 @@
       "wayUp": "Su",
       "wayDown": "Giù"
     },
+    "common": {},
     "lowCtr": {
       "title": "Tasso di clic basso",
       "description": "Pagine che Google mostra spesso ma che le persone cliccano poco. Un titolo migliore su Google spesso risolve.",
@@ -22156,14 +22262,129 @@
   },
   "usage": {
     "title": "Utilizzo",
-    "description": "Dove vanno i tuoi crediti e quanti ne restano.",
-    "notice": "Il tuo piano ti dà {plan} crediti il 1° di ogni mese; quelli rimasti a mezzanotte dell’ultimo giorno scadono. I crediti che acquisti durano 12 mesi e si usano solo dopo aver esaurito quelli del piano.",
+    "description": "Quanti crediti hai usato e per cosa.",
     "owed": "Questo mese hai esaurito i crediti: ne sono stati usati altri {owed}. Non è stato fermato nulla.",
     "noCompany": "Scegli un’azienda per vederne l’utilizzo.",
     "nothingYet": "Questo mese non è ancora stato usato nessun credito.",
-    "counting": "di cui {counting} in conteggio",
-    "beingCounted": "{counting} in conteggio",
     "download": "Scarica CSV",
+    "menu": {
+      "overview": "Panoramica",
+      "comingUp": "In arrivo",
+      "statement": "Estratto conto",
+      "byWork": "Per lavoro",
+      "byWebsite": "Per sito web"
+    },
+    "sections": {
+      "visibility": "Visibilità",
+      "generativeSearch": "Ricerca generativa",
+      "searchConsole": "Search Console",
+      "bingWebmaster": "Bing Webmaster",
+      "googleAnalytics": "Google Analytics",
+      "clarity": "Microsoft Clarity",
+      "insights": "Insights",
+      "dashboard": "Dashboard",
+      "assistant": "Chiedi a {platformName}",
+      "mcp": "MCP",
+      "hakkenTasks": "Attività di {platformName}",
+      "keywordResearch": "Ricerca parole chiave"
+    },
+    "sectionAbout": {
+      "visibility": "Posizioni, risposte dell’IA, link e audit del sito, controllati su pianificazione. Conta qui anche ogni pressione dell’occhio sulle pagine di Visibilità.",
+      "searchConsole": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
+      "bingWebmaster": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
+      "googleAnalytics": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
+      "clarity": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
+      "insights": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
+      "dashboard": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
+      "assistant": "Ogni domanda posta da qualcuno del tuo team.",
+      "mcp": "Ogni domanda di ChatGPT o Claude sui tuoi siti che ha avuto una risposta.",
+      "hakkenTasks": "Ogni avviso o report impostato dal tuo team, ogni volta che è stato eseguito. Conta anche ogni pressione di “Sì, scoprilo” in Chiedi a {platformName}.",
+      "keywordResearch": "Ogni parola chiave cercata da qualcuno del tuo team."
+    },
+    "overview": {
+      "used": "Usati a {month}",
+      "usedBefore": "{credits} a {month}",
+      "leftNow": "Rimasti ora",
+      "leftEnds": "I crediti non usati scadono a mezzanotte del {date}",
+      "nextMonth": "Mese prossimo",
+      "nextComes": "I nuovi crediti arrivano il {date}",
+      "cameIn": "Entrati",
+      "cameInOn": "I tuoi crediti di {month}, il {date}",
+      "eachDay": "Crediti ogni giorno",
+      "eachDayHint": "Quanti crediti hai usato ogni giorno di {month}.",
+      "day": "Giorno",
+      "websitesHint": "I tuoi siti e i concorrenti che segui. Fai clic su un sito per vedere ogni addebito.",
+      "seeStatement": "Vedi ogni addebito",
+      "seeComingUp": "Vedi cosa è in arrivo"
+    },
+    "charge": {
+      "missing": "Addebito non trovato",
+      "missingDetail": "Questo addebito non è nel tuo estratto conto. Il link potrebbe essere sbagliato.",
+      "section": "Sezione",
+      "app": "Chiesto da",
+      "apps": {
+        "chatgpt": "ChatGPT",
+        "claude": "Claude",
+        "local": "Un’altra app"
+      },
+      "how": "Come",
+      "counting": "Contati finora",
+      "paidFrom": "Pagato da",
+      "paidBackTo": "Restituito a",
+      "plan": "Il piano di {month}",
+      "topUp": "Una ricarica del {date}"
+    },
+    "check": {
+      "missing": "Controllo non trovato",
+      "missingDetail": "Questo controllo non è più prenotato. Potrebbe essersi fermato, o la pianificazione del suo sito è cambiata."
+    },
+    "screens": {
+      "clarity_page": "Una pagina",
+      "bing_keyword": "Una parola chiave",
+      "bing_page": "Una pagina",
+      "dashboard_home": "Dashboard",
+      "googleAnalytics_event": "Un evento",
+      "googleAnalytics_channelsPage": "Canali",
+      "googleAnalytics_channelPage": "Un canale",
+      "googleAnalytics_channel": "Un canale",
+      "googleAnalytics_landing": "Funnel",
+      "googleAnalytics_landingPage": "Una pagina di destinazione",
+      "googleAnalytics_page": "Una pagina",
+      "googleAnalytics_conversionPages": "Le pagine dietro una conversione",
+      "insights_thisWeek": "Questa settimana",
+      "insights_yourMonth": "Il tuo mese",
+      "insights_report": "Un report",
+      "insights_finding": "Un risultato",
+      "insights_enquiriesSource": "Richieste da una fonte",
+      "insights_cannibalisationGroup": "Un gruppo in Cannibalizzazione delle parole chiave",
+      "insights_leaderboards": "Classifiche",
+      "insights_leaderboard": "Una classifica",
+      "insights_pageReview": "La revisione di una pagina",
+      "insights_trackRecord": "Risultati passati",
+      "insights_findingsSection": "I risultati di una sezione",
+      "insights_strategyService": "Un servizio nella strategia",
+      "searchConsole_record": "Una parola chiave o una pagina",
+      "searchConsole_keyword": "Una parola chiave",
+      "searchConsole_page": "Una pagina",
+      "searchConsole_indexingReason": "Un motivo per cui le pagine non sono indicizzate",
+      "visibility_backlinks": "Backlink",
+      "visibility_keywords": "Parole chiave",
+      "visibility_keywordRecord": "Una parola chiave",
+      "visibility_keywordsBandsMoved": "Parole chiave che si sono spostate",
+      "visibility_pageRecord": "Una pagina",
+      "visibility_competitors": "Concorrenti",
+      "visibility_competitorsRival": "Un concorrente",
+      "visibility_aiShare": "Quota di voce",
+      "visibility_mentions": "Menzioni sul web",
+      "visibility_reviews": "Le tue recensioni",
+      "visibility_paid": "Ricerca a pagamento",
+      "visibility_audit": "Audit del sito",
+      "visibility_backlinksDomain": "Un sito che ti linka",
+      "visibility_backlinksAnchor": "Un anchor",
+      "visibility_business": "Un’attività locale",
+      "visibility_question": "Una domanda",
+      "visibility_website": "Un sito citato dall’IA"
+    },
     "month": {
       "label": "Mese",
       "thisMonth": "Questo mese"
@@ -22254,15 +22475,6 @@
       "everyUser": "Tutti"
     },
     "figures": {
-      "planLeft": "Crediti del piano rimasti",
-      "planEnds": "Scadono a mezzanotte del {date}",
-      "planEnded": "Sono scaduti a mezzanotte del {date}",
-      "boughtLeft": "Crediti acquistati rimasti",
-      "boughtEnds": "I prossimi {left} scadono il {date}",
-      "noneBought": "Nessuno acquistato",
-      "used": "Usati questo mese, su {plan}",
-      "leftAtEnd": "Rimasti il {date}",
-      "atThisPace": "A questo ritmo; se non usati, scadono quella notte",
       "endedUnused": "Scaduti senza uso",
       "endedOn": "A mezzanotte del {date}",
       "creditsThisMonth": "Crediti questo mese",
@@ -22270,77 +22482,49 @@
       "runs": "Esecuzioni",
       "startedBy": "Avviate da {count, plural, =1 {# persona} other {# persone}}",
       "allScheduled": "Tutte pianificate",
-      "price": "Prezzo",
       "checks": "Controlli",
       "eachRun": "Ogni esecuzione",
       "eachRunDetail": "Crediti per esecuzione, in media",
       "includesCounting": "Di cui {counting} in conteggio"
     },
-    "chart": {
-      "title": "I crediti di questo mese, giorno per giorno",
-      "hint": "Quanto restava dei {plan} del tuo piano alla fine di ogni giorno.",
-      "left": "Crediti rimasti",
-      "expected": "Prenotati, e il tuo ritmo abituale",
-      "empty": "Il grafico si riempie man mano che il lavoro usa crediti."
-    },
-    "where": {
-      "title": "Dove sono andati",
-      "hint": "I {credits} crediti di questo mese, per tipo di lavoro.",
-      "hintCounting": "I {credits} crediti di questo mese, per tipo di lavoro, di cui {counting} ancora in conteggio.",
-      "empty": "Questo mese non è ancora stato usato nessun credito.",
-      "statement": "Il tuo estratto conto: ogni credito in entrata e in uscita"
-    },
     "websites": {
       "title": "Crediti per sito web",
-      "description": "Questo mese, per ogni sito: quelli di tua proprietà e i concorrenti che segui. Scegline uno per vederne il dettaglio qui sotto.",
       "search": "Trova un sito web…",
-      "relationship": "Di proprietà o seguito",
-      "everyRelationship": "Di proprietà e seguiti",
       "owned": "Di proprietà",
       "tracked": "Seguito",
       "none": "Non legato a un sito web",
       "noMatch": "Nessun sito web corrisponde.",
       "empty": "Questo mese non sono stati usati crediti.",
-      "totals": "{owned} crediti sui siti di tua proprietà · {tracked} su quelli che segui",
       "columns": {
         "website": "Sito web",
-        "relationship": "Di proprietà o seguito",
-        "checks": "Controlli",
-        "runs": "Esecuzioni",
-        "credits": "Crediti",
-        "share": "Quota"
+        "credits": "Crediti"
       }
     },
     "lines": {
-      "title": "Cosa è stato eseguito questo mese",
-      "titleFor": "Cosa è stato eseguito questo mese: {website}",
-      "description": "Ogni tipo di controllo su ogni sito: con che frequenza viene eseguito, quanto usa un’esecuzione e quanto ha usato. Aprine uno per vedere ogni addebito.",
-      "search": "Trova un controllo o un sito web…",
       "often": "Frequenza",
-      "everyOften": "Ogni pianificazione",
-      "noMatch": "Nessun controllo corrisponde.",
-      "empty": "Questo mese non è stato eseguito nulla.",
-      "totals": "{credits} crediti",
-      "columns": {
-        "check": "Controllo",
-        "website": "Sito web",
-        "often": "Frequenza",
-        "runs": "Esecuzioni",
-        "each": "Ciascuna",
-        "credits": "Crediti",
-        "share": "Quota"
-      }
+      "everyOften": "Ogni pianificazione"
     },
     "byWork": {
-      "title": "Crediti per lavoro",
-      "description": "Scegli un tipo di lavoro per vedere ogni addebito che ha fatto: chi, quando e quanto ha usato.",
-      "menu": "Tipi di lavoro",
-      "search": "Trova una parola chiave, una domanda o una persona…"
+      "pick": "Scegli un tipo di lavoro per vedere ogni suo addebito.",
+      "search": "Trova una parola chiave, una domanda o una persona…",
+      "searchPage": "Trova una pagina…",
+      "page": "Pagina",
+      "whatFor": "Per cosa",
+      "outOf": "Su {credits} in tutto",
+      "presses": "Pressioni dell’occhio",
+      "onPages": "Su {count, plural, =1 {# pagina} other {# pagine}}",
+      "each": "{credits, plural, =1 {Circa 1 credito l’una} other {Circa # crediti l’una}}",
+      "did": {
+        "visibility": "Controlli eseguiti",
+        "keywordResearch": "Ricerche",
+        "assistant": "Domande con risposta",
+        "mcp": "Domande con risposta",
+        "hakkenTasks": "Attività eseguite"
+      }
     },
     "byWebsite": {
       "title": "Crediti per sito web",
       "description": "Scegli un sito web per vedere ogni addebito fatto per esso: quelli di tua proprietà e i concorrenti che segui.",
-      "menu": "Siti web",
       "search": "Trova un’attività, una parola chiave o una persona…",
       "notTied": "Ricerca parole chiave e domande, che non appartengono a nessun sito."
     },
@@ -22416,6 +22600,7 @@
       "columns": {
         "date": "Data",
         "time": "Ora",
+        "when": "Quando",
         "description": "Descrizione",
         "detail": "Dettaglio",
         "user": "Utente",

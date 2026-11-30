@@ -126,7 +126,8 @@ export function bandsSees(lines: readonly Line[] | undefined, moves: BandMoves |
   return {
     websites: websitesOf(banded, SEARCH_FIELDS),
     ...(moves.start === null && moves.previousDay ? { moved: { intoPageOne: into, outOfPageOne: outOf, day: moves.rankingDay, dayBefore: moves.previousDay } } : {}),
-    closest: { rows: moves.closest.rows.map((row) => ({ name: row.keyword, position: row.position, ...(row.volume !== null ? { volume: row.volume } : {}), ...(row.traffic !== null ? { traffic: Math.round(row.traffic) } : {}) })), total: moves.closest.total },
+    // The searches closest to page one came off the page on 27 November 2026 (Anthony: "on the position bands page remove
+    // this table"), so the eye no longer reads them: it speaks only of what the page shows.
     ...(moved ? { bandMoves: moved.rows.map((row) => ({ name: row.keyword, position: row.now, ...(row.was !== null ? { positionBefore: row.was } : {}), ...(row.volume !== null ? { volume: row.volume } : {}) })) } : {}),
     listBands: moves.bands,
     chart: (you?.points ?? []).filter((point) => isNumber(point.pageOneSearches)).map((point) => ({ day: point.day, pageOneSearches: point.pageOneSearches, top3: point.top3, pageTwoSearches: point.pageTwoSearches, furtherSearches: point.furtherSearches })),
@@ -138,16 +139,25 @@ type KeywordRecord = {
   keyword: string;
   rank: { position: number | null; status: string; page: string; volume: number | null; traffic: number | null; previousPosition: number | null; day: string } | null;
   search: { volume: number | null; difficulty: number | null; intent: string } | null;
-  rivals: ReadonlyArray<{ host: string; position: number | null; page: string | null }>;
+  rivals: ReadonlyArray<{ host: string; position: number | null; page: string | null; siteId?: string; day?: string | null }>;
   checkedOnce: { position: number | null; day: string } | null;
   tracked: { lastPosition: number | null } | null;
 };
-type Positions = ReadonlyArray<{ keyword: string; points: ReadonlyArray<{ day: string; position: number | null }> }>;
+type Positions = ReadonlyArray<{ keyword: string; points: ReadonlyArray<{ day: string; lastDay?: string; position: number | null }> }>;
+/** Each tracked website's line on the search in the dates chosen (`searchPositionsAcross`), with the dates themselves. */
+type TrackedLines = {
+  lines: ReadonlyArray<{ siteId: string; points: ReadonlyArray<{ day: string; lastDay: string; position: number | null }> }>;
+  dates: { from: string; to: string };
+};
 
 /**
- * A search's own screen: where you rank for it now and over the dates (its chart), with each rival you watch on the same
- * search, best placed first; its monthly searches and the visitors it brings you. Never what a click costs nor what the
- * page's visits would be worth (Anthony, 2026-11-03: "Yes, all of it").
+ * A search's own screen: where you rank for it over the dates (its chart), with each tracked website on the same search,
+ * best placed first; its monthly searches and the visitors it brings you. Never what a click costs nor what the page's
+ * visits would be worth (Anthony, 2026-11-03: "Yes, all of it").
+ *
+ * Given the tracked websites' lines (`tracked`), it reads as the page now does (Way 3, 27 November 2026): every
+ * position is the one at the newest check in the dates chosen, each tracked website's line is on the chart beside
+ * yours, and the visitors it brings, known for the newest check alone, are left out on dates that don't hold it.
  */
 export function searchSees(
   record: KeywordRecord | null | undefined,
@@ -155,13 +165,27 @@ export function searchSees(
   fromAi: { questions: readonly string[]; engines: readonly string[]; timesSeen: number; answers: ReadonlyArray<{ stance: string }> } | null | undefined,
   host: string,
   names: { rivals: string; rivalsAbove: string; rivalsMissing: string },
+  tracked?: TrackedLines,
 ) {
   if (!record) return undefined;
   const points = (positions?.[0]?.points ?? []).filter((point) => isNumber(point.position));
   const rank = record.rank && record.rank.status !== "LOST" ? record.rank : null;
-  const position = rank?.position ?? record.tracked?.lastPosition ?? record.checkedOnce?.position ?? null;
+  const newest = points.at(-1) ?? null;
+  const position = tracked
+    ? newest?.position ?? null
+    : rank?.position ?? record.tracked?.lastPosition ?? record.checkedOnce?.position ?? null;
   const first = points[0]?.position ?? null;
   const last = points.at(-1)?.position ?? null;
+  // Visitors and pages are read with the keyword list: known for its newest check alone.
+  const newestKnown = !tracked || (rank !== null && (newest?.lastDay ?? newest?.day) === rank.day);
+  const lineOf = (siteId: string | undefined) => (tracked?.lines.find((line) => line.siteId === siteId)?.points ?? []).filter((point) => isNumber(point.position));
+  const inDates = (day: string | null | undefined) => Boolean(tracked && day && day >= tracked.dates.from && day <= tracked.dates.to);
+  const rivalAt = (rival: KeywordRecord["rivals"][number]) => {
+    if (!tracked) return { position: rival.position, page: rival.page };
+    const at = lineOf(rival.siteId).at(-1);
+    if (at) return { position: at.position, page: at.lastDay === rival.day ? rival.page : null };
+    return inDates(rival.day) ? { position: rival.position, page: rival.page } : { position: null, page: null };
+  };
   return {
     search: {
       name: record.keyword,
@@ -169,15 +193,25 @@ export function searchSees(
       // Where it stood at the start of the dates: the chart's first point, where the dates hold two or more.
       ...(points.length >= 2 && first !== null && last !== null ? { positionBefore: first, positionAtEnd: last } : {}),
       ...(record.search?.volume ?? rank?.volume ? { volume: (record.search?.volume ?? rank?.volume)! } : {}),
-      ...(rank?.traffic !== null && rank?.traffic !== undefined ? { traffic: Math.round(rank.traffic) } : {}),
+      ...(newestKnown && rank?.traffic !== null && rank?.traffic !== undefined ? { traffic: Math.round(rank.traffic) } : {}),
       ...(record.search?.difficulty !== null && record.search?.difficulty !== undefined ? { difficulty: record.search.difficulty } : {}),
-      ...(rank?.page ? { page: rank.page } : {}),
+      ...(newestKnown && rank?.page ? { page: rank.page } : {}),
+      ...(tracked ? { checks: points.map((point) => point.lastDay ?? point.day) } : {}),
     },
     websites: [
       { name: host, you: true, ...(position !== null ? { placeOnGoogle: position } : {}) },
-      ...record.rivals.map((rival) => ({ name: rival.host, you: false, ...(rival.position !== null ? { placeOnGoogle: rival.position } : {}), ...(rival.page ? { page: rival.page } : {}) })),
+      ...record.rivals.map((rival) => {
+        const at = rivalAt(rival);
+        return { name: rival.host, you: false, ...(at.position !== null ? { placeOnGoogle: at.position } : {}), ...(at.page ? { page: at.page } : {}) };
+      }),
     ],
     chart: points.map((point) => ({ day: point.day, position: point.position })),
+    // Each tracked website's line beside yours, as the page's chart draws it.
+    ...(tracked ? {
+      trackedCharts: record.rivals
+        .map((rival) => ({ name: rival.host, points: lineOf(rival.siteId).map((point) => ({ day: point.day, position: point.position })) }))
+        .filter((line) => line.points.length > 0),
+    } : {}),
     // The search as AI answers run it, as its box counts: the questions, the assistants, and the answers naming you.
     ...(fromAi ? { fromAi: { questions: fromAi.questions.length, engines: fromAi.engines.length, timesSeen: fromAi.timesSeen, answers: fromAi.answers.length, named: fromAi.answers.filter((answer) => answer.stance !== "NOT_NAMED").length } } : {}),
     names,
@@ -230,7 +264,8 @@ type PageFigures = {
 };
 
 /**
- * Top pages: the page of pages on screen (never the worth of their visits); every page summed on the server
+ * Top pages: the page of pages on screen (never the worth of their visits, nor the supplier's count of websites linking
+ * to each, which can't be listed and came off the table on 27 November 2026); every page summed on the server
  * (`pageFigures`): the page bringing most visitors, each kind of page with its share of the searches and of the
  * visitors, in the reader's words for each kind (`kindName`); and the chart's ranking pages and visitors over the dates.
  */
@@ -244,7 +279,7 @@ export function pagesSees(
   if (!page || !lines) return undefined;
   const you = lines.find((line) => line.isYou);
   return {
-    pages: { rows: page.rows.map((row) => ({ name: row.page || "/", keywords: row.keywords, ...(row.traffic !== null ? { traffic: Math.round(row.traffic) } : {}), ...(row.bestPosition !== null ? { bestPosition: row.bestPosition } : {}), ...(row.referringDomains !== null ? { referringDomains: row.referringDomains } : {}) })), total: page.total, page: page.page, pages: page.pages },
+    pages: { rows: page.rows.map((row) => ({ name: row.page || "/", keywords: row.keywords, ...(row.traffic !== null ? { traffic: Math.round(row.traffic) } : {}), ...(row.bestPosition !== null ? { bestPosition: row.bestPosition } : {}) })), total: page.total, page: page.page, pages: page.pages },
     ...(figures ? {
       whole: {
         pages: figures.pages, keywords: figures.searches, traffic: figures.traffic, quietPages: figures.quietPages,
@@ -261,6 +296,92 @@ export function pagesSees(
     chart: (you?.points ?? []).filter((point) => isNumber(point.pages) || isNumber(point.estimatedTraffic)).map((point) => ({ day: point.day, ...(isNumber(point.pages) ? { pages: point.pages } : {}), ...(isNumber(point.estimatedTraffic) ? { estimatedTraffic: point.estimatedTraffic } : {}) })),
     names,
   };
+}
+
+/** A page's checks in the dates chosen, as `sitePageChecks.pageChecks` reads them. */
+type PageChecksAnswer = {
+  steps: ReadonlyArray<{ day: string; lastDay: string; ranking: number; best: number | null; pageOne: number }>;
+  searches: ReadonlyArray<{ keyword: string; position: number | null; before: number | null; volume: number | null; traffic: number | null }>;
+  visitsDay: string | null;
+  tracked: ReadonlyArray<{ host: string; steps: ReadonlyArray<{ day: string; lastDay: string; pageOne: number }> }>;
+  links: { live: number; websites: number; preparing: boolean };
+  cut: number | null;
+};
+type PageRecordForEye = {
+  page: string;
+  rank: { traffic?: number | null; topKeyword: string; topKeywordVolume: number; section: string; pageRank: number | null; firstSeenDay: string } | null;
+  crawl: { problems: readonly string[] } | null;
+  cited: { times: number };
+};
+/** The page's searches the eye reads row by row, the best placed first; the whole count beside them. */
+const PAGE_SEARCHES_READ = 25;
+/** The searches that rose and fell most over the dates, each way. */
+const PAGE_MOVERS = 5;
+
+/**
+ * A page's own screen (Way 3, 27 November 2026; Anthony: "remember to wire up the page to what hakken sees too"): what
+ * the screen shows for the dates chosen. Its searches, best position and page-one searches at the newest check in the
+ * dates and the first; each tracked website's page-one searches beside them; its best-placed searches and the ones that
+ * moved most; the links still pointing at it; and its facts. Visits only where the newest check is in the dates, and
+ * never a guessed money figure. This page is "you" among the websites, as a search's own page is.
+ */
+export function pageSees(
+  record: PageRecordForEye | null | undefined,
+  checks: PageChecksAnswer | null | undefined,
+  names: { thisPage: string; rivals: string },
+  dates: { from: string; to: string },
+) {
+  if (!record || !checks) return undefined;
+  const first = checks.steps[0] ?? null;
+  const last = checks.steps.at(-1) ?? null;
+  const compared = Boolean(first && last && first.day !== last.day);
+  const stepOn = <Step extends { day: string }>(steps: ReadonlyArray<Step>, day: string | undefined) => (day ? steps.find((step) => step.day === day) ?? null : null);
+  const ranking = checks.searches.filter((search) => search.position !== null)
+    .sort((left, right) => (left.position as number) - (right.position as number) || (right.volume ?? 0) - (left.volume ?? 0));
+  const moves = compared ? ranking.filter((search) => search.before !== null && search.before !== search.position) : [];
+  const change = (search: { position: number | null; before: number | null }) => (search.before as number) - (search.position as number);
+  const rose = moves.filter((search) => change(search) > 0).sort((left, right) => change(right) - change(left)).slice(0, PAGE_MOVERS);
+  const fell = moves.filter((search) => change(search) < 0).sort((left, right) => change(left) - change(right)).slice(0, PAGE_MOVERS);
+  const row = (search: PageChecksAnswer["searches"][number]) => ({
+    name: search.keyword,
+    ...(search.position !== null ? { position: search.position } : {}),
+    ...(compared && search.before !== null ? { positionBefore: search.before } : {}),
+    ...(search.volume !== null ? { volume: search.volume } : {}),
+    ...(checks.visitsDay && search.traffic !== null ? { estimatedTraffic: Math.round(search.traffic) } : {}),
+  });
+  const figuresOf = (step: PageChecksAnswer["steps"][number]) => ({ keywords: step.ranking, pageOneSearches: step.pageOne, ...(step.best !== null ? { bestPosition: step.best } : {}) });
+  return withoutGuessedMoney({
+    dates,
+    checks: checks.steps.map((step) => ({ day: step.lastDay, ...figuresOf(step) })),
+    page: {
+      name: record.page,
+      ...(last ? figuresOf(last) : {}),
+      ...(compared && first ? { before: figuresOf(first) } : {}),
+      ...(checks.visitsDay && isNumber(record.rank?.traffic) ? { estimatedTraffic: Math.round(record.rank?.traffic as number) } : {}),
+    },
+    websites: [
+      { name: names.thisPage, you: true, ...(last ? { pageOneSearches: last.pageOne } : {}), ...(compared && first ? { before: { pageOneSearches: first.pageOne } } : {}) },
+      ...checks.tracked.map((site) => {
+        const now = stepOn(site.steps, last?.day);
+        const then = compared ? stepOn(site.steps, first?.day) : null;
+        return { name: site.host, ...(now ? { pageOneSearches: now.pageOne } : {}), ...(then ? { before: { pageOneSearches: then.pageOne } } : {}) };
+      }),
+    ],
+    searches: { rows: ranking.slice(0, PAGE_SEARCHES_READ).map(row), total: ranking.length, ...(checks.cut ? { leftOut: checks.cut } : {}) },
+    ...(rose.length > 0 ? { rose: rose.map(row) } : {}),
+    ...(fell.length > 0 ? { fell: fell.map(row) } : {}),
+    links: { websites: checks.links.websites, links: checks.links.live, ...(checks.links.preparing ? { preparing: true } : {}) },
+    ...(record.rank ? {
+      facts: {
+        biggestSearch: record.rank.topKeyword, biggestSearchVolume: record.rank.topKeywordVolume, folder: record.rank.section,
+        ...(record.rank.pageRank !== null ? { pageStrength: record.rank.pageRank } : {}), inKeywordListSince: record.rank.firstSeenDay,
+      },
+    } : {}),
+    siteAudit: record.crawl ? { problems: [...record.crawl.problems] } : { reached: false },
+    aiAnswersLinking: record.cited.times,
+    ...(checks.visitsDay ? { visitsDay: checks.visitsDay } : {}),
+    names,
+  });
 }
 
 /**

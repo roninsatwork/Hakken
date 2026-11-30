@@ -32,11 +32,11 @@ export function MonthPicker() {
   );
 }
 
-/** A website as the Usage screens name it, or the words for work tied to none. */
-export function UsageWebsiteName({ website, words }: { website: UsageWebsite | null; words: UsageWords }) {
-  if (!website) return <span className="text-[13px] text-secondary">{words.t("websites.none")}</span>;
+/** A website as the Usage screens name it, or the words for work tied to none; `cut` keeps it to one line, whole on hover. */
+export function UsageWebsiteName({ website, words, cut = false }: { website: UsageWebsite | null; words: UsageWords; cut?: boolean }) {
+  if (!website) return <span className={`text-[13px] text-secondary ${cut ? "block truncate" : ""}`}>{words.t("websites.none")}</span>;
   return (
-    <span className="text-[13px] text-foreground">
+    <span className={`text-[13px] text-foreground ${cut ? "block min-w-0 truncate" : ""}`} title={cut ? website.host : undefined}>
       <MarkedHost host={website.host} owned={website.relationship === "owned"} iconUrl={website.iconUrl} />
     </span>
   );

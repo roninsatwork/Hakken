@@ -7,7 +7,6 @@
     "business|mentions|change|well|badly|noLink|share",
     "business|star5|star4|star3|star2|star1|rating",
     "channel|address|collect|status|lastRead|found|actions",
-    "check|website|often|runs|each|credits|share",
     "company|plan|status|amount|paid|cancel|sync|stripe",
     "group|shared|split|shown|clicks|enquiries|recent|owner|sure",
     "host|ai|keywords|top3|traffic|moved|competitors|fold",
@@ -28,7 +27,6 @@
     "name|source|visits|visitsBefore|visitsChange|bought|conversions",
     "name|visits|bounce|pages|time|conversions|change",
     "name|visits|views|viewsChange|time|conversions|conversionsChange",
-    "next|task|website|often|setUpBy|each|thisMonth|nextMonth",
     "office|rating|reviews|answered|photos|mapBox|check",
     "order|topic|knowledge|helpful|people|translations|actions",
     "page|group|file|crawled|shown|ranks|clicks",
@@ -51,7 +49,6 @@
     "track|key|clicks|impressions|ctr|position|count",
     "track|query|askedBy|seen|position|verdict|checked",
     "what|page|from|when|length|pages|clicks|watch",
-    "when|time|description|user|out|in|balance",
     "work|cost|suggested|inUse|charged|real|perCredit|use"
   ]
 }

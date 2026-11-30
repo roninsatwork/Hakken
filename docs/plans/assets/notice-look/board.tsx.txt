@@ -1,0 +1,77 @@
+// The notice, six looks (Anthony, 24 November 2026, of Your pages' two notices: "i dont like the background colour of
+// these, lets draw some variations on a canvas and make this a standard component that we can use everywhere"). Look 0 is
+// the app's own Notice as built. The others change only the box round it: the icon, the words and their size stay.
+// Every colour is a theme token. The lines are the app's own: Your pages' two sitemap notices as they read for
+// morehandles.co.uk on 24 November 2026, and Search Console's "disconnected" warning with its button.
+import type { ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { AlertTriangle, Info } from "lucide-react";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { Button } from "@/src/ui/components/screens/Button";
+
+type Tone = "info" | "warning";
+type Look = 0 | 1 | 2 | 3 | 4 | 5;
+
+const BOX: Record<Exclude<Look, 0>, Record<Tone, string>> = {
+  // 1. No box: the icon and the words sit on the page, as a status label does.
+  1: { warning: "", info: "" },
+  // 2. The same box as a figure or a chart card.
+  2: { warning: "rounded-2xl border border-border-dim bg-card/40 px-5 py-4", info: "rounded-2xl border border-border-dim bg-card/40 px-5 py-4" },
+  // 3. A thin grey outline and no fill.
+  3: { warning: "rounded-[12px] border border-border-dim p-4", info: "rounded-[12px] border border-border-dim p-4" },
+  // 4. A line above and below, no box.
+  4: { warning: "border-t border-b border-border-dim py-4", info: "border-t border-b border-border-dim py-4" },
+  // 5. Today's outlines with the fills taken out.
+  5: { warning: "rounded-[12px] border border-warning/30 p-4", info: "rounded-[12px] border border-border-dim p-4" },
+};
+
+function NoticeLook({ look, tone = "info", action, children }: { look: Look; tone?: Tone; action?: ReactNode; children: ReactNode }) {
+  if (look === 0) return <Notice tone={tone} action={action}>{children}</Notice>;
+  const Icon = tone === "warning" ? AlertTriangle : Info;
+  return (
+    <div data-part="notice" data-part-variant={tone} role="status" className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-secondary ${BOX[look][tone]}`}>
+      <span className="flex min-w-0 items-start gap-3">
+        <Icon className={`mt-0.5 h-4 w-4 flex-shrink-0 ${tone === "warning" ? "text-warning" : "text-muted"}`} aria-hidden="true" />
+        <span className="text-[12.5px] leading-relaxed">{children}</span>
+      </span>
+      {action}
+    </div>
+  );
+}
+
+const LOOKS: Array<{ look: Look; name: string }> = [
+  { look: 0, name: "Today" },
+  { look: 1, name: "No box, only the icon and the words" },
+  { look: 2, name: "The same box as a card" },
+  { look: 3, name: "A thin grey outline, no fill" },
+  { look: 4, name: "A line above and below, no box" },
+  { look: 5, name: "A thin outline in the warning colour, no fill" },
+];
+
+function Board({ look, name }: { look: Look; name: string }) {
+  return (
+    <div className="bg-background text-foreground" style={{ padding: 48 }}>
+      <section className="flex flex-col gap-3" style={{ maxWidth: 1100 }}>
+        <h2 className="flex items-baseline gap-3 text-[13px] font-medium text-foreground">
+          <span className="font-mono text-[20px] text-foreground">{look}</span>
+          <span className="text-secondary">{name}</span>
+        </h2>
+        <NoticeLook look={look} tone="warning">The sitemap lists more pages than are read for this website. The first 5,000 were read on 15 Nov 2026, and the rest aren&apos;t counted here.</NoticeLook>
+        <NoticeLook look={look}>One sitemap file couldn&apos;t be read, so its pages aren&apos;t counted as in the sitemap.</NoticeLook>
+        <NoticeLook look={look} tone="warning" action={<Button variant="brand">Connect again</Button>}>
+          <span className="block font-medium text-foreground">Disconnected on 15 Nov 2026</span>
+          <span className="block">The figures to 14 Nov 2026 are still here. Nothing new comes in until it&apos;s connected again.</span>
+        </NoticeLook>
+      </section>
+    </div>
+  );
+}
+
+export const BOARDS: Record<string, () => ReactNode> = Object.fromEntries(LOOKS.map((entry) => [entry.look === 0 ? "Main" : `Look${entry.look}`, () => <Board {...entry} />]));
+function mountBoard(name: string, element: HTMLElement) {
+  createRoot(element).render(BOARDS[name]());
+}
+BOARDS.Sheet = () => <div>{LOOKS.map((entry) => <Board key={entry.look} {...entry} />)}</div>;
+(window as unknown as { hakkenMount: typeof mountBoard }).hakkenMount = mountBoard;
+const name = (window as unknown as { __BOARD?: string }).__BOARD;
+if (name) mountBoard(name, document.getElementById("hk-root")!);

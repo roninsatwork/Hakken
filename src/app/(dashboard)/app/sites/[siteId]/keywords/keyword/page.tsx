@@ -3,22 +3,31 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { Globe, Search as SearchIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Button } from "@/src/ui/components/screens/Button";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { ExternalUrlCell, IntentLabel, PositionCell, RecordLinkCell, TrendCell, useFeatureLabel } from "../../../_components/SiteCells";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PositionCell, RecordLinkCell, TrendCell, useFeatureLabel } from "../../../_components/SiteCells";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart, type SiteSeries } from "../../../_components/SiteCharts";
 import { useSiteRange } from "../../../_components/SiteDateRange";
-import { Figure } from "@/src/ui/components/screens/Figure";
 import { SiteFacts, type SiteFact } from "../../../_components/SiteRecordParts";
 import { datedRow } from "../../../_components/datedRows";
-import { formatDay, formatNumber, movement, toCsv } from "../../../_components/siteFormat";
+import { formatDay, formatDayInWords, formatMonthInWords, formatNumber, toCsv } from "../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../_components/siteRecordLinks";
+import { useSitePager } from "../../../_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
 import { searchSees } from "@/convex/utils/sees/eyeData/visibilityKeywords";
@@ -28,27 +37,58 @@ import { MarkedHost } from "../../../_components/SiteMark";
 import { pagePath } from "@/convex/utils/siteShapes";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { SearchAnswers } from "./SearchAnswers";
-import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 
 /** Results shown before "Show all": Google's first page. */
 const PAGE_ONE = 10;
 
-/** Dollars, whole: what visits would cost as adverts. */
+/** Each tracked website keeps one colour on the chart. Amber is left out, so none sits beside this website's orange. */
+const TRACKED_COLOURS = [SITE_SERIES_COLOURS[1], SITE_SERIES_COLOURS[2], SITE_SERIES_COLOURS[4], SITE_SERIES_COLOURS[5], SITE_SERIES_COLOURS[6]];
+
+type Point = { day: string; lastDay: string; position: number | null };
+/** A website on this search: this one, or a tracked website. */
+type Standing = {
+  siteId: Id<"companyWebsites"> | null;
+  host: string;
+  owned: boolean;
+  /** Its position at its newest check in the dates chosen, and that check's day. */
+  position: number | null;
+  day: string | null;
+  page: string | null;
+  /** The day its page and visits were read, its own newest check: the "only known" hover names it. */
+  pageDay: string | null;
+  checked: boolean;
+};
+
 /**
- * One search's own screen (Organic search › Keywords › a keyword): where
- * the site ranks for it and how that has moved, how often it is searched, the
- * page that ranks, where else the site shows on Google's page for it, and how
- * its competitors do on the same search.
+ * The tracked websites' columns that sort (docs/plans/active/sites-table-sorting-plan.md): the website A to Z, the
+ * position top first, the order it opens on, and the page A to Z. A website with no position comes last either way.
+ */
+const STANDING_COLUMNS: SiteSortColumns<Standing, "website" | "position" | "page"> = {
+  website: { value: (row) => row.host, first: "asc" },
+  position: { value: (row) => row.position, first: "asc" },
+  page: { value: (row) => row.page, first: "asc" },
+};
+const hostOf = (row: Standing) => row.host;
+
+/** The last day of a month, from any day in it. */
+const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
+
+/**
+ * One search's own screen (Organic search › Keywords › a keyword), in the look Anthony picked on 27 November 2026 (Way 3
+ * of the canvas "A keyword's page, new look"; docs/plans/active/visibility-keyword-page-way-3-plan-2026-11-27.md, binding):
+ * the search's header, three boxes, Position over time with this website and its tracked websites on one scale, the
+ * tracked websites as a lean table, then what's known about the search. Every figure from a check follows the dates menu
+ * ("the screen needs to reflect the time period in scope"). Figures known only at the newest check say so on other dates.
  *
- * No guessed money (Anthony, 2026-11-03, on every guessed money figure: "Yes,
- * all of it"): neither what a click costs advertisers nor what the ranking
- * page's visits would be worth as ads. Both are our data supplier's guesses,
- * not money anyone measured; they stay in what is stored.
+ * Gone from the page before it: the page that ranks, whose link counts the saved links can't back up, and where else the
+ * website shows on Google ("remove this panel"). Kept: the eye, a search the AI answers ran, a search tracked or checked
+ * once, and Google's own results page for a tracked search, each stacked full width.
  *
- * Opened from any list of keywords — never as a modal (Anthony, 2026-09-24:
- * "These are all new screens with a back button") — and Back returns to that
- * list as it was left. Everything the All keywords table no longer has room
- * for is here.
+ * No guessed money (Anthony, 2026-11-03, on every guessed money figure: "Yes, all of it"): neither what a click costs
+ * advertisers nor what the ranking page's visits would be worth as ads. Both stay in what is stored.
+ *
+ * Opened from any list of keywords, never as a modal (Anthony, 2026-09-24: "These are all new screens with a back
+ * button"), and Back returns to that list as it was left.
  */
 export default function SiteKeywordPage() {
   const t = useTranslations("sites.keywordRecord");
@@ -65,55 +105,83 @@ export default function SiteKeywordPage() {
   const featureLabel = useFeatureLabel();
   const asked = useRecordKey("keyword");
   const [allResults, setAllResults] = useState(false);
+  // The tracked websites left off the chart: every one is drawn to start.
+  const [hidden, setHidden] = useState<readonly string[]>([]);
 
   const record = useQuery(api.siteRecords.keywordRecord, asked ? { siteId, keyword: asked } : "skip");
   // The search as a fan-out query: what the Fan-out queries table left to this page.
   const fromAi = useQuery(api.siteAngles.keywordAngle, asked ? { siteId, keyword: asked } : "skip");
-  const positions = useQuery(
-    api.siteGoogle.searchPositions,
-    record ? { siteId, keywords: [record.keyword], from: range.from, to: range.to, step: range.step } : "skip",
+  // Where this website and each tracked website stood at every check in the dates chosen, in one read.
+  const lines = useQuery(
+    api.siteGoogle.searchPositionsAcross,
+    record ? { siteIds: [siteId, ...record.rivals.map((rival) => rival.siteId)], keyword: record.keyword, from: range.from, to: range.to, step: range.step } : "skip",
+  );
+  const ownLine = lines?.find((line) => line.siteId === siteId);
+  // This website's line, in the shape the eye reads it.
+  const positions = useMemo(
+    () => (record && lines ? (ownLine ? [{ keyword: record.keyword, points: ownLine.points, weeklyBefore: ownLine.weeklyBefore }] : []) : undefined),
+    [record, lines, ownLine],
   );
 
-  // The search's figures for the eye: yours and each rival's place on it, its chart, never a cost or a worth.
+  // The search's figures for the eye, and so for Ask Hakken: yours and each tracked website's position at the newest
+  // check in the dates chosen, every line on the chart, never a cost or a worth. Named as the page names them.
   const tn = useTranslations("sites.seesNames");
   const sees = useMemo(
-    () => searchSees(record, positions, fromAi, site?.host ?? "", { rivals: tn("rivals"), rivalsAbove: tn("rivalsAbove"), rivalsMissing: tn("rivalsMissing") }),
-    [record, positions, fromAi, site?.host, tn],
+    () => searchSees(
+      record, positions, fromAi, site?.host ?? "",
+      { rivals: tn("trackedTypical"), rivalsAbove: tn("trackedAbove"), rivalsMissing: tn("trackedMissing") },
+      lines ? { lines, dates: { from: range.from, to: range.to } } : undefined,
+    ),
+    [record, positions, fromAi, site?.host, tn, lines, range.from, range.to],
   );
 
-  if (!asked) {
-    return <DetailHeader layout="path" back={back} title={t("missingTitle")} description={t("missingBody")} />;
-  }
+  // The dates chosen, said as Mentions' chart says them: "in October", else "from 28 May to 27 November".
+  const wholeMonth = range.from.endsWith("-01") && range.to === lastOfMonth(range.from);
+  const when = wholeMonth
+    ? t("when.inMonth", { month: formatMonthInWords(range.from.slice(0, 7)) })
+    : t("when.fromTo", { from: formatDayInWords(range.from), to: formatDayInWords(range.to) });
 
   const rank = record?.rank ?? null;
   // What the search is: this site's own figures, or a competitor's for a search it does not rank for.
   const search = record?.search ?? null;
-  const points = positions?.[0]?.points ?? [];
-  // Where it ranks now, and with which page; nothing for a search it lost.
-  const rankedAt = rank && rank.status !== "LOST" ? rank.position : null;
-  const rankedPage = rank && rank.status !== "LOST" && rank.page !== "" ? rank.page : null;
+  // This website's checks in the dates chosen, oldest first, each on the day it was checked.
+  const checks = (ownLine?.points ?? []).filter((point): point is Point & { position: number } => point.position !== null);
+  const firstCheck = checks[0] ?? null;
+  const newestCheck = checks.at(-1) ?? null;
   // A search this company tracks, or gave its one first check as a fan-out
   // query, was checked on Google itself: where that check found the site
   // stands in for a search the site's keyword list does not hold.
   const checkedOnce = record?.checkedOnce ?? null;
-  const check = record?.tracked?.lastCheckedDay
-    ? { position: record.tracked.lastPosition, day: record.tracked.lastCheckedDay }
-    : checkedOnce;
-  const checkedAt = rankedAt === null ? check?.position ?? null : null;
-  const shownAt = rankedAt ?? checkedAt;
-  const ranking = shownAt !== null;
-  const checkedResult = checkedAt !== null ? record?.serp?.results.find((row) => row.isYou && row.url) ?? null : null;
+  const rankedNow = rank && rank.status !== "LOST" ? rank.position : null;
+  const checkNow = record?.tracked?.lastCheckedDay ? record.tracked.lastPosition : checkedOnce?.position ?? null;
+  // Ranking at all, at its newest check of any date: what the header and the empty lines say.
+  const ranking = (rankedNow ?? checkNow) !== null;
+  // Google's results page for a tracked search, where this website's row and page come from.
+  const checkedResult = rankedNow === null && checkNow !== null ? record?.serp?.results.find((row) => row.isYou && row.url) ?? null : null;
+  const checkedPage = checkedResult?.url ? pagePath(checkedResult.url) : null;
+  // The newest day the record's own figures (visits, pages) were read: they are known for that check only.
+  const newestDay = rank?.day ?? record?.tracked?.lastCheckedDay ?? checkedOnce?.day ?? null;
+  const onlyNewestOn = (day: string | null) => (day ? t("figures.onlyNewest", { day: formatDayInWords(day) }) : null);
+  // Visits are in the keyword list only, so a search outside it says what the figure is, never a day it isn't known on.
+  const visitsOnlyNewest = rank ? onlyNewestOn(rank.day) : null;
 
   const positionDetail = (() => {
-    if (!rank) return null;
-    if (rank.status === "LOST") return <span className="text-muted">{t("figures.lostAtCheck")}</span>;
-    if (rank.status === "NEW") return <span className="text-muted">{t("figures.newAtCheck")}</span>;
-    if (!rank.previousDay) return null;
-    const moved = movement(rank.change);
-    return moved.tone === "none"
-      ? <span className="text-muted">{t("figures.unchangedSince", { day: formatDay(rank.previousDay) })}</span>
-      : <ChangeLine by={rank.change}>{t("figures.movedSince", { moved: moved.text, day: formatDay(rank.previousDay) })}</ChangeLine>;
+    if (!newestCheck) return <span className="text-muted">{t("figures.notChecked", { when })}</span>;
+    if (newestCheck.lastDay === rank?.day && rank.status === "NEW" && checks.length === 1) return <span className="text-muted">{t("figures.newAtCheck")}</span>;
+    if (!firstCheck || firstCheck.lastDay === newestCheck.lastDay) return <span className="text-muted">{t("figures.checkedOnce", { day: formatDayInWords(newestCheck.lastDay) })}</span>;
+    const moved = firstCheck.position - newestCheck.position;
+    if (moved === 0) return <span className="text-muted">{t("figures.unchangedSince", { day: formatDayInWords(firstCheck.lastDay) })}</span>;
+    return (
+      <ChangeLine by={moved}>
+        {t(moved > 0 ? "figures.upSince" : "figures.downSince", { count: Math.abs(moved), day: formatDayInWords(firstCheck.lastDay) })}
+      </ChangeLine>
+    );
   })();
+  const positionValue = newestCheck
+    ? newestCheck.position
+    : !ranking ? t(partHeld ? "figures.notInHeld" : "figures.notRanking") : "–";
+  // Visits are read with the keyword list: known for its newest check alone.
+  const visitsKnown = Boolean(rank && newestCheck && newestCheck.lastDay === rank.day);
 
   // Google Ads' figures for a search the keyword list does not measure: a fan-out query's (`searchVolumes.ts`).
   const bought = record?.bought ?? null;
@@ -121,6 +189,14 @@ export default function SiteKeywordPage() {
   const boughtHigh = bought && bought.trend.length > 0 ? Math.max(...bought.trend) : null;
   const trendLow = search && search.trend.length > 0 ? Math.min(...search.trend) : null;
   const trendHigh = search && search.trend.length > 0 ? Math.max(...search.trend) : null;
+  // Each of Google's parts its own label, in Google's own names, never one long line of commas.
+  const featureLabels = (features: readonly string[]) => (features.length === 0 ? "–" : (
+    <span className="flex flex-wrap justify-end gap-x-3 gap-y-1">{features.map((feature) => <TagLabel key={feature}>{featureLabel(feature)}</TagLabel>)}</span>
+  ));
+  // The checks in the dates chosen: each day, or how many and the newest when there are more than a few.
+  const checkDays = checks.length === 0 ? t("about.notChecked")
+    : checks.length <= 3 ? andList(checks.map((check) => formatDayInWords(check.lastDay)), t("about.and"))
+    : t("about.manyChecks", { count: checks.length, day: formatDayInWords(checks.at(-1)!.lastDay) });
   const aboutFacts: SiteFact[] = search
     ? [
       { key: "difficulty", label: t("about.difficulty"), value: search.difficulty === null ? "–" : t("about.outOf100", { value: search.difficulty }) },
@@ -134,13 +210,8 @@ export default function SiteKeywordPage() {
         label: t("about.searchIntent"),
         value: search.searchIntent ? (t.has(`about.searchIntents.${search.searchIntent}`) ? t(`about.searchIntents.${search.searchIntent}`) : search.searchIntent) : "–",
       },
-      { key: "ourIntent", label: t("about.ourIntent"), value: <IntentLabel intent={search.intent} /> },
-      { key: "results", label: t("about.results"), value: formatNumber(search.resultsCount) },
-      {
-        key: "features",
-        label: t("about.features"),
-        value: search.serpFeatures.length === 0 ? "–" : search.serpFeatures.map(featureLabel).join(", "),
-      },
+      // "Pages Google found for it" came off on 27 November 2026: Google gives the count alone, so its pages can't be listed.
+      { key: "features", label: t("about.features"), value: featureLabels(search.serpFeatures) },
       {
         key: "trend",
         label: t("about.trend"),
@@ -151,22 +222,14 @@ export default function SiteKeywordPage() {
           </span>
         ),
       },
-      ...(rank
-        ? [
-          { key: "firstSeen", label: t("about.firstSeen"), value: formatDay(rank.firstSeenDay) },
-          { key: "lastChecked", label: t("about.lastChecked"), value: formatDay(rank.day) },
-        ]
-        : []),
+      ...(rank ? [{ key: "firstSeen", label: t("about.firstSeen"), value: formatDayInWords(rank.firstSeenDay) }] : []),
+      { key: "checks", label: t("about.checks"), value: checkDays },
     ]
     : record?.serp || bought
       // Not in the keyword list: what the results page itself showed, and
       // Google Ads' figures where they were bought (`searchVolumes.ts`).
       ? [
-        ...(record?.serp ? [{
-          key: "features",
-          label: t("about.features"),
-          value: record.serp.features.length === 0 ? "–" : record.serp.features.map(featureLabel).join(", "),
-        }] : []),
+        ...(record?.serp ? [{ key: "features", label: t("about.features"), value: featureLabels(record.serp.features) }] : []),
         {
           key: "volume",
           label: t("figures.volume"),
@@ -195,44 +258,84 @@ export default function SiteKeywordPage() {
       ]
       : [];
 
-  const checkedPage = checkedResult?.url ? pagePath(checkedResult.url) : null;
-  const pageFacts: SiteFact[] = rank && rankedPage !== null
+  // Each website on this search at its newest check in the dates chosen, best placed first. A website with no check in
+  // its own list in the dates keeps the record's position when the record's day falls in them (a tracked search's
+  // Google check). Pages are known for the newest check alone.
+  const lineOf = (id: Id<"companyWebsites">) => (lines?.find((line) => line.siteId === id)?.points ?? [])
+    .filter((point) => point.position !== null);
+  const inDates = (day: string | null) => day !== null && day >= range.from && day <= range.to;
+  const standings: Standing[] | undefined = record && lines
     ? [
       {
-        key: "page",
-        label: t("rankingPage.page"),
-        value: (
-          <span className="flex flex-col items-end">
-            <RecordLinkCell href={recordHref({ kind: "page", page: rankedPage })} className="break-all text-[13px] text-info">{rankedPage}</RecordLinkCell>
-            {rank.previousPage && rank.previousPage !== rankedPage
-              ? <span className="break-all text-[11px] text-muted">{t("rankingPage.was", { page: rank.previousPage })}</span>
-              : null}
-          </span>
-        ),
+        siteId: null,
+        host: site?.host ?? "",
+        owned: site?.relationship === "OWNED",
+        position: newestCheck?.position ?? null,
+        day: newestCheck?.lastDay ?? null,
+        page: newestCheck && newestCheck.lastDay === newestDay ? (rank && rank.status !== "LOST" && rank.page !== "" ? rank.page : checkedPage) : null,
+        pageDay: newestDay,
+        checked: false,
       },
-      { key: "strength", label: t("rankingPage.strength"), value: rank.pageRank === null ? "–" : t("rankingPage.outOf1000", { value: formatNumber(rank.pageRank) }) },
-      { key: "linking", label: t("rankingPage.linkingWebsites"), value: formatNumber(rank.pageReferringDomains) },
-      { key: "links", label: t("rankingPage.links"), value: formatNumber(rank.pageBacklinks) },
+      ...record.rivals.map((rival) => {
+        const newest = lineOf(rival.siteId).at(-1) ?? null;
+        const fromRecord = !newest && inDates(rival.day) ? { position: rival.position, day: rival.day } : null;
+        const at = newest ? { position: newest.position, day: newest.lastDay } : fromRecord;
+        return {
+          siteId: rival.siteId,
+          host: rival.host,
+          owned: rival.relationship === "OWNED",
+          position: at?.position ?? null,
+          day: at?.day ?? null,
+          page: at && at.day === rival.day ? rival.page : null,
+          pageDay: rival.day,
+          checked: rival.checked,
+        };
+      }),
     ]
-    : checkedResult && checkedPage !== null && check
-      ? [
-        {
-          key: "page",
-          label: t("rankingPage.page"),
-          value: <RecordLinkCell href={recordHref({ kind: "page", page: checkedPage })} className="break-all text-[13px] text-info">{checkedPage}</RecordLinkCell>,
-        },
-        { key: "position", label: t("figures.position"), value: checkedResult.position },
-        { key: "from", label: t("rankingPage.from"), value: t("rankingPage.fromCheck", { day: formatDay(check.day) }) },
-      ]
-      : [];
-
-  // This website among its competitors on the same search, best placed first.
-  const standings = record
-    ? [
-      { siteId: null, host: site?.host ?? "", owned: site?.relationship === "OWNED", position: shownAt, page: rankedPage ?? checkedPage, checked: false },
-      ...record.rivals.map((rival) => ({ siteId: rival.siteId, host: rival.host, owned: rival.relationship === "OWNED", position: rival.position, page: rival.page, checked: rival.checked })),
-    ].sort((left, right) => (left.position ?? 999) - (right.position ?? 999))
     : undefined;
+  const standingDays = [...new Set((standings ?? []).map((row) => row.day).filter((day): day is string => day !== null))];
+  const tableDescription = standingDays.length === 0 ? t("rivals.notChecked", { when })
+    : standingDays.length > 1 ? t("rivals.eachNewest")
+    : checks.length === 1 ? t("rivals.onlyCheck", { day: formatDayInWords(standingDays[0]) })
+    : t("rivals.newestCheck", { day: formatDayInWords(standingDays[0]) });
+
+  // The chart: this website's line solid, each tracked website's dashed beside it, all on one scale.
+  const trackedDrawn = (record?.rivals ?? []).filter((rival) => lineOf(rival.siteId).length > 0);
+  const shownTracked = trackedDrawn.filter((rival) => !hidden.includes(rival.host));
+  const keyOf = (id: string) => `p_${id}`;
+  const series: SiteSeries[] = [
+    { key: keyOf(siteId), name: t("rivals.thisWebsiteNamed", { host: site?.host ?? "" }), colour: SITE_SERIES_COLOURS[0] },
+    ...shownTracked.map((rival) => ({
+      key: keyOf(rival.siteId),
+      name: rival.host,
+      colour: TRACKED_COLOURS[trackedDrawn.indexOf(rival) % TRACKED_COLOURS.length],
+      dashed: true,
+    })),
+  ];
+  const chartRows = (() => {
+    const byStep = new Map<string, { day: string; lastDay: string; values: Record<string, number | null> }>();
+    for (const line of lines ?? []) {
+      if (line.siteId !== siteId && !shownTracked.some((rival) => rival.siteId === line.siteId)) continue;
+      for (const point of line.points) {
+        const row = byStep.get(point.day) ?? { day: point.day, lastDay: point.lastDay, values: {} };
+        row.values[keyOf(line.siteId)] = point.position;
+        if (point.lastDay > row.lastDay) row.lastDay = point.lastDay;
+        byStep.set(point.day, row);
+      }
+    }
+    return [...byStep.values()].sort((left, right) => left.day.localeCompare(right.day)).map((row) => datedRow(row, row.values));
+  })();
+  const trackedMenu = trackedDrawn.length > 0 ? (
+    <TickSelect
+      align="end"
+      label={t("trackedWebsites")}
+      everyWord=""
+      choices={trackedDrawn.map((rival) => ({ key: rival.host, label: rival.host }))}
+      ticked={trackedDrawn.map((rival) => rival.host).filter((host) => !hidden.includes(host))}
+      onChange={(next) => setHidden(trackedDrawn.map((rival) => rival.host).filter((host) => !next.includes(host)))}
+      changed={false}
+    />
+  ) : undefined;
 
   const trackedFacts: SiteFact[] = record?.tracked
     ? [
@@ -281,18 +384,30 @@ export default function SiteKeywordPage() {
     ]
     : [];
 
+  const { rows: sortedStandings, tableSort: standingsSort } = useSiteSortedList(standings, STANDING_COLUMNS, { opening: "position", name: hostOf });
+  const standingsPager = useSitePager(sortedStandings);
+  const router = useRouter();
+  const notSeen = (row: Standing) => (row.siteId === null
+    ? t(partHeld ? "figures.notInHeld" : "figures.notRanking")
+    : row.checked ? t("rivals.notOnPage", { count: record?.serp?.results.length ?? 0 })
+    : row.owned ? t("figures.notInHeld") : t("rivals.notRanking"));
+
+  if (!asked) {
+    return <DetailHeader back={back} icon={<SearchIcon className="h-5 w-5 text-brand" />} title={t("missingTitle")} description={t("missingBody")} />;
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <DetailHeader
-        layout="path"
         back={back}
+        icon={<SearchIcon className="h-5 w-5 text-brand" />}
         title={record?.keyword ?? asked}
-        // One sentence about this search, where a stock one used to be, and
-        // the box that repeated it gone (Anthony chose header "B", 2026-09-29).
+        // One sentence about this search (Anthony chose header "B", 2026-09-29): what the page shows, or why it is
+        // empty for a search checked once or not ranking.
         description={record === undefined ? undefined
           : checkedOnce ? t("checkedOnceNotice", { day: formatDay(checkedOnce.day) })
           : !ranking ? t(partHeld ? "notInHeld" : "notRanking")
-          : undefined}
+          : t("description")}
         pills={search || fromAi || record?.tracked || checkedOnce ? (
           <>
             {record?.tracked ? <StatusLabel size="md" tone="info">{t("trackedPill")}</StatusLabel> : null}
@@ -304,21 +419,20 @@ export default function SiteKeywordPage() {
       />
       <SiteSees screen="keywordRecord" seen={record?.seen} data={sees} />
 
-      {record === undefined ? (
+      {/* Until every website's checks are in, the figures, chart and table would read as "not checked". */}
+      {record === undefined || (record !== null && lines === undefined) ? (
         <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
-            <Figure
-              label={t("figures.position")}
-              value={shownAt ?? t(partHeld ? "figures.notInHeld" : "figures.notRanking")}
-              detail={check && checkedAt !== null
-                ? <span className="text-muted">{t("figures.checkedOn", { day: formatDay(check.day) })}</span>
-                : positionDetail ?? undefined}
-            />
+          <FigureRow columns={3}>
+            <Figure emphasis label={t("figures.position")} value={positionValue} detail={positionDetail} />
             <Figure label={t("figures.volume")} value={formatNumber(search?.volume ?? bought?.volume)} detail={<span className="text-muted">{t("figures.volumeDetail")}</span>} />
-            <Figure label={t("figures.traffic")} value={formatNumber(rank?.traffic)} detail={<span className="text-muted">{t("figures.trafficDetail")}</span>} />
-          </div>
+            <Figure
+              label={t("figures.traffic")}
+              value={visitsKnown ? formatNumber(rank?.traffic) : "–"}
+              detail={<span className="text-muted">{visitsKnown || !visitsOnlyNewest ? t("figures.trafficDetail") : visitsOnlyNewest}</span>}
+            />
+          </FigureRow>
 
           {fromAi ? (
             <SettingsCard title={t("fromAi.title")}>
@@ -329,169 +443,155 @@ export default function SiteKeywordPage() {
 
           <SiteChartCard
             title={t("chartTitle")}
-            hint={t("chartHint")}
-            weeklyBefore={positions?.[0]?.weeklyBefore ?? null}
+            hint={t(trackedDrawn.length > 0 ? "chartHintTracked" : "chartHint", { when })}
+            weeklyBefore={ownLine?.weeklyBefore ?? null}
+            controls={trackedMenu}
             exportName={`${site?.host ?? "site"}-${record.keyword.replace(/[^a-z0-9]+/gi, "-")}-positions-${range.from}-to-${range.to}`}
-            csv={() => toCsv(["day", record.keyword], points.map((point) => [point.day, point.position]))}
-            enoughData={points.length > 0}
+            csv={() => toCsv(["day", ...series.map((line) => line.name)], chartRows.map((row) => [String(row.day), ...series.map((line) => ((row as Record<string, unknown>)[line.key] as number | null | undefined) ?? "")]))}
+            enoughData={chartRows.length > 0}
           >
-            <SiteLineChart
-              reversed
-              data={points.map((point) => datedRow(point, { position: point.position }))}
-              series={[{ key: "position", name: record.keyword, colour: SITE_SERIES_COLOURS[0] }]}
-            />
+            <SiteLineChart reversed sharedScale={series.length > 1} data={chartRows} series={series} />
           </SiteChartCard>
 
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-            <SettingsCard title={t("about.title")}>
-              <SiteFacts facts={aboutFacts} empty={ranking ? t("about.notInList") : t(partHeld ? "notInHeld" : "notRanking")} />
-            </SettingsCard>
+          <DataTable
+            cardHeader={<TableBar footer={standingsPager.footer} noun="websites" title={t("rivals.title")} description={tableDescription} />}
+            rows={record.rivals.length === 0 ? [] : standingsPager.pageRows}
+            rowKey={(row) => row.siteId ?? "this"}
+            rowClassName={(row) => (row.siteId === null ? "bg-brand/5" : "")}
+            // A tracked website's row opens its own page for this search; this website's row is this page.
+            onRowClick={(row) => { if (row.siteId) router.push(recordHref({ kind: "keyword", keyword: record.keyword }, row.siteId)); }}
+            rowClickable={(row) => row.siteId !== null}
+            sort={standingsSort}
+            footer={standingsPager.footer}
+            empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: t("rivals.none") }}
+            columns={[
+              {
+                key: "website",
+                header: t("rivals.website"),
+                sortable: true,
+                className: CUT_COLUMN.first,
+                cell: (row) => (
+                  <MarkedHost host={row.host} iconUrl={heldIcon(site?.holds, { siteId: row.siteId ?? site?.siteId })} owned={row.owned}>
+                    {row.siteId === null
+                      // One line, cut with "…" and whole on hover, as the other rows' names are.
+                      ? <span className="block truncate text-[13px] text-foreground" title={t("rivals.thisWebsiteNamed", { host: row.host })}>{row.host} <span className="text-muted">· {t("rivals.thisWebsite")}</span></span>
+                      : <RecordLinkCell cut href={recordHref({ kind: "keyword", keyword: record.keyword }, row.siteId)}>{row.host}</RecordLinkCell>}
+                  </MarkedHost>
+                ),
+              },
+              {
+                key: "position",
+                header: <span title={t("rivals.positionHover")}>{t("rivals.position")}</span>,
+                align: "right",
+                sortable: true,
+                className: "w-px whitespace-nowrap",
+                cell: (row) => (row.position === null
+                  ? <span className="text-[12px] text-muted" title={notSeen(row)}>–</span>
+                  : <span className="font-mono text-[12px] text-foreground">{row.position}</span>),
+              },
+              {
+                key: "page",
+                header: t("rivals.page"),
+                sortable: true,
+                className: "w-[280px] max-w-[280px]",
+                cell: (row) => (row.page
+                  ? <RecordLinkCell cut href={recordHref({ kind: "page", page: row.page }, row.siteId ?? undefined)} className="text-[12px] text-info">{row.page}</RecordLinkCell>
+                  : <span className="text-[12px] text-muted" title={row.position !== null ? onlyNewestOn(row.pageDay) ?? undefined : undefined}>–</span>),
+              },
+            ]}
+          />
 
-            <SettingsCard title={t("rankingPage.title")}>
-              <SiteFacts facts={pageFacts} empty={t("rankingPage.none")} />
-            </SettingsCard>
+          <SettingsCard title={t("about.title")}>
+            <SiteFacts facts={aboutFacts} empty={ranking ? t("about.notInList") : t(partHeld ? "notInHeld" : "notRanking")} />
+          </SettingsCard>
 
-            <SettingsCard title={t("rivals.title")}>
+          {record.tracked ? (
+            <SettingsCard title={t("tracked.title")}>
+              {!record.tracked.isActive ? <p className="text-[12px] text-muted">{t("tracked.paused")}</p> : null}
+              <SiteFacts facts={trackedFacts} empty="–" />
+            </SettingsCard>
+          ) : null}
+
+          {checkedOnce ? (
+            <SettingsCard title={t("checkedOnce.title")}>
+              <SiteFacts facts={checkedOnceFacts} empty="–" />
+            </SettingsCard>
+          ) : null}
+
+          {record.serp && (record.serp.questions.length > 0 || record.serp.related.length > 0) ? (
+            <SettingsCard title={t("serp.questions")}>
+              {record.serp.questions.length > 0 ? (
+                <CompactList
+                  rows={record.serp.questions}
+                  rowKey={(question) => question}
+                  empty="–"
+                  columns={[{ key: "question", className: "text-[13px] text-foreground", cell: (question) => question }]}
+                />
+              ) : null}
+              {record.serp.related.length > 0 ? (
+                // The kit's heading row names the related searches, in place of a heading drawn by hand.
+                <CompactList
+                  rows={record.serp.related}
+                  rowKey={(related) => related}
+                  empty="–"
+                  columns={[{
+                    key: "related",
+                    header: t("serp.related"),
+                    className: "text-[13px]",
+                    cell: (related) => <RecordLinkCell href={recordHref({ kind: "keyword", keyword: related })} className="text-[13px] text-info">{related}</RecordLinkCell>,
+                  }]}
+                />
+              ) : null}
+            </SettingsCard>
+          ) : null}
+
+          {record.serp ? (
+            <SettingsCard title={t("serp.title")}>
+              <p className="text-[12px] text-muted">{t("serp.checked", { day: formatDay(record.serp.day) })}</p>
               <CompactList
-                rows={record.rivals.length === 0 ? [] : standings}
-                rowKey={(row) => row.siteId ?? "this"}
-                empty={t("rivals.none")}
+                rows={allResults ? record.serp.results : record.serp.results.slice(0, PAGE_ONE)}
+                rowKey={(row) => `${row.position}:${row.domain}`}
+                empty="–"
                 columns={[
+                  { key: "position", align: "right", className: "w-10 font-mono text-[12px] text-muted", cell: (row) => row.position },
                   {
-                    key: "host",
+                    key: "domain",
                     className: "text-[13px]",
                     cell: (row) => (
-                      <MarkedHost host={row.host} iconUrl={heldIcon(site?.holds, { siteId: row.siteId ?? site?.siteId })} owned={row.owned}>
-                        {row.siteId === null
-                          ? <span className="text-foreground">{row.host} <span className="text-muted">· {t("rivals.thisWebsite")}</span></span>
-                          : <RecordLinkCell href={recordHref({ kind: "keyword", keyword: record.keyword }, row.siteId)}>{row.host}</RecordLinkCell>}
-                      </MarkedHost>
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className={row.isYou || row.rivalSiteId ? "text-foreground" : "text-secondary"}>{row.domain}</span>
+                        {row.isYou ? <StatusLabel tone="success">{t("serp.thisWebsite")}</StatusLabel> : null}
+                        {row.rivalSiteId ? <StatusLabel tone="warning">{t("serp.competitor")}</StatusLabel> : null}
+                      </span>
                     ),
                   },
-                  {
-                    key: "position",
-                    align: "right",
-                    cell: (row) => row.position === null
-                      ? (
-                        <span className="text-[12px] text-muted">
-                          {row.siteId === null
-                            ? t(partHeld ? "figures.notInHeld" : "figures.notRanking")
-                            : row.checked ? t("rivals.notOnPage", { count: record.serp?.results.length ?? 0 }) : t("rivals.notRanking")}
-                        </span>
-                      )
-                      : <span className="font-mono text-[13px] text-foreground">{row.position}</span>,
-                  },
+                  { key: "url", className: "text-[12px]", cell: (row) => (row.url ? <ExternalUrlCell url={row.url} /> : null) },
                 ]}
               />
+              {record.serp.results.length > PAGE_ONE ? (
+                <Button variant="ghost" onClick={() => setAllResults((shown) => !shown)} className="self-start px-0 text-[12px] text-info hover:bg-transparent hover:underline">
+                  {allResults ? t("serp.showTop") : t("serp.showAll", { count: record.serp.results.length })}
+                </Button>
+              ) : null}
             </SettingsCard>
-
-            <SettingsCard title={t("features.title")}>
-              <CompactList
-                rows={record.features}
-                rowKey={(row) => `${row.feature}:${row.page ?? ""}`}
-                empty={t("features.none")}
-                columns={[
-                  { key: "kind", className: "text-[13px] text-foreground", cell: (row) => t(`features.kinds.${row.feature}`) },
-                  {
-                    key: "page",
-                    className: "text-[12px]",
-                    cell: (row) => row.page
-                      ? <RecordLinkCell href={recordHref({ kind: "page", page: row.page })} className="break-all text-[12px] text-info">{row.page}</RecordLinkCell>
-                      : <NoFigure />,
-                  },
-                  {
-                    key: "position",
-                    align: "right",
-                    className: "text-[12px] text-secondary",
-                    cell: (row) => (row.position === null ? "–" : t("features.at", { position: row.position })),
-                  },
-                ]}
+          ) : record.serpNotKept ? (
+            // Checked before the 90 days Google's full page is kept: where the site stood, from the positions kept.
+            <SettingsCard title={t("serp.title")}>
+              <p className="text-[12px] text-muted">{t("serp.checked", { day: formatDay(record.serpNotKept.day) })}</p>
+              <SiteFacts
+                facts={[{ key: "position", label: t("checkedOnce.position"), value: <PositionCell position={record.serpNotKept.position} /> }]}
+                empty="–"
               />
+              <p className="text-[13px] text-muted">{t("serp.pageNotKept")}</p>
             </SettingsCard>
-
-            {record.tracked ? (
-              <SettingsCard title={t("tracked.title")}>
-                {!record.tracked.isActive ? <p className="text-[12px] text-muted">{t("tracked.paused")}</p> : null}
-                <SiteFacts facts={trackedFacts} empty="–" />
-              </SettingsCard>
-            ) : null}
-
-            {checkedOnce ? (
-              <SettingsCard title={t("checkedOnce.title")}>
-                <SiteFacts facts={checkedOnceFacts} empty="–" />
-              </SettingsCard>
-            ) : null}
-
-            {record.serp && (record.serp.questions.length > 0 || record.serp.related.length > 0) ? (
-              <SettingsCard title={t("serp.questions")}>
-                {record.serp.questions.length > 0 ? (
-                  <CompactList
-                    rows={record.serp.questions}
-                    rowKey={(question) => question}
-                    empty="–"
-                    columns={[{ key: "question", className: "text-[13px] text-foreground", cell: (question) => question }]}
-                  />
-                ) : null}
-                {record.serp.related.length > 0 ? (
-                  // The kit's heading row names the related searches, in place of a heading drawn by hand.
-                  <CompactList
-                    rows={record.serp.related}
-                    rowKey={(related) => related}
-                    empty="–"
-                    columns={[{
-                      key: "related",
-                      header: t("serp.related"),
-                      className: "text-[13px]",
-                      cell: (related) => <RecordLinkCell href={recordHref({ kind: "keyword", keyword: related })} className="text-[13px] text-info">{related}</RecordLinkCell>,
-                    }]}
-                  />
-                ) : null}
-              </SettingsCard>
-            ) : null}
-
-            {record.serp ? (
-              <SettingsCard title={t("serp.title")} className="xl:col-span-2">
-                <p className="text-[12px] text-muted">{t("serp.checked", { day: formatDay(record.serp.day) })}</p>
-                <CompactList
-                  rows={allResults ? record.serp.results : record.serp.results.slice(0, PAGE_ONE)}
-                  rowKey={(row) => `${row.position}:${row.domain}`}
-                  empty="–"
-                  columns={[
-                    { key: "position", align: "right", className: "w-10 font-mono text-[12px] text-muted", cell: (row) => row.position },
-                    {
-                      key: "domain",
-                      className: "text-[13px]",
-                      cell: (row) => (
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className={row.isYou || row.rivalSiteId ? "text-foreground" : "text-secondary"}>{row.domain}</span>
-                          {row.isYou ? <StatusLabel tone="success">{t("serp.thisWebsite")}</StatusLabel> : null}
-                          {row.rivalSiteId ? <StatusLabel tone="warning">{t("serp.competitor")}</StatusLabel> : null}
-                        </span>
-                      ),
-                    },
-                    { key: "url", className: "text-[12px]", cell: (row) => (row.url ? <ExternalUrlCell url={row.url} /> : null) },
-                  ]}
-                />
-                {record.serp.results.length > PAGE_ONE ? (
-                  <Button variant="ghost" onClick={() => setAllResults((shown) => !shown)} className="self-start px-0 text-[12px] text-info hover:bg-transparent hover:underline">
-                    {allResults ? t("serp.showTop") : t("serp.showAll", { count: record.serp.results.length })}
-                  </Button>
-                ) : null}
-              </SettingsCard>
-            ) : record.serpNotKept ? (
-              // Checked before the 90 days Google's full page is kept: where the site stood, from the positions kept.
-              <SettingsCard title={t("serp.title")} className="xl:col-span-2">
-                <p className="text-[12px] text-muted">{t("serp.checked", { day: formatDay(record.serpNotKept.day) })}</p>
-                <SiteFacts
-                  facts={[{ key: "position", label: t("checkedOnce.position"), value: <PositionCell position={record.serpNotKept.position} /> }]}
-                  empty="–"
-                />
-                <p className="text-[13px] text-muted">{t("serp.pageNotKept")}</p>
-              </SettingsCard>
-            ) : null}
-          </div>
+          ) : null}
         </>
       )}
     </div>
   );
+}
+
+/** "5 October, 15 October and 15 November": a short list in a sentence, never a comma before its "and". */
+function andList(words: readonly string[], and: string): string {
+  return words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} ${and} ${words.at(-1)}`;
 }

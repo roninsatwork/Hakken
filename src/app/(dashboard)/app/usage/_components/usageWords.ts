@@ -2,9 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import type { CreditKind } from "@/convex/creditKinds";
+import type { CreditKind, CreditSection } from "@/convex/creditKinds";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
-import { formatDate, formatTime } from "@/src/lib/dates";
+import { formatDate, formatLongDate, formatTime } from "@/src/lib/dates";
+import { screenNameKey } from "./usageNames";
 
 /**
  * The words and numbers every Usage screen shares
@@ -19,13 +20,25 @@ export type UsageWebsite = { websiteId: string; host: string; relationship: "own
 
 export function useUsageWords() {
   const t = useTranslations("usage");
+  const root = useTranslations();
   const locale = useLocale();
   const { platformName } = useSystemSettings();
   const number = (value: number) => value.toLocaleString(locale);
+  const date = (at: number) => formatDate(at);
+  const time = (at: number) => formatTime(at, { options: { hour: "2-digit", minute: "2-digit" } });
   return {
     t,
     number,
+    platformName,
     kind: (kind: CreditKind) => t(`kinds.${kind}`, { platformName }),
+    /** A section by the name its menu item has: "Search Console", "Ask Hakken". */
+    section: (section: CreditSection) => t(`sections.${section}`, { platformName }),
+    /** The page an eye press was on, by its menu's name; null for one nothing names now. */
+    screen: (screen: string | null | undefined): string | null => {
+      const key = screen ? screenNameKey(screen) : null;
+      const has = root.has as (key: string) => boolean;
+      return key && has(key) ? (root as unknown as (key: string) => string)(key) : null;
+    },
     price: (kind: CreditKind, price: { credits: number; per: number }) => t(`prices.${kind}`, { credits: price.credits, per: price.per }),
     /** How often a scheduled check runs; null for work started by hand. */
     often: (everyDays: number | null) => {
@@ -39,8 +52,14 @@ export function useUsageWords() {
     month: (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1)).toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" }),
     /** A batch's month by name alone: "October". */
     monthName: (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1, 1)).toLocaleDateString(locale, { month: "long", timeZone: "UTC" }),
-    date: (at: number) => formatDate(at),
-    time: (at: number) => formatTime(at, { options: { hour: "2-digit", minute: "2-digit" } }),
+    date,
+    time,
+    /** A date and its time on one line, as the lean tables show them (usage-for-clients-plan-2026-11-23.md). */
+    when: (at: number) => `${date(at)} ${time(at)}`,
+    /** A UK day by its date and month: "30 November". */
+    dayMonth: (at: number) => formatDate(at, { options: { day: "numeric", month: "long", timeZone: "Europe/London" } }),
+    /** A UK day in full, as the chart's hover names it: "Thursday 5 November". */
+    weekday: (at: number) => formatLongDate(at, { options: { timeZone: "Europe/London" } }),
   };
 }
 

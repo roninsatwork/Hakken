@@ -1,0 +1,30 @@
+// Trims what dev answered on 28 November 2026 (Ronins Agency, ronins.co.uk and its 4 tracked websites) to what the boards draw.
+import fs from "node:fs";
+const R = new URL("./raw/", import.meta.url).pathname;
+const read = (f) => JSON.parse(fs.readFileSync(R + f, "utf8"));
+const daily = read("daily.json");
+const site = read("site.json");
+const extras = read("extras.json");
+const updates = read("updates.json");
+const iconBlobs = {"ronins.co.uk":"dba88548c198d71b079be4df8a6787ba","chilliapple.co.uk":"803f6de59353bc69ae0e0dc510f0b751","lightflows.co.uk":"d474b5d4bb38a4b1a7bfa355304f7228","pixelfield.co.uk":"c7c27e76f9707444e625fb207ff8a40d","plugandplaydesign.co.uk":"725fe3a379d36f5bb044048d8bd0f81e"};
+const icons = Object.fromEntries(Object.entries(iconBlobs).map(([h, id]) => [h, `/_blob/${id}`]));
+site.holds = site.holds.map((h) => ({ ...h, iconUrl: icons[h.host] ?? null }));
+const kinds = read("kinds.json");
+const keep = (p) => {
+  const ai = p.ai && p.ai.length ? p.ai.reduce((s, e) => s + e.named, 0) : undefined;
+  const out = { day: p.day };
+  const set = (k, v) => { if (v !== undefined && v !== null) out[k] = typeof v === "number" ? Math.round(v) : v; };
+  set("visits", p.estimatedTraffic); set("keywords", p.rankedKeywordsTotal); set("pages", p.pages || undefined);
+  set("linking", p.referringDomains); set("backlinks", p.backlinks); set("strength", p.domainRank);
+  set("ai", ai); set("crawled", p.crawledPages); if (p.allBands) out.bands = p.allBands;
+  set("paidSearches", p.paidKeywords); set("paidVisits", p.paidTraffic); set("broken", p.brokenBacklinks);
+  set("subdomains", p.linkingDomains); set("aio", p.aiOverviewRefs);
+  if (p.ai && p.ai.length) out.aiBy = Object.fromEntries(p.ai.map((e) => [e.engine, [e.named, e.asked]]));
+  if (p.intentSplit) out.intent = Object.fromEntries(Object.entries(p.intentSplit).map(([k, v]) => [k, { searches: v.searches, visits: Math.round(v.visits) }]));
+  return out;
+};
+const websites = daily.map((line) => ({ host: line.host, isYou: line.isYou, siteId: line.siteId ?? null, points: line.points.map(keep).filter((p) => Object.keys(p).length > 1) }));
+const rivalIds = Object.fromEntries(site.rivals.map((r) => [r.host, r.siteId]));
+const trimmedSite = { siteId: site.siteId, host: site.host, placeLabel: site.placeLabel, relationship: site.relationship, counts: site.counts, coverage: site.coverage, heldFrom: site.heldFrom, latestDay: site.latestDay, lastCheckedAt: site.lastCheckedAt, checkDays: site.checkDays, checked: site.checked, holds: site.holds, rivals: site.rivals, websiteId: site.websiteId };
+fs.writeFileSync(new URL("./data.json", import.meta.url), JSON.stringify({ websites, icons, iconBlobs, rivalIds, site: trimmedSite, updates, kinds, extras }));
+console.log(websites.map((w) => `${w.host} ${w.points.length}`).join(", "));

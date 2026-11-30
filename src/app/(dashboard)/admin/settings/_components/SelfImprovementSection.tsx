@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useMutation, useQuery } from "convex/react";
-import { Info, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import {
   TABLE_PAGE_SIZE,
@@ -122,12 +123,7 @@ export function SelfImprovementSection() {
         description={t("subtitle")}
       />
 
-      <div className="flex items-start gap-4 p-4 bg-warning/5 border border-warning/30 rounded-[12px]">
-        <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-warning" />
-        <p className="text-[12.5px] leading-relaxed text-secondary tracking-wide">
-          {t("autonomyExplainer")}
-        </p>
-      </div>
+      <Notice tone="warning">{t("autonomyExplainer")}</Notice>
 
       <DataTable
         // undefined until the stored switches arrive, so the kit draws its

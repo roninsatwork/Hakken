@@ -1,0 +1,145 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-28T08:05:00Z"
+  },
+  "title": "Visibility Overview, three ways",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Way1.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 1395,
+      "title": "Overview · Way 1 · Boxes for the dates, charts for 12 months",
+      "is_interactive": true
+    },
+    "Way2.dc.html": {
+      "x": 1680,
+      "y": 0,
+      "w": 1600,
+      "h": 1636,
+      "title": "Overview · Way 2 · You beside your tracked websites",
+      "is_interactive": true
+    },
+    "Way3.dc.html": {
+      "x": 3360,
+      "y": 0,
+      "w": 1600,
+      "h": 1447,
+      "title": "Overview · Way 3 · Opens on the last 12 months",
+      "is_interactive": true
+    },
+    "Way1Page.dc.html": {
+      "x": 0,
+      "y": 2880,
+      "w": 1600,
+      "h": 3312,
+      "title": "Overview · Way 1 · The whole page",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Way1.dc.html",
+    "Way2.dc.html",
+    "Way3.dc.html",
+    "Way1Page.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "kind": "title1",
+      "maxW": 4960,
+      "text": "Visibility Overview, three ways",
+      "x": 0,
+      "y": -320
+    },
+    "every": {
+      "fill": "orange",
+      "size": 40,
+      "text": "On all three ways\n\nThe Search, Backlink profile and AI answers cards go.\n\nThe eight tick boxes on Performance move into one Show menu.\n\nOrganic positions shows a bar for each month.",
+      "w": 640,
+      "x": -760,
+      "y": 0
+    },
+    "ways": {
+      "fill": "purple",
+      "size": 40,
+      "text": "How they differ\n\nWay 1 has four boxes for the dates you choose. Both charts always show the last 12 months.\n\nWay 2 starts with a table of you and your tracked websites. The Competitors card at the bottom goes.\n\nWay 3 opens Visibility on the last 12 months. Every figure follows the dates.\n\nWays 1 and 3 keep everything under the two charts.",
+      "w": 640,
+      "x": -760,
+      "y": 960
+    },
+    "dates": {
+      "fill": "blue",
+      "size": 40,
+      "text": "Why the dates matter\n\nVisibility opens on Last month. That's October, so you see the check on 12 October. The newest check was on 27 November.\n\nWays 1 and 2 keep that. Way 3 opens on the last 12 months instead.",
+      "w": 640,
+      "x": -760,
+      "y": 1920
+    },
+    "names": {
+      "fill": "teal",
+      "size": 40,
+      "text": "What leaves the top\n\nPaid searches and visits, links, AI Overviews, home page strength and each AI assistant's mentions. Their own pages still show them.",
+      "w": 640,
+      "x": 5040,
+      "y": 0
+    },
+    "renamed": {
+      "fill": "pink",
+      "size": 40,
+      "text": "Names that change\n\nIn the Show menu, Estimated traffic is now Estimated visits, as on a keyword's own page. Domain rank is now Website strength, as on a linking website's page.\n\nIn the Lines menu, Metrics is now Your website. Competitors is now Tracked websites.",
+      "w": 640,
+      "x": 5040,
+      "y": 560
+    },
+    "pick": {
+      "fill": "green",
+      "size": 40,
+      "text": "Which way?\n\nComment on the way you like. You can mix parts from different ways.\n\nPress Play to try other dates, open the Show menu and point at the charts.\n\nEvery figure is from a real check.",
+      "w": 640,
+      "x": 0,
+      "y": 1786
+    },
+    "kit": {
+      "fill": "gray",
+      "size": "s",
+      "text": "Drawing kit dca4ee085ad0",
+      "w": 320,
+      "x": 3360,
+      "y": 1517
+    },
+    "titlePage": {
+      "kind": "title1",
+      "maxW": 1600,
+      "text": "Way 1, top to bottom",
+      "x": 0,
+      "y": 2560
+    },
+    "page": {
+      "fill": "orange",
+      "size": 40,
+      "text": "What stays and what changes\n\nToday's Search and Backlink profile cards stay, each full width. They replace the four boxes on Way 1 above. Most figures get a small line for the last 12 months.\n\nThe Search card becomes Search and AI answers. AI figures replace Paid searches and Paid visits.\n\nOrganic positions has a Positions menu. Tick the ones to show.\n\nThe list of AI assistants is gone.\n\nPages by classification and Pages by visits are now one chart, Ranking pages.\n\nUnder the charts comes the rest of today's page. Its words are new, and its switches are now menus.\n\nThe Competitors card is now Your tracked websites.\n\nComment on anything you'd change. Press Play to try the menus and point at the charts.",
+      "w": 640,
+      "x": 1680,
+      "y": 2880
+    }
+  },
+  "noteOrder": [
+    "title",
+    "every",
+    "ways",
+    "dates",
+    "names",
+    "renamed",
+    "pick",
+    "kit",
+    "titlePage",
+    "page"
+  ],
+  "designSystems": []
+}

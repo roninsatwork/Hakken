@@ -1,14 +1,15 @@
-# Usage → Coming up — the approved look (board "ComingUp" of docs/plans/assets/usage-credits/).
+# Usage → Coming up — the approved look (board "ComingUp" of docs/plans/assets/usage-for-clients/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Coming up
+select: Usage
 notice (info)
 figures
   figure: Booked to #/#/#
   figure: Booked for November # of #
   figure: Spare in November
   figure: Scheduled checks
-table: Next run | Task | Website | How often | Set up by | Each | To month end | Next month
+table: Task | Website | Next run | How often | This month | Next month
   table-bar
     download: Download CSV
   table-controls

@@ -7,12 +7,12 @@ import { api } from "@/convex/_generated/api";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  FileWarning,
   SearchX,
   Wrench,
 } from "lucide-react";
 import { RowIconButton } from "@/src/ui/components/screens/Table";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -99,15 +99,10 @@ export default function MaintenanceScriptsPage() {
         description={t("subtitle")}
       />
 
-      <div className="flex items-start gap-4 p-4 bg-foreground/[0.015] border border-border-dim/50 rounded-[12px] text-secondary">
-        <FileWarning className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted" />
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-[13px] font-medium text-foreground tracking-wide">{t("allowlistedTitle")}</h2>
-          <p className="text-[12.5px] leading-relaxed text-secondary opacity-80 tracking-wide">
-            {t("allowlistedBody")}
-          </p>
-        </div>
-      </div>
+      <Notice>
+        <span className="block font-medium text-foreground">{t("allowlistedTitle")}</span>
+        <span className="block">{t("allowlistedBody")}</span>
+      </Notice>
 
       <DataTable
         rows={isLoading ? undefined : visibleScripts}

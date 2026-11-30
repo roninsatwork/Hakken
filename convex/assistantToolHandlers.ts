@@ -7,6 +7,7 @@ import { BING_SCREENS } from "./utils/bingScreens";
 import { SEARCH_CONSOLE_SCREENS } from "./utils/searchConsoleAskScreens";
 import { VISIBILITY_SCREENS } from "./utils/visibilityAskScreens";
 import { OPENING_PERIOD, isCalendarPeriod, type CalendarPeriod } from "./utils/calendarPeriods";
+import { CREDIT_SECTIONS, type CreditSection } from "./creditKinds";
 
 /**
  * The Assistant's company-figure reads, as tool handlers
@@ -205,5 +206,18 @@ export const ASSISTANT_FIGURE_HANDLERS: Record<string, (input: ToolHandlerExecut
   "assistant.tasks.open": async (input) => {
     if (!input.companyId) return NO_COMPANY_FIGURES;
     return await input.ctx.runQuery(internal.assistantReads.openTasksInternal, { companyId: input.companyId });
+  },
+  /** The company's credits, as its Usage pages show them (usage-for-clients-plan-2026-11-23.md). */
+  "assistant.usage.read": async (input) => {
+    if (!input.companyId) return NO_COMPANY_FIGURES;
+    const section = optionalStringArg(input.args, "section");
+    const month = optionalStringArg(input.args, "month");
+    const website = optionalStringArg(input.args, "website");
+    return await input.ctx.runQuery(internal.creditUsageAssistant.usageForAssistantInternal, {
+      companyId: input.companyId,
+      ...(month ? { month } : {}),
+      ...(section && (CREDIT_SECTIONS as readonly string[]).includes(section) ? { section: section as CreditSection } : {}),
+      ...(website ? { website } : {}),
+    });
   },
 };

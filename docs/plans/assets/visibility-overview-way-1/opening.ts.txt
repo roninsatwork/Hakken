@@ -1,0 +1,4 @@
+// The board's pretend address, set before any part reads it.
+window.__HK_PATH = "/app/sites/gs7g0b3vjns0phy66wh3stq0rs8evz8p";
+window.__HK_SEARCH = "";
+export {};
