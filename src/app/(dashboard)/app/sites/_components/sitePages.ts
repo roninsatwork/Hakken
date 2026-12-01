@@ -24,7 +24,6 @@ export type SitePage = {
     | "referringDomains"
     | "brokenBacklinks"
     | "aiNamed"
-    | "suggestions"
     | "citedPages"
     | "localMapSearches"
     | "localMarket"
@@ -72,7 +71,8 @@ export const SITE_PAGES: SitePage[] = [
   { id: "localMarket", group: "local", segment: "local/market", built: true, count: "localMarket" },
   { id: "localActivity", group: "local", segment: "local/activity", built: true, count: "localRivalPosts" },
   { id: "localListings", group: "local", segment: "local/listings", built: true, count: "localListings" },
-  // Its reviews, against rivals', and what they say (the same plan, step 2).
+  // Its reviews, what they say and its competitors' (the same plan, step 2), redone on 1 December 2026 as Reviews, Review
+  // sentiment and Competitor reviews (reviews-redo-plan-2026-12-01.md). Their addresses stay.
   { id: "reviewsYours", group: "reviews", segment: "reviews", built: true, count: "localReviews" },
   { id: "reviewsSay", group: "reviews", segment: "reviews/say", built: true },
   { id: "reviewsRivals", group: "reviews", segment: "reviews/rivals", built: true },
@@ -90,9 +90,9 @@ export const SITE_PAGES: SitePage[] = [
   // "make it the first menu option in competitors"). Its address stays.
   { id: "competitorsMap", group: "competitors", segment: "competitors/map", built: true },
   { id: "competitorsSideBySide", group: "competitors", segment: "competitors", built: true },
-  { id: "competitorsOrganic", group: "competitors", segment: "competitors/organic", built: true },
   { id: "competitorsGap", group: "competitors", segment: "competitors/gap", built: true },
-  { id: "competitorsSuggested", group: "competitors", segment: "competitors/suggested", built: true, count: "suggestions" },
+  // Organic competitors and Suggested competitors came off on 1 December 2026 (organic-suggested-removal-2026-12-01.md).
+  // Their old addresses forward to Competitor overview, which lists every website found ranking for your keywords.
 
   // Backlinks was trimmed to Referring domains and Broken backlinks on 30 November 2026 (backlinks-trim-2026-11-30.md;
   // Anthony: "Yes I agree with you"). The other eight pages' old addresses forward to Referring domains, which carries
@@ -153,8 +153,8 @@ export const DATED_SEGMENTS: ReadonlySet<string> = new Set([
   // Site audit left the dates on 30 November 2026 (site-audit-redo-plan-2026-11-30.md): the newest audit, and its
   // visits over the last 12 months.
   "local/activity",
-  "reviews",
-  "reviews/rivals",
+  // Reviews and Competitor reviews left the dates on 1 December 2026 (reviews-redo-plan-2026-12-01.md): their charts and
+  // new reviews are the last 12 months.
   "keywords",
   "keywords/keyword",
   // Organic search › Pages left the dates on 30 November 2026: its chart is the last 12 months, its table the newest check.
@@ -162,8 +162,8 @@ export const DATED_SEGMENTS: ReadonlySet<string> = new Set([
   "keywords/pages/page",
   "keywords/bands",
   "keywords/new-lost",
-  "competitors",
-  "competitors/rival",
+  // Competitor comparison and a competitor's own page left the dates on 1 December 2026
+  // (competitor-comparison-plan-2026-12-01.md): their charts are the last 12 months, their moves last month.
 ]);
 
 /** Whether the screen at a path follows the date menu, and so draws it. */
@@ -176,7 +176,7 @@ export function showsDates(pathname: string, siteId: string): boolean {
  * moves ask the server by period — so custom dates are not offered on them; the address carrying custom dates reads
  * there as the period the website opens on (`periodOrOpening`).
  */
-export const PERIOD_ONLY_SEGMENTS: ReadonlySet<string> = new Set(["reviews", "reviews/rivals", "local/activity", "competitors"]);
+export const PERIOD_ONLY_SEGMENTS: ReadonlySet<string> = new Set(["local/activity"]);
 
 /**
  * The dated screens whose charts always show the last 12 months, a point a month, whatever the dates say

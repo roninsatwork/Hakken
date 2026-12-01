@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
-import { contentGapSees, marketMapSees, organicCompetitorSees, organicCompetitorsSees, rivalSees, sideBySideSees, suggestedSees } from "./competitors";
+import { contentGapSees, marketMapSees, organicCompetitorSees, rivalSees, sideBySideSees } from "./competitors";
 
 /**
  * What Hakken sees on the Competitors screens (discovery-detail-and-hakken-sees-plan.md §6). Paid search's left on 30
@@ -27,7 +27,7 @@ describe("Side by side", () => {
     expect(unread.says).toEqual([{ code: "notCompared", a: 1 }]);
     expectWords("competitors", unread);
     const none = sideBySideSees([], () => null);
-    expect(none).toEqual({ says: [{ code: "noRivals" }], steps: [{ code: "findRivals", link: "suggestedCompetitors", to: { segment: "competitors/suggested" } }] });
+    expect(none).toEqual({ says: [{ code: "noRivals" }], steps: [{ code: "findRivals", link: "competitorOverview", to: { segment: "competitors/map" } }] });
     expectWords("competitors", none);
   });
 });
@@ -48,23 +48,6 @@ describe("One rival", () => {
     const none = rivalSees([]);
     expect(none.says).toEqual([{ code: "noneShared" }]);
     expectWords("competitorsRival", none);
-  });
-});
-
-describe("Organic competitors", () => {
-  test("the websites sharing most searches, and those not watched", () => {
-    const box = organicCompetitorsSees([
-      { host: "clutch.co", intersections: 300, tracked: false }, { host: "brightside.co.uk", intersections: 400, tracked: true }, { host: "x.example", intersections: 20, tracked: false },
-    ]);
-    expect(box).toEqual({
-      says: [{ code: "sharing", a: 3, text: "brightside.co.uk", b: 400 }, { code: "unwatched", a: 2, text: "clutch.co" }],
-      steps: [{ code: "lookAt", text: "clutch.co", link: "seeBusiness", to: { record: "business", key: "clutch.co" } }],
-    });
-    expectWords("competitorsOrganic", box);
-    const watched = organicCompetitorsSees([{ host: "a", intersections: 1, tracked: true }]);
-    expect(watched.says[1]).toEqual({ code: "allWatched" });
-    expectWords("competitorsOrganic", watched);
-    expect(organicCompetitorsSees([]).says).toEqual([{ code: "none" }]);
   });
 });
 
@@ -111,7 +94,7 @@ describe("An organic competitor's own page", () => {
     const box = organicCompetitorSees({ website: { host: "wedowebapps.co.uk", sharedKeywords: 137, traffic: 1711, averagePosition: 38.1021 }, beside });
     expect(box).toEqual({
       says: [{ code: "shared", text: "wedowebapps.co.uk", a: 137 }, { code: "traffic", a: 1711, b: 1547 }, { code: "position", a: 38.1 }],
-      steps: [{ code: "seeOrganic", link: "organicCompetitors", to: { segment: "competitors/organic" } }],
+      steps: [{ code: "seeOrganic", link: "competitorOverview", to: { segment: "competitors/map" } }],
     });
     expectWords("competitorsWebsite", box);
   });
@@ -121,20 +104,5 @@ describe("An organic competitor's own page", () => {
     const none = organicCompetitorSees({ website: null, beside: [] });
     expect(none.says).toEqual([{ code: "none" }]);
     expectWords("competitorsWebsite", none);
-  });
-});
-
-describe("Suggested competitors", () => {
-  test("why each is suggested, and the strongest", () => {
-    const box = suggestedSees([
-      { host: "clutch.co", reason: "NAMED_BY_AI", times: 12, intersections: null },
-      { host: "pixel.example", reason: "RANKS_FOR_YOUR_SEARCHES", times: null, intersections: 140 },
-    ]);
-    expect(box).toEqual({
-      says: [{ code: "reasons", a: 1, b: 1 }, { code: "strongestAi", text: "clutch.co", a: 12 }, { code: "strongestSearch", text: "pixel.example", a: 140 }],
-      steps: [{ code: "lookAt", text: "clutch.co", link: "seeWebsite", to: { record: "website", key: "clutch.co" } }],
-    });
-    expectWords("competitorsSuggested", box);
-    expect(suggestedSees([]).says).toEqual([{ code: "none" }]);
   });
 });

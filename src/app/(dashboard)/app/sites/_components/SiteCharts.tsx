@@ -412,10 +412,17 @@ export function SiteBarChart({
   updateKey = true,
   faded,
   readout,
+  named = false,
 }: {
   data: Array<Record<string, unknown>>;
   series: SiteSeries[];
   xKey?: string;
+  /**
+   * Upright bars for named things, not dates: every name under its bars, on two lines when long. Reviews' topics and a
+   * competitor's reviews beside yours (reviews-redo-plan-2026-12-01.md; Anthony, 1 December 2026: "can we make it
+   * vertical bar chart to save space"). Without it the names are thinned out as dates are.
+   */
+  named?: boolean;
   /** Whether the legend names Google's update mark (`SiteLineChart`'s `updateKey`). */
   updateKey?: boolean;
   /**
@@ -468,7 +475,7 @@ export function SiteBarChart({
 }) {
   const scale = formatScale ? { allowDecimals: true, tickFormatter: formatScale } : { allowDecimals: false, tickFormatter: formatCompact };
   // Bars along compare named things; upright bars may run over dates.
-  const google = useGoogleUpdates(data, { dated: !horizontal });
+  const google = useGoogleUpdates(data, { dated: !horizontal && !named });
   // How wide the chart is drawn, for an axis of months worded to the room each bar has.
   const [drawnWidth, setDrawnWidth] = useState(0);
   const months = !horizontal && data.length > 0 && data.every((row) => typeof row.month === "string");
@@ -538,6 +545,8 @@ export function SiteBarChart({
                     height={(google.shown ? GOOGLE_AXIS_HEIGHT : 8) + MONTH_TICK_HEIGHT}
                     tick={<MonthTick months={data.map((row) => String(row.month))} room={(drawnWidth - 56) / data.length} />}
                   />
+                ) : named ? (
+                  <XAxis {...AXIS_PROPS} {...google.axis(xKey)} interval={0} height={UPRIGHT_NAME_HEIGHT} tick={<UprightNameTick />} />
                 ) : (
                   <XAxis {...AXIS_PROPS} minTickGap={12} {...google.axis(xKey)} />
                 )}
@@ -606,6 +615,23 @@ export function AlongTick({ x, y, payload }: { x?: number; y?: number; payload?:
     <text x={x} y={y} textAnchor="end" fontSize={11} fill="currentColor">
       {lines.map((line, index) => (
         <tspan key={index} x={x} dy={index === 0 ? (lines.length === 1 ? "0.355em" : "-0.3em") : "1.25em"}>{line}</tspan>
+      ))}
+    </text>
+  );
+}
+
+/** Letters a line of an upright bar's name holds before it wraps, and the room its two lines take under the axis. */
+const UPRIGHT_NAME_LETTERS = 12;
+const UPRIGHT_NAME_HEIGHT = 36;
+
+/** A name under its upright bars, on one line or two (`wrapName`), centred on them. */
+export function UprightNameTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: unknown } }) {
+  if (x === undefined || y === undefined || !payload) return null;
+  const lines = wrapName(String(payload.value ?? ""), UPRIGHT_NAME_LETTERS);
+  return (
+    <text x={x} y={y} textAnchor="middle" fontSize={11} fill="currentColor">
+      {lines.map((line, index) => (
+        <tspan key={index} x={x} dy={index === 0 ? "0.9em" : "1.2em"}>{line}</tspan>
       ))}
     </text>
   );

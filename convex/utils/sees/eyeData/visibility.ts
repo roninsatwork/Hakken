@@ -14,10 +14,6 @@ type Series = readonly SiteLine[];
 type Line = SiteLine;
 type Point = SitePoint;
 export type Words = Record<string, string>;
-type Span = { from: string; to: string };
-const inSpan = (day: string, span: Span) => day >= span.from && day <= span.to;
-const DAY_MS = 86_400_000;
-const daysBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
 
 /** The middle of a list of figures. */
 function middleOf(values: readonly number[]): number | null {
@@ -113,8 +109,14 @@ export function organicCompetitorSeen(record: OrganicRecord | null | undefined, 
 type Shared = { total: number; rows: ReadonlyArray<{ keyword: string; theirPosition: number; yourPosition: number; volume: number | null; theirTraffic: number | null }> };
 type Cited = ReadonlyArray<{ times: number }>;
 
-/** A rival's own screen: the four boxes, each line from the check before the dates, the searches it leads, the table. */
-export function rivalSeen(rival: string, figures: GroupFigures, verdict: string | null, sharedAll: number | null | undefined, lead: string, shared: Shared, series: Series | undefined, cited: Cited | undefined, names: Words) {
+/** What a competitor did last month, beside every competitor's average (competitor-comparison-plan-2026-12-01.md). */
+type Lately = { newSearches: number; climbed: number; fell: number; average: { newSearches: number | null; climbed: number | null; fell: number | null } };
+
+/**
+ * A competitor's own screen: the four boxes, its line and yours over the chart's months, the keywords it leads, the
+ * table, its pages AI cites and what it did last month.
+ */
+export function rivalSeen(rival: string, figures: GroupFigures, verdict: string | null, sharedAll: number | null | undefined, lead: string, shared: Shared, series: Series | undefined, cited: Cited | undefined, names: Words, lately?: Lately) {
   const mine = figures.find((row) => row.isYou);
   const their = figures.find((row) => !row.isYou && row.host === rival);
   if (!mine || !their) return undefined;
@@ -128,6 +130,7 @@ export function rivalSeen(rival: string, figures: GroupFigures, verdict: string 
       shared: shared.rows.map((row) => ({ keyword: row.keyword, theirPosition: row.theirPosition, yourPosition: row.yourPosition, volume: row.volume, theirTraffic: row.theirTraffic })),
       yourLine: line(series?.find((entry) => entry.isYou)), theirLine: line(series?.find((entry) => !entry.isYou && entry.host === rival)),
       ...(cited ? { citedPages: cited.length, cited: cited.reduce((sum, row) => sum + row.times, 0) } : {}),
+      ...(lately ? { lately } : {}),
       names,
     },
   };
@@ -190,43 +193,57 @@ export function radarSeen(data: Radar, names: Words) {
 
 // --- Reviews ---
 
-type ReviewRow = { day: string; stars: number; replyDay: string | null; replyRough: boolean };
-type Reviews = { figures: { googleRating: number | null; newIn: number; newBefore: number; waiting: number; oldestWaitingDays: number | null; daysToAnswer: number | null }; points: unknown[]; rows: readonly ReviewRow[] };
+type ReviewMonth = { month: string; new: number | null; total: number | null };
+type Reviews = {
+  figures: { googleRating: number | null; total: number; newIn: number; waiting: number; oldestWaitingDays: number | null; replied: number; fiveStar: number | null };
+  competitors: { count: number; ratingLow: number | null; ratingHigh: number | null; fiveStar: number | null; mostReplied: { name: string; share: number } | null };
+  months: readonly ReviewMonth[];
+  rows: ReadonlyArray<{ day: string; stars: number }>;
+};
+/** The competitors' months, a read of their own (`competitorReviewMonths`). */
+type CompetitorMonths = { newIn: number | null; lines: ReadonlyArray<{ name: string; months: readonly ReviewMonth[] }> };
 
-/** Your reviews: the boxes, and from the reviews held their stars, the low ones and the days a reply took, now and before. */
-export function reviewsSeen(data: Reviews, range: Span & { before: Span }, names: Words) {
-  const now = data.rows.filter((row) => inSpan(row.day, range));
-  const was = data.rows.filter((row) => inSpan(row.day, range.before));
-  const stars = (rows: readonly ReviewRow[]) => (rows.length > 0 ? Math.round((rows.reduce((sum, row) => sum + row.stars, 0) / rows.length) * 10) / 10 : null);
-  const replied = (rows: readonly ReviewRow[]) => {
-    const answered = rows.filter((row) => row.replyDay && !row.replyRough);
-    return answered.length > 0 ? Math.round(answered.reduce((sum, row) => sum + daysBetween(row.day, row.replyDay!), 0) / answered.length) : null;
-  };
+const percent = (share: number | null) => (share === null ? null : Math.round(share * 100));
+
+/** Reviews: the boxes, the competitors' figures beside them, and the last 12 months, yours and theirs. */
+export function reviewsSeen(data: Reviews, theirs: CompetitorMonths | null | undefined, names: Words) {
+  const low = data.rows.filter((row) => row.stars <= 3).length;
   return {
-    period: {
-      new: data.figures.newIn, newBefore: data.figures.newBefore,
-      stars: stars(now), starsBefore: stars(was),
-      // Low, as the page's own filter has it: one to three stars.
-      low: now.filter((row) => row.stars <= 3).length, lowBefore: was.filter((row) => row.stars <= 3).length,
-      waiting: data.figures.waiting, held: data.rows.length, oldestWaitingDays: data.figures.oldestWaitingDays,
-      daysToAnswer: data.figures.daysToAnswer, daysToAnswerBefore: replied(was),
-      rating: data.figures.googleRating,
+    reviews: {
+      rating: data.figures.googleRating === null ? null : Math.round(data.figures.googleRating * 10) / 10,
+      held: data.figures.total, new12Months: data.figures.newIn, waiting: data.figures.waiting, oldestWaitingDays: data.figures.oldestWaitingDays,
+      replied: data.figures.replied, fiveStarPercent: percent(data.figures.fiveStar), oneToThreeStars: low,
+      competitors: {
+        count: data.competitors.count, ratingLow: data.competitors.ratingLow, ratingHigh: data.competitors.ratingHigh,
+        new12Months: theirs?.newIn ?? null, fiveStarPercent: percent(data.competitors.fiveStar),
+        mostReplied: data.competitors.mostReplied ? { name: data.competitors.mostReplied.name, percent: percent(data.competitors.mostReplied.share) } : null,
+      },
       names,
     },
-    points: data.points,
+    months: data.months.map((month) => ({ month: month.month, new: month.new, total: month.total })),
+    competitorMonths: (theirs?.lines ?? []).map((line) => ({ name: line.name, new: line.months.map((month) => month.new), total: line.months.map((month) => month.total) })),
   };
 }
 
-type ReviewBusinesses = { steps?: readonly string[]; rows: ReadonlyArray<{ name: string; source: string; you: boolean; rating: number | null; reviews: number | null; newIn: number | null; answered: number | null; daysToAnswer: number | null }>; lines?: ReadonlyArray<{ name: string; counts: ReadonlyArray<number | null> }> };
+type ReviewBusinesses = {
+  months?: readonly string[];
+  rows: ReadonlyArray<{ name: string; source: string; you: boolean; rating: number | null; reviews: number | null; newIn: number | null; replied: number | null; newest: string | null; stars: readonly number[] }>;
+  lines?: ReadonlyArray<{ name: string; total: ReadonlyArray<number | null>; new: ReadonlyArray<number | null> }>;
+};
 
-/** Reviews against rivals: each business's profile, and the chart's counts by step. */
-export function reviewsRivalsSeen(data: ReviewBusinesses, sourceName: (source: string) => string, names: Words) {
+/**
+ * Competitor reviews: each business's profile, and its reviews at each month's end over the last 12 months. Your Google
+ * profile goes by the name the page gives it (`youName`, "Guildford office"), so the eye and the table say the same.
+ */
+export function reviewsRivalsSeen(data: ReviewBusinesses, sourceName: (source: string) => string, youName?: string) {
   return {
     group: {
-      businesses: data.rows.map((row) => ({ name: row.name, source: sourceName(row.source), google: row.source === "GOOGLE" ? 1 : 0, you: row.you ? 1 : 0, rating: row.rating, reviews: row.reviews, newIn: row.newIn, answered: row.answered, daysToAnswer: row.daysToAnswer })),
-      bestName: names.answering ?? "",
+      businesses: data.rows.map((row) => ({
+        name: row.you && row.source === "GOOGLE" && youName ? youName : row.name, source: sourceName(row.source), google: row.source === "GOOGLE" ? 1 : 0, you: row.you ? 1 : 0, rating: row.rating, reviews: row.reviews,
+        new12Months: row.newIn, repliedPercent: percent(row.replied), newest: row.newest, fiveStars: row.stars[4] ?? null, oneToThreeStars: row.stars.length === 5 ? row.stars[0] + row.stars[1] + row.stars[2] : null,
+      })),
     },
-    steps: (data.steps ?? []).map((day, at) => ({ day, ...Object.fromEntries((data.lines ?? []).map((line) => [line.name, line.counts[at] ?? null])) })),
+    months: (data.months ?? []).map((month, at) => ({ month, ...Object.fromEntries((data.lines ?? []).map((line) => [line.name, line.total[at] ?? null])) })),
   };
 }
 

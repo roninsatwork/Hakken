@@ -6,7 +6,7 @@
         "seeQuestion": "See the question",
         "seeWebsite": "See the website",
         "seePage": "See the page",
-        "yourReviews": "Your reviews",
+        "yourReviews": "Reviews",
         "seeBusiness": "See the business",
         "whereToGetListed": "Where to get listed",
         "seeSearch": "See the search",
@@ -22,7 +22,6 @@
         "seeMapSearch": "See the search on the map",
         "localMarket": "Local market",
         "waitingReviews": "Reviews waiting",
-        "againstRivals": "Against rivals",
         "seeReviews": "See the reviews",
         "visitPage": "Open the page",
         "newAndLost": "New and lost links",
@@ -38,14 +37,14 @@
         "movedSearches": "Searches that moved",
         "folderPages": "See the folder's pages",
         "seeProblem": "See the problem",
-        "suggestedCompetitors": "Suggested competitors",
         "seeRival": "See the competitor",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
         "seePages": "See the pages",
         "openWebsite": "Open the website",
-        "organicCompetitors": "Organic competitors"
+        "competitorOverview": "Competitor overview",
+        "competitorReviews": "Competitor reviews"
       },
       "website": {
         "notQuoted": "Google's AI has not quoted {text} in answers about you or your rivals.",
@@ -286,34 +285,37 @@
         "seeReviews": "See your reviews, and those waiting for an answer."
       },
       "reviews": {
-        "noProfile": "No Google profile is linked yet, so no reviews are read.",
-        "linkOffice": "Link your Google profile as your office.",
-        "waiting": "{count, plural, one {# review waits} other {# reviews wait}} for an answer, the oldest for {countB, plural, one {# day} other {# days}}.",
-        "allAnswered": "Every review has an answer.",
-        "newReviews": "You gained {a} reviews {period, select, thisWeek {this week} lastWeek {last week} thisMonth {this month} lastMonth {last month} last3Months {the last 3 months} last6Months {the last 6 months} other {the last 12 months}}, against {b} {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
-        "noNewReviews": "No new review came in {period, select, thisWeek {this week} lastWeek {last week} thisMonth {this month} lastMonth {last month} last3Months {the last 3 months} last6Months {the last 6 months} other {the last 12 months}} or {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
-        "daysToAnswer": "You answer in {count, plural, one {# day} other {# days}} on average.",
-        "answerWaiting": "Answer the {count, plural, one {review} other {# reviews}} waiting, the oldest first.",
-        "askForReviews": "Ask every client for a review: fewer came in {period, select, thisWeek {this week} lastWeek {last week} thisMonth {this month} lastMonth {last month} last3Months {the last 3 months} last6Months {the last 6 months} other {the last 12 months}} than {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}."
+        "noProfile": "No Google Business Profile is linked yet, so no reviews come in.",
+        "linkOffice": "Link your Google Business Profile on Your listings.",
+        "waiting": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB, plural, one {# day} other {# days}}.",
+        "allAnswered": "Every review has a reply.",
+        "answerWaiting": "{count, plural, one {Reply to the review that's waiting.} other {Reply to the # reviews waiting, the oldest first.}}",
+        "newInYear": "You gained {count, plural, one {# review} other {# reviews}} in the last 12 months.",
+        "noneInYear": "No new review came in over the last 12 months.",
+        "askForReviews": "Ask every customer for a review. See how many your competitors got.",
+        "waitingMonths": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB} months.",
+        "waitingYears": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB, plural, one {# year} other {# years}}.",
+        "waitingAlmostYears": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} almost {countB} years.",
+        "askForReviewsAlone": "Ask every customer for a review."
       },
       "reviewsSay": {
-        "notRead": "Your reviews have not been read for what they say yet.",
-        "complaints": "Customers complain most about {text}: {count, plural, one {# review} other {# reviews}}.",
-        "praised": "Customers praise {text} most: {count, plural, one {# review} other {# reviews}}.",
-        "rivalsPraised": "Rivals are praised for {text} more than you: {count, plural, one {# review} other {# reviews}}.",
-        "draftsReady": "{count, plural, one {# reply is} other {# replies are}} drafted and ready to send.",
-        "readComplaints": "Read the reviews about {text}, and answer each one.",
-        "seeRival": "See how {text} is praised for {more}."
+        "notRead": "There are no topics from your reviews yet.",
+        "complaints": "Customers complain most about {text}, in {count, plural, one {# review} other {# reviews}}.",
+        "praised": "Customers praise {text} most, in {count, plural, one {# review} other {# reviews}}.",
+        "readComplaints": "Read the reviews about {text}, and reply to each one.",
+        "seeRival": "See how {text}'s reviews compare with yours.",
+        "competitorsMention": "{count, plural, one {# of your competitors' reviews mentions} other {# of your competitors' reviews mention}} {text}. Fewer of yours praise it.",
+        "praisedTie": "Customers praise {text} and {more} most, each in {count, plural, one {# review} other {# reviews}}."
       },
       "reviewsRivals": {
-        "noProfile": "No Google profile is linked yet, so no reviews are read.",
-        "linkOffice": "Link your Google profile as your office.",
+        "noProfile": "No Google Business Profile is linked yet, so no reviews come in.",
+        "linkOffice": "Link your Google Business Profile on Your listings.",
         "lead": "You have the most Google reviews of the {a} businesses here.",
         "place": "You come {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {b} by Google reviews.",
-        "gap": "{text} leads by {a} reviews.",
-        "faster": "{text} answers reviews in {count, plural, one {# day} other {# days}}; you take {b}.",
+        "gap": "{text} has {count, plural, one {# more review} other {# more reviews}} than you.",
         "seeLeader": "See what {text} does that you do not.",
-        "answerFaster": "Answer each new review within a day."
+        "repliesMore": "{text} replies to {a}% of its reviews. You reply to {b}%.",
+        "answerWaiting": "Reply to the reviews still waiting, the oldest first."
       },
       "mentions": {
         "none": "No page naming you has been found yet: the web is searched for your name at each check.",
@@ -526,8 +528,8 @@
         "seeTopSearch": "See who ranks beside it for “{text}”."
       },
       "competitors": {
-        "noRivals": "You do not watch a competitor yet.",
-        "findRivals": "See the suggested competitors, and watch the ones that matter.",
+        "noRivals": "You don't track any competitors yet.",
+        "findRivals": "See every website that ranks for your keywords.",
         "notCompared": "Your {a} competitors have not been compared with you on searches yet.",
         "leadAll": "{count, plural, one {You lead the competitor you watch on the searches you share.} other {You lead all # competitors you watch on the searches you share.}}",
         "leadOver": "You lead {a} of the {countB, plural, one {# competitor} other {# competitors}} you watch on the searches you share.",
@@ -543,13 +545,6 @@
         "seeSearch": "See what Google shows for “{text}”.",
         "seeGap": "See the searches it ranks for and you do not."
       },
-      "competitorsOrganic": {
-        "none": "No website sharing your searches has been read yet.",
-        "sharing": "{count, plural, one {# website shares} other {# websites share}} your searches; {text} the most, on {b}.",
-        "unwatched": "{count, plural, one {# of them is} other {# of them are}} not watched, {text} sharing the most.",
-        "allWatched": "You watch every one of them.",
-        "lookAt": "Look at {text}, and watch it if it competes for your customers."
-      },
       "competitorsGap": {
         "none": "No gap: your competitors rank for no search you do not, or it has not been worked out yet.",
         "gap": "Your competitors rank for {a} searches you do not.",
@@ -564,13 +559,6 @@
         "top": "No website in your market gets more visits from Google.",
         "lookAt": "See where {text} is named and you are not.",
         "compare": "See how {text} compares with you."
-      },
-      "competitorsSuggested": {
-        "none": "No competitor to suggest yet.",
-        "reasons": "{a} are named by AI answers beside you; {b} rank for your searches.",
-        "strongestAi": "{text} is named most: {count, plural, one {once} other {# times}}.",
-        "strongestSearch": "{text} shares the most searches with you: {a}.",
-        "lookAt": "See where {text} is quoted and you are not."
       },
       "overview": {
         "none": "No figures in these dates yet: the next check fills them.",
@@ -1382,7 +1370,7 @@
         "seeQuestion": "Vedi la domanda",
         "seeWebsite": "Vedi il sito",
         "seePage": "Vedi la pagina",
-        "yourReviews": "Le tue recensioni",
+        "yourReviews": "Recensioni",
         "seeBusiness": "Vedi l'attività",
         "whereToGetListed": "Dove farsi elencare",
         "seeSearch": "Vedi la ricerca",
@@ -1398,7 +1386,6 @@
         "seeMapSearch": "Vedi la ricerca sulla mappa",
         "localMarket": "Mercato locale",
         "waitingReviews": "Recensioni in attesa",
-        "againstRivals": "Contro i concorrenti",
         "seeReviews": "Vedi le recensioni",
         "visitPage": "Apri la pagina",
         "newAndLost": "Link nuovi e persi",
@@ -1414,14 +1401,14 @@
         "movedSearches": "Ricerche che si sono mosse",
         "folderPages": "Vedi le pagine della cartella",
         "seeProblem": "Vedi il problema",
-        "suggestedCompetitors": "Concorrenti suggeriti",
         "seeRival": "Vedi il concorrente",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
         "seePages": "Vedi le pagine",
         "openWebsite": "Apri il sito",
-        "organicCompetitors": "Concorrenti organici"
+        "competitorOverview": "Panoramica dei concorrenti",
+        "competitorReviews": "Recensioni dei concorrenti"
       },
       "website": {
         "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui concorrenti.",
@@ -1662,34 +1649,37 @@
         "seeReviews": "Guarda le tue recensioni e quelle in attesa di risposta."
       },
       "reviews": {
-        "noProfile": "Nessun profilo Google è ancora collegato, quindi non si leggono recensioni.",
-        "linkOffice": "Collega il tuo profilo Google come tua sede.",
-        "waiting": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, la più vecchia da {countB, plural, one {# giorno} other {# giorni}}.",
+        "noProfile": "Nessun Profilo dell'attività su Google è ancora collegato, quindi non arrivano recensioni.",
+        "linkOffice": "Collega il tuo Profilo dell'attività su Google in Le tue schede.",
+        "waiting": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB, plural, one {# giorno} other {# giorni}}.",
         "allAnswered": "Ogni recensione ha una risposta.",
-        "newReviews": "Hai ricevuto {a} recensioni {period, select, thisWeek {questa settimana} lastWeek {la settimana scorsa} thisMonth {questo mese} lastMonth {il mese scorso} last3Months {gli ultimi 3 mesi} last6Months {gli ultimi 6 mesi} other {gli ultimi 12 mesi}}, contro {b} {period, select, thisWeek {negli stessi giorni della settimana scorsa} lastWeek {nella settimana precedente} thisMonth {negli stessi giorni del mese scorso} lastMonth {nel mese precedente} last3Months {nei 3 mesi precedenti} last6Months {nei 6 mesi precedenti} other {nei 12 mesi precedenti}}.",
-        "noNewReviews": "Nessuna nuova recensione {period, select, thisWeek {questa settimana} lastWeek {la settimana scorsa} thisMonth {questo mese} lastMonth {il mese scorso} last3Months {gli ultimi 3 mesi} last6Months {gli ultimi 6 mesi} other {gli ultimi 12 mesi}} né {period, select, thisWeek {negli stessi giorni della settimana scorsa} lastWeek {nella settimana precedente} thisMonth {negli stessi giorni del mese scorso} lastMonth {nel mese precedente} last3Months {nei 3 mesi precedenti} last6Months {nei 6 mesi precedenti} other {nei 12 mesi precedenti}}.",
-        "daysToAnswer": "Rispondi in media in {count, plural, one {# giorno} other {# giorni}}.",
-        "answerWaiting": "Rispondi {count, plural, one {alla recensione in attesa} other {alle # recensioni in attesa}}, dalla più vecchia.",
-        "askForReviews": "Chiedi una recensione a ogni cliente: {period, select, thisWeek {questa settimana} lastWeek {la settimana scorsa} thisMonth {questo mese} lastMonth {il mese scorso} last3Months {gli ultimi 3 mesi} last6Months {gli ultimi 6 mesi} other {gli ultimi 12 mesi}} ne sono arrivate meno che {period, select, thisWeek {negli stessi giorni della settimana scorsa} lastWeek {nella settimana precedente} thisMonth {negli stessi giorni del mese scorso} lastMonth {nel mese precedente} last3Months {nei 3 mesi precedenti} last6Months {nei 6 mesi precedenti} other {nei 12 mesi precedenti}}."
+        "answerWaiting": "{count, plural, one {Rispondi alla recensione in attesa.} other {Rispondi alle # recensioni in attesa, dalla più vecchia.}}",
+        "newInYear": "Hai ricevuto {count, plural, one {# recensione} other {# recensioni}} negli ultimi 12 mesi.",
+        "noneInYear": "Nessuna nuova recensione negli ultimi 12 mesi.",
+        "askForReviews": "Chiedi una recensione a ogni cliente. Guarda quante ne hanno ricevute i tuoi concorrenti.",
+        "waitingMonths": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB} mesi.",
+        "waitingYears": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB, plural, one {# anno} other {# anni}}.",
+        "waitingAlmostYears": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} quasi {countB} anni.",
+        "askForReviewsAlone": "Chiedi una recensione a ogni cliente."
       },
       "reviewsSay": {
-        "notRead": "Le tue recensioni non sono ancora state lette per quello che dicono.",
-        "complaints": "I clienti si lamentano soprattutto di {text}: {count, plural, one {# recensione} other {# recensioni}}.",
-        "praised": "I clienti lodano soprattutto {text}: {count, plural, one {# recensione} other {# recensioni}}.",
-        "rivalsPraised": "I concorrenti sono lodati per {text} più di te: {count, plural, one {# recensione} other {# recensioni}}.",
-        "draftsReady": "{count, plural, one {# risposta è pronta} other {# risposte sono pronte}} da inviare.",
+        "notRead": "Non ci sono ancora argomenti dalle tue recensioni.",
+        "complaints": "I clienti si lamentano soprattutto di {text}, in {count, plural, one {# recensione} other {# recensioni}}.",
+        "praised": "I clienti lodano soprattutto {text}, in {count, plural, one {# recensione} other {# recensioni}}.",
         "readComplaints": "Leggi le recensioni su {text} e rispondi a ciascuna.",
-        "seeRival": "Guarda come {text} viene lodato per {more}."
+        "seeRival": "Guarda come le recensioni di {text} si confrontano con le tue.",
+        "competitorsMention": "{count, plural, one {# recensione dei tuoi concorrenti cita} other {# recensioni dei tuoi concorrenti citano}} {text}. Meno delle tue lo lodano.",
+        "praisedTie": "I clienti lodano soprattutto {text} e {more}, ciascuno in {count, plural, one {# recensione} other {# recensioni}}."
       },
       "reviewsRivals": {
-        "noProfile": "Nessun profilo Google è ancora collegato, quindi non si leggono recensioni.",
-        "linkOffice": "Collega il tuo profilo Google come tua sede.",
+        "noProfile": "Nessun Profilo dell'attività su Google è ancora collegato, quindi non arrivano recensioni.",
+        "linkOffice": "Collega il tuo Profilo dell'attività su Google in Le tue schede.",
         "lead": "Hai più recensioni Google delle {a} attività qui.",
         "place": "Sei {count}º su {b} per recensioni Google.",
-        "gap": "{text} è in testa di {a} recensioni.",
-        "faster": "{text} risponde alle recensioni in {count, plural, one {# giorno} other {# giorni}}; tu in {b}.",
+        "gap": "{text} ha {count, plural, one {# recensione} other {# recensioni}} più di te.",
         "seeLeader": "Guarda cosa fa {text} che tu non fai.",
-        "answerFaster": "Rispondi a ogni nuova recensione entro un giorno."
+        "repliesMore": "{text} risponde al {a}% delle sue recensioni. Tu al {b}%.",
+        "answerWaiting": "Rispondi alle recensioni ancora in attesa, dalla più vecchia."
       },
       "mentions": {
         "none": "Non è ancora stata trovata una pagina che ti nomina: il web viene cercato per il tuo nome a ogni controllo.",
@@ -1902,8 +1892,8 @@
         "seeTopSearch": "Guarda chi è posizionato accanto a lei per “{text}”."
       },
       "competitors": {
-        "noRivals": "Non segui ancora un concorrente.",
-        "findRivals": "Guarda i concorrenti suggeriti e segui quelli che contano.",
+        "noRivals": "Non segui ancora nessun concorrente.",
+        "findRivals": "Guarda tutti i siti che si posizionano per le tue parole chiave.",
         "notCompared": "I tuoi {a} concorrenti non sono ancora stati confrontati con te sulle ricerche.",
         "leadAll": "{count, plural, one {Sei davanti al concorrente che segui sulle ricerche in comune.} other {Sei davanti a tutti i # concorrenti che segui sulle ricerche in comune.}}",
         "leadOver": "Sei davanti a {a} dei {countB, plural, one {# concorrente} other {# concorrenti}} che segui sulle ricerche in comune.",
@@ -1919,13 +1909,6 @@
         "seeSearch": "Guarda cosa mostra Google per “{text}”.",
         "seeGap": "Guarda le ricerche per cui è posizionato e tu no."
       },
-      "competitorsOrganic": {
-        "none": "Ancora nessun sito che condivide le tue ricerche letto.",
-        "sharing": "{count, plural, one {# sito condivide} other {# siti condividono}} le tue ricerche; {text} più di tutti, su {b}.",
-        "unwatched": "{count, plural, one {# non è seguito} other {# non sono seguiti}}, {text} quello che ne condivide di più.",
-        "allWatched": "Li segui tutti.",
-        "lookAt": "Guarda {text} e seguilo se compete per i tuoi clienti."
-      },
       "competitorsGap": {
         "none": "Nessun gap: i tuoi concorrenti non sono posizionati per ricerche in cui tu non ci sei, o non è ancora stato calcolato.",
         "gap": "I tuoi concorrenti sono posizionati per {a} ricerche in cui tu non ci sei.",
@@ -1940,13 +1923,6 @@
         "top": "Nessun sito del tuo mercato riceve più visite da Google.",
         "lookAt": "Guarda dove viene nominato {text} e tu no.",
         "compare": "Guarda come {text} si confronta con te."
-      },
-      "competitorsSuggested": {
-        "none": "Ancora nessun concorrente da suggerire.",
-        "reasons": "{a} sono nominati dalle risposte IA accanto a te; {b} sono posizionati per le tue ricerche.",
-        "strongestAi": "{text} è il più nominato: {count, plural, one {una volta} other {# volte}}.",
-        "strongestSearch": "{text} condivide più ricerche con te: {a}.",
-        "lookAt": "Guarda dove viene citato {text} e tu no."
       },
       "overview": {
         "none": "Ancora nessun dato in queste date: lo riempie il prossimo controllo.",

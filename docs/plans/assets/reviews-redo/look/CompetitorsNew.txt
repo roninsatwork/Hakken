@@ -1,0 +1,22 @@
+# Visibility → Reviews → Competitor reviews — the approved look (board "CompetitorsNew" of docs/plans/assets/reviews-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Competitor reviews
+  select: Office
+figures
+  figure: Reviews
+  figure: Average rating
+  figure: New reviews
+  figure: Review responses
+chart-card: Google reviews over time
+  filter: Compare: Competitors
+  filter: Show: Reviews
+  filter: Businesses
+table: Business | Rating | Reviews | New | Replied | Newest
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a competitor…
+    filter: Show: Reviews
+  table-footer
+    select: Rows per page

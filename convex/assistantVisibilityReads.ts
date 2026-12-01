@@ -113,8 +113,9 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
       };
     }
     case "radar": return { radar: await readRadarOverview(ctx, { siteId }) };
-    case "reviews": return { reviews: await readYourReviews(ctx, { siteId, period, step: dates.step }) };
-    case "reviewsRivals": return { rivals: await readReviewsAgainstRivals(ctx, { siteId, period, step: dates.step }) };
+    // Reviews and Competitor reviews read the last 12 months, whatever the dates (reviews-redo-plan-2026-12-01.md).
+    case "reviews": return { reviews: await readYourReviews(ctx, { siteId }) };
+    case "reviewsRivals": return { rivals: await readReviewsAgainstRivals(ctx, { siteId }) };
     case "audit": return { audit: await readSiteAudit(ctx, { siteId }), series: await series() };
   }
 }

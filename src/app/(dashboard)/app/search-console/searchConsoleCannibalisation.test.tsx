@@ -87,9 +87,13 @@ describe("Keyword cannibalisation", () => {
     expect(asked).toHaveBeenCalledWith(expect.objectContaining({ key: "door knobs", searchType: "web" }));
     expect(await screen.findByText(/That happened on one day in/)).toBeInTheDocument();
     // The Pages menu opens on the two pages that count, never the one under 1 in 10.
-    const menu = screen.getAllByRole("button").find((button) => button.textContent?.startsWith("Pages:"));
-    expect(menu?.textContent).not.toContain("Luxury Knobs");
-    expect(menu?.textContent).toMatch(/Door Knobs|2 of 3/);
+    // Its chip names the menu alone (TickSelect, 1 December 2026), so the ticks are read in its panel.
+    const menu = screen.getAllByRole("button").find((button) => button.textContent?.trim() === "Pages")!;
+    fireEvent.click(menu);
+    const panel = screen.getByRole("group", { name: "Pages" });
+    expect(within(panel).getByRole("checkbox", { name: /Luxury Knobs/ })).not.toBeChecked();
+    expect(within(panel).getAllByRole("checkbox", { name: /Door Knobs/ }).some((box) => (box as HTMLInputElement).checked)).toBe(true);
+    fireEvent.click(menu);
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw door hinges on the chart" }));
     expect(nav.search).toContain("keyword=door+hinges");
   });

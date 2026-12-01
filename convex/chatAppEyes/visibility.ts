@@ -14,10 +14,10 @@ import { readRadarOverview, readRadarSources } from "../siteBrandRadar";
 import { readBusinessDetail } from "../siteBusinessDetail";
 import { readSiteAndRivals, readSiteSeries } from "../siteCharts";
 import { readSiteChecks } from "../siteChecks";
-import { readContentGap, readListRivals, readMarketMap, readOrganicCompetitorRecord, readOrganicCompetitors, readSuggested } from "../siteCompetitors";
+import { readContentGap, readListRivals, readMarketMap, readOrganicCompetitorRecord } from "../siteCompetitors";
 import { readSiteAudit } from "../siteCrawl";
 import { readCrawlProblemPages } from "../siteCrawlDetail";
-import { readDiscoveryTotal, readSharedWithRival } from "../siteDiscovery";
+import { readSharedWithRival } from "../siteDiscovery";
 import { readSearchPositionsAcross } from "../siteGoogle";
 import { readKeywordFigures, readListKeywords, readListMoves, readListPages, readListSections, readPageFigures } from "../siteKeywords";
 import { readListBrokenBacklinks, readListReferringDomains, readReferringDomainMonths } from "../siteLinkLists";
@@ -31,13 +31,13 @@ import { readOverviewExtras } from "../siteOverview";
 import { readQuestionDetail, readWebsiteDetail } from "../siteRadarDetails";
 import { readFeatureKeywords, readKeywordRecord, readPageRecord, readSharedSearches } from "../siteRecords";
 import { readPageChecks } from "../sitePageChecks";
-import { readReviewsAgainstRivals, readWhatCustomersSay, readYourReviews } from "../siteReviews";
+import { readCompetitorReviewMonths, readReviewsAgainstRivals, readWhatCustomersSay, readYourReviews } from "../siteReviews";
 import { readRivalCitedPages } from "../siteRivalCited";
 import { readRivalMoves } from "../siteRivalMoves";
 import { readMySite } from "../sites";
 import { periodSpan, spanBefore, stepOf, ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import {
-  aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, marketMapRows, marketSeen, organicCompetitorSeen, overviewSeen,
+  aiMentionsSeen, auditCheckNameFrom, auditSeen, engineNameFrom, marketMapRows, marketSeen, organicCompetitorSeen, overviewSeen,
   radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, readBandMove, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
@@ -107,12 +107,9 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.contentGap": read(readContentGap),
   "vis.marketMap": read(readMarketMap),
   "vis.organicCompetitor": read(readOrganicCompetitorRecord),
-  "vis.organic": read(readOrganicCompetitors),
-  "vis.discoveryTotal": read(readDiscoveryTotal),
   "vis.sharedWithRival": read(readSharedWithRival),
   "vis.sharedSearches": read(readSharedSearches),
   "vis.rivalCited": read(readRivalCitedPages),
-  "vis.suggested": read(readSuggested),
   "vis.answerRecord": read(readAnswerRecord),
   "vis.answerShown": read(readAnswerShown),
   "vis.businesses": read(readBusinessesRecommended),
@@ -123,6 +120,7 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.citedPages": read(readListCitedPages),
   "vis.aiPage": read(readAiPageDetail),
   "vis.reviews": read(readYourReviews),
+  "vis.reviewsCompetitors": read(readCompetitorReviewMonths),
   "vis.reviewsRivals": read(readReviewsAgainstRivals),
   "vis.reviewsSay": read(readWhatCustomersSay),
   "vis.audit": read(readSiteAudit),
@@ -254,9 +252,11 @@ export const VISIBILITY_EYES: EyeBuilders = {
   // --- Competitors ---
 
   /** Side by side (`competitors`). */
-  "visibility.competitors": async (run, { siteId, period }) => {
+  // Competitor comparison: the last 12 months and last month's moves, whatever the dates (competitor-comparison-plan-2026-12-01.md).
+  "visibility.competitors": async (run, { siteId }) => {
+    const year = yearOf();
     const [figures, rivals, lines, moves] = await Promise.all([
-      run("vis.andRivals", { siteId }), run("vis.rivals", { siteId }), series(run, siteId, datesOf(period), true), run("vis.rivalMoves", { siteId, period }),
+      run("vis.andRivals", { siteId }), run("vis.rivals", { siteId }), series(run, siteId, { from: year.from, to: year.to, step: "month" }, true), run("vis.rivalMoves", { siteId, period: "lastMonth" }),
     ]);
     if (!figures || !rivals) return null;
     return sideBySideSeen(figures as Any, rivals as Any, lines ?? undefined, (moves ?? undefined) as Any, englishNames("sites.sideBySide.eye", ["middle", "youAbove"]));
@@ -282,38 +282,34 @@ export const VISIBILITY_EYES: EyeBuilders = {
     return organicCompetitorSeen(record as Any, englishNames("sites.seesNames", ["keywordsInCommon", "moreVisitsBeside"])) ?? null;
   },
 
-  /** Organic competitors (`competitors/organic`): bought for a company's own websites only. */
-  "visibility.competitorsOrganic": async (run, { siteId }) => {
-    const open = await site(run, siteId);
-    if (!open || open.relationship === "TRACKED") return null;
-    const [competitors, everyOne] = await Promise.all([run("vis.organic", { siteId }), run("vis.discoveryTotal", { siteId })]);
-    return competitors ? { competitors, everyOne } : null;
-  },
-
   /** A rival's own screen (`competitors/rival`): the rival from the key, its Sites id or its address. */
-  "visibility.competitorsRival": async (run, { siteId, period, key }) => {
+  "visibility.competitorsRival": async (run, { siteId, key }) => {
     if (!key) return null;
     const open = await site(run, siteId);
     const asked = key.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
     const hold = open?.rivals.find((rival) => rival.siteId === key || rival.host.toLowerCase().replace(/^www\./, "") === asked);
     if (!open || !hold) return null;
     const rivalId = hold.siteId;
-    const [figures, rivals, sharedAll, shared, trend, cited] = await Promise.all([
+    const year = yearOf();
+    const [figures, rivals, sharedAll, shared, trend, cited, moves] = await Promise.all([
       run("vis.andRivals", { siteId }),
       run("vis.rivals", { siteId }) as Promise<Array<{ host: string; verdict: string }> | null>,
       run("vis.sharedWithRival", { siteId, rivalId }) as Promise<number | null>,
       listPage(run, "vis.sharedSearches", { siteId, rivalId, lead: "THEM", ...firstPage("theirVisits", "desc") }),
-      series(run, siteId, datesOf(period), true),
+      series(run, siteId, { from: year.from, to: year.to, step: "month" }, true),
       run("vis.rivalCited", { siteId, rivalId }),
+      run("vis.rivalMoves", { siteId, period: "lastMonth" }) as Promise<Array<{ host: string; newSearches: number; climbed: number; fell: number }> | null>,
     ]);
     if (!figures || !shared) return null;
     const verdict = rivals?.find((row) => row.host === hold.host)?.verdict ?? null;
-    const theyLead = englishWords("sites.rivalRecord.eye")("theyLead", { rival: hold.host });
-    return rivalSeen(hold.host, figures as Any, verdict, sharedAll, "THEM", shared as Any, trend ?? undefined, (cited ?? undefined) as Any, { you: open.host, theyLead }) ?? null;
+    const words = englishWords("sites.rivalRecord.eye");
+    // What it did last month, beside every competitor's average, as its page sets it.
+    const mine = moves?.find((row) => row.host === hold.host);
+    const average = (pick: (row: { newSearches: number; climbed: number; fell: number }) => number) => (moves && moves.length > 0 ? Math.round(moves.reduce((sum, row) => sum + pick(row), 0) / moves.length) : null);
+    const lately = mine ? { newSearches: mine.newSearches, climbed: mine.climbed, fell: mine.fell, average: { newSearches: average((row) => row.newSearches), climbed: average((row) => row.climbed), fell: average((row) => row.fell) } } : undefined;
+    return rivalSeen(hold.host, figures as Any, verdict, sharedAll, "THEM", shared as Any, trend ?? undefined, (cited ?? undefined) as Any, { you: open.host, theyLead: words("theyLead", { rival: hold.host }), competitorsAverage: words("competitorsAverage") }, lately) ?? null;
   },
 
-  /** Suggested competitors (`competitors/suggested`). */
-  "visibility.competitorsSuggested": async (run, { siteId }) => await run("vis.suggested", { siteId }),
 
   // --- AI answers ---
 
@@ -358,28 +354,23 @@ export const VISIBILITY_EYES: EyeBuilders = {
 
   // --- Reviews ---
 
-  /** Your reviews (`reviews`): every office together. */
-  "visibility.reviews": async (run, { siteId, period }) => {
-    const dates = datesOf(period);
-    const [open, data] = await Promise.all([site(run, siteId), run("vis.reviews", { siteId, period, step: dates.step }) as Promise<{ offices: Array<{ name: string }> } | null>]);
+  /** Reviews (`reviews`): every office together, the last 12 months whatever the dates. */
+  "visibility.reviews": async (run, { siteId }) => {
+    const [open, data, theirs] = await Promise.all([site(run, siteId), run("vis.reviews", { siteId }) as Promise<{ offices: Array<{ name: string }> } | null>, run("vis.reviewsCompetitors", { siteId })]);
     if (!data) return null;
-    const t = englishWords("sites.reviews.yours");
-    const tp = englishWords("common.periods");
-    return reviewsSeen(data as Any, { from: dates.from, to: dates.to, before: dates.before }, {
-      business: data.offices[0]?.name ?? open?.host ?? "", stars: englishWords("sites.reviews.yours.eye")("stars", { period: tp(period) }), before: capitalised(tp(`before.${period}`)),
-      waiting: t("figures.waiting"), low: t("stars.low"), reply: t("figures.daysToAnswer"),
-    });
+    return reviewsSeen(data as Any, theirs as Any, { business: data.offices[0]?.name ?? open?.host ?? "" });
   },
 
-  /** Reviews against rivals (`reviews/rivals`). */
-  "visibility.reviewsRivals": async (run, { siteId, period }) => {
-    const data = await run("vis.reviewsRivals", { siteId, period, step: datesOf(period).step });
+  /** Competitor reviews (`reviews/rivals`): the first office, the last 12 months whatever the dates. */
+  "visibility.reviewsRivals": async (run, { siteId }) => {
+    const data = await run("vis.reviewsRivals", { siteId });
     if (!data) return null;
     const sources = englishWords("sites.reviews");
-    return reviewsRivalsSeen(data as Any, (source) => sources(`sources.${source}`), englishNames("sites.reviews.rivals.eye", ["answering"]));
+    const office = (data as { office: { town: string | null; name: string } | null }).office;
+    return reviewsRivalsSeen(data as Any, (source) => sources(`sources.${source}`), office ? (office.town ? englishWords("sites.local")("officeOf", { town: office.town }) : office.name) : undefined);
   },
 
-  /** What customers say (`reviews/say`): every office together. */
+  /** Review sentiment (`reviews/say`): every office together. */
   "visibility.reviewsSay": async (run, { siteId }) => await run("vis.reviewsSay", { siteId }),
 
   // --- Site audit and Your assets. Paid search left Visibility on 30 November 2026 (paid-search-removal-2026-11-30.md). ---

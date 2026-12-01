@@ -110,6 +110,9 @@ describe("keeping reviews", () => {
     expect(reviewsAtMonthEnds(reviews, 3, ["2026-07", "2026-08", "2026-09", "2026-10"])).toEqual([0, 1, 2, 3]);
     // A rival's newest three of forty: known back to August only.
     expect(reviewsAtMonthEnds(reviews, 40, ["2026-07", "2026-08", "2026-09", "2026-10"])).toEqual([null, 38, 39, 40]);
+    // More held than Google shows now (The Website Space, 40 held against Google's 39): Google's count leads, so the chart
+    // and the table agree (reviews-redo-plan-2026-12-01.md).
+    expect(reviewsAtMonthEnds(reviews, 2, ["2026-08", "2026-09", "2026-10"])).toEqual([0, 1, 2]);
   });
 });
 

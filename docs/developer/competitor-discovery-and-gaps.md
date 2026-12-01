@@ -15,7 +15,7 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:52:18 GMT (Europe/London)
 > **Source path:** `docs/developer/competitor-discovery-and-gaps.md` · **Status:** Current
 
-Competitor reporting combines private company website groups, shared search/AI evidence and per-holding discovery records. `siteCompetitors.ts` implements watched comparisons, organic discoveries, suggestions, the market map and content-gap paging. `siteRivalMoves.ts`, `siteRivalCited.ts` and `siteDiscovery.ts` supply adjoining detail evidence. These reads do not add tracking, execute a provider purchase or produce a content draft.
+Competitor reporting combines private company website groups, shared search/AI evidence and per-holding discovery records. `siteCompetitors.ts` implements watched comparisons, the market map, an organic competitor's own page and content-gap paging. Organic competitors and Suggested competitors, and their reads (`listOrganicCompetitors`, `listSuggested`, `siteDiscoveryTotal`), came off on 1 December 2026 (`docs/plans/active/organic-suggested-removal-2026-12-01.md`). `siteRivalMoves.ts`, `siteRivalCited.ts` and `siteDiscovery.ts` supply adjoining detail evidence. These reads do not add tracking, execute a provider purchase or produce a content draft.
 
 ## Routes, Access And Identities
 

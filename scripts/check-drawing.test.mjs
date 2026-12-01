@@ -122,6 +122,20 @@ describe("check:drawing", () => {
     expect(check(`<!-- copied-from-app -->${filter(`<option value="">Every kind</option>`)}`)).toEqual([]);
   });
 
+  it("refuses a switch on a chart, a table or a form, and leaves a copy of today's page alone", () => {
+    // SegmentedChoice as it renders: Sites' SiteViewSwitch is its compact size.
+    const segment = (words, on) => `<button type="button" role="radio" aria-checked="${on}" class="text-foreground">${words}</button>`;
+    const views = `<div data-part="choice" data-part-label="Show" role="radiogroup" aria-label="Show" class="text-foreground">${segment("Posts", true)}${segment("Local rankings", false)}</div>`;
+    expect(check(views)).toEqual([expect.stringContaining(`"Show" is a switch`)]);
+    expect(check(`${views}${views.replaceAll("Show", "Where to look")}`)).toHaveLength(2);
+    // One drawn by hand, without the group around its buttons.
+    expect(check(`<div class="text-foreground">${segment("Google", true)}${segment("Trustpilot", false)}</div>`)).toEqual([expect.stringContaining("a row of buttons picks one choice")]);
+    // A drop-down that shows one view at a time passes.
+    expect(check(`<div data-part="select"><select aria-label="View"><option value="posts">Posts</option><option value="map">Local rankings</option></select></div>`)).toEqual([]);
+    // Today's page, copied to be redrawn.
+    expect(check(`<!-- copied-from-app -->${views}`)).toEqual([]);
+  });
+
   it("refuses a table's search box drawn above the table, and passes one inside it", () => {
     const search = `<div data-part="search"><input placeholder="Search questions…"></div>`;
     const chip = `<div data-part="filter" data-part-label="Show"><button>Show</button></div>`;

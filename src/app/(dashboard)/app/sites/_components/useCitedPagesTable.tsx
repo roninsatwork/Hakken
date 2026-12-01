@@ -13,8 +13,10 @@ import { useSiteSortedList, type SiteSortColumns } from "./useSiteSort";
 
 type CitedRow = { host: string; url: string; page: string; engines: AiEngine[]; prompts: string[]; times: number };
 
-const SORTS: SiteSortColumns<CitedRow, "page" | "times"> = {
+const SORTS: SiteSortColumns<CitedRow, "page" | "platforms" | "times"> = {
   page: { value: (row) => `${row.host}${row.page}`, first: "asc" },
+  // How many AI platforms cite it, the most first: a competitor's own page counts them (competitor-comparison-plan-2026-12-01.md).
+  platforms: { value: (row) => row.engines.length, first: "desc" },
   times: { value: (row) => row.times, first: "desc" },
 };
 

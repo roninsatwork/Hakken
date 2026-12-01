@@ -1,0 +1,21 @@
+# Visibility → One business (ai) — the approved look (board "DetailBusiness-ai" of docs/plans/assets/discovery-detail-screens/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Back to Local market
+  page-header: ‹the record's name›
+figures
+  figure: Average rating
+  figure: Reviews
+  figure: New reviews
+  figure: Review responses
+chart-card: Against you and your competitors
+  filter: Show: Reviews
+table: Prompt | Platform | It came | You came
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find in this list…
+    filter: Show: AI visibility
+  table-footer
+    select: Rows per page

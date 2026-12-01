@@ -1,18 +1,18 @@
 import { v, type ObjectType } from "convex/values";
 import { seeing, seen, seenValidator } from "./utils/hakkenSees";
 import { contentGapSees, organicCompetitorSees } from "./utils/sees/competitors";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
-import { companyHolds, listHold, listWebsiteId, myRivals, requireMySite, type SiteReader } from "./siteAccess";
-import { holdAiSummary, holdQuestionAnswers, holdQuestions } from "./holdLists";
+import { listHold, listWebsiteId, myRivals, requireMySite, type SiteReader } from "./siteAccess";
+import { holdQuestionAnswers, holdQuestions } from "./holdLists";
 import { contentGapOf } from "./siteContentGap";
 import { isTrackedHold } from "./utils/websitePairing";
 import { listOrder, listPageArgs, listPageResult, pageOfList, preparingPage, sortDirectionArg, type ListSorts } from "./siteListPages";
 import { wordStartMatcher } from "./utils/wordStarts";
 import { latestFigures, searchTotalOf } from "./siteFigures";
 import { asOfListCheck, searchStandings, searchStats } from "./siteGoogle";
-import { rankIntentValidator, type NamedOther } from "./utils/siteShapes";
+import { rankIntentValidator } from "./utils/siteShapes";
 import { rivalVerdict, rivalVerdictValidator } from "./utils/trackingVerdicts";
 import { MAX_LIST } from "./websiteSiteRows";
 
@@ -21,41 +21,12 @@ import { MAX_LIST } from "./websiteSiteRows";
  *
  * Every hold is a Site (D17), so the open site may be the company's own or one
  * it watches; the rivals beside it are the rest of its group (`siteAccess.ts`).
- * The organic competitors and suggestions are what DataForSEO found for this
- * company's hold. Nothing another company chose is ever read.
+ * The websites found ranking for the same keywords are what DataForSEO found
+ * for this company's hold. Nothing another company chose is ever read.
  */
 
 /** Discovered competitors per hold; DataForSEO returns a few hundred at most. */
 export const MAX_DISCOVERED = 300;
-
-/** Websites the AI answers keep naming that Suggested competitors offers, at most. */
-const NAMED_SUGGESTIONS = 10;
-
-/**
- * What Suggested competitors lists, and the menu counts beside it — one rule
- * for both (docs/plans/active/sites-audit-fixes-plan.md, 2.4): the websites
- * the answers to the company's questions keep naming, most-named first, then
- * those discovery found ranking for the same searches, most overlap first.
- * Never one the company already holds, beside this site or anywhere else — it
- * could never be added — nor one it has decided about.
- */
-export function pickSuggestions(
-  othersNamed: readonly NamedOther[],
-  discovered: readonly Doc<"discoveredCompetitors">[],
-  held: { websiteIds: ReadonlySet<Id<"websites">>; hosts: ReadonlySet<string> },
-): { named: NamedOther[]; found: Array<Doc<"discoveredCompetitors">> } {
-  const named = othersNamed
-    .filter((entry) => !held.websiteIds.has(entry.websiteId) && !held.hosts.has(entry.host))
-    .slice(0, NAMED_SUGGESTIONS);
-  const offered = new Set(named.map((entry) => entry.host));
-  const found: Array<Doc<"discoveredCompetitors">> = [];
-  for (const row of [...discovered].sort((left, right) => right.intersections - left.intersections)) {
-    if (row.decidedAt || held.hosts.has(row.host) || offered.has(row.host)) continue;
-    offered.add(row.host);
-    found.push(row);
-  }
-  return { named, found };
-}
 
 /** Searches a rival is compared on. Enough to rank it; bounded so a big list stays one query. */
 const COMPARED_SEARCHES = 100;
@@ -183,55 +154,6 @@ const kindValidator = v.union(
   v.literal("COMPETITOR"), v.literal("DIRECTORY"), v.literal("PUBLISHER"),
   v.literal("SUPPLIER"), v.literal("OTHER"), v.null(),
 );
-
-const listOrganicCompetitorsArgs = { siteId: v.id("companyWebsites") };
-
-/** Every site DataForSEO found ranking for the same searches, most overlap first. */
-export const listOrganicCompetitors = moduleQuery({
-  module: MENU_FEATURES.visibility,
-  args: listOrganicCompetitorsArgs,
-  returns: v.array(v.object({
-    host: v.string(),
-    kind: kindValidator,
-    intersections: v.number(),
-    averagePosition: v.union(v.number(), v.null()),
-    estimatedTraffic: v.union(v.number(), v.null()),
-    /** The whole domain: every keyword it ranks for, and its traffic (Phase 2). */
-    domainKeywords: v.union(v.number(), v.null()),
-    domainTraffic: v.union(v.number(), v.null()),
-    tracked: v.boolean(),
-    day: v.union(v.string(), v.null()),
-  })),
-  handler: async (ctx, args) => await readOrganicCompetitors(ctx, args),
-});
-
-/** listOrganicCompetitors's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
-export async function readOrganicCompetitors(ctx: SiteReader, args: ObjectType<typeof listOrganicCompetitorsArgs>) {
-  const site = await requireMySite(ctx, args.siteId);
-  const [found, rivals] = await Promise.all([
-    ctx.db
-      .query("discoveredCompetitors")
-      .withIndex("by_company_website", (q) => q.eq("companyWebsiteId", args.siteId))
-      .take(MAX_DISCOVERED),
-    myRivals(ctx, site),
-  ]);
-  const tracked = new Set(rivals.map((rival) => rival.website.host));
-  return found
-    .filter((row) => row.host !== site.website.host)
-    .map((row) => ({
-      host: row.host,
-      kind: row.kind ?? null,
-      intersections: row.intersections,
-      averagePosition: row.averagePosition ?? null,
-      estimatedTraffic: row.estimatedTraffic ?? null,
-      domainKeywords: row.domainKeywords ?? null,
-      domainTraffic: row.domainTraffic ?? null,
-      tracked: tracked.has(row.host),
-      // The day discovery last found it for this hold: the "last checked" column (D12).
-      day: row.lastSeenDay ?? null,
-    }))
-    .sort((left, right) => right.intersections - left.intersections);
-}
 
 /**
  * The market map: every site in this one's market by how many searches it
@@ -479,58 +401,4 @@ export async function readContentGap(ctx: SiteReader, args: ObjectType<typeof li
   }
   // What Hakken sees is of the whole gap, whatever the filters.
   return { ...pageOfList(list, args.page, args.rows, gap.cut), competitors, seen: contentGapSees(gap.rows, competitors.length) };
-}
-
-const listSuggestedArgs = { siteId: v.id("companyWebsites") };
-
-/**
- * Competitors worth a look: sites the AI answers keep naming, then sites
- * ranking for the same searches, that this company does not watch yet.
- * Read-only — adding one is done in admin (D1, D6).
- */
-export const listSuggested = moduleQuery({
-  module: MENU_FEATURES.visibility,
-  args: listSuggestedArgs,
-  returns: v.array(v.object({
-    host: v.string(),
-    reason: v.union(v.literal("NAMED_BY_AI"), v.literal("RANKS_FOR_YOUR_SEARCHES")),
-    times: v.union(v.number(), v.null()),
-    intersections: v.union(v.number(), v.null()),
-    kind: kindValidator,
-    /** When it was last seen: named in an answer, or found by discovery. */
-    day: v.union(v.string(), v.null()),
-  })),
-  handler: async (ctx, args) => await readSuggested(ctx, args),
-});
-
-/** listSuggested's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
-export async function readSuggested(ctx: SiteReader, args: ObjectType<typeof listSuggestedArgs>) {
-  const site = await requireMySite(ctx, args.siteId);
-  // The answers' most-named websites come from the list's summary — one read,
-  // however long the list (docs/plans/active/sites-audit-fixes-plan.md, 3.4).
-  const [summary, discovered, holds] = await Promise.all([
-    holdAiSummary(ctx, listHold(site), site.place),
-    ctx.db
-      .query("discoveredCompetitors")
-      .withIndex("by_company_website", (q) => q.eq("companyWebsiteId", args.siteId))
-      .take(MAX_DISCOVERED),
-    companyHolds(ctx, site.hold.companyId),
-  ]);
-  const { named, found } = pickSuggestions(summary?.othersNamed ?? [], discovered, {
-    websiteIds: new Set(holds.map((entry) => entry.website._id)),
-    hosts: new Set(holds.map((entry) => entry.website.host)),
-  });
-  return [
-    ...named.map((entry) => ({
-      host: entry.host, reason: "NAMED_BY_AI" as const, times: entry.times, intersections: null, kind: null, day: entry.lastDay,
-    })),
-    ...found.map((row) => ({
-      host: row.host,
-      reason: "RANKS_FOR_YOUR_SEARCHES" as const,
-      times: null,
-      intersections: row.intersections,
-      kind: row.kind ?? null,
-      day: row.lastSeenDay ?? null,
-    })),
-  ];
 }

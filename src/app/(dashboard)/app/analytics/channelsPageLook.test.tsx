@@ -240,7 +240,8 @@ describe("visits each day: the Channels menu", () => {
   it("what's ticked gets a line, the rest add up, and a link opens what was showing", () => {
     open("lines=Paid Social,Email");
     expect(linesDrawn()).toEqual({ "Paid Social": [5, 6], Email: [1, 2], rest: [190, 310] });
-    expect(within(chart()).getByRole("button", { name: /Channels: Paid Social, Email/ })).toBeTruthy();
+    // The chip names its menu alone, never what's ticked (TickSelect, 1 December 2026).
+    expect(within(chart()).getByRole("button", { name: "Channels" })).toBeTruthy();
   });
 
   it("with every channel ticked, the grey line goes", () => {
@@ -266,7 +267,7 @@ describe("visits each day: the Channels menu", () => {
 
   it("a tick writes the choice to the address, the table staying on its page", () => {
     open("p=2");
-    fireEvent.click(within(chart()).getByRole("button", { name: /^Channels:/ }));
+    fireEvent.click(within(chart()).getByRole("button", { name: /^Channels/ }));
     fireEvent.click(within(chart()).getByLabelText("Email"));
     expect(wrote().get("lines")?.split(",")).toEqual(["Organic Search", "Cross-network", "Paid Search", "Paid Social", "Email"]);
     expect(wrote().get("p")).toBe("2");
@@ -276,7 +277,7 @@ describe("visits each day: the Channels menu", () => {
 describe("visits each day: the Events menu", () => {
   it("opens on None, which counts visits", () => {
     open();
-    expect(within(chart()).getByRole("button", { name: /Events: None/ })).toBeTruthy();
+    expect(within(chart()).getByRole("button", { name: "Events" })).toBeTruthy();
     expect(chart().getAttribute("data-hint")).toContain("Tick events to count those instead of visits.");
   });
 
@@ -297,13 +298,13 @@ describe("visits each day: the Events menu", () => {
 
   it("a key event not counted as a conversion says so", () => {
     open();
-    fireEvent.click(within(chart()).getByRole("button", { name: /^Events:/ }));
+    fireEvent.click(within(chart()).getByRole("button", { name: /^Events/ }));
     expect(within(chart()).getByLabelText("Signed up for emails (not counted as a conversion)")).toBeTruthy();
   });
 
   it("a website with no key events has no Events menu", () => {
     open("", { eachDay: { ...EACH_DAY, events: [], points: EACH_DAY.points.map((one) => ({ ...one, events: [] })) } });
-    expect(within(chart()).queryByRole("button", { name: /^Events:/ })).toBeNull();
+    expect(within(chart()).queryByRole("button", { name: /^Events/ })).toBeNull();
   });
 });
 
@@ -365,7 +366,7 @@ describe("the squares: their five menus", () => {
   it("nothing ticked says what to tick, and the menus stay", () => {
     open("square-kinds=-");
     expect(screen.getByText("Tick at least one channel and one Classification.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Classifications:/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Classifications/ })).toBeTruthy();
   });
 
   it("Split by Device reads the device squares, and the Classifications menu goes", () => {
@@ -373,7 +374,7 @@ describe("the squares: their five menus", () => {
     expect(asked.some((one) => one.path.endsWith("analyticsChannelSquares") && one.args.split === "device")).toBe(true);
     expect(squares().textContent).toContain("Mobile");
     expect(squares().textContent).toContain("7,900");
-    expect(within(squares()).queryByRole("button", { name: /^Classifications:/ })).toBeNull();
+    expect(within(squares()).queryByRole("button", { name: /^Classifications/ })).toBeNull();
   });
 
   it("says it's showing every device where the list isn't kept by device", () => {

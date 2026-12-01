@@ -43,6 +43,34 @@ const HEADER = {
   rivals: (UNDATED.andRivals as Array<{ host: string; isYou: boolean }>).filter((row) => !row.isYou).map((row) => ({ siteId: `hold-${row.host}`, host: row.host })),
 };
 
+/** Reviews and Competitor reviews read the last 12 months whatever the dates (reviews-redo-plan-2026-12-01.md): one answer each. */
+const MONTHS_12 = ["2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+const REVIEWS_ANSWER = {
+  offices: [{ listingId: "l1", name: "More Handles", town: "Leeds" }],
+  figures: { googleRating: 4.3, otherRatings: [], total: 90, newIn: 12, waiting: 30, oldestWaitingDays: 40, replied: 60, fiveStar: 0.55 },
+  competitors: { count: 2, ratingLow: 4.5, ratingHigh: 4.8, fiveStar: 0.8, mostReplied: { name: "Handles 4 U", share: 0.95 } },
+  months: MONTHS_12.map((month, at) => ({ month, new: at % 2, total: 78 + at })),
+  years: MONTHS_12.map((month, at) => ({ month, new: at % 2, total: 78 + at })),
+  topics: ["fitting"],
+  rows: Array.from({ length: 90 }, (_, at) => ({ day: "2026-06-01", stars: at % 5 === 0 ? 2 : 5 })),
+};
+const THEIRS_ANSWER = {
+  newIn: 40,
+  lines: [{ key: "l2", name: "Handles 4 U", months: MONTHS_12.map((month, at) => ({ month, new: 3, total: 380 + at * 3 })) }],
+};
+const RIVALS_ANSWER = {
+  months: MONTHS_12,
+  rows: [
+    { name: "More Handles", source: "GOOGLE", you: true, rating: 4.3, reviews: 90, newIn: 12, replied: 0.6, newest: "2026-11-20", stars: [10, 5, 5, 20, 50] },
+    { name: "Handles 4 U", source: "GOOGLE", you: false, rating: 4.8, reviews: 410, newIn: 40, replied: 0.95, newest: "2026-11-28", stars: [5, 5, 10, 40, 350] },
+    { name: "Door Handle Company", source: "GOOGLE", you: false, rating: 4.5, reviews: 160, newIn: 14, replied: 0.5, newest: "2026-11-02", stars: [8, 8, 14, 30, 100] },
+  ],
+  lines: [
+    { name: "More Handles", total: MONTHS_12.map((_, at) => 78 + at), new: MONTHS_12.map((_, at) => at % 2) },
+    { name: "Handles 4 U", total: MONTHS_12.map((_, at) => 377 + at * 3), new: MONTHS_12.map(() => 3) },
+  ],
+};
+
 /** A run answering each read from the saved figures, noting every read it was asked for; a read with nothing saved answers null. */
 function runFor(period: CalendarPeriod, asked: string[] = [], header: Row = HEADER): EyeRun {
   const held = HELD.periods[period];
@@ -53,15 +81,17 @@ function runFor(period: CalendarPeriod, asked: string[] = [], header: Row = HEAD
     "vis.moves": () => UNDATED.movesUp,
     "vis.andRivals": () => UNDATED.andRivals,
     "vis.rivals": () => UNDATED.rivals,
-    "vis.rivalMoves": () => held.rivalMoves,
+    // Competitor comparison reads last month's moves whatever the dates (competitor-comparison-plan-2026-12-01.md).
+    "vis.rivalMoves": (args) => HELD.periods[args.period as CalendarPeriod].rivalMoves,
     "vis.marketMap": () => UNDATED.map,
     "vis.sharedWithRival": () => UNDATED.sharedAll,
     "vis.sharedSearches": () => UNDATED.shared,
     "vis.rivalCited": () => UNDATED.cited,
     "vis.mentions": () => UNDATED.aiMentions,
     "vis.share": () => UNDATED.share,
-    "vis.reviews": () => held.reviews,
-    "vis.reviewsRivals": () => held.reviewsRivals,
+    "vis.reviews": () => REVIEWS_ANSWER,
+    "vis.reviewsCompetitors": () => THEIRS_ANSWER,
+    "vis.reviewsRivals": () => RIVALS_ANSWER,
     "vis.audit": () => UNDATED.audit,
   };
   return async (read, args) => {
@@ -88,28 +118,24 @@ const check = auditCheckNameFrom(englishWords("sites.audit"));
 /** What each page hands its eye, built as the page builds it, with the page's own English names written out. */
 function screenData(screen: string, period: CalendarPeriod): unknown {
   const held = HELD.periods[period];
-  const range = held.range;
   const own = (held.series as never[])[0];
   const rival = "ironmongerydirect.co.uk";
   switch (screen) {
     case "visibility.overview": return overviewSeen(own, UNDATED.extras, engine, { middle: "A typical tracked website", shared: "searches you share" });
-    case "visibility.competitors": return sideBySideSeen(UNDATED.andRivals, UNDATED.rivals, held.seriesRivals as never, held.rivalMoves as never, { middle: "The rival in the middle of your group", youAbove: "Searches where you rank above it" });
+    case "visibility.competitors": return sideBySideSeen(UNDATED.andRivals, UNDATED.rivals, held.seriesRivals as never, HELD.periods.lastMonth.rivalMoves as never, { middle: "The middle one of your competitors", youAbove: "Keywords where you rank above it" });
     case "visibility.competitorsMap": return marketSeen(marketMapRows(UNDATED.map as Array<{ role: string; kind: string | null }>, false) as never, { middle: "The website in the middle of your market", more: "Websites in your market with more visitors than you" });
-    case "visibility.competitorsRival": return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Searches where ${rival} ranks above you` });
+    case "visibility.competitorsRival": {
+      // What it did last month beside every competitor's average, as its page sets it.
+      const moves = HELD.periods.lastMonth.rivalMoves as Array<{ host: string; newSearches: number; climbed: number; fell: number }>;
+      const mine = moves.find((row) => row.host === rival);
+      const average = (pick: (row: (typeof moves)[number]) => number) => Math.round(moves.reduce((sum, row) => sum + pick(row), 0) / moves.length);
+      const lately = mine ? { newSearches: mine.newSearches, climbed: mine.climbed, fell: mine.fell, average: { newSearches: average((row) => row.newSearches), climbed: average((row) => row.climbed), fell: average((row) => row.fell) } } : undefined;
+      return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Keywords where ${rival} ranks above you`, competitorsAverage: "Your competitors on average" }, lately);
+    }
     case "visibility.aiMentions": return aiMentionsSeen(UNDATED.aiMentions, own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" });
     case "visibility.aiShare": return shareSeen(UNDATED.share, engine);
-    case "visibility.reviews": {
-      const reviews = held.reviews as { offices: Array<{ name: string }> };
-      const named: Record<string, [string, string]> = {
-        thisWeek: ["This week", "The same days last week"], lastWeek: ["Last week", "The week before"], thisMonth: ["This month", "The same days last month"],
-        lastMonth: ["Last month", "The month before"], last3Months: ["Last 3 months", "The 3 months before"], last6Months: ["Last 6 months", "The 6 months before"],
-        last12Months: ["Last 12 months", "The 12 months before"],
-      };
-      return reviewsSeen(held.reviews as never, range, {
-        business: reviews.offices[0]?.name ?? HOST, stars: `Average stars, ${named[period][0]}`, before: named[period][1], waiting: "Not answered", low: "1 to 3 stars", reply: "Days to answer",
-      });
-    }
-    case "visibility.reviewsRivals": return reviewsRivalsSeen(held.reviewsRivals as never, (source) => ({ GOOGLE: "Google", TRUSTPILOT: "Trustpilot", TRIPADVISOR: "Tripadvisor" } as Record<string, string>)[source], { answering: "The rival answering most" });
+    case "visibility.reviews": return reviewsSeen(REVIEWS_ANSWER as never, THEIRS_ANSWER as never, { business: REVIEWS_ANSWER.offices[0].name });
+    case "visibility.reviewsRivals": return reviewsRivalsSeen(RIVALS_ANSWER as never, (source) => ({ GOOGLE: "Google", TRUSTPILOT: "Trustpilot", TRIPADVISOR: "Tripadvisor" } as Record<string, string>)[source]);
     case "visibility.audit": return auditSeen(UNDATED.audit, own, null, check, { host: HOST, errors: "Pages with errors" });
   }
   throw new Error(`No screen data written for ${screen}.`);
@@ -155,8 +181,8 @@ describe("Visibility's screens built on the server, on More Handles' saved figur
     expect(byId).toEqual(screenData("visibility.competitorsRival", "lastMonth"));
   });
 
-  test("a competitor's website has no Content gap, Organic competitors or Site audit, as its screens say", async () => {
-    for (const screen of ["visibility.competitorsGap", "visibility.competitorsOrganic", "visibility.audit"]) {
+  test("a competitor's website has no Content gap or Site audit, as its screens say", async () => {
+    for (const screen of ["visibility.competitorsGap", "visibility.audit"]) {
       const asked: string[] = [];
       expect(await build(screen, "lastMonth", undefined, asked, { ...HEADER, relationship: "TRACKED" }), screen).toBeNull();
       expect(asked, screen).toEqual(["vis.site"]);
@@ -164,7 +190,7 @@ describe("Visibility's screens built on the server, on More Handles' saved figur
   });
 
   test("a screen whose read has nothing saved shows nothing", async () => {
-    for (const screen of ["visibility.competitorsSuggested", "visibility.aiBusinesses", "visibility.aiRead", "visibility.aiSearched", "visibility.aiSources", "visibility.reviewsSay"]) {
+    for (const screen of ["visibility.aiBusinesses", "visibility.aiRead", "visibility.aiSearched", "visibility.aiSources", "visibility.reviewsSay"]) {
       expect(await build(screen, "lastMonth"), screen).toBeNull();
     }
   });

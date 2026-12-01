@@ -46,7 +46,7 @@ export function Change({ by, kind = "count", isNew = false, same = false, arrow,
   const amount = format(Math.abs(by));
   return (
     <span className={cn("whitespace-nowrap font-mono text-[12px]", up !== fewerIsBetter ? "text-success" : "text-destructive")}>
-      {up ? "▲" : "▼"} {kind === "places" ? t("places", { places: amount }) : amount}
+      {up ? "▲" : "▼"} {kind === "places" ? t("places", { places: amount, count: Math.abs(by) }) : amount}
     </span>
   );
 }

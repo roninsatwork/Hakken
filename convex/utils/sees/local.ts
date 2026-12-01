@@ -185,72 +185,88 @@ export function localListingsSees(result: {
   ]);
 }
 
-/** Reviews → Your reviews: those waiting and the oldest wait, the period's new reviews, and the days to answer. */
+/**
+ * How long the oldest review has waited, as a person says it: days, then months, then years, "almost" three years when
+ * it's three quarters of the way there (the review's own page says it the same way).
+ */
+export function waitPhrase(days: number): { code: string; b: number } {
+  if (days < 60) return { code: "waiting", b: days };
+  const months = Math.round(days / 30.44);
+  if (months < 24) return { code: "waitingMonths", b: months };
+  const years = days / 365.25;
+  return years - Math.floor(years) >= 0.75 ? { code: "waitingAlmostYears", b: Math.ceil(years) } : { code: "waitingYears", b: Math.floor(years) };
+}
+
+/** Reviews: those waiting and the oldest wait, and the new reviews of the last 12 months. */
 export function yourReviewsSees(result: {
   listings: readonly unknown[];
-  /** The date menu's period the new reviews are counted over (calendar-periods-plan.md, item 11.1). */
-  period: CalendarPeriod;
-  figures: { newIn: number; newBefore: number; waiting: number; oldestWaitingDays: number | null; daysToAnswer: number | null };
+  figures: { newIn: number; waiting: number; oldestWaitingDays: number | null };
+  competitors: { count: number };
 }): Seen {
   if (result.listings.length === 0) return seen([{ code: "noProfile" }], [{ code: "linkOffice", link: "yourListings", to: toPage("local/listings") }]);
-  const { period } = result;
-  const { newIn, newBefore, waiting, oldestWaitingDays, daysToAnswer } = result.figures;
+  const { newIn, waiting, oldestWaitingDays } = result.figures;
   const says: Array<Maybe<SeenPhrase>> = [
-    waiting > 0 ? { code: "waiting", a: waiting, b: oldestWaitingDays ?? 0 } : { code: "allAnswered" },
-    newIn === 0 && newBefore === 0 ? { code: "noNewReviews", period } : { code: "newReviews", a: newIn, b: newBefore, period },
-    daysToAnswer !== null ? { code: "daysToAnswer", a: daysToAnswer } : null,
+    waiting > 0 ? { ...waitPhrase(oldestWaitingDays ?? 0), a: waiting } : { code: "allAnswered" },
+    newIn > 0 ? { code: "newInYear", a: newIn } : { code: "noneInYear" },
   ];
   const steps: Array<Maybe<SeenStep>> = [
-    waiting > 0 ? { code: "answerWaiting", a: waiting, link: "waitingReviews", to: toPage("reviews", { answered: "waiting" }) } : null,
-    newIn < newBefore ? { code: "askForReviews", period, link: "againstRivals", to: toPage("reviews/rivals") } : null,
+    waiting > 0 ? { code: "answerWaiting", a: waiting, link: "waitingReviews", to: toPage("reviews", { reply: "waiting" }) } : null,
+    newIn === 0
+      ? result.competitors.count > 0
+        ? { code: "askForReviews", link: "competitorReviews", to: toPage("reviews/rivals") }
+        : { code: "askForReviewsAlone", link: "profileManager", to: PROFILE_MANAGER }
+      : null,
   ];
   return seen(says, steps);
 }
 
-/** Reviews → What customers say: the most praised and most complained about, and what rivals are praised for. */
+/** Review sentiment: the most praised and most complained about, and what competitors' reviews mention more than yours. */
 export function customersSaySees(result: {
   read: number;
-  topics: ReadonlyArray<{ topic: string; praise: number; complaints: number; rivalsPraised: number; topRival: { name: string } | null }>;
-  drafts: readonly unknown[];
+  topics: ReadonlyArray<{ topic: string; praise: number; complaints: number; competitors: number; topCompetitor: { name: string } | null }>;
 }): Seen {
   if (result.read === 0 || result.topics.length === 0) return seen([{ code: "notRead" }]);
-  const praised = [...result.topics].sort((left, right) => right.praise - left.praise)[0];
+  const praised = [...result.topics].sort((left, right) => right.praise - left.praise || left.topic.localeCompare(right.topic))[0];
+  // Two topics praised as often say so together, as the page's box does.
+  const tied = result.topics.filter((row) => row !== praised && row.praise > 0 && row.praise === praised.praise).sort((left, right) => left.topic.localeCompare(right.topic))[0] ?? null;
   const complained = [...result.topics].filter((row) => row.complaints > 0).sort((left, right) => right.complaints - left.complaints)[0] ?? null;
-  // Where rivals are praised and you are not, the widest gap first.
-  const rivalsWin = [...result.topics].filter((row) => row.rivalsPraised > row.praise).sort((left, right) => right.rivalsPraised - right.praise - (left.rivalsPraised - left.praise))[0] ?? null;
+  // Where competitors' reviews mention a topic more than yours praise it, the widest gap first.
+  const theirs = [...result.topics].filter((row) => row.competitors > row.praise).sort((left, right) => right.competitors - right.praise - (left.competitors - left.praise))[0] ?? null;
   const says: Array<Maybe<SeenPhrase>> = [
     complained ? { code: "complaints", text: complained.topic, a: complained.complaints } : null,
-    praised.praise > 0 ? { code: "praised", text: praised.topic, a: praised.praise } : null,
-    rivalsWin ? { code: "rivalsPraised", text: rivalsWin.topic, a: rivalsWin.rivalsPraised } : null,
-    result.drafts.length > 0 ? { code: "draftsReady", a: result.drafts.length } : null,
+    praised.praise > 0 ? (tied ? { code: "praisedTie", text: praised.topic, more: tied.topic, a: praised.praise } : { code: "praised", text: praised.topic, a: praised.praise }) : null,
+    theirs ? { code: "competitorsMention", text: theirs.topic, a: theirs.competitors } : null,
   ];
   const steps: Array<Maybe<SeenStep>> = [
-    complained ? { code: "readComplaints", text: complained.topic, link: "seeReviews", to: toPage("reviews", { q: complained.topic }) } : null,
-    rivalsWin?.topRival ? { code: "seeRival", text: rivalsWin.topRival.name, more: rivalsWin.topic, link: "againstRivals", to: toPage("reviews/rivals") } : null,
+    complained ? { code: "readComplaints", text: complained.topic, link: "seeReviews", to: toPage("reviews", { topic: complained.topic }) } : null,
+    theirs?.topCompetitor ? { code: "seeRival", text: theirs.topCompetitor.name, more: theirs.topic, link: "competitorReviews", to: toPage("reviews/rivals") } : null,
   ];
   return seen(says, steps);
 }
 
-/** Reviews → Against rivals: your place by reviews, the gap to the leader, and who answers faster. */
+/** Competitor reviews: your place by reviews, the gap to the leader, and a competitor that replies to more of its reviews. */
 export function reviewsRivalsSees(result: {
-  rows: ReadonlyArray<{ listingId: string; name: string; you: boolean; reviews: number | null; daysToAnswer: number | null }>;
+  rows: ReadonlyArray<{ listingId: string; name: string; source?: string; you: boolean; reviews: number | null; replied: number | null }>;
 }): Seen {
-  const you = result.rows.find((row) => row.you);
+  // Google profiles against Google profiles: a page on Trustpilot or Tripadvisor counts its own reviews.
+  const rows = result.rows.filter((row) => !row.source || row.source === "GOOGLE");
+  const you = rows.find((row) => row.you);
   if (!you) return seen([{ code: "noProfile" }], [{ code: "linkOffice", link: "yourListings", to: toPage("local/listings") }]);
-  const byReviews = [...result.rows].sort((left, right) => (right.reviews ?? 0) - (left.reviews ?? 0) || Number(right.you) - Number(left.you));
+  const byReviews = [...rows].sort((left, right) => (right.reviews ?? 0) - (left.reviews ?? 0) || Number(right.you) - Number(left.you));
   const place = byReviews.indexOf(you) + 1;
   const leader = byReviews[0];
-  const faster = result.rows
-    .filter((row) => !row.you && row.daysToAnswer !== null && (you.daysToAnswer === null || row.daysToAnswer < you.daysToAnswer))
-    .sort((left, right) => left.daysToAnswer! - right.daysToAnswer!)[0] ?? null;
+  const repliesMore = rows
+    .filter((row) => !row.you && row.replied !== null && row.replied > (you.replied ?? 0))
+    .sort((left, right) => right.replied! - left.replied!)[0] ?? null;
+  const share = (value: number | null) => Math.round((value ?? 0) * 100);
   const says: Array<Maybe<SeenPhrase>> = [
-    place === 1 ? { code: "lead", a: result.rows.length } : { code: "place", a: place, b: result.rows.length },
+    place === 1 ? { code: "lead", a: rows.length } : { code: "place", a: place, b: rows.length },
     leader.you ? null : { code: "gap", text: leader.name, a: (leader.reviews ?? 0) - (you.reviews ?? 0) },
-    faster ? { code: "faster", text: faster.name, a: faster.daysToAnswer!, b: you.daysToAnswer ?? 0 } : null,
+    repliesMore ? { code: "repliesMore", text: repliesMore.name, a: share(repliesMore.replied), b: share(you.replied) } : null,
   ];
   const steps: Array<Maybe<SeenStep>> = [
     leader.you ? null : { code: "seeLeader", text: leader.name, link: "seeBusiness", to: businessOf(null, leader.listingId) },
-    faster ? { code: "answerFaster", link: "waitingReviews", to: toPage("reviews", { answered: "waiting" }) } : null,
+    repliesMore ? { code: "answerWaiting", link: "waitingReviews", to: toPage("reviews", { reply: "waiting" }) } : null,
   ];
   return seen(says, steps);
 }

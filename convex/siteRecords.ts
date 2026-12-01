@@ -16,6 +16,7 @@ import { heldTo, listOrder, listPageArgs, listPageSeenResult, pageOfList, prepar
 import { seen } from "./utils/hakkenSees";
 import { featureRecordSees } from "./utils/sees/google";
 import { rivalSees } from "./utils/sees/competitors";
+import { wordStartMatcher } from "./utils/wordStarts";
 import { bare, isHost } from "./siteGoogleSerp";
 import { serpPagesKeptFrom } from "./seoCollectionPolicy";
 import { askedQuestions, QUESTIONS_FOR_CITED_PAGES } from "./siteFigures";
@@ -658,6 +659,8 @@ const sharedSearchesArgs = {
   siteId: v.id("companyWebsites"),
   rivalId: v.id("companyWebsites"),
   lead: v.optional(v.union(v.literal("THEM"), v.literal("YOU"))),
+  /** Keywords starting with these words (competitor-comparison-plan-2026-12-01.md: the table gained a search box). */
+  search: v.optional(v.string()),
   ...listPageArgs,
   sort: v.optional(v.union(
     v.literal("keyword"), v.literal("theirs"), v.literal("yours"), v.literal("gap"), v.literal("volume"), v.literal("theirVisits"),
@@ -703,7 +706,9 @@ export async function readSharedSearches(ctx: SiteReader, args: ObjectType<typeo
     if (yourPosition === undefined) return [];
     return [{ id: row.id, keyword: row.keyword, theirPosition, yourPosition, volume: row.volume, theirTraffic: row.traffic }];
   });
+  const matches = wordStartMatcher(args.search?.trim() ?? "");
   const shared = every
+    .filter((row) => !matches || matches(row.keyword))
     .filter((row) => (args.lead !== "THEM" || row.theirPosition < row.yourPosition) && (args.lead !== "YOU" || row.yourPosition < row.theirPosition))
     .sort(listOrder(SHARED_SORTS, args.sort ?? "theirVisits", args.direction, (row) => row.keyword));
   const shown = pageOfList(shared, args.page, args.rows);

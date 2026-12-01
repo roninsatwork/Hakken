@@ -3,8 +3,6 @@
   "tables": [
     "business|category|distance|rating|reviews|claimed|mapBox|actions",
     "business|category|rating|reviews|photos|booking|mapBox|actions",
-    "business|listing|rating|reviews|new|answered|days",
-    "business|star5|star4|star3|star2|star1|rating",
     "channel|address|collect|status|lastRead|found|actions",
     "company|plan|status|amount|paid|cancel|sync|stripe",
     "group|shared|split|shown|clicks|enquiries|recent|owner|sure",

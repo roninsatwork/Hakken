@@ -265,6 +265,11 @@ function businessFindings(data: Row): OwnFound[] {
   if (inAi && farApart(inAi[0], inAi[1])) found.push(vsBeside("named", name, "named", inAi[0], inAi[1], you, gapScore(1.3, inAi[0], inAi[1])));
   const days = pair("daysToAnswer");
   if (days && Math.abs(days[0] - days[1]) >= 2) found.push(vsBeside("reply", name, "daysToAnswer", days[0], days[1], you, 1.1));
+  // Its new reviews in the last 12 months and the share it replied to, beside yours (reviews-redo-plan-2026-12-01.md).
+  const fresh = pair("newReviews");
+  if (fresh && fresh[0] !== fresh[1]) found.push(vsBeside("new", name, "newReviews", fresh[0], fresh[1], you, 1.4));
+  const replied = pair("repliedPercent");
+  if (replied && Math.abs(replied[0] - replied[1]) >= 20) found.push(vsBeside("replied", name, "repliedSharePercent", replied[0], replied[1], you, 1.2));
   const posts = partOf(data, "posts");
   const inDates = numberIn(posts, "inDates") ?? 0;
   const before = numberIn(posts, "before") ?? 0;

@@ -49,6 +49,9 @@ const FORMS = new Set([
   // same decision).
   "src/app/(dashboard)/app/analytics/[siteId]/tracking-health/page.tsx",
   "src/app/(dashboard)/app/analytics/[siteId]/tracking-health/check/page.tsx",
+  // One review's own page: it holds one review and no chart, so it carries no box (Anthony, 1 December 2026, of the
+  // Reviews plan's question 4: "ok"; reviews-redo-plan-2026-12-01.md).
+  "src/app/(dashboard)/app/sites/[siteId]/reviews/review/page.tsx",
   // Visibility's websites list, and a draft the team wrote: neither is one website's figures (the same decision).
   "src/app/(dashboard)/app/sites/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/drafts/[draftId]/page.tsx",
@@ -83,7 +86,8 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/sites/[siteId]/assets/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/your-pages/page.tsx",
   // So did Google results, all six pages (google-results-removal-2026-11-30.md): their old addresses only forward, to
-  // Keywords, Fan-out queries, New and lost, Organic competitors and the Overview.
+  // Keywords, Fan-out queries, New and lost, Competitor overview (Organic competitors until 1 December 2026) and the
+  // Overview.
   "src/app/(dashboard)/app/sites/[siteId]/google/searches/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/google/fan-out/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/google/moves/page.tsx",
@@ -104,6 +108,10 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/sites/[siteId]/backlinks/anchors/anchor/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/backlinks/ips/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/backlinks/new-lost/page.tsx",
+  // So did Organic competitors and Suggested competitors (organic-suggested-removal-2026-12-01.md): their old addresses
+  // only forward to Competitor overview.
+  "src/app/(dashboard)/app/sites/[siteId]/competitors/organic/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/competitors/suggested/page.tsx",
   // So did Web mentions, all three pages (web-mentions-removal-2026-11-30.md): their old addresses only forward to the
   // Overview.
   "src/app/(dashboard)/app/sites/[siteId]/mentions/page.tsx",

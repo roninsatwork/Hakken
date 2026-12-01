@@ -10358,9 +10358,7 @@
     },
     "tickSelect": {
       "selectAll": "Seleziona tutto",
-      "deselectAll": "Deseleziona tutto",
-      "none": "Nessuno",
-      "some": "{count} di {total}"
+      "deselectAll": "Deseleziona tutto"
     },
     "table": {
       "noEntries": "Nessuna voce trovata",
@@ -10515,7 +10513,7 @@
     "change": {
       "new": "Nuovo",
       "same": "Invariato",
-      "places": "{places} posizioni"
+      "places": "{count, plural, one {{places} posizione} other {{places} posizioni}}"
     },
     "hakkenSees": {
       "title": "Cosa vede {platformName}",
@@ -10798,7 +10796,8 @@
         "voiceSharePercent": "delle menzioni nelle risposte AI",
         "linkSharePercent": "dei link nelle risposte AI",
         "noLinkSharePercent": "delle pagine che la nominano non hanno link",
-        "answeredSharePercent": "delle nuove recensioni con risposta",
+        "repliedSharePercent": "delle sue recensioni con risposta",
+        "fiveStarSharePercent": "delle sue recensioni a cinque stelle",
         "errorVisits": "visite con un errore",
         "wentBack": "visite tornate subito indietro",
         "errorPages": "pagine con errori",
@@ -11348,19 +11347,17 @@
         "localMarket": "Mercato locale",
         "localActivity": "Attività dei concorrenti",
         "localListings": "Le tue schede",
-        "reviewsYours": "Le tue recensioni",
-        "reviewsSay": "Cosa dicono i clienti",
-        "reviewsRivals": "Contro i concorrenti",
+        "reviewsYours": "Recensioni",
+        "reviewsSay": "Sentiment delle recensioni",
+        "reviewsRivals": "Recensioni dei concorrenti",
         "keywordsAll": "Parole chiave",
         "keywordsPages": "Pagine",
         "keywordsBands": "Fasce di posizione",
         "keywordsNewLost": "Nuove e perse",
         "keywordsStructure": "Struttura del sito",
-        "competitorsSideBySide": "Confronto diretto",
-        "competitorsOrganic": "Concorrenti organici",
+        "competitorsSideBySide": "Confronto con i concorrenti",
         "competitorsGap": "Divario di contenuti",
         "competitorsMap": "Panoramica dei concorrenti",
-        "competitorsSuggested": "Concorrenti suggeriti",
         "backlinksDomains": "Domini di riferimento",
         "backlinksBroken": "Backlink interrotti",
         "siteAudit": "Controllo del sito"
@@ -11627,7 +11624,7 @@
         },
         "unknown": "Un trattino vuol dire che quel sito non è stato trovato per le tue ricerche.",
         "found": "{count, plural, one {# sito si posiziona} other {{figure} siti si posizionano}} per le tue stesse ricerche.",
-        "seeAll": "Vedi Concorrenti organici →",
+        "seeAll": "Vedi la Panoramica dei concorrenti →",
         "readout": {
           "searches": "ricerche per cui si posiziona",
           "visits": "visite stimate al mese"
@@ -11655,7 +11652,14 @@
         "trackedUndated": "Gli ultimi 12 mesi, mese per mese."
       },
       "caption": "Ultimi 12 mesi · Mensile",
-      "yearsCaption": "{year} rispetto al {lastYear} · Mensile"
+      "yearsCaption": "{year} rispetto al {lastYear} · Mensile",
+      "business": {
+        "views": {
+          "you": "Solo il tuo profilo"
+        },
+        "websites": "Attività",
+        "everyWebsite": "Tutte le attività"
+      }
     },
     "aiMentions": {
       "title": "Menzioni",
@@ -12244,42 +12248,77 @@
       "sourcesLinked": "Le pagine collegate sotto la risposta."
     },
     "rivalRecord": {
-      "description": "Come si confronta {rival} con {site}: su ogni ricerca per cui vi posizionate entrambi, chi è davanti.",
+      "description": "Uno dei concorrenti che segui, accanto a {site}. Dove si posiziona sopra di te e cosa ha fatto il mese scorso.",
       "eye": {
-        "theyLead": "Ricerche in cui {rival} è sopra di te"
+        "theyLead": "Parole chiave dove {rival} si posiziona sopra di te",
+        "competitorsAverage": "I tuoi concorrenti in media"
       },
       "missingTitle": "Nessun concorrente scelto",
-      "missingBody": "Apri un concorrente da Confronto diretto per confrontarlo qui.",
+      "missingBody": "Torna indietro e fai clic su un concorrente per vederlo qui.",
       "notFoundTitle": "Concorrente non trovato",
-      "notFoundBody": "Quel sito non è tra i concorrenti accanto a questo.",
-      "openTheirs": "Apri le loro schermate",
+      "notFoundBody": "Quel sito non è un concorrente che segui per questo sito.",
+      "openTheirs": "Vedi tutto su di lui",
       "figures": {
-        "traffic": "Visite al mese",
-        "keywords": "Ricerche per cui si posiziona",
-        "linking": "Siti che rimandano a esso",
-        "rank": "Forza del sito",
-        "yours": "Il tuo: {value}"
+        "traffic": "Traffico organico",
+        "keywords": "Parole chiave organiche",
+        "linking": "Domini di riferimento",
+        "rank": "Domain rank",
+        "yours": "Tuo: {value}"
       },
-      "tableTitle": "Ricerche per cui vi posizionate entrambi",
-      "tableHint": "Prima le loro ricerche di maggior valore.",
-      "leads": {
-        "THEM": "Dove sono davanti loro",
-        "YOU": "Dove sei davanti tu",
-        "ALL": "Ogni ricerca in comune"
-      },
+      "tableTitle": "Parole chiave in comune",
+      "tableHint": "Prima le parole chiave che gli portano più traffico.",
       "columns": {
-        "keyword": "Ricerca",
-        "theirs": "La loro posizione",
-        "yours": "La tua posizione",
-        "gap": "Posizioni tra voi",
-        "volume": "Ricerche al mese",
-        "theirVisits": "Le loro visite"
+        "keyword": "Parola chiave",
+        "theirs": "Posizione",
+        "theirsHint": "La sua posizione su Google",
+        "yours": "Tua",
+        "yoursHint": "La tua posizione su Google",
+        "gap": "Distanza",
+        "gapHint": "Posizioni tra voi",
+        "volume": "Volume",
+        "volumeHint": "Volume di ricerca",
+        "theirVisits": "Traffico",
+        "theirVisitsHint": "Il suo traffico organico da questa parola chiave"
       },
-      "empty": "Ancora nessuna ricerca in comune qui.",
-      "sharedOf": "Questo sito e {rival} condividono {total} ricerche tra tutte quelle per cui si posizionano. Qui sotto quelle presenti in entrambi gli elenchi conservati, prima le più preziose per loro.",
-      "sharedHeldOf": "{held} delle {total} ricerche che condividete sono in entrambi gli elenchi conservati e vengono confrontate qui, prima le più preziose per loro.",
-      "trafficTitle": "Visitatori da Google: {rival} contro di te",
-      "trafficHint": "Visitatori stimati da Google, {byStep}, dai dati che Visibilità conserva."
+      "empty": "Ancora nessuna parola chiave in comune qui.",
+      "sharedOf": "{total, plural, one {Avete # parola chiave in comune.} other {Avete # parole chiave in comune. Prima quelle che portano più traffico a {rival}.}}",
+      "sharedHeldOf": "La tabella mostra {held} delle {total} parole chiave in comune. Prima quelle che portano più traffico a {rival}.",
+      "tracked": "Sopra di te su {beats} delle tue {compared, plural, one {# parola chiave seguita} other {# parole chiave seguite}}",
+      "lastChecked": "Ultimo controllo {day}",
+      "chartTitle": "{rival} e tu",
+      "month": {
+        "new": "Nuove parole chiave il mese scorso",
+        "climbed": "Parole chiave salite il mese scorso",
+        "fell": "Parole chiave scese il mese scorso",
+        "average": "I tuoi concorrenti hanno in media {value}",
+        "biggest": "Nuova parola chiave più grande",
+        "biggestDetail": "Posizione {position} · {volume} ricerche al mese"
+      },
+      "show": "Mostra",
+      "views": {
+        "THEM": "Si posiziona sopra di te",
+        "YOU": "Ti posizioni sopra di lui",
+        "ALL": "Tutte le parole chiave in comune",
+        "PAGES": "Le sue pagine citate dalle risposte IA"
+      },
+      "searchKeyword": "Cerca una parola chiave…",
+      "pages": {
+        "title": "Le sue pagine citate dalle risposte IA",
+        "search": "Cerca una pagina o un prompt…",
+        "citedBy": "Citata da",
+        "everyPlatform": "Tutte le piattaforme IA",
+        "empty": "Nessuna risposta IA cita ancora le sue pagine.",
+        "columns": {
+          "page": "Pagina",
+          "prompt": "Prompt",
+          "platforms": "Piattaforme",
+          "platformsHint": "Piattaforme IA che la citano",
+          "citations": "Citazioni",
+          "citationsHint": "Volte in cui le risposte IA la citano"
+        },
+        "noMatch": "Nessuna pagina o prompt corrisponde."
+      },
+      "noMatch": "Nessuna parola chiave corrisponde."
     },
     "domainRecord": {
       "description": "Un sito che rimanda al tuo. Quanto è forte e i backlink che ti invia.",
@@ -12458,65 +12497,69 @@
       "outsideAllVisits": "Insieme, queste cartelle hanno il {searches} delle ricerche del sito e, secondo le stime, tutte le sue visite: le ricerche fuori da quelle conservate ne portano quasi nessuna."
     },
     "sideBySide": {
-      "title": "Confronto diretto",
+      "title": "Confronto con i concorrenti",
       "eye": {
-        "middle": "Il concorrente a metà del tuo gruppo",
-        "youAbove": "Ricerche in cui sei sopra di lui"
+        "middle": "Il concorrente a metà tra i tuoi",
+        "youAbove": "Parole chiave dove ti posizioni sopra di lui"
       },
-      "description": "Come si confronta questo sito con i suoi concorrenti? Ognuno com'era al suo ultimo controllo. Apri un concorrente per il confronto ricerca per ricerca.",
+      "description": "Il tuo sito accanto ai concorrenti che segui. Fai clic su un concorrente per vedere le parole chiave dove si posiziona sopra di te.",
       "columns": {
         "website": "Sito",
-        "traffic": "Traffico stimato",
-        "keywords": "Parole chiave",
-        "top3": "Prime 3",
-        "linking": "Siti che linkano",
-        "rank": "Rank del dominio",
-        "ai": "Nominato dall'AI",
-        "beatsYou": "Davanti su",
-        "youBeat": "Dietro su",
-        "verdict": "Come si confrontano"
+        "competitor": "Concorrente",
+        "traffic": "Traffico",
+        "trafficHint": "Traffico organico",
+        "change": "Su o giù",
+        "changeHint": "Traffico organico, su o giù da {month}",
+        "keywords": "Parole",
+        "keywordsHint": "Parole chiave organiche",
+        "domains": "Domini rif.",
+        "domainsHint": "Domini di riferimento",
+        "new": "Nuove",
+        "newHint": "Parole chiave per cui ha iniziato a posizionarsi il mese scorso",
+        "climbed": "Salite",
+        "climbedHint": "Parole chiave su cui è salito il mese scorso",
+        "fell": "Scese",
+        "fellHint": "Parole chiave su cui è sceso il mese scorso"
       },
-      "searchesOf": "{count} su {total} ricerche",
       "verdicts": {
         "TOO_NEW": "Troppo presto per dirlo",
-        "AHEAD": "Avanti",
-        "LEVEL": "Alla pari",
-        "BEHIND": "Indietro",
-        "GONE_QUIET": "Silenzioso",
-        "NOT_CHECKED": "Non ancora controllato"
+        "AHEAD": "Si posiziona sopra di te",
+        "LEVEL": "Alla pari con te",
+        "BEHIND": "Si posiziona sotto di te",
+        "GONE_QUIET": "Non compare più",
+        "NOT_CHECKED": "Non compare ancora"
       },
-      "chartTitle": "Traffico stimato",
-      "chartHint": "Questo sito e gli altri del suo gruppo nelle date scelte.",
-      "empty": "Ancora nessun altro sito in questo gruppo.",
-      "chartHintSome": "Questo sito e i {shown} dei suoi {total} concorrenti con più traffico all'ultimo controllo, nelle date scelte."
+      "chartTitle": "Tu e i tuoi concorrenti",
+      "empty": "Ancora nessun sito da mostrare.",
+      "measures": {
+        "estimatedTraffic": "Traffico organico",
+        "rankedKeywordsTotal": "Parole chiave organiche",
+        "referringDomains": "Domini di riferimento",
+        "domainRank": "Domain rank"
+      },
+      "show": "Mostra",
+      "views": {
+        "stand": "Dove ti trovi",
+        "moves": "Il mese scorso"
+      },
+      "trafficFilter": "Traffico",
+      "trafficEvery": "Su e giù",
+      "ways": {
+        "UP": "Su",
+        "DOWN": "Giù"
+      },
+      "findCompetitor": "Cerca un concorrente…",
+      "movesEmpty": "Non segui ancora nessun concorrente.",
+      "notChecked": "I concorrenti sono controllati una volta al mese. L'ultimo controllo è stato il {day}."
     },
     "organic": {
-      "title": "Concorrenti organici",
-      "description": "Chi altro si posiziona per le stesse ricerche? I siti che ne condividono di più con questo, prima quelli con più sovrapposizione.",
-      "searchPlaceholder": "Trova un sito…",
-      "kindFilter": "Tipo",
-      "anyKind": "Qualsiasi tipo",
       "kinds": {
         "COMPETITOR": "Concorrente",
         "DIRECTORY": "Directory",
         "PUBLISHER": "Editore",
         "SUPPLIER": "Fornitore",
         "OTHER": "Non si capisce"
-      },
-      "columns": {
-        "website": "Sito",
-        "kind": "Tipo",
-        "shared": "Parole chiave in comune",
-        "position": "Posizione media",
-        "traffic": "Il tuo traffico sulle parole chiave condivise",
-        "tracked": "Seguito",
-        "domainKeywords": "Tutte le loro parole chiave",
-        "domainTraffic": "Tutto il loro traffico"
-      },
-      "empty": "Nessun concorrente organico trovato per ora.",
-      "noMatch": "Nessun sito corrisponde.",
-      "readOf": "{count} dei {total} siti che si posizionano per le stesse ricerche: quelli che ne condividono di più con questo. Gli altri non vengono letti.",
-      "competitor": "Chi compete con un sito per le stesse ricerche viene raccolto solo per i tuoi siti web. Per confrontare questo concorrente con il tuo, apri Confronto diretto."
+      }
     },
     "gap": {
       "title": "Divario di contenuti",
@@ -12547,19 +12590,6 @@
         "competitor": "Il divario di contenuti è per i tuoi siti: le ricerche per cui i concorrenti si posizionano e tu no.",
         "competitorLink": "Apri il divario di contenuti di {host}"
       }
-    },
-    "suggested": {
-      "title": "Concorrenti suggeriti",
-      "description": "Quali siti vale la pena seguire? Citati nelle risposte AI, o posizionati sulle stesse ricerche. Li aggiungiamo noi per te.",
-      "columns": {
-        "website": "Sito",
-        "why": "Perché"
-      },
-      "namedByAi": "Nominato in {times} risposte AI",
-      "ranksFor": "Si posiziona su {count} delle stesse ricerche",
-      "empty": "Nessun suggerimento al momento.",
-      "searchPlaceholder": "Trova un sito…",
-      "noMatch": "Nessun sito corrisponde."
     },
     "aiAnswers": {
       "stances": {
@@ -13453,151 +13483,183 @@
         "TRUSTPILOT": "Trustpilot",
         "TRIPADVISOR": "Tripadvisor"
       },
+      "and": "e",
       "yours": {
-        "title": "Le tue recensioni",
-        "eye": {
-          "stars": "Stelle in media, {period}"
-        },
-        "description": "Ogni recensione sulle tue schede collegate, dalla più recente, e se hai risposto.",
+        "title": "Recensioni",
+        "description": "Ogni recensione sul tuo Profilo dell'attività su Google, dalla più recente, e se hai risposto. Fai clic su una recensione per leggerla per intero.",
         "figures": {
-          "rating": "Valutazione",
-          "ratingGoogle": "{offices, plural, =1 {Google} =2 {Google, entrambe le sedi} other {Google, # sedi}}",
+          "rating": "Valutazione media",
+          "ratingRange": "I tuoi concorrenti hanno da {low} a {high}",
+          "ratingOne": "I tuoi concorrenti hanno {low}",
+          "noCompetitors": "Segui un concorrente da Mercato locale per confrontare",
           "new": "Nuove recensioni",
-          "waiting": "Senza risposta",
-          "noneWaiting": "Ogni recensione ha una risposta",
-          "oldestWaiting": "La più vecchia aspetta da {days, plural, =1 {# giorno} other {# giorni}}",
-          "daysToAnswer": "Giorni per rispondere",
-          "daysToAnswerDetail": "Media, {period}"
+          "newDetail": "Negli ultimi 12 mesi · i tuoi concorrenti ne hanno ricevute {count}",
+          "newDetailAlone": "Negli ultimi 12 mesi",
+          "responses": "Risposte alle recensioni",
+          "responsesValue": "{replied} su {total}",
+          "mostRepliedAll": "{name} ha risposto a tutte",
+          "mostReplied": "{name} ha risposto al {share}%",
+          "noneReplied": "Nessun concorrente ha ancora risposto",
+          "fiveStar": "Recensioni a 5 stelle",
+          "fiveStarDetail": "I tuoi concorrenti {share}%"
         },
-        "chartTitle": "Nuove recensioni",
-        "chartHint": "Nuove recensioni su tutte le schede, {byStep}, e la media delle stelle.",
-        "chartReviews": "Nuove recensioni",
-        "chartStars": "Media stelle",
-        "chartReviewsLeft": "Nuove recensioni (sinistra)",
-        "chartStarsRight": "Media stelle (destra)",
+        "chartTitle": "Nuove recensioni ogni mese",
+        "measures": {
+          "new": "Nuove recensioni",
+          "total": "Recensioni"
+        },
         "searchPlaceholder": "Cerca parole in una recensione…",
-        "listingFilter": "Scheda",
-        "everyListing": "Tutte le schede",
         "starsFilter": "Stelle",
-        "anyStars": "Qualsiasi stella",
-        "stars": {
-          "low": "Da 1 a 3 stelle",
-          "high": "4 e 5 stelle"
+        "anyStars": "Qualsiasi numero di stelle",
+        "star": "{count, plural, =1 {# stella} other {# stelle}}",
+        "replyFilter": "Risposta",
+        "replyEvery": "Con o senza risposta",
+        "reply": {
+          "replied": "Con risposta",
+          "waiting": "Ancora senza risposta"
         },
-        "answeredFilter": "Risposta",
-        "answeredOrNot": "Con o senza risposta",
-        "answers": {
-          "waiting": "Non ancora",
-          "answered": "Con risposta"
-        },
-        "notAnsweredBar": "senza risposta",
+        "topicFilter": "Argomento",
+        "topicEvery": "Tutti gli argomenti",
+        "sitesFilter": "Siti di recensioni",
+        "sitesEvery": "Tutti i siti di recensioni",
         "columns": {
-          "date": "Data",
-          "listing": "Scheda",
-          "stars": "Stelle",
           "review": "Recensione",
+          "stars": "Stelle",
           "reviewer": "Autore",
-          "answered": "Risposta"
+          "office": "Sede",
+          "date": "Data",
+          "reply": "Risposta"
         },
-        "noMatch": "Nessuna recensione corrisponde a questi filtri.",
-        "empty": "Nessuna recensione è stata ancora letta: verranno lette al prossimo controllo.",
-        "starsOnly": "Solo stelle, senza parole",
-        "localGuide": "Local Guide",
-        "answeredAfter": "Dopo {days, plural, =0 {lo stesso giorno} =1 {# giorno} other {# giorni}}",
-        "notYet": "Non ancora · {days, plural, =1 {# giorno} other {# giorni}}"
+        "noMatch": "Nessuna recensione corrisponde.",
+        "empty": "Ancora nessuna recensione da mostrare. Arrivano a ogni controllo.",
+        "starsOnly": "Solo stelle, nessun testo"
       },
-      "rivals": {
-        "title": "Recensioni a confronto con i concorrenti",
-        "eye": {
-          "answering": "Il concorrente che risponde di più"
-        },
-        "description": "Le tue recensioni accanto ai concorrenti che segui: quante, quanto buone e quanto rapidamente risponde ogni attività.",
+      "record": {
+        "missingTitle": "Nessuna recensione scelta",
+        "missingBody": "Apri una recensione da Recensioni per vederla qui.",
+        "notFound": "Questa recensione non è più sui tuoi profili.",
+        "description": "Una recensione della tua {office} su Google.",
+        "descriptionElsewhere": "Una recensione della tua attività su {site}.",
+        "replied": "Con risposta",
+        "waiting": "Ancora senza risposta",
+        "localGuide": "Local Guide",
+        "openOnGoogle": "Apri su Google",
         "figures": {
-          "place": "La tua posizione per recensioni",
-          "placeOf": "{place}° su {of}",
-          "placeDetail": "Recensioni Google, concorrenti di {office}",
-          "gap": "Distanza dal primo",
-          "gapDetail": "{name} riceve {times} recensioni per ognuna delle tue",
-          "youLead": "Hai più recensioni di tutti",
-          "fastest": "Il più rapido a rispondere",
-          "days": "{days, plural, =0 {Lo stesso giorno} =1 {# giorno} other {# giorni}}",
-          "fastestDetail": "{name} · tu impieghi {days}",
-          "noReplies": "Non ancora noto: Google data le risposte più vecchie solo per anno",
-          "best": "Valutazione migliore",
-          "bestDetail": "{name} · tu {rating}"
+          "stars": "Stelle",
+          "starsDetail": "La tua media è {average}",
+          "waiting": "In attesa di risposta",
+          "since": "Dal {day}",
+          "reply": "Risposta",
+          "repliedOn": "Il {day}",
+          "repliedRough": "Google non indica il giorno",
+          "topic": "Argomento",
+          "topicDetail": "Lodato in {count} delle tue {total, plural, one {# recensione} other {# recensioni}}"
         },
-        "chartTitle": "Recensioni Google, {period}",
-        "chartHint": "Quante recensioni ha ogni attività, {byStep}. Una linea più ripida indica un'attività che raccoglie recensioni più in fretta.",
-        "youAndRivals": "tu e {count, plural, =1 {# concorrente} other {# concorrenti}}",
-        "columns": {
-          "business": "Attività",
-          "listing": "Scheda",
-          "rating": "Valutazione",
-          "reviews": "Recensioni",
-          "new": "Nuove, {period}",
-          "answered": "Con risposta",
-          "days": "Giorni per rispondere"
+        "wait": {
+          "days": "{count, plural, =1 {# giorno} other {# giorni}}",
+          "months": "{count, plural, =1 {# mese} other {# mesi}}",
+          "years": "{count, plural, =1 {# anno} other {# anni}}",
+          "almostYears": "Quasi {count} anni"
         },
-        "empty": "Segui un concorrente da Le tue schede o Mercato locale, e le sue recensioni compariranno qui dal prossimo controllo."
+        "reviewTitle": "La recensione",
+        "starsOnly": "Solo stelle, nessun testo",
+        "replyTitle": "Una risposta da pubblicare",
+        "replyHint": "Scritta con il tuo tono per questa recensione. Copiala, cambia ciò che vuoi e pubblicala su Google.",
+        "copy": "Copia la risposta",
+        "copied": "Copiata",
+        "noDraft": "Non c'è una risposta pronta per questa recensione.",
+        "descriptionNamed": "Una recensione di {name} su Google."
       },
       "say": {
-        "title": "Cosa dicono i clienti",
-        "description": "Cosa lodano e di cosa si lamentano i recensori, letto da ogni recensione sulle tue schede, accanto ai tuoi concorrenti.",
-        "reading": "{count, plural, =1 {# recensione è} other {# recensioni sono}} ancora in lettura; gli argomenti si completano man mano.",
+        "title": "Sentiment delle recensioni",
+        "description": "Cosa lodano e di cosa si lamentano le tue recensioni, accanto agli argomenti delle recensioni dei tuoi concorrenti. Fai clic su un argomento citato nelle tue recensioni per leggerle.",
+        "reading": "{count, plural, =1 {# recensione è} other {# recensioni sono}} ancora in lettura. Gli argomenti si completano man mano.",
         "figures": {
           "praised": "Il più lodato",
-          "inReviews": "In {count, plural, =1 {# recensione} other {# recensioni}}",
-          "nothingYet": "Ancora niente di letto",
-          "complained": "Il più criticato",
-          "complainedDetail": "In {count, plural, =1 {# recensione} other {# recensioni}}, {thisYear} quest'anno",
-          "noComplaints": "Nessuna critica letta",
-          "rivalsFor": "Lodato nei concorrenti",
-          "rivalsForDetail": "{name}, in {count, plural, =1 {# recensione} other {# recensioni}} · tu {yours}",
-          "noRivals": "Segui un concorrente per confrontare",
-          "fiveStar": "Recensioni a 5 stelle",
-          "rivalsShare": "Concorrenti {share}%",
-          "oneStar": "1 stella {share}%"
+          "praisedDetail": "In {count} delle tue {total, plural, one {# recensione} other {# recensioni}}",
+          "praisedTie": "Ciascuno in {count} delle tue {total, plural, one {# recensione} other {# recensioni}}",
+          "nothingYet": "Ancora niente di lodato",
+          "complaints": "Lamentele",
+          "complaintsNone": "Nessuna nelle tue {total, plural, one {# recensione} other {# recensioni}}",
+          "complaintsTop": "Soprattutto su {topic}",
+          "competitorsTop": "Argomento principale dei concorrenti",
+          "competitorsTopDetail": "{name}, in {count, plural, one {# recensione} other {# recensioni}}",
+          "noCompetitors": "Segui un concorrente da Mercato locale per confrontare",
+          "read": "Recensioni lette",
+          "readValue": "{read} su {total}",
+          "readDetail": "{count, plural, =1 {# ha} other {# hanno}} solo stelle, nessun testo",
+          "readAll": "Ogni recensione ha un testo",
+          "noCompetitorTopics": "Google non mostra ancora argomenti per i tuoi concorrenti"
         },
-        "topics": {
-          "title": "Argomenti nelle tue recensioni",
-          "description": "Quante recensioni lodano o criticano ogni aspetto, e quanto spesso lo lodano le recensioni dei concorrenti.",
-          "from": "da {count, plural, =1 {# recensione} other {# recensioni}}",
-          "empty": "Ancora nessun argomento: compaiono quando Google estrae parole dalle tue recensioni e ogni recensione è stata letta.",
-          "columns": {
-            "topic": "Argomento",
-            "praise": "Lodi",
-            "complaints": "Critiche",
-            "rivals": "Lodi ai concorrenti",
-            "against": "Contro i concorrenti"
-          }
+        "chart": {
+          "title": "Argomenti nelle recensioni",
+          "hint": "I {count} argomenti più citati. La tabella li ha tutti e {all}.",
+          "hintAll": "Ogni argomento, i tuoi accanto a quelli dei concorrenti.",
+          "you": "Le tue recensioni",
+          "competitors": "Recensioni dei concorrenti"
         },
-        "verdicts": {
-          "losing": "Perso a favore dei concorrenti",
-          "complaints": "Più critiche che lodi",
-          "own": "Tutto tuo · i concorrenti raramente vincono qui",
-          "strength": "Un punto di forza",
-          "mixed": "Misto"
+        "from": "{count} nelle tue recensioni",
+        "searchPlaceholder": "Cerca un argomento…",
+        "columns": {
+          "topic": "Argomento",
+          "praise": "Lodi",
+          "praiseHint": "Le tue recensioni che lo lodano",
+          "complaints": "Lamentele",
+          "complaintsHint": "Le tue recensioni che se ne lamentano",
+          "competitors": "Concorrenti",
+          "competitorsHint": "Le recensioni dei concorrenti che lo citano, come le conta Google",
+          "newest": "Più recente",
+          "newestHint": "La tua recensione più recente che lo cita"
         },
-        "stars": {
-          "title": "Come si dividono le stelle",
-          "description": "Recensioni Google di ogni attività, per stelle. Poche recensioni basse abbassano la media più in fretta di quanto molte alte la alzino.",
-          "empty": "Google non ha ancora mostrato la suddivisione delle stelle: viene letta con ogni profilo.",
-          "columns": {
-            "business": "Attività",
-            "stars": "{count, plural, =1 {# stella} other {# stelle}}",
-            "rating": "Valutazione"
-          }
+        "empty": "Ancora nessun argomento da mostrare.",
+        "noMatch": "Nessun argomento corrisponde."
+      },
+      "rivals": {
+        "title": "Recensioni dei concorrenti",
+        "description": "Le tue recensioni accanto ai concorrenti che segui vicino a questa sede. Fai clic su un concorrente per vederne le recensioni.",
+        "figures": {
+          "reviews": "Recensioni",
+          "placeDetail": "{place}º su {of} · {name} ne ha {count}",
+          "leadDetail": "Il numero più alto tra {of} attività",
+          "rating": "Valutazione media",
+          "ratingBest": "{names} {count, plural, =1 {ha} other {hanno}} {rating}",
+          "ratingYouBest": "La migliore tra {of} attività",
+          "new": "Nuove recensioni",
+          "newDetail": "Negli ultimi 12 mesi · {name} ne ha ricevute {count}",
+          "newDetailAlone": "Negli ultimi 12 mesi",
+          "responses": "Risposte alle recensioni",
+          "responsesOne": "{name} {share}%"
         },
-        "drafts": {
-          "title": "In attesa di risposta · bozze pronte",
-          "hint": "{platformName} scrive una bozza di risposta con il tuo tono per ogni recensione in attesa. Copiala, cambia ciò che vuoi e pubblicala su Google. Usa l'IA · circa {cost} a risposta.",
-          "hintUnpriced": "{platformName} scrive una bozza di risposta con il tuo tono per ogni recensione in attesa. Copiala, cambia ciò che vuoi e pubblicala su Google. Usa l'IA, con il costo indicato dalla prima bozza.",
-          "none": "Le risposte sono in preparazione: compaiono qui man mano che vengono scritte.",
+        "chartTitle": "Recensioni Google nel tempo",
+        "measures": {
+          "total": "Recensioni",
+          "new": "Nuove recensioni"
+        },
+        "show": "Mostra",
+        "views": {
+          "reviews": "Recensioni",
+          "stars": "Stelle"
+        },
+        "findCompetitor": "Cerca un concorrente…",
+        "youAndCompetitors": "{count, plural, =0 {solo tu, ancora nessun concorrente} =1 {tu e # concorrente} other {tu e # concorrenti}}",
+        "youRow": "{name} (tu)",
+        "columns": {
+          "business": "Attività",
+          "rating": "Media",
+          "ratingHint": "Valutazione media",
+          "reviews": "Recensioni",
+          "reviewsHint": "Recensioni su Google",
+          "new": "Nuove",
+          "newHint": "Nuove recensioni negli ultimi 12 mesi",
+          "replied": "Risposte",
+          "repliedHint": "Risposte alle recensioni, la quota di recensioni a cui ha risposto",
+          "newest": "Più recente",
+          "newestHint": "La sua recensione più recente",
           "stars": "{count, plural, =1 {# stella} other {# stelle}}",
-          "copy": "Copia la risposta",
-          "copied": "Copiata",
-          "seeAll": "Vedi tutte le {count} in attesa"
-        }
+          "starsHint": "Recensioni con {count, plural, =1 {# stella} other {# stelle}}"
+        },
+        "empty": "Ancora nessuna recensione da confrontare.",
+        "noMatch": "Nessun concorrente corrisponde."
       }
     },
     "aiApps": {
@@ -14142,37 +14204,30 @@
       "descriptionLoading": "Un'attività con cui competi",
       "townAway": "{town}, a {km} km dal tuo ufficio",
       "labels": {
-        "rival": "Concorrente seguito",
+        "rival": "Un concorrente locale che segui",
         "rankings": "Le sue posizioni su Google accanto alle tue"
       },
       "visit": "Visita {host}",
       "openOnGoogle": "Apri su Google",
       "figures": {
-        "named": "Nominata dall'IA di Google",
-        "namedDetail": "Al mese · tu {you}",
-        "notRead": "Letto per i siti concorrenti che monitori",
-        "shown": "Consigliata da ChatGPT",
-        "ofAnswers": "{count} su {of}",
-        "shownDetail": "Risposte · tu {you} su {of}",
-        "rating": "Valutazione Google",
-        "ratingDetail": "{reviews} recensioni · tu {you} da {youReviews}",
-        "mentions": "Pagine che la nominano",
-        "mentionsDetail": "Ultimi 30 giorni · tu {you}",
-        "ratingNone": "Nessun profilo Google noto · tu {you} da {youReviews}"
+        "rating": "Valutazione media",
+        "reviews": "Recensioni",
+        "newReviews": "Nuove recensioni",
+        "responses": "Risposte alle recensioni",
+        "yours": "Tue: {value}",
+        "newYours": "Negli ultimi 12 mesi · tue: {value}"
       },
-      "viewLabel": "Cosa mostra l'elenco",
       "views": {
-        "ai": "IA di Google · {count}",
-        "chatgpt": "ChatGPT · {count}",
-        "map": "Google Maps · {count}",
-        "pages": "Pagine che la nominano · {count}",
-        "posts": "Post · {count}"
+        "reviews": "Recensioni",
+        "posts": "Post e modifiche",
+        "map": "Posizionamenti locali",
+        "ai": "Visibilità nell'IA",
+        "pages": "Menzioni del brand"
       },
       "searchPlaceholder": "Cerca in questo elenco…",
       "noMatch": "Nessun risultato.",
-      "aiEmpty": "L'IA di Google non la nomina in nessuna delle risposte lette da Brand radar.",
+      "aiEmpty": "Né l'IA di Google né ChatGPT l'hanno ancora nominata per un prompt.",
       "notWatched": "Letto solo per i siti concorrenti che monitori.",
-      "chatgptEmpty": "Nessuna risposta di ChatGPT alle tue domande l'ha mostrata.",
       "mapEmpty": "Non è su Google Maps per le tue ricerche, o il suo profilo non è noto.",
       "pagesEmpty": "Nessuna pagina l'ha nominata nell'ultimo anno.",
       "postsEmpty": "Nulla pubblicato o cambiato sul suo profilo per ora.",
@@ -14197,8 +14252,39 @@
         "link": "Link",
         "what": "Cosa",
         "detail": "Dettaglio",
-        "address": "Pagina"
-      }
+        "address": "Pagina",
+        "stars": "Stelle",
+        "reply": "Risposta",
+        "prompt": "Prompt",
+        "platform": "Piattaforma",
+        "platformHint": "Piattaforma IA",
+        "business": "Attività"
+      },
+      "show": "Mostra",
+      "chart": {
+        "title": "Contro di te e i tuoi concorrenti",
+        "by": {
+          "reviews": "Recensioni",
+          "rating": "Valutazione media",
+          "new": "Nuove recensioni"
+        },
+        "hint": {
+          "reviews": "Quante recensioni ha ogni attività su Google. {name} è in arancione.",
+          "rating": "La valutazione media di ogni attività su Google. {name} è in arancione.",
+          "new": "Le nuove recensioni di ogni attività negli ultimi 12 mesi. {name} è in arancione."
+        }
+      },
+      "reply": {
+        "replied": "Con risposta",
+        "waiting": "Ancora senza risposta"
+      },
+      "platforms": {
+        "google": "IA di Google",
+        "chatgpt": "ChatGPT"
+      },
+      "reviewsBar": "le più recenti delle sue {total}, salvate senza testo",
+      "reviewsEmpty": "Nessuna delle sue recensioni è ancora salvata.",
+      "reviewsEmptyTrack": "Nessuna delle sue recensioni è ancora salvata. Seguila come concorrente da Mercato locale e arriveranno dal prossimo controllo."
     },
     "seen": {
       "links": {
@@ -14206,7 +14292,7 @@
         "seeQuestion": "Vedi la domanda",
         "seeWebsite": "Vedi il sito",
         "seePage": "Vedi la pagina",
-        "yourReviews": "Le tue recensioni",
+        "yourReviews": "Recensioni",
         "seeBusiness": "Vedi l'attività",
         "whereToGetListed": "Dove farsi elencare",
         "seeSearch": "Vedi la ricerca",
@@ -14222,7 +14308,6 @@
         "seeMapSearch": "Vedi la ricerca sulla mappa",
         "localMarket": "Mercato locale",
         "waitingReviews": "Recensioni in attesa",
-        "againstRivals": "Contro i concorrenti",
         "seeReviews": "Vedi le recensioni",
         "visitPage": "Apri la pagina",
         "newAndLost": "Link nuovi e persi",
@@ -14238,14 +14323,14 @@
         "movedSearches": "Ricerche che si sono mosse",
         "folderPages": "Vedi le pagine della cartella",
         "seeProblem": "Vedi il problema",
-        "suggestedCompetitors": "Concorrenti suggeriti",
         "seeRival": "Vedi il concorrente",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
         "seePages": "Vedi le pagine",
         "openWebsite": "Apri il sito",
-        "organicCompetitors": "Concorrenti organici"
+        "competitorOverview": "Panoramica dei concorrenti",
+        "competitorReviews": "Recensioni dei concorrenti"
       },
       "website": {
         "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui concorrenti.",
@@ -14486,34 +14571,37 @@
         "seeReviews": "Guarda le tue recensioni e quelle in attesa di risposta."
       },
       "reviews": {
-        "noProfile": "Nessun profilo Google è ancora collegato, quindi non si leggono recensioni.",
-        "linkOffice": "Collega il tuo profilo Google come tua sede.",
-        "waiting": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, la più vecchia da {countB, plural, one {# giorno} other {# giorni}}.",
+        "noProfile": "Nessun Profilo dell'attività su Google è ancora collegato, quindi non arrivano recensioni.",
+        "linkOffice": "Collega il tuo Profilo dell'attività su Google in Le tue schede.",
+        "waiting": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB, plural, one {# giorno} other {# giorni}}.",
         "allAnswered": "Ogni recensione ha una risposta.",
-        "newReviews": "Hai ricevuto {a} recensioni {period, select, thisWeek {questa settimana} lastWeek {la settimana scorsa} thisMonth {questo mese} lastMonth {il mese scorso} last3Months {gli ultimi 3 mesi} last6Months {gli ultimi 6 mesi} other {gli ultimi 12 mesi}}, contro {b} {period, select, thisWeek {negli stessi giorni della settimana scorsa} lastWeek {nella settimana precedente} thisMonth {negli stessi giorni del mese scorso} lastMonth {nel mese precedente} last3Months {nei 3 mesi precedenti} last6Months {nei 6 mesi precedenti} other {nei 12 mesi precedenti}}.",
-        "noNewReviews": "Nessuna nuova recensione {period, select, thisWeek {questa settimana} lastWeek {la settimana scorsa} thisMonth {questo mese} lastMonth {il mese scorso} last3Months {gli ultimi 3 mesi} last6Months {gli ultimi 6 mesi} other {gli ultimi 12 mesi}} né {period, select, thisWeek {negli stessi giorni della settimana scorsa} lastWeek {nella settimana precedente} thisMonth {negli stessi giorni del mese scorso} lastMonth {nel mese precedente} last3Months {nei 3 mesi precedenti} last6Months {nei 6 mesi precedenti} other {nei 12 mesi precedenti}}.",
-        "daysToAnswer": "Rispondi in media in {count, plural, one {# giorno} other {# giorni}}.",
-        "answerWaiting": "Rispondi {count, plural, one {alla recensione in attesa} other {alle # recensioni in attesa}}, dalla più vecchia.",
-        "askForReviews": "Chiedi una recensione a ogni cliente: {period, select, thisWeek {questa settimana} lastWeek {la settimana scorsa} thisMonth {questo mese} lastMonth {il mese scorso} last3Months {gli ultimi 3 mesi} last6Months {gli ultimi 6 mesi} other {gli ultimi 12 mesi}} ne sono arrivate meno che {period, select, thisWeek {negli stessi giorni della settimana scorsa} lastWeek {nella settimana precedente} thisMonth {negli stessi giorni del mese scorso} lastMonth {nel mese precedente} last3Months {nei 3 mesi precedenti} last6Months {nei 6 mesi precedenti} other {nei 12 mesi precedenti}}."
+        "answerWaiting": "{count, plural, one {Rispondi alla recensione in attesa.} other {Rispondi alle # recensioni in attesa, dalla più vecchia.}}",
+        "newInYear": "Hai ricevuto {count, plural, one {# recensione} other {# recensioni}} negli ultimi 12 mesi.",
+        "noneInYear": "Nessuna nuova recensione negli ultimi 12 mesi.",
+        "askForReviews": "Chiedi una recensione a ogni cliente. Guarda quante ne hanno ricevute i tuoi concorrenti.",
+        "waitingMonths": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB} mesi.",
+        "waitingYears": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB, plural, one {# anno} other {# anni}}.",
+        "waitingAlmostYears": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} quasi {countB} anni.",
+        "askForReviewsAlone": "Chiedi una recensione a ogni cliente."
       },
       "reviewsSay": {
-        "notRead": "Le tue recensioni non sono ancora state lette per quello che dicono.",
-        "complaints": "I clienti si lamentano soprattutto di {text}: {count, plural, one {# recensione} other {# recensioni}}.",
-        "praised": "I clienti lodano soprattutto {text}: {count, plural, one {# recensione} other {# recensioni}}.",
-        "rivalsPraised": "I concorrenti sono lodati per {text} più di te: {count, plural, one {# recensione} other {# recensioni}}.",
-        "draftsReady": "{count, plural, one {# risposta è pronta} other {# risposte sono pronte}} da inviare.",
+        "notRead": "Non ci sono ancora argomenti dalle tue recensioni.",
+        "complaints": "I clienti si lamentano soprattutto di {text}, in {count, plural, one {# recensione} other {# recensioni}}.",
+        "praised": "I clienti lodano soprattutto {text}, in {count, plural, one {# recensione} other {# recensioni}}.",
         "readComplaints": "Leggi le recensioni su {text} e rispondi a ciascuna.",
-        "seeRival": "Guarda come {text} viene lodato per {more}."
+        "seeRival": "Guarda come le recensioni di {text} si confrontano con le tue.",
+        "competitorsMention": "{count, plural, one {# recensione dei tuoi concorrenti cita} other {# recensioni dei tuoi concorrenti citano}} {text}. Meno delle tue lo lodano.",
+        "praisedTie": "I clienti lodano soprattutto {text} e {more}, ciascuno in {count, plural, one {# recensione} other {# recensioni}}."
       },
       "reviewsRivals": {
-        "noProfile": "Nessun profilo Google è ancora collegato, quindi non si leggono recensioni.",
-        "linkOffice": "Collega il tuo profilo Google come tua sede.",
+        "noProfile": "Nessun Profilo dell'attività su Google è ancora collegato, quindi non arrivano recensioni.",
+        "linkOffice": "Collega il tuo Profilo dell'attività su Google in Le tue schede.",
         "lead": "Hai più recensioni Google delle {a} attività qui.",
         "place": "Sei {count}º su {b} per recensioni Google.",
-        "gap": "{text} è in testa di {a} recensioni.",
-        "faster": "{text} risponde alle recensioni in {count, plural, one {# giorno} other {# giorni}}; tu in {b}.",
+        "gap": "{text} ha {count, plural, one {# recensione} other {# recensioni}} più di te.",
         "seeLeader": "Guarda cosa fa {text} che tu non fai.",
-        "answerFaster": "Rispondi a ogni nuova recensione entro un giorno."
+        "repliesMore": "{text} risponde al {a}% delle sue recensioni. Tu al {b}%.",
+        "answerWaiting": "Rispondi alle recensioni ancora in attesa, dalla più vecchia."
       },
       "mentions": {
         "none": "Non è ancora stata trovata una pagina che ti nomina: il web viene cercato per il tuo nome a ogni controllo.",
@@ -14726,8 +14814,8 @@
         "seeTopSearch": "Guarda chi è posizionato accanto a lei per “{text}”."
       },
       "competitors": {
-        "noRivals": "Non segui ancora un concorrente.",
-        "findRivals": "Guarda i concorrenti suggeriti e segui quelli che contano.",
+        "noRivals": "Non segui ancora nessun concorrente.",
+        "findRivals": "Guarda tutti i siti che si posizionano per le tue parole chiave.",
         "notCompared": "I tuoi {a} concorrenti non sono ancora stati confrontati con te sulle ricerche.",
         "leadAll": "{count, plural, one {Sei davanti al concorrente che segui sulle ricerche in comune.} other {Sei davanti a tutti i # concorrenti che segui sulle ricerche in comune.}}",
         "leadOver": "Sei davanti a {a} dei {countB, plural, one {# concorrente} other {# concorrenti}} che segui sulle ricerche in comune.",
@@ -14743,13 +14831,6 @@
         "seeSearch": "Guarda cosa mostra Google per “{text}”.",
         "seeGap": "Guarda le ricerche per cui è posizionato e tu no."
       },
-      "competitorsOrganic": {
-        "none": "Ancora nessun sito che condivide le tue ricerche letto.",
-        "sharing": "{count, plural, one {# sito condivide} other {# siti condividono}} le tue ricerche; {text} più di tutti, su {b}.",
-        "unwatched": "{count, plural, one {# non è seguito} other {# non sono seguiti}}, {text} quello che ne condivide di più.",
-        "allWatched": "Li segui tutti.",
-        "lookAt": "Guarda {text} e seguilo se compete per i tuoi clienti."
-      },
       "competitorsGap": {
         "none": "Nessun gap: i tuoi concorrenti non sono posizionati per ricerche in cui tu non ci sei, o non è ancora stato calcolato.",
         "gap": "I tuoi concorrenti sono posizionati per {a} ricerche in cui tu non ci sei.",
@@ -14764,13 +14845,6 @@
         "top": "Nessun sito del tuo mercato riceve più visite da Google.",
         "lookAt": "Guarda dove viene nominato {text} e tu no.",
         "compare": "Guarda come {text} si confronta con te."
-      },
-      "competitorsSuggested": {
-        "none": "Ancora nessun concorrente da suggerire.",
-        "reasons": "{a} sono nominati dalle risposte IA accanto a te; {b} sono posizionati per le tue ricerche.",
-        "strongestAi": "{text} è il più nominato: {count, plural, one {una volta} other {# volte}}.",
-        "strongestSearch": "{text} condivide più ricerche con te: {a}.",
-        "lookAt": "Guarda dove viene citato {text} e tu no."
       },
       "overview": {
         "none": "Ancora nessun dato in queste date: lo riempie il prossimo controllo.",
@@ -14930,20 +15004,6 @@
         "volume": "Ricerche al mese",
         "name": "Con il tuo nome",
         "status": "Stato"
-      }
-    },
-    "rivalMoves": {
-      "title": "Cosa hanno fatto di recente i tuoi concorrenti",
-      "empty": "Ancora nessuna mossa dei concorrenti: compaiono dopo due controlli dei risultati di Google.",
-      "notChecked": "I concorrenti vengono controllati una volta al mese; il controllo più recente è del {day}.",
-      "biggest": "{keyword}, posizione {position} ({volume} al mese)",
-      "columns": {
-        "rival": "Concorrente",
-        "new": "Nuove ricerche, {period}",
-        "climbed": "Salite",
-        "fell": "Scese",
-        "biggest": "Nuova ricerca più grande",
-        "visits": "Visite al mese"
       }
     },
     "citedPages": {

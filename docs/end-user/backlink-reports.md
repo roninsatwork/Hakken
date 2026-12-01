@@ -16,7 +16,7 @@ status: Current
 > **Source path:** `docs/end-user/backlink-reports.md` · **Status:** Current
 
 > **Changed on 30 November 2026.** Backlinks now has two pages: Referring domains and Broken backlinks. The others open
-> Referring domains. Your link totals are still on the website's Overview, and each rival's on Competitors › Side by side.
+> Referring domains. Your link totals are still on the website's Overview, and each competitor's on Competitors › Competitor comparison.
 
 Backlink reports describe the links to a website that Hakken's collection system has stored. They help a team inspect linking websites, individual source pages, anchor text, broken destinations, change over time and the distribution of links by attributes or origin. They are saved third-party observations, not a live crawl of every linking page, a guarantee that every link still exists or an instruction that Hakken has changed a link on another website.
 

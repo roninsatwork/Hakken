@@ -61,7 +61,17 @@ const BUSINESS = {
   profileUrl: "https://www.google.com/maps?cid=123",
   rivalId: "rival_1",
   watched: true,
-  figures: { named: 121, namedYou: 64, shown: 8, shownYou: 3, answers: 9, rating: 4.9, reviews: 212, ratingYou: 4.8, reviewsYou: 127, mentions: 41, mentionsYou: 23, daysToAnswer: 1, daysToAnswerYou: 3 },
+  figures: {
+    named: 121, namedYou: 64, shown: 8, shownYou: 3, answers: 9, rating: 4.9, reviews: 212, ratingYou: 4.8, reviewsYou: 127, mentions: 41, mentionsYou: 23, daysToAnswer: 1, daysToAnswerYou: 3,
+    newIn: 14, newInYou: 6, replied: 0.96, repliedYou: 0.4,
+  },
+  // A competitor's newest reviews saved, without their words, and it beside you and your competitors (reviews-redo-plan-2026-12-01.md).
+  reviews: many(30, (at) => ({ id: `review_${at}`, day: at === 0 ? "2026-11-03" : "2026-06-01", stars: at % 7 ? 5 : 4, replied: at % 3 > 0 })),
+  beside: [
+    { name: "Ronins", it: false, you: true, reviews: 127, rating: 4.8, newIn: 6 },
+    { name: "Brightside Digital", it: true, you: false, reviews: 212, rating: 4.9, newIn: 14 },
+    { name: "Pixel Works", it: false, you: false, reviews: 64, rating: 4.7, newIn: 2 },
+  ],
   questions: many(38, (at) => ({ question: at === 0 ? "how much does a website cost in the uk" : `question ${at}`, volume: 2900 - at * 50, it: 1, you: at % 2 ? 2 : null, page: at === 0 ? "https://brightsidedigital.co.uk/website-cost-guide/" : null })),
   answers: many(8, (at) => ({ question: at === 0 ? "Who is the best web design agency in Guildford?" : `answer ${at}`, answerId: `answer_${at}`, day: "2026-10-08", it: 1, you: at === 0 ? 3 : null })),
   map: many(9, (at) => ({ search: at === 0 ? "web design guildford" : `search ${at}`, volume: 590 - at * 10, it: 1, you: at === 0 ? 2 : null })),
@@ -96,8 +106,8 @@ describe("Visibility's detail screens' approved looks", () => {
   // there now (brand-radar-generative-search-plan-2026-11-26.md; generative-search/brandRadarLook.test.tsx).
 
   for (const [view, board, row] of [
-    ["", "DetailBusiness", "how much does a website cost in the uk"],
-    ["chatgpt", "DetailBusiness-chatgpt", "Who is the best web design agency in Guildford?"],
+    ["", "DetailBusiness", "the newest of its 212, saved without their words"],
+    ["ai", "DetailBusiness-ai", "Who is the best web design agency in Guildford?"],
     ["map", "DetailBusiness-map", "web design guildford"],
     ["pages", "DetailBusiness-pages", "The 10 best web design agencies in Surrey for 2026"],
     ["posts", "DetailBusiness-posts", "\"Free website check for Surrey businesses\""],

@@ -7,6 +7,11 @@ completed work.
 
 ## Active Plans
 
+- [Visibility › Local redone: three pages, charts over time and a page for every row](./active/local-redo-plan-2026-12-01.md)
+  2026-12-01: Local goes from five pages to three (Google Business Profile,
+  Local rankings, Local competitors), each to Competitor comparison's agreed
+  standard, with a drawn page for every row. Local rankings would check the
+  20 most searched keywords that show a local pack. **Plan only, awaiting go.**
 - [Google Analytics and Search Console — a run that always finishes](./active/collection-reliability-plan.md)
   — five rules for both collectors (a watch on every step, nothing held whole,
   fixed-size database calls, one job at a time, a rehearsal at ten times Korda).

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
 import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
-import SiteOrganicCompetitorsPage from "./competitors/organic/page";
+import SiteMarketMapPage from "./competitors/map/page";
 import SiteRivalPage from "./competitors/rival/page";
 import SitePositionBandsPage from "./keywords/bands/page";
 import SiteNewLostPage from "./keywords/new-lost/page";
@@ -60,22 +60,23 @@ function openAt(pathname: string, search: string, answers: Record<string, unknow
   vi.mocked(useQuery).mockImplementation(answerQueries({ "sites:getMySite": SITE, ...answers }));
 }
 
-const organic = (host: string) => ({
-  host, kind: "COMPETITOR", intersections: 40, averagePosition: 8, estimatedTraffic: 900,
-  domainKeywords: 1_000, domainTraffic: 5_000, tracked: true, day: "2026-09-26",
-});
-
 describe("a competitor's comparison (1.1)", () => {
   beforeEach(() => {
     vi.mocked(useQuery).mockReset();
     window.localStorage.clear();
   });
 
+  // Organic competitors came off on 1 December 2026 (organic-suggested-removal-2026-12-01.md): Competitor overview's rows
+  // open a competitor's comparison only for the websites beside this one.
   it("opens only for the websites beside this one, not every website the company holds", () => {
-    openAt("/app/sites/site_1/competitors/organic", "", {
-      "siteCompetitors:listOrganicCompetitors": [organic("rival.com"), organic("b.com")],
+    openAt("/app/sites/site_1/competitors/map", "", {
+      "siteCompetitors:marketMap": [
+        { host: "a.com", role: "YOU", kind: null, keywords: 100, traffic: 500, sharedKeywords: null, day: "2026-09-26" },
+        { host: "rival.com", role: "RIVAL", kind: null, keywords: 90, traffic: 400, sharedKeywords: 40, day: "2026-09-26" },
+        { host: "b.com", role: "RIVAL", kind: null, keywords: 80, traffic: 300, sharedKeywords: 30, day: "2026-09-26" },
+      ],
     });
-    render(<SiteOrganicCompetitorsPage />);
+    render(<SiteMarketMapPage />);
 
     expect(screen.getByRole("link", { name: "rival.com" }).getAttribute("href")).toContain("rival=site_rival");
     // The company's other own site is in the list, but compares with nothing here.
@@ -326,20 +327,36 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
   const rivalRow = (websiteId: string, host: string, rankedOn: number, beatsYouOn: number) => ({
     websiteId, host, relationship: "TRACKED", beatsYouOn, youBeatOn: 0, comparedOn: 100, rankedOn, namedInAnswers: 0, answersCounted: 0, lastSeenDay: null, verdict: "NOT_CHECKED",
   });
-  const line = (host: string, isYou = false) => ({ websiteId: host, host, isYou, before: null, points: [] });
 
-  it("Side by side counts searches only for a competitor with places, and says which five the chart draws", () => {
-    const rivals = Array.from({ length: 7 }, (_, index) => hold(`site_r${index}`, `r${index}.com`, "TRACKED", "a.com"));
-    openAt("/app/sites/site_1/competitors", "", {
-      "sites:getMySite": { ...SITE, rivals },
-      "siteCharts:siteAndRivals": [figures("w1", "a.com", true), figures("w_placed", "placed.com"), figures("w_none", "unplaced.com")],
-      "siteCompetitors:listRivals": [rivalRow("w_placed", "placed.com", 60, 12), rivalRow("w_none", "unplaced.com", 0, 0)],
-      "siteCharts:siteSeries": [line("a.com", true), ...["r1.com", "r2.com", "r3.com", "r4.com", "r5.com"].map((host) => line(host))],
-    });
+  // Competitor comparison, Side by side until 1 December 2026 (competitor-comparison-plan-2026-12-01.md): one lean table,
+  // each website's traffic against the month before its newest check, and its view switch shows last month's moves.
+  const monthly = (websiteId: string, host: string, isYou: boolean, august: number, september: number) => ({
+    websiteId, host, isYou, before: null, points: [point("2026-08-01", { estimatedTraffic: august }), point("2026-09-01", { estimatedTraffic: september })],
+  });
+  const answers = {
+    "siteCharts:siteAndRivals": [figures("w1", "a.com", true), figures("w_b", "b.com")],
+    "siteCompetitors:listRivals": [rivalRow("w_b", "b.com", 60, 12)],
+    "siteCharts:siteSeries": [monthly("w1", "a.com", true, 400, 500), monthly("w_b", "b.com", false, 650, 500)],
+    "siteRivalMoves:rivalMoves": [{ siteId: "site_b", host: "b.com", newSearches: 9, climbed: 4, fell: 2, biggestNew: null, visits: 500, visitsBefore: 650, checked: true, lastCheck: "2026-09-24" }],
+  };
+
+  it("Competitor comparison sets each website's traffic against the month before, with no ranking column", () => {
+    openAt("/app/sites/site_1/competitors", "", answers);
     render(<SiteSideBySidePage />);
 
-    expect(screen.getByText("sites.sideBySide.searchesOf 12 100")).toBeTruthy();
-    expect(screen.queryByText("sites.sideBySide.searchesOf 0 100")).toBeNull();
-    expect(screen.getByText("sites.sideBySide.chartHintSome 5 7")).toBeTruthy();
+    expect(screen.getByText("▲ 100")).toBeTruthy();
+    expect(screen.getByText("▼ 150")).toBeTruthy();
+    expect(screen.queryByText("sites.sideBySide.verdicts.NOT_CHECKED")).toBeNull();
+    expect(screen.getAllByRole("columnheader")).toHaveLength(5);
+  });
+
+  it("Competitor comparison's view switch shows what each competitor did last month", () => {
+    openAt("/app/sites/site_1/competitors", "show=moves", answers);
+    render(<SiteSideBySidePage />);
+
+    const row = screen.getByText("b.com").closest("tr")!;
+    expect(row.textContent).toContain("9");
+    expect(row.textContent).toContain("▼ 150");
+    expect(screen.queryByText("a.com")).toBeNull();
   });
 });

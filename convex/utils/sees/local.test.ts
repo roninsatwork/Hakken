@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
 import {
   businessProfileSees, customersSaySees, everyOfficeSees, localListingsSees, localMarketSees, mapRankingsSees, mapSearchSees,
-  reviewsRivalsSees, rivalActivitySees, yourReviewsSees,
+  reviewsRivalsSees, rivalActivitySees, waitPhrase, yourReviewsSees,
 } from "./local";
 
 /** What Hakken sees on the Local and Reviews screens (discovery-detail-and-hakken-sees-plan.md §6). */
@@ -202,71 +202,85 @@ describe("Your listings", () => {
   });
 });
 
-describe("Your reviews", () => {
-  test("waiting and the oldest wait, the period's new reviews, the days to answer", () => {
-    const box = yourReviewsSees({ listings: [{}], period: "lastMonth", figures: { newIn: 3, newBefore: 7, waiting: 4, oldestWaitingDays: 21, daysToAnswer: 6 } });
-    expect(box.says).toEqual([{ code: "waiting", a: 4, b: 21 }, { code: "newReviews", a: 3, b: 7, period: "lastMonth" }, { code: "daysToAnswer", a: 6 }]);
-    expect(box.steps).toEqual([
-      { code: "answerWaiting", a: 4, link: "waitingReviews", to: { segment: "reviews", filters: { answered: "waiting" } } },
-      { code: "askForReviews", period: "lastMonth", link: "againstRivals", to: { segment: "reviews/rivals" } },
-    ]);
+describe("Reviews", () => {
+  test("waiting and the oldest wait, and the last 12 months' new reviews", () => {
+    const box = yourReviewsSees({ listings: [{}], figures: { newIn: 3, waiting: 4, oldestWaitingDays: 21 }, competitors: { count: 2 } });
+    expect(box.says).toEqual([{ code: "waiting", b: 21, a: 4 }, { code: "newInYear", a: 3 }]);
+    expect(box.steps).toEqual([{ code: "answerWaiting", a: 4, link: "waitingReviews", to: { segment: "reviews", filters: { reply: "waiting" } } }]);
     expectWords("reviews", box);
   });
 
-  test("every review answered; no profile", () => {
-    const box = yourReviewsSees({ listings: [{}], period: "last3Months", figures: { newIn: 5, newBefore: 2, waiting: 0, oldestWaitingDays: null, daysToAnswer: null } });
-    expect(box).toEqual({ says: [{ code: "allAnswered" }, { code: "newReviews", a: 5, b: 2, period: "last3Months" }], steps: [] });
-    expectWords("reviews", box);
-    const quiet = yourReviewsSees({ listings: [{}], period: "lastWeek", figures: { newIn: 0, newBefore: 0, waiting: 0, oldestWaitingDays: null, daysToAnswer: null } });
-    expect(quiet.says).toEqual([{ code: "allAnswered" }, { code: "noNewReviews", period: "lastWeek" }]);
+  test("every review answered, none new; no profile", () => {
+    const quiet = yourReviewsSees({ listings: [{}], figures: { newIn: 0, waiting: 0, oldestWaitingDays: null }, competitors: { count: 2 } });
+    expect(quiet).toEqual({ says: [{ code: "allAnswered" }, { code: "noneInYear" }], steps: [{ code: "askForReviews", link: "competitorReviews", to: { segment: "reviews/rivals" } }] });
     expectWords("reviews", quiet);
-    const none = yourReviewsSees({ listings: [], period: "lastMonth", figures: { newIn: 0, newBefore: 0, waiting: 0, oldestWaitingDays: null, daysToAnswer: null } });
+    // No competitor tracked: the step asks for reviews on Google, never a comparison with nobody.
+    const alone = yourReviewsSees({ listings: [{}], figures: { newIn: 0, waiting: 0, oldestWaitingDays: null }, competitors: { count: 0 } });
+    expect(alone.steps).toEqual([{ code: "askForReviewsAlone", link: "profileManager", to: { url: "https://business.google.com/" } }]);
+    expectWords("reviews", alone);
+    const none = yourReviewsSees({ listings: [], figures: { newIn: 0, waiting: 0, oldestWaitingDays: null }, competitors: { count: 0 } });
     expect(none).toEqual({ says: [{ code: "noProfile" }], steps: [LINK_OFFICE] });
     expectWords("reviews", none);
   });
 });
 
-describe("What customers say", () => {
-  test("the most complained about, the most praised, what rivals are praised for, drafts ready", () => {
+describe("how long the oldest review has waited", () => {
+  test("in days, then months, then years, almost three years at three quarters", () => {
+    expect(waitPhrase(40)).toEqual({ code: "waiting", b: 40 });
+    expect(waitPhrase(75)).toEqual({ code: "waitingMonths", b: 2 });
+    expect(waitPhrase(800)).toEqual({ code: "waitingYears", b: 2 });
+    expect(waitPhrase(1048)).toEqual({ code: "waitingAlmostYears", b: 3 });
+    expect(waitPhrase(1104)).toEqual({ code: "waitingYears", b: 3 });
+    for (const days of [40, 75, 800, 1048, 1104]) expectWords("reviews", yourReviewsSees({ listings: [{}], figures: { newIn: 1, waiting: 14, oldestWaitingDays: days }, competitors: { count: 1 } }));
+  });
+});
+
+describe("Review sentiment", () => {
+  test("the most complained about, the most praised, and what competitors' reviews mention more", () => {
     const box = customersSaySees({
       read: 120,
       topics: [
-        { topic: "communication", praise: 30, complaints: 2, rivalsPraised: 10, topRival: null },
-        { topic: "price", praise: 4, complaints: 6, rivalsPraised: 18, topRival: { name: "Brightside" } },
+        { topic: "communication", praise: 30, complaints: 2, competitors: 10, topCompetitor: null },
+        { topic: "price", praise: 4, complaints: 6, competitors: 18, topCompetitor: { name: "Brightside" } },
       ],
-      drafts: [{}, {}],
     });
-    expect(box.says).toEqual([{ code: "complaints", text: "price", a: 6 }, { code: "praised", text: "communication", a: 30 }, { code: "rivalsPraised", text: "price", a: 18 }]);
+    expect(box.says).toEqual([{ code: "complaints", text: "price", a: 6 }, { code: "praised", text: "communication", a: 30 }, { code: "competitorsMention", text: "price", a: 18 }]);
     expect(box.steps).toEqual([
-      { code: "readComplaints", text: "price", link: "seeReviews", to: { segment: "reviews", filters: { q: "price" } } },
-      { code: "seeRival", text: "Brightside", more: "price", link: "againstRivals", to: { segment: "reviews/rivals" } },
+      { code: "readComplaints", text: "price", link: "seeReviews", to: { segment: "reviews", filters: { topic: "price" } } },
+      { code: "seeRival", text: "Brightside", more: "price", link: "competitorReviews", to: { segment: "reviews/rivals" } },
     ]);
     expectWords("reviewsSay", box);
   });
 
-  test("only praise and drafts; nothing read", () => {
-    const box = customersSaySees({ read: 10, topics: [{ topic: "speed", praise: 5, complaints: 0, rivalsPraised: 1, topRival: null }], drafts: [{}] });
-    expect(box).toEqual({ says: [{ code: "praised", text: "speed", a: 5 }, { code: "draftsReady", a: 1 }], steps: [] });
+  test("two topics praised as often are said together", () => {
+    const box = customersSaySees({ read: 15, topics: [{ topic: "team", praise: 12, complaints: 0, competitors: 5, topCompetitor: null }, { topic: "skills", praise: 12, complaints: 0, competitors: 0, topCompetitor: null }] });
+    expect(box.says).toEqual([{ code: "praisedTie", text: "skills", more: "team", a: 12 }]);
     expectWords("reviewsSay", box);
-    expect(customersSaySees({ read: 0, topics: [], drafts: [] }).says).toEqual([{ code: "notRead" }]);
+  });
+
+  test("only praise; nothing read", () => {
+    const box = customersSaySees({ read: 10, topics: [{ topic: "speed", praise: 5, complaints: 0, competitors: 1, topCompetitor: null }] });
+    expect(box).toEqual({ says: [{ code: "praised", text: "speed", a: 5 }], steps: [] });
+    expectWords("reviewsSay", box);
+    expect(customersSaySees({ read: 0, topics: [] }).says).toEqual([{ code: "notRead" }]);
   });
 });
 
-describe("Against rivals", () => {
-  const row = (listingId: string, name: string, reviews: number, daysToAnswer: number | null, you = false) => ({ listingId, name, you, reviews, daysToAnswer });
+describe("Competitor reviews", () => {
+  const row = (listingId: string, name: string, reviews: number, replied: number | null, you = false) => ({ listingId, name, you, reviews, replied });
 
-  test("your place by reviews, the gap to the leader, and who answers faster", () => {
-    const box = reviewsRivalsSees({ rows: [row("a", "Ronins", 64, 6, true), row("b", "Brightside", 212, 1), row("c", "Hilltop", 30, 3)] });
-    expect(box.says).toEqual([{ code: "place", a: 2, b: 3 }, { code: "gap", text: "Brightside", a: 148 }, { code: "faster", text: "Brightside", a: 1, b: 6 }]);
+  test("your place by reviews, the gap to the leader, and who replies to more of its reviews", () => {
+    const box = reviewsRivalsSees({ rows: [row("a", "Ronins", 64, 0.07, true), row("b", "Brightside", 212, 0.96), row("c", "Hilltop", 30, 1)] });
+    expect(box.says).toEqual([{ code: "place", a: 2, b: 3 }, { code: "gap", text: "Brightside", a: 148 }, { code: "repliesMore", text: "Hilltop", a: 100, b: 7 }]);
     expect(box.steps).toEqual([
       { code: "seeLeader", text: "Brightside", link: "seeBusiness", to: { record: "business", key: "listing:b" } },
-      { code: "answerFaster", link: "waitingReviews", to: { segment: "reviews", filters: { answered: "waiting" } } },
+      { code: "answerWaiting", link: "waitingReviews", to: { segment: "reviews", filters: { reply: "waiting" } } },
     ]);
     expectWords("reviewsRivals", box);
   });
 
   test("leading, level counts as leading; no profile", () => {
-    const box = reviewsRivalsSees({ rows: [row("b", "Brightside", 64, 9), row("a", "Ronins", 64, 1, true)] });
+    const box = reviewsRivalsSees({ rows: [row("b", "Brightside", 64, 0.5), row("a", "Ronins", 64, 0.9, true)] });
     expect(box).toEqual({ says: [{ code: "lead", a: 2 }], steps: [] });
     expectWords("reviewsRivals", box);
     const none = reviewsRivalsSees({ rows: [] });

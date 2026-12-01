@@ -382,7 +382,10 @@ const PERCENTS: Record<string, Measure> = {
   // Generative Search's Your pages (own/generativeSearch.ts): a website's share of the links AI answers gave.
   linkSharePercent: { words: "of the links in AI answers", kind: "percent" },
   noLinkSharePercent: { words: "of the pages naming it have no link", kind: "percent", lessIsBetter: true },
-  answeredSharePercent: { words: "of the new reviews answered", kind: "percent" },
+  // Reviews' (own/visibilityMarket.ts, reviews-redo-plan-2026-12-01.md): the share of a business's reviews replied to, and
+  // the share that gave five stars.
+  repliedSharePercent: { words: "of its reviews replied to", kind: "percent" },
+  fiveStarSharePercent: { words: "of its reviews with five stars", kind: "percent" },
   // Microsoft Clarity's own (own/clarity.ts): each problem as a share of the visits it could happen on, set against the
   // whole website, another device or the span before. Worked out by its rules, never a field a page hands.
   wentBackPercent: { words: "share of visits that went straight back", kind: "percent", lessIsBetter: true, weighBy: "visits" },

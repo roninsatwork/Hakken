@@ -5,15 +5,17 @@ detail-header
   back: Back to Local market
   page-header: ‹the record's name›
 figures
-  figure: Named by Google's AI
-  figure: Recommended by ChatGPT
-  figure: Google rating
-  figure: Pages naming it
+  figure: Average rating
+  figure: Reviews
+  figure: New reviews
+  figure: Review responses
+chart-card: Against you and your competitors
+  filter: Show: Reviews
 table: Search | Volume | It came | You came
   table-bar
     download: Download CSV
   table-controls
-    choice: What the list shows: Google's AI · # | ChatGPT · # | Google Maps · # | Pages naming it · # | Posts · #
     search: Find in this list…
+    filter: Show: Local rankings
   table-footer
     select: Rows per page

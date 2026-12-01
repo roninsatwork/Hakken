@@ -16,7 +16,6 @@ export type MenuCounts = {
   brokenBacklinks: number | null;
   aiNamed: number | null;
   aiAsked: number | null;
-  suggestions: number;
   citedPages: number;
   /** Visibility's Local pages (`localSummaries`): absent from a deployment older than them. */
   localMapSearches?: number;

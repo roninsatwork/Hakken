@@ -166,9 +166,7 @@ describe("one company never sees another's websites", () => {
       () => asRonins.query(api.siteGoogle.listSearches, { siteId }),
       () => asRonins.query(api.siteGoogle.searchPositions, { siteId, keywords: ["web design"], ...range, step: "day" }),
       () => asRonins.query(api.siteCompetitors.listRivals, { siteId }),
-      () => asRonins.query(api.siteCompetitors.listOrganicCompetitors, { siteId }),
       () => asRonins.query(api.siteCompetitors.listContentGap, { siteId, page: 1, rows: 25 }),
-      () => asRonins.query(api.siteCompetitors.listSuggested, { siteId }),
       () => asRonins.query(api.siteCompetitors.marketMap, { siteId }),
       () => asRonins.query(api.siteCompetitors.organicCompetitorRecord, { siteId, host: "found.co.uk" }),
       () => asRonins.query(api.siteOverview.overviewExtras, { siteId }),
@@ -801,9 +799,6 @@ describe("links and the market", () => {
       // A competitor the company already tracks is on the map once, as its rival.
       ["found.co.uk", "FOUND", 4757, 1163, 120, DAY],
     ]);
-    const organic = await asRonins.query(api.siteCompetitors.listOrganicCompetitors, { siteId: own.holdId });
-    expect(organic.find((row) => row.host === "found.co.uk")).toMatchObject({ domainKeywords: 4757, domainTraffic: 1163.4, day: DAY });
-
     // A website found ranking beside it opens its own page (competitor-overview-plan-2026-12-01.md): its figures, set
     // beside this site and its competitors, and nothing for a website discovery never found for this hold.
     const page = await asRonins.query(api.siteCompetitors.organicCompetitorRecord, { siteId: own.holdId, host: " Found.co.uk " });

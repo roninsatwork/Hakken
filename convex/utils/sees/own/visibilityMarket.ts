@@ -93,19 +93,6 @@ function vsRival(list: string, rival: string, measure: string, now: number, befo
   };
 }
 
-/** A part's share of a whole against its share before: "Pages with no link: 70% of all the mentions, from 33% before". */
-function vsShareMoved(list: string, name: string, measure: string, share: number, shareBefore: number, score: number): OwnFound {
-  const now = vsShared.round1(share);
-  const before = vsShared.round1(shareBefore);
-  return {
-    id: `shareMoved:${list}:${measure}:${name}`, kind: "shareMoved", list, score,
-    params: { name, measure, share: now, shareBefore: before },
-    facts: [
-      { key: "share", value: now, unit: "percent", label: `${name}: share of all the ${vsWords(measure)}, now` },
-      { key: "shareBefore", value: before, unit: "percent", label: `${name}: share of all the ${vsWords(measure)}, before` },
-    ],
-  };
-}
 
 /** A search's place that moved: "door handles: place 4, from 12", weighed by how many make the search. */
 export function vsPlace(list: string, name: string, now: number, before: number, score: number): OwnFound {
@@ -375,6 +362,18 @@ function rivalFindings(data: Row): OwnFound[] {
     .filter((one) => one.apart >= VS_LEAST_COUNT)
     .sort((left, right) => Math.min(20, right.apart) * Math.sqrt(right.volume + 1) - Math.min(20, left.apart) * Math.sqrt(left.volume + 1))[0];
   if (lead && vsNum(lead.row.yourPosition) !== null) found.push(vsBeside("lead", lead.row.keyword as string, "placeOnGoogle", lead.row.yourPosition as number, lead.row.theirPosition as number, rival, 0.9));
+  // What it did last month against your competitors' average (competitor-comparison-plan-2026-12-01.md): the biggest gap.
+  const lately = vsPart(part, "lately");
+  const average = lately ? vsPart(lately, "average") : null;
+  if (lately && average) {
+    const competitors = vsText(names.competitorsAverage, "Your competitors on average");
+    const moved = ["newSearches", "climbed", "fell"].flatMap((field) => {
+      const theirs = vsNum(lately[field]);
+      const middle = vsNum(average[field]);
+      return theirs !== null && middle !== null && vsGap(theirs, middle) >= VS_LEAST_GAP ? [{ field, theirs, middle, gap: vsGap(theirs, middle) }] : [];
+    }).sort((left, right) => right.gap - left.gap)[0];
+    if (moved) found.push(vsBeside("lately", rival, moved.field === "newSearches" ? "newSearches" : moved.field === "climbed" ? "rankedUp" : "rankedDown", moved.theirs, moved.middle, competitors, 0.85 + Math.min(0.4, moved.gap)));
+  }
   return found;
 }
 
@@ -507,72 +506,103 @@ function brandRadarFindings(data: Row): OwnFound[] {
 
 // Web mentions came off Visibility on 30 November 2026, with its rules (web-mentions-removal-2026-11-30.md).
 
-// --- Reviews → Your reviews (`reviews`). ---
+// --- Reviews (`reviews`), redone on 1 December 2026 (reviews-redo-plan-2026-12-01.md): the last 12 months, whatever the dates. ---
 
 /**
- * New reviews against the span before; the stars they gave against the span before's; the reviews still waiting for a
- * reply, of all held; and the days a reply took against before.
+ * New reviews in the last 12 months against the competitors'; the rating, the replies and the 5-star share each against
+ * the competitors'; the reviews still waiting for a reply, of all held; the low ones, of all held; and the reviews at the
+ * end of the 12 months against the start.
  */
 function yourReviewsFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "period");
+  const part = vsPart(data, "reviews");
   if (!part) return [];
   const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
+  const business = vsText(names.business, "This business");
+  const theirs = vsShared.isRow(part.competitors) ? (part.competitors as Row) : {};
   const found: OwnFound[] = [];
-  const fresh = vsNum(part.new) ?? 0;
-  const before = vsNum(part.newBefore) ?? 0;
-  if (vsMovedEnough(fresh, before, 2)) found.push(vsMoved("new", vsText(names.business, "This business"), "newReviews", fresh, before, 1.3));
-  const stars = vsNum(part.stars);
-  const starsBefore = vsNum(part.starsBefore);
-  if (stars !== null && starsBefore !== null && fresh >= VS_LEAST_COUNT && before >= VS_LEAST_COUNT && Math.abs(stars - starsBefore) >= 0.2) {
-    found.push(vsBeside("stars", vsText(names.stars, "Stars this period"), "rating", stars, starsBefore, vsText(names.before, "The period before"), 1.4 + Math.min(0.5, Math.abs(stars - starsBefore) / 2)));
+  const fresh = vsNum(part.new12Months) ?? 0;
+  const theirsNew = vsNum(theirs.new12Months);
+  const count = vsNum(theirs.count) ?? 0;
+  if (count > 0 && theirsNew !== null && (fresh > 0 || theirsNew > 0)) found.push(vsBeside("new", business, "newReviews", fresh, theirsNew, "Your competitors together", 1.4));
+  const rating = vsNum(part.rating);
+  const high = vsNum(theirs.ratingHigh);
+  if (rating !== null && high !== null && Math.abs(rating - high) >= 0.1) found.push(vsBeside("rating", business, "rating", rating, high, "Your best-rated competitor", 1.2));
+  const held = vsNum(part.held) ?? 0;
+  const replied = vsNum(part.replied) ?? 0;
+  const mostReplied = vsShared.isRow(theirs.mostReplied) ? (theirs.mostReplied as Row) : null;
+  if (held >= VS_LEAST_COUNT && mostReplied && vsNum(mostReplied.percent) !== null) {
+    const mine = (100 * replied) / held;
+    if (Math.abs(mine - (mostReplied.percent as number)) >= 20) found.push(vsBeside("replied", business, "repliedSharePercent", mine, mostReplied.percent as number, vsText(mostReplied.name, "The competitor replying most"), 1.3));
   }
   const waiting = vsNum(part.waiting) ?? 0;
-  const held = vsNum(part.held) ?? 0;
-  if (waiting >= 2 && held >= VS_LEAST_WHOLE && waiting / held >= VS_LEAST_SHARE) found.push(vsShared.partOf("waiting", vsText(names.waiting, "Waiting for a reply"), "reviews", waiting, held, 1.1 + waiting / held / 2));
-  const low = vsNum(part.low);
-  const lowBefore = vsNum(part.lowBefore);
-  if (low !== null && lowBefore !== null && fresh >= VS_LEAST_WHOLE && before >= VS_LEAST_WHOLE) {
-    const share = (100 * low) / fresh;
-    const shareBefore = (100 * lowBefore) / before;
-    if (Math.abs(share - shareBefore) >= 10) found.push(vsShareMoved("low", vsText(names.low, "Reviews of 1 or 2 stars"), "reviews", share, shareBefore, 1.2));
-  }
-  const days = vsNum(part.daysToAnswer);
-  const daysBefore = vsNum(part.daysToAnswerBefore);
-  if (days !== null && daysBefore !== null && Math.abs(days - daysBefore) >= 2) found.push(vsBeside("reply", vsText(names.reply, "Days to answer"), "daysToAnswer", days, daysBefore, vsText(names.before, "The period before"), 1));
+  if (waiting >= 2 && held >= VS_LEAST_WHOLE && waiting / held >= VS_LEAST_SHARE) found.push(vsShared.partOf("waiting", "Waiting for a reply", "reviews", waiting, held, 1.1 + waiting / held / 2));
+  const five = vsNum(part.fiveStarPercent);
+  const theirsFive = vsNum(theirs.fiveStarPercent);
+  if (five !== null && theirsFive !== null && Math.abs(five - theirsFive) >= 5) found.push(vsBeside("fiveStar", business, "fiveStarSharePercent", five, theirsFive, "Your competitors together", 1));
+  const low = vsNum(part.oneToThreeStars) ?? 0;
+  if (low >= 2 && held >= VS_LEAST_WHOLE) found.push(vsShared.partOf("low", "Reviews of 1 to 3 stars", "reviews", low, held, 0.9 + low / held));
+  const months = vsRows(data.months).filter((row) => vsNum(row.total) !== null);
+  const first = months[0];
+  const last = months[months.length - 1];
+  if (first && last && first !== last && vsMovedEnough(last.total as number, first.total as number)) found.push(vsMoved("months", business, "reviews", last.total as number, first.total as number, 1));
   return found;
 }
 
-// --- Reviews → Against rivals (`reviews/rivals`). ---
+// --- Reviews → Review sentiment (`reviews/say`), redone on 1 December 2026. ---
 
-/** Your star rating, new reviews, days to answer and reviews in all, each against the rival best at it. */
+/**
+ * The topics your reviews praise most, of all your reviews; the complaints; the topic your competitors' reviews mention
+ * most beside your praise of it; and the reviews with words, of all held. Competitors' figures are Google's count of the
+ * reviews that mention a topic: their words aren't kept, so they never count as praise.
+ */
+function reviewSentimentFindings(data: Row): OwnFound[] {
+  const topics = vsRows(data.topics).filter((row) => typeof row.topic === "string");
+  const reviews = vsNum(data.reviews) ?? 0;
+  if (topics.length === 0 || reviews === 0) return [];
+  const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+  const found: OwnFound[] = [];
+  const praised = topics.filter((row) => (vsNum(row.praise) ?? 0) > 0).sort((left, right) => (right.praise as number) - (left.praise as number));
+  for (const [at, row] of praised.slice(0, 3).entries()) {
+    found.push(vsShared.partOf("praise", `Praise for ${row.topic as string}`, "reviews", row.praise as number, reviews, 1.4 - at * 0.15 + (row.praise as number) / reviews / 2));
+  }
+  const complaints = topics.reduce((sum, row) => sum + (vsNum(row.complaints) ?? 0), 0);
+  const worst = topics.filter((row) => (vsNum(row.complaints) ?? 0) > 0).sort((left, right) => (right.complaints as number) - (left.complaints as number))[0];
+  if (worst) found.push(vsShared.partOf("complaints", `Complaints about ${worst.topic as string}`, "reviews", worst.complaints as number, reviews, 1.5));
+  const theirs = topics.filter((row) => (vsNum(row.competitors) ?? 0) > (vsNum(row.praise) ?? 0)).sort((left, right) => ((right.competitors as number) - (right.praise as number)) - ((left.competitors as number) - (left.praise as number)))[0];
+  if (theirs && (theirs.competitors as number) >= VS_LEAST_COUNT) found.push(vsBeside("theirs", capital(theirs.topic as string), "reviews", theirs.praise as number, theirs.competitors as number, "Your competitors' reviews mentioning it", 1.2));
+  const words = vsNum(data.withWords);
+  if (words !== null && complaints === 0 && reviews >= VS_LEAST_COUNT) found.push(vsShared.partOf("read", "Reviews with words", "reviews", words, reviews, 0.8));
+  return found;
+}
+
+// --- Reviews → Competitor reviews (`reviews/rivals`), redone on 1 December 2026. ---
+
+/** Your reviews in all, rating, new reviews in the last 12 months, 5-star share and replies, each against the competitor best at it. */
 function reviewsRivalsFindings(data: Row): OwnFound[] {
   const rows = vsRows(vsPart(data, "group")?.businesses).filter((row) => vsShared.named(row));
   const you = rows.find((row) => row.you === 1 && row.google === 1) ?? rows.find((row) => row.you === 1);
   if (!you) return [];
   const youName = vsShared.named(you)!;
-  // Like with like: your Google profile against the rivals' Google profiles, a page elsewhere against its kind.
+  // Like with like: your Google profile against the competitors' Google profiles, a page elsewhere against its kind.
   const rivals = rows.filter((row) => row.you !== 1 && (you.google !== 1 || row.google === 1));
   const found: OwnFound[] = [];
-  const best = (field: string, lessIsBetter = false) => rivals.filter((row) => vsNum(row[field]) !== null).sort((left, right) => (lessIsBetter ? (left[field] as number) - (right[field] as number) : (right[field] as number) - (left[field] as number)))[0];
-  const rating = vsNum(you.rating);
-  const topRating = best("rating");
-  if (rating !== null && topRating && Math.abs(rating - (topRating.rating as number)) >= 0.2) found.push(vsBeside("rating", youName, "rating", rating, topRating.rating as number, vsShared.named(topRating)!, 1.3 + Math.min(0.5, Math.abs(rating - (topRating.rating as number)))));
-  const days = vsNum(you.daysToAnswer);
-  const fastest = best("daysToAnswer", true);
-  if (days !== null && fastest && days - (fastest.daysToAnswer as number) >= 2) found.push(vsBeside("reply", youName, "daysToAnswer", days, fastest.daysToAnswer as number, vsShared.named(fastest)!, 1.25));
-  const fresh = vsNum(you.newIn);
-  const busiest = best("newIn");
-  if (fresh !== null && busiest && (busiest.newIn as number) >= VS_LEAST_COUNT && vsGap(fresh, busiest.newIn as number) >= VS_LEAST_GAP) found.push(vsBeside("new", youName, "newReviews", fresh, busiest.newIn as number, vsShared.named(busiest)!, 1.2));
+  const best = (field: string) => rivals.filter((row) => vsNum(row[field]) !== null).sort((left, right) => (right[field] as number) - (left[field] as number))[0];
   const reviews = vsNum(you.reviews);
   const most = best("reviews");
-  if (reviews !== null && most && vsGap(reviews, most.reviews as number) >= VS_LEAST_GAP) found.push(vsBeside("reviews", youName, "reviews", reviews, most.reviews as number, vsShared.named(most)!, 1));
-  const answered = (row: Row) => (vsNum(row.newIn) ?? 0) > 0 && vsNum(row.answered) !== null ? (100 * (row.answered as number)) / (row.newIn as number) : null;
-  const mineAnswered = answered(you);
-  const theirs = rivals.map(answered).filter((value): value is number => value !== null);
-  if (mineAnswered !== null && (vsNum(you.newIn) ?? 0) >= VS_LEAST_COUNT && theirs.length > 0) {
-    const top = Math.max(...theirs);
-    if (top - mineAnswered >= 20) found.push(vsBeside("answered", youName, "answeredSharePercent", mineAnswered, top, vsText(vsPart(data, "group")?.bestName, "The rival answering most"), 1.1));
-  }
+  if (reviews !== null && most && vsGap(reviews, most.reviews as number) >= VS_LEAST_GAP) found.push(vsBeside("reviews", youName, "reviews", reviews, most.reviews as number, vsShared.named(most)!, 1.3));
+  const rating = vsNum(you.rating);
+  const topRating = best("rating");
+  if (rating !== null && topRating && Math.abs(rating - (topRating.rating as number)) >= 0.1) found.push(vsBeside("rating", youName, "rating", rating, topRating.rating as number, vsShared.named(topRating)!, 1.2 + Math.min(0.5, Math.abs(rating - (topRating.rating as number)))));
+  const fresh = vsNum(you.new12Months);
+  const busiest = best("new12Months");
+  if (fresh !== null && busiest && (busiest.new12Months as number) > fresh) found.push(vsBeside("new", youName, "newReviews", fresh, busiest.new12Months as number, vsShared.named(busiest)!, 1.25));
+  const replied = vsNum(you.repliedPercent);
+  const replier = best("repliedPercent");
+  if (replied !== null && replier && (replier.repliedPercent as number) - replied >= 20) found.push(vsBeside("replied", youName, "repliedSharePercent", replied, replier.repliedPercent as number, vsShared.named(replier)!, 1.15));
+  const fiveOf = (row: Row) => (vsNum(row.fiveStars) !== null && (vsNum(row.reviews) ?? 0) > 0 ? (100 * (row.fiveStars as number)) / (row.reviews as number) : null);
+  const mine = fiveOf(you);
+  const theirs = rivals.map((row) => ({ row, share: fiveOf(row) })).filter((entry): entry is { row: Row; share: number } => entry.share !== null).sort((left, right) => right.share - left.share)[0];
+  if (mine !== null && theirs && Math.abs(theirs.share - mine) >= 5) found.push(vsBeside("fiveStar", youName, "fiveStarSharePercent", mine, theirs.share, vsShared.named(theirs.row)!, 1));
   return found;
 }
 
@@ -673,6 +703,7 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   "generativeSearch.question": { general: false, find: shareOfVoiceFindings },
   "visibility.radarOverview": { general: false, find: brandRadarFindings },
   "visibility.reviews": { general: false, find: yourReviewsFindings },
+  "visibility.reviewsSay": { general: false, find: reviewSentimentFindings },
   "visibility.reviewsRivals": { general: false, find: reviewsRivalsFindings },
   "visibility.overview": { general: false, find: overviewFindings },
   "visibility.audit": { general: false, find: auditFindings },

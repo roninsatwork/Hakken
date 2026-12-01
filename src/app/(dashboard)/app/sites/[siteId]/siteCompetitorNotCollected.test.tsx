@@ -5,7 +5,6 @@ import { useQuery } from "convex/react";
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import SiteAuditPage from "./audit/page";
 import SiteBrokenBacklinksPage from "./backlinks/broken/page";
-import SiteOrganicCompetitorsPage from "./competitors/organic/page";
 import SiteKeywordsPage from "./keywords/page";
 
 /**
@@ -89,7 +88,6 @@ describe("the lists bought for a company's own websites only", () => {
   // (backlinks-trim-2026-11-30.md).
   const TABS = [
     ["Broken backlinks", SiteBrokenBacklinksPage, "backlinksBroken", "backlinks/broken"],
-    ["Organic competitors", SiteOrganicCompetitorsPage, "organic", "competitors/organic"],
   ] as const;
 
   it.each(TABS)("%s says so on a competitor, and leads to the website it is measured against", (_name, Page, namespace, tab) => {

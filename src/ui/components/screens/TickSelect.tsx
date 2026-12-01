@@ -13,8 +13,12 @@ import { Checkbox } from "./Checkbox";
  * A dropdown of tick boxes: `Select`'s chip, which opens a panel to tick any
  * mix of its choices (Anthony, 2026-10-20, drawn on the page-conversion
  * canvas and approved: "go with channels, I want it as per the design" —
- * Conversions and Channels on a chart's toolbar). The chip says what is
- * ticked: every one, up to two by name, "3 of 10", or none.
+ * Conversions and Channels on a chart's toolbar). The chip says its every
+ * words while every choice is ticked ("Websites: Every website"), and its label
+ * alone, drawn grey, once one is left out: never the names ticked (Anthony,
+ * 1 December 2026, of "Websites: chilliapple.co.uk, plugandplaydesign.co.uk":
+ * "this drop down should not show the selected in the heading like this, this
+ * is awful ux"), and never a count, as no filter shows one.
  *
  * "Select all" and "Deselect all" head the panel (Anthony, 2026-10-20: "can
  * we add select all and deselect all options to the dropdowns"), so one choice
@@ -66,9 +70,8 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
     };
   }, [open]);
 
-  const names = choices.filter((choice) => ticked.includes(choice.key)).map((choice) => choice.label);
   const every = ticked.length === choices.length;
-  const words = every ? everyWord : names.length === 0 ? t("none") : names.length <= 2 ? names.join(", ") : t("some", { count: names.length, total: choices.length });
+  const words = every ? everyWord : "";
   const narrowed = changed ?? !every;
   const toggle = (key: string, on: boolean) => {
     const next = on ? [...ticked, key] : ticked.filter((one) => one !== key);
@@ -93,7 +96,7 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
         )}
       >
         {/* Empty "every" words show the label alone when every choice is ticked: "Tracked websites" (Anthony, 27 November 2026,
-            "Just - Tracked Websites"). Anything narrower still says what's ticked after the label. */}
+            "Just - Tracked Websites"). Anything narrower shows the label alone too, the chip grey: the panel says what's ticked. */}
         <span className="min-w-0 truncate">{words ? <><span className="text-secondary">{label}:</span> {words}</> : label}</span>
         <ChevronDown className={cn("pointer-events-none h-4 w-4", narrowed ? "text-foreground" : "text-muted")} aria-hidden="true" />
       </Button>

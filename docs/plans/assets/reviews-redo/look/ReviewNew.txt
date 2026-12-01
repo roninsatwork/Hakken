@@ -1,0 +1,13 @@
+# Visibility → Reviews → a review's own page — the approved look (board "ReviewNew" of docs/plans/assets/reviews-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Back to Reviews
+  page-header: ‹the record's name›
+figures
+  figure: Stars
+  figure: Waiting for a reply
+  figure: Topic
+section: The review
+section: A reply you can post
+notice (info)

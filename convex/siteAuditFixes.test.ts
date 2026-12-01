@@ -273,56 +273,6 @@ describe("where links come from (2.3)", () => {
   });
 });
 
-describe("suggested competitors (2.4, 3.4)", () => {
-  test("offer nothing the company holds, anywhere, and the menu counts exactly what the page lists", async () => {
-    const t = harness();
-    const ronins = await company(t, "Ronins");
-    const own = await hold(t, ronins, "a.com");
-    const otherOwn = await hold(t, ronins, "b.com");
-    const rival = await hold(t, ronins, "rival.com", own.websiteId);
-    const big = await website(t, "bigagency.co.uk");
-    const small = await website(t, "smallshop.co.uk");
-    const prompt = "who are the best web designers in surrey";
-    await t.run(async (ctx) => await ctx.db.insert("websiteQuestions", {
-      websiteId: own.websiteId, companyWebsiteId: own.holdId, prompt, engines: ["chatgpt"], isActive: true, createdAt: Date.now(),
-    }));
-    // Three answers naming the company's other own site, its competitor and
-    // two websites it does not hold, the big agency most.
-    for (const [day, names] of [
-      ["2026-09-22", [otherOwn.websiteId, rival.websiteId, big]],
-      ["2026-09-23", [big, small]],
-      ["2026-09-24", [big, otherOwn.websiteId]],
-    ] as const) {
-      const pullId = await t.run(async (ctx) => await ctx.db.insert("seoDataPulls", {
-        operationId: "ai_citation_chatgpt", family: "AI Optimization", mode: "LIVE", websiteId: own.websiteId, taskArgsJson: "{}",
-        status: "READY", tag: `t-${Math.random()}`, attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
-      } as never));
-      await t.mutation(internal.seoCollectionParse.writeAiCitations, {
-        pullId, prompt, engine: "chatgpt", day, sources: [],
-        brands: names.map((websiteId) => ({ websiteId, text: "A firm", variantKind: "NAME" as const, stance: "MENTIONED" as const })),
-      });
-    }
-    await t.action(internal.siteListAi.summariseList, { holdId: own.holdId });
-    // Discovery found the company's other own site, one it decided about, and a new one.
-    await t.run(async (ctx) => {
-      for (const [host, intersections, decided] of [["b.com", 90, false], ["decided.co.uk", 80, true], ["found.co.uk", 40, false]] as const) {
-        await ctx.db.insert("discoveredCompetitors", {
-          companyWebsiteId: own.holdId, companyId: ronins, host, intersections, discoveredAt: Date.now(), ...(decided ? { decidedAt: Date.now() } : {}),
-        });
-      }
-    });
-
-    const asRonins = await member(t, ronins);
-    const suggested = await asRonins.query(api.siteCompetitors.listSuggested, { siteId: own.holdId });
-    expect(suggested.map((row) => [row.host, row.reason, row.times])).toEqual([
-      ["bigagency.co.uk", "NAMED_BY_AI", 3],
-      ["smallshop.co.uk", "NAMED_BY_AI", 1],
-      ["found.co.uk", "RANKS_FOR_YOUR_SEARCHES", null],
-    ]);
-    expect((await asRonins.query(api.sites.getMySite, { siteId: own.holdId }))?.counts.suggestions).toBe(3);
-  });
-});
-
 describe("last checked (2.6)", () => {
   test("is when a request last came back with data, not when one was planned", async () => {
     const t = harness();

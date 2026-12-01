@@ -107,7 +107,9 @@ describe("Volatility's approved look", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Show: Every line/ }));
     expect(screen.getAllByRole("checkbox").map((box) => box.closest("label")?.textContent?.trim())).toEqual(expect.arrayContaining(["Volatility", "Positions improved", "Positions declined"]));
     fireEvent.click(screen.getByRole("checkbox", { name: "Positions improved" }));
-    expect(screen.getByRole("button", { name: /Show: Volatility, Positions declined/ })).toBeInTheDocument();
+    // The chip names its menu alone once a line is taken off, never what's ticked (TickSelect, 1 December 2026).
+    expect(screen.getByRole("button", { name: "Show" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Positions improved" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Deselect all" }));
     expect(screen.getByText("Tick a line in the Show menu to draw it here.")).toBeInTheDocument();
     // Every day here has its parts: nothing to say about where they start.

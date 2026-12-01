@@ -12,7 +12,8 @@ const WEBSITES = [
 /**
  * A tick list's chip says what's ticked after its label ("Show: All questions"). With empty "every" words it shows the
  * label alone while every choice is ticked (Anthony, 27 November 2026, on the keyword page's chart: "Just - Tracked
- * Websites"), and names the ticked ones as soon as one is left out.
+ * Websites"). Once one is left out it shows its label alone, drawn grey, never the names ticked (Anthony, 1 December 2026:
+ * "this drop down should not show the selected in the heading like this, this is awful ux").
  */
 describe("a tick list's chip", () => {
   it("says its label and its every words when every choice is ticked", () => {
@@ -25,8 +26,15 @@ describe("a tick list's chip", () => {
     expect(screen.getByRole("button", { name: "Tracked websites" })).toBeInTheDocument();
   });
 
-  it("names what's ticked after its label once one is left out, even with empty every words", () => {
-    render(<TickSelect label="Tracked websites" everyWord="" choices={WEBSITES} ticked={["handlestore.com", "handles4u.co.uk"]} onChange={vi.fn()} />);
-    expect(screen.getByRole("button", { name: "Tracked websites: handlestore.com, handles4u.co.uk" })).toBeInTheDocument();
+  it("shows its label alone, grey, once one is left out, never the names ticked", () => {
+    render(<TickSelect label="Websites" everyWord="Every website" choices={WEBSITES} ticked={["handlestore.com", "handles4u.co.uk"]} onChange={vi.fn()} />);
+    const chip = screen.getByRole("button", { name: "Websites" });
+    expect(chip).toHaveClass("bg-hover");
+    expect(chip.textContent).not.toContain("handlestore.com");
+  });
+
+  it("shows its label alone with nothing ticked", () => {
+    render(<TickSelect label="Websites" everyWord="Every website" choices={WEBSITES} ticked={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Websites" })).toBeInTheDocument();
   });
 });

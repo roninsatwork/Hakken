@@ -1,106 +1,80 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
-import Link from "next/link";
 import { useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowRight, MessagesSquare } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { useSystemSettings } from "@/src/context/SystemSettingsContext";
-import { Button } from "@/src/ui/components/screens/Button";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { FieldHint, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
-import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { PageSection } from "../../../../_components/PageSection";
-import { formatDay } from "../../../_components/siteFormat";
+import { SiteChartCard } from "../../../_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "../../../_components/SiteCharts";
+import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
+import { formatDay, formatNumber, toCsv } from "../../../_components/siteFormat";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
-import { businessRecord, useSiteListHref, useSiteRecordHref } from "../../../_components/siteRecordLinks";
+import { useSiteListHref } from "../../../_components/siteRecordLinks";
 import { useSitePager } from "../../../_components/useSitePagedTable";
+import { useSiteSearch } from "../../../_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
-import { FigureCell, OfficeSwitch, ratingText, useOfficeId } from "../../local/_components/LocalParts";
+import { FigureCell, OfficeSwitch, useOfficeId } from "../../local/_components/LocalParts";
 
-type Topic = { topic: string; praise: number; complaints: number; complaintsThisYear: number; rivalsPraised: number; topRival: { name: string; reviews: number } | null };
-type Verdict = "losing" | "complaints" | "own" | "strength" | "mixed";
+type Topic = { topic: string; praise: number; complaints: number; complaintsThisYear: number; competitors: number; topCompetitor: { name: string; reviews: number } | null; newest: string | null };
 
-const TOPIC_SORTS: SiteSortColumns<Topic, "topic" | "praise" | "complaints" | "rivals"> = {
+const SORTS: SiteSortColumns<Topic, "topic" | "praise" | "complaints" | "competitors" | "newest"> = {
   topic: { value: (row) => row.topic, first: "asc" },
   praise: { value: (row) => row.praise, first: "desc" },
   complaints: { value: (row) => row.complaints, first: "desc" },
-  rivals: { value: (row) => row.rivalsPraised, first: "desc" },
+  competitors: { value: (row) => row.competitors, first: "desc" },
+  newest: { value: (row) => row.newest, first: "desc" },
 };
-const topicOf = (row: Topic) => row.topic;
-type Split = { listingId: string; name: string; you: boolean; counts: number[]; rating: number | null };
-const starsAt = (row: Split, star: number) => (row.counts.length > 0 ? row.counts[star - 1] ?? 0 : null);
-const SPLIT_SORTS: SiteSortColumns<Split, string> = {
-  business: { value: (row) => row.name, first: "asc" },
-  ...Object.fromEntries([5, 4, 3, 2, 1].map((star) => [`star${star}`, { value: (row: Split) => starsAt(row, star), first: "desc" as const }])),
-  rating: { value: (row) => row.rating, first: "desc" },
-};
-const splitName = (row: Split) => row.name;
-const STAR_COLUMNS = [5, 4, 3, 2, 1] as const;
-/** Rivals' reviews praising a topic this many times over yours: it is theirs. */
-const LOSING_TIMES = 5;
-
-/** Where a topic stands against rivals: losing it to them, complained about, rarely won by rivals, a strength — else mixed. */
-function topicVerdict(topic: Pick<Topic, "praise" | "complaints" | "rivalsPraised">): Verdict {
-  if (topic.rivalsPraised > 0 && topic.rivalsPraised >= LOSING_TIMES * Math.max(1, topic.praise)) return "losing";
-  if (topic.complaints > topic.praise) return "complaints";
-  if (topic.praise > 0 && topic.praise > topic.rivalsPraised) return "own";
-  if (topic.praise > topic.complaints) return "strength";
-  return "mixed";
-}
-const VERDICT_TONE = { losing: "danger", complaints: "warning", own: "success", strength: "success", mixed: "neutral" } as const;
+/** The topics the chart draws: the most mentioned, yours or your competitors'. */
+const CHART_TOPICS = 8;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const share = (part: number, whole: number) => (whole > 0 ? Math.round((part / whole) * 100) : null);
-/** A fraction of a dollar to one figure that counts; whole cents above a cent. */
-const dollars = (usd: number) => (usd < 0.01 ? `$${Number(usd.toPrecision(1))}` : `$${usd.toFixed(2)}`);
+const inYours = (row: Topic) => row.praise + row.complaints > 0;
+/** Two or three names as a person says them: "Skills and Team", "Skills, Team and Project". */
+const andList = (names: readonly string[], and: string) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ${and} ${names.at(-1)}`);
 
 /**
- * Visibility → Reviews → What customers say (docs/plans/active/discovery-
- * local-reputation-ai-plan.md, step 2, D4, D18; drawn as "More · What
- * customers say"): what the company's own reviews praise and complain about,
- * as its AI read them, beside what rivals' reviews talk about; how each
- * business's stars split; and a reply drafted for each review still waiting.
+ * Visibility → Reviews → Review sentiment (docs/plans/active/reviews-redo-plan-2026-12-01.md; What customers say until
+ * then): what the company's own reviews praise and complain about, as its AI read them, beside the topics in its
+ * competitors' reviews, as Google counts them on their profiles. One upright bar chart of the topics mentioned most
+ * (Anthony, 1 December 2026: "can we make it vertical bar chart to save space"), and one lean table. A topic your reviews
+ * mention opens Reviews with only that topic ticked. How the stars split moved to Competitor reviews, the drafted replies
+ * to each review's own page.
  */
-export default function WhatCustomersSayPage() {
+export default function ReviewSentimentPage() {
   const t = useTranslations("sites.reviews.say");
-  const tr = useTranslations("sites.reviews");
-  const tl = useTranslations("sites.local");
+  const ta = useTranslations("sites.reviews");
   const siteId = useSiteId();
-  const router = useRouter();
-  const recordHref = useSiteRecordHref(siteId);
-  const listHref = useSiteListHref(siteId);
   const site = useSite();
+  const router = useRouter();
+  const listHref = useSiteListHref(siteId);
   const officeId = useOfficeId();
   const data = useQuery(api.siteReviews.whatCustomersSay, { siteId, ...(officeId ? { officeId } : {}) });
-  const topicsSorted = useSiteSortedList(data?.topics, TOPIC_SORTS, { opening: "praise", name: topicOf, table: "topics" });
-  const topicsPager = useSitePager(topicsSorted.rows, { isLoading: data === undefined, table: "topics" });
-  const splitSorted = useSiteSortedList(data?.stars, SPLIT_SORTS, { opening: "star5", name: splitName, table: "stars" });
-  const [copied, setCopied] = useState<string | null>(null);
-  const { platformName } = useSystemSettings();
+  const [search, setSearch, term] = useSiteSearch();
+  const matches = wordStartMatcher(term);
+  const { rows: sorted, tableSort } = useSiteSortedList(data?.topics.filter((row) => !matches || matches(row.topic)), SORTS, { opening: "praise", name: (row) => row.topic });
+  const pager = useSitePager(sorted, { isLoading: data === undefined });
 
   const topics = data?.topics ?? [];
-  const praised = [...topics].sort((left, right) => right.praise - left.praise)[0];
+  const topPraise = topics.reduce((most, row) => Math.max(most, row.praise), 0);
+  const praised = topics.filter((row) => topPraise > 0 && row.praise === topPraise).map((row) => capital(row.topic)).sort();
+  const complaints = topics.reduce((sum, row) => sum + row.complaints, 0);
   const complained = [...topics].sort((left, right) => right.complaints - left.complaints)[0];
-  const rivalsFor = [...topics].sort((left, right) => right.rivalsPraised - left.rivalsPraised)[0];
-  const own = (data?.stars ?? []).filter((entry) => entry.you);
-  const rivals = (data?.stars ?? []).filter((entry) => !entry.you);
-  const sum = (entries: typeof own, star: number) => entries.reduce((total, entry) => total + (entry.counts[star - 1] ?? 0), 0);
-  const all = (entries: typeof own) => STAR_COLUMNS.reduce((total, star) => total + sum(entries, star), 0);
-  const fiveStar = share(sum(own, 5), all(own));
-  const rivalsFive = share(sum(rivals, 5), all(rivals));
-  const oneStar = share(sum(own, 1), all(own));
-  const reviewsRead = data ? data.read + data.unread : 0;
-  const fileBase = `${site?.host ?? "site"}-what-customers-say`;
-  const verdictWords = (topic: Topic) => t(`verdicts.${topicVerdict(topic)}`);
-  const reviewsHref = `/app/sites/${siteId}/reviews${officeId ? `?office=${officeId}` : ""}`;
+  const theirs = [...topics].filter((row) => row.topCompetitor).sort((left, right) => (right.topCompetitor?.reviews ?? 0) - (left.topCompetitor?.reviews ?? 0))[0];
+  const bars = [...topics].sort((left, right) => Math.max(right.praise, right.competitors) - Math.max(left.praise, left.competitors) || left.topic.localeCompare(right.topic))
+    .slice(0, CHART_TOPICS)
+    .map((row) => ({ label: capital(row.topic), you: row.praise, competitors: row.competitors }));
+  const yourTopics = topics.filter(inYours).length;
+  const reviewsHref = (row: Topic) => listHref("reviews", { topic: row.topic, ...(officeId ? { office: officeId } : {}) });
+  const fileBase = `${site?.host ?? "site"}-review-sentiment`;
+  const head = (key: string) => <span className="whitespace-nowrap" title={t(`columns.${key}Hint`)}>{t(`columns.${key}`)}</span>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -115,104 +89,75 @@ export default function WhatCustomersSayPage() {
 
       {data ? (
         <FigureRow>
-          <Figure label={t("figures.praised")} value={praised && praised.praise > 0 ? capital(praised.topic) : "–"} detail={<span className="text-secondary">{praised && praised.praise > 0 ? t("figures.inReviews", { count: praised.praise }) : t("figures.nothingYet")}</span>} />
           <Figure
-            label={t("figures.complained")}
+            label={t("figures.praised")}
+            named
+            value={praised.length > 0 ? andList(praised, ta("and")) : "–"}
+            detail={<span className="text-secondary">{praised.length === 0 ? t("figures.nothingYet") : t(praised.length > 1 ? "figures.praisedTie" : "figures.praisedDetail", { count: topPraise, total: data.reviews })}</span>}
+          />
+          <Figure
+            label={t("figures.complaints")}
             emphasis
-            value={complained && complained.complaints > 0 ? capital(complained.topic) : "–"}
-            detail={<span className="text-secondary">{complained && complained.complaints > 0 ? t("figures.complainedDetail", { count: complained.complaints, thisYear: complained.complaintsThisYear }) : t("figures.noComplaints")}</span>}
+            value={formatNumber(complaints)}
+            detail={<span className="text-secondary">{complaints === 0 || !complained ? t("figures.complaintsNone", { total: data.reviews }) : t("figures.complaintsTop", { topic: complained.topic })}</span>}
           />
           <Figure
-            label={t("figures.rivalsFor")}
-            value={rivalsFor && rivalsFor.rivalsPraised > 0 ? capital(rivalsFor.topic) : "–"}
-            detail={<span className="text-secondary">{rivalsFor?.topRival && rivalsFor.rivalsPraised > 0 ? t("figures.rivalsForDetail", { name: rivalsFor.topRival.name, count: rivalsFor.topRival.reviews, yours: rivalsFor.praise }) : t("figures.noRivals")}</span>}
+            label={t("figures.competitorsTop")}
+            named
+            value={theirs?.topCompetitor ? capital(theirs.topic) : "–"}
+            detail={<span className="text-secondary">{theirs?.topCompetitor ? t("figures.competitorsTopDetail", { name: theirs.topCompetitor.name, count: theirs.topCompetitor.reviews }) : data.competitors === 0 ? t("figures.noCompetitors") : t("figures.noCompetitorTopics")}</span>}
           />
           <Figure
-            label={t("figures.fiveStar")}
-            value={fiveStar === null ? "–" : `${fiveStar}%`}
-            detail={<span className="text-secondary">{[rivalsFive === null ? null : t("figures.rivalsShare", { share: rivalsFive }), oneStar === null ? null : t("figures.oneStar", { share: oneStar })].filter(Boolean).join(" · ") || "–"}</span>}
+            label={t("figures.read")}
+            value={t("figures.readValue", { read: data.withWords, total: data.reviews })}
+            detail={<span className="text-secondary">{data.reviews > data.withWords ? t("figures.readDetail", { count: data.reviews - data.withWords }) : t("figures.readAll")}</span>}
           />
         </FigureRow>
       ) : null}
 
-      <PageSection tight title={t("topics.title")} description={t("topics.description")}>
-        <DataTable
-          rows={topicsPager.pageRows}
-          rowKey={(row) => row.topic}
-          onRowClick={(row) => router.push(listHref("reviews", { q: row.topic }))}
-          cardHeader={<TableBar footer={topicsPager.footer} noun="topics" actions={<ListDownload fileName={`${fileBase}-topics`} rows={topicsSorted.rows ?? []} columns={[{ header: t("topics.columns.topic"), value: (row) => row.topic }, { header: t("topics.columns.praise"), value: (row) => row.praise }, { header: t("topics.columns.complaints"), value: (row) => row.complaints }, { header: t("topics.columns.rivals"), value: (row) => row.rivalsPraised }, { header: t("topics.columns.against"), value: verdictWords }]} />}>{reviewsRead > 0 ? <span className="text-[13px] text-secondary">{t("topics.from", { count: reviewsRead })}</span> : null}</TableBar>}
-          empty={{ icon: <MessagesSquare className="h-8 w-8 text-muted/30" />, label: t("topics.empty") }}
-          footer={topicsPager.footer.totalCount > topicsPager.footer.pageSize ? topicsPager.footer : undefined}
-          sort={topicsSorted.tableSort}
-          columns={[
-            { key: "topic", header: t("topics.columns.topic"), sortable: true, cell: (row) => <Link href={`${reviewsHref}${reviewsHref.includes("?") ? "&" : "?"}q=${encodeURIComponent(row.topic)}`} className="text-[13px] text-foreground hover:underline">{row.topic}</Link> },
-            { key: "praise", header: t("topics.columns.praise"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.praise} /> },
-            { key: "complaints", header: t("topics.columns.complaints"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.complaints} /> },
-            { key: "rivals", header: t("topics.columns.rivals"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.rivalsPraised} /> },
-            { key: "against", header: t("topics.columns.against"), cell: (row) => <StatusLabel tone={VERDICT_TONE[topicVerdict(row)]}>{verdictWords(row)}</StatusLabel> },
-          ]}
+      <SiteChartCard
+        title={t("chart.title")}
+        hint={topics.length > bars.length ? t("chart.hint", { count: bars.length, all: topics.length }) : t("chart.hintAll")}
+        exportName={fileBase}
+        csv={() => toCsv([t("columns.topic"), t("chart.you"), t("chart.competitors")], bars.map((row) => [row.label, row.you, row.competitors]))}
+        enoughData={bars.some((row) => row.you > 0 || row.competitors > 0)}
+        dated={false}
+      >
+        <SiteBarChart
+          data={bars}
+          named
+          height={240}
+          series={[{ key: "you", name: t("chart.you"), colour: SITE_SERIES_COLOURS[0] }, { key: "competitors", name: t("chart.competitors"), colour: SITE_SERIES_COLOURS[1] }]}
+          labels={(value) => (value > 0 ? formatNumber(value) : null)}
         />
-      </PageSection>
+      </SiteChartCard>
 
-      <PageSection tight title={t("stars.title")} description={t("stars.description")}>
-        <DataTable
-          rows={splitSorted.rows}
-          rowKey={(row) => row.listingId}
-          onRowClick={(row) => router.push(row.you ? listHref("reviews") : recordHref(businessRecord({ listingId: row.listingId })!))}
-          sort={splitSorted.tableSort}
-          rowClassName={(row) => (row.you ? "bg-brand/5" : "")}
-          empty={{ icon: <MessagesSquare className="h-8 w-8 text-muted/30" />, label: t("stars.empty") }}
-          columns={[
-            { key: "business", header: t("stars.columns.business"), sortable: true, cell: (row) => <span className="text-[13px] text-foreground">{row.you ? tl("you", { name: row.name }) : row.name}</span> },
-            ...STAR_COLUMNS.map((star) => ({
-              key: `star${star}`,
-              header: t("stars.columns.stars", { count: star }),
-              align: "right" as const,
-              sortable: true,
-              cell: (row: Split) => <FigureCell value={starsAt(row, star)} />,
-            })),
-            { key: "rating", header: t("stars.columns.rating"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.rating} text={ratingText(row.rating)} /> },
-          ]}
-        />
-      </PageSection>
-
-      {data && data.waiting > 0 ? (
-        <SettingsCard title={t("drafts.title")}>
-          <FieldHint>{data.perReplyUsd === null ? t("drafts.hintUnpriced", { platformName }) : t("drafts.hint", { platformName, cost: dollars(data.perReplyUsd) })}</FieldHint>
-          {data.drafts.length === 0 ? <p className="text-[12px] text-secondary">{t("drafts.none")}</p> : null}
-          {data.drafts.map((draft, at) => {
-            const key = `${draft.listingId}|${draft.reviewId}`;
-            const where = draft.source === "GOOGLE" && draft.town ? `${tr("sources.GOOGLE")} · ${draft.town}` : tr(`sources.${draft.source}`);
-            return (
-              <Fragment key={key}>
-                <div className={at > 0 ? "mt-2 flex flex-col gap-1.5" : "flex flex-col gap-1.5"}>
-                  <p className="text-[13px] leading-relaxed text-foreground">“{draft.text}”</p>
-                  <p className="text-[12px] text-secondary">{[draft.name, t("drafts.stars", { count: draft.stars }), where, formatDay(draft.day)].filter(Boolean).join(" · ")}</p>
-                </div>
-                <Notice
-                  action={(
-                    <Button
-                      variant="quiet"
-                      onClick={() => {
-                        void navigator.clipboard?.writeText(draft.reply);
-                        setCopied(key);
-                      }}
-                    >
-                      {copied === key ? t("drafts.copied") : t("drafts.copy")}
-                    </Button>
-                  )}
-                >
-                  {draft.reply}
-                </Notice>
-              </Fragment>
-            );
-          })}
-          <Link href={`${reviewsHref}${reviewsHref.includes("?") ? "&" : "?"}answered=waiting`} className="inline-flex items-center gap-1.5 text-[12px] text-secondary hover:text-foreground">
-            {t("drafts.seeAll", { count: data.waiting })}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </SettingsCard>
-      ) : null}
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.topic}
+        onRowClick={(row) => router.push(reviewsHref(row))}
+        rowClickable={inYours}
+        search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+        cardHeader={<TableBar footer={pager.footer} noun="topics" actions={<ListDownload fileName={fileBase} rows={sorted ?? []} columns={[{ header: t("columns.topic"), value: (row) => row.topic }, { header: t("columns.praiseHint"), value: (row) => row.praise }, { header: t("columns.complaintsHint"), value: (row) => row.complaints }, { header: t("columns.competitorsHint"), value: (row) => row.competitors }, { header: t("columns.newestHint"), value: (row) => row.newest }]} />}>{yourTopics > 0 ? <span className="text-[13px] text-secondary">{t("from", { count: yourTopics })}</span> : null}</TableBar>}
+        empty={{ icon: <MessagesSquare className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : t("empty") }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          {
+            key: "topic",
+            header: t("columns.topic"),
+            sortable: true,
+            className: `${CUT_COLUMN.first} min-w-[160px]`,
+            cell: (row) => (inYours(row)
+              ? <RecordLinkCell cut href={reviewsHref(row)}>{capital(row.topic)}</RecordLinkCell>
+              : <span className="block truncate text-[13px] text-foreground">{capital(row.topic)}</span>),
+          },
+          { key: "praise", header: head("praise"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.praise} /> },
+          { key: "complaints", header: head("complaints"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.complaints} /> },
+          { key: "competitors", header: head("competitors"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.competitors} /> },
+          { key: "newest", header: head("newest"), sortable: true, cell: (row) => <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-secondary">{row.newest ? formatDay(row.newest) : "–"}</span> },
+        ]}
+      />
     </div>
   );
 }

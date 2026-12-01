@@ -638,6 +638,22 @@ drifted from the app: "We cannot go through this with every agent").
   `npm run check:screen-kit` freezes the one-choice filters left in the app
   (`singleFilters`, may shrink, never grow) and `npm run check:drawing`
   refuses one on a board.
+- **No view switches** (Anthony, 2026-12-01, on the Local redo canvas: "we
+  dont allow these switches - remember this - its a mistake every agent
+  makes", then "we dont do switches in charts or tables - we do drop downs").
+  A row of buttons that picks one view of a chart, a table or a card
+  (`SiteViewSwitch`, `SegmentedChoice` with `size="compact"`) is never drawn
+  or built, and neither is one as a choice on a form. Charts and tables use
+  drop-downs: a `Select` whose chip says what it shows ("Show: Posts and
+  changes"), or a `TickSelect` for a filter. `npm run check:drawing` refuses
+  one on a board. Competitor comparison, a competitor's page and Site
+  structure still use the switch: changing them waits for Anthony's word.
+- **A redrawn board loses the copied-from-app mark.** `from-app.mjs` marks
+  every board it makes `<!-- copied-from-app -->`, and `check:drawing` lets
+  a marked board through, as today's page is what a redraw fixes. A redone
+  board built on a copy's frame must take the mark off, or none of the
+  checks reads it. That's how the Competitors boards of 1 December 2026
+  reached Anthony with switches on them.
 - **A table's search sits inside the table's box** (Anthony, 2026-11-26, on the
   Brand radar canvas: "why is this not in the table FFS i keep asking", then
   "yes im happy with this make this a rule"). The search box, the filters and

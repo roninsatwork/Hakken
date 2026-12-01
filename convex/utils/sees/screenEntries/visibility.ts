@@ -95,13 +95,13 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   // with the section on 30 November 2026 (google-results-removal-2026-11-30.md).
   "visibility.competitors": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › Side by side: this website beside the rivals in its group — estimated visitors, searches ranked for, linking websites and the searches compared — each at its newest check, their estimated visitors over the dates, and what the rivals did lately",
+    about: "Competitors › Competitor comparison (Side by side until 1 December 2026): this website beside the competitors it tracks — their organic traffic, organic keywords, referring domains and Domain rank over the last 12 months, where each stands at its newest check, and what each competitor did last month",
     parts: [
-      "the chart: the estimated visitors of this website and its rivals over the dates",
-      "the table: each website's estimated visitors, searches ranked for and linking websites, the searches it ranks above you on, and its verdict",
-      "what your rivals did lately: each rival's new searches, climbs and falls, and visits a month",
+      "the chart: the last 12 months of this website and its competitors, by organic traffic, organic keywords, referring domains or Domain rank",
+      "the table, Where you stand: each website's organic traffic, up or down since the month before, organic keywords and referring domains",
+      "the table, Last month: each competitor's new keywords, keywords that climbed and fell, and its organic traffic up or down",
     ],
-    never: MARKET_NEVER,
+    never: [...MARKET_NEVER, "the dates chosen: this page has no dates menu, its chart is the last 12 months and its moves last month", COMPETITOR_NOT_RIVAL],
   },
   "visibility.competitorsMap": {
     writer: "INSIGHTS_MARKET",
@@ -130,14 +130,15 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   },
   "visibility.competitorsRival": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › a rival's own screen: its estimated visitors, searches ranked for, linking websites and domain rank beside this website's, both lines of visitors over the dates, the searches you both rank for and who is ahead, and its pages AI answers cite",
+    about: "Competitors › a competitor's own page: its organic traffic, organic keywords, referring domains and Domain rank beside this website's, both over the last 12 months, what it did last month beside your competitors' average, the keywords you both rank for and who is ahead, and its pages AI answers cite",
     parts: [
-      "the four boxes: the rival's figures, with yours under each",
-      "the chart: Google visitors, the rival against you, over the dates",
-      "the table: the searches you both rank for — where they lead, where you lead, or all — with both places",
-      "the rival's pages that AI answers cite",
+      "under its name: whether it ranks above or below you on your tracked keywords, on how many, and the day it was last checked",
+      "the four boxes: its figures, with yours under each",
+      "the chart: the last 12 months of it and you",
+      "last month: its new keywords, keywords that climbed and fell, each beside your competitors' average, and its biggest new keyword",
+      "the table: the keywords you both rank for, where it is ahead, where you are, or all, with both positions; or its pages AI answers cite",
     ],
-    never: MARKET_NEVER,
+    never: [...MARKET_NEVER, "the dates chosen: this page has no dates menu, its chart is the last 12 months and its moves last month", COMPETITOR_NOT_RIVAL],
   },
   "visibility.aiMentions": {
     writer: "INSIGHTS_AI_VISIBILITY",
@@ -171,23 +172,33 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   },
   "visibility.reviews": {
     writer: "INSIGHTS_LOCAL",
-    about: "Reviews › Your reviews: every review on the business's linked listings, the new ones in the dates against the span before, the stars they gave, and whether each has an answer",
+    about: "Reviews: every review on the business's Google profiles, and whether each has a reply, beside its competitors over the last 12 months",
     parts: [
-      "the four boxes: the rating, new reviews against the span before, reviews not answered and how long the oldest has waited, and days to answer",
-      "the chart: new reviews and their average stars in each step of the dates",
-      "the table: every review, newest first, with its stars and its answer",
+      "the four boxes: the rating, new reviews in 12 months, reviews replied to, and 5-star reviews, each beside the competitors",
+      "the chart: new reviews and all reviews each month, yours or beside the competitors",
+      "the table: every review, newest first",
     ],
-    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer"],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months", COMPETITOR_NOT_RIVAL],
+  },
+  "visibility.reviewsSay": {
+    writer: "INSIGHTS_LOCAL",
+    about: "Reviews › Review sentiment: the topics the business's reviews praise and complain about, as its AI read them, beside how often its competitors' reviews mention each, as Google counts them",
+    parts: [
+      "the four boxes: the topic praised most, the complaints, the competitors' top topic, and the reviews read",
+      "the chart: the topics mentioned most, your reviews beside your competitors'",
+      "the table: each topic's praise, complaints, competitors' mentions and your newest review naming it",
+    ],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "competitors' praise: their reviews' words aren't kept, so say they mention a topic, never that they praise it", COMPETITOR_NOT_RIVAL],
   },
   "visibility.reviewsRivals": {
     writer: "INSIGHTS_LOCAL",
-    about: "Reviews › Against rivals: the business's reviews beside the rivals watched against the office — how many, how good, how many new in the dates, and how fast each answers",
+    about: "Reviews › Competitor reviews: the business's reviews beside the competitors tracked near the office: how many, how good, how many new in the last 12 months, and how many each replied to",
     parts: [
-      "the four boxes: your place on reviews, the gap to the leader, the fastest to answer, and the best rated",
-      "the chart: the Google reviews each business has, in each step of the dates",
-      "the table: each business's rating, reviews, new reviews in the dates, answered and days to answer",
+      "the four boxes: your reviews and your place, the average rating, new reviews in the last 12 months, and the share replied to",
+      "the chart: each business's Google reviews at the end of each month over the last 12 months",
+      "the table: each business's rating, reviews, new reviews, share replied to and newest review, or its reviews by stars",
     ],
-    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer"],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months whatever dates are chosen", COMPETITOR_NOT_RIVAL],
   },
   "visibility.audit": {
     writer: "INSIGHTS_TECHNICAL",
@@ -294,7 +305,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "its places on Google Maps for the searches checked, beside yours",
       "its posts and profile changes, newest first",
     ],
-    never: [...MARKET_MONEY, "what a post says: never quote or sum up its posts", "the people who wrote reviews: never name or quote a reviewer"],
+    never: [...MARKET_MONEY, "what a post says: never quote or sum up its posts", "the people who wrote reviews: never name or quote a reviewer", COMPETITOR_NOT_RIVAL],
   },
   "visibility.question": {
     writer: "INSIGHTS_AI_VISIBILITY",

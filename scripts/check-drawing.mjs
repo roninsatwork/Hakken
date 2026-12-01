@@ -160,6 +160,19 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
         problems.push(`the "${chip[1]}" filter picks one choice. A filter is a tick list: TickSelect, every choice ticked to start, as Mentions' Show`);
       }
     }
+    // No switches (Anthony, 2026-12-01, on the Local redo canvas: "we dont allow these switches - remember this - its a
+    // mistake every agent makes", then "we dont do switches in charts or tables - we do drop downs"). A row of buttons
+    // that picks one view or one choice (`SegmentedChoice`, Sites' `SiteViewSwitch`) is never drawn, on a chart, a
+    // table, a card or a form.
+    const groups = [...html.matchAll(/<[a-z]+\b[^>]*\brole="radiogroup"[^>]*>/g)];
+    for (const group of groups) {
+      const label = group[0].match(/\baria-label="([^"]*)"/)?.[1] ?? group[0].match(/\bdata-part-label="([^"]*)"/)?.[1] ?? "";
+      problems.push(`${label ? `"${label}" is` : "this is"} a switch. Charts, tables and forms use drop-downs: a Select whose chip says "Show: …", or a TickSelect for a filter (AGENTS.md, "No view switches")`);
+    }
+    // A switch drawn by hand, its buttons without the group around them.
+    if (groups.length === 0 && /<button\b[^>]*\brole="radio"/.test(html)) {
+      problems.push(`a row of buttons picks one choice: a switch. Charts, tables and forms use drop-downs: a Select whose chip says "Show: …", or a TickSelect for a filter (AGENTS.md, "No view switches")`);
+    }
   }
 
   for (const match of html.matchAll(/min-width:\s*(\d+)px/g)) {

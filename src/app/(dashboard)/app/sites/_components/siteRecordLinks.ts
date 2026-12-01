@@ -49,7 +49,9 @@ export type SiteRecord =
   /** One backlink, by its id, opened from a linking website's Backlinks table (backlinks-charts-plan-2026-12-01.md). */
   | { kind: "backlink"; link: string }
   /** A website found ranking for the same keywords, by its host, opened from Competitor overview (competitor-overview-plan-2026-12-01.md). */
-  | { kind: "organicCompetitor"; host: string };
+  | { kind: "organicCompetitor"; host: string }
+  /** One of your reviews, by its listing and id (`<listingId>:<reviewId>`), opened from Reviews (reviews-redo-plan-2026-12-01.md). */
+  | { kind: "review"; review: string };
 
 /**
  * Where a record lives (`segment`, found by `key`), and the menu page it belongs to. `elsewhere` is where Back leads
@@ -83,6 +85,7 @@ const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   aiPage: { segment: "ai/read/page", key: "url", parent: "overview", elsewhere: generativeYourPagesPath },
   backlink: { segment: "backlinks/domains/domain/link", key: "link", parent: "backlinksDomains" },
   organicCompetitor: { segment: "competitors/map/website", key: "website", parent: "competitorsMap" },
+  review: { segment: "reviews/review", key: "review", parent: "reviewsYours" },
 };
 
 /** The address key holding the way back. */
@@ -129,6 +132,8 @@ function identityOf(record: SiteRecord): string {
       return record.link;
     case "organicCompetitor":
       return record.host;
+    case "review":
+      return record.review;
   }
 }
 
@@ -167,6 +172,8 @@ export function siteRecordOf(kind: string, key: string): SiteRecord | null {
       return { kind, link: key };
     case "organicCompetitor":
       return { kind, host: key };
+    case "review":
+      return { kind, review: key };
     default:
       return null;
   }

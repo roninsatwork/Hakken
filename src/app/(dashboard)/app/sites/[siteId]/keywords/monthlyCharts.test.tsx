@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
@@ -66,7 +66,9 @@ describe("the monthly charts on Organic search", () => {
     expect(callsOf("siteSeries").length).toBeGreaterThan(0);
     for (const args of callsOf("siteSeries")) expect(args).toMatchObject({ from: `${MONTHS[0]}-01`, to: ukDay(), step: "month" });
     expect(screen.getByRole("combobox", { name: "sites.yearChart.lines" })).toHaveValue("you");
-    expect(screen.getByRole("button", { name: /sites\.yearChart\.show/ })).toHaveTextContent("sites.pages.chartTitle");
+    // The Show menu names itself alone (TickSelect, 1 December 2026); its tick is the chart's one line.
+    fireEvent.click(screen.getByRole("button", { name: /sites\.yearChart\.show/ }));
+    expect(screen.getByRole("checkbox", { name: "sites.pages.chartTitle" })).toBeChecked();
     expect(screen.getByText("sites.yearChart.hint.youUndated")).toBeInTheDocument();
   });
 

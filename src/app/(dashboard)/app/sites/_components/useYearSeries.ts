@@ -21,13 +21,15 @@ export function byMonth(line: YearSeriesLine | null | undefined): Map<string, Ye
  * read only once its Compare menu draws them (docs/plans/active/backlinks-charts-plan-2026-12-01.md). Shared by the
  * screens that drew it each for themselves: Top pages, Referring domains and Broken backlinks.
  *
- * `own`, `tracked` and `years` answer a figure with the screen's own `read`, which picks it from a month's point.
+ * `own`, `tracked` and `years` answer a figure with the screen's own `read`, which picks it from a month's point. A page
+ * whose chart opens on its competitors says so (`openingLines`), and `everyone` holds their lines for its table and eye.
  */
-export function useYearSeries(siteId: Id<"companyWebsites">) {
+export function useYearSeries(siteId: Id<"companyWebsites">, openingLines: YearLines = "you") {
   const today = ukDay();
   const months = useMemo(() => lastTwelveMonths(today), [today]);
   const first = `${months[0]}-01`;
-  const [lines, setLines] = useState<YearLines>("you");
+  // The Compare choice the page's chart opens on (`YearChart`'s `openingLines`), so its competitors are read from the start.
+  const [lines, setLines] = useState<YearLines>(openingLines);
   const series = useQuery(api.siteCharts.siteSeries, { siteId, from: first, to: today, step: "month" });
   const everyone = useQuery(api.siteCharts.siteSeries, lines === "tracked" ? { siteId, from: first, to: today, step: "month", withRivals: true } : "skip");
   const thisYear = Number(today.slice(0, 4));
@@ -38,6 +40,8 @@ export function useYearSeries(siteId: Id<"companyWebsites">) {
   const websites: YearWebsite[] = (everyone ?? []).map((entry) => ({ key: entry.websiteId, name: entry.host, isYou: entry.isYou }));
   return {
     months,
+    /** Every tracked website's line, once the Compare menu draws them. */
+    everyone,
     /** The website's own line, for the eye too: the months the chart draws. */
     series,
     setLines,

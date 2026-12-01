@@ -45,12 +45,12 @@ export default function SiteOrganicCompetitorPage() {
   const [by, setBy] = useSiteParam<By>("by", "traffic", BYS);
   const tp = useTranslations("sites.menu.pages");
   // Where the eye's "Do first" steps point first. Without them a real press (1 December 2026) sent this website to
-  // Content gap, which lists only what the competitors you track rank for.
+  // Content gap, which lists only what the competitors you track rank for. Organic and Suggested competitors came off
+  // the same day.
   const base = `/app/sites/${siteId}`;
   const stepLinks = [
     { label: tp("competitorsMap"), href: `${base}/competitors/map` },
-    { label: tp("competitorsOrganic"), href: `${base}/competitors/organic` },
-    { label: tp("competitorsSuggested"), href: `${base}/competitors/suggested` },
+    { label: tp("competitorsSideBySide"), href: `${base}/competitors` },
   ];
   const icon = <Globe className="h-6 w-6 text-brand" />;
 

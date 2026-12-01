@@ -1,7 +1,7 @@
-# Visibility → Reviews → Your reviews — the approved look (board "Reviews" of docs/plans/assets/discovery-local-reputation-ai/).
+# Visibility → Reviews — the approved look (board "ReviewsNew" of docs/plans/assets/reviews-redo/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
-page-header: Your reviews
+page-header: Reviews
   select: Office
 table: Draft | For | Why | Status
   table-bar: # drafts · Ready for you
@@ -12,18 +12,20 @@ table: Draft | For | Why | Status
   table-footer
     select: Rows per page
 figures
-  figure: Rating
+  figure: Average rating
   figure: New reviews
-  figure: Not answered
-  figure: Days to answer
-chart-card: New reviews
-table: Date | Listing | Stars | Review | Reviewer | Answered
+  figure: Review responses
+  figure: #-star reviews
+chart-card: New reviews each month
+  filter: Compare: Your profile only
+  filter: Show
+table: Review | Stars | Reviewer | Date | Reply
   table-bar
     download: Download CSV
   table-controls
     search: Find words in a review…
-    filter: Listing
     filter: Stars
-    filter: Answered
+    filter: Reply
+    filter: Topic
   table-footer
     select: Rows per page

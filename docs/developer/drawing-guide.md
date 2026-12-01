@@ -78,6 +78,16 @@ agent does it again. The why and the record of what was built:
 - **Filters are tick lists**: `TickSelect`, every choice ticked to start,
   never a one-choice dropdown with an "all" option. `npm run check:drawing`
   fails one.
+- **No view switches** (Anthony, 2026-12-01: "we dont allow these switches
+  - remember this - its a mistake every agent makes"). Never a row of
+  buttons that picks one view (`SiteViewSwitch`, a compact
+  `SegmentedChoice`), on a chart, a table, a card or a form. A table that
+  shows one view at a time picks it from a `Select` whose chip says
+  "Show: …". `npm run check:drawing` fails one.
+- **A redone board built on a copy's frame takes off the
+  `<!-- copied-from-app -->` mark** that `from-app.mjs` adds. The check lets a
+  marked board through as today's page, so a redone board left marked is never
+  checked at all.
 - **The whole screen**, in the app's frame — the menu, the top bar, the
   page — with real-looking rows and working clicks (sorting, filters,
   ticks, links between screens).

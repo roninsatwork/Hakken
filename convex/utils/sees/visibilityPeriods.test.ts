@@ -59,7 +59,6 @@ const engine = (name: string) => ({ chatgpt: "ChatGPT", perplexity: "Perplexity"
 describe("Visibility's second half on More Handles' own figures (one check, 5 October 2026), every period", () => {
   for (const period of PERIODS) {
     const held = HELD.periods[period];
-    const range = held.range;
     const series = held.series as never;
     const seriesRivals = held.seriesRivals as never;
     const own = (series as Row[])[0] as never;
@@ -97,8 +96,6 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
       const quiet: Array<[string, unknown]> = [
         ["visibility.audit", auditSeen(UNDATED.audit, own, null, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" })],
         ["visibility.radarOverview", radarSeen(UNDATED.radar, { rivalsNotYou: "Questions naming rivals and not you" })],
-        ["visibility.reviews", reviewsSeen(held.reviews as never, range, { business: "More Handles" })],
-        ["visibility.reviewsRivals", reviewsRivalsSeen(held.reviewsRivals as never, String, { answering: "The rival answering most" })],
       ];
       for (const [screen, data] of quiet) expect(said(screen, data), screen).toEqual([]);
     });
@@ -225,30 +222,44 @@ const NEWEST = Object.entries(CHECKS).map(([host, checks]) => {
   return { websiteId: host, host, isYou: host === "morehandles.co.uk", day: newest.day, estimatedTraffic: newest.estimatedTraffic, keywords: newest.rankedKeywordsTotal, top3: (newest.allBands as { p01_03: number } | undefined)?.p01_03 ?? Math.round((newest.rankedKeywordsTotal as number) / 10), referringDomains: newest.referringDomains, domainRank: 400, backlinks: 20000 };
 });
 
-/** Days spread across the year, so each period holds its own: the newest the most. */
-function daysOf(count: number, seed: number): string[] {
-  return Array.from({ length: count }, (_, at) => {
-    const spread = at % 4 === 0 ? 3 : at % 2 === 0 ? 45 : 400;
-    const back = (at * 37 + seed * 11) % spread;
-    const date = new Date(Date.UTC(2026, 10, 3) - back * 86_400_000);
-    return date.toISOString().slice(0, 10);
-  });
-}
 
-const REVIEWS = daysOf(90, 2).map((day, at) => ({ listingId: "l1", id: `r${at}`, day, stars: day > "2026-10-01" ? (at % 4 === 0 ? 2 : 4) : 5, text: null, name: null, guide: false, replyDay: at % 3 === 0 ? null : new Date(Date.parse(day) + (day > "2026-10-01" ? 9 : 2) * 86_400_000).toISOString().slice(0, 10), replyRough: false }));
-
-function reviewsRivalsFor(range: Range) {
-  const fresh = REVIEWS.filter((row) => row.day >= range.from && row.day <= range.to).length;
-  return {
-    steps: [range.from],
-    rows: [
-      { name: "More Handles", source: "GOOGLE", you: true, rating: 4.3, reviews: 90, newIn: fresh, answered: Math.round(fresh * 0.6), daysToAnswer: 9 },
-      { name: "Handles 4 U", source: "GOOGLE", you: false, rating: 4.8, reviews: 410, newIn: fresh * 3 + 4, answered: fresh * 3, daysToAnswer: 2 },
-      { name: "Door Handle Company", source: "GOOGLE", you: false, rating: 4.5, reviews: 160, newIn: fresh + 1, answered: fresh, daysToAnswer: 4 },
-    ],
-    lines: [],
-  };
-}
+/** Reviews and Competitor reviews read the last 12 months whatever the dates (reviews-redo-plan-2026-12-01.md): one answer each. */
+const MONTHS_12 = ["2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+const REVIEWS_ANSWER = {
+  offices: [{ listingId: "l1", name: "More Handles", town: "Leeds" }],
+  figures: { googleRating: 4.3, otherRatings: [], total: 90, newIn: 12, waiting: 30, oldestWaitingDays: 40, replied: 60, fiveStar: 0.55 },
+  competitors: { count: 2, ratingLow: 4.5, ratingHigh: 4.8, fiveStar: 0.8, mostReplied: { name: "Handles 4 U", share: 0.95 } },
+  months: MONTHS_12.map((month, at) => ({ month, new: at % 2, total: 78 + at })),
+  years: MONTHS_12.map((month, at) => ({ month, new: at % 2, total: 78 + at })),
+  topics: ["fitting"],
+  rows: Array.from({ length: 90 }, (_, at) => ({ day: "2026-06-01", stars: at % 5 === 0 ? 2 : 5 })),
+};
+const THEIRS_ANSWER = {
+  newIn: 40,
+  lines: [{ key: "l2", name: "Handles 4 U", months: MONTHS_12.map((month, at) => ({ month, new: 3, total: 380 + at * 3 })) }],
+};
+const SAY_ANSWER = {
+  reviews: 90,
+  withWords: 70,
+  topics: [
+    { topic: "fitting", praise: 30, complaints: 2, competitors: 12, newest: "2026-11-20" },
+    { topic: "delivery", praise: 22, complaints: 6, competitors: 40, newest: "2026-11-18" },
+    { topic: "price", praise: 9, complaints: 1, competitors: 3, newest: "2026-10-02" },
+    { topic: "showroom", praise: 0, complaints: 0, competitors: 25, newest: null },
+  ],
+};
+const RIVALS_ANSWER = {
+  months: MONTHS_12,
+  rows: [
+    { name: "More Handles", source: "GOOGLE", you: true, rating: 4.3, reviews: 90, newIn: 12, replied: 0.6, newest: "2026-11-20", stars: [10, 5, 5, 20, 50] },
+    { name: "Handles 4 U", source: "GOOGLE", you: false, rating: 4.8, reviews: 410, newIn: 40, replied: 0.95, newest: "2026-11-28", stars: [5, 5, 10, 40, 350] },
+    { name: "Door Handle Company", source: "GOOGLE", you: false, rating: 4.5, reviews: 160, newIn: 14, replied: 0.5, newest: "2026-11-02", stars: [8, 8, 14, 30, 100] },
+  ],
+  lines: [
+    { name: "More Handles", total: MONTHS_12.map((_, at) => 78 + at), new: MONTHS_12.map((_, at) => at % 2) },
+    { name: "Handles 4 U", total: MONTHS_12.map((_, at) => 377 + at * 3), new: MONTHS_12.map(() => 3) },
+  ],
+};
 
 const MOVES_LATELY = OCT.filter((one) => one.host !== "morehandles.co.uk").map(({ host }, at) => ({ siteId: host, host, checked: true, lastCheck: "2026-11-02", newSearches: host === "handles4u.co.uk" ? 640 : 40 + at * 10, climbed: 200, fell: 150, visits: 1000, visitsBefore: 900, biggestNew: null }));
 const COMPARED = OCT.filter((one) => one.host !== "morehandles.co.uk").map(({ host }, at) => ({ host, beatsYouOn: host === "ironmongerydirect.co.uk" ? 14 : 3 + at, youBeatOn: host === "ironmongerydirect.co.uk" ? 4 : 6, comparedOn: 20, verdict: "LEVEL", rankedOn: 20, namedInAnswers: 0, answersCounted: 80, lastSeenDay: "2026-11-02", relationship: "TRACKED", websiteId: host }));
@@ -303,19 +314,21 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
       }
     });
 
-    test(`${period}: Your reviews and Reviews against rivals, over their own days`, () => {
-      const pages: Array<[string, unknown, RegExp]> = [
-        ["visibility.reviews", reviewsSeen({ figures: { googleRating: 4.3, newIn: REVIEWS.filter((row) => row.day >= range.from && row.day <= range.to).length, newBefore: REVIEWS.filter((row) => row.day >= range.before.from && row.day <= range.before.to).length, waiting: REVIEWS.filter((row) => !row.replyDay).length, oldestWaitingDays: 40, daysToAnswer: 9 }, points: [], rows: REVIEWS }, range, { business: "More Handles", stars: "Average stars, these dates", before: "The span before", waiting: "Not answered", low: "1 to 3 stars", reply: "Days to answer" }), /^More Handles: new reviews|^Average stars/],
-        ["visibility.reviewsRivals", reviewsRivalsSeen(reviewsRivalsFor(range), String, { answering: "The rival answering most" }), /^More Handles: star rating/],
-      ];
-      for (const [screen, data, headline] of pages) {
-        const found = said(screen, data);
-        expectClean(found);
-        expect(found.some((line) => headline.test(line)), `${screen}: its headline\n${found.join("\n")}`).toBe(true);
-        expect(found.length, `${screen}\n${found.join("\n")}`).toBeGreaterThanOrEqual(begun(period) ? 2 : 3);
-      }
-    });
   }
+
+  test("Reviews and Competitor reviews, the last 12 months whatever the dates: each finds its headline and four things", () => {
+    const pages: Array<[string, unknown, RegExp]> = [
+      ["visibility.reviews", reviewsSeen(REVIEWS_ANSWER as never, THEIRS_ANSWER as never, { business: "More Handles" }), /^More Handles: new reviews/],
+      ["visibility.reviewsRivals", reviewsRivalsSeen(RIVALS_ANSWER as never, String), /^More Handles: reviews/],
+      ["visibility.reviewsSay", SAY_ANSWER, /^Praise for fitting/],
+    ];
+    for (const [screen, data, headline] of pages) {
+      const found = said(screen, data);
+      expectClean(found);
+      expect(found.some((line) => headline.test(line)), `${screen}: its headline\n${found.join("\n")}`).toBe(true);
+      expect(found.length, `${screen}\n${found.join("\n")}`).toBeGreaterThanOrEqual(4);
+    }
+  });
 
   test("the pages with no date menu: Market map, A rival, AI demand, Share of voice, Brand radar", () => {
     const pages: Array<[string, unknown, RegExp, number]> = [

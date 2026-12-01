@@ -1,0 +1,18 @@
+# Visibility → Reviews → Review sentiment — the approved look (board "SentimentNew" of docs/plans/assets/reviews-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Review sentiment
+  select: Office
+figures
+  figure: Praised most
+  figure: Complaints
+  figure: Competitors' top topic
+  figure: Reviews read
+chart-card: Topics in reviews
+table: Topic | Praise | Complaints | Competitor | Newest
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a topic…
+  table-footer
+    select: Rows per page

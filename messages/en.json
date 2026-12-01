@@ -10358,9 +10358,7 @@
     },
     "tickSelect": {
       "selectAll": "Select all",
-      "deselectAll": "Deselect all",
-      "none": "None",
-      "some": "{count} of {total}"
+      "deselectAll": "Deselect all"
     },
     "table": {
       "noEntries": "No entries found",
@@ -10515,7 +10513,7 @@
     "change": {
       "new": "New",
       "same": "The same",
-      "places": "{places} places"
+      "places": "{count, plural, one {{places} place} other {{places} places}}"
     },
     "hakkenSees": {
       "title": "What {platformName} sees",
@@ -10798,7 +10796,8 @@
         "voiceSharePercent": "of the mentions in AI answers",
         "linkSharePercent": "of the links in AI answers",
         "noLinkSharePercent": "of the pages naming it have no link",
-        "answeredSharePercent": "of the new reviews answered",
+        "repliedSharePercent": "of its reviews replied to",
+        "fiveStarSharePercent": "of its reviews with five stars",
         "errorVisits": "visits that hit an error",
         "wentBack": "visits that went straight back",
         "errorPages": "pages with errors",
@@ -11348,19 +11347,17 @@
         "localMarket": "Local market",
         "localActivity": "Rival activity",
         "localListings": "Your listings",
-        "reviewsYours": "Your reviews",
-        "reviewsSay": "What customers say",
-        "reviewsRivals": "Against rivals",
+        "reviewsYours": "Reviews",
+        "reviewsSay": "Review sentiment",
+        "reviewsRivals": "Competitor reviews",
         "keywordsAll": "Keywords",
         "keywordsPages": "Pages",
         "keywordsBands": "Position bands",
         "keywordsNewLost": "New and lost",
         "keywordsStructure": "Site structure",
-        "competitorsSideBySide": "Side by side",
-        "competitorsOrganic": "Organic competitors",
+        "competitorsSideBySide": "Competitor comparison",
         "competitorsGap": "Content gap",
         "competitorsMap": "Competitor overview",
-        "competitorsSuggested": "Suggested competitors",
         "backlinksDomains": "Referring domains",
         "backlinksBroken": "Broken backlinks",
         "siteAudit": "Site audit"
@@ -11627,7 +11624,7 @@
         },
         "unknown": "A dash means that website wasn't found ranking for your searches.",
         "found": "{count, plural, one {# website ranks} other {{figure} websites rank}} for the same searches as you.",
-        "seeAll": "See Organic competitors →",
+        "seeAll": "See Competitor overview →",
         "readout": {
           "searches": "searches it ranks for",
           "visits": "estimated visits a month"
@@ -11655,7 +11652,14 @@
         "trackedUndated": "The last 12 months, month by month."
       },
       "caption": "Last 12 months · Monthly",
-      "yearsCaption": "{year} against {lastYear} · Monthly"
+      "yearsCaption": "{year} against {lastYear} · Monthly",
+      "business": {
+        "views": {
+          "you": "Your profile only"
+        },
+        "websites": "Businesses",
+        "everyWebsite": "Every business"
+      }
     },
     "aiMentions": {
       "title": "Mentions",
@@ -12244,42 +12248,77 @@
       "sourcesLinked": "The pages linked under the answer."
     },
     "rivalRecord": {
-      "description": "How {rival} compares with {site}: on every search you both rank for, who is ahead.",
+      "description": "One of the competitors you track, beside {site}. Where it ranks above you, and what it did last month.",
       "eye": {
-        "theyLead": "Searches where {rival} ranks above you"
+        "theyLead": "Keywords where {rival} ranks above you",
+        "competitorsAverage": "Your competitors on average"
       },
       "missingTitle": "No competitor chosen",
-      "missingBody": "Open a competitor from Side by side to compare it here.",
+      "missingBody": "Go back and click a competitor to see it here.",
       "notFoundTitle": "Competitor not found",
-      "notFoundBody": "That website is not one of the competitors beside this one.",
-      "openTheirs": "Open their own screens",
+      "notFoundBody": "That website isn't a competitor you track for this website.",
+      "openTheirs": "See everything about it",
       "figures": {
-        "traffic": "Visits a month",
-        "keywords": "Searches it ranks for",
-        "linking": "Websites linking to it",
-        "rank": "Website strength",
+        "traffic": "Organic traffic",
+        "keywords": "Organic keywords",
+        "linking": "Referring domains",
+        "rank": "Domain rank",
         "yours": "Yours: {value}"
       },
-      "tableTitle": "Searches you both rank for",
-      "tableHint": "Their most valuable searches first.",
-      "leads": {
-        "THEM": "Where they are ahead",
-        "YOU": "Where you are ahead",
-        "ALL": "Every search you share"
-      },
+      "tableTitle": "Common keywords",
+      "tableHint": "Keywords that bring it the most traffic come first.",
       "columns": {
-        "keyword": "Search",
-        "theirs": "Their position",
-        "yours": "Your position",
-        "gap": "Places between you",
-        "volume": "Searches a month",
-        "theirVisits": "Their visits"
+        "keyword": "Keyword",
+        "theirs": "Position",
+        "theirsHint": "Its position in Google",
+        "yours": "Yours",
+        "yoursHint": "Your position in Google",
+        "gap": "Apart",
+        "gapHint": "Places between you",
+        "volume": "Volume",
+        "volumeHint": "Search volume",
+        "theirVisits": "Traffic",
+        "theirVisitsHint": "Its organic traffic from this keyword"
       },
-      "empty": "No shared searches here yet.",
-      "sharedOf": "This website and {rival} share {total} searches across everything both rank for. Those below are the ones in both keyword lists held, their most valuable first.",
-      "sharedHeldOf": "{held} of the {total} searches you share are in both keyword lists held, and are compared here, their most valuable first.",
-      "trafficTitle": "Google visitors: {rival} against you",
-      "trafficHint": "Estimated visitors from Google, {byStep}, from the figures Visibility keeps."
+      "empty": "No keywords you share here yet.",
+      "sharedOf": "{total, plural, one {You share # keyword.} other {You share # keywords. The ones that bring {rival} the most traffic come first.}}",
+      "sharedHeldOf": "The table shows {held} of the {total} keywords you share. The ones that bring {rival} the most traffic come first.",
+      "tracked": "Above you on {beats} of your {compared, plural, one {# tracked keyword} other {# tracked keywords}}",
+      "lastChecked": "Last checked {day}",
+      "chartTitle": "{rival} and you",
+      "month": {
+        "new": "New keywords last month",
+        "climbed": "Keywords that climbed last month",
+        "fell": "Keywords that fell last month",
+        "average": "Your competitors average {value}",
+        "biggest": "Biggest new keyword",
+        "biggestDetail": "Position {position} · {volume} searches a month"
+      },
+      "show": "Show",
+      "views": {
+        "THEM": "It ranks above you",
+        "YOU": "You rank above it",
+        "ALL": "Every keyword you share",
+        "PAGES": "Its pages AI answers cite"
+      },
+      "searchKeyword": "Find a keyword…",
+      "pages": {
+        "title": "Its pages AI answers cite",
+        "search": "Find a page or prompt…",
+        "citedBy": "Cited by",
+        "everyPlatform": "Every AI platform",
+        "empty": "No AI answer cites its pages yet.",
+        "columns": {
+          "page": "Page",
+          "prompt": "Prompt",
+          "platforms": "Platforms",
+          "platformsHint": "AI platforms that cite it",
+          "citations": "Citations",
+          "citationsHint": "Times AI answers cite it"
+        },
+        "noMatch": "No page or prompt matches that."
+      },
+      "noMatch": "No keyword matches that."
     },
     "domainRecord": {
       "description": "A website that links to yours. How strong it is, and the backlinks it sends you.",
@@ -12458,65 +12497,69 @@
       "outsideAllVisits": "Between them, these folders have {searches} of the site's searches and, as estimated, all of its visits: the searches outside those held bring almost none."
     },
     "sideBySide": {
-      "title": "Side by side",
+      "title": "Competitor comparison",
       "eye": {
-        "middle": "The rival in the middle of your group",
-        "youAbove": "Searches where you rank above it"
+        "middle": "The middle one of your competitors",
+        "youAbove": "Keywords where you rank above it"
       },
-      "description": "How does this website compare with its competitors? Each as it stood at its newest check. Open a competitor to compare search by search.",
+      "description": "Your website beside the competitors you track. Click a competitor to see the keywords where it ranks above you.",
       "columns": {
         "website": "Website",
-        "traffic": "Estimated traffic",
+        "competitor": "Competitor",
+        "traffic": "Traffic",
+        "trafficHint": "Organic traffic",
+        "change": "Up or down",
+        "changeHint": "Organic traffic, up or down since {month}",
         "keywords": "Keywords",
-        "top3": "Top 3",
-        "linking": "Linking websites",
-        "rank": "Domain rank",
-        "ai": "Named by AI",
-        "beatsYou": "Above it on",
-        "youBeat": "It is above on",
-        "verdict": "How they compare"
+        "keywordsHint": "Organic keywords",
+        "domains": "Ref. domains",
+        "domainsHint": "Referring domains",
+        "new": "New",
+        "newHint": "Keywords it started ranking for last month",
+        "climbed": "Climbed",
+        "climbedHint": "Keywords where it moved up last month",
+        "fell": "Fell",
+        "fellHint": "Keywords where it moved down last month"
       },
-      "searchesOf": "{count} of {total} searches",
       "verdicts": {
         "TOO_NEW": "Too early to tell",
-        "AHEAD": "Ahead",
-        "LEVEL": "Level",
-        "BEHIND": "Behind",
-        "GONE_QUIET": "Gone quiet",
-        "NOT_CHECKED": "Not checked yet"
+        "AHEAD": "Ranks above you",
+        "LEVEL": "Level with you",
+        "BEHIND": "Ranks below you",
+        "GONE_QUIET": "No longer showing up",
+        "NOT_CHECKED": "Not showing up yet"
       },
-      "chartTitle": "Estimated traffic",
-      "chartHint": "This website and the others in its group over the dates chosen.",
-      "empty": "No other websites in this group yet.",
-      "chartHintSome": "This website and the {shown} of its {total} competitors with the most traffic at their newest check, over the dates chosen."
+      "chartTitle": "You and your competitors",
+      "empty": "No websites to show yet.",
+      "measures": {
+        "estimatedTraffic": "Organic traffic",
+        "rankedKeywordsTotal": "Organic keywords",
+        "referringDomains": "Referring domains",
+        "domainRank": "Domain rank"
+      },
+      "show": "Show",
+      "views": {
+        "stand": "Where you stand",
+        "moves": "Last month"
+      },
+      "trafficFilter": "Traffic",
+      "trafficEvery": "Up and down",
+      "ways": {
+        "UP": "Up",
+        "DOWN": "Down"
+      },
+      "findCompetitor": "Find a competitor…",
+      "movesEmpty": "You don't track any competitors yet.",
+      "notChecked": "Competitors are checked once a month. They were last checked on {day}."
     },
     "organic": {
-      "title": "Organic competitors",
-      "description": "Who else ranks for the same searches? The websites sharing the most searches with this one, most overlap first.",
-      "searchPlaceholder": "Find a website…",
-      "kindFilter": "Kind",
-      "anyKind": "Any kind",
       "kinds": {
         "COMPETITOR": "Competitor",
         "DIRECTORY": "Directory",
         "PUBLISHER": "Publisher",
         "SUPPLIER": "Supplier",
         "OTHER": "Cannot tell"
-      },
-      "columns": {
-        "website": "Website",
-        "kind": "Kind",
-        "shared": "Shared keywords",
-        "position": "Average position",
-        "traffic": "Your traffic on shared keywords",
-        "tracked": "Tracked",
-        "domainKeywords": "All their keywords",
-        "domainTraffic": "All their traffic"
-      },
-      "empty": "No organic competitors found yet.",
-      "noMatch": "No website matches that.",
-      "readOf": "{count} of the {total} websites ranking for the same searches: those sharing the most with this one. The rest are not read.",
-      "competitor": "Who competes with a website for the same searches is collected for your own websites only. To compare this competitor with yours, open Side by side."
+      }
     },
     "gap": {
       "title": "Content gap",
@@ -12547,19 +12590,6 @@
         "competitor": "Content gap is for your own websites: the searches your competitors rank for and you do not.",
         "competitorLink": "Open {host}'s content gap"
       }
-    },
-    "suggested": {
-      "title": "Suggested competitors",
-      "description": "Which websites are worth watching? Named in AI answers, or ranking for the same searches. We add them for you.",
-      "columns": {
-        "website": "Website",
-        "why": "Why"
-      },
-      "namedByAi": "Named in {times} AI answers",
-      "ranksFor": "Ranks for {count} of the same searches",
-      "empty": "No suggestions right now.",
-      "searchPlaceholder": "Find a website…",
-      "noMatch": "No website matches that."
     },
     "aiAnswers": {
       "stances": {
@@ -13046,7 +13076,7 @@
       "youShort": "You",
       "of": "{count} of {of}",
       "watched": "Watched",
-      "watchAsRival": "Watch as a rival",
+      "watchAsRival": "Track as a competitor",
       "watchFailed": "That business could not be watched. Try again.",
       "setup": {
         "off": "Local is not switched on for your company yet. Your account manager switches it on.",
@@ -13453,151 +13483,183 @@
         "TRUSTPILOT": "Trustpilot",
         "TRIPADVISOR": "Tripadvisor"
       },
+      "and": "and",
       "yours": {
-        "title": "Your reviews",
-        "eye": {
-          "stars": "Average stars, {period}"
-        },
-        "description": "Every review on your linked listings, newest first, and whether you answered it.",
+        "title": "Reviews",
+        "description": "Every review on your Google Business Profile, newest first, and whether you replied. Click a review to read it in full.",
         "figures": {
-          "rating": "Rating",
-          "ratingGoogle": "{offices, plural, =1 {Google} =2 {Google, both offices} other {Google, # offices}}",
+          "rating": "Average rating",
+          "ratingRange": "Your competitors have {low} to {high}",
+          "ratingOne": "Your competitors have {low}",
+          "noCompetitors": "Track a competitor from Local market to compare",
           "new": "New reviews",
-          "waiting": "Not answered",
-          "noneWaiting": "Every review has an answer",
-          "oldestWaiting": "The oldest has waited {days, plural, =1 {# day} other {# days}}",
-          "daysToAnswer": "Days to answer",
-          "daysToAnswerDetail": "Average, {period}"
+          "newDetail": "In the last 12 months · your competitors got {count}",
+          "newDetailAlone": "In the last 12 months",
+          "responses": "Review responses",
+          "responsesValue": "{replied} of {total}",
+          "mostRepliedAll": "{name} replied to every one",
+          "mostReplied": "{name} replied to {share}%",
+          "noneReplied": "No competitor has replied yet",
+          "fiveStar": "5-star reviews",
+          "fiveStarDetail": "Your competitors {share}%"
         },
-        "chartTitle": "New reviews",
-        "chartHint": "New reviews across every listing, {byStep}, and their average stars.",
-        "chartReviews": "New reviews",
-        "chartStars": "Average stars",
-        "chartReviewsLeft": "New reviews (left)",
-        "chartStarsRight": "Average stars (right)",
+        "chartTitle": "New reviews each month",
+        "measures": {
+          "new": "New reviews",
+          "total": "Reviews"
+        },
         "searchPlaceholder": "Find words in a review…",
-        "listingFilter": "Listing",
-        "everyListing": "Every listing",
         "starsFilter": "Stars",
         "anyStars": "Any stars",
-        "stars": {
-          "low": "1 to 3 stars",
-          "high": "4 and 5 stars"
+        "star": "{count, plural, =1 {# star} other {# stars}}",
+        "replyFilter": "Reply",
+        "replyEvery": "Replied or not",
+        "reply": {
+          "replied": "Replied",
+          "waiting": "No reply yet"
         },
-        "answeredFilter": "Answered",
-        "answeredOrNot": "Answered or not",
-        "answers": {
-          "waiting": "Not yet",
-          "answered": "Answered"
-        },
-        "notAnsweredBar": "not answered",
+        "topicFilter": "Topic",
+        "topicEvery": "Every topic",
+        "sitesFilter": "Review sites",
+        "sitesEvery": "Every review site",
         "columns": {
-          "date": "Date",
-          "listing": "Listing",
-          "stars": "Stars",
           "review": "Review",
+          "stars": "Stars",
           "reviewer": "Reviewer",
-          "answered": "Answered"
+          "office": "Office",
+          "date": "Date",
+          "reply": "Reply"
         },
-        "noMatch": "No review matches these filters.",
-        "empty": "No reviews have been read yet: they are read on the next check.",
-        "starsOnly": "Stars only, no words",
-        "localGuide": "Local Guide",
-        "answeredAfter": "After {days, plural, =0 {the same day} =1 {# day} other {# days}}",
-        "notYet": "Not yet · {days, plural, =1 {# day} other {# days}}"
+        "noMatch": "No review matches this.",
+        "empty": "No reviews to show yet. They come in at each check.",
+        "starsOnly": "Stars only, no words"
       },
-      "rivals": {
-        "title": "Reviews against rivals",
-        "eye": {
-          "answering": "The rival answering most"
-        },
-        "description": "Your reviews beside the rivals you watch: how many, how good, and how fast each business answers.",
+      "record": {
+        "missingTitle": "No review chosen",
+        "missingBody": "Open a review from Reviews to see it here.",
+        "notFound": "This review isn't on your profiles any more.",
+        "description": "A review of your {office} on Google.",
+        "descriptionElsewhere": "A review of your business on {site}.",
+        "replied": "Replied",
+        "waiting": "No reply yet",
+        "localGuide": "Local Guide",
+        "openOnGoogle": "Open on Google",
         "figures": {
-          "place": "Your place on reviews",
-          "placeOf": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {of}",
-          "placeDetail": "Google reviews, {office} rivals",
-          "gap": "Gap to the leader",
-          "gapDetail": "{name} gets {times} reviews for each of yours",
-          "youLead": "You have the most reviews",
-          "fastest": "Fastest to answer",
-          "days": "{days, plural, =0 {Same day} =1 {# day} other {# days}}",
-          "fastestDetail": "{name} · you take {days}",
-          "noReplies": "Not known yet: Google dates older replies only to the year",
-          "best": "Best rated",
-          "bestDetail": "{name} · you {rating}"
+          "stars": "Stars",
+          "starsDetail": "Your average is {average}",
+          "waiting": "Waiting for a reply",
+          "since": "Since {day}",
+          "reply": "Reply",
+          "repliedOn": "On {day}",
+          "repliedRough": "Google doesn't say which day",
+          "topic": "Topic",
+          "topicDetail": "Praised in {count} of your {total, plural, one {# review} other {# reviews}}"
         },
-        "chartTitle": "Google reviews, {period}",
-        "chartHint": "How many reviews each business has, {byStep}. A steeper line is a business collecting reviews faster.",
-        "youAndRivals": "you and {count, plural, =1 {# rival} other {# rivals}}",
-        "columns": {
-          "business": "Business",
-          "listing": "Listing",
-          "rating": "Rating",
-          "reviews": "Reviews",
-          "new": "New, {period}",
-          "answered": "Answered",
-          "days": "Days to answer"
+        "wait": {
+          "days": "{count, plural, =1 {# day} other {# days}}",
+          "months": "{count, plural, =1 {# month} other {# months}}",
+          "years": "{count, plural, =1 {# year} other {# years}}",
+          "almostYears": "Almost {count} years"
         },
-        "empty": "Watch a rival from Your listings or Local market, and its reviews show here from the next check."
+        "reviewTitle": "The review",
+        "starsOnly": "Stars only, no words",
+        "replyTitle": "A reply you can post",
+        "replyHint": "Written in your voice for this review. Copy it, change what you like and post it on Google.",
+        "copy": "Copy reply",
+        "copied": "Copied",
+        "noDraft": "No reply is ready for this review.",
+        "descriptionNamed": "A review of {name} on Google."
       },
       "say": {
-        "title": "What customers say",
-        "description": "What reviewers praise and complain about, read from every review on your listings, beside your rivals.",
-        "reading": "{count, plural, =1 {# review is} other {# reviews are}} still being read; the topics fill in as each is read.",
+        "title": "Review sentiment",
+        "description": "What your reviews praise and complain about, beside the topics in your competitors' reviews. Click a topic your reviews mention to read those reviews.",
+        "reading": "{count, plural, =1 {# review is} other {# reviews are}} still being read. The topics fill in as each is read.",
         "figures": {
           "praised": "Praised most",
-          "inReviews": "In {count, plural, =1 {# review} other {# reviews}}",
-          "nothingYet": "Nothing read yet",
-          "complained": "Complained about most",
-          "complainedDetail": "In {count, plural, =1 {# review} other {# reviews}}, {thisYear} of them this year",
-          "noComplaints": "No complaints read",
-          "rivalsFor": "Rivals praised for",
-          "rivalsForDetail": "{name}, in {count, plural, =1 {# review} other {# reviews}} · you {yours}",
-          "noRivals": "Watch a rival to compare",
-          "fiveStar": "5-star reviews",
-          "rivalsShare": "Rivals {share}%",
-          "oneStar": "1-star {share}%"
+          "praisedDetail": "In {count} of your {total, plural, one {# review} other {# reviews}}",
+          "praisedTie": "Each in {count} of your {total, plural, one {# review} other {# reviews}}",
+          "nothingYet": "Nothing praised yet",
+          "complaints": "Complaints",
+          "complaintsNone": "None in your {total, plural, one {# review} other {# reviews}}",
+          "complaintsTop": "Most about {topic}",
+          "competitorsTop": "Competitors' top topic",
+          "competitorsTopDetail": "{name}, in {count, plural, one {# review} other {# reviews}}",
+          "noCompetitors": "Track a competitor from Local market to compare",
+          "read": "Reviews read",
+          "readValue": "{read} of {total}",
+          "readDetail": "{count, plural, =1 {# has} other {# have}} stars and no words",
+          "readAll": "Every review has words",
+          "noCompetitorTopics": "Google shows no topics for your competitors yet"
         },
-        "topics": {
-          "title": "Topics in your reviews",
-          "description": "How many reviews praise or complain about each thing, and how often rivals' reviews praise it.",
-          "from": "from {count, plural, =1 {# review} other {# reviews}}",
-          "empty": "No topics yet: they show once Google picks words out of your reviews and each review has been read.",
-          "columns": {
-            "topic": "Topic",
-            "praise": "Praise",
-            "complaints": "Complaints",
-            "rivals": "Rivals praised",
-            "against": "Against rivals"
-          }
+        "chart": {
+          "title": "Topics in reviews",
+          "hint": "The {count} topics mentioned most. The table has all {all}.",
+          "hintAll": "Every topic, yours beside your competitors'.",
+          "you": "Your reviews",
+          "competitors": "Competitors' reviews"
         },
-        "verdicts": {
-          "losing": "Losing to rivals",
-          "complaints": "More complaints than praise",
-          "own": "Yours to own · rivals rarely win it",
-          "strength": "A strength",
-          "mixed": "Mixed"
+        "from": "{count} of them in your reviews",
+        "searchPlaceholder": "Find a topic…",
+        "columns": {
+          "topic": "Topic",
+          "praise": "Praise",
+          "praiseHint": "Your reviews that praise it",
+          "complaints": "Complaints",
+          "complaintsHint": "Your reviews that complain about it",
+          "competitors": "Competitor",
+          "competitorsHint": "Competitors' reviews that mention it, as Google counts them",
+          "newest": "Newest",
+          "newestHint": "Your newest review that mentions it"
         },
-        "stars": {
-          "title": "How the stars split",
-          "description": "Google reviews for each business, by stars. A handful of low reviews pulls an average down faster than many high ones lift it.",
-          "empty": "Google has not shown the split of stars yet: it is read with each profile.",
-          "columns": {
-            "business": "Business",
-            "stars": "{count, plural, =1 {# star} other {# stars}}",
-            "rating": "Rating"
-          }
+        "empty": "No topics to show yet.",
+        "noMatch": "No topic matches that."
+      },
+      "rivals": {
+        "title": "Competitor reviews",
+        "description": "Your reviews beside the competitors you track near this office. Click a competitor to see its reviews.",
+        "figures": {
+          "reviews": "Reviews",
+          "placeDetail": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {of} · {name} has {count}",
+          "leadDetail": "The most of {of} businesses",
+          "rating": "Average rating",
+          "ratingBest": "{names} {count, plural, =1 {has} other {have}} {rating}",
+          "ratingYouBest": "The best of {of} businesses",
+          "new": "New reviews",
+          "newDetail": "In the last 12 months · {name} got {count}",
+          "newDetailAlone": "In the last 12 months",
+          "responses": "Review responses",
+          "responsesOne": "{name} {share}%"
         },
-        "drafts": {
-          "title": "Waiting for a reply · drafted for you",
-          "hint": "{platformName} drafts a reply in your voice for each review still waiting. Copy it, change what you like, and post it on Google. Uses AI · about {cost} a reply.",
-          "hintUnpriced": "{platformName} drafts a reply in your voice for each review still waiting. Copy it, change what you like, and post it on Google. Uses AI, priced once the first reply is drafted.",
-          "none": "The replies are being drafted: they show here as each is written.",
+        "chartTitle": "Google reviews over time",
+        "measures": {
+          "total": "Reviews",
+          "new": "New reviews"
+        },
+        "show": "Show",
+        "views": {
+          "reviews": "Reviews",
+          "stars": "Stars"
+        },
+        "findCompetitor": "Find a competitor…",
+        "youAndCompetitors": "{count, plural, =0 {just you, no competitors yet} =1 {you and # competitor} other {you and # competitors}}",
+        "youRow": "{name} (you)",
+        "columns": {
+          "business": "Business",
+          "rating": "Rating",
+          "ratingHint": "Average rating",
+          "reviews": "Reviews",
+          "reviewsHint": "Reviews on Google",
+          "new": "New",
+          "newHint": "New reviews in the last 12 months",
+          "replied": "Replied",
+          "repliedHint": "Review responses, the share of its reviews it replied to",
+          "newest": "Newest",
+          "newestHint": "Its newest review",
           "stars": "{count, plural, =1 {# star} other {# stars}}",
-          "copy": "Copy reply",
-          "copied": "Copied",
-          "seeAll": "See all {count} waiting"
-        }
+          "starsHint": "Reviews that gave {count, plural, =1 {# star} other {# stars}}"
+        },
+        "empty": "No reviews to compare yet.",
+        "noMatch": "No competitor matches that."
       }
     },
     "aiApps": {
@@ -14142,37 +14204,30 @@
       "descriptionLoading": "A business you are up against",
       "townAway": "{town}, {km} km from your office",
       "labels": {
-        "rival": "Rival you watch",
+        "rival": "A local competitor you track",
         "rankings": "Its Google rankings beside yours"
       },
       "visit": "Visit {host}",
       "openOnGoogle": "Open on Google",
       "figures": {
-        "named": "Named by Google's AI",
-        "namedDetail": "A month · you {you}",
-        "notRead": "Read for the competitor websites you track",
-        "shown": "Recommended by ChatGPT",
-        "ofAnswers": "{count} of {of}",
-        "shownDetail": "Answers · you {you} of {of}",
-        "rating": "Google rating",
-        "ratingDetail": "{reviews} reviews · you {you} from {youReviews}",
-        "mentions": "Pages naming it",
-        "mentionsDetail": "Last 30 days · you {you}",
-        "ratingNone": "No Google profile known · you {you} from {youReviews}"
+        "rating": "Average rating",
+        "reviews": "Reviews",
+        "newReviews": "New reviews",
+        "responses": "Review responses",
+        "yours": "Yours: {value}",
+        "newYours": "In the last 12 months · yours: {value}"
       },
-      "viewLabel": "What the list shows",
       "views": {
-        "ai": "Google's AI · {count}",
-        "chatgpt": "ChatGPT · {count}",
-        "map": "Google Maps · {count}",
-        "pages": "Pages naming it · {count}",
-        "posts": "Posts · {count}"
+        "reviews": "Reviews",
+        "posts": "Posts and changes",
+        "map": "Local rankings",
+        "ai": "AI visibility",
+        "pages": "Brand mentions"
       },
       "searchPlaceholder": "Find in this list…",
       "noMatch": "Nothing matches that.",
-      "aiEmpty": "Google's AI names it in none of the answers Brand radar reads.",
+      "aiEmpty": "Neither Google's AI nor ChatGPT has named it for any prompt yet.",
       "notWatched": "Read only for the competitor websites you track.",
-      "chatgptEmpty": "No ChatGPT answer to your questions has shown it.",
       "mapEmpty": "It is not on Google Maps for your searches, or its profile is not known.",
       "pagesEmpty": "No page has named it in the last year.",
       "postsEmpty": "Nothing posted or changed on its profile yet.",
@@ -14197,8 +14252,39 @@
         "link": "Link",
         "what": "What",
         "detail": "Detail",
-        "address": "Page"
-      }
+        "address": "Page",
+        "stars": "Stars",
+        "reply": "Reply",
+        "prompt": "Prompt",
+        "platform": "Platform",
+        "platformHint": "AI platform",
+        "business": "Business"
+      },
+      "show": "Show",
+      "chart": {
+        "title": "Against you and your competitors",
+        "by": {
+          "reviews": "Reviews",
+          "rating": "Average rating",
+          "new": "New reviews"
+        },
+        "hint": {
+          "reviews": "How many reviews each business has on Google. {name} is in orange.",
+          "rating": "Each business's average rating on Google. {name} is in orange.",
+          "new": "New reviews each business got in the last 12 months. {name} is in orange."
+        }
+      },
+      "reply": {
+        "replied": "Replied",
+        "waiting": "No reply yet"
+      },
+      "platforms": {
+        "google": "Google's AI",
+        "chatgpt": "ChatGPT"
+      },
+      "reviewsBar": "the newest of its {total}, saved without their words",
+      "reviewsEmpty": "None of its reviews are saved yet.",
+      "reviewsEmptyTrack": "None of its reviews are saved yet. Track it as a competitor from Local market, and they come in from the next check."
     },
     "seen": {
       "links": {
@@ -14206,7 +14292,7 @@
         "seeQuestion": "See the question",
         "seeWebsite": "See the website",
         "seePage": "See the page",
-        "yourReviews": "Your reviews",
+        "yourReviews": "Reviews",
         "seeBusiness": "See the business",
         "whereToGetListed": "Where to get listed",
         "seeSearch": "See the search",
@@ -14222,7 +14308,6 @@
         "seeMapSearch": "See the search on the map",
         "localMarket": "Local market",
         "waitingReviews": "Reviews waiting",
-        "againstRivals": "Against rivals",
         "seeReviews": "See the reviews",
         "visitPage": "Open the page",
         "newAndLost": "New and lost links",
@@ -14238,14 +14323,14 @@
         "movedSearches": "Searches that moved",
         "folderPages": "See the folder's pages",
         "seeProblem": "See the problem",
-        "suggestedCompetitors": "Suggested competitors",
         "seeRival": "See the competitor",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
         "seePages": "See the pages",
         "openWebsite": "Open the website",
-        "organicCompetitors": "Organic competitors"
+        "competitorOverview": "Competitor overview",
+        "competitorReviews": "Competitor reviews"
       },
       "website": {
         "notQuoted": "Google's AI has not quoted {text} in answers about you or your rivals.",
@@ -14486,34 +14571,37 @@
         "seeReviews": "See your reviews, and those waiting for an answer."
       },
       "reviews": {
-        "noProfile": "No Google profile is linked yet, so no reviews are read.",
-        "linkOffice": "Link your Google profile as your office.",
-        "waiting": "{count, plural, one {# review waits} other {# reviews wait}} for an answer, the oldest for {countB, plural, one {# day} other {# days}}.",
-        "allAnswered": "Every review has an answer.",
-        "newReviews": "You gained {a} reviews {period, select, thisWeek {this week} lastWeek {last week} thisMonth {this month} lastMonth {last month} last3Months {the last 3 months} last6Months {the last 6 months} other {the last 12 months}}, against {b} {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
-        "noNewReviews": "No new review came in {period, select, thisWeek {this week} lastWeek {last week} thisMonth {this month} lastMonth {last month} last3Months {the last 3 months} last6Months {the last 6 months} other {the last 12 months}} or {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
-        "daysToAnswer": "You answer in {count, plural, one {# day} other {# days}} on average.",
-        "answerWaiting": "Answer the {count, plural, one {review} other {# reviews}} waiting, the oldest first.",
-        "askForReviews": "Ask every client for a review: fewer came in {period, select, thisWeek {this week} lastWeek {last week} thisMonth {this month} lastMonth {last month} last3Months {the last 3 months} last6Months {the last 6 months} other {the last 12 months}} than {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}."
+        "noProfile": "No Google Business Profile is linked yet, so no reviews come in.",
+        "linkOffice": "Link your Google Business Profile on Your listings.",
+        "waiting": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB, plural, one {# day} other {# days}}.",
+        "allAnswered": "Every review has a reply.",
+        "answerWaiting": "{count, plural, one {Reply to the review that's waiting.} other {Reply to the # reviews waiting, the oldest first.}}",
+        "newInYear": "You gained {count, plural, one {# review} other {# reviews}} in the last 12 months.",
+        "noneInYear": "No new review came in over the last 12 months.",
+        "askForReviews": "Ask every customer for a review. See how many your competitors got.",
+        "waitingMonths": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB} months.",
+        "waitingYears": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB, plural, one {# year} other {# years}}.",
+        "waitingAlmostYears": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} almost {countB} years.",
+        "askForReviewsAlone": "Ask every customer for a review."
       },
       "reviewsSay": {
-        "notRead": "Your reviews have not been read for what they say yet.",
-        "complaints": "Customers complain most about {text}: {count, plural, one {# review} other {# reviews}}.",
-        "praised": "Customers praise {text} most: {count, plural, one {# review} other {# reviews}}.",
-        "rivalsPraised": "Rivals are praised for {text} more than you: {count, plural, one {# review} other {# reviews}}.",
-        "draftsReady": "{count, plural, one {# reply is} other {# replies are}} drafted and ready to send.",
-        "readComplaints": "Read the reviews about {text}, and answer each one.",
-        "seeRival": "See how {text} is praised for {more}."
+        "notRead": "There are no topics from your reviews yet.",
+        "complaints": "Customers complain most about {text}, in {count, plural, one {# review} other {# reviews}}.",
+        "praised": "Customers praise {text} most, in {count, plural, one {# review} other {# reviews}}.",
+        "readComplaints": "Read the reviews about {text}, and reply to each one.",
+        "seeRival": "See how {text}'s reviews compare with yours.",
+        "competitorsMention": "{count, plural, one {# of your competitors' reviews mentions} other {# of your competitors' reviews mention}} {text}. Fewer of yours praise it.",
+        "praisedTie": "Customers praise {text} and {more} most, each in {count, plural, one {# review} other {# reviews}}."
       },
       "reviewsRivals": {
-        "noProfile": "No Google profile is linked yet, so no reviews are read.",
-        "linkOffice": "Link your Google profile as your office.",
+        "noProfile": "No Google Business Profile is linked yet, so no reviews come in.",
+        "linkOffice": "Link your Google Business Profile on Your listings.",
         "lead": "You have the most Google reviews of the {a} businesses here.",
         "place": "You come {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {b} by Google reviews.",
-        "gap": "{text} leads by {a} reviews.",
-        "faster": "{text} answers reviews in {count, plural, one {# day} other {# days}}; you take {b}.",
+        "gap": "{text} has {count, plural, one {# more review} other {# more reviews}} than you.",
         "seeLeader": "See what {text} does that you do not.",
-        "answerFaster": "Answer each new review within a day."
+        "repliesMore": "{text} replies to {a}% of its reviews. You reply to {b}%.",
+        "answerWaiting": "Reply to the reviews still waiting, the oldest first."
       },
       "mentions": {
         "none": "No page naming you has been found yet: the web is searched for your name at each check.",
@@ -14726,8 +14814,8 @@
         "seeTopSearch": "See who ranks beside it for “{text}”."
       },
       "competitors": {
-        "noRivals": "You do not watch a competitor yet.",
-        "findRivals": "See the suggested competitors, and watch the ones that matter.",
+        "noRivals": "You don't track any competitors yet.",
+        "findRivals": "See every website that ranks for your keywords.",
         "notCompared": "Your {a} competitors have not been compared with you on searches yet.",
         "leadAll": "{count, plural, one {You lead the competitor you watch on the searches you share.} other {You lead all # competitors you watch on the searches you share.}}",
         "leadOver": "You lead {a} of the {countB, plural, one {# competitor} other {# competitors}} you watch on the searches you share.",
@@ -14743,13 +14831,6 @@
         "seeSearch": "See what Google shows for “{text}”.",
         "seeGap": "See the searches it ranks for and you do not."
       },
-      "competitorsOrganic": {
-        "none": "No website sharing your searches has been read yet.",
-        "sharing": "{count, plural, one {# website shares} other {# websites share}} your searches; {text} the most, on {b}.",
-        "unwatched": "{count, plural, one {# of them is} other {# of them are}} not watched, {text} sharing the most.",
-        "allWatched": "You watch every one of them.",
-        "lookAt": "Look at {text}, and watch it if it competes for your customers."
-      },
       "competitorsGap": {
         "none": "No gap: your competitors rank for no search you do not, or it has not been worked out yet.",
         "gap": "Your competitors rank for {a} searches you do not.",
@@ -14764,13 +14845,6 @@
         "top": "No website in your market gets more visits from Google.",
         "lookAt": "See where {text} is named and you are not.",
         "compare": "See how {text} compares with you."
-      },
-      "competitorsSuggested": {
-        "none": "No competitor to suggest yet.",
-        "reasons": "{a} are named by AI answers beside you; {b} rank for your searches.",
-        "strongestAi": "{text} is named most: {count, plural, one {once} other {# times}}.",
-        "strongestSearch": "{text} shares the most searches with you: {a}.",
-        "lookAt": "See where {text} is quoted and you are not."
       },
       "overview": {
         "none": "No figures in these dates yet: the next check fills them.",
@@ -14930,20 +15004,6 @@
         "volume": "Searches a month",
         "name": "Your name in it",
         "status": "Status"
-      }
-    },
-    "rivalMoves": {
-      "title": "What your rivals did lately",
-      "empty": "No rival moves to show yet: they appear once Google's results have been checked twice.",
-      "notChecked": "Rivals are checked once a month; their newest check was {day}.",
-      "biggest": "{keyword}, place {position} ({volume} a month)",
-      "columns": {
-        "rival": "Rival",
-        "new": "New searches, {period}",
-        "climbed": "Climbed",
-        "fell": "Fell",
-        "biggest": "Biggest new search",
-        "visits": "Visits a month"
       }
     },
     "citedPages": {

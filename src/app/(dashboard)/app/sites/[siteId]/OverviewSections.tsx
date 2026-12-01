@@ -369,7 +369,7 @@ function TrackedWebsites({ extras }: { extras: Extras | undefined }) {
         {rivals.some((row) => (visitsView ? row.sharedVisits : row.shared) === null) ? <p className="text-[12px] text-muted">{t("unknown")}</p> : null}
         <div className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
           <span className="text-secondary">{t("found", { count: competitors?.found ?? 0, figure: formatNumber(competitors?.found ?? 0) })}</span>
-          <RecordLinkCell href={listHref("competitors/organic", { kind: "COMPETITOR" })} className="text-[12px] text-info">{t("seeAll")}</RecordLinkCell>
+          <RecordLinkCell href={listHref("competitors/map")} className="text-[12px] text-info">{t("seeAll")}</RecordLinkCell>
         </div>
       </div>
     </SiteChartCard>

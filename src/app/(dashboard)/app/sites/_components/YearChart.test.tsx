@@ -38,7 +38,11 @@ describe("the year chart", () => {
   it("opens on the website's own figures, the ones ticked to start named in the Show menu, and no tick boxes", () => {
     draw();
     expect(screen.getByRole("combobox", { name: "Compare" })).toHaveValue("you");
-    expect(screen.getByText("Estimated visits, Keywords")).toBeInTheDocument();
+    // The Show menu names itself alone; its ticks are the two it opens on.
+    fireEvent.click(screen.getByRole("button", { name: /^Show/ }));
+    expect(screen.getByRole("checkbox", { name: "Estimated visits" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Keywords" })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: /^Show/ }));
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByText("The last 12 months, whatever dates you choose. Each line has its own scale.")).toBeInTheDocument();
   });

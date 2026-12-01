@@ -66,6 +66,6 @@
   "visibility.keywordsStructure": 2000,
   "visibility.overview": 3500,
   "visibility.radarOverview": 3000,
-  "visibility.reviews": 1000,
-  "visibility.reviewsRivals": 2000
+  "visibility.reviews": 1500,
+  "visibility.reviewsRivals": 2500
 }

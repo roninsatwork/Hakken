@@ -192,7 +192,11 @@ export function nearbySees(answer: { km: number; total: number | null; rows: rea
 
 type BusinessAnswer = {
   found: boolean; name: string; km: number | null;
-  figures: { reviews: number | null; reviewsYou: number | null; rating: number | null; ratingYou: number | null; named: number | null; namedYou: number | null; daysToAnswer: number | null; daysToAnswerYou: number | null };
+  figures: {
+    reviews: number | null; reviewsYou: number | null; rating: number | null; ratingYou: number | null; named: number | null; namedYou: number | null; daysToAnswer: number | null; daysToAnswerYou: number | null;
+    /** Its new reviews in the last 12 months and the share of its reviews replied to, each beside yours (reviews-redo-plan-2026-12-01.md). */
+    newIn?: number | null; newInYou?: number | null; replied?: number | null; repliedYou?: number | null;
+  };
   map: ReadonlyArray<{ search: string; volume: number | null; it: number | null; you: number | null }>;
   posts: ReadonlyArray<{ day: string; kind: string; from: number | null; to: number | null }>;
 };
@@ -220,6 +224,9 @@ export function businessSees(answer: BusinessAnswer | null | undefined, today: s
       rating: answer.figures.rating, ratingYou: answer.figures.ratingYou,
       named: answer.figures.named, namedYou: answer.figures.namedYou,
       daysToAnswer: answer.figures.daysToAnswer, daysToAnswerYou: answer.figures.daysToAnswerYou,
+      newReviews: answer.figures.newIn ?? null, newReviewsYou: answer.figures.newInYou ?? null,
+      repliedPercent: answer.figures.replied === null || answer.figures.replied === undefined ? null : Math.round(answer.figures.replied * 100),
+      repliedPercentYou: answer.figures.repliedYou === null || answer.figures.repliedYou === undefined ? null : Math.round(answer.figures.repliedYou * 100),
     },
     map: [...answer.map].sort((left, right) => (right.volume ?? 0) - (left.volume ?? 0)).map((row) => ({ name: row.search, volume: row.volume, itsPlace: row.it, yourPlace: row.you })),
     posts: {

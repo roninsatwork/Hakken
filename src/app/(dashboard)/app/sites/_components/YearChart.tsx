@@ -31,7 +31,7 @@ export function lastTwelveMonths(today: string): string[] {
  * picked in a Show tick list; one figure for the website and its competitors, the websites it tracks, on one scale,
  * the websites picked in a tick list; and this year against last year, January to December.
  */
-export function YearChart({ title, exportName, host, months, measures, opening, own, tracked, years, onLinesChange, dated = true }: {
+export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, years, onLinesChange, dated = true, businesses = false }: {
   title: string;
   exportName: string;
   /** The website the chart is about, for its own line among the tracked websites: "example.co.uk (you)". */
@@ -42,6 +42,11 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   measures: readonly YearMeasure[];
   /** The figures ticked to start. */
   opening: readonly string[];
+  /**
+   * The Compare choice it opens on: the website alone, unless a page compares first (Competitor comparison, which opens on
+   * its competitors: competitor-comparison-plan-2026-12-01.md).
+   */
+  openingLines?: YearLines;
   /** The website's own figure in a month, or null for a month it has none. */
   own: (month: string, measure: string) => number | null;
   /** The websites the company tracks, the website among them, and the figures that are counted the same way for each. */
@@ -55,9 +60,16 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
    * you choose".
    */
   dated?: boolean;
+  /**
+   * The lines are businesses, not websites: a Google profile and its competitors on Visibility's Reviews pages
+   * (reviews-redo-plan-2026-12-01.md). The menus say Your profile only and Businesses, where a website's say Your website
+   * only and Websites.
+   */
+  businesses?: boolean;
 }) {
   const t = useTranslations("sites.yearChart");
-  const [lines, setLines] = useState<YearLines>("you");
+  const kind = (key: "views.you" | "websites" | "everyWebsite") => (businesses ? t(`business.${key}`) : t(key));
+  const [lines, setLines] = useState<YearLines>(openingLines);
   const [shown, setShown] = useState<string[]>([...opening]);
   const [picked, setPicked] = useState<string>(opening[0] ?? measures[0]?.key ?? "");
   const [ticked, setTicked] = useState<string[] | null>(null);
@@ -102,8 +114,8 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
           {tracked.measures.map((key) => <option key={key} value={key}>{nameOf(key)}</option>)}
         </Select>
         <TickSelect
-          label={t("websites")}
-          everyWord={t("everyWebsite")}
+          label={kind("websites")}
+          everyWord={kind("everyWebsite")}
           changed={false}
           choices={tracked.websites.map((website) => ({ key: website.key, label: website.isYou ? t("you", { host }) : website.name }))}
           ticked={ticked ?? tracked.websites.map((website) => website.key)}
@@ -164,8 +176,8 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
       dates={lines === "years" ? t("yearsCaption", { year: Number(thisMonth.slice(0, 4)), lastYear: Number(thisMonth.slice(0, 4)) - 1 }) : t("caption")}
       controls={
         <div className="flex flex-wrap items-center gap-3">
-          <Select chip={{ label: `${t("lines")}: ${t(`views.${lines}`)}` }} aria-label={t("lines")} value={lines} onChange={(next) => choose(next as YearLines)}>
-            {views.map((view) => <option key={view} value={view}>{t(`views.${view}`)}</option>)}
+          <Select chip={{ label: `${t("lines")}: ${lines === "you" ? kind("views.you") : t(`views.${lines}`)}` }} aria-label={t("lines")} value={lines} onChange={(next) => choose(next as YearLines)}>
+            {views.map((view) => <option key={view} value={view}>{view === "you" ? kind("views.you") : t(`views.${view}`)}</option>)}
           </Select>
           {menus}
         </div>

@@ -1,26 +1,20 @@
 "use client";
 
 import { useMemo } from "react";
-import { Change } from "@/src/ui/components/screens/Change";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { Swords } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import type { StatusTone } from "@/src/ui/components/screens/statusTone";
-import { SiteChartCard } from "../../_components/SiteChartCard";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../_components/SiteCharts";
-import { useSiteRange } from "../../_components/SiteDateRange";
-import { datedRow } from "../../_components/datedRows";
-import { formatDay, formatNumber, toCsv } from "../../_components/siteFormat";
-import { RecordLinkCell } from "../../_components/SiteCells";
+import { CUT_COLUMN, RecordLinkCell } from "../../_components/SiteCells";
 import { heldIcon } from "../../_components/siteGroups";
 import { MarkedHost } from "../../_components/SiteMark";
+import { formatDay, formatMonthInWords, formatNumber } from "../../_components/siteFormat";
 import { useSiteRecordHref } from "../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../_components/useSite";
 import { sideBySideSees } from "@/convex/utils/sees/competitors";
@@ -28,201 +22,192 @@ import { SiteSees } from "../../_components/SiteSees";
 import { sideBySideSeen } from "@/convex/utils/sees/eyeData/visibility";
 import { useSitePager } from "../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../_components/useSiteSort";
-import { useSiteSearch } from "../../_components/useSiteParam";
+import { useSiteParam, useSiteSearch, useSiteTicks } from "../../_components/useSiteParam";
 import { ListDownload } from "../../_components/SiteDownloads";
+import { SiteViewSwitch } from "../../_components/SiteViewSwitch";
+import { YearChart } from "../../_components/YearChart";
+import { useYearSeries, type YearSeriesPoint } from "../../_components/useYearSeries";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { NoFigure } from "@/src/ui/components/screens/NoFigure";
-import { periodOrOpening } from "../../_components/siteRange";
-import { useOpeningPeriod } from "../../_components/useCalendarPeriod";
+import { ukDay } from "@/convex/utils/calendarPeriods";
 
-type Figures = { websiteId: string; host: string; estimatedTraffic: number | null; keywords: number | null; referringDomains: number | null };
-const hostOf = (row: Figures) => row.host;
+type Measure = "estimatedTraffic" | "rankedKeywordsTotal" | "referringDomains" | "domainRank";
+const MEASURES: Measure[] = ["estimatedTraffic", "rankedKeywordsTotal", "referringDomains", "domainRank"];
+/** A month's figure for one of the chart's measures. */
+const read = (measure: string) => (point: YearSeriesPoint) => point[measure as Measure] as number | null | undefined;
 
-const VERDICT_TONES: Record<string, StatusTone> = {
-  AHEAD: "warning",
-  LEVEL: "info",
-  BEHIND: "success",
-  GONE_QUIET: "neutral",
-  TOO_NEW: "neutral",
-  NOT_CHECKED: "neutral",
+type View = "stand" | "moves";
+const VIEWS: View[] = ["stand", "moves"];
+type Way = "UP" | "DOWN";
+const WAYS: Way[] = ["UP", "DOWN"];
+
+type StandRow = { websiteId: string; host: string; isYou: boolean; estimatedTraffic: number | null; keywords: number | null; referringDomains: number | null; change: number | null; day: string | null };
+type MoveRow = { siteId: string; host: string; newSearches: number; climbed: number; fell: number; change: number | null };
+
+/** The columns that sort (sites-table-sorting-plan.md): the website A to Z, every figure the most first. */
+const STAND_SORTS: SiteSortColumns<StandRow, "website" | "traffic" | "change" | "keywords" | "domains"> = {
+  website: { value: (row) => row.host, first: "asc" },
+  traffic: { value: (row) => row.estimatedTraffic, first: "desc" },
+  change: { value: (row) => row.change, first: "desc" },
+  keywords: { value: (row) => row.keywords, first: "desc" },
+  domains: { value: (row) => row.referringDomains, first: "desc" },
 };
-
-/**
- * Side by side: this site beside the others in its group — as each stood at
- * its newest check, and how each compares on the searches and questions the
- * site is measured on. The chart draws their estimated traffic together.
- */
-/** Rival moves' sortable columns (sites-table-sorting-plan.md): the rival A to Z, each figure the most first. */
-type MoveRow = { host: string; newSearches: number; climbed: number; fell: number; visits: number | null };
-const MOVE_SORTS: SiteSortColumns<MoveRow, "rival" | "new" | "climbed" | "fell" | "visits"> = {
-  rival: { value: (row) => row.host, first: "asc" },
+const MOVE_SORTS: SiteSortColumns<MoveRow, "website" | "new" | "climbed" | "fell" | "change"> = {
+  website: { value: (row) => row.host, first: "asc" },
   new: { value: (row) => row.newSearches, first: "desc" },
   climbed: { value: (row) => row.climbed, first: "desc" },
   fell: { value: (row) => row.fell, first: "desc" },
-  visits: { value: (row) => row.visits, first: "desc" },
+  change: { value: (row) => row.change, first: "desc" },
 };
 
+/** The month before another, `2026-11` → `2026-10`. */
+function monthBefore(month: string): string {
+  const [year, index] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, index - 2, 1)).toISOString().slice(0, 7);
+}
+
+/**
+ * Competitor comparison, Side by side until 1 December 2026 (docs/plans/active/competitor-comparison-plan-2026-12-01.md;
+ * Anthony: "it needs a new UX to look at this / charts over time / search and filter tables / too much on one screen",
+ * then of the drawings "i think way 3"). This website beside the competitors it tracks: their last 12 months on one
+ * chart, opening on organic traffic, then one lean table whose view switch picks where each stands at its newest check
+ * or what each competitor did last month. Neither follows the dates, so the page has no dates menu.
+ */
 export default function SiteSideBySidePage() {
   const t = useTranslations("sites.sideBySide");
   const tc = useTranslations("sites.common");
   const siteId = useSiteId();
   const site = useSite();
-  const range = useSiteRange();
-  // Custom dates are not offered here (sitePages.ts, PERIOD_ONLY_SEGMENTS): the address carrying them reads as the opening period.
-  const period = periodOrOpening(range, useOpeningPeriod());
-  const figures = useQuery(api.siteCharts.siteAndRivals, { siteId });
-  const [search, setSearch, settled] = useSiteSearch();
-  const lower = settled.toLowerCase();
-  const matches = wordStartMatcher(lower);
-  const shownFigures = figures?.filter((row) => !matches || matches(row.host));
-  const rivals = useQuery(api.siteCompetitors.listRivals, { siteId });
-  const compare = useMemo(() => new Map((rivals ?? []).map((row) => [row.websiteId as string, row])), [rivals]);
-  // The columns that sort (docs/plans/active/sites-table-sorting-plan.md):
-  // the website A to Z; the most visits — the order it opens on — keywords,
-  // linking websites, and searches it is above this site on, first; this
-  // site sorted in with the rest, still marked.
-  const columns = useMemo<SiteSortColumns<Figures, "website" | "traffic" | "keywords" | "linking" | "beats">>(() => ({
-    website: { value: (row) => row.host, first: "asc" },
-    traffic: { value: (row) => row.estimatedTraffic, first: "desc" },
-    keywords: { value: (row) => row.keywords, first: "desc" },
-    linking: { value: (row) => row.referringDomains, first: "desc" },
-    // Blank, and last, for a competitor with no place on any search compared: it shows "–".
-    beats: { value: (row) => { const entry = compare.get(row.websiteId); return entry && entry.rankedOn > 0 ? entry.beatsYouOn : null; }, first: "desc" },
-  }), [compare]);
-  const { rows: sorted, tableSort } = useSiteSortedList(shownFigures, columns, { opening: "traffic", name: hostOf });
-  // Paged like every table, however many rivals a group holds.
-  const paged = useSitePager(sorted ?? [], { isLoading: figures === undefined });
   const router = useRouter();
   const recordHref = useSiteRecordHref(siteId);
-  // A competitor opens its own comparison with this site; this site is the one being read.
-  const rivalHref = (row: { host: string; isYou: boolean }): string | null => {
-    if (row.isYou) return null;
-    const hold = site?.rivals.find((entry) => entry.host === row.host);
-    return hold ? recordHref({ kind: "rival", rivalId: hold.siteId }) : null;
-  };
-  const series = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step, withRivals: true });
-  const tm = useTranslations("sites.rivalMoves");
-  const tp = useTranslations("common.periods");
-  const moves = useQuery(api.siteRivalMoves.rivalMoves, { siteId, period: period });
-  // Rivals are checked once a month: a week between two checks says so rather than showing noughts.
-  const lastRivalCheck = moves && moves.length > 0 && moves.every((row) => !row.checked)
+  const year = useYearSeries(siteId, "tracked");
+  const figures = useQuery(api.siteCharts.siteAndRivals, { siteId });
+  const rivals = useQuery(api.siteCompetitors.listRivals, { siteId });
+  const moves = useQuery(api.siteRivalMoves.rivalMoves, { siteId, period: "lastMonth" });
+  // Every website's last 12 months, read whatever the Compare menu shows: the table's moves and the eye read them too.
+  // The same read as the chart's Competitors line, so the two share it.
+  const lines = useQuery(api.siteCharts.siteSeries, { siteId, from: `${year.months[0]}-01`, to: ukDay(), step: "month", withRivals: true });
+  const [view, setView] = useSiteParam<View>("show", "stand", VIEWS);
+  const [wayTicks, setWays] = useSiteTicks("traffic");
+  const ways = (wayTicks ?? WAYS).filter((entry): entry is Way => (WAYS as string[]).includes(entry));
+  const [search, setSearch, term] = useSiteSearch();
+  const matches = wordStartMatcher(term);
+  const keep = (row: { host: string; change: number | null }) =>
+    (!matches || matches(row.host)) && (ways.length === WAYS.length || (row.change !== null && ((row.change > 0 && ways.includes("UP")) || (row.change < 0 && ways.includes("DOWN")))));
+
+  // Each website's traffic at its newest check against the month before, from its own 12 months.
+  const traffic = useMemo(() => new Map((lines ?? []).map((line) => [line.host, new Map(line.points.map((point) => [point.day.slice(0, 7), point.estimatedTraffic ?? null]))])), [lines]);
+  const newestMonth = (figures ?? []).map((row) => row.day).filter((day): day is string => Boolean(day)).sort().at(-1)?.slice(0, 7) ?? null;
+  const since = newestMonth ? formatMonthInWords(monthBefore(newestMonth)) : "";
+  const standRows: StandRow[] = (figures ?? []).map((row) => {
+    const before = row.day ? traffic.get(row.host)?.get(monthBefore(row.day.slice(0, 7))) ?? null : null;
+    return {
+      websiteId: row.websiteId, host: row.host, isYou: row.isYou, estimatedTraffic: row.estimatedTraffic, keywords: row.keywords,
+      referringDomains: row.referringDomains, day: row.day, change: row.estimatedTraffic !== null && before !== null ? row.estimatedTraffic - before : null,
+    };
+  });
+  const moveRows: MoveRow[] = (moves ?? []).map((row) => ({
+    siteId: row.siteId, host: row.host, newSearches: row.newSearches, climbed: row.climbed, fell: row.fell,
+    change: row.visits !== null && row.visitsBefore !== null ? row.visits - row.visitsBefore : null,
+  }));
+  const stand = useSiteSortedList(figures ? standRows.filter(keep) : undefined, STAND_SORTS, { opening: "traffic", name: (row) => row.host });
+  const moved = useSiteSortedList(moves ? moveRows.filter(keep) : undefined, MOVE_SORTS, { opening: "new", name: (row) => row.host, table: "moves" });
+  const standPager = useSitePager(stand.rows, { isLoading: figures === undefined });
+  const movePager = useSitePager(moved.rows, { isLoading: moves === undefined, table: "moves" });
+  // Competitors are checked once a month: a month with no new check says when the newest was, rather than noughts.
+  const lastCheck = moves && moves.length > 0 && moves.every((row) => !row.checked)
     ? moves.reduce<string | null>((newest, row) => (row.lastCheck && (!newest || row.lastCheck > newest) ? row.lastCheck : newest), null)
     : null;
-  const newHeader = tm("columns.new", { period: tp(`inline.${period}`) });
-  const [moveSearch, setMoveSearch, moveTerm] = useSiteSearch("mq", "moves");
-  const moveMatches = moves?.filter((row) => !moveTerm || row.host.toLowerCase().includes(moveTerm.toLowerCase()));
-  const { rows: moveRows, tableSort: moveSort } = useSiteSortedList(moveMatches, MOVE_SORTS, { opening: "new", name: (row) => row.host, table: "moves" });
-  const movePages = useSitePager(moves ? moveRows : undefined, { isLoading: moves === undefined, table: "moves" });
 
-  const lines = series ?? [];
+  // A competitor opens its own page; this site is the one being read.
+  const rivalHref = (host: string): string | null => {
+    const hold = site?.rivals.find((entry) => entry.host === host);
+    return hold ? recordHref({ kind: "rival", rivalId: hold.siteId }) : null;
+  };
+  const websiteCell = (host: string, isYou: boolean) => {
+    const href = isYou ? null : rivalHref(host);
+    const className = `text-[13px] text-foreground ${isYou ? "font-medium" : ""}`;
+    return (
+      <MarkedHost host={host} iconUrl={heldIcon(site?.holds, { host })} owned={isYou && site?.relationship === "OWNED"}>
+        {href ? <RecordLinkCell cut href={href} className={className}>{host}</RecordLinkCell> : <span className={`truncate ${className}`}>{host}</span>}
+      </MarkedHost>
+    );
+  };
+  const head = (key: string, hover: string) => <span className="whitespace-nowrap" title={hover}>{t(`columns.${key}`)}</span>;
+  const number = (value: number | null, strong = false) => <span className={`font-mono text-[12px] ${strong ? "text-foreground" : "text-secondary"}`}>{formatNumber(value)}</span>;
+  const changeHint = since ? t("columns.changeHint", { month: since }) : t("columns.trafficHint");
+
   // What the eye reads (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): each website's newest check as the
-  // table shows it, the chart's lines against the check before the dates, the searches compared and the rivals' moves.
+  // table shows it, the chart's 12 months, the searches compared, and what each competitor did last month.
   const te = useTranslations("sites.sideBySide.eye");
-  const seen = useMemo(() => (figures && rivals ? sideBySideSeen(figures, rivals, series, moves, { middle: te("middle"), youAbove: te("youAbove") }) : undefined), [figures, rivals, series, moves, te]);
-  // A group of more than five draws the five with the most traffic, and says so (4.11).
-  const drawn = lines.filter((line) => !line.isYou).length;
-  const groupSize = site?.rivals.length ?? 0;
-  const days = [...new Set(lines.flatMap((line) => line.points.map((point) => point.day)))].sort();
-  const traffic = (line: (typeof lines)[number], day: string) => line.points.find((point) => point.day === day)?.estimatedTraffic ?? null;
+  const seen = useMemo(() => (figures && rivals ? sideBySideSeen(figures, rivals, lines, moves, { middle: te("middle"), youAbove: te("youAbove") }) : undefined), [figures, rivals, lines, moves, te]);
+  const filters = (
+    <>
+      <SiteViewSwitch label={t("show")} options={VIEWS.map((entry) => ({ value: entry, label: t(`views.${entry}`) }))} value={view} onChange={setView} />
+      <TickSelect label={t("trafficFilter")} everyWord={t("trafficEvery")} choices={WAYS.map((entry) => ({ key: entry, label: t(`ways.${entry}`) }))} ticked={ways} onChange={setWays} />
+    </>
+  );
+  const filtered = Boolean(term) || ways.length < WAYS.length;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader icon={<Swords className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees screen="competitors" seen={rivals && sideBySideSees(rivals, (host) => site?.holds.find((entry) => entry.host === host)?.siteId ?? null)} data={seen} />
 
-      <SiteChartCard
+      <YearChart
+        dated={false}
         title={t("chartTitle")}
-        hint={series !== undefined && groupSize > drawn ? t("chartHintSome", { shown: drawn, total: groupSize }) : t("chartHint")}
-        exportName={`${site?.host ?? "site"}-traffic-side-by-side-${range.from}-to-${range.to}`}
-        csv={() => toCsv(["day", ...lines.map((line) => line.host)], days.map((day) => [day, ...lines.map((line) => traffic(line, day))]))}
-        enoughData={days.length > 0}
-      >
-        <SiteLineChart
-          sharedScale
-          data={days.map((day) => datedRow({ day }, Object.fromEntries(lines.map((line) => [line.host, traffic(line, day)]))))}
-          series={lines.map((line, index) => ({
-            key: line.host,
-            name: line.isYou ? tc("you", { host: line.host }) : line.host,
-            colour: SITE_SERIES_COLOURS[index % SITE_SERIES_COLOURS.length],
-            dashed: !line.isYou,
-          }))}
+        exportName={`${site?.host ?? "site"}-competitor-comparison`}
+        host={site?.host ?? ""}
+        months={year.months}
+        measures={MEASURES.map((measure) => ({ key: measure, name: t(`measures.${measure}`) }))}
+        opening={["estimatedTraffic"]}
+        openingLines="tracked"
+        own={(month, measure) => year.own(month, read(measure))}
+        tracked={{ websites: year.websites, measures: MEASURES, value: (website, month, measure) => year.tracked(website, month, read(measure)) }}
+        years={(month, measure) => year.years(month, read(measure))}
+        onLinesChange={year.setLines}
+      />
+
+      {view === "stand" ? (
+        <DataTable
+          rows={standPager.pageRows}
+          rowKey={(row) => row.websiteId}
+          onRowClick={(row) => { const href = row.isYou ? null : rivalHref(row.host); if (href) router.push(href); }}
+          rowClickable={(row) => !row.isYou && rivalHref(row.host) !== null}
+          search={{ value: search, onChange: setSearch, placeholder: tc("findWebsite") }}
+          filters={filters}
+          cardHeader={<TableBar footer={standPager.footer} noun="websites" actions={<ListDownload fileName={`${site?.host ?? "site"}-competitor-comparison`} rows={stand.rows ?? []} columns={[{ header: t("columns.website"), value: (row) => row.host }, { header: t("columns.trafficHint"), value: (row) => row.estimatedTraffic }, { header: changeHint, value: (row) => row.change }, { header: t("columns.keywordsHint"), value: (row) => row.keywords }, { header: t("columns.domainsHint"), value: (row) => row.referringDomains }, { header: tc("lastChecked"), value: (row) => row.day }]} />} />}
+          empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: filtered ? tc("noWebsiteMatch") : t("empty") }}
+          footer={standPager.footer}
+          sort={stand.tableSort}
+          columns={[
+            { key: "website", header: t("columns.website"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => websiteCell(row.host, row.isYou) },
+            { key: "traffic", header: head("traffic", t("columns.trafficHint")), align: "right", sortable: true, cell: (row) => number(row.estimatedTraffic, true) },
+            { key: "change", header: head("change", changeHint), align: "right", sortable: true, cell: (row) => <Change by={row.change} format={formatNumber} /> },
+            { key: "keywords", header: head("keywords", t("columns.keywordsHint")), align: "right", sortable: true, cell: (row) => number(row.keywords) },
+            { key: "domains", header: head("domains", t("columns.domainsHint")), align: "right", sortable: true, cell: (row) => number(row.referringDomains) },
+          ]}
         />
-      </SiteChartCard>
-
-      <DataTable
-        rows={paged.pageRows}
-        rowKey={(row) => row.websiteId}
-        onRowClick={(row) => { const href = rivalHref(row); if (href) router.push(href); }}
-        rowClickable={(row) => rivalHref(row) !== null}
-        search={{ value: search, onChange: setSearch, placeholder: tc("findWebsite") }}
-        cardHeader={<TableBar footer={paged.footer} noun="websites" actions={<ListDownload fileName={`${site?.host ?? "site"}-side-by-side`} rows={sorted} columns={[{ header: t("columns.website"), value: (row) => row.host }, { header: t("columns.traffic"), value: (row) => row.estimatedTraffic }, { header: t("columns.keywords"), value: (row) => row.keywords }, { header: t("columns.top3"), value: (row) => row.top3 }, { header: t("columns.linking"), value: (row) => row.referringDomains }, { header: t("columns.rank"), value: (row) => row.domainRank }, { header: tc("lastChecked"), value: (row) => row.day }]} />} />}
-        empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: lower ? tc("noWebsiteMatch") : t("empty") }}
-        footer={paged.footer}
-        sort={tableSort}
-        columns={[
-          {
-            key: "website",
-            header: t("columns.website"),
-            sortable: true,
-            cell: (row) => {
-              const href = rivalHref(row);
-              const className = `text-[13px] ${row.isYou ? "font-medium text-foreground" : "text-secondary"}`;
-              const name = row.isYou ? tc("you", { host: row.host }) : row.host;
-              const owned = row.isYou && site?.relationship === "OWNED";
-              return (
-                <MarkedHost host={row.host} iconUrl={heldIcon(site?.holds, { host: row.host })} owned={owned}>
-                  {href ? <RecordLinkCell href={href} className={className}>{name}</RecordLinkCell> : <span className={className}>{name}</span>}
-                </MarkedHost>
-              );
-            },
-          },
-          { key: "traffic", header: t("columns.traffic"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.estimatedTraffic)}</span> },
-          { key: "keywords", header: t("columns.keywords"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.keywords)}</span> },
-          { key: "linking", header: t("columns.linking"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.referringDomains)}</span> },
-          {
-            key: "beats",
-            header: t("columns.beatsYou"),
-            align: "right",
-            sortable: true,
-            cell: (row) => {
-              const entry = compare.get(row.websiteId);
-              // A competitor with no place on any search compared has nothing to count (4.9).
-              return entry && entry.rankedOn > 0
-                ? <span className="font-mono text-[12px]">{t("searchesOf", { count: entry.beatsYouOn, total: entry.comparedOn })}</span>
-                : <NoFigure />;
-            },
-          },
-          {
-            key: "verdict",
-            header: t("columns.verdict"),
-            cell: (row) => {
-              const entry = compare.get(row.websiteId);
-              return entry ? <StatusLabel tone={VERDICT_TONES[entry.verdict] ?? "neutral"}>{t(`verdicts.${entry.verdict}`)}</StatusLabel> : <NoFigure />;
-            },
-          },
-        ]}
-      />
-
-      {/* What the rivals did lately (insights-analyst-plan.md phase 4): their new searches, climbs and falls, and visits a month. */}
-      {lastRivalCheck ? <Notice>{tm("notChecked", { day: formatDay(lastRivalCheck) })}</Notice> : null}
-      <DataTable
-        rows={movePages.pageRows}
-        rowKey={(row) => row.siteId}
-        onRowClick={(row) => router.push(`/app/sites/${siteId}/competitors/rival?rival=${row.siteId}`)}
-        search={{ value: moveSearch, onChange: setMoveSearch, placeholder: tc("findWebsite") }}
-        cardHeader={<TableBar footer={movePages.footer} noun="websites" title={tm("title")} actions={<ListDownload fileName={`${site?.host ?? "site"}-rival-moves`} rows={moveRows} columns={[{ header: tm("columns.rival"), value: (row) => row.host }, { header: newHeader, value: (row) => row.newSearches }, { header: tm("columns.climbed"), value: (row) => row.climbed }, { header: tm("columns.fell"), value: (row) => row.fell }, { header: tm("columns.biggest"), value: (row) => row.biggestNew?.keyword ?? "" }, { header: tm("columns.visits"), value: (row) => row.visits ?? "" }]} />} />}
-        empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: moveTerm ? tc("noWebsiteMatch") : tm("empty") }}
-        footer={movePages.footer}
-        sort={moveSort}
-        columns={[
-          { key: "rival", header: tm("columns.rival"), sortable: true, cell: (row) => <span className="text-[13px] text-foreground">{row.host}</span> },
-          { key: "new", header: newHeader, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.newSearches)}</span> },
-          { key: "climbed", header: tm("columns.climbed"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.climbed)}</span> },
-          { key: "fell", header: tm("columns.fell"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.fell)}</span> },
-          { key: "biggest", header: tm("columns.biggest"), cell: (row) => <span className="text-[12px] text-secondary">{row.biggestNew ? tm("biggest", { keyword: row.biggestNew.keyword, position: row.biggestNew.position ?? "–", volume: formatNumber(row.biggestNew.volume) }) : "–"}</span> },
-          { key: "visits", header: tm("columns.visits"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.visits)}{row.visits !== null && row.visitsBefore ? <span className="ml-2"><Change by={row.visits - row.visitsBefore} /></span> : null}</span> },
-        ]}
-      />
+      ) : (
+        <DataTable
+          rows={movePager.pageRows}
+          rowKey={(row) => row.siteId}
+          onRowClick={(row) => router.push(recordHref({ kind: "rival", rivalId: row.siteId }))}
+          search={{ value: search, onChange: setSearch, placeholder: t("findCompetitor") }}
+          filters={filters}
+          cardHeader={<TableBar footer={movePager.footer} noun="websites" {...(lastCheck ? { description: t("notChecked", { day: formatDay(lastCheck) }) } : {})} actions={<ListDownload fileName={`${site?.host ?? "site"}-competitors-last-month`} rows={moved.rows ?? []} columns={[{ header: t("columns.competitor"), value: (row) => row.host }, { header: t("columns.newHint"), value: (row) => row.newSearches }, { header: t("columns.climbedHint"), value: (row) => row.climbed }, { header: t("columns.fellHint"), value: (row) => row.fell }, { header: changeHint, value: (row) => row.change }]} />} />}
+          empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: filtered ? tc("noWebsiteMatch") : t("movesEmpty") }}
+          footer={movePager.footer}
+          sort={moved.tableSort}
+          columns={[
+            { key: "website", header: t("columns.competitor"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => websiteCell(row.host, false) },
+            { key: "new", header: head("new", t("columns.newHint")), align: "right", sortable: true, cell: (row) => number(row.newSearches, true) },
+            { key: "climbed", header: head("climbed", t("columns.climbedHint")), align: "right", sortable: true, cell: (row) => number(row.climbed) },
+            { key: "fell", header: head("fell", t("columns.fellHint")), align: "right", sortable: true, cell: (row) => number(row.fell) },
+            { key: "change", header: head("change", changeHint), align: "right", sortable: true, cell: (row) => <Change by={row.change} format={formatNumber} /> },
+          ]}
+        />
+      )}
     </div>
   );
 }

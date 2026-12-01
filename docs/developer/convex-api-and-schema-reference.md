@@ -364,11 +364,11 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [siteBusinessDetail.ts](../../convex/siteBusinessDetail.ts) | `businessDetail` (tenantQuery) |
 | [siteCharts.ts](../../convex/siteCharts.ts) | `siteSeries` (tenantQuery); `siteAndRivals` (tenantQuery) |
 | [siteChecks.ts](../../convex/siteChecks.ts) | `siteChecks` (tenantQuery) |
-| [siteCompetitors.ts](../../convex/siteCompetitors.ts) | `listRivals` (tenantQuery); `listOrganicCompetitors` (tenantQuery); `marketMap` (tenantQuery); `listContentGap` (tenantQuery); `listSuggested` (tenantQuery) |
+| [siteCompetitors.ts](../../convex/siteCompetitors.ts) | `listRivals` (tenantQuery); `marketMap` (tenantQuery); `organicCompetitorRecord` (tenantQuery); `listContentGap` (tenantQuery) |
 | [siteCrawl.ts](../../convex/siteCrawl.ts) | `writeCrawl` (internalMutation); `siteAudit` (tenantQuery) |
 | [siteCrawlDetail.ts](../../convex/siteCrawlDetail.ts) | `crawlOf` (internalQuery); `fetchCrawlDetail` (internalAction); `recordDetailCut` (internalMutation); `clearCrawlDetail` (internalMutation); `writeCrawlPages` (internalMutation); `writeCrawlLinks` (internalMutation); `clearOlderCrawlDetail` (internalMutation); `crawlProblemPages` (tenantQuery) |
 | [siteDayFigures.ts](../../convex/siteDayFigures.ts) | `syncSiteAiLines` (internalAction); `syncSiteDays` (internalMutation) |
-| [siteDiscovery.ts](../../convex/siteDiscovery.ts) | `recordDiscoveryTotal` (internalMutation); `siteDiscoveryTotal` (tenantQuery); `sharedWithRival` (tenantQuery) |
+| [siteDiscovery.ts](../../convex/siteDiscovery.ts) | `recordDiscoveryTotal` (internalMutation); `sharedWithRival` (tenantQuery) |
 | [siteExports.ts](../../convex/siteExports.ts) | `exportSiteTable` (tenantAction); `exportPage` (internalQuery) |
 | [siteFanOutTracking.ts](../../convex/siteFanOutTracking.ts) | `trackSiteFanOutQuery` (tenantMutation) |
 | [siteGoogle.ts](../../convex/siteGoogle.ts) | `listSearches` (tenantQuery); `searchPositions` (tenantQuery) |

@@ -1,0 +1,256 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T17:30:00Z"
+  },
+  "title": "Reviews, redone",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 4301,
+      "title": "Your reviews, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ReviewsNew.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 2000,
+      "title": "Reviews, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ReviewNew.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1040,
+      "title": "A review's own page, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SayToday.dc.html": {
+      "x": 0,
+      "y": 4721,
+      "w": 1440,
+      "h": 5822,
+      "title": "What customers say, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SentimentNew.dc.html": {
+      "x": 1520,
+      "y": 4721,
+      "w": 1440,
+      "h": 1820,
+      "title": "Review sentiment, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RivalsToday.dc.html": {
+      "x": 0,
+      "y": 10963,
+      "w": 1440,
+      "h": 1320,
+      "title": "Reviews against rivals, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompetitorsNew.dc.html": {
+      "x": 1520,
+      "y": 10963,
+      "w": 1440,
+      "h": 1460,
+      "title": "Competitor reviews, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BusinessToday.dc.html": {
+      "x": 3040,
+      "y": 10963,
+      "w": 1440,
+      "h": 1040,
+      "title": "A competitor's page, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompetitorNew.dc.html": {
+      "x": 4560,
+      "y": 10963,
+      "w": 1440,
+      "h": 2520,
+      "title": "A competitor's own page, redone",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ReviewsNew.dc.html",
+    "ReviewNew.dc.html",
+    "SayToday.dc.html",
+    "SentimentNew.dc.html",
+    "RivalsToday.dc.html",
+    "CompetitorsNew.dc.html",
+    "BusinessToday.dc.html",
+    "CompetitorNew.dc.html"
+  ],
+  "notes": {
+    "headingReviews": {
+      "x": 0,
+      "y": -300,
+      "text": "Reviews",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "menu": {
+      "x": 4560,
+      "y": 0,
+      "w": 400,
+      "text": "The Reviews menu keeps its three pages, with the names agreed on 30 November. They are Reviews, Review sentiment and Competitor reviews. Every board shows the Guildford office, with ronins.co.uk's saved figures."
+    },
+    "reviewsChart": {
+      "x": 4560,
+      "y": 620,
+      "w": 400,
+      "text": "Reviews gets a chart of the last 12 months. It's flat, because the Guildford office has had no new review since 13 August 2024. Its competitors got 5 new reviews in those 12 months. Choosing Competitors in its Compare menu would draw them beside you. The board draws only you."
+    },
+    "reviewsTable": {
+      "x": 4560,
+      "y": 1240,
+      "w": 400,
+      "text": "The table has one line a row. The Local Guide badge and the whole review move to the review's own page. The table's filters are tick lists for Stars, Reply and Topic. Today's Listing filter only repeated the office menu, so it comes off."
+    },
+    "reviewsDates": {
+      "x": 4560,
+      "y": 1860,
+      "w": 400,
+      "text": "Like Competitor comparison, the redone pages have no dates menu. The two charts by month and the New reviews boxes show the last 12 months. Every other chart and box counts all the reviews."
+    },
+    "reviewPage": {
+      "x": 4560,
+      "y": 2480,
+      "w": 400,
+      "text": "A review's own page opens from its row. Jake Liddell's is drawn. It holds the review in full, how long it has waited and a reply in your voice to copy. Today those replies fill What customers say, 20 of them on one page."
+    },
+    "reviewsFault": {
+      "x": 4560,
+      "y": 3100,
+      "w": 400,
+      "text": "Today's chart for November says nothing has been recorded yet. Google was checked, but there were no new reviews. The redone chart shows 0 for each month with no new reviews."
+    },
+    "insightsDrafts": {
+      "x": 4560,
+      "y": 3720,
+      "w": 400,
+      "text": "The Insights drafts at the top of today's page aren't drawn. They belong to Insights, which is paused, so they would stay as they are."
+    },
+    "headingSentiment": {
+      "x": 0,
+      "y": 4421,
+      "text": "Review sentiment",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "sentimentWhat": {
+      "x": 3040,
+      "y": 4721,
+      "w": 400,
+      "text": "What customers say becomes Review sentiment, with one chart and one table. The chart sets what your reviews praise beside what your competitors' reviews talk about. Click one of your own topics to open Reviews with only that topic ticked."
+    },
+    "sentimentSource": {
+      "x": 3040,
+      "y": 5341,
+      "w": 400,
+      "text": "Your topics come from the AI reading each review. Your competitors' topics come from Google, because their reviews' words aren't saved. So their numbers count mentions, not praise."
+    },
+    "sentimentMoves": {
+      "x": 3040,
+      "y": 5961,
+      "w": 400,
+      "text": "How the stars split moves to Competitor reviews, as Stars in its table's Show menu. The drafted replies move to each review's own page. So Review sentiment ends up less than half as long."
+    },
+    "sentimentFaults": {
+      "x": 3040,
+      "y": 6581,
+      "w": 400,
+      "text": "Today's table lists marketing with 0 in every count. Google counts it in 3 of your Guildford reviews, but the AI found it in none. They disagree on team too. Google counts 7 and the AI 12. The redone table's Praise and Complaints count what the AI read, so marketing comes off."
+    },
+    "sentimentVerdict": {
+      "x": 3040,
+      "y": 7201,
+      "w": 400,
+      "text": "Today's Against rivals column comes off. It said Yours to own for 7 of 8 topics, which told you very little."
+    },
+    "headingCompetitors": {
+      "x": 0,
+      "y": 10663,
+      "text": "Competitor reviews",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "competitorsWhat": {
+      "x": 6080,
+      "y": 10963,
+      "w": 400,
+      "text": "Reviews against rivals becomes Competitor reviews. Its chart shows each business's Google reviews over the last 12 months. Air Social went from 63 to 65 and The Website Space from 36 to 39. You stayed at 15."
+    },
+    "competitorsTable": {
+      "x": 6080,
+      "y": 11583,
+      "w": 400,
+      "text": "The table has a Show menu. Its Reviews view has Rating, Reviews, New, Replied and Newest. Its Stars view counts the reviews that gave each star. Each view is the name and five columns."
+    },
+    "replyTime": {
+      "x": 6080,
+      "y": 12203,
+      "w": 400,
+      "text": "Days to answer comes off. Google dates older replies only to the year, so it showed a dash for every business. Newest takes its place."
+    },
+    "competitorPage": {
+      "x": 6080,
+      "y": 12823,
+      "w": 400,
+      "text": "A competitor's row opens its own page, the one on the Local canvas. Its table's Show menu gets Reviews. Air Social's page is drawn, with your figure under each of its boxes. Only its newest 51 of 65 reviews are saved, with their stars and dates but not their words."
+    },
+    "competitorsFault": {
+      "x": 6080,
+      "y": 13443,
+      "w": 400,
+      "text": "Today's chart gives The Website Space 40 reviews, and the table gives it 39. There are 40 saved, one more than Google shows now. The redone boards count from Google's 39."
+    },
+    "overlap": {
+      "x": 6080,
+      "y": 14063,
+      "w": 400,
+      "text": "The Local canvas drew a reviews chart and Review sentiment on Google Business Profile too. One place is enough. I'd keep them in the Reviews menu only."
+    },
+    "kit": {
+      "x": 6080,
+      "y": 14683,
+      "w": 400,
+      "text": "Drawn on 1 December 2026 from the drawing kit, kit.css ae0999ede404 and look 149d9f4fb243. Today's boards are copies of the app. Every figure is ronins.co.uk's own, from the saved data. Nothing new was bought."
+    },
+    "chartPart": {
+      "x": 5040,
+      "y": 0,
+      "w": 400,
+      "text": "The 12-month chart needs a small change, as drawn on the Local canvas. Its menus say Your profile only and Businesses, where today they say Your website only and Websites."
+    },
+    "barsPart": {
+      "x": 3040,
+      "y": 7821,
+      "w": 400,
+      "text": "The topics chart is now upright bars, as you asked. The bar chart needs a small change for it. It shows every topic's name under its bars, on two lines when needed. Today it leaves some names out, as it does with dates."
+    }
+  },
+  "designSystems": []
+}

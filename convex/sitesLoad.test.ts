@@ -276,7 +276,6 @@ describe("a very large site", () => {
     await ask(25, 1_000);
     const answerScreens = new Set(["AI mentions", "share of voice", "side by side", "the Overview's extras", "the site's header", "the Sites list"]);
     for (const [name, run] of timed.filter(([name]) => answerScreens.has(name))) await time(`${name}, a thousand questions`, run);
-    await time("suggested competitors, a thousand questions", () => asMember.query(api.siteCompetitors.listSuggested, { siteId: holdId }));
     Error.stackTraceLimit = stackLimit;
     expect(slow).toEqual([]);
 

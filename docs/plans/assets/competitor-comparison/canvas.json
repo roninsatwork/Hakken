@@ -1,0 +1,159 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T14:20:00Z"
+  },
+  "title": "Competitor comparison",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1906,
+      "title": "Side by side, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Way1.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1764,
+      "title": "Way 1: a chart and two lean tables",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Way2.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1721,
+      "title": "Way 2: a chart, Where you stand and one table",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Way3.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1312,
+      "title": "Way 3: a chart and one table with a Show menu",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Rival.dc.html": {
+      "x": 0,
+      "y": 2900,
+      "w": 1440,
+      "h": 3030,
+      "title": "A competitor's page, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RivalNew.dc.html": {
+      "x": 1520,
+      "y": 2900,
+      "w": 1440,
+      "h": 2693,
+      "title": "A competitor's page, one table",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RivalNew2.dc.html": {
+      "x": 3040,
+      "y": 2900,
+      "w": 1440,
+      "h": 2972,
+      "title": "A competitor's page, a table and a bar chart",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Way1.dc.html",
+    "Way2.dc.html",
+    "Way3.dc.html",
+    "Rival.dc.html",
+    "RivalNew.dc.html",
+    "RivalNew2.dc.html"
+  ],
+  "notes": {
+    "today": {
+      "x": 0,
+      "y": 2026,
+      "w": 520,
+      "fill": "gray",
+      "text": "Today's page. Its chart follows the dates menu, so it shows days, not months. Both tables have headings and cells on two lines, and the second one says rivals."
+    },
+    "way1": {
+      "x": 1520,
+      "y": 2026,
+      "w": 520,
+      "fill": "gray",
+      "text": "Way 1. A chart of the last 12 months for you and your competitors, opening on organic traffic. Then two lean tables, one line a row. The first shows the figures today and the second shows what each competitor did last month."
+    },
+    "way2": {
+      "x": 3040,
+      "y": 2026,
+      "w": 520,
+      "fill": "gray",
+      "text": "Way 2. The same chart, then Where you stand, with a bar for each website at its newest check. Then one lean table. What each competitor did last month goes on the competitor's own page."
+    },
+    "way3": {
+      "x": 4560,
+      "y": 2026,
+      "w": 520,
+      "fill": "gray",
+      "text": "Way 3. The same chart, then one lean table. Its Show menu picks Where you stand or Last month, so one table shows both lists."
+    },
+    "all": {
+      "x": 5120,
+      "y": 2026,
+      "w": 520,
+      "fill": "gray",
+      "text": "In all three ways, the page takes its agreed name, Competitor comparison. The dates menu goes, because the chart runs over 12 months. A competitor's row opens its own page, as it does today."
+    },
+    "rivalToday": {
+      "x": 0,
+      "y": 6116,
+      "w": 520,
+      "fill": "gray",
+      "text": "A competitor's page today. Its chart follows the dates menu. Its keyword table has no search box, and its headings run onto two lines."
+    },
+    "rivalNew": {
+      "x": 1520,
+      "y": 6116,
+      "w": 520,
+      "fill": "gray",
+      "text": "A competitor's page with one table. Its view switch has the three keyword views and a fourth for its pages AI answers cite."
+    },
+    "rivalRanks": {
+      "x": 2120,
+      "y": 6116,
+      "w": 520,
+      "fill": "gray",
+      "text": "Ranks below you counts only your 4 tracked keywords. The table counts the keywords you share, and it ranks above you on 64 of them."
+    },
+    "places": {
+      "x": 2720,
+      "y": 6116,
+      "w": 520,
+      "fill": "gray",
+      "text": "The app's up or down part says 1 places today, on every page that shows a move in places. This board shows 1 place, and the build fixes the part."
+    },
+    "rivalNew2": {
+      "x": 3320,
+      "y": 6116,
+      "w": 520,
+      "fill": "gray",
+      "text": "A competitor's page with one table and a bar chart. The keywords you share stay in the table. Its pages AI answers cite become bars, with each page's citations written on its bar."
+    }
+  },
+  "designSystems": []
+}

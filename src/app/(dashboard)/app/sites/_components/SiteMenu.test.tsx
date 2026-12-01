@@ -16,7 +16,7 @@ vi.mock("next/navigation", async () => ({
 
 const counts: MenuCounts = {
   keywords: 2545, pages: 529, top3: 18, referringDomains: 505, brokenBacklinks: 2, aiNamed: 1, aiAsked: 4,
-  suggestions: 0, citedPages: 1,
+  citedPages: 1,
 };
 
 const menu = () => screen.getByRole("navigation", { name: "sites.menu.label" });

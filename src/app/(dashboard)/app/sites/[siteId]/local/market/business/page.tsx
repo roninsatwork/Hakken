@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -10,47 +11,52 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { CUT_COLUMN, ExternalUrlCell, RecordLinkCell } from "../../../../_components/SiteCells";
+import { SiteChartCard } from "../../../../_components/SiteChartCard";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "../../../../_components/SiteCharts";
 import { ListDownload } from "../../../../_components/SiteDownloads";
 import { SiteSees } from "../../../../_components/SiteSees";
 import { businessSees } from "@/convex/utils/sees/eyeData/visibilityLocal";
 import { ukDay } from "@/convex/utils/calendarPeriods";
 import { VisitLink } from "../../../../_components/VisitLink";
-import { formatDay, formatNumber } from "../../../../_components/siteFormat";
+import { formatDay, formatNumber, toCsv } from "../../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteListHref, useSiteRecordHref } from "../../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../../_components/useSite";
 import { useSitePager } from "../../../../_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../../_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../_components/useSiteSort";
-import { FigureCell } from "../../_components/LocalParts";
+import { FigureCell, ratingText } from "../../_components/LocalParts";
 import { useActivityWords, type ActivityLine } from "../../_components/profileDetails";
 
-type Question = { question: string; volume: number; it: number | null; you: number | null; page: string | null };
-type Answer = { question: string; answerId: string; day: string; it: number; you: number | null };
+type Prompt = { key: string; question: string; platform: "google" | "chatgpt"; it: number | null; you: number | null; href: string };
+type Review = { id: string; day: string; stars: number; replied: boolean };
 type Place = { search: string; volume: number | null; it: number | null; you: number | null };
 type Mention = { url: string; host: string; title: string | null; day: string; kind: number; tone: number; linked: number };
 type Post = ActivityLine & { day: string };
 
-const VIEWS = ["ai", "chatgpt", "map", "pages", "posts"] as const;
+// One Show menu, one view at a time (Anthony, 1 December 2026, of today's row of buttons: "please re do these as drop
+// downs - one drop down to select from"; reviews-redo-plan-2026-12-01.md). Google's AI and ChatGPT share AI visibility.
+const VIEWS = ["reviews", "posts", "map", "ai", "pages"] as const;
+const BYS = ["reviews", "rating", "new"] as const;
+type By = (typeof BYS)[number];
 type View = (typeof VIEWS)[number];
 const MENTION_KINDS = ["OTHER", "NEWS", "BLOG", "FORUM", "SHOP", "ORGANISATION"] as const;
 const MENTION_TONES = ["NEUTRAL", "WELL", "BADLY"] as const;
 const TONE_TONE = { WELL: "success", NEUTRAL: "neutral", BADLY: "danger" } as const;
-const QUESTION_SORTS: SiteSortColumns<Question, "question" | "volume" | "it" | "you"> = {
+const PROMPT_SORTS: SiteSortColumns<Prompt, "question" | "platform" | "it" | "you"> = {
   question: { value: (row) => row.question, first: "asc" },
-  volume: { value: (row) => row.volume, first: "desc" },
+  platform: { value: (row) => row.platform, first: "asc" },
   it: { value: (row) => row.it, first: "asc" },
   you: { value: (row) => row.you, first: "asc" },
 };
-const ANSWER_SORTS: SiteSortColumns<Answer, "question" | "it" | "you" | "day"> = {
-  question: { value: (row) => row.question, first: "asc" },
-  it: { value: (row) => row.it, first: "asc" },
-  you: { value: (row) => row.you, first: "asc" },
+const REVIEW_SORTS: SiteSortColumns<Review, "day" | "stars" | "reply"> = {
   day: { value: (row) => row.day, first: "desc" },
+  stars: { value: (row) => row.stars, first: "desc" },
+  reply: { value: (row) => (row.replied ? 1 : 0), first: "desc" },
 };
 const PLACE_SORTS: SiteSortColumns<Place, "search" | "volume" | "it" | "you"> = {
   search: { value: (row) => row.search, first: "asc" },
@@ -77,6 +83,7 @@ export default function OneBusinessPage() {
   const t = useTranslations("sites.businessRecord");
   const tm = useTranslations("sites.mentions");
   const tr = useTranslations("sites.record");
+  const ty = useTranslations("sites.reviews.rivals");
   const siteId = useSiteId();
   const site = useSite();
   const router = useRouter();
@@ -86,16 +93,21 @@ export default function OneBusinessPage() {
   const back = useRecordBack("business");
   const asked = useRecordKey("business");
   const data = useQuery(api.siteBusinessDetail.businessDetail, asked ? { siteId, business: asked } : "skip");
+  const prompts: Prompt[] | undefined = data ? [
+    ...data.questions.map((row) => ({ key: `google|${row.question}`, question: row.question, platform: "google" as const, it: row.it, you: row.you, href: recordHref({ kind: "question", question: row.question }) })),
+    ...data.answers.map((row) => ({ key: `chatgpt|${row.answerId}`, question: row.question, platform: "chatgpt" as const, it: row.it, you: row.you, href: recordHref({ kind: "answer", answerId: row.answerId }) })),
+  ] : undefined;
   // Opens on the first view with rows: a business known only on Google Maps opens on its map places.
-  const counts: Record<View, number> = { ai: data?.questions.length ?? 0, chatgpt: data?.answers.length ?? 0, map: data?.map.length ?? 0, pages: data?.mentions.length ?? 0, posts: data?.posts.length ?? 0 };
-  const [view, setView] = useSiteParam<View>("view", VIEWS.find((entry) => counts[entry] > 0) ?? "ai", VIEWS);
+  const counts: Record<View, number> = { reviews: data?.reviews.length ?? 0, posts: data?.posts.length ?? 0, map: data?.map.length ?? 0, ai: prompts?.length ?? 0, pages: data?.mentions.length ?? 0 };
+  const [view, setView] = useSiteParam<View>("view", VIEWS.find((entry) => counts[entry] > 0) ?? "reviews", VIEWS);
+  const [by, setBy] = useState<By>("reviews");
   const [search, setSearch, term] = useSiteSearch();
   const matches = wordStartMatcher(term);
 
-  const questions = useSiteSortedList(data?.questions.filter((row) => !matches || matches(row.question)), QUESTION_SORTS, { opening: "volume", name: (row) => row.question, table: "ai" });
-  const questionsPager = useSitePager(questions.rows, { isLoading: data === undefined, table: "ai" });
-  const answers = useSiteSortedList(data?.answers.filter((row) => !matches || matches(row.question)), ANSWER_SORTS, { opening: "day", name: (row) => row.answerId, table: "chatgpt" });
-  const answersPager = useSitePager(answers.rows, { isLoading: data === undefined, table: "chatgpt" });
+  const reviews = useSiteSortedList(data?.reviews, REVIEW_SORTS, { opening: "day", name: (row) => row.id, table: "reviews" });
+  const reviewsPager = useSitePager(reviews.rows, { isLoading: data === undefined, table: "reviews" });
+  const promptRows = useSiteSortedList(prompts?.filter((row) => !matches || matches(row.question)), PROMPT_SORTS, { opening: "it", name: (row) => row.key, table: "ai" });
+  const promptsPager = useSitePager(promptRows.rows, { isLoading: data === undefined, table: "ai" });
   const places = useSiteSortedList(data?.map.filter((row) => !matches || matches(row.search)), PLACE_SORTS, { opening: "volume", name: (row) => row.search, table: "map" });
   const placesPager = useSitePager(places.rows, { isLoading: data === undefined, table: "map" });
   const mentions = useSiteSortedList(data?.mentions.filter((row) => !matches || matches(row.title, row.host)), MENTION_SORTS, { opening: "day", name: (row) => row.url, table: "pages" });
@@ -110,25 +122,22 @@ export default function OneBusinessPage() {
   const youCell = (place: number | null, missing: string) => (place === null ? <StatusLabel tone="neutral">{missing}</StatusLabel> : <StatusLabel tone="success">{placeWords(place)}</StatusLabel>);
   const fileBase = `${site?.host ?? "site"}-${data?.host ?? "business"}`;
   const searchBox = { value: search, onChange: setSearch, placeholder: t("searchPlaceholder") };
-  const views = data ? (
-    <SegmentedChoice
-      size="compact"
-      label={t("viewLabel")}
-      value={view}
-      onChange={(next) => setView(next)}
-      options={[
-        { value: "ai", label: t("views.ai", { count: data.questions.length }) },
-        { value: "chatgpt", label: t("views.chatgpt", { count: data.answers.length }) },
-        { value: "map", label: t("views.map", { count: data.map.length }) },
-        { value: "pages", label: t("views.pages", { count: data.mentions.length }) },
-        { value: "posts", label: t("views.posts", { count: data.posts.length }) },
-      ]}
-    />
-  ) : undefined;
+  const views = (
+    <Select chip={{ label: `${t("show")}: ${t(`views.${view}`)}` }} aria-label={t("show")} value={view} onChange={(next) => setView(next as View)}>
+      {VIEWS.map((entry) => <option key={entry} value={entry}>{t(`views.${entry}`)}</option>)}
+    </Select>
+  );
   const description = data
     ? [data.category, data.town && (data.km !== null ? t("townAway", { town: data.town, km: data.km.toLocaleString("en-GB") }) : data.town), data.host].filter(Boolean).join(" · ") || t("descriptionLoading")
     : t("descriptionLoading");
   const f = data?.figures;
+  const percent = (share: number | null) => (share === null ? null : Math.round(share * 100));
+  const yours = (value: string | null) => <span className="text-muted">{t("figures.yours", { value: value ?? "–" })}</span>;
+  const bars = (data?.beside ?? [])
+    .map((row) => ({ label: row.you ? ty("youRow", { name: row.name }) : row.name, it: row.it, value: by === "reviews" ? row.reviews : by === "rating" ? row.rating : row.newIn }))
+    .filter((row) => row.value !== null)
+    .sort((left, right) => (right.value ?? 0) - (left.value ?? 0));
+  const byName = t(`chart.by.${by}`);
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,7 +148,7 @@ export default function OneBusinessPage() {
         description={description}
         pills={data ? (
           <>
-            {data.watched ? <TagLabel>{t("labels.rival")}</TagLabel> : null}
+            {data.watched ? <StatusLabel tone="neutral">{t("labels.rival")}</StatusLabel> : null}
             {data.rivalId ? <RecordLinkCell href={recordHref({ kind: "rival", rivalId: data.rivalId })} className="text-[12px] text-secondary">{t("labels.rankings")}</RecordLinkCell> : null}
           </>
         ) : undefined}
@@ -152,54 +161,76 @@ export default function OneBusinessPage() {
       ) : (
         <>
           <FigureRow>
-            <Figure label={t("figures.named")} emphasis value={f.named === null ? "–" : formatNumber(f.named)} detail={<span className="text-secondary">{f.named === null ? t("figures.notRead") : t("figures.namedDetail", { you: f.namedYou === null ? "–" : formatNumber(f.namedYou) })}</span>} />
-            <Figure label={t("figures.shown")} value={f.answers > 0 ? t("figures.ofAnswers", { count: f.shown, of: f.answers }) : "–"} detail={<span className="text-secondary">{t("figures.shownDetail", { you: f.shownYou, of: f.answers })}</span>} />
-            <Figure label={t("figures.rating")} value={f.rating === null ? "–" : f.rating.toFixed(1)} detail={<span className="text-secondary">{t(f.rating === null ? "figures.ratingNone" : "figures.ratingDetail", { reviews: f.reviews === null ? "–" : formatNumber(f.reviews), you: f.ratingYou === null ? "–" : f.ratingYou.toFixed(1), youReviews: f.reviewsYou === null ? "–" : formatNumber(f.reviewsYou) })}</span>} />
-            <Figure label={t("figures.mentions")} value={f.mentions === null ? "–" : formatNumber(f.mentions)} detail={<span className="text-secondary">{f.mentions === null ? t("figures.notRead") : t("figures.mentionsDetail", { you: f.mentionsYou === null ? "–" : formatNumber(f.mentionsYou) })}</span>} />
+            <Figure label={t("figures.rating")} value={ratingText(f.rating)} detail={yours(f.ratingYou === null ? null : ratingText(f.ratingYou))} />
+            <Figure label={t("figures.reviews")} value={f.reviews === null ? "–" : formatNumber(f.reviews)} detail={yours(f.reviewsYou === null ? null : formatNumber(f.reviewsYou))} />
+            <Figure label={t("figures.newReviews")} value={f.newIn === null ? "–" : formatNumber(f.newIn)} detail={<span className="text-muted">{t("figures.newYours", { value: f.newInYou === null ? "–" : formatNumber(f.newInYou) })}</span>} />
+            <Figure label={t("figures.responses")} value={f.replied === null ? "–" : `${percent(f.replied)}%`} detail={yours(f.repliedYou === null ? null : `${percent(f.repliedYou)}%`)} />
           </FigureRow>
 
-          {view === "ai" ? (
+          <SiteChartCard
+            title={t("chart.title")}
+            hint={t(`chart.hint.${by}`, { name: data.name })}
+            exportName={`${fileBase}-against-you`}
+            csv={() => toCsv([t("columns.business"), byName], bars.map((row) => [row.label, row.value]))}
+            enoughData={bars.length > 0}
+            dated={false}
+            controls={
+              <div className="flex flex-wrap items-center gap-3">
+                <Select chip={{ label: `${t("show")}: ${byName}` }} aria-label={t("show")} value={by} onChange={(next) => setBy(next as By)}>
+                  {BYS.map((choice) => <option key={choice} value={choice}>{t(`chart.by.${choice}`)}</option>)}
+                </Select>
+              </div>
+            }
+          >
+            <SiteBarChart
+              data={bars}
+              named
+              height={240}
+              series={[{ key: "value", name: byName, colour: SITE_SERIES_COLOURS[1] }]}
+              highlight={{ colour: SITE_SERIES_COLOURS[0], rows: (row) => row.it === true }}
+              labels={(value) => (by === "rating" ? value.toFixed(1) : formatNumber(value))}
+              formatScale={by === "rating" ? (value) => value.toFixed(1) : undefined}
+            />
+          </SiteChartCard>
+
+          {view === "reviews" ? (
             <DataTable
-              rows={questionsPager.pageRows}
-              rowKey={(row) => row.question}
-              views={views}
-              search={searchBox}
-              onRowClick={(row) => router.push(recordHref({ kind: "question", question: row.question }))}
-              cardHeader={<TableBar footer={questionsPager.footer} noun="questions" actions={<ListDownload fileName={`${fileBase}-questions`} rows={questions.rows ?? []} columns={[{ header: t("columns.question"), value: (row) => row.question }, { header: t("columns.asked"), value: (row) => row.volume }, { header: t("columns.it"), value: (row) => row.it }, { header: t("columns.you"), value: (row) => row.you }, { header: t("columns.page"), value: (row) => row.page }]} />} />}
-              empty={{ icon: <Building2 className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : data.rivalId ? t("aiEmpty") : t("notWatched") }}
-              footer={questionsPager.footer}
-              sort={questions.tableSort}
+              rows={reviewsPager.pageRows}
+              rowKey={(row) => row.id}
+              filters={views}
+              cardHeader={<TableBar footer={reviewsPager.footer} noun="reviews" actions={<ListDownload fileName={`${fileBase}-reviews`} rows={reviews.rows ?? []} columns={[{ header: t("columns.date"), value: (row) => row.day }, { header: t("columns.stars"), value: (row) => row.stars }, { header: t("columns.reply"), value: (row) => (row.replied ? t("reply.replied") : t("reply.waiting")) }]} />}>{f.reviews !== null && data.reviews.length > 0 ? <span className="text-[13px] text-secondary">{t("reviewsBar", { total: formatNumber(f.reviews) })}</span> : null}</TableBar>}
+              empty={{ icon: <Building2 className="h-8 w-8 text-muted/30" />, label: data.watched ? t("reviewsEmpty") : t("reviewsEmptyTrack") }}
+              footer={reviewsPager.footer}
+              sort={reviews.tableSort}
               columns={[
-                { key: "question", header: t("columns.question"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "question", question: row.question })}>{row.question}</RecordLinkCell> },
-                { key: "volume", header: t("columns.asked"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
-                { key: "it", header: t("columns.it"), align: "right", sortable: true, cell: (row) => (row.it === null ? <NoFigure /> : <span className="font-mono text-[12px] tabular-nums">{placeWords(row.it)}</span>) },
-                { key: "you", header: t("columns.you"), sortable: true, cell: (row) => youCell(row.you, t("notNamed")) },
-                { key: "page", header: t("columns.page"), className: CUT_COLUMN.second, cell: (row) => (row.page ? <ExternalUrlCell cut url={row.page} label={shortUrl(row.page)} /> : <NoFigure />) },
+                { key: "day", header: t("columns.date"), sortable: true, className: "min-w-[160px]", cell: (row) => <span className="block truncate font-mono text-[12px] tabular-nums text-foreground">{formatDay(row.day)}</span> },
+                { key: "stars", header: t("columns.stars"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.stars} /> },
+                { key: "reply", header: t("columns.reply"), sortable: true, cell: (row) => (row.replied ? <StatusLabel tone="success">{t("reply.replied")}</StatusLabel> : <StatusLabel tone="neutral">{t("reply.waiting")}</StatusLabel>) },
               ]}
             />
-          ) : view === "chatgpt" ? (
+          ) : view === "ai" ? (
             <DataTable
-              rows={answersPager.pageRows}
-              rowKey={(row) => row.answerId}
-              views={views}
+              rows={promptsPager.pageRows}
+              rowKey={(row) => row.key}
+              filters={views}
               search={searchBox}
-              onRowClick={(row) => router.push(recordHref({ kind: "answer", answerId: row.answerId }))}
-              cardHeader={<TableBar footer={answersPager.footer} noun="answers" actions={<ListDownload fileName={`${fileBase}-chatgpt`} rows={answers.rows ?? []} columns={[{ header: t("columns.question"), value: (row) => row.question }, { header: t("columns.it"), value: (row) => row.it }, { header: t("columns.you"), value: (row) => row.you }, { header: t("columns.day"), value: (row) => row.day }]} />} />}
-              empty={{ icon: <Building2 className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : t("chatgptEmpty") }}
-              footer={answersPager.footer}
-              sort={answers.tableSort}
+              onRowClick={(row) => router.push(row.href)}
+              cardHeader={<TableBar footer={promptsPager.footer} noun="questions" actions={<ListDownload fileName={`${fileBase}-ai-visibility`} rows={promptRows.rows ?? []} columns={[{ header: t("columns.prompt"), value: (row) => row.question }, { header: t("columns.platformHint"), value: (row) => t(`platforms.${row.platform}`) }, { header: t("columns.it"), value: (row) => row.it }, { header: t("columns.you"), value: (row) => row.you }]} />} />}
+              empty={{ icon: <Building2 className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : data.rivalId ? t("aiEmpty") : t("notWatched") }}
+              footer={promptsPager.footer}
+              sort={promptRows.tableSort}
               columns={[
-                { key: "question", header: t("columns.question"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "answer", answerId: row.answerId })}>{row.question}</RecordLinkCell> },
-                { key: "it", header: t("columns.it"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums">{placeWords(row.it)}</span> },
-                { key: "you", header: t("columns.you"), sortable: true, cell: (row) => youCell(row.you, t("notShown")) },
-                { key: "day", header: t("columns.day"), sortable: true, cell: (row) => <span className="text-[12px] text-secondary">{formatDay(row.day)}</span> },
+                { key: "question", header: t("columns.prompt"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={row.href}>{row.question}</RecordLinkCell> },
+                { key: "platform", header: <span className="whitespace-nowrap" title={t("columns.platformHint")}>{t("columns.platform")}</span>, sortable: true, cell: (row) => <span className="whitespace-nowrap text-[12px] text-secondary">{t(`platforms.${row.platform}`)}</span> },
+                { key: "it", header: t("columns.it"), align: "right", sortable: true, cell: (row) => (row.it === null ? <NoFigure /> : <span className="font-mono text-[12px] tabular-nums">{placeWords(row.it)}</span>) },
+                { key: "you", header: t("columns.you"), sortable: true, cell: (row) => youCell(row.you, row.platform === "google" ? t("notNamed") : t("notShown")) },
               ]}
             />
           ) : view === "map" ? (
             <DataTable
               rows={placesPager.pageRows}
               rowKey={(row) => row.search}
-              views={views}
+              filters={views}
               search={searchBox}
               onRowClick={(row) => router.push(listHref("local/maps/search", { keyword: row.search }))}
               cardHeader={<TableBar footer={placesPager.footer} noun="searches" actions={<ListDownload fileName={`${fileBase}-map`} rows={places.rows ?? []} columns={[{ header: t("columns.search"), value: (row) => row.search }, { header: t("columns.volume"), value: (row) => row.volume }, { header: t("columns.it"), value: (row) => row.it }, { header: t("columns.you"), value: (row) => row.you }]} />} />}
@@ -217,7 +248,7 @@ export default function OneBusinessPage() {
             <DataTable
               rows={mentionsPager.pageRows}
               rowKey={(row) => row.url}
-              views={views}
+              filters={views}
               search={searchBox}
               onRowClick={(row) => window.open(row.url, "_blank", "noopener,noreferrer")}
               cardHeader={<TableBar footer={mentionsPager.footer} noun="mentions" actions={<ListDownload fileName={`${fileBase}-mentions`} rows={mentions.rows ?? []} columns={[{ header: t("columns.date"), value: (row) => row.day }, { header: t("columns.address"), value: (row) => row.title ?? row.url }, { header: t("columns.kind"), value: (row) => tm(`kinds.${MENTION_KINDS[row.kind]}`) }, { header: t("columns.tone"), value: (row) => tm(`toneOne.${MENTION_TONES[row.tone]}`) }, { header: t("columns.link"), value: (row) => (row.linked ? t("linksToIt") : t("noLink")) }]} />} />}
@@ -247,7 +278,7 @@ export default function OneBusinessPage() {
             <DataTable
               rows={postsPager.pageRows}
               rowKey={(row) => `${row.day}${row.kind}${row.text ?? ""}`}
-              views={views}
+              filters={views}
               search={searchBox}
               rowClickable={() => Boolean(data.profileUrl)}
               onRowClick={() => { if (data.profileUrl) window.open(data.profileUrl, "_blank", "noopener,noreferrer"); }}

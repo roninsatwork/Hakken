@@ -58,22 +58,6 @@ export async function discoveredTotal(ctx: { db: QueryCtx["db"] }, websiteId: Id
   return null;
 }
 
-const siteDiscoveryTotalArgs = { siteId: v.id("companyWebsites") };
-
-/** How many websites rank for the same searches as the site, from its place: what Organic competitors' rows are "of". */
-export const siteDiscoveryTotal = moduleQuery({
-  module: MENU_FEATURES.visibility,
-  args: siteDiscoveryTotalArgs,
-  returns: v.union(v.number(), v.null()),
-  handler: async (ctx, args) => await readDiscoveryTotal(ctx, args),
-});
-
-/** siteDiscoveryTotal's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
-export async function readDiscoveryTotal(ctx: SiteReader, args: ObjectType<typeof siteDiscoveryTotalArgs>) {
-  const site = await requireMySite(ctx, args.siteId);
-  return await discoveredTotal(ctx, site.website._id, site.place);
-}
-
 const sharedWithRivalArgs = { siteId: v.id("companyWebsites"), rivalId: v.id("companyWebsites") };
 
 /**

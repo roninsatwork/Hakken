@@ -30,8 +30,8 @@ export const VISIBILITY_SEGMENT: Record<VisibilityScreen, string> = {
  * rest show their newest check, or the last 12 months, whatever the dates.
  */
 export const VISIBILITY_DATED: ReadonlySet<VisibilityScreen> = new Set([
-  "overview", "competitors", "competitorsRival", "aiMentions", "aiShare",
-  "reviews", "reviewsRivals", "audit",
+  "overview", "competitors", "competitorsRival", "aiMentions", "aiShare", "audit",
+  // Reviews and Competitor reviews left the dates on 1 December 2026 (reviews-redo-plan-2026-12-01.md).
 ]);
 
 /** The figures a Visibility line chart can draw for the website and its rivals over time. */

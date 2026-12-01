@@ -10,7 +10,6 @@ import { tickedCount } from "./promptFanOut";
 import type { EngineDay } from "./utils/siteShapes";
 import { isTrackedHold } from "./utils/websitePairing";
 import { CADENCES, cadenceOf } from "./utils/trackingVerdicts";
-import { MAX_DISCOVERED, pickSuggestions } from "./siteCompetitors";
 import { loadSite, MAX_LIST } from "./websiteSiteRows";
 import { websiteIconUrl } from "./websiteIcons";
 
@@ -259,7 +258,6 @@ export const getMySite = moduleQuery({
       questionsPaused: v.boolean(),
       rankedUp: numberOrNull,
       rankedDown: numberOrNull,
-      suggestions: v.number(),
       citedPages: v.number(),
       /** DataForSEO's count of the searches it shows adverts on; Paid keywords holds only the everyday answer's. */
       paidKeywords: numberOrNull,
@@ -292,7 +290,7 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
   // The list the site is measured on — this company's own (see `listHold`).
   const holdId = listHold(site);
   const isAsker = holdId === site.hold._id;
-  const [holds, rivals, latest, collectedAt, days, searches, suggestions, summary, ownAi, anyQuestion, onQuestion] = await Promise.all([
+  const [holds, rivals, latest, collectedAt, days, searches, summary, ownAi, anyQuestion, onQuestion] = await Promise.all([
     companyHolds(ctx, companyId),
     myRivals(ctx, site),
     latestFigures(ctx, websiteId, site.place),
@@ -303,10 +301,6 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
       .order("desc")
       .take(CHECK_DAYS),
     holdSearches(ctx, holdId, MAX_LIST),
-    ctx.db
-      .query("discoveredCompetitors")
-      .withIndex("by_company_website", (q) => q.eq("companyWebsiteId", siteId))
-      .take(MAX_DISCOVERED),
     // The list's AI summary: the menu's count of cited pages, and a
     // competitor's engines naming it (docs/plans/active/sites-ai-list-summaries-plan.md).
     holdAiSummary(ctx, holdId, site.place),
@@ -327,10 +321,6 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
     ofHost: site.pairHost,
     ofSiteId: site.pair?._id ?? null,
   };
-  const suggested = pickSuggestions(summary?.othersNamed ?? [], suggestions, {
-    websiteIds: new Set([websiteId, ...holds.map((entry) => entry.website._id)]),
-    hosts: new Set([site.website.host, ...holds.map((entry) => entry.website.host)]),
-  });
   const ai = isAsker ? enginesNamed(ownAi?.ai) : enginesNamingIn(summary, websiteId);
   const searchesOn = searches.filter((row) => row.isActive).length;
   const bands = latestBands(latest);
@@ -365,8 +355,6 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
       questionsPaused: anyQuestion.length > 0 && onQuestion.length === 0,
       rankedUp: latest.ranking?.rankedUp ?? null,
       rankedDown: latest.ranking?.rankedDown ?? null,
-      // What the Suggested page lists, by its own rule (`pickSuggestions`).
-      suggestions: suggested.named.length + suggested.found.length,
       citedPages: citedPagesIn(summary, websiteId).pages,
       paidKeywords: latest.metrics?.paidKeywords ?? null,
       localMapSearches: local?.mapSearches ?? 0,

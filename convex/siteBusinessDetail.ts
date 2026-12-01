@@ -104,7 +104,16 @@ export const businessDetail = moduleQuery({
       mentionsYou: v.union(v.number(), v.null()),
       daysToAnswer: v.union(v.number(), v.null()),
       daysToAnswerYou: v.union(v.number(), v.null()),
+      /** New reviews in the last 12 months, and the share of the reviews held that were replied to, its and yours. */
+      newIn: v.union(v.number(), v.null()),
+      newInYou: v.union(v.number(), v.null()),
+      replied: v.union(v.number(), v.null()),
+      repliedYou: v.union(v.number(), v.null()),
     }),
+    /** Its reviews held, newest first: stars, dates and whether it replied, never words (a competitor's words aren't kept). */
+    reviews: v.array(v.object({ id: v.string(), day: v.string(), stars: v.number(), replied: v.boolean() })),
+    /** It, your office and the competitors you track, for the bar chart beside you. */
+    beside: v.array(v.object({ name: v.string(), it: v.boolean(), you: v.boolean(), reviews: v.union(v.number(), v.null()), rating: v.union(v.number(), v.null()), newIn: v.union(v.number(), v.null()) })),
     questions: v.array(v.object({ question: v.string(), volume: v.number(), it: v.union(v.number(), v.null()), you: v.union(v.number(), v.null()), page: v.union(v.string(), v.null()) })),
     answers: v.array(v.object({ question: v.string(), answerId: v.id("aiAnswerTexts"), day: v.string(), it: v.number(), you: v.union(v.number(), v.null()) })),
     map: v.array(v.object({ search: v.string(), volume: v.union(v.number(), v.null()), it: v.union(v.number(), v.null()), you: v.union(v.number(), v.null()) })),
@@ -188,8 +197,16 @@ export async function readBusinessDetail(ctx: SiteReader, args: ObjectType<typeo
   }
 
   // Reviews: its Google profile's figures beside your first office's.
-  const reviewFigures = listing ? reviewFiguresOf(await readReviews(ctx, listing._id), now) : null;
-  const yourFigures = office ? reviewFiguresOf(await readReviews(ctx, office._id), now) : null;
+  const today = new Date(now).toISOString().slice(0, 10);
+  const itsReviews = listing ? await readReviews(ctx, listing._id) : [];
+  const reviewFigures = listing ? reviewFiguresOf(itsReviews, listing.reviews ?? null, today) : null;
+  const yourFigures = office ? reviewFiguresOf(await readReviews(ctx, office._id), office.reviews ?? null, today) : null;
+  // It beside your office and the competitors you track: the bar chart's businesses.
+  const beside = [];
+  for (const entry of [...(office ? [office] : []), ...setup.rivals.filter((rival) => rival._id !== listing?._id), ...(listing && listing._id !== office?._id ? [listing] : [])]) {
+    const figures = entry._id === listing?._id ? reviewFigures : entry._id === office?._id ? yourFigures : reviewFiguresOf(await readReviews(ctx, entry._id), entry.reviews ?? null, today);
+    beside.push({ name: entry.name, it: entry._id === listing?._id, you: entry._id === office?._id, reviews: entry.reviews ?? null, rating: entry.rating ?? null, newIn: figures?.newIn ?? null });
+  }
 
   // Pages naming it (Web mentions reads the rivals watched) and yours, the last 30 days.
   const mentionRows = rival ? (await shownMentionsOf(ctx, rival.website._id)) ?? [] : [];
@@ -218,6 +235,10 @@ export async function readBusinessDetail(ctx: SiteReader, args: ObjectType<typeo
     mentionsYou: yourMentions ? yourMentions.filter((row) => row.day >= since30).length : null,
     daysToAnswer: reviewFigures?.daysToAnswer ?? null,
     daysToAnswerYou: yourFigures?.daysToAnswer ?? null,
+    newIn: reviewFigures?.newIn ?? null,
+    newInYou: yourFigures?.newIn ?? null,
+    replied: reviewFigures?.replied ?? null,
+    repliedYou: yourFigures?.replied ?? null,
   };
 
   // What Hakken sees: where it is ahead of you, its biggest lead, and what to do first.
@@ -262,6 +283,8 @@ export async function readBusinessDetail(ctx: SiteReader, args: ObjectType<typeo
     map,
     mentions: mentionRows.map(({ about: _about, strength: _strength, ...row }) => row),
     posts,
+    reviews: [...itsReviews].sort((left, right) => right.day.localeCompare(left.day)).map((review) => ({ id: review.id, day: review.day, stars: review.stars, replied: Boolean(review.replyDay) })),
+    beside,
     seen: seen(says, steps),
   };
 }

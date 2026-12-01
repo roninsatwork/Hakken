@@ -49,7 +49,7 @@ describe("Change", () => {
 
   it("counts places risen, a smaller move than a twentieth of a place being none", () => {
     const { rerender } = render(<Change by={0.8} kind="places" format={(value) => value.toFixed(1)} />);
-    expect(screen.getByText("▲ ui.change.places 0.8")).toHaveClass("text-success");
+    expect(screen.getByText("▲ ui.change.places 0.8 0.8")).toHaveClass("text-success");
 
     rerender(<Change by={0.01} kind="places" />);
     expect(screen.getByText("–")).toBeInTheDocument();
