@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Building2 } from "lucide-react";
@@ -10,7 +10,9 @@ import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
-import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { YearChart } from "../../../../_components/YearChart";
 import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
@@ -93,6 +95,8 @@ export default function OneBusinessPage() {
   const back = useRecordBack("business");
   const asked = useRecordKey("business");
   const data = useQuery(api.siteBusinessDetail.businessDetail, asked ? { siteId, business: asked } : "skip");
+  const track = useMutation(api.siteLocalListings.linkListing);
+  const action = useAdminAction({ scope: "site-local-business" });
   const prompts: Prompt[] | undefined = data ? [
     ...data.questions.map((row) => ({ key: `google|${row.question}`, question: row.question, platform: "google" as const, it: row.it, you: row.you, href: recordHref({ kind: "question", question: row.question }) })),
     ...data.answers.map((row) => ({ key: `chatgpt|${row.answerId}`, question: row.question, platform: "chatgpt" as const, it: row.it, you: row.you, href: recordHref({ kind: "answer", answerId: row.answerId }) })),
@@ -138,6 +142,16 @@ export default function OneBusinessPage() {
     .filter((row) => row.value !== null)
     .sort((left, right) => (right.value ?? 0) - (left.value ?? 0));
   const byName = t(`chart.by.${by}`);
+  // The 12-month chart's lines: your office, then it. Posts, reviews, rating and photos are read only for a competitor
+  // you track, so any other business's chart is its local pack and local rank on your searches.
+  const lines = data?.lines ?? [];
+  const months = lines[0]?.months.map((entry) => entry.month) ?? [];
+  const itKey = lines.find((line) => !line.you)?.key ?? "";
+  const lineValue = (key: string, month: string, measure: string) => {
+    const point = lines.find((line) => line.key === key)?.months.find((entry) => entry.month === month) as Record<string, number | null> | undefined;
+    return point?.[measure] ?? null;
+  };
+  const yearMeasures = (data?.watched ? ["posts", "reviews", "newReviews", "rating", "photos"] : ["inPack", "average"]).map((key) => ({ key, name: t(`yearMeasures.${key}`) }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -152,7 +166,18 @@ export default function OneBusinessPage() {
             {data.rivalId ? <RecordLinkCell href={recordHref({ kind: "rival", rivalId: data.rivalId })} className="text-[12px] text-secondary">{t("labels.rankings")}</RecordLinkCell> : null}
           </>
         ) : undefined}
-        action={data?.host ? <VisitLink icon href={`https://${data.host}`}>{t("visit", { host: data.host })}</VisitLink> : data?.profileUrl ? <VisitLink icon href={data.profileUrl}>{t("openOnGoogle")}</VisitLink> : undefined}
+        action={data ? (
+          <div className="flex flex-wrap items-center gap-3">
+            {/* A business you don't track: tracking it is the page's one main action (local-redo-plan-2026-12-01.md). */}
+            {!data.watched && data.listingId ? (
+              <PagePrimaryAction disabled={action.isBusy("track")} onClick={() => void action.run(() => track({ siteId, listingId: data.listingId!, role: "RIVAL" }), { key: "track", fallbackMessage: t("trackFailed") })}>
+                {t("track")}
+              </PagePrimaryAction>
+            ) : null}
+            {data.host ? <VisitLink icon href={`https://${data.host}`}>{t("visit", { host: data.host })}</VisitLink> : null}
+            {data.profileUrl ? <VisitLink icon href={data.profileUrl}>{t("openOnGoogle")}</VisitLink> : null}
+          </div>
+        ) : undefined}
       />
       <SiteSees screen="business" seen={data?.seen} data={businessSees(data, ukDay(), { you: site?.host ?? "" })} />
 
@@ -160,12 +185,26 @@ export default function OneBusinessPage() {
         <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
       ) : (
         <>
-          <FigureRow>
-            <Figure label={t("figures.rating")} value={ratingText(f.rating)} detail={yours(f.ratingYou === null ? null : ratingText(f.ratingYou))} />
-            <Figure label={t("figures.reviews")} value={f.reviews === null ? "–" : formatNumber(f.reviews)} detail={yours(f.reviewsYou === null ? null : formatNumber(f.reviewsYou))} />
-            <Figure label={t("figures.newReviews")} value={f.newIn === null ? "–" : formatNumber(f.newIn)} detail={<span className="text-muted">{t("figures.newYours", { value: f.newInYou === null ? "–" : formatNumber(f.newInYou) })}</span>} />
-            <Figure label={t("figures.responses")} value={f.replied === null ? "–" : `${percent(f.replied)}%`} detail={yours(f.repliedYou === null ? null : `${percent(f.repliedYou)}%`)} />
-          </FigureRow>
+          {data.watched ? (
+            <FigureRow>
+              <Figure label={t("figures.rating")} value={ratingText(f.rating)} detail={yours(f.ratingYou === null ? null : ratingText(f.ratingYou))} />
+              <Figure label={t("figures.reviews")} value={f.reviews === null ? "–" : formatNumber(f.reviews)} detail={yours(f.reviewsYou === null ? null : formatNumber(f.reviewsYou))} />
+              <Figure label={t("figures.newReviews")} value={f.newIn === null ? "–" : formatNumber(f.newIn)} detail={<span className="text-muted">{t("figures.newYours", { value: f.newInYou === null ? "–" : formatNumber(f.newInYou) })}</span>} />
+              <Figure label={t("figures.responses")} value={f.replied === null ? "–" : `${percent(f.replied)}%`} detail={yours(f.repliedYou === null ? null : `${percent(f.repliedYou)}%`)} />
+            </FigureRow>
+          ) : (
+            // A business you don't track: only what's read for every business near you, so no box is ever a dash.
+            <FigureRow columns={3}>
+              <Figure label={t("figures.rating")} value={ratingText(f.rating)} detail={yours(f.ratingYou === null ? null : ratingText(f.ratingYou))} />
+              <Figure label={t("figures.reviews")} value={f.reviews === null ? "–" : formatNumber(f.reviews)} detail={yours(f.reviewsYou === null ? null : formatNumber(f.reviewsYou))} />
+              <Figure
+                label={t("figures.localPack")}
+                emphasis
+                value={t("figures.localPackOf", { count: data.map.filter((row) => row.it !== null && row.it <= 3).length, of: data.map.length })}
+                detail={<span className="text-muted">{t("figures.localPackDetail")}</span>}
+              />
+            </FigureRow>
+          )}
 
           <SiteChartCard
             title={t("chart.title")}
@@ -192,6 +231,23 @@ export default function OneBusinessPage() {
               formatScale={by === "rating" ? (value) => value.toFixed(1) : undefined}
             />
           </SiteChartCard>
+
+          {lines.length > 1 ? (
+            <YearChart
+              dated={false}
+              businesses
+              title={t("yearTitle", { name: data.name })}
+              exportName={`${fileBase}-and-you`}
+              host={lines.find((line) => line.you)?.name ?? ""}
+              months={months}
+              measures={yearMeasures}
+              opening={[yearMeasures[0].key]}
+              openingLines="tracked"
+              reversed={["average"]}
+              own={(month, measure) => lineValue(itKey, month, measure)}
+              tracked={{ websites: lines.map((line) => ({ key: line.key, name: line.name, isYou: line.you })), measures: yearMeasures.map((measure) => measure.key), value: lineValue }}
+            />
+          ) : null}
 
           {view === "reviews" ? (
             <DataTable

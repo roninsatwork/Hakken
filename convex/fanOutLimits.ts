@@ -196,6 +196,12 @@ export const FAN_OUT_LIMITS = {
   localRivalsPerOffice: { choices: [3, 5, 10], fallback: 5, scope: "site" },
   /** Businesses read on each search on Google Maps: Google's own map box is the first three. */
   localMapDepth: { choices: [10, 20], fallback: 20, scope: "site" },
+  /**
+   * The searches Local rankings checks on Google Maps from each office (local-redo-plan-2026-12-01.md, L1): the
+   * website's most searched Organic keywords whose results page shows a local pack, with its tracked searches. Each
+   * is $0.002 an office, once a month.
+   */
+  localRankingSearches: { choices: [10, 20, 40], fallback: 20, scope: "site" },
   /** Businesses of an office's kind listed in its local market each month, at $0.0004 each, and how far round the office. */
   localMarketBusinesses: { choices: [50, 100, 250], fallback: 100, scope: "site" },
   localMarketKm: { choices: [5, 10, 25], fallback: 10, scope: "site" },
@@ -319,6 +325,7 @@ const limitsArg = v.object({
   localOffices: limitValue,
   localRivalsPerOffice: limitValue,
   localMapDepth: limitValue,
+  localRankingSearches: limitValue,
   localMarketBusinesses: limitValue,
   localMarketKm: limitValue,
   localRivalReviews: limitValue,

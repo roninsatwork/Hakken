@@ -1,10 +1,11 @@
 /**
- * What Local's screens hand the eye (visibility-16-eyes, 22 November 2026): Business profile, Google Maps, Rivals'
- * activity, Listings, Local market and one business. Built here once, so each screen, a chat app's question
- * (`chatAppEyes/visibility.ts`) and the every-period test (`convex/utils/sees/visibilityRestPeriods.test.ts`) hand the
- * rules (`own/visibilityLocal.ts`) the same figures. Every name is the reader's own: a business's, a search's, or words
- * from the screen's translations (English from `messages/en.json` on the server). Each screen but Rivals' activity shows
- * the newest check, whatever the dates, so its figures are yours beside your rivals', never a span against the one before.
+ * What Local's screens hand the eye (visibility-16-eyes, 22 November 2026; redone in local-redo-plan-2026-12-01.md):
+ * Google Business Profile, Local rankings, a search's own page, Local competitors and one business. Built here once, so
+ * each screen, a chat app's question (`chatAppEyes/visibility.ts`) and the every-period test
+ * (`convex/utils/sees/visibilityRestPeriods.test.ts`) hand the rules (`own/visibilityLocal.ts`) the same figures. Every
+ * name is the reader's own: a business's, a search's, or words from the screen's translations (English from
+ * `messages/en.json` on the server). Each screen shows the newest check and a 12-month chart, whatever the dates, so its
+ * figures are yours beside your competitors', never a span against the one before.
  */
 
 type Said = { code: string; a?: number; b?: number; c?: number; text?: string };
@@ -14,16 +15,30 @@ type Span = { from: string; to: string };
 const said = (box: Box, code: string) => box?.says?.find((one) => one.code === code);
 const inSpan = (day: string, span: Span) => day >= span.from && day <= span.to;
 const DAY_MS = 86_400_000;
-const daysBetween = (from: string, to: string) => Math.max(0, Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS));
-/** The day a year before another, as a span's start: 2026-10-31 → 2025-11-01. */
-function yearBefore(day: string): string {
-  const at = new Date(`${day}T00:00:00Z`);
-  at.setUTCFullYear(at.getUTCFullYear() - 1);
-  at.setUTCDate(at.getUTCDate() + 1);
-  return at.toISOString().slice(0, 10);
-}
 /** What a business posts on its Google profile: a post, an offer, an event. */
 const POSTED = new Set(["POST", "OFFER", "EVENT"]);
+
+/** One business's line on a Local page's 12-month chart (local-redo-plan-2026-12-01.md): a figure a month, oldest first. */
+type ChartLine = { name: string; you: boolean; months: ReadonlyArray<Record<string, unknown> & { month: string }> };
+/**
+ * A 12-month chart's lines as the eye reads them: each business's figure in the last full month, the month before, and
+ * its sum over the year where summing means something (posts). The current month is part of one, so it's left out.
+ */
+function chartSaid(lines: readonly ChartLine[] | undefined, field: string, sum = false) {
+  return (lines ?? []).map((line) => {
+    const full = line.months.slice(0, -1);
+    const value = (at: number) => {
+      const figure = full[full.length - at]?.[field];
+      return typeof figure === "number" ? figure : null;
+    };
+    const figures = full.map((month) => month[field]).filter((figure): figure is number => typeof figure === "number");
+    return {
+      name: line.name, you: line.you ? 1 : 0,
+      lastMonth: value(1), monthBefore: value(2),
+      ...(sum ? { year: figures.length > 0 ? figures.reduce((total, figure) => total + figure, 0) : null } : {}),
+    };
+  });
+}
 
 // --- Business profile (`local`) ---
 
@@ -33,14 +48,15 @@ type ProfileAnswer = {
     row: { name: string; rating: number | null; reviews: number | null; photos: number | null };
     details: readonly ProfileDetail[];
     figures: { mapBox: { inBox: number; of: number } | null; reviewsGained: number | null; rivalsPhotos: number | null; rivalsRating: number | null };
-    topics: ReadonlyArray<{ topic: string; reviews: number; stars: number | null }>;
     alsoLookAt: ReadonlyArray<{ name: string; you: boolean; rating: number | null; reviews: number | null; photos: number | null; mapBox: number | null }>;
   } | null;
+  lines?: readonly ChartLine[];
 };
 
 /**
- * Business profile: your office's rating, reviews and photos beside your rivals' averages, the map box searches, the
- * reviews answered, the details to put right by name, what reviews talk about, and the businesses people also look at.
+ * Google Business Profile (local-redo-plan-2026-12-01.md): your office's rating, reviews and photos beside your
+ * competitors' averages, the local pack searches, the reviews answered, the details to put right by name, the businesses
+ * people also look at, and the chart's local pack month by month. What reviews talk about is on Reviews, not here.
  */
 export function profileSees(answer: ProfileAnswer | null | undefined, detailName: (detail: string) => string, names: { searchesChecked: string; rivalsAverage: string; reviewsAnswered: string; detailsToFix: string }) {
   const office = answer?.office;
@@ -58,8 +74,9 @@ export function profileSees(answer: ProfileAnswer | null | undefined, detailName
       newReviews: office.figures.reviewsGained,
     },
     toFix: toFix.map((one) => ({ name: detailName(one.detail) })),
-    topics: office.topics.map((one) => ({ name: one.topic, reviews: one.reviews, rating: one.stars === null ? null : Math.round(one.stars * 10) / 10 })),
     alsoLookAt: office.alsoLookAt.filter((one) => !one.you).map((one) => ({ name: one.name, rating: one.rating, reviews: one.reviews, photos: one.photos, inMapBox: one.mapBox ?? 0 })),
+    // The 12-month chart: how many of the office's searches each business is in the local pack for, last month and before.
+    localPack: chartSaid(answer.lines, "inPack"),
     names,
   };
 }
@@ -71,16 +88,16 @@ type MapsAnswer = {
   figures: { inBox: number; inBoxChange: number | null; notOnMap: number; of: number; onMap: number; averagePlace: number | null; topMost: { first: number; name: string; you: boolean } | null } | null;
   office: { name: string } | null;
   rows: ReadonlyArray<{ keyword: string; volume: number | null; place: number | null; googlePosition: number | null; top: string | null; topIsYou: boolean; change: number | null }>;
+  lines?: readonly ChartLine[];
 };
 
 /**
- * Google Maps: your office in the map box, below it or off the map for the searches checked, each search with its place
- * on the map and on Google's results, and the businesses topping the map, by how many searches each tops.
+ * Local rankings (Map rankings until 1 December 2026): your office in the local pack, below it or off the map for the
+ * searches checked, each search with its local rank, how that moved since the check before and its place on Google's
+ * results, and the chart's local pack month by month. Who tops the map is on each search's own page, not here.
  */
 export function mapsSees(answer: MapsAnswer | null | undefined, names: { searchesChecked: string }) {
   if (!answer?.figures || !answer.office) return undefined;
-  const leaders = new Map<string, number>();
-  for (const row of answer.rows) if (row.top && !row.topIsYou) leaders.set(row.top, (leaders.get(row.top) ?? 0) + 1);
   return {
     map: {
       office: answer.office.name,
@@ -89,79 +106,90 @@ export function mapsSees(answer: MapsAnswer | null | undefined, names: { searche
     },
     searches: [...answer.rows]
       .sort((left, right) => (right.volume ?? 0) - (left.volume ?? 0))
-      .map((row) => ({ name: row.keyword, volume: row.volume, placeOnMap: row.place && row.place > 0 ? row.place : null, placeOnGoogle: row.googlePosition, topOfMap: row.top, youTop: row.topIsYou ? 1 : 0 })),
-    leaders: [...leaders.entries()].map(([name, mapFirsts]) => ({ name, mapFirsts })).sort((left, right) => right.mapFirsts - left.mapFirsts),
+      .map((row) => ({ name: row.keyword, volume: row.volume, placeOnMap: row.place && row.place > 0 ? row.place : null, localRankChange: row.change, placeOnGoogle: row.googlePosition, youTop: row.topIsYou ? 1 : 0 })),
+    // The 12-month chart: how many of the office's searches each business is in the local pack for, last month and before.
+    localPack: chartSaid(answer.lines, "inPack"),
     names,
   };
 }
 
-// --- Rivals' activity (`local/activity`) ---
+// --- Every office side by side (`local/offices`) ---
 
-type ActivityAnswer = {
-  rivals: ReadonlyArray<{ listingId: string; name: string }>;
-  figures: { rivalPosts: number; yourPosts: number; offers: number; profileChanges: number; openQuestions: number };
-  lines: ReadonlyArray<{ day: string; listingId: string; name: string; kind: string; from: number | null; to: number | null }>;
-  span?: Span;
-  before?: Span;
+type OfficesAnswer = {
+  offices: ReadonlyArray<{ name: string; town?: string | null; rating: number | null; reviews: number | null; photos: number | null; answered: number | null; mapBox: { inBox: number; of: number }; toFix: number; reviewsGained: number | null }>;
+  searches: ReadonlyArray<{ keyword: string; volume: number | null; places: ReadonlyArray<number | null>; top: readonly string[] }>;
 };
 
 /**
- * Rivals' activity, the one Local screen whose figures follow the dates: your rivals' posts and yours in them, theirs in
- * the same span before, each rival's posts in them, before them and in the 12 months to their end, the days since each
- * last posted, and the photos and ratings that changed in them.
+ * Every office side by side (local-redo-plan-2026-12-01.md, L7: the page left as it is, its eye wired in): each office's
+ * rating, reviews, replies, photos, local pack searches and details to fix, as its table shows them, the offices
+ * together as the boxes add them up, and each search with each office's local rank and who tops the map, as the second
+ * table shows them. An office goes by its town, as the page names it.
  */
-export function activitySees(answer: ActivityAnswer | null | undefined, names: { yourRivals: string; you: string }) {
-  if (!answer?.span || !answer.before) return undefined;
-  const span = answer.span;
-  const before = answer.before;
-  const year = { from: yearBefore(span.to), to: span.to };
-  const rivals = answer.rivals.map((rival) => {
-    const posted = answer.lines.filter((line) => line.listingId === rival.listingId && POSTED.has(line.kind) && line.day <= span.to);
-    const last = posted.reduce<string | null>((newest, line) => (newest === null || line.day > newest ? line.day : newest), null);
-    return {
-      name: rival.name,
-      posts: posted.filter((line) => inSpan(line.day, span)).length,
-      postsBefore: posted.filter((line) => inSpan(line.day, before)).length,
-      postsInAYear: posted.filter((line) => inSpan(line.day, year)).length,
-      daysSincePost: last === null ? null : daysBetween(last, span.to),
-      lastPost: last,
-    };
-  });
-  const changed = answer.lines.filter((line) => inSpan(line.day, span) && (line.kind === "PHOTOS_ADDED" || line.kind === "RATING_CHANGE") && line.from !== null && line.to !== null);
+export function officesSees(answer: OfficesAnswer | null | undefined, names: { yourOffices: string }) {
+  if (!answer?.offices || answer.offices.length === 0) return undefined;
+  const offices = answer.offices.map((office) => ({
+    name: office.town ?? office.name,
+    rating: office.rating, reviews: office.reviews, photos: office.photos,
+    repliedPercent: office.answered === null ? null : Math.round(office.answered * 100),
+    inMapBox: office.mapBox.inBox, searchesChecked: office.mapBox.of,
+    toFix: office.toFix, newReviews: office.reviewsGained,
+  }));
+  const sum = (field: "reviews" | "inMapBox" | "searchesChecked" | "toFix") => offices.reduce((total, office) => total + (office[field] ?? 0), 0);
   return {
-    posts: {
-      rivals: answer.figures.rivalPosts, you: answer.figures.yourPosts,
-      rivalsBefore: rivals.reduce((sum, rival) => sum + rival.postsBefore, 0),
-      offers: answer.figures.offers, profileChanges: answer.figures.profileChanges, openQuestions: answer.figures.openQuestions,
-      from: span.from, to: span.to, beforeFrom: before.from, beforeTo: before.to, yearFrom: year.from,
+    together: { name: names.yourOffices, offices: offices.length, reviews: sum("reviews"), inMapBox: sum("inMapBox"), searchesChecked: sum("searchesChecked"), toFix: sum("toFix") },
+    offices,
+    searches: (answer.searches ?? []).map((search) => ({
+      name: search.keyword, volume: search.volume,
+      inPack: search.places.filter((place) => place !== null && place > 0 && place <= 3).length,
+      checkedFrom: search.places.filter((place) => place !== null).length,
+      topOfMap: search.top.join(", ") || null,
+    })),
+    names,
+  };
+}
+
+// --- A search's own page (`local/maps/search`) ---
+
+type MapSearchAnswer = {
+  office: { name: string };
+  day: string;
+  volume: number | null;
+  place: number;
+  change: number | null;
+  googlePosition: number | null;
+  boxRating: number | null;
+  boxReviews: number | null;
+  you: { rating: number | null; reviews: number | null } | null;
+  businesses: ReadonlyArray<{ name: string; rating: number | null; reviews: number | null; place: number; before: number | null; you: boolean; watched: boolean }>;
+  lines?: readonly ChartLine[];
+};
+
+/**
+ * A search's own page (local-redo-plan-2026-12-01.md): your local rank for the search beside the business Google Maps
+ * puts first, how it moved since the check before, your rating and reviews beside the local pack's averages, your place
+ * on Google's results, and every business on the map with its rank before. Its chart is your rank and the local pack's,
+ * month by month.
+ */
+export function mapSearchSees(answer: MapSearchAnswer | null | undefined, keyword: string, names: { localPackAverage: string }) {
+  if (!answer) return undefined;
+  return {
+    search: {
+      name: keyword, office: answer.office.name, day: answer.day, volume: answer.volume,
+      localRank: answer.place > 0 ? answer.place : null, localRankChange: answer.change, placeOnGoogle: answer.googlePosition,
+      businessesRead: answer.businesses.length,
+      rating: answer.you?.rating ?? null, reviews: answer.you?.reviews ?? null,
+      packRating: answer.boxRating, packReviews: answer.boxReviews,
     },
-    rivals: rivals.sort((left, right) => right.posts - left.posts || right.postsInAYear - left.postsInAYear),
-    changes: changed.map((line) => (line.kind === "PHOTOS_ADDED"
-      ? { name: line.name, day: line.day, photos: line.to, photosBefore: line.from }
-      : { name: line.name, day: line.day, rating: line.to, ratingBefore: line.from })),
+    businesses: answer.businesses
+      .filter((row) => !row.you)
+      .map((row) => ({ name: row.name, localRank: row.place, localRankBefore: row.before, rating: row.rating, reviews: row.reviews, tracked: row.watched ? 1 : 0 })),
+    localRanks: chartSaid(answer.lines, "rank"),
     names,
   };
 }
 
-// --- Listings (`local/listings`) ---
-
-type Listing = { name: string; town?: string | null; rating: number | null; reviews: number | null; photos: number | null };
-
-/** Listings: your offices and the rivals you watch, each with its rating, reviews and photos, and your offices summed. */
-export function listingsSees(answer: { offices: readonly Listing[]; rivals: readonly Listing[] } | null | undefined, names: { yourOffices: string; rivalsAhead: string }) {
-  if (!answer || answer.offices.length === 0) return undefined;
-  // Two offices of one name are told apart by their towns, as the screen's rows show them.
-  const shared = new Set(answer.offices.map((office) => office.name).filter((name, at, all) => all.indexOf(name) !== at));
-  const officeName = (office: Listing) => (shared.has(office.name) && office.town ? `${office.name}, ${office.town}` : office.name);
-  return {
-    offices: answer.offices.map((office) => ({ name: officeName(office), rating: office.rating, reviews: office.reviews, photos: office.photos })),
-    rivals: answer.rivals.map((rival) => ({ name: rival.name, rating: rival.rating, reviews: rival.reviews, photos: rival.photos })),
-    yours: { name: names.yourOffices, offices: answer.offices.length, reviews: answer.offices.reduce((sum, office) => sum + (office.reviews ?? 0), 0) },
-    names,
-  };
-}
-
-// --- Local market (`local/market`) ---
+// --- Local competitors (`local/market`) ---
 
 type MarketRow = { name: string; you: boolean; watched: boolean; mapBox: number | null; metres: number | null; rating: number | null; reviews: number | null; photos: number | null };
 
@@ -169,7 +197,7 @@ type MarketRow = { name: string; you: boolean; watched: boolean; mapBox: number 
  * Local market: the businesses of your kind nearby and how many have more reviews than you (the box's counts, over them
  * all), your own figures, those in the map box, those with the most reviews, and the nearest few.
  */
-export function nearbySees(answer: { km: number; total: number | null; rows: readonly MarketRow[]; seen?: Box } | null | undefined, names: { moreReviewsNearby: string }) {
+export function nearbySees(answer: { km: number; total: number | null; rows: readonly MarketRow[]; lines?: readonly ChartLine[]; seen?: Box } | null | undefined, names: { moreReviewsNearby: string }) {
   if (!answer) return undefined;
   const you = answer.rows.find((row) => row.you);
   if (!you) return undefined;
@@ -184,6 +212,8 @@ export function nearbySees(answer: { km: number; total: number | null; rows: rea
     inMapBox: others.filter((one) => (one.mapBox ?? 0) > 0).sort((left, right) => (left.metres ?? Infinity) - (right.metres ?? Infinity)).map(row),
     mostReviewed: [...others].sort((left, right) => (right.reviews ?? 0) - (left.reviews ?? 0)).slice(0, 5).map(row),
     nearest: others.slice(0, 10).map(row),
+    // The 12-month chart: each tracked competitor's posts, and yours, last month, the month before and over the year.
+    posts: chartSaid(answer.lines, "posts", true),
     names,
   };
 }
@@ -199,6 +229,7 @@ type BusinessAnswer = {
   };
   map: ReadonlyArray<{ search: string; volume: number | null; it: number | null; you: number | null }>;
   posts: ReadonlyArray<{ day: string; kind: string; from: number | null; to: number | null }>;
+  lines?: readonly ChartLine[];
 };
 
 /** Days a business's posts are counted over, to today, and the same span before: its screen has no date menu. */
@@ -238,5 +269,7 @@ export function businessSees(answer: BusinessAnswer | null | undefined, today: s
     },
     ...(photos ? { photos: { day: photos.day, photos: photos.to, photosBefore: photos.from } } : {}),
     ...(rating ? { ratingChange: { day: rating.day, rating: rating.to, ratingBefore: rating.from } } : {}),
+    // The 12-month chart: its posts and yours over the year, when it's a competitor you track.
+    year: chartSaid(answer.lines, "posts", true),
   };
 }

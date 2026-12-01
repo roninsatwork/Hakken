@@ -4,7 +4,7 @@ import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import { bandSquareSees } from "./eyeData/visibilityKeywords";
 import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "./eyeData/visibilityLinkLists";
-import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "./eyeData/visibilityLocal";
+import { businessSees, mapSearchSees, mapsSees, nearbySees, officesSees, profileSees } from "./eyeData/visibilityLocal";
 import { questionSees, sourceWebsiteSees, sourcesSees } from "./eyeData/visibilityRadar";
 import { findingWords } from "./findings";
 import { pageDataFor } from "./pageData";
@@ -17,17 +17,17 @@ import { pageFindings } from "./pageFindings";
  * `visibilityRadar.ts`, `visibilityKeywords.ts`), in the screens' own English words, cut as the eye cuts them, and read by
  * its own rules (`own/visibilityLinkLists.ts`, `visibilityLocal.ts`, `visibilityRadar.ts`, `visibilityBandsAndPages.ts`).
  *
- * The figures are Ronins' (its address read as ronins.example, as the owner's own domain stays out of fixtures), as saved on dev on 22 November 2026 (`roninsVisibilityRest.json`). Fifteen of the
+ * The figures are Ronins' (its address read as ronins.example, as the owner's own domain stays out of fixtures), as saved on dev on 22 November 2026 (`roninsVisibilityRest.json`). The
  * screens show the newest check, list or month whatever the dates, so their figures are the same on every period and must
- * find their headline and four things or more on each. Rivals' activity counts the dates: its answers were saved for each
- * period, and a quiet week (no rival posted) must still find four things. One business counts its posts over the dates.
+ * find their headline and four things or more on each. One business counts its posts over the dates. Rival activity and
+ * Your listings lost their eyes on 1 December 2026 (local-redo-plan-2026-12-01.md): the first folded into Local
+ * competitors, and Citations is a setup page.
  */
 
 type Row = Record<string, unknown>;
 type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
 const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
-type Span = { from: string; to: string };
-const HELD = readFixture("roninsVisibilityRest") as Record<string, never> & { activity: { lines: never[]; periods: Record<Period, Row & { span: Span; before: Span }> } };
+const HELD = readFixture("roninsVisibilityRest") as Record<string, never>;
 const HOST = "ronins.example";
 
 const names = en.sites.seesNames;
@@ -63,9 +63,8 @@ function expectHeadline(lines: readonly string[], headline: RegExp, least = 4) {
   expect(lines.some((line) => headline.test(line)), lines.join("\n")).toBe(true);
 }
 
-/** Each screen's figures, built as the screen builds them, for a period of the date menu. */
-function screens(period: Period): Record<string, unknown> {
-  const activity = HELD.activity.periods[period];
+/** Each screen's figures, built as the screen builds them: the same whatever the date menu says. */
+function screens(): Record<string, unknown> {
   return {
     // The charts' 12 months as each screen draws them, saved on 1 December 2026 (backlinks-charts-plan-2026-12-01.md).
     "visibility.backlinksDomains": linkingWebsitesSees(
@@ -78,11 +77,12 @@ function screens(period: Period): Record<string, unknown> {
     "visibility.backlinksBroken": brokenLinksSees(HELD.brokenBacklinks, HELD.linkTotals, { brokenLinks: names.brokenLinks, brokenFollowed: names.brokenFollowed, brokenWebsites: names.brokenWebsites, brokenSince: names.brokenSince }, HELD.brokenYear),
     "visibility.backlinksLink": backlinkSees(HELD.backlinkRecord, (HELD.backlinkRecord as { site: never }).site, { noAnchor, thisBacklink: names.thisBacklink, linksAverage: names.linksAverage, followedHeld: names.followedHeld, lostHeld: names.lostHeld }),
     "visibility.keywordsBandsMoved": bandSquareSees(HELD.bandMovedDown, HELD.bandMoves, { from: "p11_20", to: "p21_50" }, { square: `From ${bands.p11_20} to ${bands.p21_50}`, from: bands.p11_20, to: bands.p21_50 }),
-    "visibility.localProfile": profileSees(HELD.localProfile, (detail) => details[detail] ?? detail, { searchesChecked: names.searchesChecked, rivalsAverage: names.rivalsAverage, reviewsAnswered: names.reviewsAnswered, detailsToFix: names.detailsToFix }),
-    "visibility.localMaps": mapsSees(HELD.localMaps, { searchesChecked: names.searchesChecked }),
-    "visibility.localActivity": activitySees({ ...activity, lines: HELD.activity.lines } as never, { yourRivals: names.yourRivals, you: HOST }),
-    "visibility.localListings": listingsSees(HELD.localListings, { yourOffices: names.yourOffices, rivalsAhead: names.rivalsAhead }),
-    "visibility.localMarket": nearbySees(HELD.localMarket, { moreReviewsNearby: names.moreReviewsNearby }),
+    // The Local charts' 12 months, saved on 1 December 2026 (local-redo-plan-2026-12-01.md).
+    "visibility.localProfile": profileSees({ ...(HELD.localProfile as Row), lines: (HELD.localProfileYear as { lines: never[] }).lines } as never, (detail) => details[detail] ?? detail, { searchesChecked: names.searchesChecked, rivalsAverage: names.rivalsAverage, reviewsAnswered: names.reviewsAnswered, detailsToFix: names.detailsToFix }),
+    "visibility.localMaps": mapsSees({ ...(HELD.localMaps as Row), lines: (HELD.localMapsYear as { lines: never[] }).lines } as never, { searchesChecked: names.searchesChecked }),
+    "visibility.localOffices": officesSees(HELD.localOffices, { yourOffices: names.yourOffices }),
+    "visibility.localMapSearch": mapSearchSees(HELD.localMapSearch, "ai agency", { localPackAverage: names.localPackAverage }),
+    "visibility.localMarket": nearbySees({ ...(HELD.localMarket as Row), lines: (HELD.localMarketYear as { lines: never[] }).lines } as never, { moreReviewsNearby: names.moreReviewsNearby }),
     "visibility.business": businessSees(HELD.businessAirSocial, "2026-11-22", { you: HOST }),
     "visibility.question": questionSees(HELD.radarQuestion, kindName, HOST, { yourRivals: names.yourRivals }),
     "visibility.radarSources": sourcesSees(HELD.radarSources, kindName, { namingYou: names.namingYou, neverBesideYou: names.neverBesideYou, besideRivals: names.besideRivals }),
@@ -97,10 +97,10 @@ const HEADLINES: Record<string, RegExp> = {
   "visibility.backlinksBroken": /^Broken links: 1 of all 6972 links, 0\.01%\.$/,
   "visibility.backlinksLink": /^This backlink: page rank/,
   "visibility.keywordsBandsMoved": /^From 11–20 to 21–50: searches 2, against 180 for 21–50\.$/,
-  "visibility.localProfile": /^Ronins: searches whose map of local businesses shows it 0, against 2 for The searches checked\.$/,
-  "visibility.localMaps": /^Ronins: searches whose map of local businesses shows it 0, against 2 for The searches checked\.$/,
-  "visibility.localActivity": /^Your rivals: posts \d+, against 0 for ronins\.example\.$/,
-  "visibility.localListings": /^Your offices: reviews 31, against 64 for Air Social\.$/,
+  "visibility.localProfile": /^Ronins: searches in the local pack 0, against 2 for The searches checked\.$/,
+  "visibility.localMaps": /^Ronins: searches in the local pack 0, against 2 for The searches checked\.$/,
+  "visibility.localOffices": /^Your offices: searches in the local pack 1, against 6 for The searches checked\.$/,
+  "visibility.localMapSearch": /^Ronins: reviews 15, against 37 for The local pack, on average\.$/,
   "visibility.localMarket": /^Businesses near you with more reviews holds 8\.3% of the list's businesses of your kind nearby\.$/,
   "visibility.business": /^Air Social: reviews 64, against 15 for ronins\.example\.$/,
   "visibility.question": /^ronins\.example holds 100% of the list's businesses the answer names\.$/,
@@ -112,7 +112,7 @@ describe("sixteen Visibility screens find their headline and four things on ever
   for (const period of PERIODS) {
     test(period, () => {
       // Every screen read first, then each held to its headline: a failure names every screen's findings, not the first.
-      const read = Object.entries(screens(period)).map(([screen, data]) => [screen, said(screen, data)] as const);
+      const read = Object.entries(screens()).map(([screen, data]) => [screen, said(screen, data)] as const);
       for (const [screen, lines] of read) expectHeadline(lines, HEADLINES[screen]);
     });
   }
@@ -137,28 +137,19 @@ describe("the screens' other shapes on Ronins' figures", () => {
   });
 
   test("a linking website's screen hands its eye figures at last: before 22 November it handed none", () => {
-    const handed = pageDataFor(screens("lastMonth")["visibility.backlinksDomain"], "visibility.backlinksDomain") as Row;
+    const handed = pageDataFor(screens()["visibility.backlinksDomain"], "visibility.backlinksDomain") as Row;
     expect(handed).toMatchObject({ linkingSite: { name: "mei.org.uk", backlinks: 1958 }, whole: { backlinks: 6972 } });
   });
 
-  test("a quiet week says who posted last and who has gone quiet, never that nothing happened", () => {
-    for (const period of ["thisWeek", "lastWeek"] as const) {
-      const lines = said("visibility.localActivity", screens(period)["visibility.localActivity"]);
-      expect(lines.filter((line) => /days since its last post/.test(line)).length, lines.join("\n")).toBe(2);
-      expect(lines.some((line) => /^Air Social: posts in 12 months 10/.test(line)), lines.join("\n")).toBe(true);
-    }
-  });
-
   test("Sources names the place your rivals are quoted and you never are, never a rival's own site", () => {
-    const lines = said("visibility.radarSources", screens("lastMonth")["visibility.radarSources"]);
+    const lines = said("visibility.radarSources", screens()["visibility.radarSources"]);
     expect(lines).toContain("techradar.com: times cited beside you 0, against 34 for Beside your rivals.");
     expect(lines.some((line) => /^plugandplaydesign\.co\.uk: times cited beside you 0/.test(line)), lines.join("\n")).toBe(false);
   });
 
   test("a change to a profile is said with its own day, never as the span before", () => {
-    const lines = [...said("visibility.business", screens("lastMonth")["visibility.business"]), ...said("visibility.localActivity", screens("thisMonth")["visibility.localActivity"])];
+    const lines = said("visibility.business", screens()["visibility.business"]);
     expect(lines).toContain("Air Social: photos 103, against 95 for Air Social, before 2026-11-02.");
-    expect(lines).toContain("The Website Space: star rating 4.9, against 5 for The Website Space, before 2026-11-02.");
     expect(lines.some((line) => /photos (up|down) .* the span before/.test(line)), lines.join("\n")).toBe(false);
   });
 
@@ -169,8 +160,6 @@ describe("the screens' other shapes on Ronins' figures", () => {
     expect(bandSquareSees(undefined, null, { from: "p11_20", to: "p21_50" }, { square: "", from: "", to: "" })).toBeUndefined();
     expect(profileSees({ office: null }, (detail) => detail, { searchesChecked: "", rivalsAverage: "", reviewsAnswered: "", detailsToFix: "" })).toBeUndefined();
     expect(mapsSees(null, { searchesChecked: "" })).toBeUndefined();
-    expect(activitySees(undefined, { yourRivals: "", you: "" })).toBeUndefined();
-    expect(listingsSees({ offices: [], rivals: [] }, { yourOffices: "", rivalsAhead: "" })).toBeUndefined();
     expect(nearbySees(undefined, { moreReviewsNearby: "" })).toBeUndefined();
     expect(businessSees({ ...(HELD.businessAirSocial as Row), found: false } as never, "2026-11-22", { you: HOST })).toBeUndefined();
     expect(questionSees({ ...(HELD.radarQuestion as Row), found: false } as never, kindName, HOST, { yourRivals: "" })).toBeUndefined();

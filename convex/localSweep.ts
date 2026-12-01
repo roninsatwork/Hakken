@@ -4,13 +4,18 @@ import type { MutationCtx } from "./_generated/server";
 /**
  * Clearing what Visibility's Local pages keep past its time
  * (docs/plans/active/discovery-local-reputation-ai-plan.md, §5): a map check
- * after 90 days, as Google's results pages are; and a business nobody links
+ * after 13 months (local-redo-plan-2026-12-01.md, L4); and a business nobody links
  * and nothing has named for 90 days, with its weeks, activity and map places.
  * A duty of the hourly collection sweep (`seoCollectionSweep.ts`), not a timer
  * of its own (plan rule 13).
  */
 
 export const LOCAL_KEPT_DAYS = 90;
+/**
+ * Map checks are kept 13 months (local-redo-plan-2026-12-01.md, L4), so a search's chart and a competitor's local
+ * rank run a full year: checks are monthly, so it's 13 a search for each office.
+ */
+export const MAP_CHECKS_KEPT_DAYS = 400;
 const DAY_MS = 86_400_000;
 /** Map checks cleared a page: each twenty businesses and their reasons, a few kilobytes. */
 const CHECKS_PAGE = 200;
@@ -22,7 +27,7 @@ export async function purgeExpiredLocal(ctx: MutationCtx, now: number): Promise<
   const cutoff = now - LOCAL_KEPT_DAYS * DAY_MS;
   const checks = await ctx.db
     .query("mapChecks")
-    .withIndex("by_creation_time", (q) => q.lt("_creationTime", cutoff))
+    .withIndex("by_creation_time", (q) => q.lt("_creationTime", now - MAP_CHECKS_KEPT_DAYS * DAY_MS))
     .take(CHECKS_PAGE);
   for (const check of checks) await ctx.db.delete(check._id);
 

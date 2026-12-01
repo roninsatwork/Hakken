@@ -11,7 +11,7 @@ import {
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
 import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
-import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
+import { businessSees, mapSearchSees, mapsSees, nearbySees, officesSees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
 import { questionSees, sourceWebsiteSees, sourcesSees } from "../utils/sees/eyeData/visibilityRadar";
 import { findingWords } from "../utils/sees/findings";
 import { pageDataFor } from "../utils/sees/pageData";
@@ -363,9 +363,8 @@ function roninsRun(asked: Array<[string, Row]>): EyeRun {
     "vis.bandMoved": () => RONINS.bandMovedDown,
     "vis.bandMoves": () => RONINS.bandMoves,
     "vis.localProfile": () => RONINS.localProfile,
+    "vis.localOffices": () => RONINS.localOffices,
     "vis.localMaps": () => RONINS.localMaps,
-    "vis.localActivity": (args) => ({ ...RONINS.activity.periods[args.period as string], lines: RONINS.activity.lines }),
-    "vis.localListings": () => RONINS.localListings,
     "vis.localMarket": () => RONINS.localMarket,
     "vis.business": () => RONINS.businessAirSocial,
     "vis.radarQuestion": () => RONINS.radarQuestion,
@@ -418,12 +417,10 @@ describe("Visibility's list and record screens hand their eye the screen's own r
   test("Local, Brand radar's Sources and Your pages hand their eye what their screens build from the same read", async () => {
     const kinds = en.sites.radar.sources.kinds as Record<string, string>;
     const details = en.sites.local.profile.details.names as Record<string, string>;
-    const activity = RONINS.activity.periods.lastMonth;
     const built: Record<string, [string, Row, unknown]> = {
       "visibility.localProfile": ["vis.localProfile", { siteId: SITE }, profileSees(RONINS.localProfile, (detail) => details[detail], { searchesChecked: NAMES.searchesChecked, rivalsAverage: NAMES.rivalsAverage, reviewsAnswered: NAMES.reviewsAnswered, detailsToFix: NAMES.detailsToFix })],
       "visibility.localMaps": ["vis.localMaps", { siteId: SITE }, mapsSees(RONINS.localMaps, { searchesChecked: NAMES.searchesChecked })],
-      "visibility.localActivity": ["vis.localActivity", { siteId: SITE, period: "lastMonth" }, activitySees({ ...activity, lines: RONINS.activity.lines } as never, { yourRivals: NAMES.yourRivals, you: RONINS_HOST })],
-      "visibility.localListings": ["vis.localListings", { siteId: SITE }, listingsSees(RONINS.localListings, { yourOffices: NAMES.yourOffices, rivalsAhead: NAMES.rivalsAhead })],
+      "visibility.localOffices": ["vis.localOffices", { siteId: SITE }, officesSees(RONINS.localOffices, { yourOffices: NAMES.yourOffices })],
       "visibility.localMarket": ["vis.localMarket", { siteId: SITE }, nearbySees(RONINS.localMarket, { moreReviewsNearby: NAMES.moreReviewsNearby })],
       "visibility.radarSources": ["vis.radarSources", { siteId: SITE }, sourcesSees(RONINS.radarSources, (kind) => kinds[kind], { namingYou: NAMES.namingYou, neverBesideYou: NAMES.neverBesideYou, besideRivals: NAMES.besideRivals })],
     };
@@ -433,8 +430,8 @@ describe("Visibility's list and record screens hand their eye the screen's own r
       expect(await ask(screen, roninsRun(asked)), screen).toEqual(screenBuilds);
       expect(asked, screen).toContainEqual([read, args]);
     }
-    // Every office and AI Overview gaps still hand their eye their read's answer.
-    for (const [screen, read] of [["visibility.localOffices", "vis.localOffices"], ["visibility.overviewGaps", "vis.overviewGaps"]]) expect(await ask(screen, echoRun()), screen).toEqual({ read, args: { siteId: SITE } });
+    // AI Overview gaps still hands its eye its read's answer. Every office builds its own (local-redo-plan-2026-12-01.md).
+    expect(await ask("visibility.overviewGaps", echoRun()), "visibility.overviewGaps").toEqual({ read: "vis.overviewGaps", args: { siteId: SITE } });
   });
 
   test("a screen about one thing reads the thing named, builds what its screen builds, and reads nothing without it", async () => {
@@ -458,7 +455,19 @@ describe("Visibility's list and record screens hand their eye the screen's own r
       expect(await ask(screen, roninsRun(none)), screen).toBeNull();
       expect(none, screen).toEqual([]);
     }
-    expect(await ask("visibility.localMapSearch", echoRun(), " door handles ")).toEqual({ read: "vis.localMapSearch", args: { siteId: SITE, keyword: "door handles" } });
+    // A search's own page (local-redo-plan-2026-12-01.md): the search from the key, built as its page builds it.
+    const SEARCH = {
+      office: { listingId: "office_1", name: "Ronins", town: "Guildford" }, keyword: "door handles", day: "2026-11-27", volume: 590,
+      place: 6, change: 2, googlePosition: 4, boxRating: 4.8, boxReviews: 60, you: { name: "Ronins", rating: 4.9, reviews: 15 },
+      businesses: [{ name: "Air Social", rating: 5, reviews: 64, place: 1, before: 2, you: false, watched: true }], lines: [],
+    };
+    const searched: Array<[string, unknown]> = [];
+    const searchRun: EyeRun = async (read, args) => {
+      searched.push([read, args]);
+      return read === "vis.site" ? HEADER : SEARCH;
+    };
+    expect(await ask("visibility.localMapSearch", searchRun, " door handles ")).toEqual(mapSearchSees(SEARCH as never, "door handles", { localPackAverage: NAMES.localPackAverage }));
+    expect(searched).toContainEqual(["vis.localMapSearch", { siteId: SITE, keyword: "door handles" }]);
     expect(await ask("visibility.localMapSearch", echoRun())).toBeNull();
     for (const screen of ["visibility.keywordRecord", "visibility.pageRecord"]) expect(await ask(screen, echoRun()), screen).toBeNull();
     expect(await ask("visibility.keywordsBandsMoved", echoRun(), "p01_03.p01_03")).toBeNull();

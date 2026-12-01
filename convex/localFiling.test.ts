@@ -216,7 +216,7 @@ describe("planning", () => {
     await expand(t, ids.companyId);
     const pulls = await localPulls(t);
     expect(pulls.map((pull) => pull.operationId).sort()).toEqual([
-      BUSINESS_POSTS_OPERATION, BUSINESS_PROFILE_OPERATION, BUSINESS_QUESTIONS_OPERATION, LOCAL_MARKET_OPERATION, MAP_CHECK_OPERATION, MAP_CHECK_OPERATION,
+      BUSINESS_POSTS_OPERATION, BUSINESS_PROFILE_OPERATION, LOCAL_MARKET_OPERATION, MAP_CHECK_OPERATION, MAP_CHECK_OPERATION,
     ].sort());
     expect(pulls.find((pull) => pull.operationId === LOCAL_MARKET_OPERATION)!.taskArgsJson)
       .toBe(JSON.stringify(localMarketParams("website_designer", POINT, 10, 100)));
@@ -226,6 +226,40 @@ describe("planning", () => {
     const after = await localPulls(t);
     expect(after.filter((pull) => pull.operationId === MAP_CHECK_OPERATION)).toHaveLength(4);
     expect(after.filter((pull) => pull.operationId === LOCAL_MARKET_OPERATION)).toHaveLength(1);
+  });
+
+  test("questions are never bought: Google closed questions and answers on profiles", async () => {
+    const t = harness();
+    const ids = await company(t);
+    await track(t, ids, "web design guildford");
+    await expand(t, ids.companyId);
+    expect((await localPulls(t)).map((pull) => pull.operationId)).not.toContain(BUSINESS_QUESTIONS_OPERATION);
+  });
+
+  test("the most searched keywords that show a local pack are checked on the map, up to the limit", async () => {
+    const t = harness();
+    const ids = await company(t);
+    await track(t, ids, "seo agency");
+    // 22 keywords whose results page shows a local pack, most searched first, beside ones without a map and one lost.
+    await t.run(async (ctx) => {
+      const row = (keyword: string, volume: number, serpFeatures: string[], status: "SAME" | "LOST" = "SAME") => ctx.db.insert("siteKeywordRanks", {
+        websiteId: ids.websiteId, locationCode: 2826, keyword, position: 5, band: "p04_10", page: "/", volume, volumeKnown: true,
+        intent: "UNJUDGED", status, change: 0, day: "2026-11-27", firstSeenDay: "2026-11-27", serpFeatures,
+      });
+      for (let at = 0; at < 22; at += 1) await row(`web design ${at}`, 1000 - at, ["organic", "local_pack"]);
+      await row("design ideas", 5000, ["organic", "images"]);
+      await row("web agency", 4000, ["local_pack"], "LOST");
+    });
+    await expand(t, ids.companyId);
+    const searched = (await localPulls(t)).filter((pull) => pull.operationId === MAP_CHECK_OPERATION)
+      .map((pull) => JSON.parse(pull.taskArgsJson).keyword as string);
+    expect(searched).toContain("seo agency");
+    expect(searched).toContain("web design 0");
+    expect(searched).toContain("web design 19");
+    expect(searched).not.toContain("web design 20");
+    expect(searched).not.toContain("design ideas");
+    expect(searched).not.toContain("web agency");
+    expect(searched).toHaveLength(21);
   });
 
   test("a search naming one office's town is checked from that office only", () => {

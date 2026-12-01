@@ -23,10 +23,9 @@ import { readKeywordFigures, readListKeywords, readListMoves, readListPages, rea
 import { readListBrokenBacklinks, readListReferringDomains, readReferringDomainMonths } from "../siteLinkLists";
 import { readBacklinkRecord, readLinkingWebsiteRecord } from "../siteLinkRecords";
 import { readLinkListTotals } from "../siteLinks";
-import { readLocalListings } from "../siteLocalListings";
-import { readMapRankings, readMapSearch } from "../siteLocalMaps";
-import { readLocalMarket, readRivalActivity } from "../siteLocalMarket";
-import { readBusinessProfile, readEveryOffice } from "../siteLocalProfile";
+import { readMapRankings, readMapSearch, readRankingMonths } from "../siteLocalMaps";
+import { readCompetitorMonths, readLocalMarket } from "../siteLocalMarket";
+import { readBusinessProfile, readEveryOffice, readProfileMonths } from "../siteLocalProfile";
 import { readOverviewExtras } from "../siteOverview";
 import { readQuestionDetail, readWebsiteDetail } from "../siteRadarDetails";
 import { readFeatureKeywords, readKeywordRecord, readPageRecord, readSharedSearches } from "../siteRecords";
@@ -42,7 +41,7 @@ import {
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, readBandMove, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
 import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
-import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
+import { businessSees, mapSearchSees, mapsSees, nearbySees, officesSees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
 import { questionSees, sourceWebsiteSees, sourcesSees } from "../utils/sees/eyeData/visibilityRadar";
 import { pageKindLabel } from "../utils/sees/eyeData/searchConsoleWords";
 import { englishNames, englishWords } from "../utils/sees/serverWords";
@@ -151,10 +150,12 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.localProfile": read(readBusinessProfile),
   "vis.localOffices": read(readEveryOffice),
   "vis.localMaps": read(readMapRankings),
+  // Local rankings' and Local competitors' 12-month charts, reads of their own (local-redo-plan-2026-12-01.md).
+  "vis.localMapsMonths": read(readRankingMonths),
+  "vis.localProfileMonths": read(readProfileMonths),
+  "vis.localMarketMonths": read(readCompetitorMonths),
   "vis.localMapSearch": read(readMapSearch),
   "vis.localMarket": read(readLocalMarket),
-  "vis.localActivity": read(readRivalActivity),
-  "vis.localListings": read(readLocalListings),
   "vis.business": read(readBusinessDetail),
   // Brand radar.
   "vis.radar": read(readRadarOverview),
@@ -563,29 +564,30 @@ export const VISIBILITY_EYES: EyeBuilders = {
   /** Business profile (`local`): each detail to put right by its name on the screen. */
   "visibility.localProfile": async (run, { siteId }) => {
     const details = englishWords("sites.local.profile.details");
-    return profileSees((await run("vis.localProfile", { siteId })) as Any, (detail) => details(`names.${detail}`), englishNames("sites.seesNames", ["searchesChecked", "rivalsAverage", "reviewsAnswered", "detailsToFix"]) as Any) ?? null;
+    const [answer, chart] = await Promise.all([run("vis.localProfile", { siteId }), run("vis.localProfileMonths", { siteId })]);
+    return profileSees((answer ? { ...(answer as Record<string, unknown>), lines: (chart as { lines?: unknown } | null)?.lines } : answer) as Any, (detail) => details(`names.${detail}`), englishNames("sites.seesNames", ["searchesChecked", "rivalsAverage", "reviewsAnswered", "detailsToFix"]) as Any) ?? null;
   },
 
   /** Google Maps (`local/maps`). */
-  "visibility.localMaps": async (run, { siteId }) => mapsSees((await run("vis.localMaps", { siteId })) as Any, englishNames("sites.seesNames", ["searchesChecked"]) as Any) ?? null,
-
-  /** One search on Google Maps (`local/maps/search`): the search from the key. */
-  "visibility.localMapSearch": async (run, { siteId, key }) => (key?.trim() ? await run("vis.localMapSearch", { siteId, keyword: key.trim() }) : null),
-
-  /** Rivals' activity (`local/activity`): the dates chosen, and you by your website's name. */
-  "visibility.localActivity": async (run, { siteId, period }) => {
-    const [open, answer] = await Promise.all([site(run, siteId), run("vis.localActivity", { siteId, period })]);
-    return activitySees(answer as Any, { yourRivals: seesNames()("yourRivals"), you: open?.host ?? "" }) ?? null;
+  "visibility.localMaps": async (run, { siteId }) => {
+    const [answer, chart] = await Promise.all([run("vis.localMaps", { siteId }), run("vis.localMapsMonths", { siteId })]);
+    return mapsSees((answer ? { ...(answer as Record<string, unknown>), lines: (chart as { lines?: unknown } | null)?.lines } : answer) as Any, englishNames("sites.seesNames", ["searchesChecked"]) as Any) ?? null;
   },
 
-  /** Listings (`local/listings`). */
-  "visibility.localListings": async (run, { siteId }) => listingsSees((await run("vis.localListings", { siteId })) as Any, englishNames("sites.seesNames", ["yourOffices", "rivalsAhead"]) as Any) ?? null,
+  /** One search on Google Maps (`local/maps/search`): the search from the key. */
+  "visibility.localMapSearch": async (run, { siteId, key }) => {
+    if (!key?.trim()) return null;
+    return mapSearchSees((await run("vis.localMapSearch", { siteId, keyword: key.trim() })) as Any, key.trim(), englishNames("sites.seesNames", ["localPackAverage"]) as Any) ?? null;
+  },
 
   /** Every office (`local/offices`). */
-  "visibility.localOffices": async (run, { siteId }) => await run("vis.localOffices", { siteId }),
+  "visibility.localOffices": async (run, { siteId }) => officesSees((await run("vis.localOffices", { siteId })) as Any, englishNames("sites.seesNames", ["yourOffices"]) as Any) ?? null,
 
   /** Local market (`local/market`). */
-  "visibility.localMarket": async (run, { siteId }) => nearbySees((await run("vis.localMarket", { siteId })) as Any, englishNames("sites.seesNames", ["moreReviewsNearby"]) as Any) ?? null,
+  "visibility.localMarket": async (run, { siteId }) => {
+    const [answer, chart] = await Promise.all([run("vis.localMarket", { siteId }), run("vis.localMarketMonths", { siteId })]);
+    return nearbySees((answer ? { ...(answer as Record<string, unknown>), lines: (chart as { lines?: unknown } | null)?.lines } : answer) as Any, englishNames("sites.seesNames", ["moreReviewsNearby"]) as Any) ?? null;
+  },
 
   /** One business (`local/market/business`): the business from the key, its address or its name, its posts counted to today. */
   "visibility.business": async (run, { siteId, key }) => {

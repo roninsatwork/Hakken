@@ -31,7 +31,7 @@ export function lastTwelveMonths(today: string): string[] {
  * picked in a Show tick list; one figure for the website and its competitors, the websites it tracks, on one scale,
  * the websites picked in a tick list; and this year against last year, January to December.
  */
-export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, years, onLinesChange, dated = true, businesses = false }: {
+export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, years, onLinesChange, dated = true, businesses = false, reversed = [] }: {
   title: string;
   exportName: string;
   /** The website the chart is about, for its own line among the tracked websites: "example.co.uk (you)". */
@@ -66,6 +66,11 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
    * only and Websites.
    */
   businesses?: boolean;
+  /**
+   * The figures drawn with the best at the top: a local rank, where 1 is best (local-redo-plan-2026-12-01.md). Their
+   * line falls as the rank gets worse.
+   */
+  reversed?: readonly string[];
 }) {
   const t = useTranslations("sites.yearChart");
   const kind = (key: "views.you" | "websites" | "everyWebsite") => (businesses ? t(`business.${key}`) : t(key));
@@ -100,6 +105,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
       <SiteLineChart
         data={rows}
         sharedScale
+        reversed={reversed.includes(measure)}
         series={websites.map((website) => ({
           key: website.key,
           name: website.isYou ? t("you", { host }) : website.name,
@@ -152,7 +158,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
     rows = months.map((month) => monthRow(month, Object.fromEntries(chosen.map((measure) => [measure.key, own(month, measure.key)])), { part: month === thisMonth }));
     drawn = rows.some((row) => chosen.some((measure) => row[measure.key] !== null && row[measure.key] !== undefined));
     headers = ["month", ...chosen.map((measure) => measure.name)];
-    chart = <SiteLineChart data={rows} series={chosen.map((measure) => ({ key: measure.key, name: measure.name, colour: colourOf(measure.key) }))} />;
+    chart = <SiteLineChart data={rows} series={chosen.map((measure) => ({ key: measure.key, name: measure.name, colour: colourOf(measure.key), reversed: reversed.includes(measure.key) }))} />;
     menus = (
       <TickSelect
         label={t("show")}

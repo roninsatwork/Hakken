@@ -1,0 +1,22 @@
+# Visibility → Local → Google Business Profile — the approved look (board "ProfileNew" of docs/plans/assets/local-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Google Business Profile
+  select: Office
+figures
+  figure: Average rating
+  figure: Reviews →
+  figure: Local pack →
+  figure: Photos
+chart-card: Your profile over time
+  filter: Compare: Competitors
+  filter: Show: Average rating
+  filter: Businesses
+table: Detail | On Google | Check
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a detail…
+    filter: Show: Your profile
+  table-footer
+    select: Rows per page

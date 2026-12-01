@@ -176,7 +176,9 @@ function FindingLine({ finding, name, onAsk }: { finding: Finding; name?: (event
   const event = (value: string | number | undefined) => (name ? name(String(value)) : String(value));
   // A page's own figure by its name in the reader's words, and its value as a count or a percentage.
   const tm = useTranslations("ui.hakkenSees.measures");
-  const measure = (field: string | number | undefined) => (MEASURES[String(field)] ? tm(String(field) as "clicks") : String(field));
+  // The number said just before a measure's words goes with them, so words written for one and many ("1 search", "3
+  // searches") take the right one. Words written once take no notice of it.
+  const measure = (field: string | number | undefined, count?: string | number) => (MEASURES[String(field)] ? tm(String(field) as "clicks", { count: Number(count ?? 0) }) : String(field));
   // A place or a score keeps its tenth (4.3rd on Google, 4.6 stars); a count is whole.
   const figure = (field: string | number | undefined, value: string | number | undefined) => {
     const kind = MEASURES[String(field)]?.kind;
@@ -215,13 +217,13 @@ function FindingLine({ finding, name, onAsk }: { finding: Finding; name?: (event
       case "wholeUp":
       case "wholeDown":
         // The measure sits mid-sentence ("Up to 191 sales, from 179 before"), so it keeps its own small letter.
-        return t.rich(finding.kind, { ...rich, measure: measure(p.measure), now: figure(p.measure, p.now), before: figure(p.measure, p.before) });
+        return t.rich(finding.kind, { ...rich, measure: measure(p.measure, p.now), now: figure(p.measure, p.now), before: figure(p.measure, p.before) });
       case "rowUp":
       case "rowDown":
-        return t.rich(finding.kind, { ...rich, name: String(p.name), measure: measure(p.measure), now: figure(p.measure, p.now), before: figure(p.measure, p.before) });
+        return t.rich(finding.kind, { ...rich, name: String(p.name), measure: measure(p.measure, p.now), now: figure(p.measure, p.now), before: figure(p.measure, p.before) });
       case "holdsMost":
         // Out of a part of the whole (the 50 links listed): "4 of the 50 links", never "of all the links" (visibility-16-eyes).
-        if (p.outOf !== undefined) return t.rich("holdsMostOf", { ...rich, name: String(p.name), measure: measure(p.measure), value: figure(p.measure, p.value), outOf: figure(p.measure, p.outOf) });
+        if (p.outOf !== undefined) return t.rich("holdsMostOf", { ...rich, name: String(p.name), measure: measure(p.measure, p.outOf), value: figure(p.measure, p.value), outOf: figure(p.measure, p.outOf) });
         return t.rich("holdsMost", { ...rich, name: String(p.name), measure: measure(p.measure), share: percent(p.share) });
       case "rowAbove":
       case "rowBelow": {
@@ -230,7 +232,7 @@ function FindingLine({ finding, name, onAsk }: { finding: Finding; name?: (event
         const place = MEASURES[String(p.measure)]?.kind === "place";
         const key = p.against === "website" ? "apartWebsite" : p.against === "group" ? "apartGroup" : p.against === "other" ? "apartOther" : "rowApart";
         if (place) return t.rich(key === "rowApart" ? "placeApart" : (`place${key.charAt(0).toUpperCase()}${key.slice(1)}` as "placeApartOther"), { ...rich, name: p.whole ? t("thisPage") : String(p.name), value: figure(p.measure, p.value), mean: figure(p.measure, p.mean), other: String(p.other ?? "") });
-        return t.rich(key, { ...rich, name: p.whole ? t("thisPage") : String(p.name), measure: measure(p.measure), value: figure(p.measure, p.value), mean: figure(p.measure, p.mean), other: String(p.other ?? "") });
+        return t.rich(key, { ...rich, name: p.whole ? t("thisPage") : String(p.name), measure: measure(p.measure, p.value), value: figure(p.measure, p.value), mean: figure(p.measure, p.mean), other: String(p.other ?? "") });
       }
       case "movedUp":
       case "movedDown":
@@ -249,7 +251,7 @@ function FindingLine({ finding, name, onAsk }: { finding: Finding; name?: (event
         return t.rich(p.single ? "placeMoved" : finding.kind, { ...rich, name: String(p.name), measure: measure(p.measure), now: figure(p.measure, p.now), before: figure(p.measure, p.before) });
       case "rivalUp":
       case "rivalDown":
-        return t.rich(finding.kind, { ...rich, name: String(p.name), measure: measure(p.measure), now: figure(p.measure, p.now), before: figure(p.measure, p.before), you: figure(p.measure, p.you), youBefore: figure(p.measure, p.youBefore) });
+        return t.rich(finding.kind, { ...rich, name: String(p.name), measure: measure(p.measure, p.now), now: figure(p.measure, p.now), before: figure(p.measure, p.before), you: figure(p.measure, p.you), youBefore: figure(p.measure, p.youBefore) });
       case "newLost": {
         const named = measure(p.measure);
         const counts = { ...rich, measure: named.charAt(0).toUpperCase() + named.slice(1), gained: whole(p.gained), lost: whole(p.lost) };

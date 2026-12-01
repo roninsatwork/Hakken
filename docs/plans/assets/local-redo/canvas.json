@@ -1,0 +1,363 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T16:30:00Z"
+  },
+  "title": "Local, redone",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2912,
+      "title": "Business profile, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ProfileNew.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1800,
+      "title": "Google Business Profile, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RankingsToday.dc.html": {
+      "x": 0,
+      "y": 3332,
+      "w": 1440,
+      "h": 1118,
+      "title": "Map rankings, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "RankingsNew.dc.html": {
+      "x": 1520,
+      "y": 3332,
+      "w": 1440,
+      "h": 2080,
+      "title": "Local rankings, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SearchToday.dc.html": {
+      "x": 3520,
+      "y": 3332,
+      "w": 1440,
+      "h": 2228,
+      "title": "A search on the map, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SearchNew.dc.html": {
+      "x": 5040,
+      "y": 3332,
+      "w": 1440,
+      "h": 2300,
+      "title": "A search's own page, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "MarketToday.dc.html": {
+      "x": 0,
+      "y": 6072,
+      "w": 1440,
+      "h": 2463,
+      "title": "Local market, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ActivityToday.dc.html": {
+      "x": 1520,
+      "y": 6072,
+      "w": 1440,
+      "h": 3493,
+      "title": "Rival activity, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompetitorsNew.dc.html": {
+      "x": 3040,
+      "y": 6072,
+      "w": 1440,
+      "h": 2330,
+      "title": "Local competitors, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BusinessToday.dc.html": {
+      "x": 5040,
+      "y": 6072,
+      "w": 1440,
+      "h": 990,
+      "title": "A business's page, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompetitorNew.dc.html": {
+      "x": 6560,
+      "y": 6072,
+      "w": 1440,
+      "h": 1970,
+      "title": "A local competitor's page, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ListingsToday.dc.html": {
+      "x": 0,
+      "y": 9985,
+      "w": 1440,
+      "h": 1787,
+      "title": "Your listings, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ListingsNew.dc.html": {
+      "x": 1520,
+      "y": 9985,
+      "w": 1440,
+      "h": 1170,
+      "title": "Citations, redone",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "FixToday.dc.html": {
+      "x": 3520,
+      "y": 0,
+      "w": 1440,
+      "h": 910,
+      "title": "A fix's own page, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ReviewsToday.dc.html": {
+      "x": 5040,
+      "y": 0,
+      "w": 1440,
+      "h": 2887,
+      "title": "Your reviews on one topic, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "UntrackedNew.dc.html": {
+      "x": 8560,
+      "y": 6072,
+      "w": 1440,
+      "h": 1480,
+      "title": "A business you don't track, redone",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "ProfileNew.dc.html",
+    "FixToday.dc.html",
+    "ReviewsToday.dc.html",
+    "RankingsToday.dc.html",
+    "RankingsNew.dc.html",
+    "SearchToday.dc.html",
+    "SearchNew.dc.html",
+    "MarketToday.dc.html",
+    "ActivityToday.dc.html",
+    "CompetitorsNew.dc.html",
+    "BusinessToday.dc.html",
+    "CompetitorNew.dc.html",
+    "UntrackedNew.dc.html",
+    "ListingsToday.dc.html",
+    "ListingsNew.dc.html"
+  ],
+  "notes": {
+    "headingProfile": {
+      "x": 0,
+      "y": -300,
+      "text": "Google Business Profile",
+      "kind": "title1",
+      "maxW": 6960
+    },
+    "profileMenu": {
+      "x": 3040,
+      "y": 0,
+      "w": 400,
+      "text": "The Local menu goes from five pages to three. They are Google Business Profile, Local rankings and Local competitors."
+    },
+    "profileChart": {
+      "x": 3040,
+      "y": 620,
+      "w": 400,
+      "text": "Google Business Profile gets a chart of the last 12 months. It opens on your reviews beside the three competitors you track near the Guildford office. Each review carries its own date, so the chart has every month. Average rating and Photos start in October, when profiles were first read."
+    },
+    "profileTable": {
+      "x": 3040,
+      "y": 1240,
+      "w": 400,
+      "text": "The page now has one table with four views. They are Your profile, Fixes for you, Review sentiment and People also look at. Today's page has four tables, with the fixes first. Each row is now one line. A fix's reason moves to the fix's own page."
+    },
+    "profileFaults": {
+      "x": 3040,
+      "y": 1860,
+      "w": 400,
+      "text": "Today's page is called Business profile, but the name agreed on 30 November is Google Business Profile. The People also look at list is empty for the Guildford office on both boards. That's what Google shows, not a fault."
+    },
+    "kit": {
+      "x": 3040,
+      "y": 2480,
+      "w": 400,
+      "text": "Drawn on 1 December 2026 from the drawing kit, kit.css ae0999ede404 and look 149d9f4fb243. Today's boards are copies of the app. Every figure is ronins.co.uk's own, for the Guildford office, from the saved data. Nothing new was bought."
+    },
+    "headingRankings": {
+      "x": 0,
+      "y": 3032,
+      "text": "Local rankings",
+      "kind": "title1",
+      "maxW": 6960
+    },
+    "rankingsSearches": {
+      "x": 3040,
+      "y": 3332,
+      "w": 400,
+      "text": "Local rankings needs better searches. 289 of your 784 Organic keywords show a map on Google. Today the page checks only your 2 tracked searches. The redone page checks your 20 most searched keywords that show a map."
+    },
+    "rankingsCost": {
+      "x": 3040,
+      "y": 3952,
+      "w": 400,
+      "text": "That's 20 searches from each office once a month, about 8 cents a month for Ronins. 18 of the 20 have never been checked on the map. So the board shows them as Not checked yet. The first monthly check would fill them in."
+    },
+    "rankingsChart": {
+      "x": 3040,
+      "y": 4572,
+      "w": 400,
+      "text": "The chart counts the searches where each business is in the local pack, month by month. Air Social and The Website Space are each in it on one of your two searches. You aren't in it on either. Its Show menu also has Average local rank, with the best rank at the top."
+    },
+    "rankingsFault": {
+      "x": 3040,
+      "y": 5192,
+      "w": 400,
+      "text": "I found a fault in today's figures. On 27 November, Organic search put you at position 1 for ai agency. Map rankings checked Google the same day and found you weren't in the top 100. They can't both be right, and I don't know yet which is wrong. The redone table uses Organic search's figure, so Local rankings and Organic search agree."
+    },
+    "chartPart": {
+      "x": 6560,
+      "y": 4572,
+      "w": 400,
+      "text": "The 12-month chart needs two small additions for these boards. One draws a rank with the best at the top. The other lets its menus say Businesses and Your profile only, where today they say Websites and Your website only."
+    },
+    "searchPage": {
+      "x": 6560,
+      "y": 3332,
+      "w": 400,
+      "text": "A search's own page opens from its row on Local rankings, redone. It lists the 20 businesses on the map, one line each. Its chart shows how the top 3 moved since October. Google's reason for showing each business comes off the table."
+    },
+    "searchFaults": {
+      "x": 6560,
+      "y": 3952,
+      "w": 400,
+      "text": "Today's table starts with its Place column. The redone table puts the business first, on one line. Today's page also says your website is 6th below the map. The redone page says position 9, the same as Organic search."
+    },
+    "headingCompetitors": {
+      "x": 0,
+      "y": 5772,
+      "text": "Local competitors",
+      "kind": "title1",
+      "maxW": 10480
+    },
+    "competitorsWhat": {
+      "x": 4560,
+      "y": 6072,
+      "w": 400,
+      "text": "Local market and Rival activity become one page, Local competitors. Its list is today's Local market with six columns. A competitor's posts and changes move to its own page."
+    },
+    "competitorsChart": {
+      "x": 4560,
+      "y": 6692,
+      "w": 400,
+      "text": "The chart counts posts and profile changes each month. Air Social has posted every month since July. Your Guildford profile last posted in February 2025. Posts carry Google's own dates, so every month has a count. Profile changes are counted from 9 October."
+    },
+    "competitorsFaults": {
+      "x": 4560,
+      "y": 7312,
+      "w": 400,
+      "text": "Today's Local market has three faults. It says 165 businesses but lists 100. It mixes in an art gallery, a printer and an office supplies shop. Its table has seven columns and a button. The redone list says 100 of 165 and has a Category tick list."
+    },
+    "questions": {
+      "x": 4560,
+      "y": 7932,
+      "w": 400,
+      "text": "The redone pages drop Questions people ask on Google profiles. Google closed questions and answers on profiles in November 2025. The table has been empty since then. The questions are still bought for every profile each month, so that should stop too."
+    },
+    "competitorPage": {
+      "x": 8080,
+      "y": 6072,
+      "w": 400,
+      "text": "A competitor you track has its own page, redone. It opens from its row on Local competitors. Its figures sit beside yours. Its one table has four views. They are Posts and changes, Local rankings, AI mentions and Brand mentions."
+    },
+    "competitorTrack": {
+      "x": 8080,
+      "y": 6692,
+      "w": 400,
+      "text": "Under its name, Air Social's page says A local competitor you track. A business you don't track gets a Track as a competitor button instead. That button replaces Watch as a rival, which sits on each row of today's Local market."
+    },
+    "competitorFaults": {
+      "x": 8080,
+      "y": 7312,
+      "w": 400,
+      "text": "Today's page has two faults. Two of its four boxes show only a dash, Named by Google's AI and Pages naming it. Its Google rating box puts the reviews and your figures on one line. The redone boxes show rating, reviews, photos and posts, each beside yours."
+    },
+    "headingListings": {
+      "x": 0,
+      "y": 9685,
+      "text": "Citations",
+      "kind": "title1",
+      "maxW": 3440
+    },
+    "listingsWhat": {
+      "x": 3040,
+      "y": 9985,
+      "w": 400,
+      "text": "Your listings becomes Citations and leaves the menu. It opens from a link at the top of Google Business Profile and Local competitors. Today's three tables become one, with three views. They are Your offices, Competitors you track and Found on Google. Find a listing becomes Find a business, and moves above the table."
+    },
+    "listingsName": {
+      "x": 3040,
+      "y": 10605,
+      "w": 400,
+      "text": "Citations is the name agreed on 30 November. You picked it for this page on 1 December."
+    },
+    "everyOffice": {
+      "x": 3040,
+      "y": 11225,
+      "w": 400,
+      "text": "Every office side by side, in each page's office menu, isn't drawn yet."
+    },
+    "detailPagesProfile": {
+      "x": 6560,
+      "y": 0,
+      "w": 400,
+      "text": "Rows in two of Google Business Profile's views open pages outside Local. A fix opens its own page. A topic under Review sentiment opens Your reviews with that topic in its search box. Both pages are drawn as they are today."
+    },
+    "rowsOpen": {
+      "x": 6560,
+      "y": 5192,
+      "w": 400,
+      "text": "Only the page for web design surrey is drawn, so every row on Local rankings opens it. A search not checked yet would show Not checked yet under its title, in place of Not on the map."
+    },
+    "untracked": {
+      "x": 10080,
+      "y": 6072,
+      "w": 400,
+      "text": "On Local competitors, a business you don't track opens a page of its own, drawn for evince. Its boxes show the business's rating, reviews and local pack, as its row does."
+    },
+    "standard": {
+      "x": 6560,
+      "y": 620,
+      "w": 400,
+      "text": "Each redone page in the Local menu now follows Competitor comparison, the board you picked this morning. That's a title, one chart and one table with just a count on top. Google Business Profile is the only one that keeps its four boxes."
+    }
+  },
+  "designSystems": []
+}

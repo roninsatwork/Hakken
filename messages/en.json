@@ -6476,14 +6476,19 @@
           "description": "How far down Google Maps each search is read. Google's map box on its results page is the first three.",
           "cost": "$0.002 a search whichever you choose."
         },
+        "localRankingSearches": {
+          "label": "Searches checked from each office",
+          "description": "How many of a website's most searched keywords are checked from each office, once a month. Only keywords where Google shows a map are picked. The website's tracked keywords are always checked too.",
+          "cost": "$0.002 a search from each office."
+        },
         "localMarketBusinesses": {
-          "label": "Businesses in each office's local market",
-          "description": "How many businesses of the office's kind are listed on Local market each month.",
+          "label": "Businesses near each office",
+          "description": "How many businesses near each office are listed on Local competitors each month. They're in the same category as the office.",
           "cost": "About $0.04 a month an office for 100."
         },
         "localMarketKm": {
-          "label": "Local market's distance",
-          "description": "How far round each office its local market reaches.",
+          "label": "How far round each office to look",
+          "description": "How far from the office a business can be and still be listed on Local competitors.",
           "cost": "No cost of its own."
         },
         "localRivalReviews": {
@@ -10706,6 +10711,7 @@
         "posts": "posts",
         "postsInAYear": "posts in 12 months",
         "profileDetails": "details on your profile",
+        "detailsToFix": "{count, plural, one {detail} other {details}} to fix",
         "mapFirsts": "top spots on the map",
         "businessesNearby": "businesses of your kind nearby",
         "businessesNamed": "businesses the answer names",
@@ -10724,7 +10730,7 @@
         "daysSincePost": "days since its last post",
         "linksListed": "links listed here",
         "listedClicks": "clicks on the pages listed here",
-        "checkedVolume": "searches a month for what you track on Google Maps",
+        "checkedVolume": "searches a month across every search checked on Google Maps",
         "movedVolume": "searches a month for what moved between these bands",
         "citedVolume": "times a month people ask the questions this website answers",
         "postsLast30Days": "posts in the last 30 days",
@@ -10785,7 +10791,7 @@
         "badMentions": "pages speaking badly of it",
         "brokenPages": "broken pages",
         "pagesCrawled": "pages crawled",
-        "localPacks": "searches whose map of local businesses shows it",
+        "localPacks": "{count, plural, one {search} other {searches}} in the local pack",
         "featuredSnippets": "searches whose answer box is one of its pages",
         "placeOnGoogle": "place on Google",
         "visitsPerSearch": "estimated visitors for each search ranked for",
@@ -10872,7 +10878,10 @@
         "citingOthersVolume": "searches a month where the AI Overview cites others",
         "overviewCitedPages": "pages Google's AI Overviews cite",
         "topTenResults": "websites in Google's top 10",
-        "pageRank": "page rank"
+        "pageRank": "page rank",
+        "postsLast12Months": "{count, plural, one {post} other {posts}} in the last 12 months",
+        "searchesInLocalPackLastMonth": "{count, plural, one {search} other {searches}} in the local pack last month",
+        "localRank": "local rank on Google Maps"
       }
     },
     "sidePanel": {
@@ -11235,7 +11244,7 @@
       "redirectedLinks": "Links to pages that now redirect",
       "notFollowedLinks": "Links search engines don't follow",
       "searchesChecked": "The searches checked",
-      "rivalsAverage": "Your rivals, on average",
+      "rivalsAverage": "Your competitors, on average",
       "reviewsAnswered": "Reviews you answered",
       "detailsToFix": "Details to fix",
       "yourRivals": "Your rivals",
@@ -11262,7 +11271,8 @@
       "thisBacklink": "This backlink",
       "linksAverage": "Other backlinks from the same referring domain, on average",
       "keywordsInCommon": "Your keywords it ranks for too",
-      "moreVisitsBeside": "You and your competitors with more visits from Google"
+      "moreVisitsBeside": "You and your competitors with more visits from Google",
+      "localPackAverage": "The local pack, on average"
     },
     "list": {
       "title": "Websites",
@@ -11342,11 +11352,11 @@
         "radarOverview": "Overview",
         "radarSources": "Websites AI cites",
         "radarGaps": "AI Overview gaps",
-        "localProfile": "Business profile",
-        "localMaps": "Map rankings",
-        "localMarket": "Local market",
+        "localProfile": "Google Business Profile",
+        "localMaps": "Local rankings",
+        "localMarket": "Local competitors",
         "localActivity": "Rival activity",
-        "localListings": "Your listings",
+        "localListings": "Citations",
         "reviewsYours": "Reviews",
         "reviewsSay": "Review sentiment",
         "reviewsRivals": "Competitor reviews",
@@ -13077,32 +13087,39 @@
       "of": "{count} of {of}",
       "watched": "Watched",
       "watchAsRival": "Track as a competitor",
-      "watchFailed": "That business could not be watched. Try again.",
       "setup": {
         "off": "Local is not switched on for your company yet. Your account manager switches it on.",
-        "noOffice": "Link your Google profile on Your listings, one per office, and this page fills in from the next check.",
-        "notChecked": "Nothing has been read for this office yet: it is read on the next check.",
-        "openListings": "Open Your listings",
-        "noRivals": "Watch a rival from Your listings or Local market, and what it does on Google shows here from the next check."
+        "noOffice": "Add each office's Google Business Profile on Citations. This page fills in after the next check.",
+        "notChecked": "The businesses near this office aren't checked yet. They show here after the next check.",
+        "openListings": "Open Citations"
       },
       "listings": {
-        "title": "Your listings",
-        "description": "The profiles that are yours, one per office, and the rivals' profiles to watch. Every check reads them all.",
-        "notOwnSite": "Listings are linked on your own websites. Open one of yours to link its profiles.",
-        "yoursTitle": "Yours",
-        "yoursDescription": "Each Google profile is one office. Its address is where its map checks are made from.",
-        "yoursEmpty": "No listing linked yet. Find yours below.",
+        "title": "Citations",
+        "description": "Your offices on Google, and the local competitors you track.",
+        "back": "Back to Google Business Profile",
+        "notOwnSite": "This website isn't one of yours. Open one of your own websites to add an office.",
+        "show": "Show",
+        "views": {
+          "offices": "Your offices",
+          "competitors": "Competitors you track",
+          "found": "Found on Google"
+        },
+        "searchPlaceholder": {
+          "offices": "Find an office…",
+          "competitors": "Find a business…",
+          "found": "Find a business…"
+        },
         "columns": {
-          "listing": "Listing",
+          "office": "Office",
           "where": "Where",
           "reviews": "Reviews",
           "rating": "Rating",
-          "status": "Status",
-          "actions": "Actions",
+          "ratingHint": "Average rating",
+          "added": "Added",
           "business": "Business",
           "category": "Category",
-          "against": "Against",
-          "listingsRead": "Listings read"
+          "officeHint": "The office it's set beside",
+          "pick": "Pick"
         },
         "sources": {
           "GOOGLE": "Google",
@@ -13114,51 +13131,78 @@
           "TRUSTPILOT": "Trustpilot",
           "TRIPADVISOR": "Tripadvisor"
         },
-        "linked": "Linked {day}",
-        "stopReading": "Stop reading this listing",
-        "stopWatching": "Stop watching this rival",
-        "findTitle": "Find a listing",
+        "stopReading": "Take this profile off",
+        "stopTracking": "Stop tracking this competitor",
+        "findTitle": "Find a business",
         "findLabel": "Business name and town",
-        "findHint": "The name as it shows on Google, and the town of the office.",
+        "findHint": "As it shows on Google, with the town of the office.",
         "findPlaceholder": "Name and town, as on Google",
         "whereToLook": "Where to look",
-        "findCost": "Under a cent a search. Nothing is read again until you link a listing.",
+        "findCost": "Find only looks a business up. Nothing is added until you press This is us or Track as a competitor.",
         "find": "Find",
         "finding": "Finding…",
-        "findFailed": "That search could not be made. Try again.",
-        "looking": "Looking… this takes a few seconds.",
-        "foundTitle": "Is one of these yours?",
-        "foundDescription": "What {where} found for \"{name}\". Pick yours, or watch one as a rival.",
+        "findFailed": "That search didn't work. Try again.",
+        "looking": "Looking. This takes a few seconds.",
         "foundEmpty": "Nothing found by that name. Try it exactly as it shows there, with its town.",
+        "foundNone": "Nothing looked up yet. Type a business name and town in the box at the top, then press Find.",
         "alreadyYours": "Already yours",
-        "watched": "Watched",
+        "tracked": "Tracked",
         "thisIsUs": "This is us",
-        "watchAsRival": "Watch as a rival",
-        "linkFailed": "That listing could not be linked. Try again.",
-        "unlinkFailed": "That listing could not be taken off. Try again.",
-        "rivalsTitle": "Rivals you watch",
-        "rivalsDescription": "Their profiles are read with yours, so every page can put them side by side.",
-        "rivalsEmpty": "No rivals watched yet. Find one above, or watch one from Local market.",
-        "noWebsite": "No website",
+        "linkFailed": "That profile couldn't be added. Try again.",
+        "unlinkFailed": "That profile couldn't be taken off. Try again.",
+        "yoursEmpty": "No office added yet. Find yours above.",
+        "rivalsEmpty": "No competitors tracked yet. Find one above, or track one from Local competitors.",
+        "noMatch": "Nothing matches that search.",
         "everyOffice": "Every office"
       },
       "profile": {
-        "title": "Business profile",
-        "description": "Your Google Business Profile as people see it on Google and Maps.",
-        "descriptionRead": "Your Google Business Profile as people see it on Google and Maps. Read {day}.",
+        "title": "Google Business Profile",
+        "description": "How your profile looks on Google, and how it compares with your local competitors.",
         "openOnGoogle": "Open on Google",
+        "show": "Show",
+        "views": {
+          "profile": "Your profile",
+          "fixes": "Fixes for you",
+          "also": "People also look at"
+        },
+        "searchPlaceholder": {
+          "profile": "Find a detail…",
+          "fixes": "Find a fix…",
+          "also": "Find a business…"
+        },
         "figures": {
-          "rating": "Rating",
-          "rivalsAverage": "Rivals average {value}",
-          "noRivals": "No rivals watched yet",
+          "rating": "Average rating",
+          "rivalsAverage": "Your competitors average {value}",
+          "noRivals": "No competitors tracked yet",
           "reviews": "Reviews",
-          "reviewsNoWeeks": "Counted weekly from the next check",
+          "reviewsNoWeeks": "New reviews counted from the next check",
+          "reviewsNone": "No new reviews in the last 30 days",
           "inThirtyDays": "in the last 30 days",
-          "mapBox": "In the map box",
+          "localPack": "Local pack",
           "of": "{count} of {of}",
-          "mapBoxDetail": "Your searches where you show in Google's top 3 businesses",
+          "localPackDetail": "Searches where you're in Google's top 3 on the map",
           "photos": "Photos"
         },
+        "chartTitle": "Your profile over time",
+        "measures": {
+          "rating": "Average rating",
+          "photos": "Photos",
+          "inPack": "Local pack"
+        },
+        "columns": {
+          "detail": "Detail",
+          "shows": "On Google",
+          "check": "Check",
+          "business": "Business",
+          "rating": "Rating",
+          "ratingHint": "Average rating",
+          "reviews": "Reviews",
+          "photos": "Photos",
+          "pack": "Local pack",
+          "packHint": "How many of your searches show it in the local pack"
+        },
+        "noMatch": "Nothing matches that search.",
+        "alsoEmpty": "Google shows no other businesses beside yours yet.",
         "details": {
           "title": "What your profile shows",
           "description": "Each detail Google holds about the business, and what is missing against the businesses people also look at.",
@@ -13222,36 +13266,6 @@
           "dayHours": "{days}, {hours}",
           "closed": "closed",
           "hoursChange": "{day}: now {now}, was {was}"
-        },
-        "also": {
-          "title": "People also look at",
-          "description": "The businesses Google shows beside yours under \"People also search for\", measured the same way as your profile.",
-          "andYou": "and you",
-          "empty": "Google shows no others beside yours yet.",
-          "columns": {
-            "business": "Business",
-            "category": "Category",
-            "rating": "Rating",
-            "reviews": "Reviews",
-            "photos": "Photos",
-            "booking": "Booking link",
-            "mapBox": "Map box",
-            "actions": "Actions"
-          },
-          "hasOne": "Has one",
-          "none": "None"
-        },
-        "topics": {
-          "title": "What reviewers talk about",
-          "description": "The words Google picks out of your reviews, and how many reviews use each.",
-          "from": "from {count} reviews",
-          "empty": "Google picks out no words from your reviews yet.",
-          "columns": {
-            "topic": "Topic",
-            "reviews": "Reviews",
-            "share": "Share of reviews",
-            "stars": "Their stars"
-          }
         }
       },
       "offices": {
@@ -13260,7 +13274,7 @@
           "offices": "Offices",
           "officesDetail": "Each with its own Google profile",
           "reviews": "Reviews, every office",
-          "mapBox": "In the map box",
+          "mapBox": "In the local pack",
           "mapBoxDetail": "Searches, each checked from its office",
           "toFix": "To fix",
           "toFixDetail": "Details missing across the {count, plural, one {profile} other {# profiles}}"
@@ -13274,7 +13288,7 @@
           "reviews": "Reviews",
           "answered": "Answered",
           "photos": "Photos",
-          "mapBox": "Map box",
+          "mapBox": "Local pack",
           "check": "Profile check",
           "search": "Search",
           "volume": "Volume",
@@ -13283,132 +13297,127 @@
         "toFix": "{count} to fix",
         "allGood": "All good",
         "searchesTitle": "Where each office sits on the map",
-        "searchesDescription": "Your tracked searches, each checked from the office it belongs to. A dash means the search is not checked from that office.",
+        "searchesDescription": "The searches you track, and your most searched keywords where Google shows a map. A search that names a town is only checked from that town's office. A dash under an office means the search isn't checked from that office.",
         "searchesEmpty": "No searches checked on Maps yet.",
         "notOnMap": "Not on the map"
       },
       "maps": {
-        "title": "Map rankings",
-        "description": "Where your business sits on Google Maps for each of your tracked searches.",
-        "figures": {
-          "mapBox": "In the map box",
-          "firstCheck": "From the first check",
-          "onLastCheck": "on the last check",
-          "average": "Average place on Maps",
-          "averageDetail": "Across the {count} searches you appear for",
-          "notOnMap": "Not on the map",
-          "notOnMapDetail": "Searches where Maps doesn't show you in the first {depth}",
-          "topMost": "Top of the map most often",
-          "topMostDetail": "First for {count} of your {of} searches",
-          "notChecked": "Not checked yet"
+        "title": "Local rankings",
+        "description": "Where you rank on Google Maps from the {office}, for your most searched keywords where Google shows a map.",
+        "descriptionNoOffice": "Where you rank on Google Maps, for your most searched keywords where Google shows a map.",
+        "chartTitle": "Local rankings over time",
+        "measures": {
+          "inPack": "Local pack",
+          "average": "Average local rank"
         },
-        "notice": "Checked from the {office}'s address, as someone standing there would see Google Maps; each office is checked from its own address. The map box is the three businesses Google shows on its results page. A fifth of a cent a search, per office, each check.",
         "searchPlaceholder": "Find a search…",
-        "boxFilter": "Map box",
-        "everySearch": "Every search",
-        "boxes": {
-          "in": "In the map box",
-          "below": "Below the box",
-          "off": "Not on the map"
+        "packFilter": "Local pack",
+        "packEvery": "Every search",
+        "packs": {
+          "in": "In the local pack",
+          "below": "Below the local pack",
+          "off": "Not on the map",
+          "later": "Not checked yet"
         },
-        "moveFilter": "Moved",
-        "anyMove": "Any move",
+        "moveFilter": "Up or down",
+        "moveEvery": "Up and down",
         "moves": {
-          "up": "Moved up",
-          "down": "Moved down"
+          "up": "Up",
+          "down": "Down",
+          "same": "No change"
         },
         "columns": {
           "search": "Search",
           "volume": "Volume",
-          "onMaps": "On Maps",
-          "change": "Change",
-          "box": "Map box",
+          "volumeHint": "Search volume, each month",
+          "rank": "Local rank",
+          "rankHint": "Where you rank on Google Maps, from this office",
+          "change": "Up or down",
+          "changeHint": "Local rank, up or down since {month}",
+          "changeHintFirst": "Local rank, up or down since the check before",
+          "pack": "Local pack",
+          "packHint": "Whether Google shows you in its top 3 on the map",
           "position": "Position",
-          "top": "Top of the map"
+          "positionHint": "Your position on Google's results page"
         },
         "noMatch": "No search matches that.",
-        "empty": "No search checked on Maps yet: they are checked on the next run.",
-        "noOffice": "Link your Google profile on Your listings first.",
-        "notChecked": "Not checked yet"
+        "empty": "No search has been checked on Google Maps yet.",
+        "noOffice": "No searches to show yet."
       },
       "mapSearch": {
-        "description": "On Google Maps, checked from the {office} · {day} · {volume}",
+        "back": "Back to Local rankings",
+        "description": "The businesses Google Maps showed for this search from the {office} on {day}.",
         "volume": "{shown} searches a month",
-        "volumeUnknown": "searches a month not known",
-        "notChecked": "This search has not been checked on Maps from this office yet.",
+        "volumeUnknown": "Monthly searches not known",
+        "notChecked": "This search hasn't been checked on Google Maps from this office yet.",
+        "you": "{name} (you)",
         "figures": {
-          "place": "Your place on Maps",
+          "rank": "Local rank",
           "firstCheck": "From the first check",
           "sinceBefore": "since the check before",
-          "results": "On Google's results page",
-          "inBox": "In the map box",
-          "notInBox": "Below the map box",
-          "websiteAt": "Your website is {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} below it",
-          "websiteNotOnPage": "Your website is not in its first 100",
-          "rating": "Your rating",
-          "reviews": "Your reviews",
-          "boxAverage": "The map box averages {value}"
-        },
-        "notOnMap": "Not on the map",
-        "tableTitle": "Everyone on the map for this search",
-        "tableDescription": "In Google's order. \"Why Google showed it\" is Google's own reason, printed under the business on Maps.",
-        "columns": {
-          "place": "Place",
-          "business": "Business",
-          "rating": "Rating",
+          "notInFirst": "You're not in the first {count} businesses",
+          "position": "Position",
+          "positionDetail": "On Google's results page",
+          "positionNone": "Not in Google's first 100",
+          "rating": "Average rating",
           "reviews": "Reviews",
-          "category": "Category",
-          "claimed": "Claimed",
-          "why": "Why Google showed it"
+          "packAverage": "The local pack averages {value}"
         },
-        "claimed": "Claimed",
-        "notClaimed": "Not claimed",
-        "noWebsite": "No website",
+        "chartTitle": "Local rank over time",
+        "searchPlaceholder": "Find a business…",
+        "showFilter": "Show",
+        "showEvery": "Every business",
+        "shows": {
+          "tracked": "Competitors you track",
+          "other": "Other businesses"
+        },
+        "columns": {
+          "business": "Business",
+          "rank": "Local rank",
+          "rankHint": "Its local rank on Google Maps",
+          "change": "Up or down",
+          "changeHint": "Local rank, up or down since {month}",
+          "rating": "Rating",
+          "ratingHint": "Average rating",
+          "reviews": "Reviews"
+        },
+        "noMatch": "No business matches that.",
         "empty": "Nobody on the map for this search."
       },
       "market": {
-        "title": "Local market",
-        "description": "Every business Google lists as your kind near the office: who they are, how they look on Google, and who you are up against without knowing it.",
-        "descriptionRead": "Every business Google lists as your kind near the office: who they are, how they look on Google, and who you are up against without knowing it. Read {day}.",
-        "figures": {
-          "businesses": "Businesses of your kind",
-          "businessesDetail": "Within {km} km of the office",
-          "manyReviews": "With {count} reviews or more",
-          "youAmong": "You are one of them",
-          "youNotAmong": "You are not one of them yet",
-          "highRating": "Rated {rating} or more",
-          "highRatingDetail": "A high rating alone does not stand out here",
-          "unwatched": "You don't watch yet",
-          "unwatchedDetail": "In your map box but not on your rivals list"
+        "title": "Local competitors",
+        "description": "Businesses like yours near the {office}, and what the ones you track do on Google.",
+        "descriptionNoOffice": "Businesses like yours near your office, and what the ones you track do on Google.",
+        "chartTitle": "Posts and changes over time",
+        "measures": {
+          "posts": "Posts",
+          "changes": "Profile changes"
         },
         "searchPlaceholder": "Find a business…",
+        "showFilter": "Show",
+        "showEvery": "Every business",
+        "shows": {
+          "tracked": "Competitors you track",
+          "other": "Other businesses"
+        },
         "categoryFilter": "Category",
         "everyCategory": "Every category",
-        "distanceFilter": "Distance",
-        "anyDistance": "Any distance",
-        "within": "Within {km} km",
-        "claimedFilter": "Claimed",
-        "claimedOrNot": "Claimed or not",
-        "claims": {
-          "claimed": "Claimed",
-          "notClaimed": "Not claimed"
-        },
+        "you": "{name} (you)",
         "columns": {
           "business": "Business",
           "website": "Website",
           "category": "Category",
           "distance": "Distance",
+          "distanceHint": "How far it is from the office",
           "rating": "Rating",
+          "ratingHint": "Average rating",
           "reviews": "Reviews",
-          "claimed": "Claimed",
-          "mapBox": "On your searches",
-          "actions": "Actions"
+          "pack": "Local pack",
+          "packHint": "How many of your searches show it in the local pack"
         },
         "km": "{km} km",
-        "mapBoxFor": "Map box for {count}",
-        "noWebsite": "No website",
         "noMatch": "No business matches that.",
-        "empty": "Read on the next check."
+        "empty": "No businesses to show yet."
       },
       "activity": {
         "title": "Rival activity",
@@ -13475,7 +13484,8 @@
         "notAnswered": "Not answered · {days, plural, one {# day} other {# days}}",
         "answeredSameDay": "Answered the same day",
         "answeredAfter": "Answered after {days, plural, one {# day} other {# days}}"
-      }
+      },
+      "citations": "Citations"
     },
     "reviews": {
       "sources": {
@@ -13491,7 +13501,7 @@
           "rating": "Average rating",
           "ratingRange": "Your competitors have {low} to {high}",
           "ratingOne": "Your competitors have {low}",
-          "noCompetitors": "Track a competitor from Local market to compare",
+          "noCompetitors": "Track a competitor to compare. Find one on Local competitors.",
           "new": "New reviews",
           "newDetail": "In the last 12 months · your competitors got {count}",
           "newDetailAlone": "In the last 12 months",
@@ -13584,7 +13594,7 @@
           "complaintsTop": "Most about {topic}",
           "competitorsTop": "Competitors' top topic",
           "competitorsTopDetail": "{name}, in {count, plural, one {# review} other {# reviews}}",
-          "noCompetitors": "Track a competitor from Local market to compare",
+          "noCompetitors": "Track a competitor to compare. Find one on Local competitors.",
           "read": "Reviews read",
           "readValue": "{read} of {total}",
           "readDetail": "{count, plural, =1 {# has} other {# have}} stars and no words",
@@ -14200,7 +14210,7 @@
     },
     "businessRecord": {
       "missingTitle": "No business chosen",
-      "missingBody": "Open a business from Brand radar, Local market or any list of businesses.",
+      "missingBody": "Open a business from a list, such as Brand radar or Local competitors.",
       "descriptionLoading": "A business you are up against",
       "townAway": "{town}, {km} km from your office",
       "labels": {
@@ -14215,7 +14225,10 @@
         "newReviews": "New reviews",
         "responses": "Review responses",
         "yours": "Yours: {value}",
-        "newYours": "In the last 12 months · yours: {value}"
+        "newYours": "In the last 12 months · yours: {value}",
+        "localPack": "Local pack",
+        "localPackOf": "{count} of {of}",
+        "localPackDetail": "Your searches where it's in Google's top 3 on the map"
       },
       "views": {
         "reviews": "Reviews",
@@ -14284,7 +14297,19 @@
       },
       "reviewsBar": "the newest of its {total}, saved without their words",
       "reviewsEmpty": "None of its reviews are saved yet.",
-      "reviewsEmptyTrack": "None of its reviews are saved yet. Track it as a competitor from Local market, and they come in from the next check."
+      "reviewsEmptyTrack": "None of its reviews are saved yet. Track it as a competitor, and they come in after the next check.",
+      "track": "Track as a competitor",
+      "trackFailed": "That business couldn't be tracked. Try again.",
+      "yearTitle": "{name} and you",
+      "yearMeasures": {
+        "posts": "Posts",
+        "reviews": "Reviews",
+        "newReviews": "New reviews",
+        "rating": "Average rating",
+        "photos": "Photos",
+        "inPack": "Local pack",
+        "average": "Average local rank"
+      }
     },
     "seen": {
       "links": {
@@ -14301,12 +14326,12 @@
         "readNotCited": "Read but not cited",
         "sourcesCited": "Sources cited",
         "untrackedQueries": "Searches not tracked",
-        "yourListings": "Your listings",
+        "yourListings": "Citations",
         "profileManager": "Open your Google profile",
-        "mapRankings": "Map rankings",
+        "mapRankings": "Local rankings",
         "seeOffice": "See the office",
         "seeMapSearch": "See the search on the map",
-        "localMarket": "Local market",
+        "localMarket": "Local competitors",
         "waitingReviews": "Reviews waiting",
         "seeReviews": "See the reviews",
         "visitPage": "Open the page",
@@ -14374,13 +14399,13 @@
         "biggestLead": "Its biggest lead is “{text}”, asked {a} times a month, where you are not named.",
         "chatgptAhead": "ChatGPT shows it in {a} of your {countC, plural, one {# question} other {# questions}}' answers, and you in {b}.",
         "answersFaster": "It answers reviews in {count, plural, one {# day} other {# days}} on average; you take {b}.",
-        "nothingKnown": "Nothing is held about {text} yet: it is not a rival you watch, and not on Google Maps near your office.",
-        "notWatched": "{text} is not one of the rivals you watch, so only what Google Maps and ChatGPT show of it is known.",
+        "nothingKnown": "Nothing is held about {text} yet. It isn't a competitor you track, and it isn't on Google Maps near your office.",
+        "notWatched": "{text} isn't a competitor you track. You only see what Google Maps and ChatGPT show about it.",
         "answerQuestion": "Answer “{text}” on your own site.",
         "getListedOn": "Get listed on {text}, which Google's AI quotes beside it.",
         "answerReviews": "Answer each new review within a day, and ask every client for one.",
         "moreReviews": "On Google it has {a} reviews to your {b}.",
-        "mapOnly": "{text} is a rival you watch on Google Maps; its website is not one of the competitors you track, so Google's AI answers and the web are not read for it.",
+        "mapOnly": "You track {text} on Google Maps, but not its website. So you don't see what Google's AI or other websites say about it.",
         "askForReviews": "Ask every client for a Google review: it is {count, plural, one {# review} other {# reviews}} ahead."
       },
       "radarOverview": {
@@ -14492,14 +14517,14 @@
       },
       "localProfile": {
         "noOffice": "No Google profile is linked as your office yet.",
-        "linkOffice": "Link your Google profile as your office.",
-        "mapBox": "You are in Google's map box for {a} of the {countB, plural, one {# search} other {# searches}} checked.",
+        "linkOffice": "Add your Google Business Profile on Citations.",
+        "mapBox": "You are in Google's local pack for {a} of the {countB, plural, one {# search} other {# searches}} checked.",
         "mapNotChecked": "Your searches have not been checked on the map from this office yet.",
-        "ratingBehind": "Your rating is {a}, against {b} for your rivals.",
-        "ratingAhead": "Your rating of {a} is ahead of your rivals' {b}.",
+        "ratingBehind": "Your rating is {a}. Your competitors average {b}, so you're behind.",
+        "ratingAhead": "Your rating is {a}. Your competitors average {b}, so you're ahead.",
         "toFix": "{count, plural, one {# detail of your profile needs} other {# details of your profile need}} putting right.",
         "nothingToFix": "Every detail of your profile checks out.",
-        "seeMap": "See the searches where you are not in the map box.",
+        "seeMap": "See the searches where you are not in the local pack.",
         "fix": {
           "CLAIMED": "Claim your Google profile, so you can answer reviews and keep it right.",
           "CATEGORY": "Change your main category to the one the top three on the map use.",
@@ -14510,34 +14535,34 @@
           "HOURS": "Add your opening hours.",
           "BOOKING": "Add a booking link, as the businesses people also look at have.",
           "SERVICES": "List your services with their prices.",
-          "PHOTOS": "Add photos: your rivals have more.",
+          "PHOTOS": "Add photos. Your competitors have more.",
           "REPLIES": "Answer more of your reviews."
         }
       },
       "localOffices": {
         "noOffices": "No Google profile is linked as an office yet.",
-        "linkOffice": "Link your Google profiles as your offices.",
-        "offices": "Across your {a} offices you are in Google's map box for {b} of {countC, plural, one {# search} other {# searches}} checked.",
-        "furthestBehind": "{text} is furthest behind: in the map box for {a} of {b}.",
+        "linkOffice": "Add your offices on Citations.",
+        "offices": "Across your {a} offices you are in Google's local pack for {b} of {countC, plural, one {# search} other {# searches}} checked.",
+        "furthestBehind": "{text} is furthest behind. It's in the local pack for {a} of its {countB, plural, one {# search} other {# searches}}.",
         "mostToFix": "{text} has the most to put right: {count, plural, one {# detail} other {# details}}.",
         "seeOffice": "Open {text}'s profile and see what it lacks.",
         "fixOffice": "Put right {text}'s profile."
       },
       "localMaps": {
         "noOffice": "No Google profile is linked as your office yet.",
-        "linkOffice": "Link your Google profile as your office.",
+        "linkOffice": "Add your Google Business Profile on Citations.",
         "notChecked": "Your searches have not been checked on the map yet: the next check does it.",
-        "inBox": "You are in Google's map box for {a} of the {countB, plural, one {# search} other {# searches}} checked.",
-        "belowBox": "You are below the box, or off the map, for {count, plural, one {# search} other {# searches}}, “{text}” the biggest.",
+        "inBox": "You are in Google's local pack for {a} of the {countB, plural, one {# search} other {# searches}} checked.",
+        "belowBox": "{count, plural, one {You're below the local pack, or not on the map, for “{text}”.} other {You're below the local pack, or not on the map, for # searches. The most searched is “{text}”.}}",
         "topMost": "{text} tops the map most: first for {count, plural, one {# search} other {# searches}}.",
-        "upCheck": "That is {a} more in the box than the check before.",
-        "downCheck": "That is {a} fewer in the box than the check before.",
+        "upCheck": "That's {a} more than at the check before.",
+        "downCheck": "That's {a} fewer than at the check before.",
         "seeSearch": "See who is above you for “{text}”, and what they have."
       },
       "localMapSearch": {
         "notOnMap": "You are not among the businesses Google shows on the map for this search.",
-        "inBox": "You are {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on the map: in Google's map box.",
-        "belowBox": "You are {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on the map, below the box of three.",
+        "inBox": "You are {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on the map, so you're in Google's local pack.",
+        "belowBox": "You are {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on the map, below the local pack.",
         "firstIs": "{text} is first.",
         "moreReviews": "It has {a} Google reviews to your {b}.",
         "morePhotos": "It has {a} photos to your {b}.",
@@ -14546,12 +14571,12 @@
         "checkCategory": "Check whether {more} fits your business better as your main category."
       },
       "localMarket": {
-        "notRead": "Your local market has not been read yet: the next check does it.",
-        "businesses": "There are {a} businesses of your kind within {b} km.",
+        "notRead": "There isn't enough to compare yet.",
+        "businesses": "There are {a} businesses like yours within {b} km.",
         "outReview": "{count, plural, one {# of them has} other {# of them have}} more Google reviews than you.",
         "mostReviews": "None of them has more Google reviews than you.",
-        "unwatched": "{count, plural, one {# business in your map box is} other {# businesses in your map box are}} not watched, {text} the strongest.",
-        "lookAt": "Look at {text}, and watch it as a rival."
+        "unwatched": "{count, plural, one {{text} is in the local pack for your searches, but isn't a competitor you track.} other {# businesses in the local pack for your searches aren't competitors you track. {text} is in the local pack most often.}}",
+        "lookAt": "Look at {text}, and track it as a competitor."
       },
       "localActivity": {
         "noRivals": "You do not watch a rival on Google Maps yet.",
@@ -14571,8 +14596,8 @@
         "seeReviews": "See your reviews, and those waiting for an answer."
       },
       "reviews": {
-        "noProfile": "No Google Business Profile is linked yet, so no reviews come in.",
-        "linkOffice": "Link your Google Business Profile on Your listings.",
+        "noProfile": "No Google Business Profile added yet, so no reviews come in.",
+        "linkOffice": "Add your Google Business Profile on Citations.",
         "waiting": "{count, plural, one {# review has waited} other {# reviews are waiting}} for a reply, {count, plural, one {for} other {the oldest for}} {countB, plural, one {# day} other {# days}}.",
         "allAnswered": "Every review has a reply.",
         "answerWaiting": "{count, plural, one {Reply to the review that's waiting.} other {Reply to the # reviews waiting, the oldest first.}}",
@@ -14594,8 +14619,8 @@
         "praisedTie": "Customers praise {text} and {more} most, each in {count, plural, one {# review} other {# reviews}}."
       },
       "reviewsRivals": {
-        "noProfile": "No Google Business Profile is linked yet, so no reviews come in.",
-        "linkOffice": "Link your Google Business Profile on Your listings.",
+        "noProfile": "No Google Business Profile added yet, so no reviews come in.",
+        "linkOffice": "Add your Google Business Profile on Citations.",
         "lead": "You have the most Google reviews of the {a} businesses here.",
         "place": "You come {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {b} by Google reviews.",
         "gap": "{text} has {count, plural, one {# more review} other {# more reviews}} than you.",

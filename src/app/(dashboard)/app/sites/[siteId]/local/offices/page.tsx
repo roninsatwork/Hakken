@@ -20,6 +20,7 @@ import { useSiteListHref } from "../../../_components/siteRecordLinks";
 import { useSitePager } from "../../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
 import { BusinessCell, FigureCell, LocalSetupNotice, OfficeSwitch, ratingText, useOfficeName } from "../_components/LocalParts";
+import { officesSees } from "@/convex/utils/sees/eyeData/visibilityLocal";
 
 type OfficeRow = {
   listingId: string;
@@ -67,6 +68,7 @@ const OFFICE_COLUMNS = 10;
 export default function LocalOfficesPage() {
   const t = useTranslations("sites.local.offices");
   const tp = useTranslations("sites.local.profile");
+  const tn = useTranslations("sites.seesNames");
   const siteId = useSiteId();
   const listHref = useSiteListHref(siteId);
   const site = useSite();
@@ -101,7 +103,7 @@ export default function LocalOfficesPage() {
         description={t("description")}
         action={options ? <OfficeSwitch offices={options.offices} open={null} profile every /> : undefined}
       />
-      <SiteSees screen="localOffices" seen={data?.seen} data={data} />
+      <SiteSees screen="localOffices" seen={data?.seen} data={officesSees(data as never, { yourOffices: tn("yourOffices") })} />
       {offices && offices.length === 0 ? <LocalSetupNotice siteId={siteId} reason="noOffice" /> : null}
 
       <FigureRow>

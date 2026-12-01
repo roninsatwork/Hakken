@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
 import {
   businessProfileSees, customersSaySees, everyOfficeSees, localListingsSees, localMarketSees, mapRankingsSees, mapSearchSees,
-  reviewsRivalsSees, rivalActivitySees, waitPhrase, yourReviewsSees,
+  reviewsRivalsSees, waitPhrase, yourReviewsSees,
 } from "./local";
 
 /** What Hakken sees on the Local and Reviews screens (discovery-detail-and-hakken-sees-plan.md §6). */
@@ -72,7 +72,7 @@ describe("Every office", () => {
 });
 
 describe("Map rankings", () => {
-  test("in the box, the biggest search below it, who tops the map, and the change", () => {
+  test("in the local pack, the change since the check before, then the biggest search below it", () => {
     const box = mapRankingsSees({
       office: { listingId: "a" },
       figures: { inBox: 2, of: 5, inBoxChange: -1, topMost: { name: "Brightside", first: 3, you: false } },
@@ -83,7 +83,7 @@ describe("Map rankings", () => {
         { keyword: "not checked", volume: 5000, place: null },
       ],
     });
-    expect(box.says).toEqual([{ code: "inBox", a: 2, b: 5 }, { code: "belowBox", a: 2, text: "web designer near me" }, { code: "topMost", text: "Brightside", a: 3 }]);
+    expect(box.says).toEqual([{ code: "inBox", a: 2, b: 5 }, { code: "downCheck", a: 1 }, { code: "belowBox", a: 2, text: "web designer near me" }]);
     expect(box.steps).toEqual([{ code: "seeSearch", text: "web designer near me", link: "seeMapSearch", to: { segment: "local/maps/search", filters: { keyword: "web designer near me", office: "a" } } }]);
     expectWords("localMaps", box);
   });
@@ -146,31 +146,6 @@ describe("Local market", () => {
     expect(box).toEqual({ says: [{ code: "businesses", a: 2, b: 5 }, { code: "mostReviews" }], steps: [] });
     expectWords("localMarket", box);
     expect(localMarketSees({ km: 5, day: null, total: null, rows: [] }).says).toEqual([{ code: "notRead" }]);
-  });
-});
-
-describe("Rival activity", () => {
-  test("questions waiting on your profile, posts against yours, offers running", () => {
-    const box = rivalActivitySees({ period: "lastMonth",
-      rivals: [{}],
-      figures: { rivalPosts: 9, yourPosts: 1, offers: 2, offerNames: ["10% off websites"] },
-      questions: [{ text: "Do you build Shopify sites?", yours: true, answeredDay: null }, { text: "Theirs", yours: false, answeredDay: null }],
-    });
-    expect(box.says).toEqual([{ code: "questionsWaiting", a: 1, text: "Do you build Shopify sites?" }, { period: "lastMonth", code: "posts", a: 9, b: 1 }, { code: "offers", a: 2, text: "10% off websites" }]);
-    expect(box.steps).toEqual([
-      { code: "answerQuestion", text: "Do you build Shopify sites?", link: "profileManager", to: { url: "https://business.google.com/" } },
-      { code: "postMore", link: "profileManager", to: { url: "https://business.google.com/" } },
-    ]);
-    expectWords("localActivity", box);
-  });
-
-  test("quiet rivals; no rival watched", () => {
-    const quiet = rivalActivitySees({ period: "lastMonth", rivals: [{}], figures: { rivalPosts: 0, yourPosts: 2, offers: 0, offerNames: [] }, questions: [] });
-    expect(quiet).toEqual({ says: [{ period: "lastMonth", code: "posts", a: 0, b: 2 }], steps: [] });
-    expectWords("localActivity", quiet);
-    const none = rivalActivitySees({ period: "lastMonth", rivals: [], figures: { rivalPosts: 0, yourPosts: 0, offers: 0, offerNames: [] }, questions: [] });
-    expect(none).toEqual({ says: [{ code: "noRivals" }], steps: [{ code: "findRivals", link: "localMarket", to: { segment: "local/market" } }] });
-    expectWords("localActivity", none);
   });
 });
 

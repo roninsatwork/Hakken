@@ -153,7 +153,7 @@ const COUNTS: Record<string, Measure> = {
   badMentions: { words: "pages speaking badly of it", kind: "count", lessIsBetter: true },
   brokenPages: { words: "broken pages", kind: "count", lessIsBetter: true },
   pagesCrawled: { words: "pages crawled", kind: "count" },
-  localPacks: { words: "searches whose map of local businesses shows it", kind: "count" },
+  localPacks: { words: "searches in the local pack", kind: "count" },
   featuredSnippets: { words: "searches whose answer box is one of its pages", kind: "count" },
   // Microsoft Clarity's own (own/clarity.ts, ask-hakken-every-chart-page-plan-2026-11-03.md section 8): visits that hit
   // a problem, and the pages with errors. Worked out by its rules, never a field a page hands. Last, so no other table's
@@ -232,6 +232,8 @@ const COUNTS: Record<string, Measure> = {
   posts: { words: "posts", kind: "count" },
   postsInAYear: { words: "posts in 12 months", kind: "count" },
   profileDetails: { words: "details on your profile", kind: "count" },
+  /** Every office side by side (local-redo-plan-2026-12-01.md): an office's details to put right, fewer the better. */
+  detailsToFix: { words: "details to fix", kind: "count", lessIsBetter: true },
   mapFirsts: { words: "top spots on the map", kind: "count" },
   businessesNearby: { words: "businesses of your kind nearby", kind: "count" },
   businessesNamed: { words: "businesses the answer names", kind: "count" },
@@ -244,10 +246,13 @@ const COUNTS: Record<string, Measure> = {
   // here" says which 50 (the second fresh reader, 22 November 2026): never "of all", never a set the reader can't see.
   linksListed: { words: "links listed here", kind: "count" },
   listedClicks: { words: "clicks on the pages listed here", kind: "count" },
-  checkedVolume: { words: "searches a month for what you track on Google Maps", kind: "count" },
+  checkedVolume: { words: "searches a month across every search checked on Google Maps", kind: "count" },
   movedVolume: { words: "searches a month for what moved between these bands", kind: "count" },
   citedVolume: { words: "times a month people ask the questions this website answers", kind: "count" },
   postsLast30Days: { words: "posts in the last 30 days", kind: "count" },
+  // Local's 12-month charts (local-redo-plan-2026-12-01.md).
+  postsLast12Months: { words: "posts in the last 12 months", kind: "count" },
+  searchesInLocalPackLastMonth: { words: "searches in the local pack last month", kind: "count" },
   rivalPosts: { words: "posts by your rivals", kind: "count" },
   sitemapPages: { words: "pages in your sitemap", kind: "count" },
   // "Cited", as Brand radar says it (26 November 2026): the writer echoed "quoted pages" from this.
@@ -290,6 +295,8 @@ const PLACES: Record<string, Measure> = {
   // Visibility's second half (own/visibility.ts): a search's place set beside another (its best, a rival's), where the
   // higher number is the worse, so its colour turns round. Not one of the general rules' places, which move.
   placeOnGoogle: { words: "place on Google", kind: "place", lessIsBetter: true },
+  /** A business's place on Google Maps for one search (local-redo-plan-2026-12-01.md): Local rankings and a search's page. */
+  localRank: { words: "local rank on Google Maps", kind: "place", lessIsBetter: true },
 };
 
 /** Scores, each on its own scale: weighed by a page's own rules, against before or a rival. */

@@ -17,6 +17,7 @@ const STAYS: Record<string, { tables: number; why: string }> = {
   "src/app/(dashboard)/app/sites/[siteId]/reviews/page.tsx": { tables: 1, why: "each row is the whole review" },
   "src/app/(dashboard)/app/sites/[siteId]/local/listings/page.tsx": { tables: 1, why: "Is one of these yours?: its row actions are the job" },
   "src/app/(dashboard)/app/sites/[siteId]/local/page.tsx": { tables: 1, why: "What your profile shows: each row is the whole check" },
+  "src/app/(dashboard)/app/sites/[siteId]/local/market/business/page.tsx": { tables: 1, why: "a business's reviews: each row is the whole review, and a review's own page holds only your own (reviews-redo-plan-2026-12-01.md)" },
   "src/app/(dashboard)/app/sites/[siteId]/backlinks/ips/page.tsx": { tables: 1, why: "which links come from which server is not stored (DS7)" },
   "src/app/(dashboard)/app/sites/[siteId]/backlinks/quality/page.tsx": { tables: 1, why: "each row is one check's whole reading" },
   "src/app/(dashboard)/app/sites/[siteId]/keywords/new-lost/page.tsx": { tables: 1, why: "the checks table: each row is one check's whole reading" },

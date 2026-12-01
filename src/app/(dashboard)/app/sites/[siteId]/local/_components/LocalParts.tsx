@@ -81,6 +81,24 @@ export function OfficeSwitch({ offices, open, profile = false, every = false, al
   );
 }
 
+/**
+ * The way to Citations (local-redo-plan-2026-12-01.md, L5): a quiet button at the top of Google Business Profile and
+ * Local competitors, drawn as `VisitLink` is but opening the page in place. Citations left the menu as a setup page.
+ */
+export function CitationsLink() {
+  const t = useTranslations("sites.local");
+  const siteId = useSiteId();
+  const params = useSearchParams();
+  return (
+    <Link
+      href={`/app/sites/${siteId}/local/listings${sharedSiteQuery(params)}`}
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-border-dim bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-secondary transition-all hover:bg-white/[0.06] hover:text-foreground"
+    >
+      {t("citations")}
+    </Link>
+  );
+}
+
 /** A business's name, with its address or website under it, and where it links. */
 export function BusinessCell({ name, sub, href, you }: { name: string; sub: string | null; href?: string; you?: boolean }) {
   const t = useTranslations("sites.local");
@@ -109,12 +127,12 @@ export function ratingText(value: number | null | undefined): string {
 }
 
 /** The page's one note when Local has nothing to show yet, with the way to set it up. */
-export function LocalSetupNotice({ siteId, reason }: { siteId: string; reason: "off" | "noOffice" | "notChecked" | "noRivals" }) {
+export function LocalSetupNotice({ siteId, reason }: { siteId: string; reason: "off" | "noOffice" | "notChecked" }) {
   const t = useTranslations("sites.local.setup");
   const params = useSearchParams();
   return (
     <Notice
-      action={reason === "noOffice" || reason === "noRivals" ? (
+      action={reason === "noOffice" ? (
         <Link href={`/app/sites/${siteId}/local/listings${sharedSiteQuery(params)}`} className="text-[12px] font-medium text-foreground hover:underline">
           {t("openListings")}
         </Link>

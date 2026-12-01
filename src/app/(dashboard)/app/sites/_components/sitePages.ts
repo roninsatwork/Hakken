@@ -27,8 +27,6 @@ export type SitePage = {
     | "citedPages"
     | "localMapSearches"
     | "localMarket"
-    | "localRivalPosts"
-    | "localListings"
     | "localReviews";
 };
 
@@ -65,12 +63,13 @@ export const SITE_PAGES: SitePage[] = [
   // opened from the Overview.
 
   // Local: a business's Google profiles, one per office, and where each sits
-  // on Google Maps (docs/plans/active/discovery-local-reputation-ai-plan.md, §7).
+  // on Google Maps (docs/plans/active/discovery-local-reputation-ai-plan.md, §7). Redone on 1 December 2026 as Google
+  // Business Profile, Local rankings and Local competitors (local-redo-plan-2026-12-01.md). Rival activity joined Local
+  // competitors, and its address forwards there. Your listings became Citations, a setup page opened from a link at the
+  // top of the first and third, so it left the menu (L5). Their addresses stay.
   { id: "localProfile", group: "local", segment: "local", built: true },
   { id: "localMaps", group: "local", segment: "local/maps", built: true, count: "localMapSearches" },
   { id: "localMarket", group: "local", segment: "local/market", built: true, count: "localMarket" },
-  { id: "localActivity", group: "local", segment: "local/activity", built: true, count: "localRivalPosts" },
-  { id: "localListings", group: "local", segment: "local/listings", built: true, count: "localListings" },
   // Its reviews, what they say and its competitors' (the same plan, step 2), redone on 1 December 2026 as Reviews, Review
   // sentiment and Competitor reviews (reviews-redo-plan-2026-12-01.md). Their addresses stay.
   { id: "reviewsYours", group: "reviews", segment: "reviews", built: true, count: "localReviews" },
@@ -151,8 +150,8 @@ export function switchHref(pathname: string, fromSiteId: string, toSiteId: strin
 export const DATED_SEGMENTS: ReadonlySet<string> = new Set([
   "",
   // Site audit left the dates on 30 November 2026 (site-audit-redo-plan-2026-11-30.md): the newest audit, and its
-  // visits over the last 12 months.
-  "local/activity",
+  // visits over the last 12 months. Rival activity left them on 1 December 2026 (local-redo-plan-2026-12-01.md): it
+  // folded into Local competitors, whose chart is the last 12 months.
   // Reviews and Competitor reviews left the dates on 1 December 2026 (reviews-redo-plan-2026-12-01.md): their charts and
   // new reviews are the last 12 months.
   "keywords",
@@ -172,11 +171,11 @@ export function showsDates(pathname: string, siteId: string): boolean {
 }
 
 /**
- * The dated screens that read a period itself rather than its days — reviews, local activity and rivals'
- * moves ask the server by period — so custom dates are not offered on them; the address carrying custom dates reads
- * there as the period the website opens on (`periodOrOpening`).
+ * The dated screens that read a period itself rather than its days, so custom dates are not offered on them; the address
+ * carrying custom dates reads there as the period the website opens on (`periodOrOpening`). Empty since Rival activity,
+ * the last, folded into Local competitors on 1 December 2026 (local-redo-plan-2026-12-01.md).
  */
-export const PERIOD_ONLY_SEGMENTS: ReadonlySet<string> = new Set(["local/activity"]);
+export const PERIOD_ONLY_SEGMENTS: ReadonlySet<string> = new Set<string>([]);
 
 /**
  * The dated screens whose charts always show the last 12 months, a point a month, whatever the dates say

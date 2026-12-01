@@ -129,6 +129,11 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/sites/[siteId]/radar/question/page.tsx",
   // Visitors is Visits now (visits-redo-plan-2026-11-03.md): its old address only forwards there.
   "src/app/(dashboard)/app/analytics/[siteId]/visitors/page.tsx",
+  // Citations: where a company adds its offices and the competitors it tracks, a setup page rather than one website's
+  // figures (local-redo-plan-2026-12-01.md, L5; the same decision as the connection pages).
+  "src/app/(dashboard)/app/sites/[siteId]/local/listings/page.tsx",
+  // Rival activity is part of Local competitors now (the same plan): its old address only forwards there.
+  "src/app/(dashboard)/app/sites/[siteId]/local/activity/page.tsx",
 ]);
 
 const screens = () => ROOTS.flatMap((root) => walkFiles(path.join(repoRoot, root), new Set([".tsx"])))

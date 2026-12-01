@@ -1,0 +1,17 @@
+# Visibility → Local → Citations — the approved look (board "ListingsNew" of docs/plans/assets/local-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Back to Google Business Profile
+  page-header: ‹the record's name›
+settings-card: Find a business
+  field: Business name and town
+  filter: Where to look
+  primary-action: Find
+table: Office | Where | Reviews | Rating | Added | Take this profile off
+  table-bar
+  table-controls
+    search: Find an office…
+    filter: Show: Your offices
+  table-footer
+    select: Rows per page

@@ -4,7 +4,6 @@ import type { SeoOperation } from "./dataForSeoRegistry";
 import {
   BUSINESS_POSTS_OPERATION,
   BUSINESS_PROFILE_OPERATION,
-  BUSINESS_QUESTIONS_OPERATION,
   LOCAL_MARKET_OPERATION,
   MAP_CHECK_OPERATION,
   MARKET_REFRESH_DAYS,
@@ -12,7 +11,6 @@ import {
   LOCAL_OPERATIONS,
   businessPostsParams,
   businessProfileParams,
-  businessQuestionsParams,
   localMarketParams,
   localPeriodStart,
   mapCheckParams,
@@ -23,6 +21,8 @@ import { holdSearches } from "./holdLists";
 import { counted, withinFanOutLimit, type PlannedCheck } from "./fanOutFirstCheckSteps";
 import { SEO_KEYWORD_CHECKS_PER_WEBSITE } from "./seoCollectionPolicy";
 import { isTrackedHold } from "./utils/websitePairing";
+import { featuresOf } from "./utils/rankFacts";
+import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { wordsOf } from "./utils/wordStarts";
 
 /**
@@ -34,10 +34,11 @@ import { wordsOf } from "./utils/wordStarts";
  * profile, map check or market asked by two companies is one purchase.
  *
  * - **Each office's and each watched rival's profile**, read whole once a
- *   week, and their posts and questions.
- * - **Every tracked search on Google Maps from each office's own map point**
- *   (D6, D21) — a search naming one office's town from that office only —
- *   every run.
+ *   week, and their posts. Questions are no longer bought: Google closed
+ *   questions and answers on profiles in November 2025 (local-redo-plan, L3).
+ * - **Local rankings' searches on Google Maps from each office's own map
+ *   point** (D6, D21; local-redo-plan L1): the tracked searches and the most
+ *   searched keywords that show a local pack (`mapSearchesByOffice`).
  * - **Each office's local market**: the businesses of its main category round
  *   it, once a month.
  *
@@ -61,6 +62,50 @@ export function officesForSearch<Office extends { town?: string }>(keyword: stri
     return town !== "" && words.includes(` ${town} `);
   });
   return named.length > 0 ? named : [...offices];
+}
+
+/** A website's keywords read, most searched first, looking for those whose results page shows a local pack. */
+const KEYWORDS_READ_FOR_MAPS = 2000;
+
+/**
+ * The searches Local rankings checks on Google Maps from each office (local-redo-plan-2026-12-01.md, L1): the
+ * website's tracked searches, then its most searched Organic keywords whose results page shows a local pack, up to
+ * the limit for each office. A search naming one office's town goes to that office alone (D21). The planner buys
+ * these and the screens read them, so both always name the same searches.
+ */
+export async function mapSearchesByOffice(
+  ctx: { db: QueryCtx["db"] },
+  hold: Doc<"companyWebsites">,
+  offices: readonly Doc<"listings">[],
+  limits: { localRankingSearches: number; trackedPerSite: number; fanOutTrackedPerSite: number },
+): Promise<Map<string, string[]>> {
+  const placed = offices.filter((office) => office.point);
+  const byOffice = new Map<string, string[]>(placed.map((office) => [office._id as string, []]));
+  const tracked = withinFanOutLimit(
+    await holdSearches(ctx, hold._id, Math.min(SEO_KEYWORD_CHECKS_PER_WEBSITE, limits.trackedPerSite), { activeOnly: true }),
+    limits.fanOutTrackedPerSite,
+  );
+  for (const search of tracked) {
+    for (const office of officesForSearch(search.keyword, placed)) byOffice.get(office._id)?.push(search.keyword);
+  }
+  const picked = new Map<string, number>(placed.map((office) => [office._id as string, 0]));
+  const full = () => [...picked.values()].every((count) => count >= limits.localRankingSearches);
+  let read = 0;
+  const keywords = ctx.db
+    .query("siteKeywordRanks")
+    .withIndex("by_site_volume", (q) => q.eq("websiteId", hold.websiteId).eq("locationCode", hold.locationCode ?? DEFAULT_LOCATION_CODE))
+    .order("desc");
+  for await (const row of keywords) {
+    if (placed.length === 0 || full() || (read += 1) > KEYWORDS_READ_FOR_MAPS) break;
+    if (row.status === "LOST" || !featuresOf(row.serpFeatures).includes("local_pack")) continue;
+    for (const office of officesForSearch(row.keyword, placed)) {
+      const list = byOffice.get(office._id)!;
+      if (list.includes(row.keyword) || picked.get(office._id)! >= limits.localRankingSearches) continue;
+      list.push(row.keyword);
+      picked.set(office._id, picked.get(office._id)! + 1);
+    }
+  }
+  return byOffice;
 }
 
 /**
@@ -114,22 +159,17 @@ export async function localSteps(
   for (const listing of [...offices, ...rivals]) {
     steps.push(one(BUSINESS_PROFILE_OPERATION, businessProfileParams(listing.key), week));
     steps.push(one(BUSINESS_POSTS_OPERATION, businessPostsParams(listing.key), week));
-    steps.push(one(BUSINESS_QUESTIONS_OPERATION, businessQuestionsParams(listing.key), week));
   }
   for (const office of offices) {
     if (office.point && office.categoryIds?.[0]) {
       steps.push(one(LOCAL_MARKET_OPERATION, localMarketParams(office.categoryIds[0], office.point, limits.localMarketKm, limits.localMarketBusinesses), month));
     }
   }
-  // The searches the website's Google checks are made for (`searchSteps` in `seoCollection.ts`), each from its offices.
-  const searches = withinFanOutLimit(
-    await holdSearches(ctx, hold._id, Math.min(SEO_KEYWORD_CHECKS_PER_WEBSITE, limits.trackedPerSite), { activeOnly: true }),
-    limits.fanOutTrackedPerSite,
-  );
-  const placed = offices.filter((office) => office.point);
-  for (const search of searches) {
-    for (const office of officesForSearch(search.keyword, placed)) {
-      steps.push(one(MAP_CHECK_OPERATION, mapCheckParams(search.keyword, office.point!, limits.localMapDepth)));
+  // Local rankings' searches, each from the offices it is checked from: the same list the screens read.
+  const byOffice = await mapSearchesByOffice(ctx, hold, offices, limits);
+  for (const office of offices) {
+    for (const keyword of byOffice.get(office._id) ?? []) {
+      steps.push(one(MAP_CHECK_OPERATION, mapCheckParams(keyword, office.point!, limits.localMapDepth)));
     }
   }
   return steps;

@@ -7,7 +7,7 @@ switches in charts or tables - we do drop downs" and "this needs to be a lot bet
 On the redraw to that standard: "Yes, closer". Then: "can you make this into a plan please", and to the eight
 decisions below: yes to each, with "Citations" for the setup page's name.
 
-**Status:** drawn and planned. Every decision agreed on 1 December 2026. Nothing built: building waits for his go.
+**Status:** built on dev on 1 December 2026, after his go ("when he's finished you can build this"). Not committed. The full check, smoke tests and build in a copy have not run. See "Built" at the end.
 
 **The drawing:** https://claude.ai/artifact/5X7cQ2kFSK75GBgC4pyqiV ("Local, redone"). Today's pages sit beside each
 redone one. The boards are copied into `docs/plans/assets/local-redo/` once he approves them.
@@ -183,4 +183,31 @@ row opens its own page. Every 12-month chart has Google's updates on it. Every w
 | 4 | Local competitors, both competitor pages, Citations | 25% |
 | 5 | The eye on every page, words in English and Italian, look tests, real presses, the full check | 15% |
 
-Overall: drawn and planned. Built: 0%.
+Overall: built, about 95%. What's left is the full check, the smoke tests and the build in a copy before any commit.
+
+## Built (1 December 2026)
+
+Built on dev, not committed.
+
+- **Data.** Local rankings checks each office's tracked searches and its 20 most searched keywords that show a local
+  pack (`mapSearchesByOffice`, `convex/localPlanning.ts`), with a limit of 10, 20 or 40 (`localRankingSearches`). The
+  questions purchase is retired. Map checks are kept 400 days. Each chart's months are a read of their own
+  (`profileMonths`, `rankingMonths`, `competitorMonths`), so every page reads within its budget in `code-ratchets.json`.
+- **Pages.** Google Business Profile, Local rankings, a search's own page, Local competitors, a business's page and
+  Citations, as drawn. Rival activity forwards to Local competitors, and Citations left the menu. Citations' Where to
+  look is a compact drop-down, as the pagination rule asks.
+- **The eye.** Rival activity's and Your listings' eyes are retired. Google Business Profile drops what reviews talk
+  about (it's on Reviews) and reads its chart's local pack. Local rankings no longer says who tops the map, which only
+  each search's page shows, and says which searches rose and fell most instead. A search's own page gains its eye, with
+  its own rules and every-period test. Every office (L7, the page left as it is) gains its own eye too: an entry, rules
+  setting office beside office, and an every-period test, after he asked on 1 December to "wire in what hakken sees".
+  The chat apps read the same. The panel now says "1 search" and "1 post", not "1 searches". The local pack has one
+  name in the eye and the advice lines ("search in the local pack", never "map box").
+- **Words.** Six fresh reads. Every fault they found is fixed, including the old page names left in Reviews, a
+  business's page and the admin limits, and Local's older advice lines ("map box", "rivals", "link").
+- **Presses.** One real press on each of the six pages with an eye, and two refreshes after rules changed, about 6 US
+  cents each (about 50 cents in all). All read well.
+- **Checks run.** The type check, lint, the guards and the 2,033 affected tests pass. The look outlines are in
+  `docs/plans/assets/local-redo/look/`.
+- **Not done.** The full check, the smoke tests and the build in a copy. The "ai agency" two-positions question stays
+  separate, as agreed.

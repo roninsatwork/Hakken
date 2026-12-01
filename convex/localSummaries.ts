@@ -3,9 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { readFanOutLimits } from "./fanOutLimits";
-import { localWatchList, officesForSearch } from "./localPlanning";
-import { holdSearches } from "./holdLists";
-import { SEO_KEYWORD_CHECKS_PER_WEBSITE } from "./seoCollectionPolicy";
+import { localWatchList, mapSearchesByOffice } from "./localPlanning";
 import { readListingActivity } from "./localListings";
 import { isTrackedHold } from "./utils/websitePairing";
 
@@ -60,11 +58,8 @@ export async function localNumbers(ctx: Reader, hold: Doc<"companyWebsites">) {
   const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
   const { offices, rivals } = await localWatchList(ctx, hold, limits);
   const first = offices[0];
-  // The searches the first office is checked for, as the planner chooses them: its Map rankings' rows.
-  const searches = first
-    ? (await holdSearches(ctx, hold._id, Math.min(SEO_KEYWORD_CHECKS_PER_WEBSITE, limits.trackedPerSite), { activeOnly: true }))
-      .filter((search) => officesForSearch(search.keyword, offices.filter((office) => office.point)).some((office) => office._id === first._id)).length
-    : 0;
+  // The searches the first office is checked for, as the planner chooses them: its Local rankings' rows.
+  const searches = first ? ((await mapSearchesByOffice(ctx, hold, offices, limits)).get(first._id) ?? []).length : 0;
   const market = first?.point && first.categoryIds?.[0]
     ? await ctx.db
       .query("localMarketParts")

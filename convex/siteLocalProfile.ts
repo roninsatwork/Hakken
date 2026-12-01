@@ -22,7 +22,9 @@ import {
 } from "./localReads";
 import { hostOfWebsite } from "./localParse";
 import { readReviews } from "./localReviews";
-import { starsByTopic } from "./siteReviews";
+import { monthsEnding, starsByTopic } from "./siteReviews";
+import { mapMonths, profileMonths as profileReadings } from "./localMonths";
+import { ukDay } from "./utils/calendarPeriods";
 
 /**
  * Visibility → Local → Business profile, and Every office side by side
@@ -191,7 +193,8 @@ export const readBusinessProfile = seeing(async (ctx: SiteReader, args: { siteId
   if (!office) return { offices: options, office: null };
 
   const mine = rivalsOf(office, rivals, rivalOffice);
-  const { checks, boxes } = await officeMap(ctx, office, await officeSearches(ctx, site, office, offices));
+  const searches = await officeSearches(ctx, site, office, offices);
+  const { checks, boxes } = await officeMap(ctx, office, searches);
   const also = office.profile?.alsoSearched ?? [];
   const alsoListings = new Map<string, Doc<"listings">>();
   for (const entry of also) {
@@ -248,6 +251,52 @@ export const readBusinessProfile = seeing(async (ctx: SiteReader, args: { siteId
     },
   };
 }, businessProfileSees);
+
+/**
+ * Google Business Profile's 12-month chart, a read of its own so the page reads within its budget, as Reviews' competitor
+ * months are (local-redo-plan-2026-12-01.md): the office and the competitors tracked against it, month by month. Rating
+ * and photos from each reading, and how many of the office's searches each is in the local pack for. Reviews stay on the
+ * Reviews pages (reviews-redo-plan-2026-12-01.md, decision 2).
+ */
+export const profileMonths = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: businessProfileArgs,
+  returns: v.object({
+    lines: v.array(v.object({
+      key: v.string(),
+      name: v.string(),
+      you: v.boolean(),
+      months: v.array(v.object({ month: v.string(), rating: v.union(v.number(), v.null()), photos: v.union(v.number(), v.null()), inPack: v.union(v.number(), v.null()) })),
+    })),
+  }),
+  handler: async (ctx, args) => await readProfileMonths(ctx, args),
+});
+
+/** profileMonths's answer: the screen's chart, and a chat app's question's (`chatAppEyes/visibility.ts`). */
+export async function readProfileMonths(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; officeId?: Id<"listings"> }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const { offices, rivals, rivalOffice } = await localSetup(ctx, site, true);
+  const office = openOffice(offices, args.officeId);
+  if (!office) return { lines: [] };
+  return { lines: await profileLines(ctx, office, rivalsOf(office, rivals, rivalOffice), await officeSearches(ctx, site, office, offices)) };
+}
+
+/** The office and its competitors, month by month: Google Business Profile's 12-month chart. */
+async function profileLines(ctx: SiteReader, office: Doc<"listings">, competitors: readonly Doc<"listings">[], searches: readonly string[]) {
+  const months = monthsEnding(ukDay(), 12);
+  const businesses = [office, ...competitors];
+  const map = office.point ? await mapMonths(ctx, office.point, searches, businesses.map((business) => business._id), months) : new Map();
+  return await Promise.all(businesses.map(async (business) => {
+    const profile = await profileReadings(ctx, business._id, months);
+    const places = map.get(business._id) ?? [];
+    return {
+      key: business._id as string,
+      name: business.name,
+      you: business._id === office._id,
+      months: months.map((month, at) => ({ month, rating: profile[at]?.rating ?? null, photos: profile[at]?.photos ?? null, inPack: places[at]?.inPack ?? null })),
+    };
+  }));
+}
 
 const everyOfficeArgs = { siteId: v.id("companyWebsites") };
 

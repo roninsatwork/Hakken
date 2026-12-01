@@ -1,0 +1,23 @@
+# Visibility → Local → A search's own page — the approved look (board "SearchNew" of docs/plans/assets/local-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Back to Local rankings
+  page-header: ‹the record's name›
+figures
+  figure: Local rank
+  figure: Position
+  figure: Average rating
+  figure: Reviews
+chart-card: Local rank over time
+  filter: Compare: Competitors
+  filter: Show: Local rank
+  filter: Businesses
+table: Business | Local rank | Up or down | Rating | Reviews
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a business…
+    filter: Show
+  table-footer
+    select: Rows per page

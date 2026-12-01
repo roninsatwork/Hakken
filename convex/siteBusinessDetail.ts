@@ -11,7 +11,9 @@ import { shownMentionsOf } from "./siteWebMentions";
 import { listingsById, localSetup, officeChecks, officeSearches, searchVolumesOf } from "./localReads";
 import { listingAddress, readListingActivity, readListingWeeks } from "./localListings";
 import { readReviews } from "./localReviews";
-import { reviewFiguresOf } from "./siteReviews";
+import { monthlyReviews, monthsEnding, reviewFiguresOf } from "./siteReviews";
+import { activityMonths, mapMonths, profileMonths } from "./localMonths";
+import { ukDay } from "./utils/calendarPeriods";
 import { activityKindValidator, weekLines } from "./siteLocalMarket";
 import { siteKindOf } from "./utils/siteKinds";
 import { unpackColumn } from "./utils/packedColumns";
@@ -88,6 +90,8 @@ export const businessDetail = moduleQuery({
     profileUrl: v.union(v.string(), v.null()),
     /** A rival the company watches, by its own hold: its Google rankings beside yours are on Competitors. */
     rivalId: v.union(v.id("companyWebsites"), v.null()),
+    /** Its Google profile, when one is known: what Track as a competitor links (local-redo-plan-2026-12-01.md). */
+    listingId: v.union(v.id("listings"), v.null()),
     /** Watched as a competitor website or as a rival's Google profile. */
     watched: v.boolean(),
     figures: v.object({
@@ -119,6 +123,26 @@ export const businessDetail = moduleQuery({
     map: v.array(v.object({ search: v.string(), volume: v.union(v.number(), v.null()), it: v.union(v.number(), v.null()), you: v.union(v.number(), v.null()) })),
     mentions: v.array(v.object({ url: v.string(), host: v.string(), title: v.union(v.string(), v.null()), day: v.string(), kind: v.number(), tone: v.number(), linked: v.number() })),
     posts: v.array(v.object({ day: v.string(), kind: activityKindValidator, text: v.union(v.string(), v.null()), from: v.union(v.number(), v.null()), to: v.union(v.number(), v.null()) })),
+    /**
+     * It and your office, month by month: the page's 12-month chart (local-redo-plan-2026-12-01.md). A competitor you
+     * track has its posts, reviews, rating and photos; any business has its local pack and local rank on your searches.
+     * A figure that isn't read for it is null.
+     */
+    lines: v.array(v.object({
+      key: v.string(),
+      name: v.string(),
+      you: v.boolean(),
+      months: v.array(v.object({
+        month: v.string(),
+        posts: v.union(v.number(), v.null()),
+        reviews: v.union(v.number(), v.null()),
+        newReviews: v.union(v.number(), v.null()),
+        rating: v.union(v.number(), v.null()),
+        photos: v.union(v.number(), v.null()),
+        inPack: v.union(v.number(), v.null()),
+        average: v.union(v.number(), v.null()),
+      })),
+    })),
     seen: seenValidator,
   }),
   handler: async (ctx, args) => await readBusinessDetail(ctx, args),
@@ -186,8 +210,8 @@ export async function readBusinessDetail(ctx: SiteReader, args: ObjectType<typeo
 
   // Google Maps: its place and yours on the office's searches.
   const map = [];
+  const searches = office && listing ? await officeSearches(ctx, site, office, setup.offices) : [];
   if (office && listing) {
-    const searches = await officeSearches(ctx, site, office, setup.offices);
     const checks = await officeChecks(ctx, office, searches, false);
     const volumes = await searchVolumesOf(ctx, site, [...checks.keys()]);
     for (const [search, check] of checks) {
@@ -276,6 +300,7 @@ export async function readBusinessDetail(ctx: SiteReader, args: ObjectType<typeo
     km,
     profileUrl: listing ? listingAddress(listing) : null,
     rivalId: rival?.hold._id ?? null,
+    listingId: listing?._id ?? null,
     watched: Boolean(rival) || watchedListing,
     figures,
     questions,
@@ -283,10 +308,43 @@ export async function readBusinessDetail(ctx: SiteReader, args: ObjectType<typeo
     map,
     mentions: mentionRows.map(({ about: _about, strength: _strength, ...row }) => row),
     posts,
+    lines: office && listing ? await businessLines(ctx, listing, office, setup.rivals.some((entry) => entry._id === listing._id), searches) : [],
     reviews: [...itsReviews].sort((left, right) => right.day.localeCompare(left.day)).map((review) => ({ id: review.id, day: review.day, stars: review.stars, replied: Boolean(review.replyDay) })),
     beside,
     seen: seen(says, steps),
   };
+}
+
+/**
+ * A business and your office, month by month, for its page's 12-month chart. Posts, reviews, rating and photos are read
+ * only for a competitor you track and your own office, so for any other business they're null, never 0.
+ */
+async function businessLines(ctx: SiteReader, listing: Doc<"listings">, office: Doc<"listings">, tracked: boolean, searches: readonly string[]) {
+  const months = monthsEnding(ukDay(), 12);
+  const map = office.point ? await mapMonths(ctx, office.point, searches, [listing._id, office._id], months) : new Map();
+  const lineOf = async (business: Doc<"listings">, read: boolean) => {
+    const [activity, profile, reviews] = read
+      ? await Promise.all([activityMonths(ctx, business._id, months), profileMonths(ctx, business._id, months), readReviews(ctx, business._id)])
+      : [null, null, null];
+    const reviewMonths = reviews ? monthlyReviews(reviews, business.reviews ?? null, months) : null;
+    const places = map.get(business._id) ?? [];
+    return {
+      key: business._id as string,
+      name: business.name,
+      you: business._id === office._id,
+      months: months.map((month, at) => ({
+        month,
+        posts: activity?.[at]?.posts ?? null,
+        reviews: reviewMonths?.[at]?.total ?? null,
+        newReviews: reviewMonths?.[at]?.new ?? null,
+        rating: profile?.[at]?.rating ?? null,
+        photos: profile?.[at]?.photos ?? null,
+        inPack: places[at]?.inPack ?? null,
+        average: places[at]?.average ?? null,
+      })),
+    };
+  };
+  return listing._id === office._id ? [await lineOf(office, true)] : [await lineOf(office, true), await lineOf(listing, tracked)];
 }
 
 /** The distance between two points on the map, in kilometres. */

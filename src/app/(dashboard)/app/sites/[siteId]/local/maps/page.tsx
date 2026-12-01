@@ -1,29 +1,29 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MapPin } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { CUT_COLUMN, PositionCell } from "../../../_components/SiteCells";
+import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
 import { ListDownload } from "../../../_components/SiteDownloads";
+import { YearChart } from "../../../_components/YearChart";
+import { formatMonthInWords, formatNumber } from "../../../_components/siteFormat";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
 import { mapsSees } from "@/convex/utils/sees/eyeData/visibilityLocal";
 import { useSitePager } from "../../../_components/useSitePagedTable";
-import { sharedSiteQuery, useSiteParam, useSiteSearch } from "../../../_components/useSiteParam";
+import { sharedSiteQuery, useSiteSearch, useSiteTicks } from "../../../_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
 import { FigureCell, LocalSetupNotice, OfficeSwitch, useOfficeId, useOfficeName } from "../_components/LocalParts";
-import { useSearchParams } from "next/navigation";
 
 type Row = {
   keyword: string;
@@ -31,43 +31,44 @@ type Row = {
   place: number | null;
   change: number | null;
   googlePosition: number | null;
-  top: string | null;
-  topIsYou: boolean;
   checkedDay: string | null;
 };
 
-const BOXES = ["in", "below", "off"] as const;
-type Box = (typeof BOXES)[number];
-const MOVES = ["up", "down"] as const;
+/** Where a search leaves the office: in the local pack (Google's top three on the map), below it, off the map, or not checked yet. */
+const PACKS = ["in", "below", "off", "later"] as const;
+type Pack = (typeof PACKS)[number];
+const PACK_TONES: Record<Pack, StatusTone> = { in: "success", below: "info", off: "neutral", later: "neutral" };
+const MOVES = ["up", "down", "same"] as const;
 type Move = (typeof MOVES)[number];
 
-/** Where a place leaves an office: in Google's map box (the top three), below it, or not among those read. */
-function boxOf(place: number | null): Box | null {
-  if (place === null) return null;
+function packOf(place: number | null): Pack {
+  if (place === null) return "later";
   if (place === 0) return "off";
   return place <= 3 ? "in" : "below";
 }
+function moveOf(row: Row): Move {
+  return (row.change ?? 0) > 0 ? "up" : (row.change ?? 0) < 0 ? "down" : "same";
+}
 
-const SORTS: SiteSortColumns<Row, "search" | "volume" | "onMaps" | "change" | "box" | "position" | "top"> = {
+const SORTS: SiteSortColumns<Row, "search" | "volume" | "rank" | "change" | "pack" | "position"> = {
   search: { value: (row) => row.keyword, first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
-  onMaps: { value: (row) => (row.place ? row.place : null), first: "asc" },
+  rank: { value: (row) => (row.place ? row.place : null), first: "asc" },
   change: { value: (row) => row.change, first: "desc" },
-  box: { value: (row) => (row.place ? row.place : null), first: "asc" },
+  pack: { value: (row) => PACKS.indexOf(packOf(row.place)), first: "asc" },
   position: { value: (row) => row.googlePosition, first: "asc" },
-  top: { value: (row) => row.top, first: "asc" },
 };
 const keywordOf = (row: Row) => row.keyword;
 
 /**
- * Visibility → Local → Map rankings (docs/plans/active/discovery-local-
- * reputation-ai-plan.md, D6, D18; drawn as "Local · Map rankings"): where an
- * office sits on Google Maps for each tracked search, checked from its own
- * address, against Google's map box and the business first on the map.
+ * Visibility → Local → Local rankings (docs/plans/active/local-redo-plan-2026-12-01.md; Map rankings until then): where
+ * an office ranks on Google Maps for the searches it is checked for, its tracked searches and its most searched keywords
+ * that show a local pack (L1). The standard Competitor comparison set on 1 December: the title, one 12-month chart of
+ * the office beside the competitors tracked against it, then one lean table whose bar gives only its count. A row opens
+ * the search's own page.
  */
-export default function LocalMapsPage() {
+export default function LocalRankingsPage() {
   const t = useTranslations("sites.local.maps");
-  const tl = useTranslations("sites.local");
   const tn = useTranslations("sites.seesNames");
   const siteId = useSiteId();
   const site = useSite();
@@ -76,99 +77,95 @@ export default function LocalMapsPage() {
   const officeId = useOfficeId();
   const officeName = useOfficeName();
   const data = useQuery(api.siteLocalMaps.mapRankings, { siteId, ...(officeId ? { officeId } : {}) });
+  // The chart's months are a read of their own, so the page reads within its budget (as Reviews' competitor months).
+  const chart = useQuery(api.siteLocalMaps.rankingMonths, { siteId, ...(officeId ? { officeId } : {}) });
   const [search, setSearch, term] = useSiteSearch();
-  const [box, setBox] = useSiteParam<Box | "">("box", "", BOXES);
-  const [move, setMove] = useSiteParam<Move | "">("moved", "", MOVES);
+  const [packTicks, setPacks] = useSiteTicks("pack");
+  const [moveTicks, setMoves] = useSiteTicks("moved");
+  const packs = packTicks ?? [...PACKS];
+  const moves = moveTicks ?? [...MOVES];
 
   const matches = wordStartMatcher(term);
-  const matching = data?.rows.filter((row) => (!matches || matches(row.keyword, row.top))
-    && (!box || boxOf(row.place) === box)
-    && (!move || (move === "up" ? (row.change ?? 0) > 0 : (row.change ?? 0) < 0)));
-  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "onMaps", name: keywordOf });
+  const matching = (data?.rows as Row[] | undefined)?.filter((row) => (!matches || matches(row.keyword))
+    && packs.includes(packOf(row.place))
+    && moves.includes(moveOf(row)));
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "volume", name: keywordOf });
   const pager = useSitePager(sorted, { isLoading: data === undefined });
   const office = data?.office ?? null;
-  const figures = data?.figures;
   const recordHref = (keyword: string) => {
     const query = new URLSearchParams(sharedSiteQuery(params).replace(/^\?/, ""));
     query.set("keyword", keyword);
     if (office) query.set("office", office.listingId);
     return `/app/sites/${siteId}/local/maps/search?${query}`;
   };
-  const boxWords = (place: number | null) => {
-    const where = boxOf(place);
-    return where === null ? null : t(`boxes.${where}`);
+
+  // The 12-month chart: the office, then the competitors tracked against it, each month's local pack and average rank.
+  const lines = chart?.lines ?? [];
+  const months = lines[0]?.months.map((entry) => entry.month) ?? [];
+  const valueAt = (key: string, month: string, measure: string) => {
+    const point = lines.find((line) => line.key === key)?.months.find((entry) => entry.month === month);
+    return (measure === "average" ? point?.average : point?.inPack) ?? null;
   };
+  const youKey = lines.find((line) => line.you)?.key ?? "";
+  // The month a row's move is counted from: the one before its newest check.
+  const checked = (data?.rows as Row[] | undefined)?.find((row) => row.checkedDay)?.checkedDay ?? null;
+  const before = checked ? formatMonthInWords(new Date(Date.UTC(Number(checked.slice(0, 4)), Number(checked.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7)) : null;
+  const head = (key: string, hover: string) => <span className="whitespace-nowrap" title={hover}>{t(`columns.${key}`)}</span>;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         icon={<MapPin className="h-6 w-6 text-brand" />}
         title={t("title")}
-        description={t("description")}
+        description={office ? t("description", { office: officeName(office) }) : t("descriptionNoOffice")}
         action={data ? <OfficeSwitch offices={data.offices} open={office?.listingId ?? null} /> : undefined}
       />
-      <SiteSees screen="localMaps" seen={data?.seen} data={mapsSees(data, { searchesChecked: tn("searchesChecked") })} />
+      <SiteSees screen="localMaps" seen={data?.seen} data={mapsSees(data ? { ...data, lines } : data, { searchesChecked: tn("searchesChecked") })} />
       {data && !office ? <LocalSetupNotice siteId={siteId} reason="noOffice" /> : null}
 
-      {office && figures ? (
-        <>
-          <FigureRow>
-            <Figure
-              label={t("figures.mapBox")}
-              emphasis
-              value={tl("of", { count: figures.inBox, of: figures.of })}
-              detail={figures.inBoxChange === null ? <span className="text-secondary">{t("figures.firstCheck")}</span> : <><Change by={figures.inBoxChange} arrow={figures.inBoxChange >= 0 ? "up" : "down"} /> <span className="text-secondary">{t("figures.onLastCheck")}</span></>}
-            />
-            <Figure label={t("figures.average")} value={figures.averagePlace === null ? "–" : figures.averagePlace.toFixed(1)} detail={<span className="text-secondary">{t("figures.averageDetail", { count: figures.onMap })}</span>} />
-            <Figure label={t("figures.notOnMap")} value={figures.notOnMap} detail={<span className="text-secondary">{t("figures.notOnMapDetail", { depth: data.depth })}</span>} />
-            <Figure
-              label={t("figures.topMost")}
-              value={figures.topMost ? (figures.topMost.you ? tl("you", { name: figures.topMost.name }) : figures.topMost.name) : "–"}
-              detail={<span className="text-secondary">{figures.topMost ? t("figures.topMostDetail", { count: figures.topMost.first, of: figures.of }) : t("figures.notChecked")}</span>}
-            />
-          </FigureRow>
-          <Notice>{t("notice", { office: officeName(office) })}</Notice>
-        </>
+      {office ? (
+        <YearChart
+          dated={false}
+          businesses
+          title={t("chartTitle")}
+          exportName={`${site?.host ?? "site"}-local-rankings`}
+          host={officeName(office)}
+          months={months}
+          measures={[{ key: "inPack", name: t("measures.inPack") }, { key: "average", name: t("measures.average") }]}
+          opening={["inPack"]}
+          openingLines="tracked"
+          reversed={["average"]}
+          own={(month, measure) => valueAt(youKey, month, measure)}
+          tracked={{
+            websites: lines.map((line) => ({ key: line.key, name: line.name, isYou: line.you })),
+            measures: ["inPack", "average"],
+            value: valueAt,
+          }}
+        />
       ) : null}
 
       <DataTable
         rows={pager.pageRows}
-        rowKey={(row) => row.keyword}
+        rowKey={keywordOf}
         onRowClick={(row) => router.push(recordHref(row.keyword))}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         filters={
           <>
-            <Select chip={{ label: t("boxFilter"), choice: box ? t(`boxes.${box}`) : null }} value={box} onChange={(value) => setBox(value as Box | "")}>
-              <option value="">{t("everySearch")}</option>
-              {BOXES.map((entry) => <option key={entry} value={entry}>{t(`boxes.${entry}`)}</option>)}
-            </Select>
-            <Select chip={{ label: t("moveFilter"), choice: move ? t(`moves.${move}`) : null }} value={move} onChange={(value) => setMove(value as Move | "")}>
-              <option value="">{t("anyMove")}</option>
-              {MOVES.map((entry) => <option key={entry} value={entry}>{t(`moves.${entry}`)}</option>)}
-            </Select>
+            <TickSelect label={t("packFilter")} everyWord={t("packEvery")} choices={PACKS.map((entry) => ({ key: entry, label: t(`packs.${entry}`) }))} ticked={packs} onChange={setPacks} />
+            <TickSelect label={t("moveFilter")} everyWord={t("moveEvery")} choices={MOVES.map((entry) => ({ key: entry, label: t(`moves.${entry}`) }))} ticked={moves} onChange={setMoves} />
           </>
         }
-        cardHeader={<TableBar footer={pager.footer} noun="searches" actions={<ListDownload fileName={`${site?.host ?? "site"}-map-rankings`} rows={sorted ?? []} columns={[{ header: t("columns.search"), value: (row) => row.keyword }, { header: t("columns.volume"), value: (row) => row.volume }, { header: t("columns.onMaps"), value: (row) => (row.place === 0 ? null : row.place) }, { header: t("columns.change"), value: (row) => row.change }, { header: t("columns.box"), value: (row) => boxWords(row.place) }, { header: t("columns.position"), value: (row) => row.googlePosition }, { header: t("columns.top"), value: (row) => row.top }]} />} />}
-        empty={{ icon: <MapPin className="h-8 w-8 text-muted/30" />, label: term || box || move ? t("noMatch") : office ? t("empty") : t("noOffice") }}
+        cardHeader={<TableBar footer={pager.footer} noun="searches" actions={<ListDownload fileName={`${site?.host ?? "site"}-local-rankings`} rows={sorted ?? []} columns={[{ header: t("columns.search"), value: (row) => row.keyword }, { header: t("columns.volume"), value: (row) => row.volume }, { header: t("columns.rank"), value: (row) => (row.place ? row.place : null) }, { header: t("columns.change"), value: (row) => row.change }, { header: t("columns.pack"), value: (row) => t(`packs.${packOf(row.place)}`) }, { header: t("columns.position"), value: (row) => row.googlePosition }]} />} />}
+        empty={{ icon: <MapPin className="h-8 w-8 text-muted/30" />, label: term || packTicks || moveTicks ? t("noMatch") : office ? t("empty") : t("noOffice") }}
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "search", header: t("columns.search"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <span className="truncate text-[13px] text-foreground">{row.keyword}</span> },
-          { key: "volume", header: t("columns.volume"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
-          { key: "onMaps", header: t("columns.onMaps"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.place ? row.place : null} /> },
-          { key: "change", header: t("columns.change"), align: "right", sortable: true, cell: (row) => <Change by={row.change} same={row.place !== null && row.place > 0} /> },
-          {
-            key: "box",
-            header: t("columns.box"),
-            sortable: true,
-            cell: (row) => {
-              const where = boxOf(row.place);
-              if (where === null) return <span className="text-[12px] text-muted">{t("notChecked")}</span>;
-              return <StatusLabel tone={where === "in" ? "success" : where === "below" ? "info" : "neutral"}>{t(`boxes.${where}`)}</StatusLabel>;
-            },
-          },
-          { key: "position", header: t("columns.position"), align: "right", sortable: true, cell: (row) => <PositionCell position={row.googlePosition} /> },
-          { key: "top", header: t("columns.top"), sortable: true, cell: (row) => <span className="text-[12px] text-secondary">{row.top ? (row.topIsYou ? tl("youShort") : row.top) : "–"}</span> },
+          { key: "search", header: t("columns.search"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={recordHref(row.keyword)} className="text-[13px] text-foreground">{row.keyword}</RecordLinkCell> },
+          { key: "volume", header: head("volume", t("columns.volumeHint")), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} text={row.volume === null ? undefined : formatNumber(row.volume)} /> },
+          { key: "rank", header: head("rank", t("columns.rankHint")), align: "right", sortable: true, cell: (row) => <FigureCell value={row.place ? row.place : null} /> },
+          { key: "change", header: head("change", before ? t("columns.changeHint", { month: before }) : t("columns.changeHintFirst")), align: "right", sortable: true, cell: (row) => <Change by={row.change} same={row.place !== null && row.place > 0} /> },
+          { key: "pack", header: head("pack", t("columns.packHint")), sortable: true, cell: (row) => <StatusLabel tone={PACK_TONES[packOf(row.place)]}>{t(`packs.${packOf(row.place)}`)}</StatusLabel> },
+          { key: "position", header: head("position", t("columns.positionHint")), align: "right", sortable: true, cell: (row) => <FigureCell value={row.googlePosition} /> },
         ]}
       />
     </div>

@@ -443,6 +443,7 @@ import type * as libraryArticlesSchema from "../libraryArticlesSchema.js";
 import type * as localDemoSeed from "../localDemoSeed.js";
 import type * as localFiling from "../localFiling.js";
 import type * as localListings from "../localListings.js";
+import type * as localMonths from "../localMonths.js";
 import type * as localParse from "../localParse.js";
 import type * as localPlanning from "../localPlanning.js";
 import type * as localReads from "../localReads.js";
@@ -1610,6 +1611,7 @@ declare const fullApi: ApiFromModules<{
   localDemoSeed: typeof localDemoSeed;
   localFiling: typeof localFiling;
   localListings: typeof localListings;
+  localMonths: typeof localMonths;
   localParse: typeof localParse;
   localPlanning: typeof localPlanning;
   localReads: typeof localReads;

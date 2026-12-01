@@ -6,6 +6,10 @@ import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { listingRowOf, listingRowValidator } from "./localListings";
+import { mapMonths, searchRankMonths } from "./localMonths";
+import { monthsEnding } from "./siteReviews";
+import { ukDay } from "./utils/calendarPeriods";
+import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import {
   MAP_BOX,
   averageOf,
@@ -15,6 +19,7 @@ import {
   officeChecks,
   officeSearches,
   openOffice,
+  rivalsOf,
   searchVolumesOf,
 } from "./localReads";
 import { unpackColumn } from "./utils/packedColumns";
@@ -30,18 +35,29 @@ import { unpackColumn } from "./utils/packedColumns";
 
 const officeOptionValidator = v.object({ listingId: v.id("listings"), name: v.string(), town: v.union(v.string(), v.null()) });
 
-/** Where the website itself ranks on Google for a search, from the place it is watched from. */
-async function googlePositions(ctx: Parameters<typeof searchVolumesOf>[0], websiteId: Id<"websites">, place: number, keywords: readonly string[]) {
+/**
+ * Where the website itself ranks on Google for a search, as Organic search has it: one source for every search Local
+ * rankings checks, tracked or not (local-redo-plan-2026-12-01.md). Null where it doesn't rank, or no longer does.
+ */
+async function googlePositions(ctx: Parameters<typeof searchVolumesOf>[0], websiteId: Id<"websites">, place: number | undefined, keywords: readonly string[]) {
   const positions = new Map<string, number | null>();
   for (const keyword of keywords) {
-    const stats = await ctx.db
-      .query("websiteSearchStats")
-      .withIndex("by_key", (q) => q.eq("websiteId", websiteId).eq("keyword", keyword).eq("locationCode", place))
+    const rank = await ctx.db
+      .query("siteKeywordRanks")
+      .withIndex("by_site_keyword", (q) => q.eq("websiteId", websiteId).eq("locationCode", place ?? DEFAULT_LOCATION_CODE).eq("keyword", keyword))
       .first();
-    positions.set(keyword, stats?.lastPosition ?? null);
+    positions.set(keyword, rank && rank.status !== "LOST" ? rank.position ?? null : null);
   }
   return positions;
 }
+
+const monthLineValidator = (month: Record<string, ReturnType<typeof v.union>>) => v.object({
+  key: v.string(),
+  name: v.string(),
+  you: v.boolean(),
+  months: v.array(v.object({ month: v.string(), ...month })),
+});
+const nullableNumber = v.union(v.number(), v.null());
 
 const mapRankingsArgs = { siteId: v.id("companyWebsites"), officeId: v.optional(v.id("listings")) };
 
@@ -127,7 +143,9 @@ export const readMapRankings = seeing(async (ctx: SiteReader, args: { siteId: Id
     figures: {
       inBox: checked.filter((row) => boxed(row.place)).length,
       of: checked.length,
-      inBoxChange: twice.length > 0
+      // Only when every search checked now was checked the time before too: once new searches join (the 20 most searched,
+      // local-redo-plan-2026-12-01.md, L1), a move counted over some of them reads as a move over all.
+      inBoxChange: twice.length > 0 && twice.length === checked.length
         ? twice.filter((check) => boxed(check.place)).length - twice.filter((check) => boxed(check.previousPlace)).length
         : null,
       averagePlace: averageOf(checked.filter((row) => row.place! > 0).map((row) => row.place)),
@@ -138,6 +156,40 @@ export const readMapRankings = seeing(async (ctx: SiteReader, args: { siteId: Id
     rows,
   };
 }, mapRankingsSees);
+
+/**
+ * Local rankings' 12-month chart, a read of its own so the page reads within its budget (local-redo-plan-2026-12-01.md):
+ * the office and the competitors tracked against it, month by month over its searches.
+ */
+export const rankingMonths = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: mapRankingsArgs,
+  returns: v.object({ lines: v.array(monthLineValidator({ inPack: nullableNumber, average: nullableNumber })) }),
+  handler: async (ctx, args) => await readRankingMonths(ctx, args),
+});
+
+/** rankingMonths's answer: the screen's chart, and a chat app's question's (`chatAppEyes/visibility.ts`). */
+export async function readRankingMonths(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; officeId?: Id<"listings"> }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const { offices, rivals, rivalOffice } = await localSetup(ctx, site, true);
+  const office = openOffice(offices, args.officeId);
+  if (!office) return { lines: [] };
+  return { lines: await officeLines(ctx, office, rivalsOf(office, rivals, rivalOffice), await officeSearches(ctx, site, office, offices)) };
+}
+
+/** The office and its competitors, month by month over its searches, for Local rankings' 12-month chart. */
+async function officeLines(ctx: SiteReader, office: Doc<"listings">, competitors: readonly Doc<"listings">[], searches: readonly string[]) {
+  if (!office.point) return [];
+  const months = monthsEnding(ukDay(), 12);
+  const businesses = [office, ...competitors];
+  const byListing = await mapMonths(ctx, office.point, searches, businesses.map((business) => business._id), months);
+  return businesses.map((business) => ({
+    key: business._id as string,
+    name: business.name,
+    you: business._id === office._id,
+    months: byListing.get(business._id) ?? [],
+  }));
+}
 
 const mapSearchArgs = { siteId: v.id("companyWebsites"), officeId: v.optional(v.id("listings")), keyword: v.string() };
 
@@ -161,7 +213,11 @@ export const mapSearch = moduleQuery({
       reason: v.union(v.string(), v.null()),
       you: v.boolean(),
       watched: v.boolean(),
+      /** Its local rank on the check before, for Up or down: null when it wasn't among those read, or no check came before. */
+      before: v.union(v.number(), v.null()),
     })),
+    /** You, the local pack and the competitors you track that show, month by month: the search's 12-month chart. */
+    lines: v.array(monthLineValidator({ rank: nullableNumber })),
     seen: seenValidator,
   })),
   handler: async (ctx, args) => await readMapSearch(ctx, args),
@@ -188,6 +244,7 @@ export async function readMapSearch(ctx: SiteReader, args: ObjectType<typeof map
       reason: reason === undefined ? null : latest.reasons[reason] ?? null,
       you: id === office._id,
       watched: watched.has(id),
+      before: before && before.listingIds.includes(id) ? before.listingIds.indexOf(id) + 1 : null,
     }];
   });
   const place = latest.listingIds.indexOf(office._id) + 1;
@@ -210,5 +267,15 @@ export async function readMapSearch(ctx: SiteReader, args: ObjectType<typeof map
     you: listingRowOf(office as Doc<"listings">),
     businesses,
   };
-  return { ...search, seen: mapSearchSees(search) };
+  // The chart's lines: you, then the local pack, then any competitor you track further down.
+  const charted = [office._id, ...latest.listingIds.slice(0, 3), ...latest.listingIds.filter((id) => watched.has(id))]
+    .filter((id, at, all) => all.indexOf(id) === at);
+  const ranks = await searchRankMonths(ctx, office.point, args.keyword, charted, monthsEnding(ukDay(), 12));
+  const lines = charted.map((id) => ({
+    key: id as string,
+    name: id === office._id ? office.name : listings.get(id)?.name ?? "",
+    you: id === office._id,
+    months: ranks.get(id) ?? [],
+  }));
+  return { ...search, lines, seen: mapSearchSees(search) };
 }

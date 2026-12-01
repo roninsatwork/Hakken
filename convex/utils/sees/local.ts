@@ -1,5 +1,4 @@
 import { seen, toPage, toRecord, type Seen, type SeenPhrase, type SeenStep, type SeenTarget } from "../hakkenSees";
-import type { CalendarPeriod } from "../calendarPeriods";
 
 /**
  * What Hakken sees on the Local and Reviews screens (docs/plans/active/
@@ -36,7 +35,8 @@ export function businessProfileSees(result: {
   const { rivalsRating, mapBox } = office.figures;
   const says: Array<Maybe<SeenPhrase>> = [
     mapBox.of > 0 ? { code: "mapBox", a: mapBox.inBox, b: mapBox.of } : { code: "mapNotChecked" },
-    rating !== null && rivalsRating !== null ? { code: rating < rivalsRating ? "ratingBehind" : "ratingAhead", a: rating, b: rivalsRating } : null,
+    // Ahead or behind only when the two differ by a twentieth of a star, as the eye's own rule does: level reads as neither.
+    rating !== null && rivalsRating !== null && Math.abs(rating - rivalsRating) >= 0.05 ? { code: rating < rivalsRating ? "ratingBehind" : "ratingAhead", a: rating, b: rivalsRating } : null,
     fixes.length > 0 ? { code: "toFix", a: fixes.length } : { code: "nothingToFix" },
   ];
   const steps: Array<Maybe<SeenStep>> = [
@@ -79,12 +79,13 @@ export function mapRankingsSees(result: {
   if (!result.office) return seen([{ code: "noOffice" }], [{ code: "linkOffice", link: "yourListings", to: toPage("local/listings") }]);
   if (result.figures.of === 0) return seen([{ code: "notChecked" }]);
   const below = result.rows.filter((row) => row.place !== null && (row.place === 0 || row.place > MAP_BOX)).sort((left, right) => (right.volume ?? 0) - (left.volume ?? 0));
-  const { topMost, inBoxChange } = result.figures;
+  const { inBoxChange } = result.figures;
+  // The move straight after the count it moves, and no word of who tops the map: Local rankings no longer shows that,
+  // each search's own page does (local-redo-plan-2026-12-01.md).
   const says: Array<Maybe<SeenPhrase>> = [
     { code: "inBox", a: result.figures.inBox, b: result.figures.of },
-    below[0] ? { code: "belowBox", a: below.length, text: below[0].keyword } : null,
-    topMost && !topMost.you ? { code: "topMost", text: topMost.name, a: topMost.first } : null,
     inBoxChange ? { code: inBoxChange > 0 ? "upCheck" : "downCheck", a: Math.abs(inBoxChange) } : null,
+    below[0] ? { code: "belowBox", a: below.length, text: below[0].keyword } : null,
   ];
   const steps: Array<Maybe<SeenStep>> = [
     below[0] ? { code: "seeSearch", text: below[0].keyword, link: "seeMapSearch", to: toPage("local/maps/search", { keyword: below[0].keyword, office: result.office.listingId }) } : null,
@@ -137,29 +138,6 @@ export function localMarketSees(result: {
   ];
   const steps: Array<Maybe<SeenStep>> = [
     unwatched[0] ? { code: "lookAt", text: unwatched[0].name, link: "seeBusiness", to: businessOf(unwatched[0].websiteHost, unwatched[0].listingId) } : null,
-  ];
-  return seen(says, steps);
-}
-
-/** Local → Rival activity: rivals' posts against yours, offers running, and questions waiting on your profile. */
-export function rivalActivitySees(result: {
-  rivals: readonly unknown[];
-  /** The date menu's period the posts are counted over (calendar-periods-plan.md, item 11.1). */
-  period: CalendarPeriod;
-  figures: { rivalPosts: number; yourPosts: number; offers: number; offerNames: readonly string[] };
-  questions: ReadonlyArray<{ text: string; yours: boolean; answeredDay: string | null }>;
-}): Seen {
-  if (result.rivals.length === 0) return seen([{ code: "noRivals" }], [{ code: "findRivals", link: "localMarket", to: toPage("local/market") }]);
-  const { rivalPosts, yourPosts, offers, offerNames } = result.figures;
-  const waiting = result.questions.filter((question) => question.yours && question.answeredDay === null);
-  const says: Array<Maybe<SeenPhrase>> = [
-    waiting[0] ? { code: "questionsWaiting", a: waiting.length, text: waiting[0].text } : null,
-    { code: "posts", a: rivalPosts, b: yourPosts, period: result.period },
-    offers > 0 ? { code: "offers", a: offers, text: offerNames[0] ?? "" } : null,
-  ];
-  const steps: Array<Maybe<SeenStep>> = [
-    waiting[0] ? { code: "answerQuestion", text: waiting[0].text, link: "profileManager", to: PROFILE_MANAGER } : null,
-    rivalPosts > yourPosts ? { code: "postMore", link: "profileManager", to: PROFILE_MANAGER } : null,
   ];
   return seen(says, steps);
 }

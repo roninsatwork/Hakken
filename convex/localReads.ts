@@ -1,12 +1,9 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { readFanOutLimits } from "./fanOutLimits";
-import { localWatchList, officesForSearch } from "./localPlanning";
-import { holdSearches } from "./holdLists";
-import { withinFanOutLimit } from "./fanOutFirstCheckSteps";
-import { SEO_KEYWORD_CHECKS_PER_WEBSITE } from "./seoCollectionPolicy";
+import { localWatchList, mapSearchesByOffice } from "./localPlanning";
 import { searchVolumeOf } from "./searchVolumes";
-import { groupOwner, listHold } from "./siteAccess";
+import { groupOwner } from "./siteAccess";
 import type { Site } from "./websiteSiteRows";
 
 /**
@@ -51,25 +48,21 @@ export function rivalsOf(office: Doc<"listings">, rivals: readonly Doc<"listings
   });
 }
 
-/** The tracked searches each office is checked for on Maps, as the planner chooses them (`localPlanning.ts`), read once for every office. */
+/**
+ * The searches each office is checked for on Maps, as the planner chooses them (`mapSearchesByOffice`): the tracked
+ * searches and the most searched keywords that show a local pack (local-redo-plan-2026-12-01.md, L1).
+ */
 export async function searchesByOffice(ctx: Reader, site: Site, offices: readonly Doc<"listings">[]): Promise<Map<Id<"listings">, string[]>> {
   const byOffice = new Map<Id<"listings">, string[]>(offices.map((office) => [office._id, []]));
-  const holdId = listHold(site);
   const hold = groupOwner(site);
-  if (!holdId || !hold) return byOffice;
+  if (!hold) return byOffice;
   const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
-  const searches = withinFanOutLimit(
-    await holdSearches(ctx, holdId, Math.min(SEO_KEYWORD_CHECKS_PER_WEBSITE, limits.trackedPerSite), { activeOnly: true }),
-    limits.fanOutTrackedPerSite,
-  );
-  const placed = offices.filter((entry) => entry.point);
-  for (const search of searches) {
-    for (const office of officesForSearch(search.keyword, placed)) byOffice.get(office._id)?.push(search.keyword);
-  }
+  const picked = await mapSearchesByOffice(ctx, hold, offices, limits);
+  for (const office of offices) byOffice.set(office._id, picked.get(office._id) ?? []);
   return byOffice;
 }
 
-/** The tracked searches one office is checked for on Maps. */
+/** The searches one office is checked for on Maps. */
 export async function officeSearches(ctx: Reader, site: Site, office: Doc<"listings">, offices: readonly Doc<"listings">[]): Promise<string[]> {
   return (await searchesByOffice(ctx, site, offices)).get(office._id) ?? [];
 }

@@ -317,7 +317,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   listingWeeks: forever("a listing's rating, reviews and photos by week, drawn on Business profile and Rival activity"),
   holdListings: RECORD,
   listingFinds: LATEST,
-  mapChecks: cleared("90 days", "localSweep/purgeExpiredLocal"),
+  mapChecks: cleared("400 days", "localSweep/purgeExpiredLocal"),
   mapPositionWeeks: forever("an office's place on Google Maps for each search, drawn on Map rankings"),
   localMarketParts: LATEST,
   listingActivityParts: LATEST,

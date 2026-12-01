@@ -1,0 +1,18 @@
+# Visibility → Local → Local rankings — the approved look (board "RankingsNew" of docs/plans/assets/local-redo/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Local rankings
+  select: Office
+chart-card: Local rankings over time
+  filter: Compare: Competitors
+  filter: Show: Local pack
+  filter: Businesses
+table: Search | Volume | Local rank | Up or down | Local pack | Position
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a search…
+    filter: Local pack
+    filter: Up or down
+  table-footer
+    select: Rows per page

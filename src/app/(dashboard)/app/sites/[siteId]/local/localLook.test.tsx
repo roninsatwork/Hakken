@@ -9,15 +9,13 @@ import LocalOfficesPage from "./offices/page";
 import LocalMapsPage from "./maps/page";
 import LocalMapSearchPage from "./maps/search/page";
 import LocalMarketPage from "./market/page";
-import LocalActivityPage from "./activity/page";
 import LocalListingsPage from "./listings/page";
 
 /**
- * Visibility's Local screens hold to the looks Anthony approved on the canvas
- * "Discovery — local, reviews, AI apps and mentions" (docs/plans/active/
- * discovery-local-reputation-ai-plan.md, D18; design-drift-plan D4): each
- * screen, rendered with sample rows in English, reads as the outline saved
- * beside its board in docs/plans/assets/discovery-local-reputation-ai/look/.
+ * Visibility's Local screens hold to the looks Anthony approved on the canvas "Local, redone"
+ * (docs/plans/active/local-redo-plan-2026-12-01.md; design-drift-plan D4): each screen, rendered with sample rows in
+ * English, reads as the outline saved beside its board in docs/plans/assets/local-redo/look/. Every office side by side
+ * wasn't redrawn (L7), so it keeps the outline of the first Local canvas, in docs/plans/assets/discovery-local-reputation-ai/.
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/app/sites/site_1/local", search: "" }));
@@ -30,8 +28,14 @@ vi.mock("next/navigation", () => ({
   useParams: () => ({ siteId: "site_1" }),
 }));
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
+// The 12-month chart names the platform in its download.
+vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
 
-const PLAN = "discovery-local-reputation-ai";
+const PLAN = "local-redo";
+const FIRST_PLAN = "discovery-local-reputation-ai";
+/** Twelve months, the newest last, with a figure only in the last two before this one: as Local's first months read. */
+const MONTHS = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
+const months = <Point extends Record<string, number | null>>(recent: Point, none: Point) => MONTHS.map((month) => ({ month, ...(month === "2026-10" || month === "2026-11" ? recent : none) }));
 const SITE = { host: "ronins.co.uk", placeLabel: "United Kingdom", counts: {} };
 
 const row = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
@@ -91,8 +95,12 @@ const MAP_SEARCH = {
   boxReviews: 145,
   you: row("office_1", "Ronins"),
   businesses: [
-    { ...row("b1", "Brightside Digital"), place: 1, reason: "Their website mentions \"web design guildford\"", you: false, watched: true },
-    { ...row("office_1", "Ronins"), place: 2, reason: "31 reviews mention \"website design\"", you: true, watched: false },
+    { ...row("b1", "Brightside Digital"), place: 1, reason: "Their website mentions \"web design guildford\"", you: false, watched: true, before: 1 },
+    { ...row("office_1", "Ronins"), place: 2, reason: "31 reviews mention \"website design\"", you: true, watched: false, before: 3 },
+  ],
+  lines: [
+    { key: "office_1", name: "Ronins", you: true, months: months({ rank: 2 }, { rank: null }) },
+    { key: "b1", name: "Brightside Digital", you: false, months: months({ rank: 1 }, { rank: null }) },
   ],
 };
 
@@ -107,18 +115,6 @@ const MARKET = {
   ],
 };
 
-const ACTIVITY = {
-  rivals: [{ listingId: "b1", name: "Brightside Digital" }],
-  figures: { rivalPosts: 14, yourPosts: 1, offers: 3, offerNames: ["Brightside Digital"], openQuestions: 2, profileChanges: 5 },
-  lines: [
-    { day: "2026-10-07", listingId: "b1", name: "Brightside Digital", kind: "OFFER", text: "Free website check for Surrey businesses.", from: null, to: null },
-    { day: "2026-09-28", listingId: "b1", name: "Brightside Digital", kind: "RATING_CHANGE", text: null, from: 4.7, to: 4.6 },
-  ],
-  questions: [
-    { text: "Do you build Shopify stores?", listingId: "office_1", name: "Ronins", town: "Guildford", yours: true, day: "2026-09-12", answeredDay: null },
-  ],
-};
-
 const LISTINGS = {
   on: true,
   ownSite: true,
@@ -126,6 +122,25 @@ const LISTINGS = {
   rivals: [{ ...row("b1", "Brightside Digital"), againstTown: "Guildford", againstName: "Ronins", matched: false, linkedAt: Date.UTC(2026, 9, 1) }],
   finds: [{ source: "GOOGLE", name: "Ronins Guildford", looking: false, failed: false, total: null, rows: [{ ...row("b9", "Ronins Martial Arts"), linkedAs: null }] }],
   limits: { offices: 5, rivalsPerOffice: 5 },
+};
+
+const PROFILE_MONTHS = {
+  lines: [
+      { key: "office_1", name: "Ronins", you: true, months: months({ rating: 4.8, photos: 34, inPack: 4 }, { rating: null, photos: null, inPack: null }) },
+      { key: "b1", name: "Brightside Digital", you: false, months: months({ rating: 4.9, photos: 96, inPack: 9 }, { rating: null, photos: null, inPack: null }) },
+    ],
+};
+const MAPS_MONTHS = {
+  lines: [
+    { key: "office_1", name: "Ronins", you: true, months: months({ inPack: 4, average: 5.2 }, { inPack: null, average: null }) },
+    { key: "b1", name: "Brightside Digital", you: false, months: months({ inPack: 9, average: 2.1 }, { inPack: null, average: null }) },
+  ],
+};
+const MARKET_MONTHS = {
+  lines: [
+    { key: "office_1", name: "Ronins", you: true, months: months({ posts: 1, changes: 0 }, { posts: 0, changes: null }) },
+    { key: "b1", name: "Brightside Digital", you: false, months: months({ posts: 4, changes: 2 }, { posts: 2, changes: null }) },
+  ],
 };
 
 function answer(queries: Record<string, unknown>) {
@@ -147,12 +162,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("Visibility → Local's approved looks", () => {
-  it("Business profile", async () => {
+  it("Google Business Profile", async () => {
     at("/app/sites/site_1/local");
-    answer({ "siteLocalProfile:businessProfile": PROFILE });
+    answer({ "siteLocalProfile:businessProfile": PROFILE, "siteLocalProfile:profileMonths": PROFILE_MONTHS });
     const { container } = render(<LocalProfilePage />);
-    await screen.findByText("Brightside Digital");
-    await expectApprovedLook(container, PLAN, "Main", "Visibility → Local → Business profile");
+    await screen.findByText("Claimed by you");
+    await expectApprovedLook(container, PLAN, "ProfileNew", "Visibility → Local → Google Business Profile");
   });
 
   it("Business profile, every office", async () => {
@@ -160,46 +175,38 @@ describe("Visibility → Local's approved looks", () => {
     answer({ "siteLocalProfile:everyOffice": EVERY_OFFICE, "siteLocalProfile:businessProfile": PROFILE });
     const { container } = render(<LocalOfficesPage />);
     await screen.findByText("seo agency");
-    await expectApprovedLook(container, PLAN, "ProfileOffices", "Visibility → Local → Business profile, every office");
+    await expectApprovedLook(container, FIRST_PLAN, "ProfileOffices", "Visibility → Local → Business profile, every office");
   });
 
-  it("Map rankings", async () => {
+  it("Local rankings", async () => {
     at("/app/sites/site_1/local/maps");
-    answer({ "siteLocalMaps:mapRankings": MAPS });
+    answer({ "siteLocalMaps:mapRankings": MAPS, "siteLocalMaps:rankingMonths": MAPS_MONTHS });
     const { container } = render(<LocalMapsPage />);
     await screen.findByText("web design woking");
-    await expectApprovedLook(container, PLAN, "MapRankings", "Visibility → Local → Map rankings");
+    await expectApprovedLook(container, PLAN, "RankingsNew", "Visibility → Local → Local rankings");
   });
 
-  it("One search on the map", async () => {
+  it("A search's own page", async () => {
     at("/app/sites/site_1/local/maps/search", "keyword=web+design+guildford&office=office_1");
     answer({ "siteLocalMaps:mapSearch": MAP_SEARCH });
     const { container } = render(<LocalMapSearchPage />);
     await screen.findByText("Brightside Digital");
-    await expectApprovedLook(container, PLAN, "MapSearch", "Visibility → Local → One search on the map");
+    await expectApprovedLook(container, PLAN, "SearchNew", "Visibility → Local → A search's own page");
   });
 
-  it("Local market", async () => {
+  it("Local competitors", async () => {
     at("/app/sites/site_1/local/market");
-    answer({ "siteLocalMarket:localMarket": MARKET });
+    answer({ "siteLocalMarket:localMarket": MARKET, "siteLocalMarket:competitorMonths": MARKET_MONTHS });
     const { container } = render(<LocalMarketPage />);
     await screen.findByText("Hilltop Websites");
-    await expectApprovedLook(container, PLAN, "LocalMarket", "Visibility → Local → Local market");
+    await expectApprovedLook(container, PLAN, "CompetitorsNew", "Visibility → Local → Local competitors");
   });
 
-  it("Rival activity", async () => {
-    at("/app/sites/site_1/local/activity");
-    answer({ "siteLocalMarket:rivalActivity": ACTIVITY });
-    const { container } = render(<LocalActivityPage />);
-    await screen.findByText("\"Do you build Shopify stores?\"");
-    await expectApprovedLook(container, PLAN, "RivalActivity", "Visibility → Local → Rival activity");
-  });
-
-  it("Your listings", async () => {
+  it("Citations", async () => {
     at("/app/sites/site_1/local/listings");
     answer({ "siteLocalListings:localListings": LISTINGS });
     const { container } = render(<LocalListingsPage />);
-    await screen.findByText("Ronins Martial Arts");
-    await expectApprovedLook(container, PLAN, "Listings", "Visibility → Local → Your listings");
+    await screen.findByText("Guildford office");
+    await expectApprovedLook(container, PLAN, "ListingsNew", "Visibility → Local → Citations");
   });
 });

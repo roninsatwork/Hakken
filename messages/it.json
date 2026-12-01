@@ -6476,14 +6476,19 @@
           "description": "Fin dove viene letta ogni ricerca su Google Maps. Il riquadro della mappa nei risultati di Google mostra le prime tre.",
           "cost": "0,002 $ a ricerca, qualunque sia la scelta."
         },
+        "localRankingSearches": {
+          "label": "Ricerche controllate da ogni sede",
+          "description": "Quante delle parole chiave più cercate di un sito vengono controllate da ogni sede, una volta al mese. Si scelgono solo parole chiave per cui Google mostra una mappa. Le parole chiave seguite del sito sono sempre controllate.",
+          "cost": "0,002 $ a ricerca per ogni sede."
+        },
         "localMarketBusinesses": {
-          "label": "Attività nel mercato locale di ogni sede",
-          "description": "Quante attività dello stesso tipo della sede compaiono ogni mese in Mercato locale.",
+          "label": "Attività vicino a ogni sede",
+          "description": "Quante attività vicino a ogni sede compaiono ogni mese in Concorrenti locali. Sono nella stessa categoria della sede.",
           "cost": "Circa 0,04 $ al mese per sede con 100."
         },
         "localMarketKm": {
-          "label": "Raggio del mercato locale",
-          "description": "Fin dove arriva il mercato locale intorno a ogni sede.",
+          "label": "Quanto lontano cercare intorno a ogni sede",
+          "description": "Quanto lontano dalla sede può essere un'attività per comparire in Concorrenti locali.",
           "cost": "Nessun costo proprio."
         },
         "localRivalReviews": {
@@ -10706,6 +10711,7 @@
         "posts": "post",
         "postsInAYear": "post in 12 mesi",
         "profileDetails": "dettagli del tuo profilo",
+        "detailsToFix": "{count, plural, one {dettaglio} other {dettagli}} da sistemare",
         "mapFirsts": "primi posti sulla mappa",
         "businessesNearby": "attività come la tua nei dintorni",
         "businessesNamed": "attività che la risposta nomina",
@@ -10724,7 +10730,7 @@
         "daysSincePost": "giorni dal suo ultimo post",
         "linksListed": "link elencati qui",
         "listedClicks": "clic sulle pagine elencate qui",
-        "checkedVolume": "ricerche al mese per ciò che segui su Google Maps",
+        "checkedVolume": "ricerche al mese su tutte le ricerche controllate su Google Maps",
         "movedVolume": "ricerche al mese per ciò che si è spostato tra queste fasce",
         "citedVolume": "volte al mese che le persone fanno le domande a cui questo sito risponde",
         "postsLast30Days": "post negli ultimi 30 giorni",
@@ -10785,7 +10791,7 @@
         "badMentions": "pagine che ne parlano male",
         "brokenPages": "pagine non funzionanti",
         "pagesCrawled": "pagine scansionate",
-        "localPacks": "ricerche in cui la mappa delle attività locali la mostra",
+        "localPacks": "{count, plural, one {ricerca} other {ricerche}} nel local pack",
         "featuredSnippets": "ricerche in cui il riquadro di risposta è una sua pagina",
         "placeOnGoogle": "posizione su Google",
         "visitsPerSearch": "visitatori stimati per ogni ricerca posizionata",
@@ -10872,7 +10878,10 @@
         "citingOthersVolume": "ricerche al mese in cui l'AI Overview cita altri",
         "overviewCitedPages": "pagine citate dalle AI Overview di Google",
         "topTenResults": "siti nei primi 10 di Google",
-        "pageRank": "page rank"
+        "pageRank": "page rank",
+        "postsLast12Months": "{count, plural, one {post} other {post}} negli ultimi 12 mesi",
+        "searchesInLocalPackLastMonth": "{count, plural, one {ricerca} other {ricerche}} nel local pack il mese scorso",
+        "localRank": "ranking locale su Google Maps"
       }
     },
     "sidePanel": {
@@ -11262,7 +11271,8 @@
       "thisBacklink": "Questo backlink",
       "linksAverage": "Altri backlink dallo stesso dominio di riferimento, in media",
       "keywordsInCommon": "Le tue parole chiave per cui si posiziona anche lui",
-      "moreVisitsBeside": "Tu e i tuoi concorrenti con più visite da Google"
+      "moreVisitsBeside": "Tu e i tuoi concorrenti con più visite da Google",
+      "localPackAverage": "Il local pack, in media"
     },
     "list": {
       "title": "Siti web",
@@ -11342,11 +11352,11 @@
         "radarOverview": "Panoramica",
         "radarSources": "Siti citati dall'IA",
         "radarGaps": "Lacune nelle AI Overview",
-        "localProfile": "Profilo dell'attività",
-        "localMaps": "Posizioni su Maps",
-        "localMarket": "Mercato locale",
+        "localProfile": "Profilo dell'attività su Google",
+        "localMaps": "Ranking locale",
+        "localMarket": "Concorrenti locali",
         "localActivity": "Attività dei concorrenti",
-        "localListings": "Le tue schede",
+        "localListings": "Citations",
         "reviewsYours": "Recensioni",
         "reviewsSay": "Sentiment delle recensioni",
         "reviewsRivals": "Recensioni dei concorrenti",
@@ -13077,32 +13087,39 @@
       "of": "{count} su {of}",
       "watched": "Seguito",
       "watchAsRival": "Segui come concorrente",
-      "watchFailed": "Non è stato possibile seguire questa attività. Riprova.",
       "setup": {
-        "off": "Locale non è ancora attivo per la tua azienda. Lo attiva il tuo referente.",
-        "noOffice": "Collega il tuo profilo Google in Le tue schede, uno per sede, e questa pagina si riempie dal prossimo controllo.",
-        "notChecked": "Per questa sede non è ancora stato letto nulla: viene letta al prossimo controllo.",
-        "openListings": "Apri Le tue schede",
-        "noRivals": "Segui un concorrente da Le tue schede o da Mercato locale, e cosa fa su Google compare qui dal prossimo controllo."
+        "off": "Local non è ancora attivo per la tua azienda. Lo attiva il tuo account manager.",
+        "noOffice": "Aggiungi il Profilo dell'attività su Google di ogni sede in Citations. Questa pagina si riempie dopo il prossimo controllo.",
+        "notChecked": "Le attività vicino a questa sede non sono ancora controllate. Compaiono qui dopo il prossimo controllo.",
+        "openListings": "Apri Citations"
       },
       "listings": {
-        "title": "Le tue schede",
-        "description": "I profili che sono tuoi, uno per sede, e i profili dei concorrenti da seguire. Ogni controllo li legge tutti.",
-        "notOwnSite": "Le schede si collegano ai tuoi siti web. Aprine uno dei tuoi per collegarne i profili.",
-        "yoursTitle": "Le tue",
-        "yoursDescription": "Ogni profilo Google è una sede. Il suo indirizzo è il punto da cui partono i controlli sulla mappa.",
-        "yoursEmpty": "Nessuna scheda ancora collegata. Trova la tua qui sotto.",
+        "title": "Citations",
+        "description": "Le tue sedi su Google, e i concorrenti locali che segui.",
+        "back": "Torna a Google Business Profile",
+        "notOwnSite": "Questo sito non è uno dei tuoi. Apri uno dei tuoi siti per aggiungere una sede.",
+        "show": "Mostra",
+        "views": {
+          "offices": "Le tue sedi",
+          "competitors": "Concorrenti che segui",
+          "found": "Trovate su Google"
+        },
+        "searchPlaceholder": {
+          "offices": "Trova una sede…",
+          "competitors": "Trova un'attività…",
+          "found": "Trova un'attività…"
+        },
         "columns": {
-          "listing": "Scheda",
+          "office": "Sede",
           "where": "Dove",
           "reviews": "Recensioni",
-          "rating": "Valutazione",
-          "status": "Stato",
-          "actions": "Azioni",
+          "rating": "Voto",
+          "ratingHint": "Valutazione media",
+          "added": "Aggiunta",
           "business": "Attività",
           "category": "Categoria",
-          "against": "Rispetto a",
-          "listingsRead": "Schede lette"
+          "officeHint": "La sede a cui è affiancata",
+          "pick": "Scegli"
         },
         "sources": {
           "GOOGLE": "Google",
@@ -13114,51 +13131,78 @@
           "TRUSTPILOT": "Trustpilot",
           "TRIPADVISOR": "Tripadvisor"
         },
-        "linked": "Collegata il {day}",
-        "stopReading": "Smetti di leggere questa scheda",
-        "stopWatching": "Smetti di seguire questo concorrente",
-        "findTitle": "Trova una scheda",
+        "stopReading": "Togli questo profilo",
+        "stopTracking": "Smetti di seguire questo concorrente",
+        "findTitle": "Trova un'attività",
         "findLabel": "Nome dell'attività e città",
-        "findHint": "Il nome come appare su Google e la città della sede.",
+        "findHint": "Come compare su Google, con la città della sede.",
         "findPlaceholder": "Nome e città, come su Google",
         "whereToLook": "Dove cercare",
-        "findCost": "Meno di un centesimo a ricerca. Nulla viene riletto finché non colleghi una scheda.",
+        "findCost": "Trova cerca soltanto un'attività. Non viene aggiunto nulla finché non premi Questa è la nostra o Segui come concorrente.",
         "find": "Trova",
         "finding": "Ricerca in corso…",
-        "findFailed": "Non è stato possibile fare la ricerca. Riprova.",
-        "looking": "Ricerca in corso… bastano pochi secondi.",
-        "foundTitle": "Una di queste è la tua?",
-        "foundDescription": "Cosa ha trovato {where} per \"{name}\". Scegli la tua, o seguine una come concorrente.",
-        "foundEmpty": "Nessun risultato con quel nome. Prova a scriverlo esattamente come appare lì, con la città.",
+        "findFailed": "Questa ricerca non ha funzionato. Riprova.",
+        "looking": "Ricerca in corso. Ci vogliono pochi secondi.",
+        "foundEmpty": "Non è stato trovato nulla con quel nome. Prova a scriverlo esattamente come compare, con la sua città.",
+        "foundNone": "Ancora nessuna ricerca. Scrivi il nome e la città di un'attività nella casella in alto, poi premi Trova.",
         "alreadyYours": "Già tua",
-        "watched": "Seguita",
-        "thisIsUs": "Siamo noi",
-        "watchAsRival": "Segui come concorrente",
-        "linkFailed": "Non è stato possibile collegare la scheda. Riprova.",
-        "unlinkFailed": "Non è stato possibile rimuovere la scheda. Riprova.",
-        "rivalsTitle": "Concorrenti che segui",
-        "rivalsDescription": "I loro profili vengono letti insieme ai tuoi, così ogni pagina può metterli a confronto.",
-        "rivalsEmpty": "Nessun concorrente seguito. Trovane uno qui sopra o seguilo da Mercato locale.",
-        "noWebsite": "Nessun sito web",
-        "everyOffice": "Tutte le sedi"
+        "tracked": "Seguita",
+        "thisIsUs": "Questa è la nostra",
+        "linkFailed": "Non è stato possibile aggiungere quel profilo. Riprova.",
+        "unlinkFailed": "Non è stato possibile togliere quel profilo. Riprova.",
+        "yoursEmpty": "Nessuna sede aggiunta. Trova la tua qui sopra.",
+        "rivalsEmpty": "Nessun concorrente seguito. Trovane uno qui sopra, o seguine uno da Concorrenti locali.",
+        "noMatch": "Nulla corrisponde a questa ricerca.",
+        "everyOffice": "Ogni sede"
       },
       "profile": {
-        "title": "Profilo dell'attività",
-        "description": "Il tuo Profilo dell'attività su Google come lo vedono le persone su Google e Maps.",
-        "descriptionRead": "Il tuo Profilo dell'attività su Google come lo vedono le persone su Google e Maps. Letto il {day}.",
+        "title": "Profilo dell'attività su Google",
+        "description": "Come appare il tuo profilo su Google, e come si confronta con i tuoi concorrenti locali.",
         "openOnGoogle": "Apri su Google",
+        "show": "Mostra",
+        "views": {
+          "profile": "Il tuo profilo",
+          "fixes": "Correzioni per te",
+          "also": "Le persone guardano anche"
+        },
+        "searchPlaceholder": {
+          "profile": "Trova un dettaglio…",
+          "fixes": "Trova una correzione…",
+          "also": "Trova un'attività…"
+        },
         "figures": {
-          "rating": "Valutazione",
-          "rivalsAverage": "Media dei concorrenti {value}",
+          "rating": "Valutazione media",
+          "rivalsAverage": "I tuoi concorrenti hanno in media {value}",
           "noRivals": "Nessun concorrente seguito",
           "reviews": "Recensioni",
-          "reviewsNoWeeks": "Contate ogni settimana dal prossimo controllo",
+          "reviewsNoWeeks": "Nuove recensioni contate dal prossimo controllo",
+          "reviewsNone": "Nessuna nuova recensione negli ultimi 30 giorni",
           "inThirtyDays": "negli ultimi 30 giorni",
-          "mapBox": "Nel riquadro della mappa",
+          "localPack": "Local pack",
           "of": "{count} su {of}",
-          "mapBoxDetail": "Le tue ricerche in cui compari tra le prime 3 attività di Google",
+          "localPackDetail": "Ricerche in cui sei tra i primi 3 di Google sulla mappa",
           "photos": "Foto"
         },
+        "chartTitle": "Il tuo profilo nel tempo",
+        "measures": {
+          "rating": "Valutazione media",
+          "photos": "Foto",
+          "inPack": "Local pack"
+        },
+        "columns": {
+          "detail": "Dettaglio",
+          "shows": "Su Google",
+          "check": "Controllo",
+          "business": "Attività",
+          "rating": "Voto",
+          "ratingHint": "Valutazione media",
+          "reviews": "Recensioni",
+          "photos": "Foto",
+          "pack": "Local pack",
+          "packHint": "Per quante delle tue ricerche compare nel local pack"
+        },
+        "noMatch": "Nulla corrisponde a questa ricerca.",
+        "alsoEmpty": "Google non mostra ancora altre attività accanto alla tua.",
         "details": {
           "title": "Cosa mostra il tuo profilo",
           "description": "Ogni dettaglio che Google ha sull'attività, e cosa manca rispetto alle attività che le persone guardano anche.",
@@ -13222,36 +13266,6 @@
           "dayHours": "{days}: {hours}",
           "closed": "chiuso",
           "hoursChange": "{day}: ora {now}, prima {was}"
-        },
-        "also": {
-          "title": "Le persone guardano anche",
-          "description": "Le attività che Google mostra accanto alla tua sotto \"Le persone cercano anche\", misurate come il tuo profilo.",
-          "andYou": "e tu",
-          "empty": "Google non mostra ancora altre attività accanto alla tua.",
-          "columns": {
-            "business": "Attività",
-            "category": "Categoria",
-            "rating": "Valutazione",
-            "reviews": "Recensioni",
-            "photos": "Foto",
-            "booking": "Link per prenotare",
-            "mapBox": "Riquadro della mappa",
-            "actions": "Azioni"
-          },
-          "hasOne": "Presente",
-          "none": "Nessuno"
-        },
-        "topics": {
-          "title": "Di cosa parlano le recensioni",
-          "description": "Le parole che Google estrae dalle tue recensioni, e quante recensioni usano ciascuna.",
-          "from": "da {count} recensioni",
-          "empty": "Google non estrae ancora parole dalle tue recensioni.",
-          "columns": {
-            "topic": "Argomento",
-            "reviews": "Recensioni",
-            "share": "Quota di recensioni",
-            "stars": "Le loro stelle"
-          }
         }
       },
       "offices": {
@@ -13260,7 +13274,7 @@
           "offices": "Sedi",
           "officesDetail": "Ognuna con il proprio profilo Google",
           "reviews": "Recensioni, tutte le sedi",
-          "mapBox": "Nel riquadro della mappa",
+          "mapBox": "Nel local pack",
           "mapBoxDetail": "Ricerche, ognuna controllata dalla sua sede",
           "toFix": "Da sistemare",
           "toFixDetail": "Dettagli mancanti {count, plural, one {nel profilo} other {nei # profili}}"
@@ -13274,7 +13288,7 @@
           "reviews": "Recensioni",
           "answered": "Con risposta",
           "photos": "Foto",
-          "mapBox": "Riquadro della mappa",
+          "mapBox": "Local pack",
           "check": "Verifica del profilo",
           "search": "Ricerca",
           "volume": "Volume",
@@ -13283,132 +13297,127 @@
         "toFix": "{count} da sistemare",
         "allGood": "Tutto a posto",
         "searchesTitle": "Dove si trova ogni sede sulla mappa",
-        "searchesDescription": "Le tue ricerche seguite, ognuna controllata dalla sede a cui appartiene. Un trattino significa che la ricerca non è controllata da quella sede.",
+        "searchesDescription": "Le ricerche che segui, e le tue parole chiave più cercate per cui Google mostra una mappa. Una ricerca che nomina una città è controllata solo dalla sede di quella città. Un trattino sotto una sede significa che la ricerca non è controllata da quella sede.",
         "searchesEmpty": "Nessuna ricerca ancora controllata su Maps.",
         "notOnMap": "Non sulla mappa"
       },
       "maps": {
-        "title": "Posizioni su Maps",
-        "description": "Dove si trova la tua attività su Google Maps per ciascuna delle tue ricerche seguite.",
-        "figures": {
-          "mapBox": "Nel riquadro della mappa",
-          "firstCheck": "Dal primo controllo",
-          "onLastCheck": "all'ultimo controllo",
-          "average": "Posizione media su Maps",
-          "averageDetail": "Sulle {count} ricerche in cui compari",
-          "notOnMap": "Non sulla mappa",
-          "notOnMapDetail": "Ricerche in cui Maps non ti mostra tra i primi {depth}",
-          "topMost": "Più spesso prima sulla mappa",
-          "topMostDetail": "Prima per {count} delle tue {of} ricerche",
-          "notChecked": "Non ancora controllata"
+        "title": "Ranking locale",
+        "description": "Dove ti posizioni su Google Maps dalla {office}, per le tue parole chiave più cercate in cui Google mostra una mappa.",
+        "descriptionNoOffice": "Dove ti posizioni su Google Maps, per le tue parole chiave più cercate in cui Google mostra una mappa.",
+        "chartTitle": "Ranking locale nel tempo",
+        "measures": {
+          "inPack": "Local pack",
+          "average": "Ranking locale medio"
         },
-        "notice": "Controllata dall'indirizzo della {office}, come la vedrebbe su Google Maps chi si trova lì; ogni sede è controllata dal proprio indirizzo. Il riquadro della mappa sono le tre attività che Google mostra nella pagina dei risultati. Un quinto di centesimo a ricerca, per sede, a ogni controllo.",
         "searchPlaceholder": "Trova una ricerca…",
-        "boxFilter": "Riquadro della mappa",
-        "everySearch": "Tutte le ricerche",
-        "boxes": {
-          "in": "Nel riquadro della mappa",
-          "below": "Sotto il riquadro",
-          "off": "Non sulla mappa"
+        "packFilter": "Local pack",
+        "packEvery": "Ogni ricerca",
+        "packs": {
+          "in": "Nel local pack",
+          "below": "Sotto il local pack",
+          "off": "Non sulla mappa",
+          "later": "Non ancora controllata"
         },
-        "moveFilter": "Spostamento",
-        "anyMove": "Qualsiasi spostamento",
+        "moveFilter": "Su o giù",
+        "moveEvery": "Su e giù",
         "moves": {
-          "up": "Salita",
-          "down": "Scesa"
+          "up": "Su",
+          "down": "Giù",
+          "same": "Nessun cambio"
         },
         "columns": {
           "search": "Ricerca",
           "volume": "Volume",
-          "onMaps": "Su Maps",
-          "change": "Variazione",
-          "box": "Riquadro della mappa",
+          "volumeHint": "Volume di ricerca, ogni mese",
+          "rank": "Ranking",
+          "rankHint": "Dove ti posizioni su Google Maps, da questa sede",
+          "change": "Su o giù",
+          "changeHint": "Ranking locale, su o giù da {month}",
+          "changeHintFirst": "Ranking locale, su o giù dal controllo precedente",
+          "pack": "Local pack",
+          "packHint": "Se Google ti mostra tra i primi 3 sulla mappa",
           "position": "Posizione",
-          "top": "Prima sulla mappa"
+          "positionHint": "La tua posizione nella pagina dei risultati di Google"
         },
         "noMatch": "Nessuna ricerca corrisponde.",
-        "empty": "Nessuna ricerca ancora controllata su Maps: vengono controllate alla prossima esecuzione.",
-        "noOffice": "Collega prima il tuo profilo Google in Le tue schede.",
-        "notChecked": "Non ancora controllata"
+        "empty": "Nessuna ricerca è stata ancora controllata su Google Maps.",
+        "noOffice": "Ancora nessuna ricerca da mostrare."
       },
       "mapSearch": {
-        "description": "Su Google Maps, controllata dalla {office} · {day} · {volume}",
+        "back": "Torna a Ranking locale",
+        "description": "Le attività che Google Maps ha mostrato per questa ricerca dalla {office} il {day}.",
         "volume": "{shown} ricerche al mese",
-        "volumeUnknown": "ricerche al mese non note",
-        "notChecked": "Questa ricerca non è ancora stata controllata su Maps da questa sede.",
+        "volumeUnknown": "Ricerche mensili non note",
+        "notChecked": "Questa ricerca non è stata ancora controllata su Google Maps da questa sede.",
+        "you": "{name} (tu)",
         "figures": {
-          "place": "La tua posizione su Maps",
+          "rank": "Ranking locale",
           "firstCheck": "Dal primo controllo",
           "sinceBefore": "dal controllo precedente",
-          "results": "Nella pagina dei risultati di Google",
-          "inBox": "Nel riquadro della mappa",
-          "notInBox": "Sotto il riquadro della mappa",
-          "websiteAt": "Il tuo sito è {place}° sotto di esso",
-          "websiteNotOnPage": "Il tuo sito non è tra i primi 100",
-          "rating": "La tua valutazione",
-          "reviews": "Le tue recensioni",
-          "boxAverage": "La media del riquadro della mappa è {value}"
-        },
-        "notOnMap": "Non sulla mappa",
-        "tableTitle": "Tutti quelli sulla mappa per questa ricerca",
-        "tableDescription": "Nell'ordine di Google. \"Perché Google l'ha mostrata\" è il motivo dato da Google, scritto sotto l'attività su Maps.",
-        "columns": {
-          "place": "Posizione",
-          "business": "Attività",
-          "rating": "Valutazione",
+          "notInFirst": "Non sei tra le prime {count} attività",
+          "position": "Posizione",
+          "positionDetail": "Nella pagina dei risultati di Google",
+          "positionNone": "Non tra i primi 100 di Google",
+          "rating": "Valutazione media",
           "reviews": "Recensioni",
-          "category": "Categoria",
-          "claimed": "Rivendicata",
-          "why": "Perché Google l'ha mostrata"
+          "packAverage": "La media del local pack è {value}"
         },
-        "claimed": "Rivendicata",
-        "notClaimed": "Non rivendicata",
-        "noWebsite": "Nessun sito web",
+        "chartTitle": "Ranking locale nel tempo",
+        "searchPlaceholder": "Trova un'attività…",
+        "showFilter": "Mostra",
+        "showEvery": "Ogni attività",
+        "shows": {
+          "tracked": "Concorrenti che segui",
+          "other": "Altre attività"
+        },
+        "columns": {
+          "business": "Attività",
+          "rank": "Ranking",
+          "rankHint": "Il suo ranking locale su Google Maps",
+          "change": "Su o giù",
+          "changeHint": "Ranking locale, su o giù da {month}",
+          "rating": "Voto",
+          "ratingHint": "Valutazione media",
+          "reviews": "Recensioni"
+        },
+        "noMatch": "Nessuna attività corrisponde.",
         "empty": "Nessuno sulla mappa per questa ricerca."
       },
       "market": {
-        "title": "Mercato locale",
-        "description": "Tutte le attività che Google classifica come la tua vicino alla sede: chi sono, come appaiono su Google e con chi competi senza saperlo.",
-        "descriptionRead": "Tutte le attività che Google classifica come la tua vicino alla sede: chi sono, come appaiono su Google e con chi competi senza saperlo. Letto il {day}.",
-        "figures": {
-          "businesses": "Attività del tuo tipo",
-          "businessesDetail": "Entro {km} km dalla sede",
-          "manyReviews": "Con {count} recensioni o più",
-          "youAmong": "Tu sei una di queste",
-          "youNotAmong": "Tu non sei ancora tra queste",
-          "highRating": "Valutate {rating} o più",
-          "highRatingDetail": "Qui una valutazione alta da sola non basta a distinguersi",
-          "unwatched": "Non le segui ancora",
-          "unwatchedDetail": "Nel tuo riquadro della mappa ma non tra i tuoi concorrenti"
+        "title": "Concorrenti locali",
+        "description": "Attività come la tua vicino alla {office}, e cosa fanno su Google quelle che segui.",
+        "descriptionNoOffice": "Attività come la tua vicino alla tua sede, e cosa fanno su Google quelle che segui.",
+        "chartTitle": "Post e modifiche nel tempo",
+        "measures": {
+          "posts": "Post",
+          "changes": "Modifiche al profilo"
         },
         "searchPlaceholder": "Trova un'attività…",
-        "categoryFilter": "Categoria",
-        "everyCategory": "Tutte le categorie",
-        "distanceFilter": "Distanza",
-        "anyDistance": "Qualsiasi distanza",
-        "within": "Entro {km} km",
-        "claimedFilter": "Rivendicata",
-        "claimedOrNot": "Rivendicata o no",
-        "claims": {
-          "claimed": "Rivendicata",
-          "notClaimed": "Non rivendicata"
+        "showFilter": "Mostra",
+        "showEvery": "Ogni attività",
+        "shows": {
+          "tracked": "Concorrenti che segui",
+          "other": "Altre attività"
         },
+        "categoryFilter": "Categoria",
+        "everyCategory": "Ogni categoria",
+        "you": "{name} (tu)",
         "columns": {
           "business": "Attività",
           "website": "Sito web",
           "category": "Categoria",
           "distance": "Distanza",
-          "rating": "Valutazione",
+          "distanceHint": "Quanto dista dalla sede",
+          "rating": "Voto",
+          "ratingHint": "Valutazione media",
           "reviews": "Recensioni",
-          "claimed": "Rivendicata",
-          "mapBox": "Nelle tue ricerche",
-          "actions": "Azioni"
+          "pack": "Local pack",
+          "packHint": "Per quante delle tue ricerche compare nel local pack"
         },
         "km": "{km} km",
-        "mapBoxFor": "Riquadro della mappa per {count}",
-        "noWebsite": "Nessun sito web",
         "noMatch": "Nessuna attività corrisponde.",
-        "empty": "Letto al prossimo controllo."
+        "empty": "Ancora nessuna attività da mostrare."
       },
       "activity": {
         "title": "Attività dei concorrenti",
@@ -13475,7 +13484,8 @@
         "notAnswered": "Senza risposta · {days, plural, one {# giorno} other {# giorni}}",
         "answeredSameDay": "Risposta lo stesso giorno",
         "answeredAfter": "Risposta dopo {days, plural, one {# giorno} other {# giorni}}"
-      }
+      },
+      "citations": "Citations"
     },
     "reviews": {
       "sources": {
@@ -13491,7 +13501,7 @@
           "rating": "Valutazione media",
           "ratingRange": "I tuoi concorrenti hanno da {low} a {high}",
           "ratingOne": "I tuoi concorrenti hanno {low}",
-          "noCompetitors": "Segui un concorrente da Mercato locale per confrontare",
+          "noCompetitors": "Segui un concorrente per confrontare. Trovane uno in Concorrenti locali.",
           "new": "Nuove recensioni",
           "newDetail": "Negli ultimi 12 mesi · i tuoi concorrenti ne hanno ricevute {count}",
           "newDetailAlone": "Negli ultimi 12 mesi",
@@ -13584,7 +13594,7 @@
           "complaintsTop": "Soprattutto su {topic}",
           "competitorsTop": "Argomento principale dei concorrenti",
           "competitorsTopDetail": "{name}, in {count, plural, one {# recensione} other {# recensioni}}",
-          "noCompetitors": "Segui un concorrente da Mercato locale per confrontare",
+          "noCompetitors": "Segui un concorrente per confrontare. Trovane uno in Concorrenti locali.",
           "read": "Recensioni lette",
           "readValue": "{read} su {total}",
           "readDetail": "{count, plural, =1 {# ha} other {# hanno}} solo stelle, nessun testo",
@@ -14200,7 +14210,7 @@
     },
     "businessRecord": {
       "missingTitle": "Nessuna attività scelta",
-      "missingBody": "Apri un'attività da Brand radar, Mercato locale o qualsiasi elenco di attività.",
+      "missingBody": "Apri un'attività da un elenco, come Brand radar o Concorrenti locali.",
       "descriptionLoading": "Un'attività con cui competi",
       "townAway": "{town}, a {km} km dal tuo ufficio",
       "labels": {
@@ -14215,7 +14225,10 @@
         "newReviews": "Nuove recensioni",
         "responses": "Risposte alle recensioni",
         "yours": "Tue: {value}",
-        "newYours": "Negli ultimi 12 mesi · tue: {value}"
+        "newYours": "Negli ultimi 12 mesi · tue: {value}",
+        "localPack": "Local pack",
+        "localPackOf": "{count} su {of}",
+        "localPackDetail": "Le tue ricerche in cui è tra i primi 3 di Google sulla mappa"
       },
       "views": {
         "reviews": "Recensioni",
@@ -14284,7 +14297,19 @@
       },
       "reviewsBar": "le più recenti delle sue {total}, salvate senza testo",
       "reviewsEmpty": "Nessuna delle sue recensioni è ancora salvata.",
-      "reviewsEmptyTrack": "Nessuna delle sue recensioni è ancora salvata. Seguila come concorrente da Mercato locale e arriveranno dal prossimo controllo."
+      "reviewsEmptyTrack": "Nessuna delle sue recensioni è ancora salvata. Seguila come concorrente e arriveranno dopo il prossimo controllo.",
+      "track": "Segui come concorrente",
+      "trackFailed": "Non è stato possibile seguire questa attività. Riprova.",
+      "yearTitle": "{name} e tu",
+      "yearMeasures": {
+        "posts": "Post",
+        "reviews": "Recensioni",
+        "newReviews": "Nuove recensioni",
+        "rating": "Valutazione media",
+        "photos": "Foto",
+        "inPack": "Local pack",
+        "average": "Ranking locale medio"
+      }
     },
     "seen": {
       "links": {
@@ -14301,12 +14326,12 @@
         "readNotCited": "Lette ma non citate",
         "sourcesCited": "Fonti citate",
         "untrackedQueries": "Ricerche non seguite",
-        "yourListings": "Le tue schede",
+        "yourListings": "Citations",
         "profileManager": "Apri il tuo profilo Google",
-        "mapRankings": "Posizioni sulla mappa",
+        "mapRankings": "Ranking locale",
         "seeOffice": "Vedi la sede",
         "seeMapSearch": "Vedi la ricerca sulla mappa",
-        "localMarket": "Mercato locale",
+        "localMarket": "Concorrenti locali",
         "waitingReviews": "Recensioni in attesa",
         "seeReviews": "Vedi le recensioni",
         "visitPage": "Apri la pagina",
@@ -14374,13 +14399,13 @@
         "biggestLead": "Il suo vantaggio maggiore è “{text}”, posta {a} volte al mese, dove tu non sei nominato.",
         "chatgptAhead": "ChatGPT la mostra in {a} delle risposte alle tue {countC, plural, one {# domanda} other {# domande}}, e te in {b}.",
         "answersFaster": "Risponde alle recensioni in {count, plural, one {# giorno} other {# giorni}} in media; tu ne impieghi {b}.",
-        "nothingKnown": "Non si sa ancora nulla di {text}: non è un concorrente che segui e non è su Google Maps vicino al tuo ufficio.",
-        "notWatched": "{text} non è tra i concorrenti che segui, quindi si conosce solo ciò che ne mostrano Google Maps e ChatGPT.",
+        "nothingKnown": "Non si sa ancora nulla di {text}. Non è un concorrente che segui e non è su Google Maps vicino alla tua sede.",
+        "notWatched": "{text} non è un concorrente che segui. Vedi solo ciò che ne mostrano Google Maps e ChatGPT.",
         "answerQuestion": "Rispondi a “{text}” sul tuo sito.",
         "getListedOn": "Fatti elencare su {text}, che l'IA di Google cita accanto a lei.",
         "answerReviews": "Rispondi a ogni nuova recensione entro un giorno e chiedine una a ogni cliente.",
         "moreReviews": "Su Google ha {a} recensioni contro le tue {b}.",
-        "mapOnly": "{text} è un concorrente che segui su Google Maps; il suo sito non è tra i concorrenti che monitori, quindi le risposte IA di Google e il web non vengono letti per lei.",
+        "mapOnly": "Segui {text} su Google Maps, ma non il suo sito. Quindi non vedi cosa ne dicono l'IA di Google o altri siti.",
         "askForReviews": "Chiedi a ogni cliente una recensione su Google: è avanti di {count, plural, one {# recensione} other {# recensioni}}."
       },
       "radarOverview": {
@@ -14492,14 +14517,14 @@
       },
       "localProfile": {
         "noOffice": "Nessun profilo Google è ancora collegato come tua sede.",
-        "linkOffice": "Collega il tuo profilo Google come tua sede.",
-        "mapBox": "Sei nel riquadro mappa di Google per {a} delle {countB, plural, one {# ricerca} other {# ricerche}} controllate.",
+        "linkOffice": "Aggiungi il tuo Profilo dell'attività su Google in Citations.",
+        "mapBox": "Sei nel local pack di Google per {a} delle {countB, plural, one {# ricerca} other {# ricerche}} controllate.",
         "mapNotChecked": "Le tue ricerche non sono ancora state controllate sulla mappa da questa sede.",
-        "ratingBehind": "La tua valutazione è {a}, contro {b} dei tuoi concorrenti.",
-        "ratingAhead": "La tua valutazione di {a} è sopra il {b} dei tuoi concorrenti.",
+        "ratingBehind": "La tua valutazione è {a}. I tuoi concorrenti hanno in media {b}, quindi sei dietro.",
+        "ratingAhead": "La tua valutazione è {a}. I tuoi concorrenti hanno in media {b}, quindi sei avanti.",
         "toFix": "{count, plural, one {# dettaglio del tuo profilo va sistemato} other {# dettagli del tuo profilo vanno sistemati}}.",
         "nothingToFix": "Ogni dettaglio del tuo profilo è in ordine.",
-        "seeMap": "Guarda le ricerche in cui non sei nel riquadro mappa.",
+        "seeMap": "Guarda le ricerche in cui non sei nel local pack.",
         "fix": {
           "CLAIMED": "Rivendica il tuo profilo Google, così puoi rispondere alle recensioni e tenerlo aggiornato.",
           "CATEGORY": "Cambia la categoria principale in quella usata dai primi tre sulla mappa.",
@@ -14510,34 +14535,34 @@
           "HOURS": "Aggiungi gli orari di apertura.",
           "BOOKING": "Aggiungi un link per prenotare, come le attività che le persone guardano anche.",
           "SERVICES": "Elenca i tuoi servizi con i prezzi.",
-          "PHOTOS": "Aggiungi foto: i tuoi concorrenti ne hanno di più.",
+          "PHOTOS": "Aggiungi foto. I tuoi concorrenti ne hanno di più.",
           "REPLIES": "Rispondi a più recensioni."
         }
       },
       "localOffices": {
         "noOffices": "Nessun profilo Google è ancora collegato come sede.",
-        "linkOffice": "Collega i tuoi profili Google come tue sedi.",
-        "offices": "Nelle tue {a} sedi sei nel riquadro mappa di Google per {b} delle {countC, plural, one {# ricerca} other {# ricerche}} controllate.",
-        "furthestBehind": "{text} è la più indietro: nel riquadro mappa per {a} su {b}.",
+        "linkOffice": "Aggiungi le tue sedi in Citations.",
+        "offices": "Nelle tue {a} sedi sei nel local pack di Google per {b} delle {countC, plural, one {# ricerca} other {# ricerche}} controllate.",
+        "furthestBehind": "{text} è la più indietro. È nel local pack per {a} delle sue {countB, plural, one {# ricerca} other {# ricerche}}.",
         "mostToFix": "{text} ha più cose da sistemare: {count, plural, one {# dettaglio} other {# dettagli}}.",
         "seeOffice": "Apri il profilo di {text} e guarda cosa gli manca.",
         "fixOffice": "Sistema il profilo di {text}."
       },
       "localMaps": {
         "noOffice": "Nessun profilo Google è ancora collegato come tua sede.",
-        "linkOffice": "Collega il tuo profilo Google come tua sede.",
+        "linkOffice": "Aggiungi il tuo Profilo dell'attività su Google in Citations.",
         "notChecked": "Le tue ricerche non sono ancora state controllate sulla mappa: lo fa il prossimo controllo.",
-        "inBox": "Sei nel riquadro mappa di Google per {a} delle {countB, plural, one {# ricerca} other {# ricerche}} controllate.",
-        "belowBox": "Sei sotto il riquadro, o fuori dalla mappa, per {count, plural, one {# ricerca} other {# ricerche}}, “{text}” la più grande.",
+        "inBox": "Sei nel local pack di Google per {a} delle {countB, plural, one {# ricerca} other {# ricerche}} controllate.",
+        "belowBox": "{count, plural, one {Sei sotto il local pack, o non sei sulla mappa, per “{text}”.} other {Sei sotto il local pack, o non sei sulla mappa, per # ricerche. La più cercata è “{text}”.}}",
         "topMost": "{text} è primo sulla mappa più spesso: per {count, plural, one {# ricerca} other {# ricerche}}.",
-        "upCheck": "Sono {a} in più nel riquadro rispetto al controllo prima.",
-        "downCheck": "Sono {a} in meno nel riquadro rispetto al controllo prima.",
+        "upCheck": "Sono {a} in più rispetto al controllo precedente.",
+        "downCheck": "Sono {a} in meno rispetto al controllo precedente.",
         "seeSearch": "Guarda chi è sopra di te per “{text}” e cosa ha."
       },
       "localMapSearch": {
         "notOnMap": "Non sei tra le attività che Google mostra sulla mappa per questa ricerca.",
-        "inBox": "Sei {count}º sulla mappa: nel riquadro mappa di Google.",
-        "belowBox": "Sei {count}º sulla mappa, sotto il riquadro dei primi tre.",
+        "inBox": "Sei {count}º sulla mappa, quindi sei nel local pack di Google.",
+        "belowBox": "Sei {count}º sulla mappa, sotto il local pack.",
         "firstIs": "{text} è primo.",
         "moreReviews": "Ha {a} recensioni Google contro le tue {b}.",
         "morePhotos": "Ha {a} foto contro le tue {b}.",
@@ -14546,11 +14571,11 @@
         "checkCategory": "Valuta se {more} descrive meglio la tua attività come categoria principale."
       },
       "localMarket": {
-        "notRead": "Il tuo mercato locale non è ancora stato letto: lo fa il prossimo controllo.",
+        "notRead": "Non c'è ancora abbastanza da confrontare.",
         "businesses": "Ci sono {a} attività come la tua entro {b} km.",
         "outReview": "{count, plural, one {# di esse ha} other {# di esse hanno}} più recensioni Google di te.",
         "mostReviews": "Nessuna ha più recensioni Google di te.",
-        "unwatched": "{count, plural, one {# attività nel tuo riquadro mappa non è seguita} other {# attività nel tuo riquadro mappa non sono seguite}}, {text} la più forte.",
+        "unwatched": "{count, plural, one {{text} è nel local pack per le tue ricerche, ma non è un concorrente che segui.} other {# attività nel local pack per le tue ricerche non sono concorrenti che segui. {text} è nel local pack più spesso.}}",
         "lookAt": "Guarda {text} e seguila come concorrente."
       },
       "localActivity": {
@@ -14571,8 +14596,8 @@
         "seeReviews": "Guarda le tue recensioni e quelle in attesa di risposta."
       },
       "reviews": {
-        "noProfile": "Nessun Profilo dell'attività su Google è ancora collegato, quindi non arrivano recensioni.",
-        "linkOffice": "Collega il tuo Profilo dell'attività su Google in Le tue schede.",
+        "noProfile": "Nessun Profilo dell'attività su Google ancora aggiunto, quindi non arrivano recensioni.",
+        "linkOffice": "Aggiungi il tuo Profilo dell'attività su Google in Citations.",
         "waiting": "{count, plural, one {# recensione attende} other {# recensioni attendono}} una risposta, {count, plural, one {da} other {la più vecchia da}} {countB, plural, one {# giorno} other {# giorni}}.",
         "allAnswered": "Ogni recensione ha una risposta.",
         "answerWaiting": "{count, plural, one {Rispondi alla recensione in attesa.} other {Rispondi alle # recensioni in attesa, dalla più vecchia.}}",
@@ -14594,8 +14619,8 @@
         "praisedTie": "I clienti lodano soprattutto {text} e {more}, ciascuno in {count, plural, one {# recensione} other {# recensioni}}."
       },
       "reviewsRivals": {
-        "noProfile": "Nessun Profilo dell'attività su Google è ancora collegato, quindi non arrivano recensioni.",
-        "linkOffice": "Collega il tuo Profilo dell'attività su Google in Le tue schede.",
+        "noProfile": "Nessun Profilo dell'attività su Google ancora aggiunto, quindi non arrivano recensioni.",
+        "linkOffice": "Aggiungi il tuo Profilo dell'attività su Google in Citations.",
         "lead": "Hai più recensioni Google delle {a} attività qui.",
         "place": "Sei {count}º su {b} per recensioni Google.",
         "gap": "{text} ha {count, plural, one {# recensione} other {# recensioni}} più di te.",

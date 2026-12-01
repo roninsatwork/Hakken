@@ -775,6 +775,7 @@ export const siteTables = {
     localOffices: v.optional(v.number()),
     localRivalsPerOffice: v.optional(v.number()),
     localMapDepth: v.optional(v.number()),
+    localRankingSearches: v.optional(v.number()),
     localMarketBusinesses: v.optional(v.number()),
     localMarketKm: v.optional(v.number()),
     localRivalReviews: v.optional(v.number()),

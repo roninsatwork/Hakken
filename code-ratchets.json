@@ -57,11 +57,13 @@
   },
   "localReadKiB": {
     "business profile": 656,
+    "business profile months": 480,
     "every office": 1472,
     "map rankings": 704,
+    "map rankings months": 472,
     "one search on the map": 336,
     "local market": 648,
-    "rival activity": 1968,
+    "local market months": 440,
     "your listings": 248
   },
   "reviewsReadKiB": {

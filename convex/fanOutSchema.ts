@@ -91,6 +91,7 @@ export const fanOutTables = {
     localOffices: maybeLimit,
     localRivalsPerOffice: maybeLimit,
     localMapDepth: maybeLimit,
+    localRankingSearches: maybeLimit,
     localMarketBusinesses: maybeLimit,
     localMarketKm: maybeLimit,
     localRivalReviews: maybeLimit,

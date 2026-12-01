@@ -2,13 +2,16 @@ import type { FindingFact } from "../findings";
 import { isNumber, isRow, named, partWithFacts, rowsOf, withRowNames, type OwnFound, type Row } from "./shared";
 import { vsBeside, vsMoved } from "./visibilityMarket";
 
+/** Google's top three on the map: the local pack (`localMonths.ts`). */
+const LOCAL_PACK = 3;
+
 // ===========================================================================================================================
-// Local (visibility-16-eyes, 22 November 2026; Anthony: "Yes, build them"): Business profile, Google Maps, Rivals'
-// activity, Listings, Local market and one business. Every screen but Rivals' activity shows the newest check whatever
-// the dates, so its rules set your office beside your rivals and parts against their whole. Rivals' activity counts the
-// dates: its posts against the same span before, each rival's in the 12 months to the dates' end, and the days since each
-// last posted, so a quiet week still says who posts and who has gone quiet. What each screen hands its eye is built in
-// `eyeData/visibilityLocal.ts`; every rule runs on every period in `visibilityRestPeriods.test.ts`.
+// Local (visibility-16-eyes, 22 November 2026; Anthony: "Yes, build them"; redone in local-redo-plan-2026-12-01.md):
+// Google Business Profile, Local rankings, a search's own page, Local competitors and one business. Every screen shows
+// the newest check and a 12-month chart whatever the dates, so its rules set your office beside your competitors and
+// parts against their whole. Rival activity folded into Local competitors and Citations has no eye (1 December 2026).
+// What each screen hands its eye is built in `eyeData/visibilityLocal.ts`; every rule runs on every period in
+// `visibilityRestPeriods.test.ts`.
 // ===========================================================================================================================
 
 const partOf = (data: Row, name: string): Row => (isRow(data[name]) ? (data[name] as Row) : {});
@@ -35,16 +38,41 @@ function changedOn(list: string, name: string, measure: "photos" | "rating", now
   const earlier = day ? `${name}, before ${day}` : `${name}, before`;
   return besideWith(list, name, measure, now, before, earlier, score);
 }
+/** A local rank that moved: "ai agency: local rank on Google Maps 4, from 9", lower the better. */
+function rankMoved(list: string, name: string, now: number, before: number, score: number): OwnFound {
+  const kind = now < before ? "placeUp" : "placeDown";
+  return {
+    id: `${kind}:${list}:localRank:${name}`, kind, list, score,
+    params: { name, measure: "localRank", now, before, moved: Math.abs(before - now) },
+    facts: [
+      { key: "now", value: now, unit: "score", label: `${name}: local rank on Google Maps, now` },
+      { key: "before", value: before, unit: "score", label: `${name}: local rank on Google Maps, before` },
+    ],
+  };
+}
 const metresFact = (row: Row): FindingFact[] => (isNumber(row.metres) ? [{ key: "metres", value: row.metres as number, unit: "count", label: `${named(row)}: metres from your office` }] : []);
 
+/**
+ * A 12-month chart's local pack (local-redo-plan-2026-12-01.md): the competitor in the local pack for most of the office's
+ * searches last month, beside the office, when it holds more of them. Google Business Profile and Local rankings both
+ * draw it.
+ */
+function packLead(data: Row, office: string): OwnFound | null {
+  const pack = rowsOf(data.localPack).filter((row) => named(row) && isNumber(row.lastMonth));
+  const yours = pack.find((row) => row.you === 1);
+  const leading = mostFirst(pack.filter((row) => row.you !== 1), "lastMonth")[0];
+  if (!yours || !leading || (leading.lastMonth as number) <= (yours.lastMonth as number)) return null;
+  return vsBeside("packLead", named(leading)!, "searchesInLocalPackLastMonth", leading.lastMonth as number, yours.lastMonth as number, office, 1.55);
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------
-// Business profile (`local`).
+// Google Business Profile (`local`; Business profile until 1 December 2026).
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Your office in the map box for the searches checked (the headline); its photos and rating beside your rivals'
- * averages; the reviews answered; the details to put right, by name; what reviews talk about most; and a business people
- * also look at with far more reviews.
+ * Your office in the local pack for the searches checked (the headline); its photos and rating beside your competitors'
+ * averages; the reviews answered; the details to put right, by name; a business people also look at with far more
+ * reviews; and the competitor in the local pack for most searches last month. What reviews talk about is on Reviews.
  */
 function profileFindings(data: Row): OwnFound[] {
   const office = partOf(data, "office");
@@ -54,7 +82,7 @@ function profileFindings(data: Row): OwnFound[] {
   const inBox = numberIn(office, "inMapBox");
   const checked = numberIn(office, "searchesChecked");
   if (inBox !== null && checked !== null && checked > 0) found.push(vsBeside("mapBox", name, "localPacks", inBox, checked, nameIn(data, "searchesChecked", "The searches checked"), 2));
-  const average = nameIn(data, "rivalsAverage", "Your rivals, on average");
+  const average = nameIn(data, "rivalsAverage", "Your competitors, on average");
   const photos = numberIn(office, "photos");
   const rivalsPhotos = numberIn(office, "rivalsPhotos");
   if (photos !== null && rivalsPhotos !== null && farApart(photos, rivalsPhotos)) found.push(vsBeside("photos", name, "photos", photos, rivalsPhotos, average, gapScore(1.2, photos, rivalsPhotos)));
@@ -69,12 +97,10 @@ function profileFindings(data: Row): OwnFound[] {
   // Named "Details to fix", with the details themselves beside it, so the panel says they need fixing (the fresh reader).
   if (toFix.length > 0 && details !== null && details > 0) found.push(withRowNames(partWithFacts("toFix", nameIn(data, "detailsToFix", "Details to fix"), "profileDetails", toFix.length, details, 1.2, { of: `the ${details} details on the profile` }), toFix.map((row) => named(row)!)));
   const reviews = numberIn(office, "reviews");
-  const topic = mostFirst(rowsOf(data.topics), "reviews")[0];
-  if (topic && reviews !== null && reviews > 0 && (topic.reviews as number) >= 2) {
-    found.push(partWithFacts("topic", named(topic)!, "reviews", topic.reviews as number, reviews, 0.9, { extra: isNumber(topic.rating) ? [{ key: "rating", value: topic.rating as number, unit: "score", label: `${named(topic)}: star rating of the reviews about it` }] : [] }));
-  }
   const looked = mostFirst(rowsOf(data.alsoLookAt), "reviews")[0];
   if (looked && reviews !== null && farApart(looked.reviews as number, reviews)) found.push(vsBeside("alsoLookAt", named(looked)!, "reviews", looked.reviews as number, reviews, name, gapScore(1, looked.reviews as number, reviews)));
+  const lead = packLead(data, name);
+  if (lead) found.push(lead);
   return found;
 }
 
@@ -107,93 +133,114 @@ function mapsFindings(data: Row): OwnFound[] {
       ...(isNumber(row.placeOnMap) ? [{ key: "placeOnMap", value: row.placeOnMap as number, unit: "score" as const, label: `${office}: place on Google Maps for ${named(row)}` }] : depth !== null ? [{ key: "depth", value: depth, unit: "count" as const, label: `${office}: not in the first places on Google Maps for ${named(row)}, as far as the map is read` }] : []),
       ...(isNumber(row.placeOnGoogle) ? [{ key: "placeOnGoogle", value: row.placeOnGoogle as number, unit: "score" as const, label: `${office}: place on Google's results for ${named(row)}` }] : []),
     ];
-    if (volume > 0) found.push(partWithFacts(`outside:${at}`, named(row)!, "checkedVolume", row.volume as number, volume, 1.5 - at * 0.3, { of: `the monthly searches of the ${searches.length} searches you track on Google Maps`, extra }));
+    if (volume > 0) found.push(partWithFacts(`outside:${at}`, named(row)!, "checkedVolume", row.volume as number, volume, 1.5 - at * 0.3, { of: `the monthly searches of the ${searches.length} searches checked on Google Maps`, extra }));
   });
-  mostFirst(rowsOf(data.leaders), "mapFirsts").slice(0, 3).forEach((row, at) => {
-    if (checked !== null && checked > 0) found.push(partWithFacts(`leader:${at}`, named(row)!, "mapFirsts", row.mapFirsts as number, checked, 1.3 - at * 0.1, { of: `the ${checked} top spots on the map, one for each search checked` }));
-  });
+  // The searches whose local rank rose and fell most since the check before, as the Up or down column shows them.
+  const moved = searches.filter((row) => isNumber(row.placeOnMap) && isNumber(row.localRankChange) && row.localRankChange !== 0);
+  const rise = mostFirst(moved, "localRankChange")[0];
+  if (rise && (rise.localRankChange as number) > 0) found.push(rankMoved("rise", named(rise)!, rise.placeOnMap as number, (rise.placeOnMap as number) + (rise.localRankChange as number), 1.3));
+  const fall = fewestFirst(moved, "localRankChange")[0];
+  if (fall && (fall.localRankChange as number) < 0) found.push(rankMoved("fall", named(fall)!, fall.placeOnMap as number, (fall.placeOnMap as number) + (fall.localRankChange as number), 1.3));
+  const lead = packLead(data, office);
+  if (lead) found.push(lead);
   return found;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Rivals' activity (`local/activity`).
-// ---------------------------------------------------------------------------------------------------------------------------
-
-/** A span this long or longer is a year already: its 12 months' posts say nothing more. */
-const A_YEAR = 360;
-const DAY_MS = 86_400_000;
-
-/**
- * Your rivals' posts in the dates beside yours (the headline); the rival posting most; their posts against the same
- * span before; the rival posting most in the 12 months to the dates' end, beside the next; the rivals gone quiet, by the
- * days since they last posted; and the photos and ratings that changed in the dates.
- */
-function activityFindings(data: Row): OwnFound[] {
-  const posts = partOf(data, "posts");
-  const rivalPosts = numberIn(posts, "rivals");
-  const yourPosts = numberIn(posts, "you");
-  if (rivalPosts === null || yourPosts === null) return [];
-  const yourRivals = nameIn(data, "yourRivals", "Your rivals");
-  const you = nameIn(data, "you", "You");
-  const found: OwnFound[] = [vsBeside("posts", yourRivals, "posts", rivalPosts, yourPosts, you, 2)];
-  const rivals = rowsOf(data.rivals).filter((row) => named(row));
-  const busiest = mostFirst(rivals, "posts")[0];
-  if (busiest && rivalPosts > 0 && (busiest.posts as number) > 0) found.push(partWithFacts("busiest", named(busiest)!, "rivalPosts", busiest.posts as number, rivalPosts, 1.5, { of: `the ${rivalPosts} posts by your rivals in these dates` }));
-  const before = numberIn(posts, "rivalsBefore");
-  if (before !== null && before > 0 && Math.abs(rivalPosts - before) >= 2) found.push(vsMoved("before", yourRivals, "posts", rivalPosts, before, 1.3));
-  const from = typeof posts.from === "string" ? posts.from : null;
-  const to = typeof posts.to === "string" ? posts.to : null;
-  const days = from && to ? (Date.parse(to) - Date.parse(from)) / DAY_MS : A_YEAR;
-  const byYear = mostFirst(rivals, "postsInAYear");
-  if (days < A_YEAR && byYear[0] && (byYear[0].postsInAYear as number) >= 2) {
-    const next = byYear[1];
-    found.push(vsBeside("year", named(byYear[0])!, "postsInAYear", byYear[0].postsInAYear as number, next ? (next.postsInAYear as number) : 0, next ? named(next)! : yourRivals, 1.2));
-  }
-  // The rivals gone quiet: no post in the dates and none for a season, beside the one posting most recently.
-  const recent = fewestFirst(rivals, "daysSincePost")[0];
-  for (const quiet of mostFirst(rivals.filter((row) => row.posts === 0 && (numberIn(row, "daysSincePost") ?? 0) >= 90), "daysSincePost").slice(0, 2)) {
-    if (recent && named(recent) !== named(quiet)) found.push(vsBeside("quiet", named(quiet)!, "daysSincePost", quiet.daysSincePost as number, recent.daysSincePost as number, named(recent)!, 1 + Math.min(0.3, (quiet.daysSincePost as number) / 3650)));
-  }
-  for (const changed of rowsOf(data.changes).filter((row) => named(row))) {
-    const day = typeof changed.day === "string" ? changed.day : null;
-    if (isNumber(changed.photos) && isNumber(changed.photosBefore)) found.push(changedOn(`photos:${named(changed)}`, named(changed)!, "photos", changed.photos as number, changed.photosBefore as number, day, 1.1));
-    if (isNumber(changed.rating) && isNumber(changed.ratingBefore)) found.push(changedOn(`rating:${named(changed)}`, named(changed)!, "rating", changed.rating as number, changed.ratingBefore as number, day, 1.15));
-  }
-  return found;
-}
-
-// ---------------------------------------------------------------------------------------------------------------------------
-// Listings (`local/listings`).
+// Every office side by side (`local/offices`).
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /**
- * Your offices' reviews together beside the rival with the most (the headline); your office with the fewest photos beside
- * the rival with the most; your lowest-rated office beside the best-rated rival; and the rivals with more reviews than all
- * your offices together.
+ * Your offices together in the local pack for the searches checked (the headline); the office furthest behind there
+ * beside the one furthest ahead; the lowest and highest rated, the fewest and most reviews, the fewest and most photos
+ * and the most details to fix, office beside office; and the most searched search no office is in the local pack for.
  */
-function listingsFindings(data: Row): OwnFound[] {
-  const yours = partOf(data, "yours");
+function officesFindings(data: Row): OwnFound[] {
+  const together = partOf(data, "together");
+  const yours = named(together) ?? nameIn(data, "yourOffices", "Your offices");
   const offices = rowsOf(data.offices).filter((row) => named(row));
-  const rivals = rowsOf(data.rivals).filter((row) => named(row));
-  const reviews = numberIn(yours, "reviews");
-  if (offices.length === 0 || rivals.length === 0 || reviews === null) return [];
+  if (offices.length === 0) return [];
   const found: OwnFound[] = [];
-  const yourName = named(yours) ?? nameIn(data, "yourOffices", "Your offices");
-  const mostReviews = mostFirst(rivals, "reviews")[0];
-  if (mostReviews) found.push(vsBeside("reviews", yourName, "reviews", reviews, mostReviews.reviews as number, named(mostReviews)!, 2));
-  const fewestPhotos = fewestFirst(offices, "photos")[0];
-  const mostPhotos = mostFirst(rivals, "photos")[0];
-  if (fewestPhotos && mostPhotos && farApart(fewestPhotos.photos as number, mostPhotos.photos as number)) found.push(vsBeside("photos", named(fewestPhotos)!, "photos", fewestPhotos.photos as number, mostPhotos.photos as number, named(mostPhotos)!, gapScore(1.2, fewestPhotos.photos as number, mostPhotos.photos as number)));
-  const lowest = fewestFirst(offices, "rating")[0];
-  const best = mostFirst(rivals, "rating")[0];
-  if (lowest && best && (best.rating as number) - (lowest.rating as number) >= 0.1) found.push(vsBeside("rating", named(lowest)!, "rating", lowest.rating as number, best.rating as number, named(best)!, 1.1 + Math.min(0.5, (best.rating as number) - (lowest.rating as number))));
-  const ahead = rivals.filter((row) => isNumber(row.reviews) && (row.reviews as number) > reviews);
-  if (ahead.length > 0) found.push(withRowNames(partWithFacts("ahead", nameIn(data, "rivalsAhead", "Rivals with more reviews than all your offices"), "localRivalsWatched", ahead.length, rivals.length, 1 + ahead.length / rivals.length / 2), ahead.map((row) => named(row)!)));
+  const inBox = numberIn(together, "inMapBox");
+  const checked = numberIn(together, "searchesChecked");
+  if (inBox !== null && checked !== null && checked > 0) found.push(vsBeside("mapBox", yours, "localPacks", inBox, checked, nameIn(data, "searchesChecked", "The searches checked"), 2));
+  // Office beside office, the weaker first, where there are two to set side by side.
+  const apart = (list: string, measure: string, field: string, base: number) => {
+    const low = fewestFirst(offices, field)[0];
+    const high = mostFirst(offices, field)[0];
+    if (!low || !high || named(low) === named(high)) return;
+    const [weak, strong] = [low[field] as number, high[field] as number];
+    if (measure === "rating" ? strong - weak >= 0.05 : farApart(weak, strong)) found.push(vsBeside(list, named(low)!, measure, weak, strong, named(high)!, measure === "rating" ? base + Math.min(0.5, strong - weak) : gapScore(base, weak, strong)));
+  };
+  apart("packGap", "localPacks", "inMapBox", 1.5);
+  apart("rating", "rating", "rating", 1.2);
+  apart("reviews", "reviews", "reviews", 1.3);
+  apart("photos", "photos", "photos", 1.1);
+  const mostToFix = mostFirst(offices.filter((row) => (row.toFix as number) > 0), "toFix")[0];
+  const fewestToFix = fewestFirst(offices, "toFix")[0];
+  if (mostToFix && fewestToFix && named(mostToFix) !== named(fewestToFix)) found.push(vsBeside("toFix", named(mostToFix)!, "detailsToFix", mostToFix.toFix as number, fewestToFix.toFix as number, named(fewestToFix)!, 1.15));
+  const searches = rowsOf(data.searches).filter((row) => named(row));
+  const volume = searches.reduce((total, row) => total + (numberIn(row, "volume") ?? 0), 0);
+  const outside = mostFirst(searches.filter((row) => row.inPack === 0 && (numberIn(row, "checkedFrom") ?? 0) > 0), "volume")[0];
+  if (outside && volume > 0) {
+    found.push(partWithFacts("outside", named(outside)!, "checkedVolume", outside.volume as number, volume, 1.4, { of: `the monthly searches of the ${searches.length} searches checked on Google Maps from your offices` }));
+  }
   return found;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// Local market (`local/market`).
+// A search's own page (`local/maps/search`).
+// ---------------------------------------------------------------------------------------------------------------------------
+
+/**
+ * Your local rank beside the business Google Maps puts first (the headline), or, off the map, your reviews beside the
+ * local pack's average; how your rank moved since the check before; your rating and reviews beside the local pack's
+ * averages; your place on Google's results beside your local rank; the business with the most reviews in the local pack; and the businesses
+ * that rose and fell most since the check before.
+ */
+function searchFindings(data: Row): OwnFound[] {
+  const search = partOf(data, "search");
+  const office = typeof search.office === "string" ? search.office : null;
+  if (!office) return [];
+  const found: OwnFound[] = [];
+  const businesses = rowsOf(data.businesses).filter((row) => named(row) && isNumber(row.localRank));
+  const first = fewestFirst(businesses.filter((row) => (row.localRank as number) > 0), "localRank")[0];
+  const rank = numberIn(search, "localRank");
+  const pack = nameIn(data, "localPackAverage", "The local pack, on average");
+  const reviews = numberIn(search, "reviews");
+  const packReviews = numberIn(search, "packReviews");
+  if (rank !== null && first && rank > (first.localRank as number)) found.push(vsBeside("rank", office, "localRank", rank, first.localRank as number, named(first)!, 2));
+  // Off the map, the headline is your reviews beside the local pack's, with how far the map was read and your place on
+  // Google's results beside it, as the boxes say them ("You're not in the first 10 businesses").
+  const read = numberIn(search, "businessesRead");
+  const keyword = named(search) ?? "this search";
+  const google = numberIn(search, "placeOnGoogle");
+  const offMap: FindingFact[] = rank !== null ? [] : [
+    ...(read !== null ? [{ key: "businessesRead", value: read, unit: "count" as const, label: `${office}: not in the first ${read} businesses on Google Maps for ${keyword}` }] : []),
+    ...(google !== null ? [{ key: "placeOnGoogle", value: google, unit: "score" as const, label: `${office}: place on Google's results for ${keyword}` }] : []),
+  ];
+  if (reviews !== null && packReviews !== null && farApart(reviews, packReviews)) found.push(besideWith("reviews", office, "reviews", reviews, Math.round(packReviews), pack, rank === null ? 2 : gapScore(1.2, reviews, packReviews), offMap));
+  const change = numberIn(search, "localRankChange");
+  if (rank !== null && change !== null && change !== 0) found.push(rankMoved("you", office, rank, rank + change, 1.6));
+  const rating = numberIn(search, "rating");
+  const packRating = numberIn(search, "packRating");
+  if (rating !== null && packRating !== null && Math.abs(rating - packRating) >= 0.05) found.push(vsBeside("rating", office, "rating", rating, Math.round(packRating * 10) / 10, pack, 1 + Math.min(0.5, Math.abs(rating - packRating))));
+  // Your place on Google's results beside your own local rank, where the two differ.
+  if (google !== null && rank !== null && google !== rank) found.push(vsBeside("google", office, "placeOnGoogle", google, rank, `${office} on Google Maps`, 1.1));
+  const inPack = businesses.filter((row) => (row.localRank as number) > 0 && (row.localRank as number) <= LOCAL_PACK);
+  const mostReviewed = mostFirst(inPack, "reviews")[0];
+  if (mostReviewed && reviews !== null && farApart(mostReviewed.reviews as number, reviews)) found.push(vsBeside("mostReviews", named(mostReviewed)!, "reviews", mostReviewed.reviews as number, reviews, office, gapScore(1, mostReviewed.reviews as number, reviews)));
+  const moved = businesses.filter((row) => (row.localRank as number) > 0 && isNumber(row.localRankBefore) && (row.localRankBefore as number) > 0 && row.localRankBefore !== row.localRank)
+    .map((row) => ({ ...row, climb: (row.localRankBefore as number) - (row.localRank as number) }));
+  const rise = mostFirst(moved, "climb")[0];
+  if (rise && (rise.climb as number) > 0) found.push(rankMoved("rise", named(rise)!, rise.localRank as number, rise.localRankBefore as number, 1.15));
+  const fall = fewestFirst(moved, "climb")[0];
+  if (fall && (fall.climb as number) < 0) found.push(rankMoved("fall", named(fall)!, fall.localRank as number, fall.localRankBefore as number, 1.1));
+  return found;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Local competitors (`local/market`; Local market until 1 December 2026).
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -220,6 +267,13 @@ function nearbyFindings(data: Row): OwnFound[] {
   if (most && named(most) !== (closest ? named(closest) : null) && farApart(most.reviews as number, reviews)) found.push(besideWith("mostReviews", named(most)!, "reviews", most.reviews as number, reviews, yourName, gapScore(1.1, most.reviews as number, reviews), metresFact(most)));
   const photoed = mostFirst(inBox, "photos")[0];
   if (photoed && farApart(photoed.photos as number, photos)) found.push(besideWith("photosInBox", named(photoed)!, "photos", photoed.photos as number, photos, yourName, gapScore(1, photoed.photos as number, photos)));
+  // The 12-month chart (local-redo-plan-2026-12-01.md): the competitor that posted most over the year, beside you.
+  const posting = rowsOf(data.posts).filter((row) => named(row) && isNumber(row.year));
+  const yourPosts = posting.find((row) => row.you === 1);
+  const busiest = mostFirst(posting.filter((row) => row.you !== 1), "year")[0];
+  if (yourPosts && busiest && farApart(busiest.year as number, yourPosts.year as number)) {
+    found.push(vsBeside("postsYear", named(busiest)!, "postsLast12Months", busiest.year as number, yourPosts.year as number, yourName, gapScore(1.3, busiest.year as number, yourPosts.year as number)));
+  }
   return found;
 }
 
@@ -245,14 +299,14 @@ function businessFindings(data: Row): OwnFound[] {
   };
   const reviews = pair("reviews");
   if (reviews) found.push(vsBeside("reviews", name, "reviews", reviews[0], reviews[1], you, 2));
-  // Out of every search you track on the map, as its words say ("what you track on Google Maps"), not only those it shows for.
+  // Out of every search checked on the map, as its words say ("every search checked on Google Maps"), not only those it shows for.
   const tracked = rowsOf(data.map).filter((row) => named(row));
   const volume = tracked.reduce((sum, row) => sum + (numberIn(row, "volume") ?? 0), 0);
   const placed = tracked.filter((row) => isNumber(row.itsPlace));
   const ahead = mostFirst(placed.filter((row) => !isNumber(row.yourPlace) || (row.yourPlace as number) > (row.itsPlace as number)), "volume")[0];
   if (ahead && volume > 0) {
     found.push(partWithFacts("mapLead", named(ahead)!, "checkedVolume", ahead.volume as number, volume, 1.5, {
-      of: `the monthly searches of the ${tracked.length} searches you track on Google Maps`,
+      of: `the monthly searches of the ${tracked.length} searches checked on Google Maps`,
       extra: [
         { key: "itsPlace", value: ahead.itsPlace as number, unit: "score", label: `${name}: place on Google Maps for ${named(ahead)}` },
         ...(isNumber(ahead.yourPlace) ? [{ key: "yourPlace", value: ahead.yourPlace as number, unit: "score" as const, label: `${you}: place on Google Maps for ${named(ahead)}` }] : []),
@@ -279,6 +333,13 @@ function businessFindings(data: Row): OwnFound[] {
   if (isNumber(photos.photos) && isNumber(photos.photosBefore)) found.push(changedOn("photos", name, "photos", photos.photos as number, photos.photosBefore as number, typeof photos.day === "string" ? photos.day : null, 1));
   const changed = partOf(data, "ratingChange");
   if (isNumber(changed.rating) && isNumber(changed.ratingBefore)) found.push(changedOn("ratingChange", name, "rating", changed.rating as number, changed.ratingBefore as number, typeof changed.day === "string" ? changed.day : null, 1.05));
+  // The 12-month chart (local-redo-plan-2026-12-01.md): its posts over the year beside yours, for a competitor you track.
+  const year = rowsOf(data.year).filter((row) => isNumber(row.year));
+  const itsYear = year.find((row) => row.you !== 1);
+  const yourYear = year.find((row) => row.you === 1);
+  if (itsYear && yourYear && farApart(itsYear.year as number, yourYear.year as number)) {
+    found.push(vsBeside("postsYear", name, "postsLast12Months", itsYear.year as number, yourYear.year as number, you, 1.25));
+  }
   return found;
 }
 
@@ -286,8 +347,8 @@ function businessFindings(data: Row): OwnFound[] {
 export const VISIBILITY_LOCAL_OWN: Readonly<Record<string, { general: boolean; find: (data: Row) => OwnFound[] }>> = {
   "visibility.localProfile": { general: false, find: profileFindings },
   "visibility.localMaps": { general: false, find: mapsFindings },
-  "visibility.localActivity": { general: false, find: activityFindings },
-  "visibility.localListings": { general: false, find: listingsFindings },
+  "visibility.localMapSearch": { general: false, find: searchFindings },
+  "visibility.localOffices": { general: false, find: officesFindings },
   "visibility.localMarket": { general: false, find: nearbyFindings },
   "visibility.business": { general: false, find: businessFindings },
 };

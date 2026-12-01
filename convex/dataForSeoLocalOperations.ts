@@ -202,6 +202,9 @@ export const LOCAL_OPERATIONS: readonly SeoOperation[] = [
   {
     id: BUSINESS_QUESTIONS_OPERATION,
     question: "What have people asked on this business's Google profile, and has anyone answered?",
+    // Google closed questions and answers on profiles in November 2025, so nothing new can come back
+    // (local-redo-plan-2026-12-01.md, L3). Kept so an answer already bought still files.
+    retired: true,
     family: "Business Data",
     mode: "QUEUED",
     path: "/v3/business_data/google/questions_and_answers/task_post",
