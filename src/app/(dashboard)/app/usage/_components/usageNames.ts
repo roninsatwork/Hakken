@@ -65,7 +65,7 @@ export const OWN_SCREEN_NAMES: readonly string[] = [
   "insights.trackRecord", "insights.findingsSection", "insights.strategyService",
   "searchConsole.record", "searchConsole.keyword", "searchConsole.page", "searchConsole.indexingReason",
   "visibility.keywords", "visibility.keywordRecord", "visibility.keywordsBandsMoved",
-  "visibility.pageRecord", "visibility.competitors", "visibility.competitorsRival", "visibility.aiShare",
+  "visibility.pageRecord", "visibility.competitors", "visibility.competitorsRival", "visibility.competitorsWebsite", "visibility.aiShare",
   "visibility.reviews", "visibility.audit", "visibility.backlinksDomain", "visibility.backlinksLink",
   "visibility.business", "visibility.question", "visibility.website",
 ];

@@ -47,7 +47,9 @@ export type SiteRecord =
   /** A page the AI answers read or quote, by its address (One page). */
   | { kind: "aiPage"; url: string }
   /** One backlink, by its id, opened from a linking website's Backlinks table (backlinks-charts-plan-2026-12-01.md). */
-  | { kind: "backlink"; link: string };
+  | { kind: "backlink"; link: string }
+  /** A website found ranking for the same keywords, by its host, opened from Competitor overview (competitor-overview-plan-2026-12-01.md). */
+  | { kind: "organicCompetitor"; host: string };
 
 /**
  * Where a record lives (`segment`, found by `key`), and the menu page it belongs to. `elsewhere` is where Back leads
@@ -80,6 +82,7 @@ const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   // Read but not cited moved to Generative Search (F6); the page record stays for Full answers, which opens it.
   aiPage: { segment: "ai/read/page", key: "url", parent: "overview", elsewhere: generativeYourPagesPath },
   backlink: { segment: "backlinks/domains/domain/link", key: "link", parent: "backlinksDomains" },
+  organicCompetitor: { segment: "competitors/map/website", key: "website", parent: "competitorsMap" },
 };
 
 /** The address key holding the way back. */
@@ -124,6 +127,8 @@ function identityOf(record: SiteRecord): string {
       return record.url;
     case "backlink":
       return record.link;
+    case "organicCompetitor":
+      return record.host;
   }
 }
 
@@ -160,6 +165,8 @@ export function siteRecordOf(kind: string, key: string): SiteRecord | null {
       return { kind, url: key };
     case "backlink":
       return { kind, link: key };
+    case "organicCompetitor":
+      return { kind, host: key };
     default:
       return null;
   }

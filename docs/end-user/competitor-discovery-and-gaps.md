@@ -17,7 +17,7 @@ status: Current
 
 Hakken's competitor reports compare a website with the company's watched group and show other websites found in retained search or AI evidence. They help a team decide which businesses deserve investigation and which searches may be missing from its own coverage. A suggested website is not automatically a verified direct competitor or a newly tracked site.
 
-Open a website in Visibility and select Competitors at `/app/sites/[siteId]/competitors`. Related views include Organic competitors, Suggested competitors, Market map, Content gap and a watched-rival detail. Reports read saved observations and company setup. Viewing, sorting or exporting them does not add a website to tracking or run another supplier request.
+Open a website in Visibility and select Competitors at `/app/sites/[siteId]/competitors`. Related views include Competitor overview (called Market map until 1 December 2026, and now first in the Competitors menu), Organic competitors, Suggested competitors, Content gap and a watched-rival detail. Reports read saved observations and company setup. Viewing, sorting or exporting them does not add a website to tracking or run another supplier request.
 
 ## Understand The Watched Group
 
@@ -65,11 +65,13 @@ The customer suggestion page is read-only. Administrative acceptance uses the no
 
 Do not confuse an AI-named business with a confirmed search rival. It may be a publisher, directory or similarly named organization. Review the identity and business context with the person responsible for tracking before requesting a collection-changing action.
 
-## Market Map
+## Competitor Overview
 
-The market map positions the open website, held rivals and discovered candidates using whole-domain keyword and estimated-traffic figures. Held sites use their own saved site figures; discovered candidates use available discovery domain metrics. Their dates can differ.
+Competitor overview's chart, the competitive map, positions the open website, held rivals and discovered candidates using whole-domain keyword and estimated-traffic figures. Held sites use their own saved site figures; discovered candidates use available discovery domain metrics. Their dates can differ.
 
 Candidates without either domain keyword or traffic information can be absent from the map even when they appear in Organic competitors. The chart is therefore not the full discovery list and not a geographical local-market map. It compares search scale, not physical proximity.
+
+The chart's Show menu picks competitors only or every website found, and sets the table below it too. The table has one line a website: who it is, its organic keywords, organic traffic and the keywords it has in common with yours. A website found ranking for your keywords opens its own page, at `/app/sites/[siteId]/competitors/map/website`. That page sets its organic traffic and keywords beside yours, gives the keywords in common and its average position on them, says what kind of website it might be, and charts it beside you and your competitors. Only the number of keywords in common is kept, not which ones.
 
 Roles distinguish you, watched rival and found candidate. Being visually close on the chart does not prove the two businesses sell the same product, share customers or have equal commercial results. Use the map to choose investigations, then inspect overlap and saved dates.
 

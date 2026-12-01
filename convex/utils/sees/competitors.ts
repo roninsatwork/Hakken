@@ -91,10 +91,29 @@ export function marketMapSees(rows: ReadonlyArray<{ host: string; role: "YOU" | 
     { code: "place", a: place, b: byTraffic.length },
     above ? { code: "justAbove", text: above.host, a: above.traffic!, b: you.traffic } : { code: "top" },
   ];
+  // A website found ranking beside you has its own page (competitor-overview-plan-2026-12-01.md): the step opens it.
   const steps: Array<Maybe<SeenStep>> = [
-    above ? { code: "lookAt", text: above.host, link: "seeBusiness", to: toRecord("business", businessKey(above.host)) } : null,
+    above?.role === "FOUND" ? { code: "compare", text: above.host, link: "seeWebsite", to: toRecord("organicCompetitor", above.host) }
+    : above ? { code: "lookAt", text: above.host, link: "seeBusiness", to: toRecord("business", businessKey(above.host)) } : null,
   ];
   return seen(says, steps);
+}
+
+/**
+ * Competitors → an organic competitor's own page: how many of your keywords it ranks for, its visits from Google
+ * against yours, and its average position on the keywords you share.
+ */
+export function organicCompetitorSees(record: { website: { host: string; sharedKeywords: number; traffic: number | null; averagePosition: number | null } | null; beside: ReadonlyArray<{ role: string; traffic: number | null }> }): Seen {
+  const website = record.website;
+  const organic: SeenStep = { code: "seeOrganic", link: "organicCompetitors", to: toPage("competitors/organic") };
+  if (!website) return seen([{ code: "none" }], [organic]);
+  const yours = record.beside.find((row) => row.role === "YOU")?.traffic ?? null;
+  const says: Array<Maybe<SeenPhrase>> = [
+    { code: "shared", text: website.host, a: website.sharedKeywords },
+    website.traffic !== null && yours !== null ? { code: "traffic", a: website.traffic, b: yours } : null,
+    website.averagePosition !== null ? { code: "position", a: Math.round(website.averagePosition * 10) / 10 } : null,
+  ];
+  return seen(says, [organic]);
 }
 
 /** Competitors → Suggested competitors: why each is suggested, and the strongest of them. */

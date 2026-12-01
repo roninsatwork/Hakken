@@ -86,10 +86,12 @@ export const SITE_PAGES: SitePage[] = [
   // Paid search came off on 30 November 2026, both pages (paid-search-removal-2026-11-30.md; Anthony: "lets remove this
   // section next and whatever it buys"). Their old addresses forward to the Overview.
 
+  // Competitor overview, Market map until 1 December 2026, comes first (competitor-overview-plan-2026-12-01.md; Anthony:
+  // "make it the first menu option in competitors"). Its address stays.
+  { id: "competitorsMap", group: "competitors", segment: "competitors/map", built: true },
   { id: "competitorsSideBySide", group: "competitors", segment: "competitors", built: true },
   { id: "competitorsOrganic", group: "competitors", segment: "competitors/organic", built: true },
   { id: "competitorsGap", group: "competitors", segment: "competitors/gap", built: true },
-  { id: "competitorsMap", group: "competitors", segment: "competitors/map", built: true },
   { id: "competitorsSuggested", group: "competitors", segment: "competitors/suggested", built: true, count: "suggestions" },
 
   // Backlinks was trimmed to Referring domains and Broken backlinks on 30 November 2026 (backlinks-trim-2026-11-30.md;

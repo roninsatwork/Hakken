@@ -14,7 +14,7 @@ import { readRadarOverview, readRadarSources } from "../siteBrandRadar";
 import { readBusinessDetail } from "../siteBusinessDetail";
 import { readSiteAndRivals, readSiteSeries } from "../siteCharts";
 import { readSiteChecks } from "../siteChecks";
-import { readContentGap, readListRivals, readMarketMap, readOrganicCompetitors, readSuggested } from "../siteCompetitors";
+import { readContentGap, readListRivals, readMarketMap, readOrganicCompetitorRecord, readOrganicCompetitors, readSuggested } from "../siteCompetitors";
 import { readSiteAudit } from "../siteCrawl";
 import { readCrawlProblemPages } from "../siteCrawlDetail";
 import { readDiscoveryTotal, readSharedWithRival } from "../siteDiscovery";
@@ -37,7 +37,7 @@ import { readRivalMoves } from "../siteRivalMoves";
 import { readMySite } from "../sites";
 import { periodSpan, spanBefore, stepOf, ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import {
-  aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, marketMapRows, marketSeen, overviewSeen,
+  aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, marketMapRows, marketSeen, organicCompetitorSeen, overviewSeen,
   radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, readBandMove, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
@@ -106,6 +106,7 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.rivalMoves": read(readRivalMoves),
   "vis.contentGap": read(readContentGap),
   "vis.marketMap": read(readMarketMap),
+  "vis.organicCompetitor": read(readOrganicCompetitorRecord),
   "vis.organic": read(readOrganicCompetitors),
   "vis.discoveryTotal": read(readDiscoveryTotal),
   "vis.sharedWithRival": read(readSharedWithRival),
@@ -268,10 +269,17 @@ export const VISIBILITY_EYES: EyeBuilders = {
     return await listPage(run, "vis.contentGap", { siteId, ...firstPage("volume", "desc") });
   },
 
-  /** Market map (`competitors/map`). */
+  /** Competitor overview, Market map until 1 December 2026 (`competitors/map`). */
   "visibility.competitorsMap": async (run, { siteId }) => {
     const rows = await run("vis.marketMap", { siteId }) as Array<{ role: string; kind: string | null }> | null;
     return rows ? marketSeen(marketMapRows(rows, false) as Any, englishNames("sites.marketMap.eye", ["middle", "more"])) : null;
+  },
+
+  /** An organic competitor's own page (`competitors/map/website`): a website found ranking for the same keywords, by its host. */
+  "visibility.competitorsWebsite": async (run, { siteId, key }) => {
+    if (!key) return null;
+    const record = await run("vis.organicCompetitor", { siteId, host: key.trim() });
+    return organicCompetitorSeen(record as Any, englishNames("sites.seesNames", ["keywordsInCommon", "moreVisitsBeside"])) ?? null;
   },
 
   /** Organic competitors (`competitors/organic`): bought for a company's own websites only. */

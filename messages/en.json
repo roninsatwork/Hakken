@@ -11261,7 +11261,9 @@
       "newYear": "New referring domains in the last 12 months",
       "brokenSince": "Broken backlinks over the last 12 months",
       "thisBacklink": "This backlink",
-      "linksAverage": "Other backlinks from the same referring domain, on average"
+      "linksAverage": "Other backlinks from the same referring domain, on average",
+      "keywordsInCommon": "Your keywords it ranks for too",
+      "moreVisitsBeside": "You and your competitors with more visits from Google"
     },
     "list": {
       "title": "Websites",
@@ -11357,7 +11359,7 @@
         "competitorsSideBySide": "Side by side",
         "competitorsOrganic": "Organic competitors",
         "competitorsGap": "Content gap",
-        "competitorsMap": "Market map",
+        "competitorsMap": "Competitor overview",
         "competitorsSuggested": "Suggested competitors",
         "backlinksDomains": "Referring domains",
         "backlinksBroken": "Broken backlinks",
@@ -12713,38 +12715,48 @@
       "everySearch": "Across everything this website ranks for, since the ranking data's own previous update — not our check before: {fresh} new, {up} up, {down} down and {lost} lost."
     },
     "marketMap": {
-      "title": "Market map",
+      "title": "Competitor overview",
       "eye": {
         "middle": "The website in the middle of your market",
         "more": "Websites in your market with more visitors than you"
       },
-      "description": "Where does this website sit in its market? Every website by how many searches it ranks for and the visits those bring.",
-      "chartTitle": "Keywords against traffic",
-      "chartHint": "Each dot is a website. Further right ranks for more searches; higher gets more visits.",
+      "description": "Your website beside your competitors and the other websites that rank for your keywords. Click a competitor to see how it compares with you.",
+      "chartTitle": "Competitive map",
+      "chartHint": "Each dot is a website. The further right, the more keywords it ranks for. The higher up, the more visits it gets from Google.",
       "roles": {
-        "YOU": "This website",
+        "YOU": "Your website",
         "RIVAL": "Your competitors",
-        "FOUND": "Also ranking for your searches"
+        "FOUND": "Organic competitors"
       },
       "axes": {
-        "keywords": "Keywords",
-        "traffic": "Estimated traffic"
+        "keywords": "Organic keywords",
+        "traffic": "Organic traffic"
       },
       "searchPlaceholder": "Find a website…",
-      "roleFilter": "Show",
-      "anyRole": "Every website",
+      "anyRole": "Everyone",
       "columns": {
         "website": "Website",
         "role": "Who",
         "keywords": "Keywords",
-        "traffic": "Estimated traffic",
-        "shared": "Shared keywords",
+        "traffic": "Traffic",
+        "shared": "In common",
         "lastChecked": "Last checked",
-        "kind": "Kind"
+        "kind": "Kind",
+        "keywordsHint": "Organic keywords",
+        "trafficHint": "Organic traffic",
+        "sharedHint": "Common keywords, the keywords you both rank for",
+        "sharedName": "Common keywords"
       },
       "empty": "No figures yet. The map fills in after the first check.",
       "noMatch": "No website matches that.",
-      "showEverything": "Show every website found, including directories and publishers"
+      "role": {
+        "YOU": "Your website",
+        "RIVAL": "Your competitor",
+        "FOUND": "Organic competitor"
+      },
+      "show": "Show",
+      "showCompetitors": "Competitors only",
+      "showEvery": "Every website"
     },
     "linkLists": {
       "statuses": {
@@ -14232,7 +14244,8 @@
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
         "seePages": "See the pages",
-        "openWebsite": "Open the website"
+        "openWebsite": "Open the website",
+        "organicCompetitors": "Organic competitors"
       },
       "website": {
         "notQuoted": "Google's AI has not quoted {text} in answers about you or your rivals.",
@@ -14749,7 +14762,8 @@
         "place": "You come {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {b} by visits from Google.",
         "justAbove": "{text} is just above you, with about {a} visits a month to your {b}.",
         "top": "No website in your market gets more visits from Google.",
-        "lookAt": "See where {text} is named and you are not."
+        "lookAt": "See where {text} is named and you are not.",
+        "compare": "See how {text} compares with you."
       },
       "competitorsSuggested": {
         "none": "No competitor to suggest yet.",
@@ -14812,6 +14826,13 @@
         "spam": "Its spam score is {a} out of 100. Lower is better.",
         "seeLink": "See the page it sits on.",
         "askBack": "Ask {text} to put this backlink back."
+      },
+      "competitorsWebsite": {
+        "none": "This website isn't in your market.",
+        "shared": "{text} ranks for {a} of your keywords.",
+        "traffic": "It gets about {a} visits a month from Google. You get about {b}.",
+        "position": "On the keywords you both rank for, its average position is {a}.",
+        "seeOrganic": "See the other websites that rank for your keywords."
       }
     },
     "drafts": {
@@ -14971,6 +14992,40 @@
         "aside": "Sidebar"
       },
       "goneTitle": "A backlink"
+    },
+    "organicCompetitor": {
+      "description": "A website that ranks for some of the same keywords as yours. How it compares with you and your competitors.",
+      "missingTitle": "No website chosen",
+      "missingBody": "Open a website from Competitor overview to see it here.",
+      "notFound": "This website isn't in your market.",
+      "kindSure": "{kind, select, COMPETITOR {A competitor} DIRECTORY {A directory} PUBLISHER {A publisher} SUPPLIER {A supplier} other {Can't tell what kind of website}}",
+      "kindFairlySure": "{kind, select, COMPETITOR {Looks like a competitor} DIRECTORY {Looks like a directory} PUBLISHER {Looks like a publisher} SUPPLIER {Looks like a supplier} other {Can't tell what kind of website}}",
+      "kindNotSure": "{kind, select, COMPETITOR {Might be a competitor} DIRECTORY {Might be a directory} PUBLISHER {Might be a publisher} SUPPLIER {Might be a supplier} other {Can't tell what kind of website}}",
+      "lastChecked": "Last checked {day}",
+      "openSite": "Open the website",
+      "figures": {
+        "traffic": "Organic traffic",
+        "keywords": "Organic keywords",
+        "shared": "Common keywords",
+        "sharedDetail": "Keywords you both rank for",
+        "position": "Average position",
+        "positionDetail": "Where it ranks on those {count, number} keywords",
+        "yours": "Yours: {value}"
+      },
+      "chart": {
+        "title": "Against you and your competitors",
+        "show": "Show",
+        "by": {
+          "traffic": "Organic traffic",
+          "keywords": "Organic keywords",
+          "shared": "Common keywords"
+        },
+        "hint": {
+          "traffic": "How many visits a month each website gets from Google. {host} is in orange.",
+          "keywords": "How many keywords each website ranks for in Google. {host} is in orange.",
+          "shared": "How many of your keywords each website ranks for too. {host} is in orange."
+        }
+      }
     }
   },
   "generativeSearch": {
@@ -21865,7 +21920,8 @@
       "visibility_business": "A local business",
       "visibility_question": "A question",
       "visibility_website": "A website AI cites",
-      "visibility_backlinksLink": "A backlink"
+      "visibility_backlinksLink": "A backlink",
+      "visibility_competitorsWebsite": "An organic competitor"
     },
     "month": {
       "label": "Month",

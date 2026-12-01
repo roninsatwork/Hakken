@@ -1,6 +1,9 @@
 import type { SeesScreen } from "../screens";
 import { LINKS_KEYWORDS_NEVER, MARKET_MONEY, MARKET_NEVER } from "./never";
 
+/** The agreed SEO term (visibility-seo-terms-2026-11-30.md): a real press on 1 December 2026 still wrote "rival" twice. */
+const COMPETITOR_NOT_RIVAL = "the word rival: these pages say competitor, and an organic competitor for a website found ranking for the same keywords";
+
 /** Visibility's pages in the eye's screen list (`screens.ts`), by key. */
 export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   // Visibility's Overview (the second half's, section 10): its panels, chart and sections top to bottom.
@@ -102,12 +105,28 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   },
   "visibility.competitorsMap": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › Market map: every website in this one's market by how many searches it ranks for and the estimated visitors those bring — this website, the rivals it watches, and the websites found ranking for the same searches",
+    about: "Competitors › Competitor overview (Market map until 1 December 2026): every website in this one's market by its organic keywords and the organic traffic those bring — this website, the competitors it tracks, and the organic competitors found ranking for the same keywords",
     parts: [
-      "the chart: each website a dot, its searches ranked for against its estimated visitors",
-      "the table: each website with its searches, estimated visitors and the searches it shares with you",
+      "the chart, the competitive map: each website a dot, its organic keywords against its organic traffic; its Show menu picks competitors only or every website",
+      "the table: each website with who it is, its organic keywords, organic traffic and the keywords it has in common with you; an organic competitor opens its own page",
     ],
-    never: [...MARKET_NEVER, "how the market moved: the map shows each website's newest check"],
+    never: [...MARKET_NEVER, "how the market moved: the map shows each website's newest check", COMPETITOR_NOT_RIVAL],
+  },
+  "visibility.competitorsWebsite": {
+    writer: "INSIGHTS_MARKET",
+    about: "Competitors › an organic competitor's own page: a website found ranking for some of the same keywords, its organic traffic and organic keywords beside this website's, the keywords you have in common, its average position on them, and a chart setting it beside you and your competitors",
+    parts: [
+      "the line under the title: what kind of website it might be, and the day it was last checked",
+      "the four boxes: its organic traffic and organic keywords with yours under each, the keywords in common, its average position on them",
+      "the chart: this website beside yours and your competitors, by organic traffic, organic keywords or keywords in common",
+    ],
+    never: [
+      ...MARKET_NEVER,
+      "which keywords you have in common: only how many is kept",
+      "how it moved: the page shows its newest check",
+      "Content gap for this website: Content gap lists only what the competitors you track rank for, and this website isn't one of them",
+      COMPETITOR_NOT_RIVAL,
+    ],
   },
   "visibility.competitorsRival": {
     writer: "INSIGHTS_MARKET",

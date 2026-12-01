@@ -238,7 +238,6 @@
     "src/app/(dashboard)/app/search-console/[siteId]/new-and-lost/page.tsx": 2,
     "src/app/(dashboard)/app/sites/_components/useSiteDrafts.tsx": 1,
     "src/app/(dashboard)/app/sites/[siteId]/competitors/gap/page.tsx": 2,
-    "src/app/(dashboard)/app/sites/[siteId]/competitors/map/page.tsx": 1,
     "src/app/(dashboard)/app/sites/[siteId]/competitors/organic/page.tsx": 1,
     "src/app/(dashboard)/app/sites/[siteId]/keywords/page.tsx": 4,
     "src/app/(dashboard)/app/sites/[siteId]/local/activity/page.tsx": 1,

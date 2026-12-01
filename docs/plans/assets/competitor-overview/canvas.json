@@ -1,0 +1,63 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T12:55:00Z"
+  },
+  "title": "Competitor overview",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 2146,
+      "title": "Market map, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompetitorNew.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1999,
+      "title": "Competitor overview",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "WebsitePage.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1069,
+      "title": "An organic competitor's own page",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "CompetitorNew.dc.html",
+    "WebsitePage.dc.html"
+  ],
+  "notes": {
+    "rows": {
+      "x": 3040,
+      "y": 1189,
+      "w": 520,
+      "text": "Where each row goes. An organic competitor opens its own page. The board \"An organic competitor's own page\" draws it for wedowebapps.co.uk. One of your competitors opens its page under Side by side, as it does today. Your own website's row opens nothing.",
+      "fill": "gray"
+    },
+    "kit": {
+      "x": 3640,
+      "y": 1189,
+      "w": 520,
+      "text": "Drawn from the app's own parts and ronins.co.uk's figures from 27 Nov 2026. Kit stylesheet ae0999ede404.",
+      "fill": "gray"
+    }
+  },
+  "designSystems": []
+}

@@ -1,6 +1,6 @@
 import { v, type ObjectType } from "convex/values";
-import { seen, seenValidator } from "./utils/hakkenSees";
-import { contentGapSees } from "./utils/sees/competitors";
+import { seeing, seen, seenValidator } from "./utils/hakkenSees";
+import { contentGapSees, organicCompetitorSees } from "./utils/sees/competitors";
 import type { Doc, Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -295,6 +295,72 @@ export async function readMarketMap(ctx: SiteReader, args: { siteId: Id<"company
     }));
   return [...mine, ...others];
 }
+
+const marketRowValidator = v.object({
+  host: v.string(),
+  role: v.union(v.literal("YOU"), v.literal("RIVAL"), v.literal("FOUND")),
+  keywords: v.union(v.number(), v.null()),
+  traffic: v.union(v.number(), v.null()),
+  sharedKeywords: v.union(v.number(), v.null()),
+});
+
+const organicCompetitorArgs = { siteId: v.id("companyWebsites"), host: v.string() };
+
+/**
+ * A website found ranking for the same keywords, on its own page, which a row of Competitor overview opens
+ * (docs/plans/active/competitor-overview-plan-2026-12-01.md): its figures as discovery last saved them, what the
+ * judgment made of it, and the market it is set beside (this site, its competitors and it). Read from the company's own
+ * hold only; a host discovery never found for it answers null, as an old bookmark may. Which keywords the two share
+ * isn't kept, only how many.
+ */
+export const organicCompetitorRecord = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: organicCompetitorArgs,
+  returns: v.object({
+    website: v.union(v.object({
+      host: v.string(),
+      kind: kindValidator,
+      certainty: v.union(v.literal("SURE"), v.literal("FAIRLY_SURE"), v.literal("NOT_SURE"), v.null()),
+      keywords: v.union(v.number(), v.null()),
+      traffic: v.union(v.number(), v.null()),
+      sharedKeywords: v.number(),
+      averagePosition: v.union(v.number(), v.null()),
+      day: v.union(v.string(), v.null()),
+    }), v.null()),
+    beside: v.array(marketRowValidator),
+    seen: seenValidator,
+  }),
+  handler: async (ctx, args) => await readOrganicCompetitorRecord(ctx, args),
+});
+
+/** organicCompetitorRecord's answer for the company the reader carries: the screen's, and the chat apps' eye's. */
+export const readOrganicCompetitorRecord = seeing(async (ctx: SiteReader, args: { siteId: Id<"companyWebsites">; host: string }) => {
+  await requireMySite(ctx, args.siteId);
+  const host = args.host.trim().toLowerCase();
+  const [row, market] = await Promise.all([
+    ctx.db
+      .query("discoveredCompetitors")
+      .withIndex("by_company_website_host", (q) => q.eq("companyWebsiteId", args.siteId).eq("host", host))
+      .first(),
+    readMarketMap(ctx, { siteId: args.siteId }),
+  ]);
+  const website = row
+    ? {
+      host: row.host,
+      kind: row.kind ?? null,
+      certainty: row.kind ? row.kindCertainty ?? null : null,
+      keywords: row.domainKeywords ?? null,
+      traffic: row.domainTraffic !== undefined ? Math.round(row.domainTraffic) : null,
+      sharedKeywords: row.intersections,
+      averagePosition: row.averagePosition ?? null,
+      day: row.lastSeenDay ?? null,
+    }
+    : null;
+  const beside = market
+    .filter((entry) => entry.role !== "FOUND" || entry.host === host)
+    .map((entry) => ({ host: entry.host, role: entry.role, keywords: entry.keywords, traffic: entry.traffic, sharedKeywords: entry.sharedKeywords }));
+  return { website, beside };
+}, organicCompetitorSees);
 
 type GapListRow = {
   keyword: string;

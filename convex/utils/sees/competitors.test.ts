@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
-import { contentGapSees, marketMapSees, organicCompetitorsSees, rivalSees, sideBySideSees, suggestedSees } from "./competitors";
+import { contentGapSees, marketMapSees, organicCompetitorSees, organicCompetitorsSees, rivalSees, sideBySideSees, suggestedSees } from "./competitors";
 
 /**
  * What Hakken sees on the Competitors screens (discovery-detail-and-hakken-sees-plan.md §6). Paid search's left on 30
@@ -96,6 +96,31 @@ describe("Market map", () => {
     expect(top).toEqual({ says: [{ code: "place", a: 1, b: 2 }, { code: "top" }], steps: [] });
     expectWords("competitorsMap", top);
     expect(marketMapSees([{ host: "ronins.co.uk", role: "YOU", traffic: null }]).says).toEqual([{ code: "none" }]);
+  });
+
+  test("a website found ranking just above you opens its own page", () => {
+    const box = marketMapSees([{ host: "wedowebapps.co.uk", role: "FOUND", traffic: 1711 }, { host: "ronins.co.uk", role: "YOU", traffic: 1547 }]);
+    expect(box.steps).toEqual([{ code: "compare", text: "wedowebapps.co.uk", link: "seeWebsite", to: { record: "organicCompetitor", key: "wedowebapps.co.uk" } }]);
+    expectWords("competitorsMap", box);
+  });
+});
+
+describe("An organic competitor's own page", () => {
+  const beside = [{ role: "YOU", traffic: 1547 }, { role: "RIVAL", traffic: 4847 }];
+  test("the keywords it shares with you, its visits against yours and its average position", () => {
+    const box = organicCompetitorSees({ website: { host: "wedowebapps.co.uk", sharedKeywords: 137, traffic: 1711, averagePosition: 38.1021 }, beside });
+    expect(box).toEqual({
+      says: [{ code: "shared", text: "wedowebapps.co.uk", a: 137 }, { code: "traffic", a: 1711, b: 1547 }, { code: "position", a: 38.1 }],
+      steps: [{ code: "seeOrganic", link: "organicCompetitors", to: { segment: "competitors/organic" } }],
+    });
+    expectWords("competitorsWebsite", box);
+  });
+
+  test("says only what it holds, and nothing of a website not in the market", () => {
+    expect(organicCompetitorSees({ website: { host: "a.co.uk", sharedKeywords: 12, traffic: null, averagePosition: null }, beside }).says).toEqual([{ code: "shared", text: "a.co.uk", a: 12 }]);
+    const none = organicCompetitorSees({ website: null, beside: [] });
+    expect(none.says).toEqual([{ code: "none" }]);
+    expectWords("competitorsWebsite", none);
   });
 });
 

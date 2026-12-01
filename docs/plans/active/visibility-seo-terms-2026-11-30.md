@@ -222,3 +222,10 @@ Where tools differ, the list picks one. These are the choices worth a second loo
 2. Change every Visibility label in English and Italian, and the same terms on Generative Search and the Dashboard.
 3. Draw the Backlinks, Keywords and Overview screens first, as they have the most mixed names, so the result can be
    seen before the rest is done.
+
+## Renamed after approval (1 December 2026)
+
+Anthony, 1 December 2026: "We need to rename this Competitor Overview and make it the first menu option in competitors".
+Market map's page is **Competitor overview**, first under Competitors. **Competitive map** stays the name of its chart.
+The page's table and chart use Organic keywords, Organic traffic, Common keywords, Your competitors and Organic competitors
+(`docs/plans/active/competitor-overview-plan-2026-12-01.md`).

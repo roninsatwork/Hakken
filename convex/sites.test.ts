@@ -170,6 +170,7 @@ describe("one company never sees another's websites", () => {
       () => asRonins.query(api.siteCompetitors.listContentGap, { siteId, page: 1, rows: 25 }),
       () => asRonins.query(api.siteCompetitors.listSuggested, { siteId }),
       () => asRonins.query(api.siteCompetitors.marketMap, { siteId }),
+      () => asRonins.query(api.siteCompetitors.organicCompetitorRecord, { siteId, host: "found.co.uk" }),
       () => asRonins.query(api.siteOverview.overviewExtras, { siteId }),
       () => asRonins.query(api.siteAnswers.answerQuestions, { siteId }),
       () => asRonins.query(api.siteAnswers.listAnswers, { siteId, page: 1, rows: 25, prompt: "best agencies in leeds", ...range }),
@@ -802,6 +803,16 @@ describe("links and the market", () => {
     ]);
     const organic = await asRonins.query(api.siteCompetitors.listOrganicCompetitors, { siteId: own.holdId });
     expect(organic.find((row) => row.host === "found.co.uk")).toMatchObject({ domainKeywords: 4757, domainTraffic: 1163.4, day: DAY });
+
+    // A website found ranking beside it opens its own page (competitor-overview-plan-2026-12-01.md): its figures, set
+    // beside this site and its competitors, and nothing for a website discovery never found for this hold.
+    const page = await asRonins.query(api.siteCompetitors.organicCompetitorRecord, { siteId: own.holdId, host: " Found.co.uk " });
+    expect(page.website).toEqual({ host: "found.co.uk", kind: "COMPETITOR", certainty: null, keywords: 4757, traffic: 1163, sharedKeywords: 120, averagePosition: null, day: DAY });
+    expect(page.beside.map((row) => [row.host, row.role, row.traffic])).toEqual([["ronins.co.uk", "YOU", 1937], ["lightflows.co.uk", "RIVAL", 2158], ["found.co.uk", "FOUND", 1163]]);
+    expect(page.seen.says).toEqual([{ code: "shared", text: "found.co.uk", a: 120 }, { code: "traffic", a: 1163, b: 1937 }]);
+    const unknown = await asRonins.query(api.siteCompetitors.organicCompetitorRecord, { siteId: own.holdId, host: "nobody.co.uk" });
+    expect(unknown.website).toBeNull();
+    expect(unknown.seen.says).toEqual([{ code: "none" }]);
   });
 
   test("the Overview lists every competitor set up, with the searches shared from either side's found list", async () => {

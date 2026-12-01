@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import {
-  aiMentionsSeen, auditSeen, marketSeen, overviewSeen, radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen,
+  aiMentionsSeen, auditSeen, marketSeen, organicCompetitorSeen, overviewSeen, radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen,
   sideBySideSeen,
 } from "./eyeData/visibility";
 import { findingWords } from "./findings";
@@ -111,6 +111,27 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
     expect(lines, lines.join("\n")).toContain("screwfix.com: searches shared with you 4873, against 3455 for ironmongerydirect.co.uk.");
     expect(lines.some((line) => line.startsWith("morehandles.co.uk: estimated visitors for each search ranked for 1.9")), lines.join("\n")).toBe(true);
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
+  });
+
+  // An organic competitor's own page (competitor-overview-plan-2026-12-01.md): the record its read answers, built from the
+  // same market. One far bigger than you, and one about your size, each find their headline and four things.
+  test("an organic competitor's own page: a website far bigger than yours, and one about your size", () => {
+    const market = UNDATED.map as Array<{ host: string; role: string; kind: string | null; keywords: number | null; traffic: number | null; sharedKeywords: number | null; day: string | null }>;
+    const page = (host: string) => {
+      const found = market.find((row) => row.host === host)!;
+      return organicCompetitorSeen({
+        website: { host, kind: found.kind, certainty: "FAIRLY_SURE", keywords: found.keywords, traffic: found.traffic, sharedKeywords: found.sharedKeywords!, averagePosition: null, day: found.day },
+        beside: market.filter((row) => row.role !== "FOUND" || row.host === host),
+      }, { keywordsInCommon: "Your keywords it ranks for too", moreVisitsBeside: "You and your competitors with more visits from Google" });
+    };
+    const big = said("visibility.competitorsWebsite", page("screwfix.com"));
+    expectClean(big);
+    expect(big[0], big.join("\n")).toBe("screwfix.com: estimated visitors from Google 4448277, against 11820 for morehandles.co.uk.");
+    expect(big.length, big.join("\n")).toBeGreaterThanOrEqual(4);
+    const close = said("visibility.competitorsWebsite", page("handles4homes.co.uk"));
+    expectClean(close);
+    expect(close.some((line) => line.startsWith("handles4homes.co.uk: searches shared with you 2298, against 3455 for ironmongerydirect.co.uk")), close.join("\n")).toBe(true);
+    expect(close.length, close.join("\n")).toBeGreaterThanOrEqual(4);
   });
 
   // A question's own page hands its eye the same shape for one question, with no date menu (generative-search-question-plan-2026-11-25.md, Q4).

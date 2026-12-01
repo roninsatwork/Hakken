@@ -76,10 +76,35 @@ export function marketSeen(rows: readonly MarketRow[], names: Words) {
       middle: {
         websites: measured.length,
         traffic: middleOf(measured.map((entry) => entry.traffic!)),
+        keywords: middleOf(measured.map((entry) => entry.keywords!)),
         perSearch: middleOf(measured.map((entry) => entry.traffic! / entry.keywords!)),
         more: yours === null ? null : measured.filter((entry) => entry.traffic! > yours).length,
       },
       websites: [...rows].sort((left, right) => (right.sharedKeywords ?? -1) - (left.sharedKeywords ?? -1)).map(row),
+      names,
+    },
+  };
+}
+
+type OrganicRecord = {
+  website: { host: string; kind: string | null; certainty: string | null; keywords: number | null; traffic: number | null; sharedKeywords: number; averagePosition: number | null; day: string | null } | null;
+  beside: ReadonlyArray<{ host: string; role: string; keywords: number | null; traffic: number | null; sharedKeywords: number | null }>;
+};
+
+/**
+ * An organic competitor's own page (competitor-overview-plan-2026-12-01.md): its figures as the four boxes show them,
+ * your website's under them, and the competitors its chart sets it beside.
+ */
+export function organicCompetitorSeen(record: OrganicRecord | null | undefined, names: Words) {
+  const website = record?.website;
+  if (!website) return undefined;
+  const you = record.beside.find((row) => row.role === "YOU");
+  return {
+    organicCompetitor: {
+      name: website.host, kind: website.kind, certainty: website.certainty, day: website.day,
+      keywords: website.keywords, traffic: website.traffic, sharedKeywords: website.sharedKeywords, averagePosition: website.averagePosition,
+      you: you ? { name: you.host, keywords: you.keywords, traffic: you.traffic } : null,
+      competitors: record.beside.filter((row) => row.role === "RIVAL").map((row) => ({ name: row.host, keywords: row.keywords, traffic: row.traffic, sharedKeywords: row.sharedKeywords })),
       names,
     },
   };

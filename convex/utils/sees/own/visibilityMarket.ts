@@ -281,6 +281,55 @@ function marketMapFindings(data: Row): OwnFound[] {
     if (traffic !== null && vsGap(mineTraffic, traffic) >= VS_LEAST_GAP) found.push(vsBeside("traffic", youName, "estimatedTraffic", mineTraffic, traffic, middleName, 1 + Math.min(0.5, vsGap(mineTraffic, traffic))));
     const more = vsNum(middle.more);
     if (more !== null && more > 0) found.push(vsShared.partOf("more", vsText(names.more, "Websites in your market with more visitors than you"), "websites", more, measured, 0.8 + more / measured / 2));
+    // Your organic keywords against the market's middle (competitor-overview-plan-2026-12-01.md: a real press on Ronins'
+    // market found three things, where the eye must find four).
+    const keywords = vsNum(middle.keywords);
+    if (keywords !== null && vsGap(mineKeywords, keywords) >= VS_LEAST_GAP) found.push(vsBeside("keywords", youName, "keywords", mineKeywords, keywords, middleName, 1 + Math.min(0.5, vsGap(mineKeywords, keywords))));
+  }
+  // How much of your list the competitor you track sharing most ranks for too.
+  if (rivalShared !== null && rivalShared > 0 && mineKeywords && mineKeywords >= VS_LEAST_WHOLE) {
+    found.push(vsShared.partOf("rivalShared", vsShared.named(rival!)!, "keywords", Math.min(rivalShared, mineKeywords), mineKeywords, 0.85 + Math.min(rivalShared, mineKeywords) / mineKeywords / 2));
+  }
+  return found;
+}
+
+// --- Competitors → an organic competitor's own page (`competitors/map/website`): the newest check, no dates. ---
+
+/**
+ * Its keywords and visits against yours, its visits for each keyword against yours, the keywords it shares with you
+ * against the competitor you track sharing most, how much of your list it ranks for too, and how many of the websites
+ * beside it get more visits (competitor-overview-plan-2026-12-01.md).
+ */
+function organicCompetitorFindings(data: Row): OwnFound[] {
+  const part = vsPart(data, "organicCompetitor");
+  if (!part) return [];
+  const name = vsText(part.name, "");
+  const you = vsPart(part, "you");
+  if (!name || !you) return [];
+  const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
+  const youName = vsText(you.name, "Your website");
+  const found: OwnFound[] = [];
+  const [theirKeywords, theirTraffic, shared] = [vsNum(part.keywords), vsNum(part.traffic), vsNum(part.sharedKeywords)];
+  const [yourKeywords, yourTraffic] = [vsNum(you.keywords), vsNum(you.traffic)];
+  for (const [measure, theirs, yours, weight] of [["estimatedTraffic", theirTraffic, yourTraffic, 1.3], ["keywords", theirKeywords, yourKeywords, 1.2]] as const) {
+    if (theirs !== null && yours !== null && vsGap(theirs, yours) >= VS_LEAST_GAP) found.push(vsBeside("figures", name, measure, theirs, yours, youName, weight * (0.8 + vsGap(theirs, yours))));
+  }
+  if (theirKeywords && theirTraffic !== null && yourKeywords && yourTraffic !== null) {
+    const [theirs, yours] = [theirTraffic / theirKeywords, yourTraffic / yourKeywords];
+    if (vsGap(theirs, yours) >= VS_LEAST_GAP) found.push(vsBeside("perSearch", name, "visitsPerSearch", theirs, yours, youName, 1 + Math.min(0.5, vsGap(theirs, yours))));
+  }
+  const competitors = vsRows(part.competitors).filter((row) => vsShared.named(row));
+  const closest = competitors.filter((row) => vsNum(row.sharedKeywords) !== null).sort((left, right) => (right.sharedKeywords as number) - (left.sharedKeywords as number))[0];
+  if (shared !== null && closest && vsGap(shared, closest.sharedKeywords as number) >= VS_LEAST_GAP) {
+    found.push(vsBeside("shared", name, "sharedKeywords", shared, closest.sharedKeywords as number, vsShared.named(closest)!, 1.1));
+  }
+  if (shared !== null && yourKeywords !== null && yourKeywords >= VS_LEAST_WHOLE && shared > 0) {
+    found.push(vsShared.partOf("inCommon", vsText(names.keywordsInCommon, "Your keywords it ranks for too"), "keywords", Math.min(shared, yourKeywords), yourKeywords, 0.9 + Math.min(shared, yourKeywords) / yourKeywords / 2));
+  }
+  const beside = [yourTraffic, ...competitors.map((row) => vsNum(row.traffic))].filter((value): value is number => value !== null);
+  if (theirTraffic !== null && beside.length >= VS_LEAST_COUNT) {
+    const more = beside.filter((value) => value > theirTraffic).length;
+    if (more > 0) found.push(vsShared.partOf("more", vsText(names.moreVisitsBeside, "You and your competitors with more visits from Google"), "websites", more, beside.length, 0.8 + more / beside.length / 2));
   }
   return found;
 }
@@ -613,6 +662,7 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   "visibility.competitors": { general: false, find: sideBySideFindings },
   "visibility.competitorsMap": { general: false, find: marketMapFindings },
   "visibility.competitorsRival": { general: false, find: rivalFindings },
+  "visibility.competitorsWebsite": { general: false, find: organicCompetitorFindings },
   "visibility.aiMentions": { general: false, find: aiMentionsFindings },
   // Generative Search's Mentions hands the eye the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
   "generativeSearch.mentions": { general: false, find: aiMentionsFindings },

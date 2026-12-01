@@ -44,7 +44,8 @@
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
         "seePages": "See the pages",
-        "openWebsite": "Open the website"
+        "openWebsite": "Open the website",
+        "organicCompetitors": "Organic competitors"
       },
       "website": {
         "notQuoted": "Google's AI has not quoted {text} in answers about you or your rivals.",
@@ -561,7 +562,8 @@
         "place": "You come {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {b} by visits from Google.",
         "justAbove": "{text} is just above you, with about {a} visits a month to your {b}.",
         "top": "No website in your market gets more visits from Google.",
-        "lookAt": "See where {text} is named and you are not."
+        "lookAt": "See where {text} is named and you are not.",
+        "compare": "See how {text} compares with you."
       },
       "competitorsSuggested": {
         "none": "No competitor to suggest yet.",
@@ -624,6 +626,13 @@
         "spam": "Its spam score is {a} out of 100. Lower is better.",
         "seeLink": "See the page it sits on.",
         "askBack": "Ask {text} to put this backlink back."
+      },
+      "competitorsWebsite": {
+        "none": "This website isn't in your market.",
+        "shared": "{text} ranks for {a} of your keywords.",
+        "traffic": "It gets about {a} visits a month from Google. You get about {b}.",
+        "position": "On the keywords you both rank for, its average position is {a}.",
+        "seeOrganic": "See the other websites that rank for your keywords."
       }
     },
     "keywordResearch.seen": {
@@ -1411,7 +1420,8 @@
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
         "seePages": "Vedi le pagine",
-        "openWebsite": "Apri il sito"
+        "openWebsite": "Apri il sito",
+        "organicCompetitors": "Concorrenti organici"
       },
       "website": {
         "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui concorrenti.",
@@ -1928,7 +1938,8 @@
         "place": "Sei {count}º su {b} per visite da Google.",
         "justAbove": "{text} è appena sopra di te, con circa {a} visite al mese contro le tue {b}.",
         "top": "Nessun sito del tuo mercato riceve più visite da Google.",
-        "lookAt": "Guarda dove viene nominato {text} e tu no."
+        "lookAt": "Guarda dove viene nominato {text} e tu no.",
+        "compare": "Guarda come {text} si confronta con te."
       },
       "competitorsSuggested": {
         "none": "Ancora nessun concorrente da suggerire.",
@@ -1991,6 +2002,13 @@
         "spam": "Il suo punteggio spam è {a} su 100. Più basso è meglio.",
         "seeLink": "Guarda la pagina in cui si trova.",
         "askBack": "Chiedi a {text} di rimettere questo backlink."
+      },
+      "competitorsWebsite": {
+        "none": "Questo sito non è nel tuo mercato.",
+        "shared": "{text} si posiziona per {a} delle tue parole chiave.",
+        "traffic": "Riceve circa {a} visite al mese da Google. Tu ne ricevi circa {b}.",
+        "position": "Sulle parole chiave per cui vi posizionate entrambi, la sua posizione media è {a}.",
+        "seeOrganic": "Guarda gli altri siti che si posizionano per le tue parole chiave."
       }
     },
     "keywordResearch.seen": {

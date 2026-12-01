@@ -49,9 +49,11 @@ Private AI counts read `holdQuestionAnswers` once, join active selected question
 
 ## Market Map Metrics
 
-`marketMap` reads held website figures using `latestFigures` and `searchTotalOf`. Discovered candidates contribute only when whole-domain keyword or traffic values exist. Held hosts are excluded from the discovered candidates to avoid duplicate roles, and traffic projection may round available estimates.
+The screen is Competitor overview since 1 December 2026 (`docs/plans/active/competitor-overview-plan-2026-12-01.md`); its address and its reads keep the market map's names. `marketMap` reads held website figures using `latestFigures` and `searchTotalOf`. Discovered candidates contribute only when whole-domain keyword or traffic values exist. Held hosts are excluded from the discovered candidates to avoid duplicate roles, and traffic projection may round available estimates.
 
 The response distinguishes YOU, RIVAL and FOUND with per-row day and optional shared-keyword count. Those inputs are not guaranteed to share a collection day. Domain totals, overlap counts and estimated traffic must not be labeled as measured visits or commercial market share. The map is a search-scale comparison, separate from Local's geographical market data.
+
+`organicCompetitorRecord` answers one discovered website's own page (record kind `organicCompetitor`, key `website`): the `discoveredCompetitors` row read by the company's own hold and host, and the YOU and RIVAL rows of `readMarketMap` with that website, for its chart. A host never discovered for the hold answers `website: null`. Its box is `organicCompetitorSees`, its eye data `organicCompetitorSeen`, and its own rules are `visibility.competitorsWebsite` in `own/visibilityMarket.ts`.
 
 ## On-Demand Content Gap
 

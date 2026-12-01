@@ -11261,7 +11261,9 @@
       "newYear": "Nuovi domini di riferimento negli ultimi 12 mesi",
       "brokenSince": "Backlink interrotti negli ultimi 12 mesi",
       "thisBacklink": "Questo backlink",
-      "linksAverage": "Altri backlink dallo stesso dominio di riferimento, in media"
+      "linksAverage": "Altri backlink dallo stesso dominio di riferimento, in media",
+      "keywordsInCommon": "Le tue parole chiave per cui si posiziona anche lui",
+      "moreVisitsBeside": "Tu e i tuoi concorrenti con più visite da Google"
     },
     "list": {
       "title": "Siti web",
@@ -11357,7 +11359,7 @@
         "competitorsSideBySide": "Confronto diretto",
         "competitorsOrganic": "Concorrenti organici",
         "competitorsGap": "Divario di contenuti",
-        "competitorsMap": "Mappa del mercato",
+        "competitorsMap": "Panoramica dei concorrenti",
         "competitorsSuggested": "Concorrenti suggeriti",
         "backlinksDomains": "Domini di riferimento",
         "backlinksBroken": "Backlink interrotti",
@@ -12713,38 +12715,48 @@
       "everySearch": "Tra tutte le ricerche per cui questo sito si posiziona, dall’aggiornamento precedente dei dati di posizionamento, non dal nostro controllo precedente: {fresh} nuove, {up} in salita, {down} in discesa e {lost} perse."
     },
     "marketMap": {
-      "title": "Mappa del mercato",
+      "title": "Panoramica dei concorrenti",
       "eye": {
         "middle": "Il sito a metà del tuo mercato",
         "more": "Siti del tuo mercato con più visitatori di te"
       },
-      "description": "Dove si trova questo sito nel suo mercato? Ogni sito per numero di ricerche per cui si posiziona e le visite che portano.",
-      "chartTitle": "Parole chiave e traffico",
-      "chartHint": "Ogni punto è un sito. Più a destra si posiziona per più ricerche; più in alto riceve più visite.",
+      "description": "Il tuo sito accanto ai tuoi concorrenti e agli altri siti che si posizionano per le tue parole chiave. Fai clic su un concorrente per vedere come si confronta con te.",
+      "chartTitle": "Mappa competitiva",
+      "chartHint": "Ogni punto è un sito. Più è a destra, per più parole chiave si posiziona. Più è in alto, più visite riceve da Google.",
       "roles": {
-        "YOU": "Questo sito",
+        "YOU": "Il tuo sito",
         "RIVAL": "I tuoi concorrenti",
-        "FOUND": "Posizionati anche sulle tue ricerche"
+        "FOUND": "Concorrenti organici"
       },
       "axes": {
-        "keywords": "Parole chiave",
-        "traffic": "Traffico stimato"
+        "keywords": "Parole chiave organiche",
+        "traffic": "Traffico organico"
       },
       "searchPlaceholder": "Cerca un sito…",
-      "roleFilter": "Mostra",
-      "anyRole": "Tutti i siti",
+      "anyRole": "Tutti",
       "columns": {
         "website": "Sito",
         "role": "Chi",
-        "keywords": "Parole chiave",
-        "traffic": "Traffico stimato",
-        "shared": "Parole chiave in comune",
+        "keywords": "Parole",
+        "traffic": "Traffico",
+        "shared": "In comune",
         "lastChecked": "Ultimo controllo",
-        "kind": "Tipo"
+        "kind": "Tipo",
+        "keywordsHint": "Parole chiave organiche",
+        "trafficHint": "Traffico organico",
+        "sharedHint": "Parole chiave in comune, quelle per cui vi posizionate entrambi",
+        "sharedName": "Parole chiave in comune"
       },
       "empty": "Nessun dato ancora. La mappa si riempie dopo il primo controllo.",
       "noMatch": "Nessun sito corrisponde.",
-      "showEverything": "Mostra tutti i siti trovati, comprese directory ed editori"
+      "role": {
+        "YOU": "Il tuo sito",
+        "RIVAL": "Tuo concorrente",
+        "FOUND": "Concorrente organico"
+      },
+      "show": "Mostra",
+      "showCompetitors": "Solo concorrenti",
+      "showEvery": "Tutti i siti"
     },
     "linkLists": {
       "statuses": {
@@ -14232,7 +14244,8 @@
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
         "seePages": "Vedi le pagine",
-        "openWebsite": "Apri il sito"
+        "openWebsite": "Apri il sito",
+        "organicCompetitors": "Concorrenti organici"
       },
       "website": {
         "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui concorrenti.",
@@ -14749,7 +14762,8 @@
         "place": "Sei {count}º su {b} per visite da Google.",
         "justAbove": "{text} è appena sopra di te, con circa {a} visite al mese contro le tue {b}.",
         "top": "Nessun sito del tuo mercato riceve più visite da Google.",
-        "lookAt": "Guarda dove viene nominato {text} e tu no."
+        "lookAt": "Guarda dove viene nominato {text} e tu no.",
+        "compare": "Guarda come {text} si confronta con te."
       },
       "competitorsSuggested": {
         "none": "Ancora nessun concorrente da suggerire.",
@@ -14812,6 +14826,13 @@
         "spam": "Il suo punteggio spam è {a} su 100. Più basso è meglio.",
         "seeLink": "Guarda la pagina in cui si trova.",
         "askBack": "Chiedi a {text} di rimettere questo backlink."
+      },
+      "competitorsWebsite": {
+        "none": "Questo sito non è nel tuo mercato.",
+        "shared": "{text} si posiziona per {a} delle tue parole chiave.",
+        "traffic": "Riceve circa {a} visite al mese da Google. Tu ne ricevi circa {b}.",
+        "position": "Sulle parole chiave per cui vi posizionate entrambi, la sua posizione media è {a}.",
+        "seeOrganic": "Guarda gli altri siti che si posizionano per le tue parole chiave."
       }
     },
     "drafts": {
@@ -14971,6 +14992,40 @@
         "aside": "Barra laterale"
       },
       "goneTitle": "Un backlink"
+    },
+    "organicCompetitor": {
+      "description": "Un sito che si posiziona per alcune delle tue stesse parole chiave. Come si confronta con te e con i tuoi concorrenti.",
+      "missingTitle": "Nessun sito scelto",
+      "missingBody": "Apri un sito dalla Panoramica dei concorrenti per vederlo qui.",
+      "notFound": "Questo sito non è nel tuo mercato.",
+      "kindSure": "{kind, select, COMPETITOR {Un concorrente} DIRECTORY {Una directory} PUBLISHER {Un editore} SUPPLIER {Un fornitore} other {Non si capisce che tipo di sito sia}}",
+      "kindFairlySure": "{kind, select, COMPETITOR {Sembra un concorrente} DIRECTORY {Sembra una directory} PUBLISHER {Sembra un editore} SUPPLIER {Sembra un fornitore} other {Non si capisce che tipo di sito sia}}",
+      "kindNotSure": "{kind, select, COMPETITOR {Forse un concorrente} DIRECTORY {Forse una directory} PUBLISHER {Forse un editore} SUPPLIER {Forse un fornitore} other {Non si capisce che tipo di sito sia}}",
+      "lastChecked": "Ultimo controllo {day}",
+      "openSite": "Apri il sito",
+      "figures": {
+        "traffic": "Traffico organico",
+        "keywords": "Parole chiave organiche",
+        "shared": "Parole chiave in comune",
+        "sharedDetail": "Parole chiave per cui vi posizionate entrambi",
+        "position": "Posizione media",
+        "positionDetail": "Dove si posiziona su quelle {count, number} parole chiave",
+        "yours": "Tuo: {value}"
+      },
+      "chart": {
+        "title": "Rispetto a te e ai tuoi concorrenti",
+        "show": "Mostra",
+        "by": {
+          "traffic": "Traffico organico",
+          "keywords": "Parole chiave organiche",
+          "shared": "Parole chiave in comune"
+        },
+        "hint": {
+          "traffic": "Quante visite al mese ogni sito riceve da Google. {host} è in arancione.",
+          "keywords": "Per quante parole chiave ogni sito si posiziona su Google. {host} è in arancione.",
+          "shared": "Per quante delle tue parole chiave si posiziona anche ogni sito. {host} è in arancione."
+        }
+      }
     }
   },
   "generativeSearch": {
@@ -21865,7 +21920,8 @@
       "visibility_business": "Un’attività locale",
       "visibility_question": "Una domanda",
       "visibility_website": "Un sito citato dall’IA",
-      "visibility_backlinksLink": "Un backlink"
+      "visibility_backlinksLink": "Un backlink",
+      "visibility_competitorsWebsite": "Un concorrente organico"
     },
     "month": {
       "label": "Mese",

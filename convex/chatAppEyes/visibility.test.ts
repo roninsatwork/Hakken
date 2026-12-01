@@ -6,7 +6,7 @@ import type { Id } from "../_generated/dataModel";
 import { ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import en from "@/messages/en.json";
 import {
-  aiMentionsSeen, auditCheckNameFrom, auditSeen, marketMapRows, marketSeen, overviewSeen, radarSeen, reviewsRivalsSeen,
+  aiMentionsSeen, auditCheckNameFrom, auditSeen, marketMapRows, marketSeen, organicCompetitorSeen, overviewSeen, radarSeen, reviewsRivalsSeen,
   reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
@@ -311,6 +311,16 @@ const opening = (sort: string, direction: string) => ({ sort, direction, page: 1
 type RoninsSpan = { from: string; to: string };
 const RONINS = readFixture<Record<string, never> & { activity: { lines: never[]; periods: Record<string, Row & { span: RoninsSpan; before: RoninsSpan }> } }>("roninsVisibilityRest");
 const RONINS_HOST = "ronins.example";
+/** An organic competitor's own page as its read answers it, from Ronins' market on 27 November 2026 (competitor-overview-plan-2026-12-01.md). */
+const ORGANIC = {
+  website: { host: "wedowebapps.co.uk", kind: "COMPETITOR", certainty: "NOT_SURE", keywords: 2232, traffic: 1711, sharedKeywords: 137, averagePosition: 38.1, day: "2026-11-27" },
+  beside: [
+    { host: RONINS_HOST, role: "YOU", keywords: 784, traffic: 1547, sharedKeywords: null },
+    { host: "chilliapple.co.uk", role: "RIVAL", keywords: 1517, traffic: 4847, sharedKeywords: 196 },
+    { host: "lightflows.co.uk", role: "RIVAL", keywords: 675, traffic: 1869, sharedKeywords: 179 },
+    { host: "wedowebapps.co.uk", role: "FOUND", keywords: 2232, traffic: 1711, sharedKeywords: 137 },
+  ],
+};
 /** A run answering each read from Ronins' saved answers, noting each read and what it was asked with. */
 function roninsRun(asked: Array<[string, Row]>): EyeRun {
   const answers: Record<string, (args: Row) => unknown> = {
@@ -323,6 +333,7 @@ function roninsRun(asked: Array<[string, Row]>): EyeRun {
     "vis.series": () => [{ points: (RONINS.referringDomainsYear as { series: never[] }).series }],
     "vis.referringDomainMonths": () => ({ months: (RONINS.referringDomainsYear as { months: never[] }).months }),
     "vis.backlink": () => RONINS.backlinkRecord,
+    "vis.organicCompetitor": () => ORGANIC,
     "vis.bandMoved": () => RONINS.bandMovedDown,
     "vis.bandMoves": () => RONINS.bandMoves,
     "vis.localProfile": () => RONINS.localProfile,
@@ -405,6 +416,7 @@ describe("Visibility's list and record screens hand their eye the screen's own r
     const keyed: Record<string, [string, string, Row, unknown]> = {
       "visibility.backlinksDomain": ["https://Mei.org.uk/a-page", "vis.linkingWebsite", { siteId: SITE, domain: "mei.org.uk" }, linkingWebsiteSees(RONINS.linkingWebsite, RONINS.linkTotals, { noAnchor: en.sites.backlinksAnchors.noAnchor, followedHeld: NAMES.followedHeld, lostHeld: NAMES.lostHeld }, (RONINS.referringDomains as { rows: never[] }).rows)],
       "visibility.backlinksLink": [" link123 ", "vis.backlink", { siteId: SITE, link: "link123" }, backlinkSees(RONINS.backlinkRecord, RONINS.linkingWebsite, { noAnchor: en.sites.backlinksAnchors.noAnchor, thisBacklink: NAMES.thisBacklink, linksAverage: NAMES.linksAverage, followedHeld: NAMES.followedHeld, lostHeld: NAMES.lostHeld })],
+      "visibility.competitorsWebsite": [" wedowebapps.co.uk ", "vis.organicCompetitor", { siteId: SITE, host: "wedowebapps.co.uk" }, organicCompetitorSeen(ORGANIC, { keywordsInCommon: NAMES.keywordsInCommon, moreVisitsBeside: NAMES.moreVisitsBeside })],
       "visibility.keywordsBandsMoved": ["p11_20.p21_50", "vis.bandMoved", { siteId: SITE, from: "p11_20", to: "p21_50" }, bandSquareSees(RONINS.bandMovedDown, RONINS.bandMoves, { from: "p11_20", to: "p21_50" }, { square: "From 11–20 to 21–50", from: "11–20", to: "21–50" })],
       "visibility.business": ["airsocial.co.uk", "vis.business", { siteId: SITE, business: "airsocial.co.uk" }, null],
       "visibility.question": ["digital products agency", "vis.radarQuestion", { siteId: SITE, question: "digital products agency" }, questionSees(RONINS.radarQuestion, (kind) => kinds[kind], RONINS_HOST, { yourRivals: NAMES.yourRivals })],
