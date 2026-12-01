@@ -120,6 +120,7 @@ export const SITE_LINK_OPERATIONS: readonly SeoOperation[] = [
     path: "/v3/backlinks/anchors/live",
     costBand: "medium",
     refresh: { everyDays: 30 },
+    retired: true,
     fixed: { order_by: ["backlinks,desc"], internal_list_limit: 1 },
     params: { target: TARGET, limit: LIMIT },
   },
@@ -131,6 +132,7 @@ export const SITE_LINK_OPERATIONS: readonly SeoOperation[] = [
     path: "/v3/backlinks/referring_networks/live",
     costBand: "medium",
     refresh: { everyDays: 30 },
+    retired: true,
     fixed: { network_address_type: "ip", order_by: ["backlinks,desc"], internal_list_limit: 1 },
     params: { target: TARGET, limit: LIMIT },
   },
@@ -142,6 +144,7 @@ export const SITE_LINK_OPERATIONS: readonly SeoOperation[] = [
     path: "/v3/backlinks/timeseries_new_lost_summary/live",
     costBand: "low",
     refresh: { everyDays: 30 },
+    retired: true,
     // By week, and with no start date. The docs offer `date_from`, but on
     // 2026-09-23 DataForSEO refused every request that sent one ("Invalid
     // Field: 'date_from'", uncharged) and answered without it with every

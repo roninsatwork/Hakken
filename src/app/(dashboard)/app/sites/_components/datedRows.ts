@@ -64,3 +64,32 @@ export function chartDates(rows: ReadonlyArray<Record<string, unknown>>): { days
   const to = typeof lastDay === "string" && DAY.test(lastDay) && lastDay > newest ? lastDay : newest;
   return { days, from: days[0], to };
 }
+
+/** The first day of each day, week (from Monday) or month between two days, oldest first. */
+function stepStarts(from: string, to: string, step: "day" | "week" | "month"): string[] {
+  const start = new Date(`${from}T00:00:00Z`);
+  if (step === "month") start.setUTCDate(1);
+  if (step === "week") start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+  const days: string[] = [];
+  for (const date = start; date.toISOString().slice(0, 10) <= to && days.length < 400;) {
+    days.push(date.toISOString().slice(0, 10));
+    if (step === "month") date.setUTCMonth(date.getUTCMonth() + 1);
+    else date.setUTCDate(date.getUTCDate() + (step === "week" ? 7 : 1));
+  }
+  return days;
+}
+
+/**
+ * A dated chart's rows over the whole of the dates chosen, month by month: every month between them on the axis, one
+ * with no check left empty, rather than the axis starting at the first check (Anthony, 30 November 2026: "when we show
+ * graphs over time and say the last 12 months show the last 12 months"). A month's rows say their month, "Oct 26".
+ */
+export function overTheDates(rows: readonly DatedRow[], from: string, to: string, step: "day" | "week" | "month"): DatedRow[] {
+  // Month by month only: on a day-by-day axis a lone check between empty days draws no line, so it would vanish.
+  if (rows.length === 0 || step !== "month") return [...rows];
+  const byDay = new Map(rows.map((row) => [row.day, row]));
+  return stepStarts(from, to, step).map((day) => {
+    const row = byDay.get(day) ?? datedRow({ day }, {});
+    return step === "month" ? { ...row, label: formatShortMonth(day.slice(0, 7)) } : row;
+  });
+}

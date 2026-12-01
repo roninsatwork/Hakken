@@ -123,12 +123,15 @@ async function setActive(ctx: MutationCtx, holdId: Id<"companyWebsites">, prompt
 }
 
 /**
- * The panel as Visibility's Full answers page shows it (VisAiAnswers board):
+ * The panel as Visibility's Full answers page showed it (VisAiAnswers board):
  * each question, what it was built from, how often that is searched, whether
- * it names the business, and whether it is being asked.
+ * it names the business, and whether it is being asked. No page shows it
+ * since Full answers came off on 30 November 2026; it stays off until Buyer
+ * questions is switched on (full-answers-removal-plan-2026-11-25.md, C3), so
+ * it is Insights' own read.
  */
 export const sitePanel = moduleQuery({
-  module: MENU_FEATURES.visibility,
+  module: MENU_FEATURES.insights,
   args: { siteId: v.id("companyWebsites") },
   returns: v.union(v.null(), v.object({
     on: v.boolean(),

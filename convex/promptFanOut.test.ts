@@ -359,49 +359,6 @@ describe("a prompt's fan-out queries", () => {
     ]);
   });
 
-  test("Generate asks each assistant the prompt now, reuses an answer bought today, and is refused while collection is off", async () => {
-    const t = harness();
-    const ronins = await asking(t, "Ronins", "ronins.co.uk", []);
-    const admin = await superAdmin(t);
-    const args = { companyId: ronins.companyId, questionId: ronins.questionId };
-
-    await expect(admin.mutation(api.promptFanOut.generatePromptFanOut, args)).rejects.toThrow(/switched off for Ronins/);
-
-    const collectorId = await t.run(async (ctx) => {
-      await ctx.db.patch(ronins.questionId, { engines: ["chatgpt", "claude"] });
-      const userId = await ctx.db.insert("users", { name: "Super", email: "su@test.com", role: "SUPER_ADMIN" as const, createdAt: Date.now() });
-      await ctx.db.insert("schedules", {
-        name: "SEO data — Ronins", companyId: ronins.companyId, intervalStr: "monthly", isActive: true, createdAt: Date.now(), createdBy: userId,
-      });
-      return await ctx.db.insert("agents", {
-        name: "Agent Collector", modelId: "model-test", thinkingMode: false, isActive: true, systemKey: "DATAFORSEO_COLLECTOR",
-        createdAt: Date.now(), updatedAt: Date.now(),
-      });
-    });
-
-    expect(await admin.mutation(api.promptFanOut.generatePromptFanOut, args)).toEqual({ asked: 2, reused: 0, sending: true });
-    const pulls = await t.run(async (ctx) => await ctx.db.query("seoDataPulls").withIndex("by_status_due", (q) => q.eq("status", "PENDING")).collect());
-    // One answer from each assistant, outside any collection, sent by the Collector now. ChatGPT is read through its
-    // app, as AI apps follow Generative Search since 25 Nov 2026; the app takes the prompt as `keyword`.
-    const asked = (json: string | undefined) => {
-      const params = JSON.parse(json ?? "{}") as { user_prompt?: string; keyword?: string };
-      return params.user_prompt ?? params.keyword;
-    };
-    expect(pulls.map((pull) => [pull.operationId, pull.cycleId ?? null, asked(pull.taskArgsJson)])).toEqual(
-      expect.arrayContaining([["ai_app_chatgpt", null, PROMPT], ["ai_citation_claude", null, PROMPT]]),
-    );
-    const runs = await t.run(async (ctx) => (await ctx.db.query("agentRuns").collect()).filter((run) => run.agentId === collectorId));
-    expect(runs.map((run) => run.title)).toEqual(["Generate fan-out queries — Ronins"]);
-
-    // The same day again: the same answers, nothing bought twice.
-    await t.run(async (ctx) => {
-      for (const pull of pulls) await ctx.db.patch(pull._id, { status: "READY" });
-    });
-    expect(await admin.mutation(api.promptFanOut.generatePromptFanOut, args)).toEqual({ asked: 0, reused: 2, sending: false });
-    const read = await admin.query(api.promptFanOut.getPromptFanOut, args);
-    expect(read.generating).toMatchObject({ waiting: 0, failed: 0, asked: 2 });
-  });
-
   test("editing a prompt's words keeps its place, assistants and state; its old words' choices and first checks not yet bought go, and it starts fresh", async () => {
     const t = harness();
     const ronins = await asking(t, "Ronins", "ronins.co.uk", [

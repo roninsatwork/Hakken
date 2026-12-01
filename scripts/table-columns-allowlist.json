@@ -4,7 +4,6 @@
     "business|category|distance|rating|reviews|claimed|mapBox|actions",
     "business|category|rating|reviews|photos|booking|mapBox|actions",
     "business|listing|rating|reviews|new|answered|days",
-    "business|mentions|change|well|badly|noLink|share",
     "business|star5|star4|star3|star2|star1|rating",
     "channel|address|collect|status|lastRead|found|actions",
     "company|plan|status|amount|paid|cancel|sync|stripe",
@@ -41,13 +40,11 @@
     "search|place|volume|shown|page|kind|converts",
     "search|volume|difficulty|place|shown|clicks|pagesShown|top|owner|gain",
     "search|volume|onMaps|change|box|position|top",
-    "source|status|how|next|last|cost|on",
     "system|kind|risk|owner|oversight|activity|lastActive",
     "task|type|askedBy|hear|nextCheck|state|actions",
     "title|from|topic|words|status|added|actions",
     "title|views|reads|readRate|clicks|answers|trend",
     "track|key|clicks|impressions|ctr|position|count",
-    "track|query|askedBy|seen|position|verdict|checked",
     "what|page|from|when|length|pages|clicks|watch",
     "work|cost|suggested|inUse|charged|real|perCredit|use"
   ]

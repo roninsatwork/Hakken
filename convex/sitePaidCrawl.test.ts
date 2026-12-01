@@ -10,8 +10,9 @@ import { parseCrawlSummary, TURNED_AWAY_PAGES, turnedAwayOf } from "./siteCrawl"
 import { useFixedDay } from "@/src/test/realTime";
 
 /**
- * Phase 5 of the Sites plan: paid search, read from the ranked-keywords
- * answers already bought, and the site crawl behind the Site audit.
+ * Phase 5 of the Sites plan: the adverts in a ranked-keywords answer, kept apart from its rankings, and the site crawl
+ * behind the Site audit. Paid search, which listed the adverts, came off on 30 November 2026
+ * (paid-search-removal-2026-11-30.md): they are no longer filed.
  */
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
@@ -56,8 +57,8 @@ const ranked = (keyword: string, type: "organic" | "paid", extra: Record<string,
   ranked_serp_element: { serp_item: { type, rank_absolute: 1, url: "https://advertiser.co.uk/offer", etv: 40, estimated_paid_traffic_cost: 140, ...extra } },
 });
 
-describe("paid search", () => {
-  test("an advert is never read as a ranking: it is kept apart, as paid search", () => {
+describe("an answer's adverts", () => {
+  test("an advert is never read as a ranking: the parser keeps it apart", () => {
     const parsed = parseDomainRankedKeywords([{
       total_count: 2,
       metrics: { organic: { etv: 10 }, paid: { count: 1, etv: 40, estimated_paid_traffic_cost: 140 }, featured_snippet: { count: 3 }, ai_overview_reference: { count: 7 } },
@@ -82,37 +83,15 @@ describe("paid search", () => {
     expect(withFeatures.metrics).toMatchObject({ aiOverviewRefs: 4, featuredSnippets: 2, localPacks: 1, returnedKeywords: 1 });
   });
 
-  test("the paid list is the newest answer's, and an older answer filed again cannot bring stopped adverts back", async () => {
+  test("an answer's adverts are filed nowhere: its organic searches are its only rankings", async () => {
     const t = harness();
     const acme = await company(t, "Acme");
     const own = await hold(t, acme, "advertiser.co.uk");
-    const older = await file(t, own.websiteId, "domain_ranked_keywords", [{ items: [ranked("old advert", "paid")] }], "2026-09-01");
     await file(t, own.websiteId, "domain_ranked_keywords", [{ items: [ranked("new advert", "paid"), ranked("organic search", "organic")] }], "2026-09-08");
-    await t.action(internal.seoCollectionParse.parseSeoResult, { pullId: older });
 
-    const asAcme = await member(t, acme);
-    const list = await asAcme.query(api.sitePaid.listPaidKeywords, { siteId: own.holdId, page: 1, rows: 25 });
-    expect(list.rows.map((row) => [row.keyword, row.page, row.day])).toEqual([["new advert", "/offer", "2026-09-08"]]);
-    // What the visits would cost stays stored, and is never handed to the screen (decision 4, 2026-11-03).
-    expect(list.rows[0]).not.toHaveProperty("trafficCost");
-    expect(list.rows[0]).not.toHaveProperty("cpc");
-    // The organic search is a ranking, and only a ranking.
     const ranks = await t.run(async (ctx) => await ctx.db.query("siteKeywordRanks").collect());
     expect(ranks.map((row) => row.keyword)).toEqual(["organic search"]);
-  });
-});
-
-describe("paid search, when the adverts stop", () => {
-  test("an answer with no adverts ends the list, and an older answer filed again cannot bring them back", async () => {
-    const t = harness();
-    const acme = await company(t, "Acme");
-    const own = await hold(t, acme, "advertiser.co.uk");
-    const older = await file(t, own.websiteId, "domain_ranked_keywords", [{ items: [ranked("old advert", "paid")] }], "2026-09-01");
-    await file(t, own.websiteId, "domain_ranked_keywords", [{ items: [ranked("organic search", "organic")] }], "2026-09-08");
-    await t.action(internal.seoCollectionParse.parseSeoResult, { pullId: older });
-
-    const list = await (await member(t, acme)).query(api.sitePaid.listPaidKeywords, { siteId: own.holdId, page: 1, rows: 25 });
-    expect(list.rows).toEqual([]);
+    expect(await t.run(async (ctx) => await ctx.db.query("sitePaidKeywords").collect())).toEqual([]);
   });
 });
 
@@ -211,7 +190,7 @@ describe("the site crawl", () => {
     expect(turnedAwayOf({ pagesCrawled: TURNED_AWAY_PAGES + 1 })).toBeNull();
   });
 
-  test("another company's site answers not found, for paid search and the audit alike", async () => {
+  test("another company's site answers not found for the audit", async () => {
     const t = harness();
     const acme = await company(t, "Acme");
     const other = await company(t, "Someone Else");
@@ -219,7 +198,5 @@ describe("the site crawl", () => {
     const theirs = await hold(t, other, "theirs.co.uk");
     const asAcme = await member(t, acme);
     await expect(asAcme.query(api.siteCrawl.siteAudit, { siteId: theirs.holdId })).rejects.toThrow(/not one your company holds/);
-    await expect(asAcme.query(api.sitePaid.listPaidKeywords, { siteId: theirs.holdId, page: 1, rows: 25 }))
-      .rejects.toThrow(/not one your company holds/);
   });
 });

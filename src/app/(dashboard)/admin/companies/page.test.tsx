@@ -170,7 +170,7 @@ describe("CompaniesPage", () => {
     expect(pushMock).toHaveBeenCalledWith("/admin/companies/company_2");
   });
 
-  it("shows each company's collection: its switch and schedule, its last collection and its next", () => {
+  it("shows each company's collection: its switch, its last collection and its next", () => {
     vi.mocked(usePaginatedQuery).mockImplementation(() => ({
       results: [
         ...companies,
@@ -197,7 +197,8 @@ describe("CompaniesPage", () => {
 
     const acme = screen.getByText("Acme").closest("tr")!;
     expect(acme).toHaveTextContent("On");
-    expect(acme).toHaveTextContent("scheduleSummary.daily");
+    // Each website has its own day (monthly-collection-plan-2026-11-30.md): no schedule line for the company.
+    expect(acme).not.toHaveTextContent("scheduleSummary");
     expect(acme).toHaveTextContent("Done");
 
     const beta = screen.getByText("Beta").closest("tr")!;

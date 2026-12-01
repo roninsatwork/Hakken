@@ -16,21 +16,14 @@ export type MenuCounts = {
   brokenBacklinks: number | null;
   aiNamed: number | null;
   aiAsked: number | null;
-  trackedSearches: number;
-  trackedFanOut: number;
-  rankedUp: number | null;
-  rankedDown: number | null;
   suggestions: number;
   citedPages: number;
-  /** Every page of the company's own website once; null on a competitor, or before the list is built. */
-  yourPages: number | null;
   /** Visibility's Local pages (`localSummaries`): absent from a deployment older than them. */
   localMapSearches?: number;
   localMarket?: number;
   localRivalPosts?: number;
   localListings?: number;
   localReviews?: number;
-  assets?: number;
 };
 
 /**
@@ -60,11 +53,6 @@ export function SiteMenu({ siteId, counts }: { siteId: string; counts: MenuCount
     switch (page.count) {
       case "aiNamed":
         return counts.aiNamed === null || counts.aiAsked === null ? null : `${counts.aiNamed}/${counts.aiAsked}`;
-      // Text in the menu's count, not a cell: the kit's `Change` draws a cell (frozen in the screen kit's `recipes` list).
-      case "moves":
-        return counts.rankedUp === null && counts.rankedDown === null
-          ? null
-          : `▲${counts.rankedUp ?? 0} ▼${counts.rankedDown ?? 0}`;
       case undefined:
         return null;
       default: {

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
 
-import { formatDateTime } from "@/src/lib/dates";
+import { formatDate, formatDateTime } from "@/src/lib/dates";
 import { ToastProvider } from "@/src/context/ToastContext";
 import AllWebsitesPage from "./page";
 
@@ -125,9 +125,9 @@ describe("AllWebsitesPage", () => {
     // The answer to "why is this host being fetched every day".
     render(<AllWebsitesPage />);
 
-    expect(
-      await screen.findByText(formatDateTime(1_700_000_000_000)),
-    ).toBeInTheDocument();
+    // A day, never a time: each website is collected on its day of the month.
+    expect((await screen.findAllByText(formatDate(1_700_000_000_000))).length).toBeGreaterThan(0);
+    expect(screen.queryByText(formatDateTime(1_700_000_000_000))).not.toBeInTheDocument();
     expect(screen.getByText("fetchedFor:Ronins Agency,ourshop.com")).toBeInTheDocument();
   });
 

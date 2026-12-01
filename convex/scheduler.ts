@@ -6,7 +6,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { superAdminMutation, superAdminQuery } from "./tenantFunctions";
 import * as schedulerShapes from "./utils/schedulerShapes";
 import { getNextWorkflowScheduleRunAt } from "./workflowScheduleService";
-import { assertSeoInterval, companyCollectionSchedule, startsRuns } from "./seoScheduleService";
+import { assertCollectionInterval, companyCollectionSchedule, monthlyCompanySchedules, monthlyWebsiteDays, startsRuns } from "./seoScheduleService";
+import { monthlyCollectionInterval } from "./utils/collectionDay";
 import { resolveRunObjective } from "./agentObjectiveService";
 import { startAgentRun } from "./agentRunStartService";
 import { appError } from "./utils/appError";
@@ -140,31 +141,35 @@ export const getCompanySchedule = superAdminQuery({
 });
 
 /**
- * Save one company's Collection schedule: whether it collects, and how often.
+ * Save one company's Collection schedule: whether it collects.
  *
  * A setting, not an alarm. The row names no agent and carries no next run, so
  * nothing wakes for it (`startsRuns`): the DataForSEO Planner reads it on each
- * of its own runs and queues the company's work once its time has come, and
+ * of its own runs and queues each website's work on the website's day, and
  * the Collector sends it on its. Saving an older row takes off the Collector
  * it used to name, which is what made it wake the Collector itself.
+ *
+ * Its interval is the day a website with no day of its own follows: once a
+ * month, never anything else (docs/plans/active/monthly-collection-plan-2026-11-30.md).
+ * Left as it is when none is sent; a new row starts on the 1st.
  */
 export const saveCompanySchedule = superAdminMutation({
   args: {
     companyId: v.id("companies"),
     /** The row's name, used when it is first created. */
     name: v.string(),
-    intervalStr: v.string(),
+    intervalStr: v.optional(v.string()),
     isActive: v.boolean(),
   },
   returns: v.id("schedules"),
   handler: async (ctx, args) => {
     if (!(await ctx.db.get(args.companyId))) throw appError("NOT_FOUND", "Company not found.");
-    assertSeoInterval(args.intervalStr);
+    if (args.intervalStr !== undefined) assertCollectionInterval(args.intervalStr);
 
     const existing = await companyCollectionSchedule(ctx, args.companyId);
     if (existing) {
       await ctx.db.patch(existing._id, {
-        intervalStr: args.intervalStr,
+        ...(args.intervalStr === undefined ? {} : { intervalStr: args.intervalStr }),
         isActive: args.isActive,
         agentId: undefined,
         nextRunAt: undefined,
@@ -174,7 +179,7 @@ export const saveCompanySchedule = superAdminMutation({
     return await ctx.db.insert("schedules", {
       name: args.name,
       companyId: args.companyId,
-      intervalStr: args.intervalStr,
+      intervalStr: args.intervalStr ?? monthlyCollectionInterval(1),
       isActive: args.isActive,
       createdAt: Date.now(),
       createdBy: ctx.userId,
@@ -207,6 +212,17 @@ export async function detachCompanySchedules(
     updated,
   };
 }
+
+/**
+ * The collection schedules' one-off changes, registered in `dataMigrations.ts`: taking the Collector off every
+ * company's row (2026-09-25), then every collection once a month on its own day, at the first minute of it
+ * (docs/plans/active/monthly-collection-plan-2026-11-30.md).
+ */
+export const SCHEDULE_MIGRATIONS = {
+  "2026-09-25-company-schedules-wake-nothing": detachCompanySchedules,
+  "2026-11-30-monthly-collection-days": monthlyCompanySchedules,
+  "2026-11-30-monthly-website-days": monthlyWebsiteDays,
+};
 
 export const toggleSchedule = superAdminMutation({
   args: {

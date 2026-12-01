@@ -236,6 +236,22 @@ export function domainRecordSees(record: { domain: string; website: { backlinks:
   return seen(says, steps);
 }
 
+/**
+ * Backlinks → a linking website → one backlink (backlinks-charts-plan-2026-12-01.md): whether it still links, whether it
+ * passes on rank, and the page it sits on to visit.
+ */
+export function backlinkRecordSees(record: { link: (Link & { domainFrom: string; spamScore: number | null }) | null }): Seen {
+  const link = record.link;
+  if (!link) return seen([{ code: "notHeld", text: "" }]);
+  const says: Array<Maybe<SeenPhrase>> = [
+    link.status === "LOST" ? { code: "lost", text: link.domainFrom } : null,
+    { code: link.dofollow ? "dofollow" : "nofollow", text: link.domainFrom },
+    link.spamScore !== null ? { code: "spam", a: link.spamScore } : null,
+  ];
+  const steps: Array<Maybe<SeenStep>> = [{ code: link.status === "LOST" ? "askBack" : "seeLink", text: link.domainFrom, link: "visitPage", to: { url: link.urlFrom } }];
+  return seen(says, steps);
+}
+
 /** Backlinks → one anchor: the links using the words, the websites, and the page they point at most. */
 export function anchorRecordSees(record: { anchor: string; summary: { backlinks: number; referringDomains: number } | null; links: readonly Link[] }): Seen {
   if (!record.summary) return seen([{ code: "notHeld", text: record.anchor }]);

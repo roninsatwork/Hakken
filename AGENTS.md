@@ -93,7 +93,7 @@ restarted. Restart first, then run the checks.
 - Daily development happens on `dev`.
 - `main` is production. A push to `main` triggers `.github/workflows/deploy.yml`.
 - Before editing, run `git branch --show-current`. If it is `main`, switch to `dev` before making changes.
-- Do not push after every small task. Batch related fixes, verify them, then push only when the user asks. Every push to `dev` runs the full check on GitHub, which is metered — see **What a push costs** below.
+- Do not push after every small task. Batch related fixes, verify them, then push only when the user asks. Every push to `dev` runs the full check on this computer first (`.husky/pre-push`) and waits for it. See **What a push costs** below.
 - After merging or pushing to `main`, switch back to `dev` before continuing feature or cleanup work.
 
 ## Git in Codex Desktop
@@ -147,11 +147,44 @@ test environment when one is available; otherwise report the check as pending.
 
 ## What A Push Costs
 
-Every push to `dev` runs the source guards, lint, types, the whole test suite
-and a small browser smoke subset on GitHub. That
-is real money on a metered allowance, and in July 2026 the account reached 90%
-of its 3,000 monthly minutes with three days to go — 221 pushes to `dev`, most
-of them one-per-step rather than one-per-finished-piece.
+**A push to `dev` is checked on this computer, and GitHub runs nothing costly**
+(Anthony, 2026-11-30: "we really need to reduce the mins"). The account ran
+out of its 3,000 free GitHub minutes on 27 November 2026 and billing started.
+Hakken's check used 253 of them that month, about 18 a push, beside Conterra's
+2,430 and Sonae's 598. It had reached 90% in July 2026 too, with 221 pushes to
+`dev`. Hakken now follows Conterra's set-up (its commit `7b52412b`):
+
+- **Before every push to `dev`, `.husky/pre-push` runs the steps GitHub ran**:
+  `verify:env`, `check:guards`, `typecheck`, `lint`, `test:coverage`,
+  `coverage:check` and `test:e2e:smoke`. If one fails, the push stops. Husky
+  puts the hook in place on `npm install` or `npm ci` (`"prepare": "husky"`).
+  A push that changes only `docs/` or `.md` files isn't checked, as GitHub
+  skipped the same ones. The hook puts nvm's Node `24.22.1` first, because the
+  Mac's own `node` is another version.
+- **The push waits for the check, about eight minutes.** The first run on the
+  Mac Studio took 7m 44s (2026-11-30): 5m 37s of tests with coverage, 1m 25s
+  of lint, 22s of smoke tests and 17s of guards. From a tool with a short
+  time limit, run `git push` in the background rather than let it be cut off.
+- **Never `git push --no-verify`, and never `HUSKY=0`.** Nothing else checks
+  `dev` now.
+- **CI (`.github/workflows/ci.yml`) runs only by hand** (Actions, then CI, then
+  Run workflow) **and on a pull request into `main`.** A pass started by hand
+  lets the deploy skip its own checks for that code.
+- **The deploy to `main` checks everything on GitHub before it ships**
+  (`deploy.yml`), as before. Most releases now find no passing CI run and pay
+  for the checks themselves: once a release, not once a push.
+- **Two small jobs still run on GitHub.** The Socket dependency scan runs on
+  each push to `dev` that changes code (`socket-security.yml`, about a minute,
+  because its key is kept on GitHub). The security audit runs each Monday. The
+  real-auth smoke is its own workflow, by hand only (`real-auth-smoke.yml`), so
+  a passing CI run always means the checks passed.
+- **A fault that shows only on a slow machine now shows at release.** GitHub's
+  runner is 10 to 12 times slower and has caught faults the Mac passed (CI #26,
+  CI #55). The hook's coverage run is slower than a plain one, and the speed
+  check in `npm run check` fails a test still over five seconds alone, which
+  catches most of them. Keep every test well under that line.
+
+What GitHub's check costs when it does run, by hand or in a deploy:
 
 - **A check takes about 20 minutes, not the five or six it once did** (measured
   2026-11-04). CI #53 took 26m 33s: 18m 46s of tests with coverage, 3m 49s of
@@ -163,9 +196,10 @@ of them one-per-step rather than one-per-finished-piece.
   value's records (below), which took a fifth off the backend's time. The type
   check runs on TypeScript 7 (`typescript-7` in `package.json`): 26 seconds here
   against two and a half minutes. Lint and the scripts stay on TypeScript 6 until
-  `typescript-eslint` takes 7, so don't remove either. A push to `dev` leaves out
-  the Arcade game's tests (`HAKKEN_SKIP_ARCADE_TESTS`, `vitest.config.ts`): pull
-  requests, deploys and `npm run check` still run them.
+  `typescript-eslint` takes 7, so don't remove either. A push to `dev` left out
+  the Arcade game's tests on GitHub from then until 2026-11-30
+  (`HAKKEN_SKIP_ARCADE_TESTS`, `vitest.config.ts`). Every check runs them now,
+  the hook included.
 - **Tried on 2026-11-04 and left out, so don't try them again without something
   new.** Measured with two workers and coverage, as on GitHub:
   - A fake browser per worker (`pool: 'vmThreads'` or `'vmForks'`, as Vitest's own
@@ -176,12 +210,11 @@ of them one-per-step rather than one-per-finished-piece.
     coverage, so it stays on here.
   - Bigger machines: only on GitHub's paid organisation plans, and this is a
     personal account.
-- Superseded checks are cancelled, so a burst of pushes costs one check rather
-  than one each. `main` is exempt — those gate a deploy and each must stand on
-  its own.
-- Documentation-only pushes skip the suite. Pull requests never skip it.
-- A four-spec browser smoke subset runs on every push and PR; the full browser
-  suite runs only on pull requests into `main`. Leave that split alone.
+- A newer CI run on the same branch cancels an older one. `main` is exempt:
+  those gate a deploy and each must stand on its own.
+- The four-spec browser smoke subset runs in the hook and in every CI run. The
+  full browser suite runs only on pull requests into `main`. Leave that split
+  alone.
 
 **The failure mode to know about.** The cached dependency tree is keyed on the
 lockfile, and this project carries a workaround for an npm bug that installs
@@ -211,10 +244,10 @@ git diff --check
 coverage and runs ten times slower, so a fault that needs a slow machine shows
 only there: a screen's timer outliving its test passed three full local checks
 and failed CI #26. `test:coverage`, `coverage:check` and `test:e2e:smoke` are
-what `.github/workflows/ci.yml` runs on every push; a push is ready when they
-pass here as well. The smoke tests start their own server on port 3100 in its
-own build folder (`.next-e2e`, since 2026-10-29), so the app on port 3000
-stays up.
+what `.github/workflows/ci.yml` runs. Since 2026-11-30 the hook runs them
+before every push to `dev`, and a push is ready when they pass here as well.
+The smoke tests start their own server on port 3100 in its own build folder
+(`.next-e2e`, since 2026-10-29), so the app on port 3000 stays up.
 
 **Two tests run only here, never on GitHub** (Anthony, 2026-09-25): the Sites
 speed test (`convex/sitesLoad.test.ts`) and the whole-company planning test in
@@ -413,10 +446,12 @@ one way to do it, and `src/test-time-limits-drift.test.ts` fails the others.
   cannot be written again, and add the rule here — in the same piece of work.
   Never re-run and move on; never fix only the test that happened to fail.
 
-Two different things run on GitHub, and it matters which one you are about to
+Two different checks guard the code, and it matters which one you are about to
 trigger.
 
-**Every push to `dev`, and every pull request** (`.github/workflows/ci.yml`):
+**Before every push to `dev`, on this computer** (`.husky/pre-push`, after
+`npm run verify:env`), and **on GitHub only when started by hand or on a pull
+request into `main`** (`.github/workflows/ci.yml`):
 
 ```bash
 npm run check:guards
@@ -427,8 +462,7 @@ npm run coverage:check
 npm run test:e2e:smoke
 ```
 
-This is the one that runs constantly and costs the Actions allowance. It does
-not build the app and it does not audit dependencies, so a change that
+It does not build the app and it does not audit dependencies, so a change that
 type-checks and passes its tests can still fail on the way to production.
 
 A pull request **into `main`** additionally runs the full browser suite

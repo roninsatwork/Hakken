@@ -132,40 +132,6 @@ describe("Content gap", () => {
   });
 });
 
-describe("Paid keywords", () => {
-  test("sort by any heading, the advert with no place last either way", async () => {
-    const t = harness();
-    const acme = await company(t, "Acme");
-    const own = await hold(t, acme, "advertiser.co.uk");
-    const pullId = await pull(t, own.websiteId);
-    await t.run(async (ctx) => {
-      for (const [keyword, position, volume, cpc, traffic, trafficCost] of [
-        ["emergency plumber", 1, 500, 3.5, 40, 140],
-        ["boiler repair", 3, 1200, 2.1, 25, 52],
-        ["plumber leeds", undefined, 90, undefined, 5, 9],
-      ] as const) {
-        await ctx.db.insert("sitePaidKeywords", {
-          websiteId: own.websiteId, locationCode: UK, pullId, day: DAY, keyword, page: "/offer", volume, traffic, trafficCost, searchText: keyword,
-          ...(position === undefined ? {} : { position }),
-          ...(cpc === undefined ? {} : { cpc }),
-        });
-      }
-    });
-    const asAcme = await member(t, acme);
-    const paid = async (args: Record<string, unknown> = {}) =>
-      (await asAcme.query(api.sitePaid.listPaidKeywords, { siteId: own.holdId, page: 1, rows: 25, ...args })).rows.map((row) => row.keyword);
-    expect(await paid()).toEqual(["emergency plumber", "boiler repair", "plumber leeds"]);
-    expect(await paid({ sort: "volume" })).toEqual(["boiler repair", "emergency plumber", "plumber leeds"]);
-    expect(await paid({ sort: "position" })).toEqual(["emergency plumber", "boiler repair", "plumber leeds"]);
-    expect(await paid({ sort: "position", direction: "desc" })).toEqual(["boiler repair", "emergency plumber", "plumber leeds"]);
-    expect(await paid({ sort: "keyword" })).toEqual(["boiler repair", "emergency plumber", "plumber leeds"]);
-    // What a click and the visits would cost are no longer shown, so never an order (decision 4, 2026-11-03).
-    for (const sort of ["cpc", "cost"]) await expect(asAcme.query(api.sitePaid.listPaidKeywords, { siteId: own.holdId, page: 1, rows: 25, sort } as never)).rejects.toThrow();
-    // The dropdown's old orders are not the headings': refused.
-    await expect(asAcme.query(api.sitePaid.listPaidKeywords, { siteId: own.holdId, page: 1, rows: 25, sort: "dearest" } as never)).rejects.toThrow();
-  });
-});
-
 describe("Broken backlinks and one link per website", () => {
   test("sort by the linking website, the answer, the strength and the day first seen", async () => {
     const t = harness();

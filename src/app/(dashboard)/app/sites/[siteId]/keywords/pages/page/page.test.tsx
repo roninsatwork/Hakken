@@ -98,11 +98,13 @@ describe("a page's own screen, Way 3", () => {
     expect(screen.getByText("sites.pageRecord.searches.at 5 October")).toBeInTheDocument();
   });
 
-  it("counts the websites whose links still point at it, and opens every link to the page", () => {
+  // All backlinks, which listed one page's links, came off with the Backlinks trim (backlinks-trim-2026-11-30.md): the
+  // count stays, and opens nothing.
+  it("counts the websites whose links still point at it", () => {
     open("period=last6Months");
     expect(screen.getByText("sites.pageRecord.figures.links 5")).toBeInTheDocument();
-    const box = screen.getByRole("link", { name: /sites\.pageRecord\.figures\.linking/ });
-    expect(box.getAttribute("href")).toBe(`/app/sites/site_1/backlinks/all?to=${encodeURIComponent(PAGE)}`);
+    expect(screen.queryByRole("link", { name: /sites\.pageRecord\.figures\.linking/ })).toBeNull();
+    expect(screen.getByText("sites.pageRecord.figures.linking")).toBeInTheDocument();
   });
 
   it("draws the page beside its tracked websites, behind a tick list that says only Tracked websites", () => {
@@ -123,7 +125,8 @@ describe("a page's own screen, Way 3", () => {
   it("says what's known about the page in one card, the checks in the dates among it", () => {
     open("period=last6Months");
     expect(screen.getByText("sites.pageRecord.about.auditNotReached")).toBeInTheDocument();
-    expect(screen.getByText("sites.pageRecord.about.aiNone")).toBeInTheDocument();
+    // AI answers left this screen for Generative Search (site-audit-redo-plan-2026-11-30.md).
+    expect(screen.queryByText("sites.pageRecord.about.ai")).not.toBeInTheDocument();
     expect(screen.getByText("5 October sites.pageRecord.about.and 15 November")).toBeInTheDocument();
     expect(screen.getByTitle("sites.pageRecord.about.estimated")).toHaveTextContent("sites.pageRecord.about.searchesAMonth 12,100");
   });

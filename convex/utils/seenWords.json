@@ -4,7 +4,6 @@
       "links": {
         "visit": "Visit it",
         "seeQuestion": "See the question",
-        "yourPages": "Your pages",
         "seeWebsite": "See the website",
         "seePage": "See the page",
         "yourReviews": "Your reviews",
@@ -39,13 +38,11 @@
         "movedSearches": "Searches that moved",
         "folderPages": "See the folder's pages",
         "seeProblem": "See the problem",
-        "paidKeywords": "Paid keywords",
         "suggestedCompetitors": "Suggested competitors",
         "seeRival": "See the competitor",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
-        "seeAsset": "See the asset",
         "seePages": "See the pages",
         "openWebsite": "Open the website"
       },
@@ -455,25 +452,6 @@
         "page": "Most of these links point at {text}: {a}.",
         "seeLink": "See its strongest link on its page."
       },
-      "googleSearches": {
-        "noSearches": "You do not track a search on Google yet.",
-        "notChecked": "Your searches have not been checked on Google yet: the next check does it.",
-        "noMoves": "None of your searches moved since the check before.",
-        "moves": "Since the check before, {a} of your searches went up and {b} went down.",
-        "biggestFall": "“{text}” fell most: from {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} to {countB, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-        "droppedOut": "“{text}” dropped out of the top 100, from {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-        "firstPage": "{a} of your {countB, plural, one {# search} other {# searches}} are on Google's first page.",
-        "seeFall": "See who passed you on “{text}”, and which page Google shows."
-      },
-      "googleFanOut": {
-        "none": "No fan-out query is tracked on Google yet.",
-        "pickSome": "Tick the fan-out queries worth tracking on Google every run.",
-        "notChecked": "Your {a} tracked fan-out queries have not been checked on Google yet.",
-        "tracked": "You rank on Google's first page for {b} of the {a} fan-out queries checked.",
-        "pageTwo": "{count, plural, one {# is} other {# are}} on page two, “{text}” the most repeated.",
-        "notRanking": "You do not rank in the top 100 for {a} of them.",
-        "pushUp": "Improve your page for “{text}” to move it onto page one."
-      },
       "googleMoves": {
         "noMoves": "No search moved at the newest check.",
         "winsLosses": "At the newest check you gained or rose on {a} searches, and fell or lost {b}.",
@@ -483,34 +461,11 @@
         "seeLoss": "See what moved on “{text}”: the page, and who passed you.",
         "seeWin": "See what lifted “{text}”."
       },
-      "googleAbove": {
-        "notChecked": "Your searches' Google pages have not been read yet.",
-        "aboveMost": "{text} is above you most often: on {a} of your {countB, plural, one {# search} other {# searches}}.",
-        "nobodyAbove": "Nobody ranks above you on your searches.",
-        "rivalsAbove": "A rival you watch is above you on {count, plural, one {# search} other {# searches}}.",
-        "youFirst": "You are first on {count, plural, one {# search} other {# searches}}.",
-        "seeWebsite": "See what {text} is quoted and linked for."
-      },
-      "googleFeatures": {
-        "notChecked": "Your searches' Google pages have not been read yet.",
-        "checked": "{a} of your searches were read for {countB, plural, one {# kind} other {# kinds}} of Google feature.",
-        "missed": "{text} shows on {b} of them, and leaves you out of {a}.",
-        "inAll": "Where a feature shows on your searches, you are in it.",
-        "missedToo": "{text} leaves you out of {a} too.",
-        "seeFeature": "See the searches where {text} leaves you out."
-      },
       "googleFeature": {
         "none": "None of your searches shows this feature.",
         "inIt": "You are in it on {a} of the {countB, plural, one {# search} other {# searches}} that show it.",
         "biggestOut": "The biggest search you are not in it on: “{text}”, searched {a} times a month.",
         "seeSearch": "See what Google shows for “{text}”."
-      },
-      "googleQuestions": {
-        "none": "No question has been read from your searches' Google pages yet.",
-        "questions": "People ask {a} questions on {b} of your searches' Google pages.",
-        "mostCommon": "“{text}” comes up most: on {count, plural, one {# search} other {# searches}}.",
-        "answer": "Answer “{text}” on your page for “{more}”.",
-        "checkPages": "Check your pages answer the questions people ask."
       },
       "keywords": {
         "none": "No ranked searches read yet: the next check reads them.",
@@ -568,19 +523,6 @@
         "cited": "AI answers cited it {count, plural, one {once} other {# times}}.",
         "fixProblem": "Fix it: {text}.",
         "seeTopSearch": "See who ranks beside it for “{text}”."
-      },
-      "paid": {
-        "none": "No paid search read yet: the next check reads it.",
-        "notAdvertising": "It does not advertise on Google at the newest check.",
-        "advertising": "It advertises on {a} searches on Google, bringing about {countB, plural, one {# visit} other {# visits}} a month.",
-        "seeKeywords": "See which searches it pays for, and the visits each brings."
-      },
-      "paidKeywords": {
-        "none": "No paid search read: it does not advertise on Google at the newest check.",
-        "keywords": "It pays for {a} searches, bringing about {countB, plural, one {# visit} other {# visits}} a month.",
-        "mostSearched": "“{text}” is searched most: about {a} times a month.",
-        "mostVisits": "“{text}” brings the most paid visits: about {a} a month.",
-        "seeSearch": "See who ranks for “{text}” without paying."
       },
       "competitors": {
         "noRivals": "You do not watch a competitor yet.",
@@ -641,35 +583,6 @@
         "seeTopPages": "See the pages bringing your visits.",
         "seeLostLinks": "See the websites that stopped linking to you."
       },
-      "assets": {
-        "none": "Your assets have not been worked out yet: the next check does it.",
-        "stages": "{a} of your assets are working, {b} are seen but losing, and {c} are missing.",
-        "allWorking": "Every asset found is working.",
-        "mostAt": {
-          "NOT_THERE": "Most are lost by not being there at all: {a}.",
-          "NOT_SEEN": "Most are lost by not being seen: {a}.",
-          "SEEN_NOT_CHOSEN": "Most are lost after being seen, when people choose someone else: {a}."
-        },
-        "fix": {
-          "NOT_THERE": "Get onto {text} first.",
-          "NOT_SEEN": "Get {text} seen first.",
-          "SEEN_NOT_CHOSEN": "Make {text} the one people choose."
-        }
-      },
-      "yourPages": {
-        "notOwn": "Your pages is for your own websites: open one of them.",
-        "none": "Your pages have not been listed yet: the next check lists them.",
-        "pages": "{a} pages are known on your website; Google showed {b} of them in its results.",
-        "neverShown": "Google never showed {count, plural, one {# page} other {# pages}}.",
-        "notInSitemap": "{count, plural, one {# page is} other {# pages are}} missing from your sitemap.",
-        "notCrawled": "The site audit could not reach {count, plural, one {# page} other {# pages}}.",
-        "nothingMissing": "Every page is in your sitemap, reached, and shown by Google.",
-        "see": {
-          "neverShown": "See the {count, plural, one {page} other {# pages}} Google never showed, and link to them from your other pages.",
-          "notInSitemap": "Add the {count, plural, one {page} other {# pages}} missing from your sitemap.",
-          "notCrawled": "See the {count, plural, one {page} other {# pages}} the site audit could not reach."
-        }
-      },
       "audit": {
         "notCrawled": "Your website has not been crawled yet: the next site audit does it.",
         "turnedAway": "The site audit read only {a} pages: the website turned it away.",
@@ -684,7 +597,16 @@
         "none": "No page has {text} at the newest site audit.",
         "pages": "{text} is on {count, plural, one {# page} other {# pages}}.",
         "brokenLinks": "They hold {count, plural, one {# broken link} other {# broken links}} in all.",
+        "insecureLinks": "They hold {count, plural, one {# insecure link} other {# insecure links}} in all.",
         "fixFirst": "Start with {text}."
+      },
+      "auditPage": {
+        "notReached": "The newest site audit didn't reach {text}.",
+        "clean": "The newest site audit found no problem on this page.",
+        "problems": "The newest site audit found {count, plural, one {# problem} other {# problems}} on this page.",
+        "errors": "{count, plural, one {# of them is an error} other {# of them are errors}}.",
+        "score": "Its page score is {a} of 100. A typical page on this website scores {b}.",
+        "fix": "Fix {text} first."
       },
       "websites": {
         "none": "No website is held yet.",
@@ -693,6 +615,15 @@
         "mostUp": "{text} rose on the most searches: {a}.",
         "notChecked": "None has been checked yet.",
         "open": "Open {text} and see what moved."
+      },
+      "backlinksLink": {
+        "notHeld": "Go back to the referring domain to see the backlinks it still sends you.",
+        "lost": "This backlink from {text} is lost.",
+        "dofollow": "This backlink from {text} is dofollow, so it passes on rank.",
+        "nofollow": "This backlink from {text} is nofollow, so it doesn't pass on rank.",
+        "spam": "Its spam score is {a} out of 100. Lower is better.",
+        "seeLink": "See the page it sits on.",
+        "askBack": "Ask {text} to put this backlink back."
       }
     },
     "keywordResearch.seen": {
@@ -1237,7 +1168,7 @@
         "landingPages": "Funnel",
         "landingPage": "Its visits",
         "aiAssistants": "AI assistants",
-        "aiAnswers": "AI answers in Visibility",
+        "aiAnswers": "Mentions in Generative Search",
         "unsortedPages": "The unsorted pages",
         "referrals": "Referral",
         "addGoogleAnalytics": "Add Google Analytics",
@@ -1440,7 +1371,6 @@
       "links": {
         "visit": "Visitalo",
         "seeQuestion": "Vedi la domanda",
-        "yourPages": "Le tue pagine",
         "seeWebsite": "Vedi il sito",
         "seePage": "Vedi la pagina",
         "yourReviews": "Le tue recensioni",
@@ -1475,13 +1405,11 @@
         "movedSearches": "Ricerche che si sono mosse",
         "folderPages": "Vedi le pagine della cartella",
         "seeProblem": "Vedi il problema",
-        "paidKeywords": "Parole chiave a pagamento",
         "suggestedCompetitors": "Concorrenti suggeriti",
         "seeRival": "Vedi il concorrente",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
-        "seeAsset": "Vedi la risorsa",
         "seePages": "Vedi le pagine",
         "openWebsite": "Apri il sito"
       },
@@ -1891,25 +1819,6 @@
         "page": "La maggior parte di questi link punta a {text}: {a}.",
         "seeLink": "Guarda il suo link più forte sulla sua pagina."
       },
-      "googleSearches": {
-        "noSearches": "Non segui ancora una ricerca su Google.",
-        "notChecked": "Le tue ricerche non sono ancora state controllate su Google: lo fa il prossimo controllo.",
-        "noMoves": "Nessuna delle tue ricerche si è mossa dal controllo prima.",
-        "moves": "Dal controllo prima, {a} delle tue ricerche sono salite e {b} sono scese.",
-        "biggestFall": "“{text}” è scesa di più: da {count}º a {countB}º.",
-        "droppedOut": "“{text}” è uscita dai primi 100, da {count}º.",
-        "firstPage": "{a} delle tue {countB, plural, one {# ricerca} other {# ricerche}} sono nella prima pagina di Google.",
-        "seeFall": "Guarda chi ti ha superato su “{text}” e quale pagina mostra Google."
-      },
-      "googleFanOut": {
-        "none": "Nessuna query di fan-out è ancora seguita su Google.",
-        "pickSome": "Spunta le query di fan-out che vale la pena seguire su Google a ogni esecuzione.",
-        "notChecked": "Le tue {a} query di fan-out seguite non sono ancora state controllate su Google.",
-        "tracked": "Sei nella prima pagina di Google per {b} delle {a} query di fan-out controllate.",
-        "pageTwo": "{count, plural, one {# è} other {# sono}} in seconda pagina, “{text}” la più ripetuta.",
-        "notRanking": "Non sei nei primi 100 per {a} di esse.",
-        "pushUp": "Migliora la tua pagina per “{text}” per portarla in prima pagina."
-      },
       "googleMoves": {
         "noMoves": "Nessuna ricerca si è mossa nel controllo più recente.",
         "winsLosses": "Nel controllo più recente sei salito o entrato su {a} ricerche, e sceso o uscito su {b}.",
@@ -1919,34 +1828,11 @@
         "seeLoss": "Guarda cosa è cambiato su “{text}”: la pagina, e chi ti ha superato.",
         "seeWin": "Guarda cosa ha fatto salire “{text}”."
       },
-      "googleAbove": {
-        "notChecked": "Le pagine Google delle tue ricerche non sono ancora state lette.",
-        "aboveMost": "{text} è sopra di te più spesso: su {a} delle tue {countB, plural, one {# ricerca} other {# ricerche}}.",
-        "nobodyAbove": "Nessuno è sopra di te nelle tue ricerche.",
-        "rivalsAbove": "Un concorrente che segui è sopra di te su {count, plural, one {# ricerca} other {# ricerche}}.",
-        "youFirst": "Sei primo su {count, plural, one {# ricerca} other {# ricerche}}.",
-        "seeWebsite": "Guarda per cosa viene citato e linkato {text}."
-      },
-      "googleFeatures": {
-        "notChecked": "Le pagine Google delle tue ricerche non sono ancora state lette.",
-        "checked": "{a} delle tue ricerche sono state lette per {countB, plural, one {# tipo} other {# tipi}} di funzione Google.",
-        "missed": "{text} compare su {b} di esse, e ti lascia fuori da {a}.",
-        "inAll": "Dove una funzione compare sulle tue ricerche, ci sei.",
-        "missedToo": "Anche {text} ti lascia fuori da {a}.",
-        "seeFeature": "Guarda le ricerche in cui {text} ti lascia fuori."
-      },
       "googleFeature": {
         "none": "Nessuna delle tue ricerche mostra questa funzione.",
         "inIt": "Ci sei su {a} delle {countB, plural, one {# ricerca} other {# ricerche}} che la mostrano.",
         "biggestOut": "La ricerca più grande in cui non ci sei: “{text}”, cercata {a} volte al mese.",
         "seeSearch": "Guarda cosa mostra Google per “{text}”."
-      },
-      "googleQuestions": {
-        "none": "Ancora nessuna domanda letta dalle pagine Google delle tue ricerche.",
-        "questions": "Le persone fanno {a} domande sulle pagine Google di {b} delle tue ricerche.",
-        "mostCommon": "“{text}” compare più spesso: su {count, plural, one {# ricerca} other {# ricerche}}.",
-        "answer": "Rispondi a “{text}” nella tua pagina per “{more}”.",
-        "checkPages": "Controlla che le tue pagine rispondano alle domande che le persone fanno."
       },
       "keywords": {
         "none": "Ancora nessuna ricerca posizionata letta: la legge il prossimo controllo.",
@@ -2004,19 +1890,6 @@
         "cited": "Le risposte IA l'hanno citata {count, plural, one {una volta} other {# volte}}.",
         "fixProblem": "Correggi: {text}.",
         "seeTopSearch": "Guarda chi è posizionato accanto a lei per “{text}”."
-      },
-      "paid": {
-        "none": "Ancora nessuna ricerca a pagamento letta: la legge il prossimo controllo.",
-        "notAdvertising": "Non fa pubblicità su Google nel controllo più recente.",
-        "advertising": "Fa pubblicità su {a} ricerche su Google, che portano circa {countB, plural, one {# visita} other {# visite}} al mese.",
-        "seeKeywords": "Guarda per quali ricerche paga e quante visite porta ciascuna."
-      },
-      "paidKeywords": {
-        "none": "Nessuna ricerca a pagamento letta: non fa pubblicità su Google nel controllo più recente.",
-        "keywords": "Paga per {a} ricerche, che portano circa {countB, plural, one {# visita} other {# visite}} al mese.",
-        "mostSearched": "“{text}” è la più cercata: circa {a} volte al mese.",
-        "mostVisits": "“{text}” porta più visite a pagamento: circa {a} al mese.",
-        "seeSearch": "Guarda chi è posizionato per “{text}” senza pagare."
       },
       "competitors": {
         "noRivals": "Non segui ancora un concorrente.",
@@ -2077,35 +1950,6 @@
         "seeTopPages": "Guarda le pagine che portano le tue visite.",
         "seeLostLinks": "Guarda i siti che hanno smesso di linkarti."
       },
-      "assets": {
-        "none": "Le tue risorse non sono ancora state calcolate: lo fa il prossimo controllo.",
-        "stages": "{a} delle tue risorse funzionano, {b} sono viste ma perdono e {c} mancano.",
-        "allWorking": "Ogni risorsa trovata funziona.",
-        "mostAt": {
-          "NOT_THERE": "La maggior parte si perde perché non c'è proprio: {a}.",
-          "NOT_SEEN": "La maggior parte si perde perché non viene vista: {a}.",
-          "SEEN_NOT_CHOSEN": "La maggior parte si perde dopo essere stata vista, quando le persone scelgono qualcun altro: {a}."
-        },
-        "fix": {
-          "NOT_THERE": "Fatti trovare prima su {text}.",
-          "NOT_SEEN": "Fai vedere prima {text}.",
-          "SEEN_NOT_CHOSEN": "Fai di {text} quella che le persone scelgono."
-        }
-      },
-      "yourPages": {
-        "notOwn": "Le tue pagine riguarda i tuoi siti: aprine uno.",
-        "none": "Le tue pagine non sono ancora state elencate: le elenca il prossimo controllo.",
-        "pages": "Sul tuo sito sono note {a} pagine; Google ne ha mostrate {b} nei risultati.",
-        "neverShown": "Google non ha mai mostrato {count, plural, one {# pagina} other {# pagine}}.",
-        "notInSitemap": "{count, plural, one {# pagina manca} other {# pagine mancano}} dalla tua sitemap.",
-        "notCrawled": "L'audit del sito non ha raggiunto {count, plural, one {# pagina} other {# pagine}}.",
-        "nothingMissing": "Ogni pagina è nella sitemap, raggiunta e mostrata da Google.",
-        "see": {
-          "neverShown": "Guarda {count, plural, one {la pagina} other {le # pagine}} che Google non ha mai mostrato e collegale dalle tue altre pagine.",
-          "notInSitemap": "Aggiungi {count, plural, one {la pagina mancante} other {le # pagine mancanti}} alla tua sitemap.",
-          "notCrawled": "Guarda {count, plural, one {la pagina} other {le # pagine}} che l'audit del sito non ha raggiunto."
-        }
-      },
       "audit": {
         "notCrawled": "Il tuo sito non è ancora stato analizzato: lo fa il prossimo audit del sito.",
         "turnedAway": "L'audit del sito ha letto solo {a} pagine: il sito l'ha respinto.",
@@ -2120,7 +1964,16 @@
         "none": "Nessuna pagina ha {text} nell'audit del sito più recente.",
         "pages": "{text} è su {count, plural, one {# pagina} other {# pagine}}.",
         "brokenLinks": "Contengono {count, plural, one {# link rotto} other {# link rotti}} in tutto.",
+        "insecureLinks": "Contengono {count, plural, one {# link non sicuro} other {# link non sicuri}} in tutto.",
         "fixFirst": "Inizia da {text}."
+      },
+      "auditPage": {
+        "notReached": "L'ultimo audit del sito non ha raggiunto {text}.",
+        "clean": "L'ultimo audit del sito non ha trovato problemi su questa pagina.",
+        "problems": "L'ultimo audit del sito ha trovato {count, plural, one {# problema} other {# problemi}} su questa pagina.",
+        "errors": "{count, plural, one {# di questi è un errore} other {# di questi sono errori}}.",
+        "score": "Il suo punteggio è {a} su 100. Una pagina tipica di questo sito ottiene {b}.",
+        "fix": "Sistema prima {text}."
       },
       "websites": {
         "none": "Non hai ancora nessun sito.",
@@ -2129,6 +1982,15 @@
         "mostUp": "{text} è salito sul maggior numero di ricerche: {a}.",
         "notChecked": "Nessuno è ancora stato controllato.",
         "open": "Apri {text} e guarda cosa si è mosso."
+      },
+      "backlinksLink": {
+        "notHeld": "Torna al dominio di riferimento per vedere i backlink che ti invia ancora.",
+        "lost": "Questo backlink da {text} è perso.",
+        "dofollow": "Questo backlink da {text} è dofollow, quindi trasmette rank.",
+        "nofollow": "Questo backlink da {text} è nofollow, quindi non trasmette rank.",
+        "spam": "Il suo punteggio spam è {a} su 100. Più basso è meglio.",
+        "seeLink": "Guarda la pagina in cui si trova.",
+        "askBack": "Chiedi a {text} di rimettere questo backlink."
       }
     },
     "keywordResearch.seen": {
@@ -2673,7 +2535,7 @@
         "landingPages": "Funnel",
         "landingPage": "Le sue visite",
         "aiAssistants": "Assistenti AI",
-        "aiAnswers": "Risposte AI in Visibilità",
+        "aiAnswers": "Menzioni in Ricerca generativa",
         "unsortedPages": "Le pagine non ordinate",
         "referrals": "Referral",
         "addGoogleAnalytics": "Aggiungi Google Analytics",

@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
 import { detachCompanySchedules } from "./scheduler";
 import schema from "./schema";
+import { monthlyCollectionInterval } from "./utils/collectionDay";
 
 // Error text standardised to "Unauthorized" when these moved to the shared
 // superAdmin builders. No client depends on the old wording, and a uniform
@@ -649,15 +650,30 @@ describe("a company's Collection schedule", () => {
     expect(await t.run(async (ctx) => await ctx.db.query("schedules").collect())).toHaveLength(1);
   });
 
-  test("refuses a cadence a collection may not run at", async () => {
+  test("refuses anything but once a month, on a day from 1 to 28", async () => {
+    // Monthly only since 2026-11-30 (monthly-collection-plan-2026-11-30.md).
     const { admin, companyId } = await setup();
+    const save = (intervalStr: string) => admin.mutation(api.scheduler.saveCompanySchedule, {
+      companyId, name: "SEO data — Korda", intervalStr, isActive: true,
+    });
 
-    await expect(admin.mutation(api.scheduler.saveCompanySchedule, {
-      companyId,
-      name: "SEO data — Korda",
-      intervalStr: JSON.stringify({ version: 2, kind: "recurring", cadence: "hourly", timeLocal: "00:00", timezone: "UTC" }),
-      isActive: true,
-    })).rejects.toThrow("daily, weekly, fortnightly or monthly");
+    for (const intervalStr of [
+      JSON.stringify({ version: 2, kind: "recurring", cadence: "hourly", everyHours: 1, startTimeLocal: "00:00", timezone: "UTC" }),
+      JSON.stringify({ version: 2, kind: "recurring", cadence: "weekly", dayOfWeek: 1, timeLocal: "02:00", timezone: "UTC" }),
+      JSON.stringify({ version: 2, kind: "recurring", cadence: "monthly", dayOfMonth: 30, timeLocal: "00:00", timezone: "Europe/London" }),
+    ]) {
+      await expect(save(intervalStr)).rejects.toThrow("once a month, on a day from 1 to 28");
+    }
+  });
+
+  test("saving the switch alone keeps the day, and a new row starts on the 1st", async () => {
+    const { t, admin, companyId } = await setup();
+    const rowId = await admin.mutation(api.scheduler.saveCompanySchedule, { companyId, name: "SEO data — Korda", isActive: false });
+    expect(await t.run(async (ctx) => await ctx.db.get(rowId))).toMatchObject({ isActive: false, intervalStr: monthlyCollectionInterval(1) });
+
+    await admin.mutation(api.scheduler.saveCompanySchedule, { companyId, name: "SEO data — Korda", intervalStr: monthlyCollectionInterval(14), isActive: true });
+    await admin.mutation(api.scheduler.saveCompanySchedule, { companyId, name: "SEO data — Korda", isActive: false });
+    expect(await t.run(async (ctx) => await ctx.db.get(rowId))).toMatchObject({ isActive: false, intervalStr: monthlyCollectionInterval(14) });
   });
 
   test("wakes nothing, even one left over naming the Collector, while an agent's own schedule beside it runs", async () => {

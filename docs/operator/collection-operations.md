@@ -5,21 +5,21 @@ feature_area: collection and saved-chain operations
 audience: operators
 source_repository: roninsatwork/Hakken
 source_path: docs/operator/collection-operations.md
-last_reviewed: '2026-11-05T08:46:36+00:00'
+last_reviewed: '2026-11-30T16:03:44+00:00'
 reviewed_against: current implementation
-status: Current
+status: Needs review
 ---
 # Data Collection Operations
 
 > **Product:** Hakken · **Document type:** operator runbook · **Feature area:** collection and saved-chain operations
-> **Reviewed:** 5 November 2026, 08:46:36 GMT (Europe/London)
-> **Source path:** `docs/operator/collection-operations.md` · **Status:** Current
+> **Reviewed:** 30 November 2026, 16:03:44 GMT (Europe/London)
+> **Source path:** `docs/operator/collection-operations.md` · **Status:** Needs review
 
 
 ## Inspect before starting more work
 
 This runbook explains how to interpret collection progress. It does not grant
-permission to press Collect now, run an agent, increase spend or call a live
+permission to run an agent, increase spend or call a live
 provider. Those operations can buy data and require authorization for their
 actual scope. The weekly documentation task authorizes reading repository
 source only. No live service or queue was inspected for this guide.
@@ -34,8 +34,8 @@ A long-running collection can be healthy while its scheduled steps continue.
 The DataForSEO Planner fills the request queue; the Collector sends requests
 and records cost. These are plain-code roles, identified by role keys rather
 than editable agent names. Plain code does not mean free collection: supplier
-requests can incur charges. Planner Test mode queues work differently from
-Live mode, so inspect the mode before proposing a new run.
+requests can incur charges. The current Planner uses scheduled monthly collection. The former Test mode
+that planned every website on each run has been removed from this path.
 
 ## Interpret common states
 
@@ -91,3 +91,60 @@ collection, live cutover completion or supplier acceptance.
 ## Insights uses the shared chain machinery
 
 Current `collectionSteps` also dispatches the INSIGHTS chain to `insightsRunWorker.continueRun`. This is a separate analysis workflow using the same saved booking/watch mechanism, not an additional supplier purchase type. Its stage results and publication guards are documented in [Insights Findings](../developer/insights-findings.md#durable-refresh-recovery-and-source-generations). A section can keep earlier successful outputs while ending failed when any required stage remains unfinished. Do not use a saved weekly report alone as proof that the entire section refreshed. No chain was started, resumed or cancelled during this source review.
+
+## Monthly website collection: current local changes
+
+This schedule slice was checked against the working tree on the date above.
+Some source changes are uncommitted. This is evidence of local implementation,
+not proof that a deployment has adopted these settings. Older recovery and
+provider details above retain their earlier review scope and need another
+source pass; the runbook therefore remains Needs review.
+
+The company schedule page at `/admin/companies/[id]/websites/schedules` lists
+collection settings. Each website's Schedules page holds its own monthly day.
+The current card in `SiteSchedule.tsx` uses days 1 to 28. The shared
+`convex/utils/collectionDay.ts` helper writes a monthly recurring interval at
+00:00 in `Europe/London`. That is when the website becomes due, rather than a
+promise that supplier data will arrive at midnight. The Planner's scheduled
+run still has to open the work, and the Collector still has to send it.
+
+A tracked website paired with an owned website follows that website's turn.
+It is skipped as a separate planning target to avoid planning it twice. An
+unpaired tracked website can collect on its own settings. Check the pairing
+before treating a missing separate collection as a fault. The company-level
+next date is the soonest website date among the holdings examined, rather
+than a separate promise to collect every website together.
+
+`seoCollectionDue.ts:companyCollectionState` examines at most 50 holdings for
+that displayed next date. The Planner's `companyHasWorkDue` checks up to 100
+holdings with a 2,000-read budget. If it cannot finish the check within those
+bounds, it treats the company as due and lets website planning decide what
+is needed. A company run can therefore open without proving every website
+needs fresh data. Do not use the displayed next date as a full large-company
+audit.
+
+The due check reads up to 50 recent cycle lines for each website. It uses the
+newest cycle and treats a pull whose status is not FAILED as collected or
+still coming. It does not require every request to have finished successfully.
+If all examined pulls in that cycle failed, the helper returns no collected
+time. Check individual results when explaining missing figures.
+
+The former one-off Collect now path has been removed from the current local
+source. Do not follow older instructions that rely on that button. The
+Planner and Collector still have their own agent run controls; those are
+operations that can create or send paid work and are outside a documentation
+review. No replacement recovery action was exercised here.
+
+`seoScheduleService.ts` contains conversion helpers for company schedules and
+website days. They preserve a monthly day where available, default to day 1,
+and clamp the day to 28. The existence of these helpers does not prove saved
+records have been converted. This review did not run a migration or inspect
+live records. Before a separate operational change, establish the deployed
+version and saved schedule state through an authorized review.
+
+Evidence for this slice is `convex/utils/collectionDay.ts`,
+`convex/seoScheduleService.ts:asMonthlyCollection`,
+`convex/seoCollectionDue.ts:companyHasWorkDue/companyCollectionState`,
+`convex/seoAgentRuns.ts:runSeoRoleNow`, and the admin website
+`SiteSchedule.tsx` component. Related schedule and collection tests were located;
+they were not executed by this documentation pass.

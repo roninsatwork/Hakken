@@ -353,7 +353,7 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [siteAiDemand.ts](../../convex/siteAiDemand.ts) | `aiDemand` (tenantQuery) |
 | [siteAiOverviewGaps.ts](../../convex/siteAiOverviewGaps.ts) | `overviewGaps` (tenantQuery) |
 | [siteAiPageDetail.ts](../../convex/siteAiPageDetail.ts) | `aiPageDetail` (tenantQuery) |
-| [siteAngles.ts](../../convex/siteAngles.ts) | `listAngles` (tenantQuery); `keywordAngle` (tenantQuery); `listTrackedFanOut` (tenantQuery) |
+| [siteAngles.ts](../../convex/siteAngles.ts) | `listAngles` (tenantQuery); `keywordAngle` (tenantQuery) |
 | [siteAnswerShown.ts](../../convex/siteAnswerShown.ts) | `answerShown` (tenantQuery) |
 | [siteAnswers.ts](../../convex/siteAnswers.ts) | `answerQuestions` (tenantQuery); `listAnswers` (tenantQuery); `answerRecord` (tenantQuery) |
 | [siteAssets.ts](../../convex/siteAssets.ts) | `yourAssets` (tenantQuery) |
@@ -372,7 +372,7 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [siteExports.ts](../../convex/siteExports.ts) | `exportSiteTable` (tenantAction); `exportPage` (internalQuery) |
 | [siteFanOutTracking.ts](../../convex/siteFanOutTracking.ts) | `trackSiteFanOutQuery` (tenantMutation) |
 | [siteGoogle.ts](../../convex/siteGoogle.ts) | `listSearches` (tenantQuery); `searchPositions` (tenantQuery) |
-| [siteGoogleSerp.ts](../../convex/siteGoogleSerp.ts) | `listAbove` (tenantQuery); `listFeatures` (tenantQuery); `listQuestions` (tenantQuery) |
+| [siteGoogleSerp.ts](../../convex/siteGoogleSerp.ts) | helpers only (`bare`, `isHost`); its reads left with Google results on 30 November 2026 |
 | [siteKeywordList.ts](../../convex/siteKeywordList.ts) | `writeListPage` (internalMutation); `finishListPage` (internalMutation); `writeListPositions` (internalMutation) |
 | [siteKeywords.ts](../../convex/siteKeywords.ts) | `listKeywords` (tenantQuery); `keywordsOnDay` (tenantQuery); `listMoves` (tenantQuery); `listPages` (tenantQuery); `listSections` (tenantQuery) |
 | [siteLinkFiling.ts](../../convex/siteLinkFiling.ts) | `hasNewerList` (internalQuery); `recordLinkListPage` (internalMutation); `removeRowsBefore` (internalMutation); `isNewestPull` (internalQuery); `clearPullError` (internalMutation); `removePullRows` (internalMutation); `writeBacklinks` (internalMutation); `writeReferringDomains` (internalMutation); `writeAnchors` (internalMutation); `writeReferringIps` (internalMutation); `writeLinkDays` (internalMutation); `fillDaySummaries` (internalMutation) |
@@ -390,7 +390,6 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [siteOverview.ts](../../convex/siteOverview.ts) | `overviewExtras` (tenantQuery) |
 | [sitePageTypes.ts](../../convex/sitePageTypes.ts) | `judgePageTypes` (internalAction); `pagesToJudge` (internalQuery); `writePageTypes` (internalMutation) |
 | [sitePagedLists.ts](../../convex/sitePagedLists.ts) | `listPageOf` (internalQuery); `queueListPages` (internalMutation) |
-| [sitePaid.ts](../../convex/sitePaid.ts) | `listPaidKeywords` (tenantQuery) |
 | [siteRadarDetails.ts](../../convex/siteRadarDetails.ts) | `websiteDetail` (tenantQuery); `questionDetail` (tenantQuery) |
 | [siteRankings.ts](../../convex/siteRankings.ts) | `carryKeywordIntent` (internalMutation); `recountCitedPage` (internalMutation); `releaseHeldRequest` (internalMutation); `releaseHeldRebuilds` (internalMutation) |
 | [siteRecords.ts](../../convex/siteRecords.ts) | `keywordRecord` (tenantQuery); `pageRecord` (tenantQuery); `featureKeywords` (tenantQuery); `sharedSearches` (tenantQuery) |

@@ -7,6 +7,7 @@ import { getFunctionName } from "convex/server";
 
 import { ToastProvider } from "@/src/context/ToastContext";
 import WebsiteWatchersPage from "./page";
+import { monthlyCollectionInterval } from "@/convex/utils/collectionDay";
 
 /**
  * Who is watching one host.
@@ -51,14 +52,6 @@ function convexPath(reference: unknown) {
   }
 }
 
-const DAILY_INTERVAL = JSON.stringify({
-  version: 2,
-  kind: "recurring",
-  cadence: "daily",
-  timeLocal: "09:00",
-  timezone: "UTC",
-});
-
 const MONTHLY_INTERVAL = JSON.stringify({
   version: 2,
   kind: "recurring",
@@ -86,7 +79,7 @@ const website = {
       relationship: "TRACKED",
       againstHost: "ourshop.com",
       companyWebsiteId: "companyWebsite_1",
-      intervalStr: DAILY_INTERVAL,
+      intervalStr: monthlyCollectionInterval(9),
       collecting: true,
       nextRunAt: 1_700_000_000_000,
     },
@@ -130,12 +123,12 @@ describe("WebsiteWatchersPage", () => {
   it("shows what each watcher asks for, and when one is not collecting", async () => {
     render(<WebsiteWatchersPage />);
 
-    // Ronins is collecting, so its row reads its schedule back in words.
-    expect(await screen.findByText(/scheduleSummary\.daily/)).toBeInTheDocument();
+    // Ronins is collecting, so its row reads its day back: once a month, on the 9th.
+    expect(await screen.findByText("monthlyOnDay:9")).toBeInTheDocument();
     // Acme is switched off, so it asks for nothing rather than monthly. A
     // paused watcher keeps its interval; the screen must not read it out.
     expect(screen.getByText("paused")).toBeInTheDocument();
-    expect(screen.queryByText(/scheduleSummary\.monthly/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/monthlyOnDay/)).toHaveLength(1);
   });
 
   it("says so when nobody is watching", async () => {

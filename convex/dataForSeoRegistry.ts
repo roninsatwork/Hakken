@@ -135,6 +135,13 @@ export type SeoOperation = {
    * The two history calls (`SITE_HISTORY_OPERATIONS`), bought once a website.
    */
   byHandOnly?: true;
+  /**
+   * No longer bought: the page that read it came off. Left out of `seoSiteOperations`, so no plan holds it, and out of
+   * a month's estimate (`boughtUnderTodaysRules`); kept here so an answer already bought still files and reads. The
+   * words links use, the servers they come from and links gained and lost, since the Backlinks trim of 30 November 2026
+   * (docs/plans/active/backlinks-trim-2026-11-30.md).
+   */
+  retired?: true;
 };
 
 /**
@@ -496,7 +503,7 @@ export function seoBulkOperations(): readonly SeoOperation[] {
  */
 export function seoSiteOperations(): readonly SeoOperation[] {
   return SEO_OPERATIONS.filter((operation) => {
-    if (operation.bulk || operation.aiEngine || operation.byHandOnly) return false;
+    if (operation.bulk || operation.aiEngine || operation.byHandOnly || operation.retired) return false;
     const required = Object.entries(operation.params).filter(([, param]) => param.required);
     return required.length === 1 && required[0][1].kind === "host";
   });

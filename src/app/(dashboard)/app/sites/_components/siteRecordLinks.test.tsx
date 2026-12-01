@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -67,26 +65,15 @@ describe("record screens and the way back", () => {
     expect(result.current.label).toBe("sites.record.backTo");
   });
 
-  it("files Tracked fan-out queries as a menu page, and a query opened from it goes back there by its name", () => {
-    expect(isSiteMenuPath("/app/sites/site_1/google/fan-out", "site_1")).toBe(true);
-    expect(sitePageForPath("/app/sites/site_1/google/fan-out", "site_1").id).toBe("googleTrackedFanOut");
-
-    at("/app/sites/site_1/google/fan-out", "verdict=TOP_THREE");
-    const href = new URL(renderHook(() => useSiteRecordHref("site_1")).result.current({ kind: "keyword", keyword: "ai automation agency london uk" }), "https://app.test");
-    expect(href.pathname).toBe("/app/sites/site_1/keywords/keyword");
-    expect(href.searchParams.get("back")).toBe("/app/sites/site_1/google/fan-out?verdict=TOP_THREE");
-
-    at(href.pathname, href.search.slice(1));
-    const back = renderHook(() => useRecordBack("keyword")).result.current;
-    expect(back.href).toBe("/app/sites/site_1/google/fan-out?verdict=TOP_THREE");
-    // "Back to Tracked fan-out queries": the menu page's own name in the record's back words.
-    expect(back.label).toBe("sites.record.backTo");
-    expect(back.page).toBe("sites.menu.pages.googleTrackedFanOut");
-    // Which reads, in each language, as "Back to Tracked fan-out queries".
-    for (const [language, expected] of [["en", "Back to Tracked fan-out queries"], ["it", "Query fan-out monitorate"]] as const) {
-      const words = JSON.parse(readFileSync(join(process.cwd(), "messages", `${language}.json`), "utf8"));
-      expect(words.sites.record.backTo.replace("{page}", words.sites.menu.pages.googleTrackedFanOut)).toContain(expected);
+  // Google results came off on 30 November 2026 (google-results-removal-2026-11-30.md): its addresses are no menu pages,
+  // and a feature's searches, which the Overview opens, goes back there.
+  it("a feature's searches goes back to the Overview, and Google results' old addresses are no menu pages", () => {
+    for (const segment of ["google/searches", "google/fan-out", "google/moves", "google/above", "google/features", "google/questions"]) {
+      expect(isSiteMenuPath(`/app/sites/site_1/${segment}`, "site_1"), segment).toBe(false);
     }
+    at("/app/sites/site_1/google/features/feature", "feature=ai_overview_reference&period=last3Months");
+    expect(renderHook(() => useSiteBackHref("site_1", "feature")).result.current).toBe("/app/sites/site_1?period=last3Months");
+    expect(sitePageForPath("/app/sites/site_1/google/features/feature", "site_1").id).toBe("overview");
   });
 
   it("goes back to the page a record belongs to when opened from a bookmark, and never off the app", () => {

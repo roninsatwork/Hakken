@@ -64,10 +64,10 @@ export const OWN_SCREEN_NAMES: readonly string[] = [
   "insights.cannibalisationGroup", "insights.leaderboards", "insights.leaderboard", "insights.pageReview",
   "insights.trackRecord", "insights.findingsSection", "insights.strategyService",
   "searchConsole.record", "searchConsole.keyword", "searchConsole.page", "searchConsole.indexingReason",
-  "visibility.backlinks", "visibility.keywords", "visibility.keywordRecord", "visibility.keywordsBandsMoved",
+  "visibility.keywords", "visibility.keywordRecord", "visibility.keywordsBandsMoved",
   "visibility.pageRecord", "visibility.competitors", "visibility.competitorsRival", "visibility.aiShare",
-  "visibility.mentions", "visibility.reviews", "visibility.paid", "visibility.audit", "visibility.backlinksDomain",
-  "visibility.backlinksAnchor", "visibility.business", "visibility.question", "visibility.website",
+  "visibility.reviews", "visibility.audit", "visibility.backlinksDomain", "visibility.backlinksLink",
+  "visibility.business", "visibility.question", "visibility.website",
 ];
 
 /**

@@ -113,6 +113,8 @@ describe('Provider Classification Drift', () => {
       // Each records a press of the eye and the model that wrote it, as the plans above do (2026-11-17).
       'docs/plans/active/search-console-performance-way-3-plan-2026-11-17.md',
       'docs/plans/active/search-console-keyword-screen-way-2-plan-2026-11-17.md',
+      // The standard SEO terms list names the AI platforms by name, Gemini among them, as SEO tools do (2026-11-30).
+      'docs/plans/active/visibility-seo-terms-2026-11-30.md',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);

@@ -1,0 +1,224 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-30T11:05:00Z"
+  },
+  "title": "The screens that change when collecting once a month",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1643,
+      "title": "1 · Ronins Agency's Schedules, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompanyNew.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1860,
+      "title": "1 · Ronins Agency's Schedules, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Site.dc.html": {
+      "x": 0,
+      "y": 1991,
+      "w": 1440,
+      "h": 1652,
+      "title": "2 · ronins.co.uk's Schedules, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SiteNew.dc.html": {
+      "x": 1520,
+      "y": 1991,
+      "w": 1440,
+      "h": 1253,
+      "title": "2 · ronins.co.uk's Schedules, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Competitor.dc.html": {
+      "x": 0,
+      "y": 3763,
+      "w": 1440,
+      "h": 1160,
+      "title": "3 · pixelfield.co.uk's Schedules, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompetitorNew.dc.html": {
+      "x": 1520,
+      "y": 3763,
+      "w": 1440,
+      "h": 1135,
+      "title": "3 · pixelfield.co.uk's Schedules, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Companies.dc.html": {
+      "x": 0,
+      "y": 5043,
+      "w": 1440,
+      "h": 900,
+      "title": "4 · Manage Companies, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CompaniesNew.dc.html": {
+      "x": 1520,
+      "y": 5043,
+      "w": 1440,
+      "h": 900,
+      "title": "4 · Manage Companies, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Website.dc.html": {
+      "x": 0,
+      "y": 6063,
+      "w": 1440,
+      "h": 900,
+      "title": "5 · ronins.co.uk under Websites, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "WebsiteNew.dc.html": {
+      "x": 1520,
+      "y": 6063,
+      "w": 1440,
+      "h": 900,
+      "title": "5 · ronins.co.uk under Websites, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Planner.dc.html": {
+      "x": 0,
+      "y": 7083,
+      "w": 1440,
+      "h": 2400,
+      "title": "6 · Data for SEO Queue Planner's Settings, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PlannerNew.dc.html": {
+      "x": 1520,
+      "y": 7083,
+      "w": 1440,
+      "h": 2309,
+      "title": "6 · Data for SEO Queue Planner's Settings, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Pipeline.dc.html": {
+      "x": 0,
+      "y": 9603,
+      "w": 1440,
+      "h": 1986,
+      "title": "7 · Collection pipeline, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "PipelineNew.dc.html": {
+      "x": 1520,
+      "y": 9603,
+      "w": 1440,
+      "h": 1986,
+      "title": "7 · Collection pipeline, new",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Source.dc.html": {
+      "x": 3040,
+      "y": 1991,
+      "w": 1440,
+      "h": 1131,
+      "title": "2 · Rankings and AI answers, its own page, new",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "CompanyNew.dc.html",
+    "Site.dc.html",
+    "SiteNew.dc.html",
+    "Source.dc.html",
+    "Competitor.dc.html",
+    "CompetitorNew.dc.html",
+    "Companies.dc.html",
+    "CompaniesNew.dc.html",
+    "Website.dc.html",
+    "WebsiteNew.dc.html",
+    "Planner.dc.html",
+    "PlannerNew.dc.html",
+    "Pipeline.dc.html",
+    "PipelineNew.dc.html"
+  ],
+  "notes": {
+    "heading": {
+      "x": 0,
+      "y": -300,
+      "text": "Collecting once a month, website by website",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "row1": {
+      "x": 3040,
+      "y": 0,
+      "w": 400,
+      "text": "Collect now goes from the top of the page. The line under the title changes too. Under Schedule, the choice of how often goes, with its day and time. The switch to collect data for this company stays, with a shorter line under it. Each website and competitor is listed with the day it's next collected. Insights, below Schedule, doesn't change."
+    },
+    "row2": {
+      "x": 4560,
+      "y": 1991,
+      "w": 400,
+      "text": "The choice between Same as Ronins Agency and Its own goes. So do the choice of how often and the time. ronins.co.uk's day is chosen beside Once a month. The Next line under it drops its time. The table is lean now, one line a row, with Cost taken off. Each row opens its source's own page, like Rankings and AI answers' page beside this note. Data for SEO Queue Planner runs once a day. On day 2 of each month, it adds ronins.co.uk to the queue for DataForSEO."
+    },
+    "row3": {
+      "x": 3040,
+      "y": 3763,
+      "w": 400,
+      "text": "The \"Collected with ronins.co.uk\" line now ends \"on day 2 of each month\", with no time. Next drops its time too, as on board 2. A competitor set to Not paired gets its own day, like ronins.co.uk."
+    },
+    "row4": {
+      "x": 3040,
+      "y": 5043,
+      "w": 400,
+      "text": "Under Collection, each company's schedule line goes. Next collection stays as it is. It shows when one of the company's websites is next collected. For Ronins Agency that's 2 December at 03:00."
+    },
+    "row5": {
+      "x": 3040,
+      "y": 6063,
+      "w": 400,
+      "text": "The Schedule column now says \"Monthly, day 2\", as ronins.co.uk's Schedules page does. Next check drops its time too."
+    },
+    "row6": {
+      "x": 3040,
+      "y": 7083,
+      "w": 400,
+      "text": "The Mode choice goes. Each run adds to the queue only the websites due that day."
+    },
+    "row7": {
+      "x": 3040,
+      "y": 9603,
+      "w": 400,
+      "text": "Under Collecting now, the line changes. It no longer mentions Collect now, and it says where each website's day is set."
+    },
+    "notHere": {
+      "x": 3520,
+      "y": 0,
+      "w": 400,
+      "text": "Next, the charts on Visibility and Generative Search will show the last 12 months. Those charts will be drawn on a canvas of their own. Every new board is copied from the built screen. Drawn from the drawing kit on 30 November 2026, kit.css e49c0c2d5253 and look 149d9f4fb243."
+    }
+  },
+  "designSystems": []
+}

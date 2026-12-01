@@ -15,6 +15,13 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:20:21 GMT (Europe/London)
 > **Source path:** `docs/developer/backlink-reports.md` · **Status:** Current
 
+> **Changed on 30 November 2026.** Backlinks was trimmed to Referring domains (with a linking website's own page) and
+> Broken backlinks at Anthony's word. Summary, Compared with rivals, Link quality, Where links come from, All backlinks,
+> Anchors (and an anchor's page), Referring IPs and New and lost links now forward to Referring domains, and their eye,
+> chat-app screens and words are gone. The words links use, the servers and links gained and lost are no longer bought
+> (`retired` in the registry); their reads and filing code stay for answers already bought. See
+> [backlinks-trim-2026-11-30.md](../plans/active/backlinks-trim-2026-11-30.md).
+
 Backlink reporting separates supplier summary metrics, detailed/representative backlink passes, packed referring-domain/anchor/IP groups, historical weekly changes and compact list projections. `siteLinks.ts` owns profile and supplier-list totals, `siteLinkLists.ts` paged list reads, `siteLinkRecords.ts` domain/anchor detail and `siteLinkFiling.ts` parsed-answer persistence. `siteLinkWeeks.ts`, `siteReferringDomainParts.ts` and `siteLinkGroupParts.ts` store compact grouped evidence. The customer workflow is [Backlink Reports](../end-user/backlink-reports.md).
 
 ## Routes And Read Authorization
@@ -72,3 +79,14 @@ No report query itself queues a provider request, deletes an external link, repa
 Relevant tests include `siteLinks.test.ts`, `siteLinkFilters.test.ts`, `siteLinkGroupParts.test.ts` and `siteReferringDomainParts.test.ts`. They cover complete-list replacement, pagination/counts, private hold checks, word-start matching, weekly history and packed group readback. Source declarations were inspected; no test, app, browser, export, collection or external-link request was run.
 
 For a mismatch, identify holding/company, pass, operation and saved day, reported versus held total, copy presence, active narrowing and cut flags. Do not remove tenant checks or widen a paid data fill to make a table total match a larger supplier headline. Current source support does not prove deployed integration acceptance, external rename cutover or delivery of all planned Hakken product outcomes.
+
+## Charts, lean tables and a backlink's own page (1 December 2026)
+
+Built from `docs/plans/active/backlinks-charts-plan-2026-12-01.md`:
+
+- **Referring domains** draws two 12-month charts above its table: `YearChart` over `siteCharts.siteSeries` (referring domains, backlinks, domain rank; Compare against competitors or last year) and `YearBars` over `siteLinkLists.referringDomainMonths` (the websites first seen and lost each month, from the newest list's dates). Its filters are tick lists; `listReferringDomains` takes `dofollow` beside `follow: "NOFOLLOW"`.
+- **A linking website** is one column: the About line beside its status, the figures, a bar chart of the 10 strongest referring domains (by domain rank or backlinks, this one in orange), and its backlinks as a `DataTable` held whole (`useSitePager`, `useSiteSortedList`). A row opens the backlink's own page.
+- **A backlink's own page** (`backlinks/domains/domain/link`, record kind `backlink`) reads `siteLinkRecords.backlinkRecord`, which answers null for any link that isn't the company's website's.
+- **Broken backlinks** draws its 12 months of broken backlinks, counted since 23 September 2026, and shows one line a row.
+- The 12-month series is shared by `useYearSeries`; Top pages uses it too. The table bar takes `of` for "50 of 1,981".
+- Each screen's eye reads its charts' months (`chart`) and has its own rules in `own/visibilityLinkLists.ts`, the backlink page included (`visibility.backlinksLink`). The chat apps read the same through `chatAppEyes/visibility.ts`. `useBacklinkStepLinks` hands the writer Referring domains' lost websites, Broken backlinks and Side by side first.

@@ -1,29 +1,25 @@
 name: CI
 
+# Not on pushes to dev any more (Anthony, 2026-11-30: "we really need to reduce
+# the mins"). In November this check used 253 GitHub minutes, about 18 a push,
+# and the account ran out of its 3,000 on 27 November. The same steps now run
+# on your own computer before every push to dev (.husky/pre-push), and a push
+# that fails them is stopped there.
+#
+# It runs on a pull request into main, and when started by hand: Actions, then
+# CI, then Run workflow. A pass started by hand also lets the deploy to main
+# skip its own checks for that code (deploy.yml). The Socket scan that ran in
+# here is now socket-security.yml, and the real-auth smoke is
+# real-auth-smoke.yml, so a passing CI run always means these checks passed.
 on:
-  push:
-    branches:
-      - dev
-    # A plan or a README cannot break lint, types or a test. These are the only
-    # paths where that is true — anything under src/ or convex/ still runs.
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
   pull_request:
     branches:
-      - dev
       - main
-  # The real-auth smoke job runs only from here — see its comment for why.
   workflow_dispatch:
 
-# Only the newest commit on a branch is worth testing. Without this, pushing
-# three times in ten minutes runs the whole suite three times and nobody ever
-# reads the first two results. `main` is exempt: those runs gate a deploy, so
-# each commit's result has to stand on its own.
-#
-# The event name is part of the key so a hand-pressed real-auth run and the
-# branch's own push CI do not cancel each other: same ref, different purpose,
-# and the newer one is not a replacement for the older.
+# Only the newest run on a branch is worth finishing: a newer one replaces it.
+# `main` is exempt: those runs gate a deploy, so each commit's result has to
+# stand on its own.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -41,12 +37,7 @@ jobs:
     # The trade is wall-clock, deliberately taken: the browser subset now waits
     # for the unit suite rather than running beside it. The bill is what was
     # hurting, not the wait.
-    #
-    # Sits out manual runs: that button exists for the real-auth smoke alone,
-    # and billing forty minutes of lint and tests alongside it is the same
-    # double-charge this job was merged to stop.
     name: Checks
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 40
 
@@ -82,19 +73,6 @@ jobs:
         if: steps.packages.outputs.cache-hit != 'true'
         run: npm install @rollup/rollup-linux-x64-gnu@4.62.4 --no-save --ignore-scripts
 
-      # Socket complements npm audit with supply-chain and package-policy
-      # analysis. Run it only for direct pushes to dev: pull requests do not
-      # receive repository secrets from forks, and main deploys code that has
-      # already passed through dev. An unhealthy report blocks the push check
-      # before the more expensive test and browser stages run.
-      - name: Run Socket dependency security scan
-        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
-        env:
-          SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
-        run: |
-          npm ci --prefix tools/socket-ci --omit=optional --ignore-scripts
-          ./tools/socket-ci/node_modules/.bin/socket ci
-
       # Two faults the rest of this job cannot see: a source file made binary
       # by a stray NUL byte, and a Convex function running a second paginated
       # query. Both compile, lint and test clean, so they run first and cheaply.
@@ -112,12 +90,9 @@ jobs:
       # full unit/integration suite, so no separate test:run step is needed.
       # The browser suite stays in the full gate below.
       #
-      # A push to dev leaves out the Arcade game's tests, which run on every pull
-      # request, every deploy to main and every local `npm run check`: 14% of the
-      # time spent running tests, for a game that rarely changes (2026-11-04).
+      # Arcade's tests run here too. A push to dev left them out from
+      # 2026-11-04 until pushes to dev stopped running CI on 2026-11-30.
       - name: Run unit and integration tests with coverage
-        env:
-          HAKKEN_SKIP_ARCADE_TESTS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && '1' || '' }}
         run: npm run test:coverage
 
       - name: Check coverage thresholds
@@ -144,7 +119,7 @@ jobs:
         if: steps.playwright.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      # A four-spec browser subset on every push/PR. The full suite used to run
+      # A four-spec browser subset on every run. The full suite used to run
       # only on PRs into main, which left daily work on dev with no browser
       # coverage at all — breakage was discovered in a batch at release time
       # (maintenance plan M3.1).
@@ -166,129 +141,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: playwright-report-smoke
-          path: playwright-report/
-          if-no-files-found: ignore
-
-  real-auth-smoke:
-    # The mocked e2e suite proves the screens; nothing proved the wiring between
-    # them and Convex, because `next.config.ts` aliases `convex/react` to a mock
-    # whenever the e2e flag is on. This job is the only one that signs in through
-    # real Convex Auth against a real deployment.
-    #
-    # ON DEMAND ONLY — press "Run workflow" on the Actions tab. It ran on PRs
-    # into main until 2026-08-26, when Anthony weighed what it needs against
-    # what it buys and declined: a target deployment it can reinstall over and
-    # leave the test-login door open on cannot be dev, and a dedicated one is a
-    # second paid deployment needing its own auth keys stood up and kept in
-    # sync (dev carries thirty environment variables). He verifies sign-in
-    # himself before he ships.
-    #
-    # Left wired rather than deleted because it is proven — it passed 5/5
-    # against a real deployment in 15.7s on 2026-08-25 — and because the same
-    # specs run locally any time, with no cloud cost at all:
-    #
-    #   LOCAL_TEST_AUTH_SECRET=<any string> npm run test:e2e:real-auth
-    #
-    # It still fails loudly when its two secrets are absent rather than
-    # skipping: pressing this button is an explicit request for the check, and
-    # a run that quietly passes unconfigured is the exact honesty gap the job
-    # exists to close. To turn it back on for PRs, add the secrets named below
-    # and restore the pull_request condition.
-    name: Real Auth Smoke (real Convex)
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-
-    env:
-      LOCAL_TEST_AUTH_ENABLED: '1'
-      LOCAL_TEST_AUTH_ENVIRONMENT: 'local'
-      NEXT_PUBLIC_CONVEX_URL: ${{ secrets.CONVEX_TEST_DEPLOYMENT_URL }}
-      CONVEX_DEPLOY_KEY: ${{ secrets.CONVEX_TEST_DEPLOY_KEY }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Setup Node environment
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
-        with:
-          node-version: '24.22.1'
-          cache: 'npm'
-
-      - name: Restore installed packages
-        id: packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: node_modules
-          key: node-modules-v1-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install dependencies
-        if: steps.packages.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Workaround NPM Optional Dependency Bug
-        if: steps.packages.outputs.cache-hit != 'true'
-        run: npm install @rollup/rollup-linux-x64-gnu@4.62.4 --no-save --ignore-scripts
-
-      - name: Restore Playwright browser
-        id: playwright
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-v1-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browser
-        if: steps.playwright.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Install Playwright system libraries
-        if: steps.playwright.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium
-
-      # Minted per run and masked, so no long-lived test credential exists to
-      # leak or to rotate. It has to match in three places — the deployment, the
-      # seeding script and the specs — which it does by living in the job env.
-      - name: Mint the run's local test auth secret
-        run: |
-          secret="$(openssl rand -hex 24)"
-          echo "::add-mask::$secret"
-          echo "LOCAL_TEST_AUTH_SECRET=$secret" >> "$GITHUB_ENV"
-
-      - name: Configure the test deployment
-        run: |
-          npx convex env set LOCAL_TEST_AUTH_ENABLED 1
-          npx convex env set LOCAL_TEST_AUTH_ENVIRONMENT local
-          printf '%s' "$LOCAL_TEST_AUTH_SECRET" | npx convex env set LOCAL_TEST_AUTH_SECRET
-
-      - name: Deploy Convex functions to the test deployment
-        run: npx convex deploy
-
-      - name: Seed the deterministic test identities
-        run: npm run auth:local:seed
-
-      - name: Run the real-auth smoke subset
-        run: npm run test:e2e:real-auth -- --grep @real-auth-smoke
-
-      # Always: a failed run leaves the same threads and messages behind as a
-      # passing one, and this deployment is long-lived.
-      - name: Clear the test identities' data
-        if: always()
-        run: npm run auth:local:cleanup
-
-      - name: Revoke the test sign-in secret
-        if: always()
-        run: |
-          failed=0
-          for key in LOCAL_TEST_AUTH_SECRET LOCAL_TEST_AUTH_ENABLED LOCAL_TEST_AUTH_ENVIRONMENT; do
-            npx convex env remove "$key" || failed=1
-          done
-          exit "$failed"
-
-      - name: Upload Playwright report
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: playwright-report-real-auth
           path: playwright-report/
           if-no-files-found: ignore
 

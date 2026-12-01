@@ -143,10 +143,11 @@ describe("what a page's own figures show", () => {
     expect(said).toContain("brass hinges: place in search results 11.4, from 5.3 the span before, the biggest drop on the list.");
     // Visibility keeps its move as change; a page of a longer list says no "biggest". On a page with no rules of its own:
     // Keywords has its own since 2026-11-03 (own/visibility.ts), and a page's own screen since 2026-11-27 (Way 3), which
-    // say only theirs. Paid keywords is the one left.
+    // say only theirs. Paid keywords was the last such page; it came off on 30 November 2026 (paid-search-removal-2026-11-30.md),
+    // so a key no page owns stands in for one.
     const ranks = { rows: [{ keyword: "door handles", volume: 900, position: 4, change: 5 }, { keyword: "hinges", volume: 400, position: 12, change: -4 }, { keyword: "knobs", volume: 200, position: 8, change: 0 }] };
-    expect(pageFindings("visibility.paidKeywords", ranks).map((one) => one.kind)).toEqual(expect.arrayContaining(["placeUp", "placeDown"]));
-    expect(pageFindings("visibility.paidKeywords", { ...ranks, total: 900, page: 1, pages: 36 }).map((one) => one.kind)).not.toContain("placeUp");
+    expect(pageFindings("visibility.anyList", ranks).map((one) => one.kind)).toEqual(expect.arrayContaining(["placeUp", "placeDown"]));
+    expect(pageFindings("visibility.anyList", { ...ranks, total: 900, page: 1, pages: 36 }).map((one) => one.kind)).not.toContain("placeUp");
   });
 
   test("pages not sorted yet count in a list's totals but are never named (2026-11-03)", () => {

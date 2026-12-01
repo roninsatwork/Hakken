@@ -19,8 +19,6 @@ type LinkRow = {
 };
 
 const said = (box: Box, code: string) => box?.says?.find((one) => one.code === code);
-const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
-const present = <T>(value: T | null | undefined): value is T => value !== null && value !== undefined;
 
 /** Each name counted, the most first: the pages a website's links point at, the words they use. */
 function counted(values: ReadonlyArray<string | null | undefined>, most = 5): Array<{ name: string; backlinks: number }> {
@@ -52,7 +50,12 @@ function heldOf(links: readonly LinkRow[], noAnchor: string) {
 export function linkingWebsitesSees(
   page: { rows: ReadonlyArray<{ domain: string; backlinks: number; rank?: number | null; spamScore?: number | null; status?: string | null; nofollowPages?: number | null }>; total: number; seen?: Box } | null | undefined,
   totals: Totals,
-  names: { linkingNow: string; stoppedLinking: string },
+  names: { linkingNow: string; stoppedLinking: string; referringDomainsYear?: string; domainRankYear?: string; lostYear?: string; newYear?: string },
+  /**
+   * The two charts' last 12 months (backlinks-charts-plan-2026-12-01.md): referring domains, backlinks and domain rank a
+   * month, and the websites first seen and lost in each. Under `chart`, a day a row, as Top pages hands its chart.
+   */
+  year?: { series: ReadonlyArray<{ day: string; referringDomains?: number | null; backlinks?: number | null; domainRank?: number | null }>; months: ReadonlyArray<{ month: string; gained: number; lost: number }> },
 ) {
   if (!page) return undefined;
   const linking = said(page.seen, "domains");
@@ -72,8 +75,28 @@ export function linkingWebsitesSees(
       name: row.domain, backlinks: row.backlinks, domainRank: row.rank ?? null, spamScore: row.spamScore ?? null, stillLinking: row.status === "LOST" ? 0 : 1,
       nofollowPages: row.nofollowPages ?? null,
     })),
+    ...(year ? { chart: yearChart(year.series, year.months) } : {}),
     names,
   };
+}
+
+/** A chart's 12 months for the eye: a row a month, its figures and the websites first seen and lost in it. */
+function yearChart(
+  series: ReadonlyArray<{ day: string; referringDomains?: number | null; backlinks?: number | null; domainRank?: number | null }>,
+  months: ReadonlyArray<{ month: string; gained: number; lost: number }>,
+) {
+  const points = new Map(series.map((point) => [point.day.slice(0, 7), point]));
+  return months.map(({ month, gained, lost }) => {
+    const point = points.get(month);
+    return {
+      day: `${month}-01`,
+      referringDomains: point?.referringDomains ?? null,
+      backlinks: point?.backlinks ?? null,
+      domainRank: point?.domainRank ?? null,
+      gained,
+      lost,
+    };
+  });
 }
 
 /**
@@ -84,6 +107,8 @@ export function linkingWebsiteSees(
   record: { domain: string; website: { backlinks?: number | null; referringPages?: number | null; rank?: number | null; spamScore?: number | null; status?: string | null; firstSeen?: string | null } | null; links: readonly LinkRow[] } | null | undefined,
   totals: Totals,
   names: { noAnchor: string; followedHeld: string; lostHeld: string },
+  /** The ten strongest websites linking here, which the screen's chart sets this one beside (backlinks-charts-plan-2026-12-01.md). */
+  against?: ReadonlyArray<{ domain: string; rank?: number | null; backlinks?: number | null }>,
 ) {
   if (!record) return undefined;
   const summary = record.website;
@@ -99,7 +124,42 @@ export function linkingWebsiteSees(
     },
     held: heldOf(record.links, names.noAnchor),
     whole: { backlinks: totals?.backlinks ?? null, referringDomains: totals?.referringDomains ?? null },
+    ...(against ? { strongest: against.map((row) => ({ name: row.domain, domainRank: row.rank ?? null, backlinks: row.backlinks ?? null })) } : {}),
     names: { followedHeld: names.followedHeld, lostHeld: names.lostHeld },
+  };
+}
+
+/**
+ * Backlinks › a linking website › one backlink (backlinks-charts-plan-2026-12-01.md): the link's own figures, beside the
+ * other links of the website it comes from as that website's screen lists them. Under `backlink` and `others`, never
+ * `link` or `links`, which the eye drops.
+ */
+export function backlinkSees(
+  record: { link: (LinkRow & { linkRank?: number | null; spamScore?: number | null; linksOnPage?: number | null }) | null } | null | undefined,
+  site: { links: ReadonlyArray<LinkRow & { linkRank?: number | null }> } | null | undefined,
+  names: { noAnchor: string; thisBacklink?: string; linksAverage?: string; followedHeld?: string; lostHeld?: string },
+) {
+  const link = record?.link;
+  if (!link) return undefined;
+  const others = (site?.links ?? []).filter((row) => row !== link);
+  const ranks = others.map((row) => row.linkRank).filter((rank): rank is number => typeof rank === "number");
+  return {
+    backlink: {
+      name: link.domainFrom,
+      pageRank: link.linkRank ?? null,
+      spamScore: link.spamScore ?? null,
+      followed: link.dofollow ? 1 : 0,
+      stillLinking: link.status === "LOST" ? 0 : 1,
+      linksOnPage: link.linksOnPage ?? null,
+      firstSeen: link.firstSeen ?? null,
+      lastSeen: link.lastSeen ?? null,
+    },
+    others: {
+      ...heldOf(site?.links ?? [], names.noAnchor),
+      pageRankAverage: ranks.length ? Math.round((ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length) * 10) / 10 : null,
+      pageRankHighest: ranks.length ? Math.max(...ranks) : null,
+    },
+    names: { thisBacklink: names.thisBacklink ?? "", linksAverage: names.linksAverage ?? "", followedHeld: names.followedHeld ?? "", lostHeld: names.lostHeld ?? "" },
   };
 }
 
@@ -110,7 +170,9 @@ export function linkingWebsiteSees(
 export function brokenLinksSees(
   page: { rows: readonly LinkRow[]; total: number; seen?: Box } | null | undefined,
   totals: Totals,
-  names: { brokenLinks: string; brokenFollowed: string; brokenWebsites: string },
+  names: { brokenLinks: string; brokenFollowed: string; brokenWebsites: string; brokenSince?: string },
+  /** The chart's last 12 months: broken links a month, counted since 23 September 2026 (backlinks-charts-plan-2026-12-01.md). */
+  series?: ReadonlyArray<{ day: string; brokenBacklinks?: number | null }>,
 ) {
   if (!page) return undefined;
   const broken = said(page.seen, "broken");
@@ -130,70 +192,7 @@ export function brokenLinksSees(
       firstSeen: row.firstSeen ?? null, lastSeen: row.lastSeen ?? null,
     })),
     brokenPages: counted(page.rows.map((row) => row.pageTo)),
+    ...(series ? { chart: series.map((point) => ({ day: point.day, brokenBacklinks: point.brokenBacklinks ?? null })) } : {}),
     names,
-  };
-}
-
-/**
- * Backlinks › All backlinks: the strongest link from each website, over the whole list (the box's counts: listed, the
- * share followed, lost), and the page of links on screen with what each is: lost, pointing at a page that moves on, not
- * followed.
- */
-export function allBacklinksSees(
-  page: { rows: readonly LinkRow[]; total: number; seen?: (Box & { steps?: ReadonlyArray<{ code: string; a?: number }> }) | null } | null | undefined,
-  totals: Totals,
-  names: { lostLinks: string; lostStrongest: string; redirectedLinks: string; notFollowedLinks: string },
-) {
-  if (!page) return undefined;
-  const listed = said(page.seen, "links");
-  const followed = said(page.seen, "followed");
-  const lost = said(page.seen, "lost")?.a ?? page.seen?.steps?.find((step) => step.code === "seeLost")?.a ?? null;
-  return {
-    all: {
-      listed: listed?.a ?? page.total,
-      websites: listed?.b ?? null,
-      followedPercent: followed?.a ?? null,
-      lost,
-      everyLink: totals?.backlinks ?? null,
-    },
-    strongest: page.rows.map((row) => ({
-      name: row.domainFrom, page: row.pageTo ?? null, domainRank: row.domainRank ?? null,
-      lost: row.status === "LOST" ? 1 : 0,
-      movesOn: isNumber(row.statusCode) && row.statusCode >= 300 && row.statusCode < 400 ? 1 : 0,
-      notFollowed: row.dofollow === false ? 1 : 0,
-    })),
-    names,
-  };
-}
-
-/**
- * Backlinks › an anchor's own screen: the words' links and linking websites as the newest summary counts them, beside
- * every link and linking website counted, and the links listed on the screen summed.
- */
-export function anchorSees(
-  record: { anchor: string; summary: { backlinks?: number | null; referringDomains?: number | null; spamScore?: number | null; firstSeen?: string | null; status?: string | null } | null; links: readonly LinkRow[] } | null | undefined,
-  totals: Totals,
-  names: { noAnchor: string; wholeWebsite: string },
-) {
-  if (!record) return undefined;
-  const summary = record.summary;
-  const backlinks = summary?.backlinks ?? null;
-  const websites = summary?.referringDomains ?? null;
-  const everyLink = totals?.backlinks ?? null;
-  const everyWebsite = totals?.referringDomains ?? null;
-  return {
-    anchorText: {
-      name: record.anchor || names.noAnchor,
-      backlinks, referringDomains: websites,
-      linksPerWebsite: present(backlinks) && present(websites) && websites > 0 ? Math.round((backlinks / websites) * 10) / 10 : null,
-      spamScore: summary?.spamScore ?? null,
-      firstSeen: summary?.firstSeen ?? null,
-    },
-    whole: {
-      name: names.wholeWebsite,
-      backlinks: everyLink, referringDomains: everyWebsite,
-      linksPerWebsite: present(everyLink) && present(everyWebsite) && everyWebsite > 0 ? Math.round((everyLink / everyWebsite) * 10) / 10 : null,
-    },
-    held: heldOf(record.links, names.noAnchor),
   };
 }

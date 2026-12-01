@@ -7,7 +7,6 @@ import { engineForOperationId } from "./seoAiEngines";
 import { SEO_KEYWORD_CHECK_OPERATION } from "./dataForSeoRegistry";
 import { AI_OVERVIEW_FAN_OUT_OPERATION } from "./dataForSeoAiOverviewOperations";
 import { RADAR_OPERATION } from "./dataForSeoRadarOperations";
-import { bookAssetsAfter } from "./assetSummaries";
 import { partIsOn } from "./collectionParts";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -764,8 +763,8 @@ export async function finishSeoCycle(
   await ctx.scheduler.runAfter(0, internal.sitemaps.readCycleSitemaps, { cycleId });
   // And their Search Console figures added up after it (Anthony, 2026-10-05: "after each website collection").
   await ctx.scheduler.runAfter(0, internal.searchConsoleSettling.afterCompanyCollection, { cycleId });
-  // And Your assets, once its answers have landed (`assetSummaries.ts`, discovery plan step 5).
-  await bookAssetsAfter(ctx, cycleId);
+  // Your assets is no longer worked out after a collection: the page came off Visibility on 30 November 2026
+  // (your-assets-and-pages-removal-2026-11-30.md). Its stored rows are still cleared (`keepRules.ts`, `localSweep.ts`).
   await creditCycleFinished(ctx, cycleId);
 }
 

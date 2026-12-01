@@ -11,7 +11,7 @@ import {
   type WebsiteIdentity,
 } from "./websiteIdentity";
 import {
-  assertSeoInterval,
+  assertCollectionInterval,
   resolveWebsiteSchedule,
   soonestPull,
   type ResolvedWebsiteSchedule,
@@ -665,10 +665,11 @@ export const setCompanyWebsiteSchedule = superAdminMutation({
     if (!companyWebsite) throw appError("NOT_FOUND", "Website not found");
     await refuseIfPaired(ctx, companyWebsite, "schedule");
 
-    // Checked here and not only in the screen. This mutation took whatever the
-    // old generic builder produced — including an hourly pull and a list of
-    // exact times, both of which are money on a per-call service.
-    if (args.refreshIntervalStr) assertSeoInterval(args.refreshIntervalStr);
+    // Checked here and not only in the screen: once a month on a day from 1 to
+    // 28, never anything else (monthly-collection-plan-2026-11-30.md). This
+    // mutation once took whatever the old generic builder produced, an hourly
+    // pull included, which is money on a per-call service.
+    if (args.refreshIntervalStr) assertCollectionInterval(args.refreshIntervalStr);
 
     const now = Date.now();
     await ctx.db.patch(args.id, {

@@ -33,7 +33,7 @@ import { addFirstTopics, fillInsightsReading, recutHelpfulContent } from "./insi
 import { CONTENT_PEOPLE_MIGRATIONS } from "./contentPeopleMigrations";
 import { untickAutomaticQueries } from "./promptFanOut";
 import { followPlatformWhereStartingNumber } from "./companyDataLimits";
-import { detachCompanySchedules } from "./scheduler";
+import { SCHEDULE_MIGRATIONS } from "./scheduler";
 import { removeSampleResearch } from "./keywordResearchSampleMigration";
 import { prepareMainCountryOf } from "./searchConsoleMainCountry";
 import { connectionsPage } from "./searchConsoleSync";
@@ -227,7 +227,7 @@ const MIGRATIONS: Record<string, MigrationRunner> = {
    * dispatcher wake it for each company (`seoScheduleService.startsRuns`).
    * Whether a company collects, and how often, are left as they are.
    */
-  "2026-09-25-company-schedules-wake-nothing": detachCompanySchedules,
+  ...SCHEDULE_MIGRATIONS,
 
   /**
    * Fill the tracking summaries from results parsed before they existed:

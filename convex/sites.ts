@@ -1,4 +1,3 @@
-import { assetsOf } from "./assetSummaries";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalQuery, type QueryCtx } from "./_generated/server";
@@ -14,7 +13,6 @@ import { CADENCES, cadenceOf } from "./utils/trackingVerdicts";
 import { MAX_DISCOVERED, pickSuggestions } from "./siteCompetitors";
 import { loadSite, MAX_LIST } from "./websiteSiteRows";
 import { websiteIconUrl } from "./websiteIcons";
-import { yourPagesCount } from "./yourPages";
 
 /**
  * The client's Sites list, and the header and side menu every page of one
@@ -265,8 +263,6 @@ export const getMySite = moduleQuery({
       citedPages: v.number(),
       /** DataForSEO's count of the searches it shows adverts on; Paid keywords holds only the everyday answer's. */
       paidKeywords: numberOrNull,
-      /** Every page of the company's own website once: the menu's count beside Your pages; null on a competitor or before it is built. */
-      yourPages: numberOrNull,
       /** Visibility's Local numbers (`localSummaries.ts`): searches checked on Maps, the local market, rivals' posts in 30 days, the company's own listings. */
       localMapSearches: v.number(),
       localMarket: v.number(),
@@ -274,8 +270,6 @@ export const getMySite = moduleQuery({
       localListings: v.number(),
       /** Visibility's Reviews: the reviews held on the company's own listings. */
       localReviews: v.number(),
-      /** Your assets as last worked out (`assetSummaries.ts`): the menu's count beside it. */
-      assets: v.number(),
     }),
     /** What the keyword list holds of the site against the supplier's totals: every screen's "X of Y". */
     coverage: coverageValidator,
@@ -321,14 +315,10 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
     holdQuestions(ctx, holdId, 1),
     holdQuestions(ctx, holdId, 1, { activeOnly: true }),
   ]);
-  // One header read: the list's own length (`yourPages.ts`).
-  const yourPages = isTrackedHold(site.hold) ? null : await yourPagesCount(ctx, siteId);
   // And one for Local's numbers, kept on the list's own website (`localSummaries.ts`).
   const local = holdId
     ? await ctx.db.query("localSummaries").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).unique()
     : null;
-  // And Your assets' count, worked out after each collection (`assetSummaries.ts`).
-  const assets = holdId ? await assetsOf(ctx, holdId) : null;
 
   const me: HoldSummary = holds.find((entry) => entry.hold._id === siteId)?.summary ?? {
     siteId: siteId,
@@ -379,13 +369,11 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
       suggestions: suggested.named.length + suggested.found.length,
       citedPages: citedPagesIn(summary, websiteId).pages,
       paidKeywords: latest.metrics?.paidKeywords ?? null,
-      yourPages,
       localMapSearches: local?.mapSearches ?? 0,
       localMarket: local?.marketBusinesses ?? 0,
       localRivalPosts: local?.rivalPosts ?? 0,
       localListings: local?.ownListings ?? 0,
       localReviews: local?.ownReviews ?? 0,
-      assets: assets?.rows.length ?? 0,
     },
     coverage: coverageOf(latest),
   };

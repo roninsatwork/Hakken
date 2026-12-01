@@ -1400,8 +1400,8 @@
       },
       "schedulesPage": {
         "title": "Programmi",
-        "subtitle": "Cosa raccoglie {platformName} per {host}, e quando.",
-        "subtitleCompetitor": "Cosa raccoglie {platformName} per {host}, un concorrente che {company} segue, e quando.",
+        "subtitle": "Cosa si raccoglie per {host}, e quando.",
+        "subtitleCompetitor": "Cosa si raccoglie per {host}, e quando. È un concorrente che {company} segue.",
         "record": "Chi altro segue {host}: la sua scheda condivisa",
         "sources": {
           "columns": {
@@ -1409,9 +1409,10 @@
             "status": "Stato",
             "howOften": "Ogni quanto",
             "next": "Prossima",
-            "last": "Ultima raccolta",
+            "last": "Raccolta",
             "cost": "Costo",
-            "on": "Attiva"
+            "on": "Attiva",
+            "lastFull": "Ultima raccolta"
           },
           "names": {
             "RANKINGS": "Posizionamenti e risposte AI",
@@ -1440,37 +1441,35 @@
             "paid": "A pagamento",
             "free": "Gratuita"
           },
-          "pairedWith": "Con {host}",
+          "pairedWith": "Stesso giorno di {host}",
           "connect": "Collega",
           "finish": "Completa",
           "reconnect": "Ricollega",
           "connectTip": "Apre lo spazio di lavoro di {company} sul collegamento di {source}",
           "switchTip": "Raccogli {source} per {host}",
           "empty": "Niente da raccogliere.",
-          "noteOwned": "Disattivata, {platformName} smette di chiedere e conserva ciò che ha. Search Console, Google Analytics, Bing e Clarity sono gratuite e, una volta collegate, girano ogni giorno.",
-          "noteCompetitor": "Disattivata, {platformName} smette di chiedere e conserva ciò che ha. Search Console, Google Analytics, Bing e Clarity sono solo per i siti di {company}.",
+          "noteOwned": "Disattivata, la raccolta si ferma e conservi tutti i dati raccolti finora. Search Console, Google Analytics, Bing Webmaster e Clarity si raccolgono ogni giorno, una volta collegate.",
+          "noteCompetitor": "Disattivata, la raccolta si ferma e conservi tutti i dati raccolti finora. Search Console, Google Analytics, Bing Webmaster e Clarity sono solo per i siti di {company}.",
           "errors": {
             "switchFailed": "Impossibile cambiare l'interruttore. Riprova.",
             "connectFailed": "Impossibile aprire lo spazio di lavoro di {company}. Riprova."
           },
-          "showing": "{count, plural, one {# fonte} other {# fonti}}"
+          "showing": "{count, plural, one {# fonte} other {# fonti}}",
+          "monthlyOnDay": "Mensile, giorno {day}",
+          "back": "Programmazioni",
+          "pageTitle": "Raccolta",
+          "costPaid": "Acquistato da DataForSEO in ogni raccolta mensile.",
+          "costFree": "I dati arrivano dall'account del sito, quindi non si acquista nulla."
         },
         "card": {
           "title": "Quando si raccolgono posizionamenti e risposte AI",
           "off": "Posizionamenti e risposte AI sono disattivati per {host}, quindi non si acquista nulla. Attivali qui sopra per scegliere quando.",
           "companyOff": "La raccolta di {company} è disattivata, quindi non si raccoglie nulla per nessuno dei suoi siti.",
           "openCompany": "Apri le Programmazioni di {company}",
-          "scheduleLabel": "Programmazione",
-          "scheduleDescription": "Come {company} cambia ogni volta che cambia la programmazione di {company}.",
-          "sameAs": "Come {company}",
-          "own": "Propria",
-          "companySchedule": "Programmazione di {company}: {schedule}.",
-          "noCompanySchedule": "{company} non ha ancora una programmazione.",
-          "changeCompany": "Cambia la programmazione di {company}",
           "pairLabel": "Confrontato con",
           "pairDescription": "Abbinato, si raccoglie insieme a quel sito, nello stesso giorno e dallo stesso luogo, così i due si confrontano.",
           "notPaired": "Non abbinato",
-          "collectedWith": "Raccolto con {host}: {schedule}.",
+          "collectedWith": "Raccolto con {host}, il giorno {day} di ogni mese.",
           "collectedWithOnSave": "Raccolto con {host} una volta salvato.",
           "changePair": "Cambia la programmazione di {host}",
           "next": "Prossima: {when}.",
@@ -1481,7 +1480,11 @@
           "saved": "Salvato",
           "errors": {
             "saveFailed": "Impossibile salvare queste impostazioni. Riprova."
-          }
+          },
+          "onceAMonth": "Una volta al mese",
+          "onceAMonthDescription": "Posizionamenti e risposte AI arrivano tutti nel giorno che scegli.",
+          "dayLabel": "Giorno del mese",
+          "day": "Giorno {day}"
         }
       },
       "market": {
@@ -1701,27 +1704,11 @@
       "notFoundTitle": "Sito web non trovato"
     },
     "companyDataCollection": {
-      "collectNow": {
-        "button": "Raccogli ora",
-        "working": "Avvio…",
-        "off": "Attiva la raccolta e salva prima.",
-        "noPlanner": "Crea prima l'agente DataForSEO Planner.",
-        "noCollector": "Crea prima l'agente DataForSEO Collector.",
-        "agentOff": "{name} è spento. Attivalo prima in Agenti.",
-        "failed": "Impossibile avviare la raccolta. Riprova.",
-        "follow": "Segui la raccolta",
-        "outcomes": {
-          "QUEUED": "Raccolta di {company} messa in coda. Il Collector parte appena la lista di lavoro è pronta.",
-          "BEING_QUEUED": "La raccolta di {company} è in corso di accodamento. Il Collector parte appena è pronta.",
-          "SENDING": "La raccolta di {company} era già in coda, quindi nulla è stato accodato due volte. Il Collector ha iniziato a inviarla.",
-          "ALREADY_SENDING": "La raccolta di {company} è già in coda e il Collector la sta inviando."
-        }
-      },
       "title": "Programma di raccolta",
-      "subtitle": "Con quale frequenza vengono scaricati i dati SEO dei siti web di questa azienda. Ogni sito web segue questa impostazione salvo diversa indicazione.",
+      "subtitle": "Posizionamenti e risposte AI si raccolgono una volta al mese, ogni sito nel suo giorno. Un concorrente confrontato con un sito si raccoglie nel giorno di quel sito.",
       "settingsTitle": "Pianificazione",
       "collectionLabel": "Raccogli dati per questa azienda",
-      "collectionDescription": "Disattivato conserva tutto — i siti web, i loro concorrenti e la pianificazione qui sotto — e non scarica nulla.",
+      "collectionDescription": "Disattivata, si smette di raccogliere posizionamenti e risposte AI per tutti i siti di questa azienda. Conservi tutti i dati raccolti finora.",
       "save": "Salva",
       "saved": "Salvato",
       "errors": {
@@ -1745,7 +1732,6 @@
       "dayOfMonthLabel": "il giorno",
       "timeLabel": "alle",
       "anchorLabel": "dal",
-      "summary": "{schedule}",
       "notCollecting": "Non viene raccolto nulla per questa azienda.",
       "cost": {
         "title": "Costo del servizio · ultimi 30 giorni",
@@ -1766,7 +1752,11 @@
         "save": "Salva la pianificazione di Insights",
         "saved": "Salvato",
         "saveFailed": "Non è stato possibile salvare la pianificazione di Insights."
-      }
+      },
+      "withWebsite": "Stesso giorno di {host}",
+      "switchedOff": "Disattivato",
+      "monthlyOnDay": "Mensile, giorno {day}",
+      "websitesNote": "Il giorno di ogni sito si imposta nella sua pagina Programmazioni."
     },
     "collectionRuns": {
       "title": "Esecuzioni della raccolta",
@@ -2038,7 +2028,8 @@
         "watchers": "Osservato da"
       },
       "factsMovedNotice": "Ogni azienda imposta i propri nomi, profilo dell'attività e concorrenti per questo sito, nella propria schermata del sito (Aziende → l'azienda → Siti → il sito → Profilo). Qui non c'è nulla di condiviso tra loro.",
-      "notFoundDescription": "Potrebbe essere stato eliminato, oppure il link non è più valido."
+      "notFoundDescription": "Potrebbe essere stato eliminato, oppure il link non è più valido.",
+      "monthlyOnDay": "Mensile, giorno {day}"
     },
     "workflows": {
       "title": "Workflow Autonomi",
@@ -3204,8 +3195,6 @@
                 "label": "Modalità",
                 "test": "Prova",
                 "live": "Operativa",
-                "testHint": "Prova: ogni esecuzione aggiunge alla coda tutto, per ogni azienda, qualunque sia la sua cadenza.",
-                "liveHint": "Operativa: ogni esecuzione aggiunge solo ciò che è dovuto secondo la cadenza di ogni azienda.",
                 "digestTestHint": "Test: ogni esecuzione scrive un numero e lo invia solo ai super admin, così lo vedi prima di qualsiasi cliente.",
                 "digestLiveHint": "Live: una volta a settimana, il numero va a ogni utente che ha attivo il Digest settimanale delle notizie.",
                 "insightsTestHint": "Test: ogni settimana il team legge solo l'azienda in cui sta lavorando un super amministratore, così vedi i suoi risultati prima di qualsiasi cliente.",
@@ -5787,7 +5776,7 @@
         "line": {
           "SENDING": "Invio della raccolta di {company}. {collections, plural, =0 {Nessuna raccolta} one {# raccolta} other {# raccolte}} e {downloads, plural, =0 {nessun download da Search Console} one {# download da Search Console} other {# download da Search Console}} in corso, e nulla aspetta nessuno.",
           "WORKING": "{collections, plural, =0 {Nessuna raccolta} one {# raccolta} other {# raccolte}} e {downloads, plural, =0 {nessun download da Search Console} one {# download da Search Console} other {# download da Search Console}} in corso. Tutto è inviato e le risposte stanno arrivando; nulla aspetta nessuno.",
-          "IDLE": "Nessuna raccolta in corso. Una raccolta parte secondo la pianificazione dell'azienda, o con Raccogli ora nella sua pagina Pianificazioni."
+          "IDLE": "Posizionamenti e risposte AI si raccolgono una volta al mese, nel giorno impostato nella pagina Programmazioni di ogni sito."
         },
         "searchPlaceholder": "Cerca un'azienda o un sito web…",
         "show": {
@@ -6623,14 +6612,6 @@
       "forPrompt": "Per il prompt “{prompt}”",
       "description": "Ogni ricerca che le IA hanno fatto prima di rispondere. Ognuna viene controllata su Google una volta per {host}; spunta quelle da controllare a ogni raccolta.",
       "paused": "In pausa: non viene chiesto, quindi non arrivano nuove query fan-out",
-      "generate": "Genera ora le query fan-out",
-      "generateTip": "Fa ora il prompt a {engines}: circa {price}",
-      "generateTipUnknown": "Fa ora il prompt a {engines}",
-      "generateOff": "La raccolta è spenta per questa azienda, quindi Genera non acquista nulla. Attivala in Programmi.",
-      "generating": "Stiamo facendo la domanda a {engines}. Le nuove query fan-out entrano nell'elenco, senza spunta, tra un minuto o due.",
-      "generated": "Chiesto alle {time}. Le nuove query fan-out sono entrate nell'elenco, senza spunta: ognuna viene controllata su Google una volta, alla prossima raccolta.",
-      "generatedReused": "Già chiesto oggi, quindi si usano le risposte di oggi: nulla viene acquistato due volte.",
-      "generateFailed": "{count, plural, one {# risposta non riuscita} other {# risposte non riuscite}}. Riprova più tardi.",
       "addLabel": "Aggiungi una query fan-out",
       "addPlaceholder": "agenzia web design Guildford",
       "add": "Aggiungi",
@@ -10513,7 +10494,11 @@
       "recordings": "{count, plural, =1 {# registrazione} other {# registrazioni}}",
       "steps": "{count, plural, =1 {# passo} other {# passi}}",
       "posts": "{count, plural, =1 {# articolo} other {# articoli}}",
-      "pairs": "{count, plural, =1 {# coppia} other {# coppie}}"
+      "pairs": "{count, plural, =1 {# coppia} other {# coppie}}",
+      "referringDomains": "{count, plural, =1 {# dominio di riferimento} other {# domini di riferimento}}",
+      "backlinks": "{count, plural, =1 {# backlink} other {# backlink}}",
+      "brokenBacklinks": "{count, plural, =1 {# backlink interrotto} other {# backlink interrotti}}",
+      "of": "{count, number} di {of, number}"
     },
     "tableTicks": {
       "clearAll": "Deseleziona tutto",
@@ -10887,7 +10872,8 @@
         "citingOthers": "ricerche in cui l'AI Overview cita altri",
         "citingOthersVolume": "ricerche al mese in cui l'AI Overview cita altri",
         "overviewCitedPages": "pagine citate dalle AI Overview di Google",
-        "topTenResults": "siti nei primi 10 di Google"
+        "topTenResults": "siti nei primi 10 di Google",
+        "pageRank": "page rank"
       }
     },
     "sidePanel": {
@@ -11240,8 +11226,8 @@
       "oneSearch": "Pagine che si posizionano per una sola ricerca",
       "linkingNow": "Siti che rimandano a te ora",
       "stoppedLinking": "Siti che hanno smesso di rimandare a te",
-      "followedHeld": "I suoi link seguiti dai motori di ricerca",
-      "lostHeld": "I suoi link ora persi",
+      "followedHeld": "Backlink da questo dominio di riferimento che sono dofollow",
+      "lostHeld": "Backlink persi da questo dominio di riferimento",
       "brokenLinks": "Link rotti",
       "brokenFollowed": "Link rotti seguiti dai motori di ricerca",
       "brokenWebsites": "Siti che rimandano a pagine che non funzionano più",
@@ -11268,7 +11254,14 @@
       "notCrawled": "Pagine che l'analisi del sito non ha raggiunto",
       "trackedTypical": "Un sito seguito tipico",
       "trackedAbove": "Siti seguiti sopra di te",
-      "trackedMissing": "Siti seguiti senza posizione nota"
+      "trackedMissing": "Siti seguiti senza posizione nota",
+      "referringDomainsYear": "Domini di riferimento negli ultimi 12 mesi",
+      "domainRankYear": "Domain rank negli ultimi 12 mesi",
+      "lostYear": "Domini di riferimento persi negli ultimi 12 mesi",
+      "newYear": "Nuovi domini di riferimento negli ultimi 12 mesi",
+      "brokenSince": "Backlink interrotti negli ultimi 12 mesi",
+      "thisBacklink": "Questo backlink",
+      "linksAverage": "Altri backlink dallo stesso dominio di riferimento, in media"
     },
     "list": {
       "title": "Siti web",
@@ -11331,22 +11324,16 @@
       "groups": {
         "site": "Sito",
         "radar": "Radar del marchio",
-        "ai": "Risposte AI",
-        "google": "Risultati Google",
         "local": "Locale",
         "reviews": "Recensioni",
         "keywords": "Ricerca organica",
         "competitors": "Concorrenti",
-        "backlinks": "Backlink",
-        "mentions": "Citazioni sul web",
-        "paid": "Ricerca a pagamento"
+        "backlinks": "Backlink"
       },
       "pages": {
         "overview": "Panoramica",
-        "assets": "I tuoi asset",
         "aiMentions": "Menzioni",
         "aiShareOfVoice": "Quota di voce",
-        "aiAnswers": "Risposte complete",
         "aiSources": "Fonti citate",
         "aiSearched": "Query fan-out",
         "aiBusinesses": "Attività consigliate",
@@ -11354,14 +11341,6 @@
         "radarOverview": "Panoramica",
         "radarSources": "Siti citati dall'IA",
         "radarGaps": "Lacune nelle AI Overview",
-        "mentionsAll": "Tutte le citazioni",
-        "mentionsRivals": "Contro i concorrenti",
-        "mentionsListed": "Dove farsi elencare",
-        "googleSearches": "Le tue ricerche",
-        "googleMoves": "Salite e discese",
-        "googleAbove": "Chi ti supera",
-        "googleFeatures": "Elementi della ricerca",
-        "googleQuestions": "Domande frequenti",
         "localProfile": "Profilo dell'attività",
         "localMaps": "Posizioni su Maps",
         "localMarket": "Mercato locale",
@@ -11380,21 +11359,9 @@
         "competitorsGap": "Divario di contenuti",
         "competitorsMap": "Mappa del mercato",
         "competitorsSuggested": "Concorrenti suggeriti",
-        "backlinksSummary": "Riepilogo",
-        "backlinksCompared": "Confronto con i rivali",
-        "backlinksQuality": "Qualità dei link",
-        "backlinksWhere": "Da dove arrivano i link",
-        "backlinksAll": "Tutti i backlink",
         "backlinksDomains": "Domini di riferimento",
-        "backlinksAnchors": "Testi dei link",
-        "backlinksIps": "IP di riferimento",
         "backlinksBroken": "Backlink interrotti",
-        "backlinksNewLost": "Link nuovi e persi",
-        "siteAudit": "Controllo del sito",
-        "paidSummary": "Riepilogo",
-        "paidKeywords": "Parole chiave a pagamento",
-        "googleTrackedFanOut": "Query fan-out monitorate",
-        "yourPages": "Le tue pagine"
+        "siteAudit": "Controllo del sito"
       }
     },
     "range": {
@@ -11668,11 +11635,11 @@
       "outsideGroup": "Fuori dalle ricerche conservate"
     },
     "yearChart": {
-      "lines": "Linee",
+      "lines": "Confronta",
       "views": {
-        "you": "Il tuo sito",
-        "tracked": "Siti seguiti",
-        "years": "Anni"
+        "you": "Solo il tuo sito",
+        "tracked": "Concorrenti",
+        "years": "L'anno scorso"
       },
       "show": "Mostra",
       "websites": "Siti",
@@ -11681,7 +11648,9 @@
       "hint": {
         "you": "Gli ultimi 12 mesi, qualunque date tu scelga. Ogni linea ha la sua scala.",
         "tracked": "Gli ultimi 12 mesi, qualunque date tu scelga.",
-        "years": "Quest'anno contro l'anno scorso, mese per mese."
+        "years": "Quest'anno contro l'anno scorso, mese per mese.",
+        "youUndated": "Gli ultimi 12 mesi, mese per mese. Ogni linea ha la sua scala.",
+        "trackedUndated": "Gli ultimi 12 mesi, mese per mese."
       },
       "caption": "Ultimi 12 mesi · Mensile",
       "yearsCaption": "{year} rispetto al {lastYear} · Mensile"
@@ -11792,71 +11761,6 @@
       "full": "Tutte le {limit} sono monitorate. Togli la spunta a una per monitorare “{query}”.",
       "trackFailed": "Non è stato possibile modificarla. Riprova."
     },
-    "googleSearches": {
-      "title": "Le tue ricerche",
-      "eye": {
-        "pageOne": "Ricerche nella prima pagina di Google",
-        "best": "La sua migliore"
-      },
-      "description": "Dove si posiziona questo sito sulle ricerche più importanti per lui? Ognuna controllata da {place}. Apri una ricerca per la sua storia e l'intera pagina dei risultati di Google.",
-      "searchPlaceholder": "Trova una ricerca…",
-      "verdictFilter": "Come sta andando",
-      "anyVerdict": "Qualsiasi",
-      "columns": {
-        "search": "Ricerca",
-        "position": "Posizione",
-        "change": "Variazione",
-        "best": "Migliore",
-        "verdict": "Come sta andando",
-        "lastChecked": "Ultimo controllo"
-      },
-      "verdicts": {
-        "NOT_CHECKED": "Non ancora controllata",
-        "TOO_NEW": "Troppo presto per dirlo",
-        "TOP_THREE": "Prime 3",
-        "PAGE_ONE": "Prima pagina",
-        "SLIPPING": "In calo",
-        "RANKING": "Oltre la prima pagina",
-        "NOT_FOUND": "Non ancora trovata",
-        "NEVER_RANKED": "Non trovata"
-      },
-      "paused": "In pausa",
-      "chartTitle": "Posizione nel tempo",
-      "chartHint": "Le cinque ricerche meglio posizionate, giorno per giorno. Più in alto nel grafico è meglio.",
-      "empty": "Nessuna ricerca per ora. Chiedici di aggiungere le ricerche per cui vuoi essere trovato.",
-      "noMatch": "Nessuna ricerca corrisponde."
-    },
-    "googleMoves": {
-      "title": "Salite e discese",
-      "eye": {
-        "usual": "{step, select, day {Un giorno normale} week {Una settimana normale} other {Un mese normale}}"
-      },
-      "description": "Quali ricerche si sono mosse all'ultimo controllo? Prima lo spostamento più grande. Aprine una per la sua storia.",
-      "tabs": {
-        "UP": "Salite",
-        "DOWN": "Scese",
-        "NEW": "Nuove",
-        "LOST": "Perse",
-        "LEFT": "Uscite dall’elenco"
-      },
-      "columns": {
-        "keyword": "Parola chiave",
-        "fromTo": "Da → a",
-        "change": "Variazione",
-        "page": "Pagina",
-        "lastChecked": "Ultimo controllo"
-      },
-      "chartTitle": "Salite contro discese",
-      "chartHint": "Parole chiave salite e scese in ogni passo delle date scelte.",
-      "up": "Salite",
-      "down": "Scese",
-      "empty": "Nulla si è mosso in questo modo all'ultimo controllo.",
-      "searchPlaceholder": "Cerca parole chiave…",
-      "noMatch": "Nessuna parola chiave con questo movimento corrisponde.",
-      "firstCheckTitle": "Questo è il suo primo controllo",
-      "firstCheckBody": "Nulla si è ancora mosso: i movimenti si contano dal prossimo controllo, rispetto a questo.",
-      "amongHeld": "I movimenti riguardano le ricerche conservate. Una ricerca può risultare nuova perché vi è entrata, e una che ne è uscita può ancora posizionarsi più in basso: nessuna è detta persa."
-    },
     "keywords": {
       "title": "Parole chiave",
       "description": "Quali ricerche portano visite a questo sito? Ogni ricerca per cui si posiziona su Google. Aprine una per la sua storia, la sua pagina e i suoi concorrenti.",
@@ -11939,7 +11843,6 @@
       },
       "citedBy": "Citata {times} volte",
       "chartTitle": "Pagine posizionate",
-      "chartHint": "Le pagine che si posizionano e le loro visite stimate, {when}.",
       "empty": "Nessuna pagina posizionata per ora.",
       "noMatch": "Nessuna pagina corrisponde.",
       "typeFilter": "Tipo di pagina",
@@ -11966,11 +11869,6 @@
         "title": "Nessuna domanda AI impostata",
         "body": "Queste schermate mostrano come assistenti AI come ChatGPT, Gemini e Perplexity rispondono alle domande dei tuoi clienti, e se citano questo sito. Per ora non c'è nessuna domanda impostata. Quando ci saranno, le prime risposte arriveranno con la prossima raccolta.",
         "paused": "Tutte le domande nell'elenco di questo sito sono in pausa, quindi non arriveranno nuove risposte. Quello che vedi qui è arrivato prima della pausa."
-      },
-      "trackedSearches": {
-        "title": "Nessuna ricerca monitorata",
-        "body": "Questa schermata segue le ricerche su Google più importanti per questo sito, controllate una per una: dove si posiziona, chi è sopra di lui e cos'altro mostra Google. Per ora non ce n'è nessuna. Quando ci saranno, il primo controllo arriverà con la prossima raccolta.",
-        "paused": "Tutte le ricerche nell'elenco di questo sito sono in pausa, quindi non arriveranno nuovi controlli. Quello che vedi qui è stato controllato prima della pausa."
       }
     },
     "keywordRecord": {
@@ -12141,15 +12039,14 @@
       "missingBody": "Apri una pagina da Pagine o dal Controllo del sito per vederla qui.",
       "notRanking": "All'ultimo controllo questa pagina non si posiziona per nessuna ricerca.",
       "openPage": "Apri la pagina",
-      "citedPill": "Citata nelle risposte AI",
       "figures": {
-        "keywords": "Ricerche per cui si posiziona",
+        "keywords": "Parole chiave organiche",
         "top3": "{count} tra le prime tre",
         "best": "Posizione migliore",
-        "traffic": "Visite stimate al mese",
+        "traffic": "Traffico organico",
         "worth": "Valgono {value} in annunci",
-        "linking": "Siti che rimandano a essa",
-        "links": "{count, plural, one {# link} other {# link}}",
+        "linking": "Domini di riferimento",
+        "links": "{count, plural, one {# backlink} other {# backlink}}",
         "more": "▲ {change} in più rispetto al {before}",
         "fewer": "▼ {change} in meno rispetto al {before}",
         "same": "Nessun cambiamento dal {before}",
@@ -12207,13 +12104,13 @@
       },
       "notInHeld": "Questa pagina non si posiziona per nessuna delle ricerche conservate all’ultimo controllo. Potrebbe posizionarsi per ricerche fuori da queste.",
       "chart": {
-        "title": "Le sue ricerche in prima pagina",
-        "hint": "Quante delle ricerche di questa pagina ogni sito aveva in prima pagina, a ogni controllo {when}.",
+        "title": "Parole chiave nella top 10",
+        "hint": "Quante parole chiave di questa pagina erano nella top 10 di Google, mese per mese. La barra di un concorrente mostra quante delle stesse parole chiave aveva nella top 10.",
         "thisPage": "Questa pagina",
-        "tracked": "Siti seguiti"
+        "tracked": "Concorrenti"
       },
       "searches": {
-        "title": "Le sue ricerche",
+        "title": "Parole chiave organiche",
         "at": "Al controllo del {day}.",
         "nothing": "Niente in queste date.",
         "cut": "Le {shown} più cercate, su {total}.",
@@ -12223,25 +12120,23 @@
         "change": "Su o giù",
         "changeHover": "Posizione, su o giù dal {day}",
         "changeHoverPlain": "Posizione, su o giù",
-        "searched": "Cercata",
-        "searchedHover": "Ricerche stimate al mese",
-        "visits": "Visite",
-        "visitsHover": "Visite stimate al mese"
+        "searched": "Volume",
+        "searchedHover": "Volume di ricerca",
+        "visits": "Traffico",
+        "visitsHover": "Traffico organico"
       },
       "about": {
         "title": "Su questa pagina",
-        "biggest": "Ricerca più grande",
+        "biggest": "Parola chiave principale",
         "searchesAMonth": "{count} ricerche al mese",
         "estimated": "Stimato",
         "folder": "Cartella",
-        "strength": "Forza della pagina",
+        "strength": "Page rank",
         "strengthValue": "{value} su 1.000",
         "audit": "Audit del sito",
         "auditNotReached": "Non ancora raggiunta",
         "auditClear": "Nessun problema trovato",
-        "ai": "Risposte IA",
-        "aiNone": "Nessuna la collega ancora",
-        "since": "Nell'elenco delle parole chiave dal",
+        "since": "Vista in classifica per la prima volta",
         "checks": "Controlli",
         "checksNone": "Nessuno in queste date",
         "and": "e"
@@ -12385,15 +12280,15 @@
       "trafficHint": "Visitatori stimati da Google, {byStep}, dai dati che Visibilità conserva."
     },
     "domainRecord": {
-      "description": "Un sito che rimanda a questo: quanto è forte, e ciascuno dei suoi link qui per intero.",
+      "description": "Un sito che rimanda al tuo. Quanto è forte e i backlink che ti invia.",
       "missingTitle": "Nessun sito scelto",
       "missingBody": "Apri un sito da Tutti i backlink o Domini di riferimento per vederlo qui.",
       "notInList": "Questo sito non è nell'ultimo elenco dei siti che rimandano qui.",
       "figures": {
-        "rank": "Forza del sito",
+        "rank": "Domain rank",
         "rankDetail": "Da 0 a 1.000",
-        "links": "Link qui",
-        "pages": "Pagine che rimandano qui",
+        "links": "Backlink",
+        "pages": "Pagine di riferimento",
         "spam": "Punteggio spam",
         "spamDetail": "Più basso è più pulito"
       },
@@ -12405,24 +12300,32 @@
         "broken": "Link a pagine non funzionanti qui",
         "checked": "Nell'elenco del"
       },
-      "linksTitle": "I suoi link qui",
-      "linksHint": "Prima i più forti. Se ne mostrano fino a cinquanta."
-    },
-    "anchorRecord": {
-      "description": "Le parole con cui altri siti rimandano a questo, e ogni link che le usa.",
-      "noWords": "Nessuna parola: un'immagine o un indirizzo nudo",
-      "missingTitle": "Nessun testo scelto",
-      "missingBody": "Apri un testo da Testi dei link per vederne qui i link.",
-      "notInList": "Queste parole non sono nell'ultimo elenco dei testi dei link.",
-      "figures": {
-        "links": "Link con queste parole",
-        "websites": "Siti che rimandano",
-        "firstSeen": "Visto la prima volta",
-        "spam": "Punteggio spam",
-        "spamDetail": "Più basso è più pulito"
+      "linksTitle": "Backlink",
+      "about": {
+        "firstSeen": "Visto la prima volta il {day}",
+        "lost": "Perso il {day}",
+        "nofollow": "{count, plural, =1 {# pagina} other {# pagine}} con link nofollow",
+        "broken": "{count, plural, =1 {# backlink interrotto} other {# backlink interrotti}}"
       },
-      "linksTitle": "Link con queste parole",
-      "linksHint": "Prima il sito più forte. Se ne mostrano fino a cinquanta."
+      "place": {
+        "title": "Rispetto agli altri domini di riferimento",
+        "hintRank": "I 10 siti che rimandano a te con il Domain rank più alto.",
+        "hintLinks": "I 10 siti che ti inviano più backlink.",
+        "show": "Mostra",
+        "rank": "Domain rank",
+        "links": "Backlink",
+        "caption": "Ultimo controllo · {day}"
+      },
+      "linksSearch": "Cerca una pagina…",
+      "linksNoMatch": "Nessun backlink corrisponde.",
+      "columns": {
+        "page": "Pagina",
+        "pageHint": "Pagina di riferimento",
+        "to": "Rimanda a",
+        "status": "Stato",
+        "firstSeen": "Visto il"
+      },
+      "homePage": "Home page"
     },
     "linkCard": {
       "to": "Rimanda a",
@@ -12444,15 +12347,67 @@
       "broken": "Punta a una pagina non funzionante ({code})",
       "none": "Nessuno di questi link è tra quelli conservati per questo sito: i suoi link più forti, fino al suo limite."
     },
+    "auditPage": {
+      "description": "Ciò che l'audit del sito ha trovato su questa pagina, prima i più gravi. Apri un problema per vedere cosa significa.",
+      "missingTitle": "Nessuna pagina scelta",
+      "missingBody": "L'ultimo audit del sito non ha raggiunto questa pagina, quindi per ora non c'è nulla da mostrare.",
+      "chooseBody": "Apri un problema nel Controllo del sito, poi apri una delle sue pagine.",
+      "errors": "{count, plural, =0 {Nessun errore} one {# errore} other {# errori}}",
+      "openPage": "Apri la pagina",
+      "score": "Punteggio della pagina",
+      "speed": "Velocità della pagina",
+      "size": "Dimensione della pagina",
+      "words": "Parole",
+      "incoming": "Link in entrata",
+      "typical": "Pagina tipica {value}",
+      "seconds": "{value} s",
+      "kilobytes": "{value} KB",
+      "chartTitle": "Problemi su questa pagina",
+      "chartHint": "Ogni barra è un audit del sito negli ultimi 12 mesi.",
+      "onThisPage": "Su questa pagina",
+      "noProblems": "Nessun problema trovato su questa pagina.",
+      "and": "e",
+      "andMore": "{text}, con {count, plural, one {un altro link} other {altri # link}}",
+      "found": {
+        "broken": "Link a {to} · {answer}",
+        "insecure": "Link a {to} invece di {secure}",
+        "tags": "I tag {tags} compaiono due volte",
+        "text": "Il testo è il {value}% della pagina",
+        "speed": "Si apre in {value} s",
+        "goesTo": "Porta a {to}",
+        "alsoOn": "Anche su {count, plural, one {# altra pagina} other {# altre pagine}}",
+        "onlyHere": "Solo su questa pagina"
+      }
+    },
     "problemRecord": {
-      "description": "Le pagine in cui l'ultima scansione ha trovato questo problema. Ognuna apre la schermata della sua pagina.",
+      "description": "Le pagine con questo problema trovate dall'ultimo audit del sito. Apri una pagina per vedere tutto ciò che l'audit ha trovato.",
       "missingTitle": "Nessun problema scelto",
       "missingBody": "Apri un problema dal Controllo del sito per vedere le pagine che lo hanno.",
+      "chartTitle": "Pagine con questo problema",
+      "chartHint": "Ogni barra è un audit del sito negli ultimi 12 mesi.",
+      "chartPart": "Pagine",
       "columns": {
         "page": "Pagina",
-        "answered": "Risposta",
-        "brokenLinks": "Link non funzionanti"
-      }
+        "link": "Link",
+        "answer": "Risposta",
+        "changeTo": "Cambia in",
+        "goesTo": "Porta a",
+        "speed": "Velocità",
+        "size": "Dimensione",
+        "text": "Testo",
+        "words": "Parole",
+        "tags": "Doppi"
+      },
+      "answers": {
+        "notFound": "Non trovata ({code})",
+        "gone": "Rimossa ({code})",
+        "serverError": "Errore del server ({code})",
+        "other": "Errore ({code})",
+        "unknown": "Nessuna risposta"
+      },
+      "seconds": "{value} s",
+      "share": "{value}%",
+      "kilobytes": "{value} KB"
     },
     "structure": {
       "title": "Struttura del sito",
@@ -12604,142 +12559,14 @@
       "searchPlaceholder": "Trova un sito…",
       "noMatch": "Nessun sito corrisponde."
     },
-    "backlinks": {
-      "title": "Backlink",
-      "description": "Quanti siti rimandano a questo, e quanto sono forti quei link? Nel tempo.",
-      "domainRank": "Rank del dominio",
-      "rankScale": "su 1.000",
-      "backlinks": "Backlink",
-      "referringDomains": "Siti che linkano",
-      "broken": "Backlink interrotti",
-      "chartTitle": "Link nel tempo",
-      "chartHint": "Spunta le misure da disegnare."
-    },
-    "backlinksCompared": {
-      "title": "Confronto con i rivali",
-      "description": "Come si confrontano i link di questo sito con quelli dei concorrenti? Apri un concorrente per i suoi link.",
-      "columns": {
-        "website": "Sito",
-        "rank": "Rank del dominio",
-        "backlinks": "Backlink",
-        "referringDomains": "Siti che linkano",
-        "lastChecked": "Ultimo controllo"
-      },
-      "chartTitle": "Siti che linkano",
-      "chartHint": "Il numero di siti diversi che linkano a ciascuno.",
-      "empty": "Nessun dato per ora."
-    },
     "aiAnswers": {
-      "title": "Risposte complete",
-      "description": "Cosa ha detto esattamente ogni assistente AI? Le risposte alle domande su cui questo sito è misurato, parola per parola per 90 giorni. Aprine una per leggerla per intero.",
-      "questionLabel": "Domanda",
-      "engineFilter": "Motore",
-      "allEngines": "Tutti i motori",
-      "searchPlaceholder": "Cerca parole nelle risposte…",
       "stances": {
         "RECOMMENDED": "Lo ha consigliato",
         "NAMED": "Lo ha nominato",
         "WARNED_AGAINST": "Lo ha sconsigliato",
         "NOT_NAMED": "Non lo ha nominato"
       },
-      "sources": "{count, plural, =0 {Nessuna fonte} =1 {1 fonte} other {# fonti}}",
-      "keptFrom": "Il testo di ogni risposta si conserva per 90 giorni, dal 23 settembre 2026. Le risposte più vecchie mostrano solo chi hanno nominato e citato.",
-      "noQuestions": "Nessuna domanda ancora. Chiedici di aggiungere le domande che i tuoi clienti fanno all'IA.",
-      "empty": "Nessuna risposta in queste date.",
-      "noMatch": "Nessuna risposta dice questo.",
-      "columns": {
-        "day": "Controllato",
-        "engine": "Motore",
-        "stance": "Questo sito",
-        "answer": "Risposta",
-        "sources": "Fonti"
-      },
-      "readFull": "Leggi la risposta completa",
-      "wordingNotKept": "Il testo completo si conserva per 90 giorni.",
-      "questionMissingTitle": "Quella domanda non è nell'elenco di questo sito",
-      "questionMissingBody": "Potrebbe essere stata rimossa. Scegli una delle sue domande da Menzioni, o apri Risposte complete dal menu."
-    },
-    "googleAbove": {
-      "title": "Chi si posiziona sopra di te",
-      "eye": {
-        "aboveYou": "sopra di te",
-        "first": "Ricerche in cui sei primo",
-        "notOnPage": "Ricerche in cui non sei tra i primi 100"
-      },
-      "description": "Chi supera questo sito sulle sue ricerche più importanti? I siti che Google mette sopra di lui su ciascuna, controllati da {place}.",
-      "searchPlaceholder": "Cerca una ricerca o un sito…",
-      "positionFilter": "Dove sei",
-      "anyPosition": "Ovunque",
-      "positions": {
-        "top3": "Nelle prime 3",
-        "pageOne": "Più in basso in prima pagina",
-        "notOnPage": "Non tra i primi 100"
-      },
-      "columns": {
-        "search": "Ricerca",
-        "position": "La tua posizione",
-        "above": "Sopra di te",
-        "rivals": "Concorrenti sopra",
-        "lastChecked": "Ultimo controllo"
-      },
-      "rival": "concorrente",
-      "nobodyAbove": "Nessuno: sei primo",
-      "notOnPage": "Non tra i primi 100",
-      "notChecked": "Non ancora controllata",
-      "more": "+{count} altri",
-      "chartTitle": "Concorrenti sopra di te",
-      "chartHint": "Quanti dei tuoi concorrenti Google mette sopra questo sito in ogni ricerca.",
-      "empty": "Nessuna ricerca ancora. Chiedici di aggiungere le ricerche per cui vuoi essere trovato.",
-      "noMatch": "Nessuna ricerca corrisponde."
-    },
-    "googleFeatures": {
-      "title": "Funzioni della ricerca",
-      "description": "Cos'altro mostra Google sulle ricerche di questo sito — una panoramica AI, una mappa delle attività locali, un riquadro di risposta — e questo sito ci compare?",
-      "chartTitle": "Funzioni nelle tue ricerche",
-      "chartHint": "Quante delle {count} ricerche controllate mostrano ogni funzione, e in quante questo sito è tra quelli nominati.",
-      "seriesSearches": "Ricerche che la mostrano",
-      "seriesWithSite": "Con questo sito dentro",
-      "searchPlaceholder": "Cerca una ricerca…",
-      "featureFilter": "Funzione",
-      "anyFeature": "Qualsiasi funzione",
-      "columns": {
-        "search": "Ricerca",
-        "features": "Nella pagina",
-        "aiOverview": "Nella Panoramica AI",
-        "localPack": "Nel riquadro mappa",
-        "snippet": "Snippet in primo piano",
-        "lastChecked": "Ultimo controllo"
-      },
-      "notShown": "Non mostrata",
-      "empty": "Nessuna pagina dei risultati ancora. Si riempiono dopo il prossimo controllo delle tue ricerche.",
-      "noMatch": "Nessuna ricerca corrisponde.",
-      "acrossAll": "Su tutto ciò per cui questo sito si posiziona",
-      "inAiOverviews": "Nelle Panoramiche AI",
-      "inLocalPacks": "Nei riquadri mappa",
-      "inSnippets": "Negli snippet in primo piano",
-      "acrossAllHint": "All'ultimo controllo: ricerche la cui pagina dei risultati mostra questo sito nella funzione.",
-      "partial": "Conteggiati su tutte le {total} ricerche per cui questo sito è posizionato. L'elenco delle parole chiave ne contiene {stored}, quindi questi conteggi non lo aprono."
-    },
-    "googleQuestions": {
-      "title": "Domande che le persone fanno",
-      "description": "Cosa vogliono sapere le persone dopo? Le domande e le ricerche correlate che Google mostra sulle ricerche di questo sito: idee su cosa scrivere.",
-      "searchPlaceholder": "Cerca una domanda o una ricerca…",
-      "kindFilter": "Tipo",
-      "anyKind": "Domande e ricerche",
-      "kinds": {
-        "QUESTION": "Altre domande",
-        "RELATED": "Ricerca correlata"
-      },
-      "fromFilter": "Comparsa in",
-      "anySearch": "Una qualsiasi delle tue ricerche",
-      "columns": {
-        "text": "Domanda o ricerca",
-        "kind": "Tipo",
-        "from": "Comparsa in",
-        "lastChecked": "Ultimo controllo"
-      },
-      "empty": "Niente ancora. Si riempiono dopo il prossimo controllo delle tue ricerche.",
-      "noMatch": "Niente corrisponde."
+      "wordingNotKept": "Il testo completo si conserva per 90 giorni."
     },
     "bands": {
       "title": "Fasce di posizione",
@@ -12758,14 +12585,6 @@
       "down": "▼ {count} dal {day}",
       "same": "Nessun cambiamento dal {day}",
       "noBefore": "Nessun controllo precedente da confrontare",
-      "chartTitle": "La prima pagina nel tempo",
-      "chartHint": "Prima pagina, seconda pagina e più in basso a ogni controllo.",
-      "series": {
-        "pageOne": "Prima pagina",
-        "pageTwo": "Seconda pagina",
-        "further": "Più in basso"
-      },
-      "early": "I controlli prima del {day} coprivano solo le ricerche controllate a ogni esecuzione, quindi restano fuori dalle fasce.",
       "moves": {
         "title": "Cosa si è spostato tra le fasce",
         "first": "Questo è il primo controllo del sito: ancora nulla da confrontare.",
@@ -12845,7 +12664,7 @@
         "FIRST": "Il primo controllo: ancora nulla da confrontare.",
         "FIRST_LIST": "{count, plural, =1 {# ricerca conservata} other {# ricerche conservate}} per la prima volta. Non sono posizionamenti nuovi: questo elenco non era mai stato controllato."
       },
-      "chartTitle": "Guadagnate e perse a ogni controllo",
+      "chartTitle": "Guadagnate e perse ogni mese",
       "chartHint": "Sopra la linea: nuove e salite. Sotto: scese e perse. Il numero accanto a ogni barra è il saldo.",
       "startLegend": "Non confrontato: un primo controllo, o l’elenco conservato per la prima volta",
       "series": {
@@ -12927,48 +12746,6 @@
       "noMatch": "Nessun sito corrisponde.",
       "showEverything": "Mostra tutti i siti trovati, comprese directory ed editori"
     },
-    "linkQuality": {
-      "title": "Qualità dei link",
-      "description": "I link di questo sito sono sani? Un punteggio spam, i link che puntano a pagine non funzionanti e le pagine non funzionanti qui a cui altri rimandano.",
-      "spamScore": "Punteggio spam",
-      "spamScale": "su 100: più basso è meglio",
-      "brokenBacklinks": "Backlink non funzionanti",
-      "brokenBacklinksHint": "Link a pagine di questo sito che non funzionano più",
-      "brokenPages": "Pagine non funzionanti",
-      "brokenPagesHint": "Pagine di questo sito a cui altri rimandano e che non funzionano più",
-      "nofollow": "Siti con link nofollow",
-      "nofollowHint": "Siti i cui link chiedono ai motori di ricerca di non seguirli",
-      "chartTitle": "Qualità dei link nel tempo",
-      "chartHint": "Spunta le misure da disegnare. Ogni linea ha la sua scala.",
-      "asOf": "Al {day}",
-      "empty": "Nessun riepilogo dei backlink ancora. Si riempie dopo il primo controllo dei link."
-    },
-    "linkSources": {
-      "title": "Da dove arrivano i link",
-      "description": "Da dove arrivano i link di questo sito? Per paese, estensione del dominio e tipo di sito e di link.",
-      "breakdowns": {
-        "countries": "Per paese",
-        "tlds": "Per estensione di dominio",
-        "platforms": "Per tipo di sito",
-        "linkTypes": "Per tipo di link",
-        "attributes": "Per attributo del link"
-      },
-      "breakdownLabel": "Raggruppa per",
-      "chartHint": "Link contati nel riepilogo dei backlink più recente ({day}), i gruppi più grandi prima.",
-      "searchPlaceholder": "Cerca un gruppo…",
-      "columns": {
-        "group": "Gruppo",
-        "links": "Link",
-        "share": "Quota"
-      },
-      "unknown": "Sconosciuto",
-      "empty": "Nessun riepilogo dei backlink ancora. Si riempie dopo il primo controllo dei link.",
-      "noMatch": "Nessun gruppo corrisponde.",
-      "worldwide": "Tutto il mondo",
-      "rest": "Tutto il resto",
-      "overlapping": "Un link può rientrare in più di questi gruppi, o in nessuno: ogni quota è su tutti i {links} link.",
-      "largestOnly": "Quote dei {count} gruppi più grandi: questo riepilogo non ha conservato il resto."
-    },
     "linkLists": {
       "statuses": {
         "LIVE": "Attivo",
@@ -12982,52 +12759,20 @@
       "anyFollow": "Seguiti o no",
       "followFilter": "Tipo di link",
       "notCollected": "Non ancora raccolto. Il primo elenco arriva con la prossima raccolta dopo l'attivazione di questa pagina.",
-      "asOf": "Elenco del {day}"
-    },
-    "backlinksAll": {
-      "title": "Tutti i backlink",
-      "description": "Quali siti rimandano qui, e come? Ognuno con il suo link più forte: la pagina in cui si trova, le parole usate e se i motori di ricerca lo seguono. Aprine uno per tutti i suoi link.",
-      "descriptionEvery": "Ogni link verso questo sito, prima i siti più forti, fino al suo limite: la pagina in cui si trova, le parole usate e se i motori di ricerca lo seguono.",
-      "searchPlaceholder": "Cerca un sito, una pagina o un anchor…",
-      "showLabel": "Quali link",
-      "showOne": "Il link più forte di ogni sito",
-      "showEvery": "Ogni link",
-      "columns": {
-        "from": "Pagina che rimanda",
-        "anchor": "Anchor e link",
-        "follow": "Tipo",
-        "domainRank": "Rank del dominio",
-        "firstSeen": "Visto la prima volta",
-        "lastSeen": "Visto l'ultima volta",
-        "status": "Stato",
-        "lastChecked": "Ultimo controllo"
-      },
-      "noAnchor": "Nessuna parola (un'immagine o un indirizzo nudo)",
-      "empty": "Nessun backlink raccolto ancora.",
-      "noMatch": "Nessun link corrisponde.",
-      "competitor": "Tutti i link, e il link più forte di ogni sito che rimanda qui, vengono raccolti solo per i tuoi siti web. Per un concorrente si conserva ciò che serve al confronto: i totali dei link a ogni raccolta e, una volta al mese, i siti che rimandano a lui, in Domini di riferimento.",
-      "narrowedNotice": "Ristretto a ciò che hai aperto, dal link più forte di ogni sito che rimanda.",
-      "groupFilters": {
-        "countries": "Paese",
-        "tlds": "Dominio",
-        "platforms": "Tipo di sito",
-        "linkTypes": "Tipo di link",
-        "attributes": "Attributo del link"
-      },
-      "everyGroup": "Ogni gruppo",
-      "changedFilter": "Acquisiti o persi",
-      "changedRange": "dal {from} al {until}",
-      "anyTime": "Sempre",
-      "toPageNotice": "Ogni link a {page}."
+      "asOf": "Elenco del {day}",
+      "attributeFilter": "Attributo del link",
+      "anyAttribute": "Dofollow e nofollow",
+      "dofollow": "Dofollow",
+      "liveAndLost": "Attivi e persi"
     },
     "backlinksDomains": {
       "title": "Domini di riferimento",
-      "description": "Quali siti rimandano qui? Quanto è forte ciascuno, quanti link invia e da quando. Aprine uno per tutti i suoi link.",
+      "description": "Quali siti rimandano al tuo, quanto è forte ciascuno, quanti backlink invia e quando ti ha linkato la prima volta. Fai clic su un sito per vederne i backlink.",
       "searchPlaceholder": "Cerca un sito…",
       "columns": {
-        "domain": "Sito",
-        "rank": "Rank",
-        "backlinks": "Link",
+        "domain": "Dominio",
+        "rank": "Domain rank",
+        "backlinks": "Backlink",
         "pages": "Pagine che rimandano",
         "spam": "Punteggio spam",
         "firstSeen": "Visto la prima volta",
@@ -13035,9 +12780,21 @@
         "status": "Stato",
         "lastChecked": "Ultimo controllo"
       },
-      "empty": "Nessun sito che rimanda raccolto ancora.",
+      "empty": "Nessun dominio di riferimento raccolto ancora.",
       "noMatch": "Nessun sito corrisponde.",
-      "rankHint": "Quanto sono forti i link di questo sito verso il tuo, da 0 a 1.000"
+      "rankHint": "Quanto è forte l'intero sito, da 0 a 1.000",
+      "domainHint": "Dominio di riferimento",
+      "chartTitle": "Domini di riferimento nel tempo",
+      "measures": {
+        "referringDomains": "Domini di riferimento",
+        "backlinks": "Backlink",
+        "domainRank": "Domain rank"
+      },
+      "newLostTitle": "Domini di riferimento nuovi e persi",
+      "newLostHint": "Siti che hanno iniziato o smesso di linkarti, mese per mese.",
+      "newLostGained": "Nuovi",
+      "newLostLost": "Persi",
+      "newLostPick": "Mostra"
     },
     "backlinksAnchors": {
       "title": "Anchor",
@@ -13059,98 +12816,103 @@
       "noMatch": "Nessun anchor corrisponde.",
       "competitor": "Le parole usate nei link vengono raccolte solo per i tuoi siti web. Per un concorrente si conservano i totali dei link e i siti che rimandano a lui, in Domini di riferimento."
     },
-    "backlinksIps": {
-      "title": "IP di riferimento",
-      "description": "Dove sono ospitati i siti che rimandano qui? I server da cui arrivano i link e le reti in cui si trovano: molti siti su una stessa rete possono essere una rete di link.",
-      "searchPlaceholder": "Cerca un indirizzo…",
-      "subnetFilter": "Rete",
-      "anySubnet": "Tutte le reti",
-      "chartTitle": "Reti con più siti che rimandano",
-      "chartHint": "Ogni barra è una rete (le prime tre parti dell'indirizzo).",
-      "seriesDomains": "Siti che rimandano",
-      "seriesIps": "Server",
-      "columns": {
-        "ip": "Indirizzo",
-        "subnet": "Rete",
-        "domains": "Siti che rimandano",
-        "backlinks": "Link",
-        "rank": "Rank",
-        "firstSeen": "Visto la prima volta",
-        "status": "Stato",
-        "lastChecked": "Ultimo controllo"
-      },
-      "empty": "Nessun server raccolto ancora.",
-      "noMatch": "Nessun indirizzo corrisponde.",
-      "chartHintHeld": "Ogni barra è una rete (le prime tre parti dell’indirizzo), contata sui {held} server conservati su {total}.",
-      "networksInAll": "I link verso questo sito arrivano da {count} reti in tutto.",
-      "competitor": "I server da cui provengono i link vengono raccolti solo per i tuoi siti web. Per un concorrente si conservano i totali dei link e i siti che rimandano a lui, in Domini di riferimento."
-    },
     "backlinksBroken": {
       "title": "Backlink non funzionanti",
-      "description": "Quali link da altri siti finiscono su una pagina non funzionante qui? Vale la pena sistemarli: rimetti la pagina, o manda il suo indirizzo a una che funziona.",
-      "searchPlaceholder": "Cerca un sito, una pagina o un anchor…",
+      "description": "Backlink da altri siti che puntano a una pagina interrotta del tuo. Ognuno torna utile quando quella pagina funziona o porta le persone a una pagina che funziona.",
+      "searchPlaceholder": "Cerca un sito, una pagina o un anchor text…",
       "columns": {
-        "from": "Pagina che rimanda",
-        "to": "Pagina non funzionante qui",
-        "code": "Risposta",
-        "anchor": "Anchor",
+        "from": "Pagina",
+        "to": "Interrotta",
+        "code": "Codice",
+        "anchor": "Anchor text",
         "domainRank": "Rank del dominio",
         "firstSeen": "Visto la prima volta",
-        "lastChecked": "Ultimo controllo"
+        "lastChecked": "Ultimo controllo",
+        "fromHint": "Pagina di riferimento",
+        "toHint": "La pagina del tuo sito a cui punta il backlink",
+        "codeHint": "Cosa risponde il tuo sito per quella pagina, come 404 per non trovata"
       },
       "empty": "Nessun backlink non funzionante trovato. Bene.",
-      "noMatch": "Nessun link corrisponde.",
-      "competitor": "I link interrotti vengono raccolti solo per i tuoi siti web: sono link da riparare, e solo i tuoi si possono riparare. Per un concorrente si conservano i totali dei link e i siti che rimandano a lui."
-    },
-    "backlinksNewLost": {
-      "title": "Link nuovi e persi",
-      "description": "Questo sito sta guadagnando o perdendo link? Link e siti che rimandano qui guadagnati e persi nelle date scelte, contati ogni settimana.",
-      "chartTitle": "Link guadagnati e persi",
-      "chartHint": "Per intervallo. Le frecce indicano la direzione.",
-      "series": {
-        "newBacklinks": "▲ Link nuovi",
-        "lostBacklinks": "▼ Link persi",
-        "newReferringDomains": "▲ Siti nuovi",
-        "lostReferringDomains": "▼ Siti persi"
-      },
-      "measureLabel": "Mostra",
-      "measures": {
-        "backlinks": "Link",
-        "domains": "Siti che rimandano"
-      },
-      "columns": {
-        "day": "Giorno",
-        "newBacklinks": "▲ Link nuovi",
-        "lostBacklinks": "▼ Link persi",
-        "newReferringDomains": "▲ Siti nuovi",
-        "lostReferringDomains": "▼ Siti persi",
-        "week": "Settimana del",
-        "month": "Mese di"
-      },
-      "empty": "Nessun cambiamento dei link registrato in queste date.",
-      "competitor": "I link acquisiti e persi vengono raccolti solo per i tuoi siti web. Per un concorrente i totali dei link vengono controllati a ogni raccolta, e Backlink → Riepilogo mostra come cambiano."
+      "noMatch": "Nessun backlink corrisponde.",
+      "competitor": "I link interrotti vengono raccolti solo per i tuoi siti web: sono link da riparare, e solo i tuoi si possono riparare. Per un concorrente si conservano i totali dei link e i siti che rimandano a lui.",
+      "chartTitle": "Backlink interrotti nel tempo",
+      "measure": "Backlink interrotti"
     },
     "audit": {
       "problemPages": {
-        "none": "Nessun dettaglio delle pagine per questa scansione. Si recupera dopo ogni scansione, dalla prossima in poi.",
+        "none": "L'audit del sito non elenca quali pagine hanno questo problema.",
         "brokenTo": "Link rotto verso {to} (risposta {code})"
+      },
+      "explain": {
+        "is_broken": "Queste pagine non si aprono per le persone né per Google. Sistema ogni pagina, o fai puntare i link verso di essa a una pagina che funziona.",
+        "is_4xx_code": "Queste pagine rispondono che non si trovano. Riportale online, o reindirizzale alla pagina che le ha sostituite.",
+        "is_5xx_code": "Queste pagine rispondono con un errore del server. Chiedi a chi gestisce il sito di sistemare il server.",
+        "no_title": "Queste pagine non hanno un titolo, che Google mostra come link nei risultati. Dai a ogni pagina un titolo breve che dica di cosa parla.",
+        "canonical_to_broken": "Queste pagine dicono a Google che la loro versione principale è una pagina che non funziona. Fai puntare ognuna a una pagina che si apre.",
+        "https_to_http_links": "Queste pagine hanno link che iniziano con http, non https. Chi ne clicca uno può sentirsi dire che la pagina non è sicura. Cambia ogni link perché inizi con https.",
+        "is_http": "Queste pagine si aprono su http, non https, quindi i browser avvisano che non sono sicure. Sposta ogni pagina su https.",
+        "broken_links": "Queste pagine hanno link a pagine che non funzionano. Cambia ogni link verso una pagina che funziona, o toglilo.",
+        "broken_resources": "Queste pagine caricano immagini, script o stili che non funzionano. Sostituiscili o toglili.",
+        "redirect_loop": "Queste pagine reindirizzano in cerchio, quindi non si aprono mai. Fai puntare ogni reindirizzamento a una pagina che si apre.",
+        "duplicate_title": "Queste pagine hanno lo stesso titolo di un'altra, quindi Google non le distingue. Dai a ogni pagina un titolo suo.",
+        "duplicate_description": "Queste pagine hanno la stessa descrizione di un'altra. Dai a ogni pagina una descrizione sua.",
+        "duplicate_content": "Queste pagine dicono quasi lo stesso di un'altra, quindi Google può mostrarne una sola. Fai dire a ogni pagina qualcosa di suo, o uniscile.",
+        "duplicate_title_tag": "Queste pagine hanno più di un tag del titolo. Tieni un solo titolo per pagina.",
+        "duplicate_meta_tags": "Queste pagine hanno lo stesso meta tag due volte. Togli il secondo, che spesso viene dal tema del sito o da un plugin.",
+        "no_description": "Queste pagine non hanno una descrizione, che Google può mostrare sotto il link nei risultati. Scrivine una breve per ogni pagina.",
+        "no_h1_tag": "Queste pagine non hanno un titolo principale. Dai a ogni pagina un titolo principale che dica di cosa parla.",
+        "title_too_long": "Queste pagine hanno titoli più lunghi di quanto Google mostra, quindi la fine viene tagliata. Accorcia ogni titolo a circa 60 lettere.",
+        "title_too_short": "Queste pagine hanno titoli molto brevi che dicono poco. Scrivi un titolo più completo per ogni pagina.",
+        "large_page_size": "Queste pagine sono pesanti, quindi si aprono lentamente sui telefoni. Riduci le immagini e togli il codice che non usano.",
+        "size_greater_than_3mb": "Queste pagine superano i 3 MB, quindi si aprono lentamente. Riduci le immagini e togli il codice che non usano.",
+        "high_loading_time": "Queste pagine impiegano molto ad aprirsi. Riduci le immagini e togli gli script che non servono.",
+        "high_waiting_time": "Il server impiega molto a iniziare a inviare queste pagine. Chiedi a chi ospita il sito di renderlo più veloce.",
+        "redirect_chain": "Queste pagine reindirizzano a una pagina che reindirizza di nuovo. Fai puntare ogni reindirizzamento direttamente all'ultima pagina.",
+        "canonical_chain": "Queste pagine indicano una versione principale che ne indica un'altra. Fai puntare ognuna direttamente all'ultima pagina.",
+        "canonical_to_redirect": "Queste pagine indicano una versione principale che reindirizza. Fai puntare ognuna alla pagina su cui arriva.",
+        "recursive_canonical": "Queste pagine si indicano a vicenda come versione principale. Scegli una pagina principale e fai puntare le altre a quella.",
+        "has_links_to_redirects": "Queste pagine hanno link a pagine che reindirizzano. Cambia ogni link verso la pagina su cui arriva.",
+        "has_meta_refresh_redirect": "Queste pagine mandano avanti le persone con un aggiornamento dentro la pagina. Usa invece un reindirizzamento normale.",
+        "is_link_relation_conflict": "Queste pagine segnano lo stesso link sia come seguito sia come non seguito. Scegline uno per ogni link.",
+        "links_relation_conflict": "Queste pagine danno segnali misti su se Google debba seguire i loro link. Rendi ogni link seguito o non seguito.",
+        "has_render_blocking_resources": "Script o stili bloccano queste pagine prima che appaia qualcosa. Caricali dopo, o solo dove servono.",
+        "is_orphan_page": "Nessun'altra pagina del sito ha link a queste pagine, quindi persone e Google faticano a trovarle. Aggiungi un link da una pagina sullo stesso tema.",
+        "low_content_rate": "Queste pagine sono quasi solo codice, con poco testo. Il codice spesso viene dal tema del sito. Togli il codice che non usano, così si aprono più velocemente.",
+        "no_image_alt": "Queste pagine hanno immagini senza descrizione. Aggiungi una breve descrizione (alt) a ogni immagine, così Google e i lettori di schermo sanno cosa mostra.",
+        "non_indexable": "Il tuo sito dice a Google di non mostrare queste pagine, o di non visitarle. Controlla di volerle davvero fuori da Google. Se no, togli il loro tag noindex o la regola di robots.txt che le blocca.",
+        "no_doctype": "Queste pagine non dicono che tipo di pagina web sono. Aggiungi la riga del doctype in cima a ognuna.",
+        "no_encoding_meta_tag": "Queste pagine non dicono quali caratteri usano, quindi alcuni possono apparire sbagliati. Aggiungi un tag charset a ogni pagina.",
+        "no_content_encoding": "Queste pagine vengono inviate senza compressione, quindi si aprono più lentamente. Attiva la compressione sul server.",
+        "deprecated_html_tags": "Queste pagine usano vecchi tag HTML che i browser potrebbero smettere di mostrare. Sostituiscili con i tag di oggi.",
+        "frame": "Queste pagine mostrano un'altra pagina dentro un riquadro, come un lettore video. Per un lettore va bene. Altrimenti metti il testo nella pagina stessa.",
+        "flash": "Queste pagine usano Flash, che i browser non eseguono più. Sostituiscilo con un video o un'immagine.",
+        "lorem_ipsum": "Queste pagine hanno ancora testo segnaposto. Sostituiscilo con parole vere.",
+        "has_misspelling": "Queste pagine hanno errori di ortografia. Rileggi ogni pagina e correggili.",
+        "no_favicon": "Queste pagine non hanno la piccola icona per la scheda del browser. Aggiungi l'icona del sito.",
+        "no_image_title": "Queste pagine hanno immagini senza titolo. Puoi lasciarle così, perché Google legge invece la descrizione (alt) di ogni immagine.",
+        "low_character_count": "Queste pagine hanno pochissimo testo. Aggiungi parole che rispondano a ciò per cui le persone vengono sulla pagina.",
+        "low_readability_rate": "Queste pagine sono difficili da leggere. Usa frasi più brevi e parole più semplici.",
+        "irrelevant_title": "Queste pagine hanno titoli che non corrispondono a ciò che dice la pagina. Riscrivi ogni titolo perché corrisponda.",
+        "irrelevant_description": "Queste pagine hanno descrizioni che non corrispondono a ciò che dice la pagina. Riscrivile perché corrispondano.",
+        "irrelevant_meta_keywords": "Queste pagine hanno un tag keywords che non corrisponde alla pagina. Google ignora questo tag, quindi puoi toglierlo.",
+        "is_redirect": "Queste pagine mandano le persone a un'altra pagina. Va bene, ma fai puntare i tuoi link direttamente alla pagina su cui arrivano."
       },
       "title": "Controllo del sito",
       "eye": {
         "errors": "Pagine con errori"
       },
-      "description": "Cosa non va nelle pagine di questo sito? Cosa ha trovato l'ultima scansione — pagine che non funzionano, titoli mancanti o ripetuti, pagine lente — prima i problemi più gravi. Apri un problema per vederne le pagine.",
-      "score": "Punteggio tecnico",
+      "description": "I problemi che l'ultimo audit del sito ha trovato sul tuo sito, prima i più gravi. Apri un problema per vedere cosa significa e cosa fare.",
+      "score": "Salute del sito",
       "scoreScale": "su 100",
       "pages": "Pagine scansionate",
       "pagesOf": "su {max} richieste",
-      "pagesFound": "su {found} trovate — la scansione si ferma al suo limite di pagine",
-      "pagesEvery": "tutte le pagine trovate dalla scansione",
+      "pagesFound": "su {found} trovate, perché l'audit del sito si ferma al suo limite di pagine",
+      "pagesEvery": "tutte le pagine trovate dall'audit del sito",
       "errors": "Errori",
       "warnings": "Avvisi",
       "notices": "Note",
-      "asOf": "Scansionato il {day}",
-      "builtWith": "Realizzato con {cms}",
+      "asOf": "Visitato il {day}",
+      "builtWith": "Usa {cms}",
       "severityFilter": "Gravità",
       "anySeverity": "Tutto",
       "severities": {
@@ -13162,15 +12924,14 @@
       "columns": {
         "issue": "Problema",
         "severity": "Gravità",
-        "pages": "Pagine",
-        "lastChecked": "Ultimo controllo"
+        "pages": "Pagine"
       },
-      "chartTitle": "Pagine scansionate e punteggio tecnico",
-      "chartHint": "Ogni scansione, nelle date scelte.",
+      "chartTitle": "Problemi trovati",
+      "chartHint": "Ogni barra è un audit del sito negli ultimi 12 mesi.",
       "checks": {
-        "is_broken": "Pagine che non funzionano",
-        "is_4xx_code": "Pagine che rispondono «non trovato» (4xx)",
-        "is_5xx_code": "Pagine con un errore del server (5xx)",
+        "is_broken": "Pagine 4xx e 5xx",
+        "is_4xx_code": "Pagine 4xx",
+        "is_5xx_code": "Pagine 5xx",
         "no_title": "Pagine senza titolo",
         "canonical_to_broken": "Canonical che punta a una pagina non funzionante",
         "https_to_http_links": "Pagine sicure con link a pagine non sicure",
@@ -13219,9 +12980,9 @@
         "irrelevant_title": "Il titolo non corrisponde alla pagina",
         "irrelevant_description": "La descrizione non corrisponde alla pagina",
         "irrelevant_meta_keywords": "Il tag keywords non corrisponde alla pagina",
-        "is_redirect": "Pagine che reindirizzano"
+        "is_redirect": "Reindirizzamenti (3xx)"
       },
-      "empty": "Non ancora scansionato. La prima scansione parte con la prossima raccolta.",
+      "empty": "Non ancora visitato. Il primo audit del sito parte con la prossima raccolta.",
       "noIssues": "Nessun problema trovato. Bene.",
       "noMatch": "Nessun problema corrisponde.",
       "competitor": "I concorrenti non vengono scansionati. L'audit del sito è per i tuoi siti web: ognuno viene scansionato una volta al mese, e ciò che la scansione trova alimenta il suo audit, l'elenco delle sue pagine e i suoi controlli di ricerca AI. Un concorrente viene confrontato invece su traffico, parole chiave, link e risposte AI.",
@@ -13233,86 +12994,7 @@
         "NO_INDEX": "{count, plural, =0 {Nessuna pagina scansionata} =1 {1 pagina scansionata} other {# pagine scansionate}}: le pagine del sito chiedono ai crawler di non leggerle, quindi questo audit non è completo.",
         "REDIRECTS": "{count, plural, =0 {Nessuna pagina scansionata} =1 {1 pagina scansionata} other {# pagine scansionate}}: la home page del sito reindirizza troppe volte per essere seguita, quindi questo audit non è completo."
       },
-      "notComplete": "È stata scansionata troppo poca parte del sito per giudicarlo.",
-      "money": {
-        "notYet": "Le tue pagine che portano clienti vengono controllate una volta a settimana: velocità per i visitatori reali, dati strutturati e se Google le ha indicizzate. Il primo controllo è in arrivo.",
-        "noSpeed": "I dati di velocità di Google per i visitatori reali non sono ancora collegati, quindi la velocità aspetta; dati strutturati e indicizzazione sono controllati.",
-        "of": "{a} su {b}",
-        "seconds": "{value}s",
-        "ms": "{value}ms",
-        "search": "Trova una pagina",
-        "tableTitle": "{count, plural, one {# pagina che porta clienti} other {# pagine che portano clienti}} · Controllate il {day}",
-        "download": "Scarica CSV",
-        "noMatch": "Nessuna pagina corrisponde",
-        "seeInsights": "Vedi le scoperte di Insights sulla salute tecnica",
-        "figures": {
-          "fast": "Pagine che portano clienti abbastanza veloci",
-          "fastDetail": "le tre misure di Google, su telefono",
-          "slowest": "La più lenta a mostrare il contenuto principale",
-          "slowestDetail": "{page}, su telefono",
-          "waiting": "in attesa dei dati di Google",
-          "markup": "Pagine che portano clienti con i loro dati strutturati",
-          "markupDetail": "ciò che cercano Google e gli strumenti di AI",
-          "orphans": "Pagine a cui nessun'altra pagina rimanda",
-          "orphansDetail": "come {page}",
-          "orphansNone": "ogni pagina ha un link da un'altra"
-        },
-        "columns": {
-          "page": "Pagina",
-          "mainContent": "Mostra il contenuto principale",
-          "tap": "Risponde a un tocco",
-          "shifts": "Spostamenti del layout",
-          "markup": "Dati strutturati",
-          "speed": "Velocità"
-        },
-        "speed": {
-          "fast": "Veloce",
-          "none": "Ancora nessun dato",
-          "MAIN_CONTENT": "Lenta a mostrare",
-          "TAPS": "Lenta a rispondere",
-          "SHIFTS": "Il layout si sposta"
-        },
-        "markup": {
-          "unread": "Pagina non leggibile",
-          "none": "Nessuno",
-          "has": "{count, plural, one {# tipo} other {# tipi}}",
-          "missing": "Mancano: {kinds}",
-          "kinds": {
-            "ORGANISATION": "i dati dell'azienda",
-            "SERVICE": "il servizio"
-          }
-        }
-      }
-    },
-    "paid": {
-      "title": "Ricerca a pagamento",
-      "eye": {
-        "before": "Il controllo precedente"
-      },
-      "description": "Questo sito paga annunci su Google? Su quante ricerche, e quante visite portano.",
-      "keywords": "Ricerche con annunci",
-      "traffic": "Visite al mese dagli annunci",
-      "notAdvertising": "Questo sito non sembra comprare annunci su Google al momento. I dati si riempiono se inizia.",
-      "chartTitle": "Ricerca a pagamento nel tempo",
-      "chartHint": "Spunta le misure da disegnare. Ogni linea ha la sua scala.",
-      "asOf": "Al {day}"
-    },
-    "paidKeywords": {
-      "title": "Parole chiave a pagamento",
-      "description": "Su quali ricerche questo sito compra annunci? Dove si trova ogni annuncio e quante visite porta.",
-      "searchPlaceholder": "Cerca una ricerca o una pagina…",
-      "columns": {
-        "keyword": "Ricerca",
-        "position": "Posizione dell'annuncio",
-        "volume": "Volume",
-        "traffic": "Visite",
-        "page": "Pagina di destinazione",
-        "lastChecked": "Ultimo controllo"
-      },
-      "empty": "Nessun annuncio trovato. Questo sito non sembra comprare annunci su Google al momento.",
-      "noMatch": "Nessuna ricerca corrisponde.",
-      "listing": "Mostra {listed} delle {reported} ricerche su cui fa pubblicità: quelle tra le cento controllate per gli annunci a ogni raccolta.",
-      "emptyReported": "Fa pubblicità su {reported} ricerche, ma nessuna è tra le cento controllate per gli annunci a ogni raccolta, che è tutto ciò che questo elenco contiene."
+      "notComplete": "È stata scansionata troppo poca parte del sito per giudicarlo."
     },
     "downloads": {
       "csv": "Scarica CSV",
@@ -13342,78 +13024,6 @@
       "more": "Mostra altri {count}",
       "noMatch": "Nessun sito corrisponde.",
       "keepsPage": "Cambiando sito resti su {page}"
-    },
-    "yourPages": {
-      "title": "Le tue pagine",
-      "description": "Ogni pagina di questo sito, una sola volta: se la sua sitemap la elenca, se la nostra scansione l'ha raggiunta, se Google l'ha mostrata negli ultimi 90 giorni e se è posizionata. Dove non concordano vale la pena guardare: una pagina che Google non mostra mai, o una che Google mostra e la sitemap tralascia.",
-      "searchPlaceholder": "Trova una pagina…",
-      "empty": "Ancora nessuna pagina: per questo sito non è arrivato nulla dalla sitemap, dalla scansione, dai posizionamenti o da Search Console.",
-      "noMatch": "Nessuna pagina corrisponde.",
-      "notSorted": "Non classificata",
-      "notInSitemap": "Non nella sitemap",
-      "no": "No",
-      "ofAll": "su {count, plural, =1 {# pagina} other {# pagine}}",
-      "footnote": "Clic: Search Console, ultimi 90 giorni. I link di salto di Google (#…) contano insieme alla loro pagina.",
-      "figures": {
-        "sitemap": "Nella sitemap",
-        "crawled": "Scansionate",
-        "shown": "Mostrate da Google",
-        "ranking": "Posizionate",
-        "sitemapDetail": "In {count, plural, =1 {# file della sitemap} other {# file della sitemap}}",
-        "sitemapNotRead": "Letta alla prossima raccolta",
-        "sitemapNone": "Nessuna sitemap trovata",
-        "crawledDetail": "Raggiunte dal controllo del sito",
-        "crawledNone": "Non ancora scansionate",
-        "shownDetail": "In Search Console, ultimi 90 giorni",
-        "shownNotConnected": "Search Console non è collegato",
-        "rankingDetail": "Con una parola chiave su Google"
-      },
-      "filters": {
-        "differs": "Dove non concordano",
-        "group": "Gruppo",
-        "everyPage": "Tutte le pagine",
-        "everyGroup": "Tutti i gruppi",
-        "options": {
-          "neverShown": "Nella sitemap, mai mostrate da Google",
-          "notInSitemap": "Mostrate da Google, non nella sitemap",
-          "crawledNotInSitemap": "Scansionate, non nella sitemap",
-          "notCrawled": "Nella sitemap, non scansionate",
-          "sitemap": "Nella sitemap",
-          "crawled": "Scansionate",
-          "shown": "Mostrate da Google",
-          "ranking": "Posizionate"
-        }
-      },
-      "columns": {
-        "page": "Pagina",
-        "group": "Gruppo",
-        "file": "File della sitemap",
-        "crawled": "Scansionata",
-        "shown": "Mostrata da Google",
-        "ranks": "Posizionata",
-        "clicks": "Clic (90 giorni)"
-      },
-      "notices": {
-        "notReadYet": "La sitemap di questo sito non è ancora stata letta. Si legge a ogni raccolta, quindi comparirà qui dopo la prossima.",
-        "noSitemap": "Nessuna sitemap trovata: robots.txt non ne indica nessuna, e non ce n'è in /sitemap_index.xml, /sitemap.xml o /wp-sitemap.xml. Le pagine qui sotto sono quelle scansionate, mostrate da Google o posizionate.",
-        "cut": "La sitemap elenca più pagine di quante se ne leggano per questo sito: le prime {limit} sono state lette il {day}, e le altre qui non sono contate.",
-        "filesFailed": "{count, plural, =1 {Un file della sitemap non è stato letto} other {# file della sitemap non sono stati letti}}, quindi {count, plural, =1 {le sue pagine non contano} other {le loro pagine non contano}} come presenti nella sitemap.",
-        "competitor": "Le tue pagine elenca le pagine dei tuoi siti: cosa contiene la sitemap di ciascuno rispetto a ciò che è stato scansionato, mostrato da Google e posizionato. Non viene tenuta per un concorrente.",
-        "competitorLink": "Apri le pagine di {host}"
-      }
-    },
-    "trackedFanOut": {
-      "title": "Query fan-out monitorate",
-      "description": "Le ricerche che gli assistenti IA hanno fatto dietro le quinte e che hai spuntato per controllarle su Google a ogni esecuzione, e dove si posiziona questo sito per ognuna, controllate da {place}. Spunta o togli la spunta in Query fan-out.",
-      "searchPlaceholder": "Trova una query…",
-      "empty": "Nessuna query fan-out è ancora monitorata. Spuntale in Query fan-out per controllarle su Google a ogni esecuzione.",
-      "noMatch": "Nessuna query monitorata corrisponde.",
-      "columns": {
-        "query": "Query fan-out",
-        "askedBy": "Chiesta da",
-        "seen": "Vista"
-      },
-      "cannotUntrack": "Nessuna domanda la elenca più, quindi qui non si può togliere la spunta."
     },
     "local": {
       "officeOf": "Sede di {town}",
@@ -14207,94 +13817,6 @@
         "pagesEmpty": "Ancora nessuna pagina citata."
       }
     },
-    "assets": {
-      "title": "I tuoi asset",
-      "description": "Ogni posto in cui le persone possono trovare l'attività, cosa porta ciascuno, e la fase in cui le perde.",
-      "figures": {
-        "assets": "Asset",
-        "assetsDetail": "Sito, {profiles, plural, =1 {1 profilo Google} other {# profili Google}}, {reviews, plural, =1 {1 sito di recensioni} other {# siti di recensioni}}, {ai, plural, =1 {1 tipo di risposta IA} other {# tipi di risposta IA}} e {others, plural, =1 {1 altro posto} other {# altri posti}}",
-        "working": "Funzionano",
-        "workingDetail": "Visti e scelti",
-        "losing": "Perdono persone",
-        "losingDetail": "Poco visti, o visti e non scelti",
-        "missing": "Del tutto assenti",
-        "missingDetail": "Posti dove sono i concorrenti e tu no"
-      },
-      "notice": "Ogni asset accompagna le persone in tre fasi: visto, scelto, poi contattato. Le chiamate e le richieste di indicazioni di un profilo Google richiedono i dati del profilo di Google stesso, che {platformName} non legge ancora; fino ad allora un profilo mostra quanto spesso è visto sulla mappa.",
-      "searchPlaceholder": "Cerca un asset…",
-      "kindFilter": "Tipo",
-      "everyKind": "Ogni tipo",
-      "stageFilter": "Fase",
-      "everyStage": "Ogni fase",
-      "groups": {
-        "website": "Sito e pagine",
-        "profiles": "Profili Google",
-        "reviews": "Siti di recensioni",
-        "ai": "Risposte IA",
-        "places": "Directory e stampa"
-      },
-      "stages": {
-        "NOT_SEEN": "Poco visto",
-        "SEEN_NOT_CHOSEN": "Visto, non scelto",
-        "WORKING": "Funziona",
-        "NOT_THERE": "Assente"
-      },
-      "kinds": {
-        "WEBSITE": "Sito",
-        "PAGE": "Pagina del sito",
-        "PROFILE": "Profilo dell'attività su Google",
-        "REVIEW_SITE": "Sito di recensioni",
-        "AI_APP": "App di IA",
-        "AI_OVERVIEW": "Risposta IA su Google",
-        "DIRECTORY": "Elenco",
-        "PRESS": "Stampa e web"
-      },
-      "profileOf": "Profilo Google · {town}",
-      "appAnswers": "Risposte di {name}",
-      "pressName": "Pagine che ti nominano",
-      "columns": {
-        "asset": "Asset",
-        "kind": "Tipo",
-        "seen": "Visto",
-        "chosen": "Scelto",
-        "stage": "Fase più debole",
-        "fix": "Da sistemare prima"
-      },
-      "seen": {
-        "pageOne": "{count, plural, =1 {Nella prima pagina di Google per 1 ricerca} other {Nella prima pagina di Google per {a} ricerche}}",
-        "mapBox": "Riquadro mappa per {a} ricerche su {b}",
-        "aiQuoted": "{count, plural, =0 {Non citato dall'IA} =1 {Citato dall'IA una volta} other {Citato dall'IA {a} volte}}",
-        "pagesRead": "{count, plural, =0 {Non ha letto le tue pagine} =1 {Ha letto le tue pagine una volta} other {Ha letto le tue pagine {a} volte}}",
-        "overviews": "{count, plural, =1 {Su 1 delle tue ricerche} other {Su {a} delle tue ricerche}}",
-        "mentions": "{count, plural, =0 {Nessuna pagina ti nomina quest'anno} =1 {Nominato in 1 pagina quest'anno} other {Nominato in {a} pagine quest'anno}}"
-      },
-      "chosen": {
-        "visits": "{a} visite al mese",
-        "notRead": "Non ancora letto",
-        "recommended": "Ti ha consigliato in {a} su {b}",
-        "quotesYou": "Ti cita su {a}",
-        "reviews": "{a} recensioni · {rating}",
-        "linked": "{a} su {b} rimandano a te"
-      },
-      "fix": {
-        "fewOnPageOne": "In prima pagina solo per {a} ricerche: lavora sulle pagine appena sotto.",
-        "fewVisits": "{a} visite al mese da {b} ricerche in prima pagina: riscrivi i titoli che le persone saltano.",
-        "answerReviews": "Rispondi alle recensioni: solo il {a}% ha una risposta.",
-        "climbMap": "Nel riquadro della mappa per meno della metà delle ricerche: completa il profilo e aggiungi foto.",
-        "moreReviews": "Troppe poche recensioni perché l'IA si fidi: {a} finora.",
-        "readNotQuoted": "{count, plural, =1 {La tua pagina {text} è letta una volta e non ti fa mai consigliare: rispondi alla domanda nelle prime righe.} other {La tua pagina {text} è letta {a} volte e non ti fa mai consigliare: rispondi alla domanda nelle prime righe.}}",
-        "getRead": "ChatGPT non ti nomina né legge le tue pagine: fatti elencare dove cerca.",
-        "answerRivalPage": "Una pagina di un concorrente, {text}, è citata {a} volte: scrivine una che risponda allo stesso.",
-        "beQuoted": "Citato su meno della metà delle ricerche con una panoramica: rispondi alla domanda nelle prime righe delle tue pagine.",
-        "getListed": "{count, plural, =1 {Fatti elencare: c'è 1 concorrente} other {Fatti elencare: ci sono {a} concorrenti}}",
-        "getMentioned": "Nessuna pagina ti nomina quest'anno: manda le tue notizie ai siti che citano i tuoi concorrenti.",
-        "fewMentions": "{count, plural, =1 {Nominato in 1 pagina quest'anno: punta a una al mese.} other {Nominato in {a} pagine quest'anno: punta a una al mese.}}",
-        "askForLinks": "{count, plural, =1 {1 pagina ti nomina senza un link: chiedine uno.} other {{a} pagine ti nominano senza un link: chiedine uno.}}"
-      },
-      "nothingToFix": "Niente da sistemare",
-      "noMatch": "Nessun asset corrisponde.",
-      "empty": "I tuoi asset vengono calcolati dopo la prossima raccolta."
-    },
     "mentions": {
       "title": "Citazioni sul web",
       "eye": {
@@ -14670,7 +14192,6 @@
       "links": {
         "visit": "Visitalo",
         "seeQuestion": "Vedi la domanda",
-        "yourPages": "Le tue pagine",
         "seeWebsite": "Vedi il sito",
         "seePage": "Vedi la pagina",
         "yourReviews": "Le tue recensioni",
@@ -14705,13 +14226,11 @@
         "movedSearches": "Ricerche che si sono mosse",
         "folderPages": "Vedi le pagine della cartella",
         "seeProblem": "Vedi il problema",
-        "paidKeywords": "Parole chiave a pagamento",
         "suggestedCompetitors": "Concorrenti suggeriti",
         "seeRival": "Vedi il concorrente",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
-        "seeAsset": "Vedi la risorsa",
         "seePages": "Vedi le pagine",
         "openWebsite": "Apri il sito"
       },
@@ -15121,25 +14640,6 @@
         "page": "La maggior parte di questi link punta a {text}: {a}.",
         "seeLink": "Guarda il suo link più forte sulla sua pagina."
       },
-      "googleSearches": {
-        "noSearches": "Non segui ancora una ricerca su Google.",
-        "notChecked": "Le tue ricerche non sono ancora state controllate su Google: lo fa il prossimo controllo.",
-        "noMoves": "Nessuna delle tue ricerche si è mossa dal controllo prima.",
-        "moves": "Dal controllo prima, {a} delle tue ricerche sono salite e {b} sono scese.",
-        "biggestFall": "“{text}” è scesa di più: da {count}º a {countB}º.",
-        "droppedOut": "“{text}” è uscita dai primi 100, da {count}º.",
-        "firstPage": "{a} delle tue {countB, plural, one {# ricerca} other {# ricerche}} sono nella prima pagina di Google.",
-        "seeFall": "Guarda chi ti ha superato su “{text}” e quale pagina mostra Google."
-      },
-      "googleFanOut": {
-        "none": "Nessuna query di fan-out è ancora seguita su Google.",
-        "pickSome": "Spunta le query di fan-out che vale la pena seguire su Google a ogni esecuzione.",
-        "notChecked": "Le tue {a} query di fan-out seguite non sono ancora state controllate su Google.",
-        "tracked": "Sei nella prima pagina di Google per {b} delle {a} query di fan-out controllate.",
-        "pageTwo": "{count, plural, one {# è} other {# sono}} in seconda pagina, “{text}” la più ripetuta.",
-        "notRanking": "Non sei nei primi 100 per {a} di esse.",
-        "pushUp": "Migliora la tua pagina per “{text}” per portarla in prima pagina."
-      },
       "googleMoves": {
         "noMoves": "Nessuna ricerca si è mossa nel controllo più recente.",
         "winsLosses": "Nel controllo più recente sei salito o entrato su {a} ricerche, e sceso o uscito su {b}.",
@@ -15149,34 +14649,11 @@
         "seeLoss": "Guarda cosa è cambiato su “{text}”: la pagina, e chi ti ha superato.",
         "seeWin": "Guarda cosa ha fatto salire “{text}”."
       },
-      "googleAbove": {
-        "notChecked": "Le pagine Google delle tue ricerche non sono ancora state lette.",
-        "aboveMost": "{text} è sopra di te più spesso: su {a} delle tue {countB, plural, one {# ricerca} other {# ricerche}}.",
-        "nobodyAbove": "Nessuno è sopra di te nelle tue ricerche.",
-        "rivalsAbove": "Un concorrente che segui è sopra di te su {count, plural, one {# ricerca} other {# ricerche}}.",
-        "youFirst": "Sei primo su {count, plural, one {# ricerca} other {# ricerche}}.",
-        "seeWebsite": "Guarda per cosa viene citato e linkato {text}."
-      },
-      "googleFeatures": {
-        "notChecked": "Le pagine Google delle tue ricerche non sono ancora state lette.",
-        "checked": "{a} delle tue ricerche sono state lette per {countB, plural, one {# tipo} other {# tipi}} di funzione Google.",
-        "missed": "{text} compare su {b} di esse, e ti lascia fuori da {a}.",
-        "inAll": "Dove una funzione compare sulle tue ricerche, ci sei.",
-        "missedToo": "Anche {text} ti lascia fuori da {a}.",
-        "seeFeature": "Guarda le ricerche in cui {text} ti lascia fuori."
-      },
       "googleFeature": {
         "none": "Nessuna delle tue ricerche mostra questa funzione.",
         "inIt": "Ci sei su {a} delle {countB, plural, one {# ricerca} other {# ricerche}} che la mostrano.",
         "biggestOut": "La ricerca più grande in cui non ci sei: “{text}”, cercata {a} volte al mese.",
         "seeSearch": "Guarda cosa mostra Google per “{text}”."
-      },
-      "googleQuestions": {
-        "none": "Ancora nessuna domanda letta dalle pagine Google delle tue ricerche.",
-        "questions": "Le persone fanno {a} domande sulle pagine Google di {b} delle tue ricerche.",
-        "mostCommon": "“{text}” compare più spesso: su {count, plural, one {# ricerca} other {# ricerche}}.",
-        "answer": "Rispondi a “{text}” nella tua pagina per “{more}”.",
-        "checkPages": "Controlla che le tue pagine rispondano alle domande che le persone fanno."
       },
       "keywords": {
         "none": "Ancora nessuna ricerca posizionata letta: la legge il prossimo controllo.",
@@ -15234,19 +14711,6 @@
         "cited": "Le risposte IA l'hanno citata {count, plural, one {una volta} other {# volte}}.",
         "fixProblem": "Correggi: {text}.",
         "seeTopSearch": "Guarda chi è posizionato accanto a lei per “{text}”."
-      },
-      "paid": {
-        "none": "Ancora nessuna ricerca a pagamento letta: la legge il prossimo controllo.",
-        "notAdvertising": "Non fa pubblicità su Google nel controllo più recente.",
-        "advertising": "Fa pubblicità su {a} ricerche su Google, che portano circa {countB, plural, one {# visita} other {# visite}} al mese.",
-        "seeKeywords": "Guarda per quali ricerche paga e quante visite porta ciascuna."
-      },
-      "paidKeywords": {
-        "none": "Nessuna ricerca a pagamento letta: non fa pubblicità su Google nel controllo più recente.",
-        "keywords": "Paga per {a} ricerche, che portano circa {countB, plural, one {# visita} other {# visite}} al mese.",
-        "mostSearched": "“{text}” è la più cercata: circa {a} volte al mese.",
-        "mostVisits": "“{text}” porta più visite a pagamento: circa {a} al mese.",
-        "seeSearch": "Guarda chi è posizionato per “{text}” senza pagare."
       },
       "competitors": {
         "noRivals": "Non segui ancora un concorrente.",
@@ -15307,35 +14771,6 @@
         "seeTopPages": "Guarda le pagine che portano le tue visite.",
         "seeLostLinks": "Guarda i siti che hanno smesso di linkarti."
       },
-      "assets": {
-        "none": "Le tue risorse non sono ancora state calcolate: lo fa il prossimo controllo.",
-        "stages": "{a} delle tue risorse funzionano, {b} sono viste ma perdono e {c} mancano.",
-        "allWorking": "Ogni risorsa trovata funziona.",
-        "mostAt": {
-          "NOT_THERE": "La maggior parte si perde perché non c'è proprio: {a}.",
-          "NOT_SEEN": "La maggior parte si perde perché non viene vista: {a}.",
-          "SEEN_NOT_CHOSEN": "La maggior parte si perde dopo essere stata vista, quando le persone scelgono qualcun altro: {a}."
-        },
-        "fix": {
-          "NOT_THERE": "Fatti trovare prima su {text}.",
-          "NOT_SEEN": "Fai vedere prima {text}.",
-          "SEEN_NOT_CHOSEN": "Fai di {text} quella che le persone scelgono."
-        }
-      },
-      "yourPages": {
-        "notOwn": "Le tue pagine riguarda i tuoi siti: aprine uno.",
-        "none": "Le tue pagine non sono ancora state elencate: le elenca il prossimo controllo.",
-        "pages": "Sul tuo sito sono note {a} pagine; Google ne ha mostrate {b} nei risultati.",
-        "neverShown": "Google non ha mai mostrato {count, plural, one {# pagina} other {# pagine}}.",
-        "notInSitemap": "{count, plural, one {# pagina manca} other {# pagine mancano}} dalla tua sitemap.",
-        "notCrawled": "L'audit del sito non ha raggiunto {count, plural, one {# pagina} other {# pagine}}.",
-        "nothingMissing": "Ogni pagina è nella sitemap, raggiunta e mostrata da Google.",
-        "see": {
-          "neverShown": "Guarda {count, plural, one {la pagina} other {le # pagine}} che Google non ha mai mostrato e collegale dalle tue altre pagine.",
-          "notInSitemap": "Aggiungi {count, plural, one {la pagina mancante} other {le # pagine mancanti}} alla tua sitemap.",
-          "notCrawled": "Guarda {count, plural, one {la pagina} other {le # pagine}} che l'audit del sito non ha raggiunto."
-        }
-      },
       "audit": {
         "notCrawled": "Il tuo sito non è ancora stato analizzato: lo fa il prossimo audit del sito.",
         "turnedAway": "L'audit del sito ha letto solo {a} pagine: il sito l'ha respinto.",
@@ -15350,7 +14785,16 @@
         "none": "Nessuna pagina ha {text} nell'audit del sito più recente.",
         "pages": "{text} è su {count, plural, one {# pagina} other {# pagine}}.",
         "brokenLinks": "Contengono {count, plural, one {# link rotto} other {# link rotti}} in tutto.",
+        "insecureLinks": "Contengono {count, plural, one {# link non sicuro} other {# link non sicuri}} in tutto.",
         "fixFirst": "Inizia da {text}."
+      },
+      "auditPage": {
+        "notReached": "L'ultimo audit del sito non ha raggiunto {text}.",
+        "clean": "L'ultimo audit del sito non ha trovato problemi su questa pagina.",
+        "problems": "L'ultimo audit del sito ha trovato {count, plural, one {# problema} other {# problemi}} su questa pagina.",
+        "errors": "{count, plural, one {# di questi è un errore} other {# di questi sono errori}}.",
+        "score": "Il suo punteggio è {a} su 100. Una pagina tipica di questo sito ottiene {b}.",
+        "fix": "Sistema prima {text}."
       },
       "websites": {
         "none": "Non hai ancora nessun sito.",
@@ -15359,6 +14803,15 @@
         "mostUp": "{text} è salito sul maggior numero di ricerche: {a}.",
         "notChecked": "Nessuno è ancora stato controllato.",
         "open": "Apri {text} e guarda cosa si è mosso."
+      },
+      "backlinksLink": {
+        "notHeld": "Torna al dominio di riferimento per vedere i backlink che ti invia ancora.",
+        "lost": "Questo backlink da {text} è perso.",
+        "dofollow": "Questo backlink da {text} è dofollow, quindi trasmette rank.",
+        "nofollow": "Questo backlink da {text} è nofollow, quindi non trasmette rank.",
+        "spam": "Il suo punteggio spam è {a} su 100. Più basso è meglio.",
+        "seeLink": "Guarda la pagina in cui si trova.",
+        "askBack": "Chiedi a {text} di rimettere questo backlink."
       }
     },
     "drafts": {
@@ -15486,6 +14939,38 @@
         "for": "Per",
         "times": "Volte citata"
       }
+    },
+    "backlinkRecord": {
+      "title": "Un backlink da {domain}",
+      "description": "Un backlink da {domain} al tuo sito, dove si trova e quando è stato visto.",
+      "missingTitle": "Nessun backlink scelto",
+      "missingBody": "Apri un dominio di riferimento, poi scegli uno dei suoi backlink per vederlo qui.",
+      "notHeld": "Questo backlink non è più nell'ultimo controllo.",
+      "aboutTitle": "Questo backlink",
+      "facts": {
+        "page": "Pagina di riferimento",
+        "to": "Rimanda a",
+        "anchor": "Anchor text",
+        "attribute": "Attributo del link",
+        "place": "Posizione nella pagina",
+        "spam": "Punteggio spam",
+        "pageRank": "Page rank",
+        "onPage": "Backlink da questa pagina",
+        "firstSeen": "Visto la prima volta",
+        "lastSeen": "Visto l'ultima volta"
+      },
+      "emptyAnchor": "Anchor vuoto",
+      "dofollow": "Dofollow",
+      "nofollow": "Nofollow",
+      "homePage": "Home page",
+      "places": {
+        "nav": "Menu",
+        "header": "Intestazione",
+        "footer": "Piè di pagina",
+        "content": "Testo principale",
+        "aside": "Barra laterale"
+      },
+      "goneTitle": "Un backlink"
     }
   },
   "generativeSearch": {
@@ -20866,7 +20351,7 @@
         "landingPages": "Funnel",
         "landingPage": "Le sue visite",
         "aiAssistants": "Assistenti AI",
-        "aiAnswers": "Risposte AI in Visibilità",
+        "aiAnswers": "Menzioni in Ricerca generativa",
         "unsortedPages": "Le pagine non ordinate",
         "referrals": "Referral",
         "addGoogleAnalytics": "Aggiungi Google Analytics",
@@ -22367,7 +21852,6 @@
       "searchConsole_keyword": "Una parola chiave",
       "searchConsole_page": "Una pagina",
       "searchConsole_indexingReason": "Un motivo per cui le pagine non sono indicizzate",
-      "visibility_backlinks": "Backlink",
       "visibility_keywords": "Parole chiave",
       "visibility_keywordRecord": "Una parola chiave",
       "visibility_keywordsBandsMoved": "Parole chiave che si sono spostate",
@@ -22375,15 +21859,13 @@
       "visibility_competitors": "Concorrenti",
       "visibility_competitorsRival": "Un concorrente",
       "visibility_aiShare": "Quota di voce",
-      "visibility_mentions": "Menzioni sul web",
       "visibility_reviews": "Le tue recensioni",
-      "visibility_paid": "Ricerca a pagamento",
       "visibility_audit": "Audit del sito",
       "visibility_backlinksDomain": "Un sito che ti linka",
-      "visibility_backlinksAnchor": "Un anchor",
       "visibility_business": "Un’attività locale",
       "visibility_question": "Una domanda",
-      "visibility_website": "Un sito citato dall’IA"
+      "visibility_website": "Un sito citato dall’IA",
+      "visibility_backlinksLink": "Un backlink"
     },
     "month": {
       "label": "Mese",

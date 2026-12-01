@@ -1,8 +1,9 @@
 import type { Expression, FilterBuilder, NamedTableInfo } from "convex/server";
 import { getNextWorkflowScheduleRunAt, shouldRunWorkflowSchedule } from "./workflowScheduleService";
+import { LAST_COLLECTION_DAY, collectionDayOf, monthlyCollectionInterval } from "./utils/collectionDay";
 import { appError } from "./utils/appError";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
 
 /**
  * A company's collection schedule: the `schedules` row behind its Collection
@@ -82,6 +83,65 @@ export function assertSeoInterval(intervalStr: string): void {
       "INVALID_INPUT",
       "SEO data can be pulled daily, weekly, fortnightly or monthly.",
     );
+  }
+}
+
+/**
+ * What a saved collection interval becomes: once a month, its day kept (the
+ * 1st when it had none, the 28th past it), at the first minute of the day.
+ */
+export function asMonthlyCollection(intervalStr: string): string {
+  const day = collectionDayOf(intervalStr) ?? 1;
+  return monthlyCollectionInterval(Math.min(Math.max(1, day), LAST_COLLECTION_DAY));
+}
+
+type MigrationPage = { cursor: string | null; isDone: boolean; processed: number; updated: number };
+
+/**
+ * Every company's collection schedule made monthly, at the first minute of
+ * its day (`2026-11-30-monthly-collection-days`). A company had times like
+ * 09:00, after the Planner's run, which made its websites a day late.
+ */
+export async function monthlyCompanySchedules(ctx: MutationCtx, cursor: string | null, batchSize: number): Promise<MigrationPage> {
+  const page = await ctx.db.query("schedules").paginate({ numItems: batchSize, cursor });
+  let updated = 0;
+  for (const row of page.page) {
+    if (!row.companyId) continue;
+    const intervalStr = asMonthlyCollection(row.intervalStr);
+    if (intervalStr === row.intervalStr) continue;
+    await ctx.db.patch(row._id, { intervalStr });
+    updated += 1;
+  }
+  return { cursor: page.isDone ? null : page.continueCursor, isDone: page.isDone, processed: page.page.length, updated };
+}
+
+/**
+ * Every website's own collection day made monthly, at the first minute of
+ * the day (`2026-11-30-monthly-website-days`). Two were set to Madrid time,
+ * so their screens showed midnight for 01:00.
+ */
+export async function monthlyWebsiteDays(ctx: MutationCtx, cursor: string | null, batchSize: number): Promise<MigrationPage> {
+  const page = await ctx.db.query("companyWebsites").paginate({ numItems: batchSize, cursor });
+  let updated = 0;
+  for (const hold of page.page) {
+    if (!hold.refreshIntervalStr) continue;
+    const refreshIntervalStr = asMonthlyCollection(hold.refreshIntervalStr);
+    if (refreshIntervalStr === hold.refreshIntervalStr) continue;
+    await ctx.db.patch(hold._id, { refreshIntervalStr });
+    updated += 1;
+  }
+  return { cursor: page.isDone ? null : page.continueCursor, isDone: page.isDone, processed: page.page.length, updated };
+}
+
+/**
+ * Refuse a collection interval that isn't once a month on a day from 1 to 28.
+ * Checked where a company's or a website's collection is saved, never only in
+ * the screen. The Insights schedule keeps its own check (`assertSeoInterval`).
+ */
+export function assertCollectionInterval(intervalStr: string): void {
+  const day = collectionDayOf(intervalStr);
+  if (day === null || !Number.isInteger(day) || day < 1 || day > LAST_COLLECTION_DAY) {
+    throw appError("INVALID_INPUT", `A website is collected once a month, on a day from 1 to ${LAST_COLLECTION_DAY}.`);
   }
 }
 
@@ -222,8 +282,6 @@ type AgentRun = Pick<Doc<"schedules">, "intervalStr" | "nextRunAt">;
  * missing or switched off has none: the dispatcher skips it.
  */
 export type CollectionTimetable = {
-  /** Live queues only what each company's schedule says is due; Test queues everything, every run. */
-  plannerLive: boolean;
   planner: AgentRun[];
   collector: AgentRun[];
 };
@@ -240,7 +298,7 @@ export async function collectionTimetable(ctx: { db: QueryCtx["db"] }): Promise<
   };
   const planner = await runsOf("DATAFORSEO_PLANNER");
   const collector = await runsOf("DATAFORSEO_COLLECTOR");
-  return { plannerLive: planner.agent?.plannerMode === "LIVE", planner: planner.runs, collector: collector.runs };
+  return { planner: planner.runs, collector: collector.runs };
 }
 
 /** When a company's work is next sent, or why nothing will send it. */
@@ -253,8 +311,7 @@ export type NextCollection = { at: number } | { at: null; why: "OFF" | "NOT_SCHE
  * wakes nothing: the company falls due by its schedule; the Planner's first
  * run at or after that queues its work; the Collector's first run after that
  * sends it. A Collector run in the same minute as the Planner's finds nothing
- * written yet, which is why it is the one after that counts. In Test mode the
- * Planner queues everything on every run, so the company counts as due now.
+ * written yet, which is why it is the one after that counts.
  *
  * Judged from the company's own schedule: a website set to its own faster
  * schedule can be collected sooner. Nothing is due while collection is off,
@@ -268,8 +325,7 @@ export function nextCollection(
 ): NextCollection {
   if (!companySchedule?.isActive) return { at: null, why: "OFF" };
   const nowMs = now.getTime();
-  const dueAt = !timetable.plannerLive
-    || shouldRunWorkflowSchedule({ intervalStr: companySchedule.intervalStr, lastRunTs: lastCollectedAt, now })
+  const dueAt = shouldRunWorkflowSchedule({ intervalStr: companySchedule.intervalStr, lastRunTs: lastCollectedAt, now })
     ? nowMs
     : getNextWorkflowScheduleRunAt({ intervalStr: companySchedule.intervalStr, now });
   if (dueAt === undefined) return { at: null, why: "NOT_SCHEDULED" };
@@ -294,26 +350,4 @@ function soonest(times: ReadonlyArray<number | null>): number | null {
   let best: number | null = null;
   for (const at of times) if (at !== null && (best === null || at < best)) best = at;
   return best;
-}
-
-/**
- * A company's collection as the admin screens show it: its schedule, its
- * newest collection, and when its work is next sent (`nextCollection`).
- */
-export async function companyCollectionState(
-  ctx: { db: QueryCtx["db"] },
-  companyId: Id<"companies">,
-  timetable: CollectionTimetable,
-  now: Date,
-): Promise<{ schedule: Doc<"schedules"> | null; latest: Doc<"seoCollectionCycles"> | null; next: NextCollection }> {
-  const schedule = await companyCollectionSchedule(ctx, companyId);
-  const latest = await ctx.db
-    .query("seoCollectionCycles")
-    .withIndex("by_company_started", (q) => q.eq("companyId", companyId))
-    .order("desc")
-    .first();
-  // A collection that failed outright collected nothing, so the company is due
-  // again — the Planner's own rule for a website (`seoCollectionDue.ts`).
-  const lastCollectedAt = latest && latest.status !== "FAILED" ? latest.startedAt : undefined;
-  return { schedule, latest, next: nextCollection(timetable, schedule, lastCollectedAt, now) };
 }

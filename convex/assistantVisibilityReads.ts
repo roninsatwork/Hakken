@@ -9,10 +9,7 @@ import { readRivalMoves } from "./siteRivalMoves";
 import { readMentions } from "./siteAi";
 import { readRadarOverview } from "./siteBrandRadar";
 import { readSiteAudit } from "./siteCrawl";
-import { readListAbove, readListFeatures } from "./siteGoogleSerp";
-import { readListSearches } from "./siteGoogle";
 import { readOverviewExtras } from "./siteOverview";
-import { readMentionsAgainstRivals, readWebMentions } from "./siteWebMentions";
 import { readReviewsAgainstRivals, readYourReviews } from "./siteReviews";
 import { calendarPeriodValidator, periodSpan, spanBefore, stepOf, ukDay, type CalendarPeriod } from "./utils/calendarPeriods";
 import { pageDataFor } from "./utils/sees/pageData";
@@ -59,13 +56,6 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
   const series = (withRivals = false) => readSiteSeries(ctx, { siteId, from: dates.from, to: dates.to, step: dates.step, withRivals });
   switch (screen) {
     case "overview": return { series: await series(), competitors: (await readOverviewExtras(ctx, { siteId })).competitors };
-    case "googleAbove": return { searches: await readListAbove(ctx, { siteId }) };
-    case "googleFeatures": return { features: await readListFeatures(ctx, { siteId }), series: await series() };
-    case "googleMoves": return {
-      series: await series(),
-      seriesBefore: await readSiteSeries(ctx, { siteId, from: dates.before.from, to: dates.before.to, step: dates.step }),
-    };
-    case "googleSearches": return { searches: await readListSearches(ctx, { siteId }) };
     case "competitors": return {
       figures: await readSiteAndRivals(ctx, { siteId }),
       compared: await readListRivals(ctx, { siteId }),
@@ -123,26 +113,8 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
       };
     }
     case "radar": return { radar: await readRadarOverview(ctx, { siteId }) };
-    case "mentions": {
-      const answer = await readWebMentions(ctx, { siteId, period });
-      // The page's boxes: the pages found in the dates and in the span before, as the page counts them.
-      const inDates = (span: { from: string; to: string }) => answer.rows.filter((row) => row.day >= span.from && row.day <= span.to);
-      const now = inDates(dates);
-      const was = inDates(dates.before);
-      return {
-        names: answer.names,
-        boxes: {
-          newMentions: now.length, newMentionsBefore: was.length,
-          speakWell: now.filter((row) => row.tone === 1).length, speakBadly: now.filter((row) => row.tone === 2).length,
-          withoutLink: now.filter((row) => row.linked === 0).length, withoutLinkBefore: was.filter((row) => row.linked === 0).length,
-        },
-        mentions: answer.rows,
-      };
-    }
-    case "mentionsRivals": return { rivals: await readMentionsAgainstRivals(ctx, { siteId, period, step: dates.step }) };
     case "reviews": return { reviews: await readYourReviews(ctx, { siteId, period, step: dates.step }) };
     case "reviewsRivals": return { rivals: await readReviewsAgainstRivals(ctx, { siteId, period, step: dates.step }) };
-    case "paid": return { series: await series() };
     case "audit": return { audit: await readSiteAudit(ctx, { siteId }), series: await series() };
   }
 }

@@ -4,11 +4,7 @@ import { useQuery } from "convex/react";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import SiteAuditPage from "./audit/page";
-import SiteAllBacklinksPage from "./backlinks/all/page";
 import SiteBrokenBacklinksPage from "./backlinks/broken/page";
-import SiteLinksNewLostPage from "./backlinks/new-lost/page";
-import SiteAnchorsPage from "./backlinks/anchors/page";
-import SiteReferringIpsPage from "./backlinks/ips/page";
 import SiteOrganicCompetitorsPage from "./competitors/organic/page";
 import SiteKeywordsPage from "./keywords/page";
 
@@ -88,15 +84,11 @@ describe("the Site audit", () => {
 });
 
 describe("the lists bought for a company's own websites only", () => {
-  // Every link, broken links, gained and lost, the words links use and the
-  // servers they come from are no longer bought for a competitor (items 6b
-  // and 6c), nor who competes with it: each says so instead of sitting empty.
+  // Broken links are no longer bought for a competitor (items 6b and 6c), nor who competes with it: each says so instead
+  // of sitting empty. All backlinks, New and lost links, Anchors and Referring IPs came off with the Backlinks trim
+  // (backlinks-trim-2026-11-30.md).
   const TABS = [
-    ["All backlinks", SiteAllBacklinksPage, "backlinksAll", "backlinks/all"],
     ["Broken backlinks", SiteBrokenBacklinksPage, "backlinksBroken", "backlinks/broken"],
-    ["New and lost links", SiteLinksNewLostPage, "backlinksNewLost", "backlinks/new-lost"],
-    ["Anchors", SiteAnchorsPage, "backlinksAnchors", "backlinks/anchors"],
-    ["Referring IPs", SiteReferringIpsPage, "backlinksIps", "backlinks/ips"],
     ["Organic competitors", SiteOrganicCompetitorsPage, "organic", "competitors/organic"],
   ] as const;
 

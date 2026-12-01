@@ -1,4 +1,4 @@
-import { seen, toPage, toRecord, type Seen, type SeenPhrase, type SeenStep, type SeenTarget } from "../hakkenSees";
+import { seen, toPage, toRecord, type Seen, type SeenPhrase, type SeenStep } from "../hakkenSees";
 
 /**
  * What Hakken sees on a website's own screens and on the Websites list
@@ -40,64 +40,15 @@ export function overviewSees(line: { points: readonly Point[]; before: Point | n
   ];
   const steps: Array<Maybe<SeenStep>> = [
     visitsFell || searchesFell ? { code: "seeLosses", link: "newAndLostKeywords", to: toPage("keywords/new-lost") } : { code: "seeTopPages", link: "topPages", to: toPage("keywords/pages") },
-    links !== null && links.to < links.from ? { code: "seeLostLinks", link: "newAndLost", to: toPage("backlinks/new-lost") } : null,
+    // New and lost links came off with the Backlinks trim (backlinks-trim-2026-11-30.md): fewer linking websites open
+    // Referring domains, where the lost ones are marked.
+    links !== null && links.to < links.from ? { code: "seeLostLinks", link: "referringDomains", to: toPage("backlinks/domains", { status: "LOST" }) } : null,
   ];
   return seen(says, steps);
 }
 
-type Stage = "NOT_THERE" | "NOT_SEEN" | "SEEN_NOT_CHOSEN" | "WORKING";
-type Asset = { key: string; kind: string; name: string; stage: Stage };
-
-/** Where an asset is worked on: its own record or the screen of its kind, as Your assets' rows open. */
-export function assetTarget(asset: Pick<Asset, "key" | "kind" | "name">): SeenTarget {
-  const rest = asset.key.slice(asset.key.indexOf(":") + 1);
-  switch (asset.kind) {
-    case "PAGE": return toRecord("page", asset.name);
-    case "PROFILE": return toPage("local", { office: rest });
-    case "REVIEW_SITE": return toPage("reviews");
-    case "AI_APP": return toPage("ai/answers");
-    case "AI_OVERVIEW": return toPage("radar/gaps");
-    case "DIRECTORY": return toRecord("website", asset.name);
-    case "PRESS": return toPage("mentions");
-    default: return toPage("");
-  }
-}
-
-/** The leaks, worst first: missing, then not seen, then seen and not chosen. */
-const LEAKS: readonly Stage[] = ["NOT_THERE", "NOT_SEEN", "SEEN_NOT_CHOSEN"];
-
-/** Site → Your assets: those working and those losing, the stage most are lost at, and the first to fix. */
-export function assetsSees(rows: readonly Asset[]): Seen {
-  if (rows.length === 0) return seen([{ code: "none" }]);
-  const count = (stage: Stage) => rows.filter((row) => row.stage === stage).length;
-  const losing = count("NOT_SEEN") + count("SEEN_NOT_CHOSEN");
-  const leak = [...LEAKS].sort((left, right) => count(right) - count(left) || LEAKS.indexOf(left) - LEAKS.indexOf(right))[0];
-  const first = rows.find((row) => row.stage === leak) ?? null;
-  const says: Array<Maybe<SeenPhrase>> = [
-    { code: "stages", a: count("WORKING"), b: losing, c: count("NOT_THERE") },
-    count(leak) > 0 ? { code: `mostAt.${leak}`, a: count(leak) } : { code: "allWorking" },
-  ];
-  const steps: Array<Maybe<SeenStep>> = [
-    first && count(leak) > 0 ? { code: `fix.${leak}`, text: first.name, link: "seeAsset", to: assetTarget(first) } : null,
-  ];
-  return seen(says, steps);
-}
-
-/** Site → Your pages: pages Google never showed, those missing from the sitemap, and those the audit could not reach. */
-export function yourPagesSees(own: boolean, summary: { pages: number; shown: number; neverShown: number; notInSitemap: number; notCrawled: number; sitemapRead: boolean } | null): Seen {
-  if (!own) return seen([{ code: "notOwn" }]);
-  if (!summary || summary.pages === 0) return seen([{ code: "none" }]);
-  const gaps = (["neverShown", "notInSitemap", "notCrawled"] as const)
-    .map((filter) => ({ filter, count: summary[filter] }))
-    .filter((gap) => gap.count > 0 && (gap.filter !== "notInSitemap" || summary.sitemapRead))
-    .sort((left, right) => right.count - left.count);
-  const says: Array<Maybe<SeenPhrase>> = [
-    { code: "pages", a: summary.pages, b: summary.shown },
-    ...gaps.slice(0, 2).map((gap): SeenPhrase => ({ code: gap.filter, a: gap.count })),
-  ];
-  const steps: Array<Maybe<SeenStep>> = gaps.slice(0, 2).map((gap): SeenStep => ({ code: `see.${gap.filter}`, a: gap.count, link: "seePages", to: toPage("your-pages", { filter: gap.filter }) }));
-  return seen(says.length > 1 ? says : [...says, { code: "nothingMissing" }], steps);
-}
+// Your assets and Your pages came off Visibility on 30 November 2026, with their boxes (your-assets-and-pages-removal-
+// 2026-11-30.md).
 
 const SEVERITY = { ERROR: 0, WARNING: 1, NOTICE: 2 } as const;
 
@@ -121,12 +72,36 @@ export function auditSees(
 }
 
 /** Site audit → one problem: the pages it was found on, and the first of them to fix. */
-export function problemSees(rows: ReadonlyArray<{ page: string; brokenLinks: readonly unknown[] }>, pages: number | null, name: string): Seen {
+export function problemSees(rows: ReadonlyArray<{ page: string; brokenLinks: readonly unknown[]; insecureLinks?: readonly unknown[] }>, pages: number | null, name: string): Seen {
   if (rows.length === 0) return seen([{ code: "none", text: name }]);
   const broken = rows.reduce((sum, row) => sum + row.brokenLinks.length, 0);
+  const insecure = rows.reduce((sum, row) => sum + (row.insecureLinks?.length ?? 0), 0);
   const says: Array<Maybe<SeenPhrase>> = [
     { code: "pages", text: name, a: pages ?? rows.length },
     broken > 0 ? { code: "brokenLinks", a: broken } : null,
+    insecure > 0 ? { code: "insecureLinks", a: insecure } : null,
   ];
-  return seen(says, [{ code: "fixFirst", text: rows[0].page || "/", link: "seePage", to: toRecord("page", rows[0].page) }]);
+  // The first page opens what the site audit found on it (site-audit-redo-plan-2026-11-30.md).
+  return seen(says, [{ code: "fixFirst", text: rows[0].page || "/", link: "seePage", to: toRecord("auditPage", rows[0].page) }]);
+}
+
+/**
+ * Site audit → one page: how many problems the newest site audit found on it and how many are errors, its page score
+ * against the typical page's, and the worst problem to fix first (site-audit-redo-plan-2026-11-30.md).
+ */
+export function auditPageSees(
+  audit: { page: string; score: number | null; typical: { score: number | null }; problems: ReadonlyArray<{ check: string; severity: keyof typeof SEVERITY }> } | null,
+  label: (check: string) => string,
+  page: string,
+): Seen {
+  if (!audit) return seen([{ code: "notReached", text: page || "/" }]);
+  if (audit.problems.length === 0) return seen([{ code: "clean" }]);
+  const errors = audit.problems.filter((problem) => problem.severity === "ERROR").length;
+  const worst = [...audit.problems].sort((left, right) => SEVERITY[left.severity] - SEVERITY[right.severity])[0];
+  const says: Array<Maybe<SeenPhrase>> = [
+    { code: "problems", a: audit.problems.length },
+    errors > 0 ? { code: "errors", a: errors } : null,
+    audit.score !== null && audit.typical.score !== null ? { code: "score", a: Math.round(audit.score), b: Math.round(audit.typical.score) } : null,
+  ];
+  return seen(says, [{ code: "fix", text: label(worst.check), link: "seeProblem", to: toRecord("problem", worst.check) }]);
 }

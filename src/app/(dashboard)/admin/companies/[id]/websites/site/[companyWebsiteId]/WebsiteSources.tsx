@@ -5,7 +5,7 @@ import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, ChartLine, Globe, MousePointerClick, Search, TrendingUp } from "lucide-react";
+import { ArrowUpRight, ChartLine, Globe, MousePointerClick, Search, TrendingUp, type LucideIcon } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -14,18 +14,21 @@ import type { DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Switch } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { formatDate } from "@/src/lib/dates";
 import { useShortScheduleSummary } from "@/src/app/(dashboard)/admin/_lib/useScheduleSummary";
+import { collectionDayOf } from "@/convex/utils/collectionDay";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { siteBase } from "./siteView";
 
 export type WebsiteSourcesData = NonNullable<FunctionReturnType<typeof api.websiteSources.getWebsiteSources>>;
 type SourceRow = WebsiteSourcesData["sources"][number];
 type Key = "RANKINGS" | SourceRow["source"];
 
-type Row = {
+export type SourceDetailRow = {
   key: Key;
+  /** Its own page, which the row opens: everything the table leaves off. */
+  href: string;
   status: ReactNode;
   how: string | null;
   next: number | null;
@@ -33,14 +36,32 @@ type Row = {
   paid: boolean;
   control: ReactNode;
 };
+type Row = SourceDetailRow;
 
-const ICON = "mt-0.5 h-4 w-4 shrink-0 text-secondary";
-const ICONS: Record<Key, ReactNode> = {
-  RANKINGS: <TrendingUp className={ICON} aria-hidden="true" />,
-  SEARCH_CONSOLE: <Search className={ICON} aria-hidden="true" />,
-  GOOGLE_ANALYTICS: <ChartLine className={ICON} aria-hidden="true" />,
-  BING: <Globe className={ICON} aria-hidden="true" />,
-  CLARITY: <MousePointerClick className={ICON} aria-hidden="true" />,
+export type SourceKey = Key;
+
+/** Each source's mark: small and grey in the table, the title's on its own page. */
+const SOURCE_ICONS: Record<Key, LucideIcon> = {
+  RANKINGS: TrendingUp,
+  SEARCH_CONSOLE: Search,
+  GOOGLE_ANALYTICS: ChartLine,
+  BING: Globe,
+  CLARITY: MousePointerClick,
+};
+
+/** A source's mark: small and grey in the table, the title's on its own page. */
+export function SourceIcon({ source, className }: { source: Key; className: string }) {
+  const Icon = SOURCE_ICONS[source];
+  return <Icon className={className} aria-hidden="true" />;
+}
+
+/** Each source's own page, under the website's Schedules (`schedules/[source]`). */
+export const SOURCE_SLUGS: Record<Key, string> = {
+  RANKINGS: "rankings",
+  SEARCH_CONSOLE: "search-console",
+  GOOGLE_ANALYTICS: "google-analytics",
+  BING: "bing-webmaster",
+  CLARITY: "clarity",
 };
 
 /** Where the company connects each free source, inside its own workspace. */
@@ -57,15 +78,19 @@ const day = (at: number) => formatDate(at, { options: { weekday: "short", day: "
 /**
  * "What Hakken collects" for one website (docs/plans/active/website-schedules-plan.md,
  * WS1–WS5): a row per source, each with its status, how often, the next and
- * the last collection, its cost and its own switch, which acts at once. A
- * source not connected offers Connect instead: the company connects it from
- * its own workspace, so the link switches into it first. The rows and
- * columns; the page draws the table under its own header.
+ * the last collection and its own switch, which acts at once. A source not
+ * connected offers Connect instead: the company connects it from its own
+ * workspace, so the link switches into it first. The rows and columns; the
+ * page draws the table under its own header.
+ *
+ * Lean since 2026-11-30 (Anthony: "Make it lean now"; the table rule,
+ * AGENTS.md): one line a row, the name and five more columns. What came off,
+ * each source's description and its cost, is on the source's own page, which
+ * the row opens (`schedules/[source]/page.tsx`).
  */
 export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id<"companyWebsites">) {
   const t = useTranslations("admin.siteView.schedulesPage.sources");
   const short = useShortScheduleSummary();
-  const { platformName } = useSystemSettings();
   const router = useRouter();
   const setSourceOn = useMutation(api.websiteSources.setSourceOn);
   const setRankingsOn = useMutation(api.websiteSources.setRankingsOn);
@@ -74,6 +99,7 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
 
   const name = (key: Key) => t(`names.${key}`);
   const company = data.companyName;
+  const href = (key: Key) => `${siteBase(data.companyId, companyWebsiteId)}/schedules/${SOURCE_SLUGS[key]}`;
 
   const flip = (key: Key, on: boolean) => action.run(
     () => (key === "RANKINGS"
@@ -104,7 +130,11 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
       variant="ghost"
       title={t("connectTip", { company, source: name(source) })}
       disabled={action.isBusy()}
-      onClick={() => void connect(source)}
+      onClick={(event) => {
+        // The row opens the source's page; this opens the company's workspace instead.
+        event.stopPropagation();
+        void connect(source);
+      }}
       className="inline-flex items-center gap-1.5 whitespace-nowrap p-0 text-[12px] font-normal hover:bg-transparent"
     >
       {words}
@@ -121,13 +151,15 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
         ? <StatusLabel tone="success">{t("status.collecting")}</StatusLabel>
         : <StatusLabel tone="warning">{t("status.notScheduled")}</StatusLabel>;
 
+  const rankingsDay = collectionDayOf(rankings.intervalStr);
   const rows: Row[] = [
     {
       key: "RANKINGS",
+      href: href("RANKINGS"),
       status: rankingsStatus,
       how: rankings.pairedWith
         ? t("pairedWith", { host: rankings.pairedWith.displayHost })
-        : rankings.intervalStr ? short(rankings.intervalStr) : null,
+        : rankingsDay !== null ? t("monthlyOnDay", { day: rankingsDay }) : null,
       next: rankings.nextRunAt,
       last: rankings.lastCollectedAt,
       paid: true,
@@ -151,6 +183,7 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
         : linkTo(source.source, t(source.state === "NOT_CONNECTED" ? "connect" : source.state === "SETTING_UP" ? "finish" : "reconnect"));
       return {
         key: source.source,
+        href: href(source.source),
         status,
         how: source.intervalStr ? short(source.intervalStr) : null,
         next: source.nextRunAt,
@@ -165,14 +198,12 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
     {
       key: "source",
       header: t("columns.source"),
-      className: "w-[32%]",
+      // Never squeezed or wrapped: cut to one line, whole on hover (the table rule).
+      className: `${CUT_COLUMN.first} min-w-[160px]`,
       cell: (row) => (
-        <span className="flex items-start gap-3">
-          {ICONS[row.key]}
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-[13px] font-medium text-foreground">{name(row.key)}</span>
-            <span className="text-[12px] leading-snug text-muted">{t(`gives.${row.key}`)}</span>
-          </span>
+        <span className="flex min-w-0 items-center gap-3">
+          <SourceIcon source={row.key} className="h-4 w-4 shrink-0 text-secondary" />
+          <RecordLinkCell href={row.href} cut className="text-[13px] font-medium text-foreground">{name(row.key)}</RecordLinkCell>
         </span>
       ),
     },
@@ -189,10 +220,9 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
     },
     {
       key: "last",
-      header: t("columns.last"),
+      header: <span title={t("columns.lastFull")}>{t("columns.last")}</span>,
       cell: (row) => (row.last ? <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-secondary">{day(row.last)}</span> : <NoFigure />),
     },
-    { key: "cost", header: t("columns.cost"), cell: (row) => <TagLabel>{t(row.paid ? "cost.paid" : "cost.free")}</TagLabel> },
     { key: "on", header: t("columns.on"), cell: (row) => row.control },
   ];
 
@@ -201,7 +231,7 @@ export function useWebsiteSources(data: WebsiteSourcesData, companyWebsiteId: Id
     columns,
     /** A switch that failed, said under the table. */
     error: action.error,
-    note: data.owned ? t("noteOwned", { platformName }) : t("noteCompetitor", { company, platformName }),
+    note: data.owned ? t("noteOwned") : t("noteCompetitor", { company }),
     showing: (count: number) => t("showing", { count }),
     empty: t("empty"),
   };

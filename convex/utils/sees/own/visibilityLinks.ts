@@ -1,6 +1,6 @@
 import type { FindingFact } from "../findings";
 import { MEASURES, measureWords } from "../measures";
-import { firstOfEachList, isNumber, isRow, moved, named, partOf, round1, rowsOf, type OwnFound, type Row } from "./shared";
+import { isNumber, isRow, moved, named, partOf, round1, rowsOf, type OwnFound, type Row } from "./shared";
 
 // ===========================================================================================================================
 // Backlinks and Keywords: the first half of Visibility's pages (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10).
@@ -25,17 +25,9 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
   const APART = 1.5;
   /** A percentage this many points from a typical rival's, or from its own reference, is worth saying. */
   const APART_POINTS = 3;
-  /** A group of links this many points from rivals', where it or theirs holds this share of the links. */
-  const GROUP_POINTS = 10;
-  const GROUP_LEAST = 10;
   /** A rival's move on the figure worth saying: this share and this many. */
   const RIVAL_MOVE = 0.03;
   const RIVAL_LEAST = 5;
-  /** A step losing or gaining this many times the other steps' average, and this many links, is worth saying. */
-  const STEP_TIMES = 2.5;
-  const STEP_LEAST = 50;
-  /** A part of a whole too small to be news: under this share. */
-  const PART_LEAST = 0.02;
 
   const text = (value: unknown, fallback: string) => (typeof value === "string" && value.trim() ? value.trim() : fallback);
   const namesIn = (data: Row): Row => (isRow(data.names) ? data.names : {});
@@ -173,198 +165,14 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     const one = partOf(list, name, measure, value, whole, score);
     return { ...one, facts: [...one.facts, ...extra] };
   }
-  const websitesFact = (count: number, name: string): FindingFact => ({ key: "websites", value: count, unit: "count", label: `${name}: linking websites` });
   const pushed = (found: OwnFound[], one: OwnFound | null) => {
     if (one) found.push(one);
   };
   const apartScore = (base: number) => (value: number, mean: number) => base + Math.min(0.5, Math.abs(Math.log(ratioOf(value, mean))) / 3);
   const pointsScore = (base: number) => (value: number, mean: number) => base + Math.min(0.5, Math.abs(value - mean) / 40);
 
-  /** Your domain rank against the strongest rival's: above you, or, where you are the strongest, the next one down. */
-  function strongestAgainst(data: Row, list: string, base: number): OwnFound | null {
-    const { you, rivals } = websitesIn(data);
-    const mine = numberIn(you, "domainRank");
-    const ranked = rivals.filter((row) => isNumber(row.domainRank)).sort((left, right) => (right.domainRank as number) - (left.domainRank as number));
-    if (!you || mine === null || ranked.length === 0) return null;
-    const other = ranked[0];
-    const gap = Math.abs((other.domainRank as number) - mine);
-    if (gap < 3) return null;
-    return versus(list, named(you)!, "domainRank", mine, other.domainRank as number, named(other)!, base + Math.min(0.5, gap / 200), [
-      { key: "place", value: 1 + ranked.filter((row) => (row.domainRank as number) > mine).length, unit: "count", label: `Your place among ${ranked.length + 1} websites on domain rank, strongest first` },
-    ]);
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › Summary: linking websites, links, domain rank and broken links, yours beside your rivals'.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function summaryFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    // The headline: linking websites moved over the dates, beside the rival that moved most; else against a typical rival.
-    pushed(found, youMoved(data, "websites", "referringDomains", 1.4) ?? againstRivals(data, "websites", "referringDomains", apartScore(1.3), true));
-    pushed(found, rivalMovedMost(data, "rivalMoves", "referringDomains", 1.1));
-    pushed(found, youMoved(data, "rankMoved", "domainRank", 1.0));
-    pushed(found, youMoved(data, "linksMoved", "backlinks", 0.9));
-    pushed(found, strongestAgainst(data, "rank", 0.9));
-    // Many links from few websites: one website's links across every page (a footer, a "delivery page" link).
-    pushed(found, againstRivals(data, "perWebsite", "linksPerWebsite", apartScore(0.8)));
-    pushed(found, againstRivals(data, "broken", "brokenBacklinks", apartScore(0.6)));
-    pushed(found, againstRivals(data, "backlinks", "backlinks", apartScore(0.5)));
-    return found;
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › Compared with rivals: each website's links at its newest check, side by side.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function comparedFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    const { you, rivals } = websitesIn(data);
-    const mine = numberIn(you, "referringDomains");
-    const others = rivals.filter((row) => isNumber(row.referringDomains)).sort((left, right) => (right.referringDomains as number) - (left.referringDomains as number));
-    // The headline: your linking websites against the leader's, or, where you lead, the next one's.
-    if (you && mine !== null && others.length > 0) {
-      const leader = others[0];
-      const place = 1 + others.filter((row) => (row.referringDomains as number) > mine).length;
-      found.push(versus("leader", named(you)!, "referringDomains", mine, leader.referringDomains as number, named(leader)!, 1.5, [
-        { key: "place", value: place, unit: "count", label: `Your place among ${others.length + 1} websites on linking websites, most first` },
-      ]));
-    }
-    pushed(found, againstRivals(data, "typical", "referringDomains", apartScore(0.9)));
-    pushed(found, strongestAgainst(data, "rank", 1.0));
-    pushed(found, againstRivals(data, "perWebsite", "linksPerWebsite", apartScore(0.8)));
-    pushed(found, againstRivals(data, "backlinks", "backlinks", apartScore(0.6)));
-    return found;
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › Link quality: spam score, broken links, broken pages and nofollow websites, yours beside your rivals'.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function qualityFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    pushed(found, youMoved(data, "spam", "spamScore", 1.4) ?? againstRivals(data, "spam", "spamScore", apartScore(1.3), true));
-    pushed(found, rivalMovedMost(data, "rivalSpam", "spamScore", 1.0));
-    pushed(found, youMoved(data, "brokenMoved", "brokenBacklinks", 1.0) ?? againstRivals(data, "broken", "brokenBacklinks", apartScore(0.9)));
-    pushed(found, youMoved(data, "brokenPagesMoved", "brokenPages", 0.9) ?? againstRivals(data, "brokenPages", "brokenPages", apartScore(0.8)));
-    pushed(found, againstRivals(data, "nofollow", "nofollowWebsitesPercent", pointsScore(0.7)));
-    return found;
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › Where links come from: each breakdown's groups, your share of your links beside a typical rival's.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function whereFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    const rivals = text(namesIn(data).rivals, "A typical rival");
-    const breakdowns = rowsOf(data.breakdowns).filter((row) => named(row) !== null);
-    const gaps: Array<{ list: string; row: Row; mine: number; theirs: number; gap: number }> = [];
-    breakdowns.forEach((breakdown, at) => {
-      const list = named(breakdown)!;
-      const groups = rowsOf(breakdown.groups).filter((row) => named(row) !== null && isNumber(row.linksSharePercent) && isNumber(row.rivalsSharePercent));
-      if (groups.length === 0 || !isNumber(breakdown.rivals) || (breakdown.rivals as number) < 2) return;
-      // The headline: the first breakdown's biggest group (the country most links come from) against rivals'.
-      if (at === 0) {
-        const top = groups[0];
-        found.push(versus(list, named(top)!, "linksSharePercent", top.linksSharePercent as number, top.rivalsSharePercent as number, rivals, 1.3 + Math.min(0.4, Math.abs((top.linksSharePercent as number) - (top.rivalsSharePercent as number)) / 100)));
-      }
-      for (const row of groups.slice(at === 0 ? 1 : 0)) {
-        const mine = row.linksSharePercent as number;
-        const theirs = row.rivalsSharePercent as number;
-        if (Math.abs(mine - theirs) >= GROUP_POINTS && Math.max(mine, theirs) >= GROUP_LEAST) gaps.push({ list, row, mine, theirs, gap: Math.abs(mine - theirs) });
-      }
-    });
-    for (const one of firstOfEachList(gaps.sort((left, right) => right.gap - left.gap), 3)) {
-      found.push(versus(one.list, named(one.row)!, "linksSharePercent", one.mine, one.theirs, rivals, 0.8 + Math.min(0.5, one.gap / 100)));
-    }
-    return found;
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › Anchors: the words links use, over the whole list as summed on the server.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function anchorsFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    const whole = isRow(data.whole) ? data.whole : null;
-    const all = numberIn(whole, "backlinks");
-    if (!whole || all === null || all <= 0) return found;
-    const names = namesIn(data);
-    // The headline: the words used most, and their share of every link, with how few websites they come from.
-    const top = isRow(whole.top) ? whole.top : null;
-    if (top && named(top) && isNumber(top.backlinks)) {
-      found.push(partWith("top", named(top)!, "backlinks", top.backlinks as number, all, 1.2 + Math.min(0.5, (top.backlinks as number) / all), isNumber(top.referringDomains) ? [websitesFact(top.referringDomains as number, named(top)!)] : []));
-    }
-    const part = (key: string, name: string, score: (share: number) => number, least: number, enough: (row: Row) => boolean = () => true) => {
-      const row = isRow(whole[key]) ? (whole[key] as Row) : null;
-      const links = numberIn(row, "backlinks");
-      if (!row || links === null || links / all < least || !enough(row)) return;
-      found.push(partWith(key, name, "backlinks", links, all, score(links / all), isNumber(row.referringDomains) ? [websitesFact(row.referringDomains as number, name)] : []));
-    };
-    // The business's own name: said whatever its share, as the share every link profile is judged by.
-    part("brand", text(names.brand, "Links with your business's name"), (share) => 0.9 + Math.min(0.3, Math.abs(0.3 - share)), 0);
-    // Words that read as spam, from enough websites to be a campaign rather than one stray link.
-    part("spammy", text(names.spammy, "Words that read as spam"), () => 1.0, 0, (row) => (numberIn(row, "anchors") ?? 0) >= 3 && (numberIn(row, "referringDomains") ?? 0) >= 5);
-    part("noWords", text(names.noWords, "Links with no words"), (share) => 0.6 + Math.min(0.3, share), PART_LEAST);
-    part("fresh", text(names.fresh, "Words first seen in the last 3 months"), (share) => 0.5 + Math.min(0.3, share), 0, (row) => (numberIn(row, "anchors") ?? 0) >= 3);
-    return found;
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › Referring IPs: the servers and networks links come from, over every server.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function ipsFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    const whole = isRow(data.whole) ? data.whole : null;
-    if (!whole) return found;
-    const names = namesIn(data);
-    const websites = numberIn(whole, "referringDomains");
-    const links = numberIn(whole, "backlinks");
-    // The headline: the network holding the most linking websites, of every linking website.
-    const network = isRow(whole.topNetwork) ? whole.topNetwork : null;
-    if (network && named(network) && isNumber(network.referringDomains) && websites) {
-      found.push(partWith("network", named(network)!, "referringDomains", network.referringDomains as number, websites, 1.2 + Math.min(0.5, (network.referringDomains as number) / websites), isNumber(network.linkServers) ? [{ key: "servers", value: network.linkServers as number, unit: "count", label: `${named(network)}: servers` }] : []));
-    }
-    // The server carrying the most links, where it carries a tenth or more of them.
-    const server = isRow(whole.topServer) ? whole.topServer : null;
-    if (server && named(server) && isNumber(server.backlinks) && links && (server.backlinks as number) / links >= 0.1) {
-      found.push(partWith("server", named(server)!, "backlinks", server.backlinks as number, links, 1.0 + Math.min(0.5, (server.backlinks as number) / links), isNumber(server.referringDomains) ? [websitesFact(server.referringDomains as number, named(server)!)] : []));
-    }
-    // The three busiest networks together, of every linking website.
-    const networks = rowsOf(data.networks).filter((row) => isNumber(row.referringDomains));
-    if (networks.length >= 3 && websites) {
-      const three = networks.slice(0, 3).reduce((sum, row) => sum + (row.referringDomains as number), 0);
-      found.push(partOf("busiest", text(names.busiestThree, "The 3 busiest networks"), "referringDomains", three, websites, 0.8 + Math.min(0.4, three / websites)));
-    }
-    // Servers carrying one linking website each: how spread out the links are.
-    const one = numberIn(whole, "oneWebsiteServers");
-    const held = numberIn(whole, "serversHeld");
-    if (one !== null && held) found.push(partOf("oneWebsite", text(names.oneWebsite, "Servers with one linking website"), "linkServers", one, held, 0.6));
-    return found;
-  }
-
-  // -------------------------------------------------------------------------------------------------------------------------
-  // Backlinks › New and lost links: gained against lost in the dates, against the span before, and the step that lost most.
-  // -------------------------------------------------------------------------------------------------------------------------
-  function linkChangesFindings(data: Row): OwnFound[] {
-    const found: OwnFound[] = [];
-    const totals = isRow(data.totals) ? data.totals : null;
-    const before = isRow(data.before) ? data.before : null;
-    const pair = (row: Row | null, gained: string, lost: string) => (row && isNumber(row[gained]) && isNumber(row[lost]) ? { gained: row[gained] as number, lost: row[lost] as number } : null);
-    const links = pair(totals, "linksGained", "linksLost");
-    if (links && links.gained + links.lost > 0) found.push(newAgainstLost("links", "backlinks", links.gained, links.lost, 1.5, pair(before, "linksGained", "linksLost") ?? undefined));
-    const websites = pair(totals, "websitesGained", "websitesLost");
-    if (websites && websites.gained + websites.lost > 0) found.push(newAgainstLost("websites", "referringDomains", websites.gained, websites.lost, 1.3, pair(before, "websitesGained", "websitesLost") ?? undefined));
-    // The step that lost, and the one that gained, far more links than the others did on average.
-    const steps = rowsOf(data.steps).filter((row) => named(row) !== null);
-    const other = text(namesIn(data).otherSteps, "The others, on average");
-    for (const [field, base] of [["linksLost", 1.0], ["linksGained", 0.8]] as const) {
-      if (steps.length < 3) break;
-      const top = [...steps].filter((row) => isNumber(row[field])).sort((left, right) => (right[field] as number) - (left[field] as number))[0];
-      if (!top) continue;
-      const rest = steps.filter((row) => row !== top && isNumber(row[field]));
-      const mean = rest.reduce((sum, row) => sum + (row[field] as number), 0) / Math.max(1, rest.length);
-      const value = top[field] as number;
-      if (value >= STEP_LEAST && value >= mean * STEP_TIMES) found.push(versus(`step:${field}`, named(top)!, field, value, mean, other, base + Math.min(0.5, Math.log(ratioOf(value, mean)) / 6)));
-    }
-    return found;
-  }
+  // Backlinks' Summary, Compared with rivals, Link quality, Where links come from, Anchors, Referring IPs and New and lost
+  // links came off on 30 November 2026, with their rules (backlinks-trim-2026-11-30.md).
 
   // -------------------------------------------------------------------------------------------------------------------------
   // Keywords: what rose and fell, onto and off page one, and each website's searches beside yours.
@@ -639,13 +447,6 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
   }
 
   return {
-    "visibility.backlinks": { general: false, find: summaryFindings },
-    "visibility.backlinksCompared": { general: false, find: comparedFindings },
-    "visibility.backlinksQuality": { general: false, find: qualityFindings },
-    "visibility.backlinksWhere": { general: false, find: whereFindings },
-    "visibility.backlinksAnchors": { general: false, find: anchorsFindings },
-    "visibility.backlinksIps": { general: false, find: ipsFindings },
-    "visibility.backlinksNewLost": { general: false, find: linkChangesFindings },
     "visibility.keywords": { general: false, find: keywordsFindings },
     "visibility.keywordsBands": { general: false, find: bandsFindings },
     "visibility.keywordRecord": { general: false, find: searchFindings },

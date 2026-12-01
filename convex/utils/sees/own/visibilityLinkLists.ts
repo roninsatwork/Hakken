@@ -1,5 +1,5 @@
 import type { FindingFact } from "../findings";
-import { isNumber, isRow, named, partWithFacts, rowsOf, withRowNames, type OwnFound, type Row } from "./shared";
+import { isNumber, isRow, moved, named, partWithFacts, rowsOf, type OwnFound, type Row } from "./shared";
 import { vsBeside } from "./visibilityMarket";
 
 // ===========================================================================================================================
@@ -25,6 +25,20 @@ const fewNames = (rows: readonly Row[]) => rows.slice(0, 3).map((row) => named(r
 
 /** A share too small to be news on a screen's first page: under this. */
 const LEAST_SHARE = 0.05;
+
+/**
+ * A chart's 12 months as the screen hands them (`chart`, a row a month), and the first and newest month holding a figure:
+ * the move over the year the chart draws (backlinks-charts-plan-2026-12-01.md). None where under two months hold it.
+ */
+function yearMove(data: Row, field: string): { first: number; last: number } | null {
+  const months = rowsOf(data.chart).filter((row) => typeof row.day === "string" && isNumber(row[field])).sort((left, right) => String(left.day).localeCompare(String(right.day)));
+  if (months.length < 2) return null;
+  const first = months[0][field] as number;
+  const last = months[months.length - 1][field] as number;
+  return first > 0 ? { first, last } : null;
+}
+/** A chart's months summed for one figure: the websites first seen, or lost, over the 12 months. */
+const yearSum = (data: Row, field: string) => rowsOf(data.chart).reduce((total, row) => total + (isNumber(row[field]) ? (row[field] as number) : 0), 0);
 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Linking websites (`backlinks/domains`).
@@ -59,6 +73,15 @@ function linkingWebsitesFindings(data: Row): OwnFound[] {
   if (strongest && byLinks[0] && named(strongest) !== named(byLinks[0]) && isNumber(byLinks[0].domainRank)) {
     found.push(vsBeside("strongest", named(strongest)!, "domainRank", strongest.domainRank as number, byLinks[0].domainRank as number, named(byLinks[0])!, 1));
   }
+  // The two charts' 12 months: how referring domains and domain rank moved over the year, and the websites lost beside
+  // those new in it (backlinks-charts-plan-2026-12-01.md).
+  const domains = yearMove(data, "referringDomains");
+  if (domains) found.push(moved("year", nameIn(data, "referringDomainsYear", "Referring domains over the last 12 months"), "referringDomains", domains.last, domains.first, 1.5));
+  const rank = yearMove(data, "domainRank");
+  if (rank && rank.last !== rank.first) found.push(moved("rankYear", nameIn(data, "domainRankYear", "Domain rank over the last 12 months"), "domainRank", rank.last, rank.first, 1.2));
+  const gained = yearSum(data, "gained");
+  const lost = yearSum(data, "lost");
+  if (gained + lost > 0) found.push(vsBeside("newLost", nameIn(data, "lostYear", "Lost referring domains in the last 12 months"), "referringDomains", lost, gained, nameIn(data, "newYear", "New referring domains in the last 12 months"), 1.1));
   return found;
 }
 
@@ -84,14 +107,18 @@ function linkingWebsiteFindings(data: Row): OwnFound[] {
   if (listed > 0) {
     const of = `the ${listed} links listed`;
     const followed = numberIn(held, "followed") ?? 0;
-    found.push(partWithFacts("followed", nameIn(data, "followedHeld", "Its links search engines follow"), "linksListed", followed, listed, 1.1, { of }));
+    found.push(partWithFacts("followed", nameIn(data, "followedHeld", "Backlinks from this referring domain that are dofollow"), "linksListed", followed, listed, 1.1, { of }));
     const lost = numberIn(held, "lost") ?? 0;
-    if (lost > 0) found.push(partWithFacts("lost", nameIn(data, "lostHeld", "Its links now lost"), "linksListed", lost, listed, 1.3 + Math.min(0.4, lost / listed), { of }));
+    if (lost > 0) found.push(partWithFacts("lost", nameIn(data, "lostHeld", "Lost backlinks from this referring domain"), "linksListed", lost, listed, 1.3 + Math.min(0.4, lost / listed), { of }));
     const page = mostFirst(rowsOf(held.pages), "backlinks")[0];
     if (page) found.push(partWithFacts("page", named(page)!, "linksListed", page.backlinks as number, listed, 1.2, { of }));
     const anchor = mostFirst(rowsOf(held.anchors), "backlinks")[0];
     if (anchor) found.push(partWithFacts("anchor", named(anchor)!, "linksListed", anchor.backlinks as number, listed, 1, { of }));
   }
+  // The screen's chart: this website beside the strongest other website linking here (backlinks-charts-plan-2026-12-01.md).
+  const rank = numberIn(site, "domainRank");
+  const other = mostFirst(rowsOf(data.strongest), "domainRank").find((row) => named(row) !== name);
+  if (rank !== null && other) found.push(vsBeside("against", name, "domainRank", rank, other.domainRank as number, named(other)!, 1.3));
   return found;
 }
 
@@ -122,88 +149,49 @@ function brokenLinksFindings(data: Row): OwnFound[] {
   const websites = numberIn(broken, "websites");
   const everyWebsite = numberIn(broken, "everyWebsite");
   if (websites !== null && everyWebsite !== null && everyWebsite > 0) found.push(partWithFacts("websites", nameIn(data, "brokenWebsites", "Websites linking to pages that no longer work"), "referringDomains", websites, everyWebsite, 1.1));
+  // The chart's months, counted since 23 September 2026: how broken links moved since first counted.
+  const since = yearMove(data, "brokenBacklinks");
+  if (since && since.last !== since.first) found.push(moved("since", nameIn(data, "brokenSince", "Broken backlinks over the last 12 months"), "brokenBacklinks", since.last, since.first, 1.3));
   return found;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
-// All backlinks (`backlinks/all`).
+// A backlink's own page (`backlinks/domains/domain/link`, backlinks-charts-plan-2026-12-01.md).
 // ---------------------------------------------------------------------------------------------------------------------------
 
 /**
- * The links lost of every one listed (the headline), with the share followed; then, among the strongest listed, those
- * lost (the strongest of all among them, where it is), those pointing at a page that now redirects, and those search
- * engines don't follow.
+ * The link's page rank against the average of its website's other links listed (the headline); then, of those links,
+ * the ones search engines follow, those lost, the page they point at most and the words they use most.
  */
-function allBacklinksFindings(data: Row): OwnFound[] {
-  const all = partOf(data, "all");
-  const rows = rowsOf(data.strongest).filter((row) => named(row));
-  const found: OwnFound[] = [];
-  const listed = numberIn(all, "listed");
-  const followed = numberIn(all, "followedPercent");
-  const followedFact: FindingFact[] = followed !== null ? [{ key: "followed", value: followed, unit: "percent", label: "the links listed that search engines follow" }] : [];
-  if (listed !== null && listed > 0) found.push(partWithFacts("lost", nameIn(data, "lostLinks", "Links now lost"), "backlinks", numberIn(all, "lost") ?? 0, listed, 2, { extra: followedFact }));
-  if (rows.length === 0) return found;
-  const of = `the ${rows.length} strongest links listed`;
-  const strongest = mostFirst(rows, "domainRank")[0];
-  const flagged = (field: string) => mostFirst(rows.filter((row) => row[field] === 1), "domainRank");
-  const lost = flagged("lost");
-  if (lost.length > 0) {
-    const strongestLost = strongest !== undefined && strongest.lost === 1;
-    const extra: FindingFact[] = strongestLost ? [{ key: "strongest", value: strongest.domainRank as number, unit: "score", label: `${named(strongest)}: domain rank, the strongest link of all, now lost` }] : [];
-    found.push(withRows(partWithFacts("strongestLost", nameIn(data, "lostStrongest", "Lost links among your strongest"), "linksListed", lost.length, rows.length, 1.4 + (strongestLost ? 0.3 : 0), { of, extra }), lost));
-  }
-  const movesOn = flagged("movesOn");
-  if (movesOn.length > 0) found.push(withRows(partWithFacts("movesOn", nameIn(data, "redirectedLinks", "Links to pages that now redirect"), "linksListed", movesOn.length, rows.length, 1.2, { of }), movesOn));
-  const notFollowed = flagged("notFollowed");
-  if (notFollowed.length / rows.length >= LEAST_SHARE) found.push(withRows(partWithFacts("notFollowed", nameIn(data, "notFollowedLinks", "Links search engines don't follow"), "linksListed", notFollowed.length, rows.length, 1, { of }), notFollowed));
-  return found;
-}
-
-const withRows = (found: OwnFound, rows: readonly Row[]) => withRowNames(found, rows.map((row) => named(row)!));
-
-// ---------------------------------------------------------------------------------------------------------------------------
-// An anchor's own screen (`backlinks/anchors/anchor`).
-// ---------------------------------------------------------------------------------------------------------------------------
-
-/**
- * The words' links against every link (the headline) and their linking websites against every one; their links from each
- * website against the whole profile's (a footer credit gives hundreds from one website); and, of the links listed, the
- * page they point at most and the website giving most.
- */
-function anchorFindings(data: Row): OwnFound[] {
-  const anchor = partOf(data, "anchorText");
-  const whole = partOf(data, "whole");
-  const held = partOf(data, "held");
-  const name = named(anchor);
+function backlinkFindings(data: Row): OwnFound[] {
+  const link = partOf(data, "backlink");
+  const others = partOf(data, "others");
+  const name = named(link);
   if (!name) return [];
   const found: OwnFound[] = [];
-  const backlinks = numberIn(anchor, "backlinks");
-  const every = numberIn(whole, "backlinks");
-  if (backlinks !== null && every !== null && every > 0) found.push(partWithFacts("share", name, "backlinks", backlinks, every, 2));
-  const websites = numberIn(anchor, "referringDomains");
-  const everyWebsite = numberIn(whole, "referringDomains");
-  if (websites !== null && everyWebsite !== null && everyWebsite > 0) found.push(partWithFacts("websites", name, "referringDomains", websites, everyWebsite, 1.4));
-  const perWebsite = numberIn(anchor, "linksPerWebsite");
-  const wholePerWebsite = numberIn(whole, "linksPerWebsite");
-  if (perWebsite !== null && wholePerWebsite !== null && wholePerWebsite > 0 && (perWebsite / wholePerWebsite >= 1.5 || perWebsite / wholePerWebsite <= 1 / 1.5)) {
-    found.push(vsBeside("perWebsite", name, "linksPerWebsite", perWebsite, wholePerWebsite, named(whole) ?? "The whole website", 1.3 + Math.min(0.5, Math.abs(Math.log(perWebsite / wholePerWebsite)) / 6)));
-  }
-  const listed = numberIn(held, "listed") ?? 0;
+  const rank = numberIn(link, "pageRank");
+  const average = numberIn(others, "pageRankAverage");
+  if (rank !== null && average !== null) found.push(vsBeside("pageRank", nameIn(data, "thisBacklink", "This backlink"), "pageRank", rank, average, nameIn(data, "linksAverage", "Other backlinks from the same referring domain, on average"), 2));
+  const listed = numberIn(others, "listed") ?? 0;
   if (listed > 0) {
-    const of = `the ${listed} links listed`;
-    const page = mostFirst(rowsOf(held.pages), "backlinks")[0];
-    if (page) found.push(partWithFacts("page", named(page)!, "linksListed", page.backlinks as number, listed, 1, { of }));
-    const site = mostFirst(rowsOf(held.websites), "backlinks")[0];
-    if (site) found.push(partWithFacts("website", named(site)!, "linksListed", site.backlinks as number, listed, 0.9, { of }));
+    const of = `the ${listed} links listed from ${name}`;
+    found.push(partWithFacts("followed", nameIn(data, "followedHeld", "Backlinks from this referring domain that are dofollow"), "linksListed", numberIn(others, "followed") ?? 0, listed, 1.1, { of }));
+    const lost = numberIn(others, "lost") ?? 0;
+    if (lost > 0) found.push(partWithFacts("lost", nameIn(data, "lostHeld", "Lost backlinks from this referring domain"), "linksListed", lost, listed, 1.3 + Math.min(0.4, lost / listed), { of }));
+    const page = mostFirst(rowsOf(others.pages), "backlinks")[0];
+    if (page) found.push(partWithFacts("page", named(page)!, "linksListed", page.backlinks as number, listed, 1.2, { of }));
+    const anchor = mostFirst(rowsOf(others.anchors), "backlinks")[0];
+    if (anchor) found.push(partWithFacts("anchor", named(anchor)!, "linksListed", anchor.backlinks as number, listed, 1, { of }));
   }
   return found;
 }
+
+// All backlinks and an anchor's own screen came off on 30 November 2026, with their rules (backlinks-trim-2026-11-30.md).
 
 /** Joined into `VISIBILITY_OWN` (`own/visibility.ts`). */
 export const VISIBILITY_LINK_LISTS_OWN: Readonly<Record<string, { general: boolean; find: (data: Row) => OwnFound[] }>> = {
   "visibility.backlinksDomains": { general: false, find: linkingWebsitesFindings },
   "visibility.backlinksDomain": { general: false, find: linkingWebsiteFindings },
   "visibility.backlinksBroken": { general: false, find: brokenLinksFindings },
-  "visibility.backlinksAll": { general: false, find: allBacklinksFindings },
-  "visibility.backlinksAnchor": { general: false, find: anchorFindings },
+  "visibility.backlinksLink": { general: false, find: backlinkFindings },
 };

@@ -6,10 +6,9 @@ import { readOverviewGaps } from "../siteAiOverviewGaps";
 import { readListCitedPages, readMentions, readShareOfVoice } from "../siteAi";
 import { readBusinessesRecommended, readNotCitedPages } from "../siteAiApps";
 import { readAiPageDetail } from "../siteAiPageDetail";
-import { readKeywordAngle, readListAngles, readTrackedFanOut } from "../siteAngles";
-import { readAnswerQuestions, readAnswerRecord, readListAnswers } from "../siteAnswers";
+import { readKeywordAngle, readListAngles } from "../siteAngles";
+import { readAnswerRecord } from "../siteAnswers";
 import { readAnswerShown } from "../siteAnswerShown";
-import { readYourAssets } from "../siteAssets";
 import { readBandMoves, readListBandMoves } from "../siteBands";
 import { readRadarOverview, readRadarSources } from "../siteBrandRadar";
 import { readBusinessDetail } from "../siteBusinessDetail";
@@ -19,44 +18,32 @@ import { readContentGap, readListRivals, readMarketMap, readOrganicCompetitors, 
 import { readSiteAudit } from "../siteCrawl";
 import { readCrawlProblemPages } from "../siteCrawlDetail";
 import { readDiscoveryTotal, readSharedWithRival } from "../siteDiscovery";
-import { readListSearches, readSearchPositions, readSearchPositionsAcross } from "../siteGoogle";
-import { readListAbove, readListFeatures, readListQuestions } from "../siteGoogleSerp";
+import { readSearchPositionsAcross } from "../siteGoogle";
 import { readKeywordFigures, readListKeywords, readListMoves, readListPages, readListSections, readPageFigures } from "../siteKeywords";
-import {
-  readAnchorFigures, readLinkChangeSteps, readListAnchors, readListBacklinks, readListBrokenBacklinks, readListReferringDomains, readListReferringIps,
-  readServerFigures, readTopSubnets,
-} from "../siteLinkLists";
-import { readAnchorRecord, readLinkingWebsiteRecord } from "../siteLinkRecords";
-import { readLinkListTotals, readLinkProfile, readLinkProfilesAgainstRivals } from "../siteLinks";
+import { readListBrokenBacklinks, readListReferringDomains, readReferringDomainMonths } from "../siteLinkLists";
+import { readBacklinkRecord, readLinkingWebsiteRecord } from "../siteLinkRecords";
+import { readLinkListTotals } from "../siteLinks";
 import { readLocalListings } from "../siteLocalListings";
 import { readMapRankings, readMapSearch } from "../siteLocalMaps";
 import { readLocalMarket, readRivalActivity } from "../siteLocalMarket";
 import { readBusinessProfile, readEveryOffice } from "../siteLocalProfile";
 import { readOverviewExtras } from "../siteOverview";
-import { readListPaidKeywords } from "../sitePaid";
 import { readQuestionDetail, readWebsiteDetail } from "../siteRadarDetails";
 import { readFeatureKeywords, readKeywordRecord, readPageRecord, readSharedSearches } from "../siteRecords";
 import { readPageChecks } from "../sitePageChecks";
 import { readReviewsAgainstRivals, readWhatCustomersSay, readYourReviews } from "../siteReviews";
 import { readRivalCitedPages } from "../siteRivalCited";
 import { readRivalMoves } from "../siteRivalMoves";
-import { readMentionsAgainstRivals, readWebMentions, readWhereToGetListed } from "../siteWebMentions";
 import { readMySite } from "../sites";
-import { readListYourPages } from "../yourPages";
 import { periodSpan, spanBefore, stepOf, ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import {
-  aboveSeen, aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, featureNameFrom, featuresSeen,
-  marketMapRows, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen, radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen,
-  shareSeen, sideBySideSeen, trackedFanOutRows, webMentionsSeen, winsLossesSeen, ENGLISH_STEPS,
+  aiMentionsSeen, auditCheckNameFrom, auditSeen, capitalised, engineNameFrom, marketMapRows, marketSeen, overviewSeen,
+  radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
-import {
-  anchorsSees, comparedSees, ipsSees, linkChangesSees, linkGroupNameFrom, qualitySees, summarySees, whereSees,
-} from "../utils/sees/eyeData/visibilityBacklinks";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, readBandMove, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
-import { allBacklinksSees, anchorSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
+import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
 import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
-import { questionSees, sourceWebsiteSees, sourcesSees, yourPagesEye } from "../utils/sees/eyeData/visibilityRadar";
-import { englishDay } from "../utils/sees/eyeData/englishDays";
+import { questionSees, sourceWebsiteSees, sourcesSees } from "../utils/sees/eyeData/visibilityRadar";
 import { pageKindLabel } from "../utils/sees/eyeData/searchConsoleWords";
 import { englishNames, englishWords } from "../utils/sees/serverWords";
 import type { EyeBuilders, EyeReads, EyeRun } from "./types";
@@ -111,13 +98,7 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.site": siteForEye,
   "vis.series": read(readSiteSeries),
   "vis.extras": read(readOverviewExtras),
-  "vis.above": read(readListAbove),
-  "vis.features": read(readListFeatures),
-  "vis.questions": read(readListQuestions),
-  "vis.searches": read(readListSearches),
-  "vis.searchPositions": read(readSearchPositions),
   "vis.searchPositionsAcross": read(readSearchPositionsAcross),
-  "vis.trackedFanOut": read(readTrackedFanOut),
   "vis.moves": read(readListMoves),
   "vis.featureKeywords": read(readFeatureKeywords),
   "vis.andRivals": read(readSiteAndRivals),
@@ -131,8 +112,6 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.sharedSearches": read(readSharedSearches),
   "vis.rivalCited": read(readRivalCitedPages),
   "vis.suggested": read(readSuggested),
-  "vis.answerQuestions": read(readAnswerQuestions),
-  "vis.answers": read(readListAnswers),
   "vis.answerRecord": read(readAnswerRecord),
   "vis.answerShown": read(readAnswerShown),
   "vis.businesses": read(readBusinessesRecommended),
@@ -142,32 +121,19 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.share": read(readShareOfVoice),
   "vis.citedPages": read(readListCitedPages),
   "vis.aiPage": read(readAiPageDetail),
-  "vis.webMentions": read(readWebMentions),
-  "vis.listed": read(readWhereToGetListed),
-  "vis.mentionsRivals": read(readMentionsAgainstRivals),
   "vis.reviews": read(readYourReviews),
   "vis.reviewsRivals": read(readReviewsAgainstRivals),
   "vis.reviewsSay": read(readWhatCustomersSay),
-  "vis.paidKeywords": read(readListPaidKeywords),
   "vis.audit": read(readSiteAudit),
   "vis.problemPages": read(readCrawlProblemPages),
   "vis.moneyPages": read(readSiteMoneyPages),
-  "vis.assets": read(readYourAssets),
   // Backlinks.
-  "vis.linkProfile": read(readLinkProfile),
-  "vis.linkProfiles": read(readLinkProfilesAgainstRivals),
   "vis.linkTotals": read(readLinkListTotals),
-  "vis.backlinks": read(readListBacklinks),
   "vis.brokenBacklinks": read(readListBrokenBacklinks),
   "vis.referringDomains": read(readListReferringDomains),
   "vis.linkingWebsite": read(readLinkingWebsiteRecord),
-  "vis.anchors": read(readListAnchors),
-  "vis.anchorFigures": read(readAnchorFigures),
-  "vis.anchorRecord": read(readAnchorRecord),
-  "vis.referringIps": read(readListReferringIps),
-  "vis.subnets": read(readTopSubnets),
-  "vis.serverFigures": read(readServerFigures),
-  "vis.linkChanges": read(readLinkChangeSteps),
+  "vis.backlink": read(readBacklinkRecord),
+  "vis.referringDomainMonths": read(readReferringDomainMonths),
   // Keywords.
   "vis.keywords": read(readListKeywords),
   "vis.keywordFigures": read(readKeywordFigures),
@@ -198,7 +164,6 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.radarQuestion": read(readQuestionDetail),
   "vis.radarWebsite": read(readWebsiteDetail),
   // Your pages.
-  "vis.yourPages": read(readListYourPages),
 };
 
 /** A calendar period's days on a Visibility screen and the step its charts draw in, as the Dates menu reads them (`parseSitePeriod`). */
@@ -207,6 +172,18 @@ function datesOf(period: CalendarPeriod) {
   const span = periodSpan(period, today, today) ?? { from: today, to: today, whole: false };
   const before = spanBefore(period, span);
   return { from: span.from, to: span.to, step: stepOf(period), before: { from: before.from, to: before.to } };
+}
+
+/**
+ * The last 12 months a 12-month chart draws, whatever the dates (`lastTwelveMonths`, `useYearSeries`): this month and
+ * the 11 before it, as `2025-12` … `2026-11`, and the days its series is read over.
+ */
+function yearOf() {
+  const today = ukDay();
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7)) - 1;
+  const months = Array.from({ length: 12 }, (_, index) => new Date(Date.UTC(year, month - 11 + index, 1)).toISOString().slice(0, 7));
+  return { months, from: `${months[0]}-01`, to: today };
 }
 
 /** A list's first page as a screen opens it: 25 rows (`SITE_DEFAULT_ROWS`), in the given order. */
@@ -264,64 +241,13 @@ export const VISIBILITY_EYES: EyeBuilders = {
     return overviewSeen(own?.[0], (extras ?? undefined) as Any, engineName(), englishNames("sites.overview.eye", ["middle", "shared"])) ?? null;
   },
 
-  // --- Google results ---
-
-  /** Who ranks above you (`google/above`). */
-  "visibility.googleAbove": async (run, { siteId }) => {
-    const rows = await run("vis.above", { siteId });
-    return rows ? aboveSeen(rows as Any, englishNames("sites.googleAbove.eye", ["aboveYou", "first", "notOnPage"])) : null;
-  },
-
-  /** Tracked fan-out queries (`google/fan-out`). */
-  "visibility.googleFanOut": async (run, { siteId }) => {
-    const [standings, fanOut] = await Promise.all([run("vis.searches", { siteId }), run("vis.trackedFanOut", { siteId })]) as [Any[] | null, { rows: Any[]; own: boolean; tracking: unknown } | null];
-    if (!standings || !fanOut) return null;
-    return { rows: trackedFanOutRows(standings, fanOut), own: fanOut.own, tracking: fanOut.tracking };
-  },
-
-  /** Search features (`google/features`). */
-  "visibility.googleFeatures": async (run, { siteId, period }) => {
-    const [open, data, own] = await Promise.all([site(run, siteId), run("vis.features", { siteId }), series(run, siteId, datesOf(period))]);
-    if (!data) return null;
-    return featuresSeen(data as Any, own?.[0], featureNameFrom(englishWords("sites.common.features")), { host: open?.host ?? "", withSite: englishWords("sites.googleFeatures")("seriesWithSite") });
-  },
+  // --- Google results left Visibility on 30 November 2026 (google-results-removal-2026-11-30.md); a feature's searches,
+  // which the Overview opens, stays. ---
 
   /** A search feature's searches (`google/features/feature`): the feature from the key. */
   "visibility.googleFeature": async (run, { siteId, key }) => {
     if (!key || !["ai_overview_reference", "featured_snippet", "local_pack"].includes(key)) return null;
     return await listPage(run, "vis.featureKeywords", { siteId, feature: key, ...firstPage("volume", "desc") });
-  },
-
-  /** Wins and losses (`google/moves`): the moves up, the biggest first. */
-  "visibility.googleMoves": async (run, { siteId, period }) => {
-    const dates = datesOf(period);
-    const open = await site(run, siteId);
-    if (!open) return null;
-    // A site checked once has nothing to compare with, and lists no moves.
-    const firstCheckOnly = open.checkDays.length === 1;
-    const [now, before, moves] = await Promise.all([
-      series(run, siteId, dates),
-      series(run, siteId, { ...dates.before, step: dates.step }),
-      firstCheckOnly ? Promise.resolve(null) : listPage(run, "vis.moves", { siteId, status: "UP", ...firstPage("change", "desc") }),
-    ]);
-    if (!now) return null;
-    const t = englishWords("sites.googleMoves");
-    const tp = englishWords("common.periods");
-    const names = { up: t("up"), down: t("down"), dates: tp(period), usual: englishWords("sites.googleMoves.eye")("usual", { step: dates.step }), before: capitalised(tp(`before.${period}`)) };
-    return winsLossesSeen(now[0], before?.[0], (moves as { rows?: Any[] } | null)?.rows, dates.step, names);
-  },
-
-  /** Questions people ask (`google/questions`). */
-  "visibility.googleQuestions": async (run, { siteId }) => await run("vis.questions", { siteId }),
-
-  /** Your searches (`google/searches`): the chart's lines are the first five searches ranking. */
-  "visibility.googleSearches": async (run, { siteId, period }) => {
-    const rows = await run("vis.searches", { siteId }) as Array<{ keyword: string; lastPosition: number | null }> | null;
-    if (!rows) return null;
-    const dates = datesOf(period);
-    const charted = rows.filter((row) => row.lastPosition !== null).slice(0, 5).map((row) => row.keyword);
-    const positions = charted.length > 0 ? await run("vis.searchPositions", { siteId, keywords: charted, from: dates.from, to: dates.to, step: dates.step }) : undefined;
-    return searchesSeen(rows as Any, positions, { ...englishNames("sites.googleSearches.eye", ["pageOne", "best"]), slipping: englishWords("sites.googleSearches")("verdicts.SLIPPING") });
   },
 
   // --- Competitors ---
@@ -383,15 +309,8 @@ export const VISIBILITY_EYES: EyeBuilders = {
 
   // --- AI answers ---
 
-  /** Full answers (`ai/answers`): the first question on the list, its newest answers in the dates. */
-  "visibility.aiAnswers": async (run, { siteId, period }) => {
-    const catalogue = await run("vis.answerQuestions", { siteId }) as { questions: Array<{ prompt: string }> } | null;
-    if (!catalogue) return null;
-    const chosen = catalogue.questions[0] ?? null;
-    const dates = datesOf(period);
-    const answers = chosen ? await listPage(run, "vis.answers", { siteId, prompt: chosen.prompt, from: dates.from, to: dates.to, ...firstPage("day", "desc") }) : null;
-    return { catalogue, ...(answers ? { answers } : {}) };
-  },
+  // Full answers (`ai/answers`) came off Visibility on 30 November 2026 (full-answers-removal-plan-2026-11-25.md, R5): a
+  // question's page in Generative Search shows the same answers.
 
   /** An answer's own screen (`ai/answers/answer`): the answer from the key. */
   "visibility.aiAnswer": async (run, { siteId, key }) => {
@@ -427,27 +346,7 @@ export const VISIBILITY_EYES: EyeBuilders = {
   /** Cited pages (`ai/sources`). */
   "visibility.aiSources": async (run, { siteId }) => await run("vis.citedPages", { siteId }),
 
-  // --- Web mentions ---
-
-  /** All mentions (`mentions`). */
-  "visibility.mentions": async (run, { siteId, period }) => {
-    const [open, data] = await Promise.all([site(run, siteId), run("vis.webMentions", { siteId, period }) as Promise<{ rows: Any[]; names: string[] } | null>]);
-    if (!data) return null;
-    const dates = datesOf(period);
-    const t = englishWords("sites.mentions");
-    return webMentionsSeen(data.rows, { from: dates.from, to: dates.to, before: dates.before }, {
-      kinds: (kind) => t(`kindsMany.${kind}`), kind: (kind) => t(`kinds.${kind}`), tone: (tone) => t(`toneOne.${tone}`),
-    }, { business: data.names[0] ?? open?.host ?? "", noLink: englishWords("sites.mentions.eye")("noLink"), badly: t("figures.badly") });
-  },
-
-  /** Where to get listed (`mentions/listed`). */
-  "visibility.mentionsListed": async (run, { siteId }) => await run("vis.listed", { siteId }),
-
-  /** Mentions against rivals (`mentions/rivals`). */
-  "visibility.mentionsRivals": async (run, { siteId, period }) => {
-    const data = await run("vis.mentionsRivals", { siteId, period, step: datesOf(period).step });
-    return data ? mentionsRivalsSeen(data as Any, englishNames("sites.mentions.rivals.eye", ["middle"])) : null;
-  },
+  // Web mentions came off Visibility on 30 November 2026, all three pages (web-mentions-removal-2026-11-30.md).
 
   // --- Reviews ---
 
@@ -475,18 +374,7 @@ export const VISIBILITY_EYES: EyeBuilders = {
   /** What customers say (`reviews/say`): every office together. */
   "visibility.reviewsSay": async (run, { siteId }) => await run("vis.reviewsSay", { siteId }),
 
-  // --- Paid search, Site audit and Your assets ---
-
-  /** Paid search (`paid`). */
-  "visibility.paid": async (run, { siteId, period }) => {
-    const [open, own] = await Promise.all([site(run, siteId), series(run, siteId, datesOf(period))]);
-    const line = own?.[0];
-    if (!line) return null;
-    return paidSeen(line, { name: open?.host ?? "", visitsName: englishWords("sites.paid")("traffic"), beforeName: englishWords("sites.paid.eye")("before") });
-  },
-
-  /** Paid keywords (`paid/keywords`): the most visits first. */
-  "visibility.paidKeywords": async (run, { siteId }) => await listPage(run, "vis.paidKeywords", { siteId, ...firstPage("traffic", "desc") }),
+  // --- Site audit and Your assets. Paid search left Visibility on 30 November 2026 (paid-search-removal-2026-11-30.md). ---
 
   /** Site audit (`audit`): bought for a company's own websites only. */
   "visibility.audit": async (run, { siteId, period }) => {
@@ -505,97 +393,59 @@ export const VISIBILITY_EYES: EyeBuilders = {
     return { check: key, issue: audit?.issues.find((entry) => entry.check === key) ?? null, found };
   },
 
-  /** Your assets (`assets`). */
-  "visibility.assets": async (run, { siteId }) => await run("vis.assets", { siteId }),
+  // Your assets (`assets`) and Your pages (`your-pages`) came off Visibility on 30 November 2026
+  // (your-assets-and-pages-removal-2026-11-30.md).
 
-  // --- Backlinks ---
-
-  /** Summary (`backlinks`): yours and each rival's lines on the dates. */
-  "visibility.backlinks": async (run, { siteId, period }) => summarySees((await series(run, siteId, datesOf(period), true)) ?? undefined, { rivals: seesNames()("rivals") }) ?? null,
+  // --- Backlinks: Referring domains, a linking website and Broken backlinks. The other eight pages came off on 30
+  // November 2026 (backlinks-trim-2026-11-30.md). ---
 
   /** Referring domains (`backlinks/domains`): the strongest first, the box's counts over the whole list, and every link counted. */
   "visibility.backlinksDomains": async (run, { siteId }) => {
-    const [domains, totals] = await Promise.all([listPage(run, "vis.referringDomains", { siteId, ...firstPage("rank", "desc") }), run("vis.linkTotals", { siteId })]);
-    return linkingWebsitesSees(domains as Any, totals as Any, englishNames("sites.seesNames", ["linkingNow", "stoppedLinking"]) as Any) ?? null;
+    const year = yearOf();
+    const [domains, totals, lines, months] = await Promise.all([
+      listPage(run, "vis.referringDomains", { siteId, ...firstPage("rank", "desc") }),
+      run("vis.linkTotals", { siteId }),
+      series(run, siteId, { from: year.from, to: year.to, step: "month" }),
+      run("vis.referringDomainMonths", { siteId, from: year.months[0], to: year.months[year.months.length - 1] }) as Promise<{ months: never[] } | null>,
+    ]);
+    const names = englishNames("sites.seesNames", ["linkingNow", "stoppedLinking", "referringDomainsYear", "domainRankYear", "lostYear", "newYear"]);
+    // The two charts' 12 months, as the screen hands them (backlinks-charts-plan-2026-12-01.md).
+    const chart = lines && months ? { series: ((lines[0] as { points?: never[] } | undefined)?.points ?? []), months: months.months } : undefined;
+    return linkingWebsitesSees(domains as Any, totals as Any, names as Any, chart) ?? null;
   },
 
   /** A linking website's own screen (`backlinks/domains/domain`): the website from the key, beside every link counted. */
   "visibility.backlinksDomain": async (run, { siteId, key }) => {
     if (!key) return null;
-    const [record, totals] = await Promise.all([run("vis.linkingWebsite", { siteId, domain: hostOfKey(key) }), run("vis.linkTotals", { siteId })]);
-    return linkingWebsiteSees(record as Any, totals as Any, { noAnchor: noAnchor(), ...englishNames("sites.seesNames", ["followedHeld", "lostHeld"]) } as Any) ?? null;
+    const [record, totals, strongest] = await Promise.all([
+      run("vis.linkingWebsite", { siteId, domain: hostOfKey(key) }),
+      run("vis.linkTotals", { siteId }),
+      // The ten strongest websites linking here, which the screen's chart sets this one beside.
+      listPage(run, "vis.referringDomains", { siteId, status: "LIVE", sort: "rank", direction: "desc", page: 1, rows: 10 }) as Promise<{ rows: never[] } | null>,
+    ]);
+    return linkingWebsiteSees(record as Any, totals as Any, { noAnchor: noAnchor(), ...englishNames("sites.seesNames", ["followedHeld", "lostHeld"]) } as Any, strongest?.rows) ?? null;
   },
 
-  /** Referring IPs (`backlinks/ips`): bought for a company's own websites only; the most links first. */
-  "visibility.backlinksIps": async (run, { siteId }) => {
-    if (!(await ownSite(run, siteId))) return null;
-    const [profile, subnets, servers, figures] = await Promise.all([
-      run("vis.linkProfile", { siteId }), run("vis.subnets", { siteId }), listPage(run, "vis.referringIps", { siteId, ...firstPage("backlinks", "desc") }), run("vis.serverFigures", { siteId }),
-    ]);
-    const names = seesNames();
-    return ipsSees(profile as Any, (subnets ?? undefined) as Any, (servers ?? undefined) as Any, (figures ?? undefined) as Any, { oneWebsite: names("oneWebsite"), busiestThree: names("busiestThree") }) ?? null;
+  /** A backlink's own page (`backlinks/domains/domain/link`): the link by its id, beside its website's other links listed. */
+  "visibility.backlinksLink": async (run, { siteId, key }) => {
+    if (!key) return null;
+    const record = await run("vis.backlink", { siteId, link: key.trim() }) as { link: { domainFrom: string } | null } | null;
+    if (!record?.link) return null;
+    const website = await run("vis.linkingWebsite", { siteId, domain: record.link.domainFrom });
+    return backlinkSees(record as Any, website as Any, { noAnchor: noAnchor(), ...englishNames("sites.seesNames", ["thisBacklink", "linksAverage", "followedHeld", "lostHeld"]) } as Any) ?? null;
   },
 
   /** Broken backlinks (`backlinks/broken`): bought for a company's own websites only; the strongest linking website first. */
   "visibility.backlinksBroken": async (run, { siteId }) => {
     if (!(await ownSite(run, siteId))) return null;
-    const [broken, totals] = await Promise.all([listPage(run, "vis.brokenBacklinks", { siteId, ...firstPage("domainRank", "desc") }), run("vis.linkTotals", { siteId })]);
-    return brokenLinksSees(broken as Any, totals as Any, englishNames("sites.seesNames", ["brokenLinks", "brokenFollowed", "brokenWebsites"]) as Any) ?? null;
-  },
-
-  /** Link quality (`backlinks/quality`): the newest summary, the lines on the dates and each rival's summary. */
-  "visibility.backlinksQuality": async (run, { siteId, period }) => {
-    const [profile, lines, profiles] = await Promise.all([run("vis.linkProfile", { siteId }), series(run, siteId, datesOf(period), true), run("vis.linkProfiles", { siteId })]);
-    return qualitySees(profile as Any, lines ?? undefined, (profiles ?? undefined) as Any, { rivals: seesNames()("rivals") }) ?? null;
-  },
-
-  /** Compared with rivals (`backlinks/compared`). */
-  "visibility.backlinksCompared": async (run, { siteId }) => comparedSees(((await run("vis.andRivals", { siteId })) ?? undefined) as Any, { rivals: seesNames()("rivals") }) ?? null,
-
-  /** All backlinks (`backlinks/all`): bought for a company's own websites only; the strongest link from each website. */
-  "visibility.backlinksAll": async (run, { siteId }) => {
-    if (!(await ownSite(run, siteId))) return null;
-    const [backlinks, totals] = await Promise.all([listPage(run, "vis.backlinks", { siteId, ...firstPage("domainRank", "desc") }), run("vis.linkTotals", { siteId })]);
-    return allBacklinksSees(backlinks as Any, totals as Any, englishNames("sites.seesNames", ["lostLinks", "lostStrongest", "redirectedLinks", "notFollowedLinks"]) as Any) ?? null;
-  },
-
-  /** New and lost links (`backlinks/new-lost`): bought for a company's own websites only; the dates and the span before. */
-  "visibility.backlinksNewLost": async (run, { siteId, period }) => {
-    if (!(await ownSite(run, siteId))) return null;
-    const dates = datesOf(period);
-    const [points, before] = await Promise.all([
-      run("vis.linkChanges", { siteId, from: dates.from, to: dates.to, step: dates.step }),
-      run("vis.linkChanges", { siteId, from: dates.before.from, to: dates.before.to, step: dates.step }),
+    const year = yearOf();
+    const [broken, totals, lines] = await Promise.all([
+      listPage(run, "vis.brokenBacklinks", { siteId, ...firstPage("domainRank", "desc") }),
+      run("vis.linkTotals", { siteId }),
+      series(run, siteId, { from: year.from, to: year.to, step: "month" }),
     ]);
-    const other = dates.step === "month" ? "otherMonths" : dates.step === "week" ? "otherWeeks" : "otherDays";
-    // Each step named as the table names it: a month as "October 2026", else its day (`formatMonth`, `formatDay`).
-    const stepName = (day: string) => (dates.step === "month" ? ENGLISH_STEPS.month(day.slice(0, 7)) : englishDay(day));
-    return linkChangesSees((points ?? undefined) as Any, (before ?? undefined) as Any, dates, stepName, { otherSteps: seesNames()(other) }) ?? null;
-  },
-
-  /** Where links come from (`backlinks/where`): every breakdown the picker offers, yours beside a typical rival's. */
-  "visibility.backlinksWhere": async (run, { siteId }) => {
-    const profiles = await run("vis.linkProfiles", { siteId });
-    const words = englishWords("sites.linkSources");
-    const regions = typeof Intl.DisplayNames === "function" ? new Intl.DisplayNames(["en"], { type: "region" }) : null;
-    return whereSees((profiles ?? undefined) as Any, linkGroupNameFrom(words, regions), (breakdown) => words(`breakdowns.${breakdown}`), { rivals: seesNames()("rivals") }) ?? null;
-  },
-
-  /** Anchors (`backlinks/anchors`): bought for a company's own websites only; the most links first, and the whole list summed. */
-  "visibility.backlinksAnchors": async (run, { siteId }) => {
-    if (!(await ownSite(run, siteId))) return null;
-    const [anchors, figures] = await Promise.all([listPage(run, "vis.anchors", { siteId, ...firstPage("backlinks", "desc") }), run("vis.anchorFigures", { siteId })]);
-    const names = seesNames();
-    return anchorsSees((anchors ?? undefined) as Any, (figures ?? undefined) as Any, {
-      noAnchor: noAnchor(), noWords: names("noWords"), brand: names("brand"), spammy: names("spammy"), fresh: names("fresh"),
-    }) ?? null;
-  },
-
-  /** An anchor's own screen (`backlinks/anchors/anchor`): the words from the key, beside every link counted. */
-  "visibility.backlinksAnchor": async (run, { siteId, key }) => {
-    if (!key) return null;
-    const [record, totals] = await Promise.all([run("vis.anchorRecord", { siteId, anchor: key }), run("vis.linkTotals", { siteId })]);
-    return anchorSees(record as Any, totals as Any, { noAnchor: noAnchor(), wholeWebsite: seesNames()("wholeWebsite") }) ?? null;
+    const names = englishNames("sites.seesNames", ["brokenLinks", "brokenFollowed", "brokenWebsites", "brokenSince"]);
+    return brokenLinksSees(broken as Any, totals as Any, names as Any, (lines?.[0] as { points?: never[] } | undefined)?.points) ?? null;
   },
 
   // --- Keywords ---
@@ -770,13 +620,5 @@ export const VISIBILITY_EYES: EyeBuilders = {
   "visibility.website": async (run, { siteId, key }) => {
     if (!key) return null;
     return sourceWebsiteSees((await run("vis.radarWebsite", { siteId, host: hostOfKey(key) })) as Any, sourceKind(), englishNames("sites.seesNames", ["besideRivals", "pagesNamingYou"]) as Any) ?? null;
-  },
-
-  // --- Your pages ---
-
-  /** Your pages (`your-pages`): the most clicks first; a competitor's website has none of its own, and its screen says so. */
-  "visibility.yourPages": async (run, { siteId }) => {
-    const page = await listPage(run, "vis.yourPages", { siteId, ...firstPage("clicks", "desc") }) as { own?: boolean } | null;
-    return page && page.own !== false ? yourPagesEye(page as Any, englishNames("sites.seesNames", ["shownOnGoogle", "neverShown", "notInSitemap", "ranking", "notCrawled"]) as Any) ?? null : null;
   },
 };

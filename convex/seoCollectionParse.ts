@@ -10,7 +10,6 @@ import {
 } from "./siteRankings";
 import { fileAnswerText } from "./siteAnswers";
 import { fileSiteLinkPull, isSiteLinkOperation } from "./siteLinkFiling";
-import { filePaidKeywords, paidPositionValidator } from "./sitePaid";
 import { fileSiteCrawlPull } from "./siteCrawl";
 import { fileKeywordListPull, fileRankedPositions } from "./siteKeywordList";
 import { isKeywordListOperation } from "./dataForSeoKeywordListOperations";
@@ -343,7 +342,6 @@ async function fileSeoResult(ctx: ActionCtx, args: { pullId: Id<"seoDataPulls"> 
       ...(sentPlace !== undefined ? { locationCode: sentPlace } : {}),
       metricsJson: JSON.stringify(parsed.metrics),
       positions,
-      ...(parsed.paidPositions ? { paidPositions: parsed.paidPositions.slice(0, MAX_POSITION_ROWS) } : {}),
     });
 
     await ctx.scheduler.runAfter(0, internal.seoFiling.judgeKeywordsLater, {
@@ -463,8 +461,6 @@ export const writeSeoMetrics = internalMutation({
     locationCode: v.optional(v.number()),
     metricsJson: v.string(),
     positions: v.array(rankedPositionValidator),
-    /** The adverts in a ranked-keywords answer, filed apart (`sitePaid.ts`). */
-    paidPositions: v.optional(v.array(paidPositionValidator)),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -502,9 +498,9 @@ export const writeSeoMetrics = internalMutation({
     });
     const place = args.locationCode ?? DEFAULT_LOCATION_CODE;
 
-    if (args.paidPositions && args.operationId === "domain_ranked_keywords") {
-      await filePaidKeywords(ctx, { websiteId: args.websiteId, locationCode: place, pullId: args.pullId, day: args.day, rows: args.paidPositions });
-    }
+    // A ranked-keywords answer's adverts are kept apart from its rankings by the parser, so an advert is never read as a
+    // place, and no longer filed: Paid search, which listed them, came off on 30 November 2026
+    // (paid-search-removal-2026-11-30.md).
 
     // Rankings are this place's; a site-wide figure (backlinks) is every
     // watcher's, so it refreshes the summary of every place the site is read from.

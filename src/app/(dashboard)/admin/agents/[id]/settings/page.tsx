@@ -174,7 +174,7 @@ export default function AgentOverviewPage() {
         maxCostUsd: parseLimitInput(formData.maxCostUsd) ?? 0,
         // A built-in role is never sent: the server refuses to move it.
         ...(hasFixedRole ? {} : { role: formData.role }),
-        ...(formData.role === "DATAFORSEO_PLANNER" || formData.role === "WEEKLY_DIGEST" ? { plannerMode: formData.plannerMode } : {}),
+        ...(formData.role === "WEEKLY_DIGEST" ? { plannerMode: formData.plannerMode } : {}),
         // A cleared box (0) removes the Collector's ceiling a day.
         ...(formData.role === "DATAFORSEO_COLLECTOR" || agent?.systemKey === AUTO_SETUP.systemKey ? { maxDailyCostUsd: parseLimitInput(formData.maxDailyCostUsd) ?? 0 } : {}),
         storageId: formData.storageId

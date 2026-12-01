@@ -92,7 +92,6 @@ export const SEES_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about
 const VISIBILITY_PREFIXES: ReadonlyArray<{ prefix: string; writer: InsightsRole; about: string }> = [
   { prefix: "backlinks", writer: "INSIGHTS_LINKS", about: "the websites linking to this one" },
   { prefix: "competitors", writer: "INSIGHTS_MARKET", about: "the website against its competitors on Google" },
-  { prefix: "paid", writer: "INSIGHTS_MARKET", about: "the searches the business and its rivals pay for on Google" },
   { prefix: "local", writer: "INSIGHTS_LOCAL", about: "the business's Google profiles and local rankings" },
   { prefix: "reviews", writer: "INSIGHTS_LOCAL", about: "the business's reviews against its rivals" },
   { prefix: "business", writer: "INSIGHTS_LOCAL", about: "one business in the local market" },
@@ -101,9 +100,7 @@ const VISIBILITY_PREFIXES: ReadonlyArray<{ prefix: string; writer: InsightsRole;
   { prefix: "question", writer: "INSIGHTS_AI_VISIBILITY", about: "one question asked of the AI answers, and who they name" },
   { prefix: "website", writer: "INSIGHTS_AI_VISIBILITY", about: "one website the AI answers cite" },
   { prefix: "overviewGaps", writer: "INSIGHTS_AI_VISIBILITY", about: "the questions where AI answers name rivals and not the business" },
-  { prefix: "mentions", writer: "INSIGHTS_AI_VISIBILITY", about: "pages across the web naming the business" },
   { prefix: "audit", writer: "INSIGHTS_TECHNICAL", about: "the site audit: problems Google may trip on" },
-  { prefix: "assets", writer: "INSIGHTS_TECHNICAL", about: "the business's assets across the web" },
   { prefix: "google", writer: "INSIGHTS_SEARCH", about: "the company's tracked searches on Google" },
 ];
 

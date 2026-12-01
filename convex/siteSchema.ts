@@ -638,6 +638,10 @@ export const siteTables = {
     clickDepth: maybeNumber,
     redirectTo: v.optional(v.string()),
     canonical: v.optional(v.string()),
+    /** The meta tags the page has twice, by name only, never their words (site-audit-redo-plan-2026-11-30.md). */
+    duplicateMetaTags: v.optional(v.array(v.string())),
+    /** The page's text as a share of its code, 0 to 1, as DataForSEO measures it (`plain_text_rate`). */
+    textRate: maybeNumber,
   })
     .index("by_pull", ["pullId"])
     .index("by_site", ["websiteId"])
@@ -646,7 +650,7 @@ export const siteTables = {
     // The pages no other page links to (insights-analyst-plan.md phase 8), read without the rest.
     .index("by_pull_inbound", ["pullId", "inboundLinks"]),
 
-  /** The broken links a site crawl found, page by page: where each is and where it points. */
+  /** The broken and insecure links a site crawl found, page by page: where each is and where it points. */
   siteCrawlLinks: defineTable({
     websiteId: v.id("websites"),
     pullId: v.id("seoDataPulls"),
@@ -658,7 +662,27 @@ export const siteTables = {
     direction: v.optional(v.string()),
     statusCode: maybeNumber,
     dofollow: v.optional(v.boolean()),
+    /** An insecure link, to an address that starts with http (site-audit-redo-plan-2026-11-30.md); none is broken. */
+    kind: v.optional(v.literal("insecure")),
   })
+    .index("by_pull", ["pullId"])
+    .index("by_site", ["websiteId"]),
+
+  /**
+   * Each site audit's count of problems on each page, by how serious (site-audit-redo-plan-2026-11-30.md; Anthony,
+   * 30 November 2026: "where is the over time chart for a page"). The page detail is kept for the newest audit only;
+   * this is what a page's own site audit charts over the last 12 months.
+   */
+  siteCrawlPageHistory: defineTable({
+    websiteId: v.id("websites"),
+    pullId: v.id("seoDataPulls"),
+    day: v.string(),
+    page: v.string(),
+    errors: v.number(),
+    warnings: v.number(),
+    notices: v.number(),
+  })
+    .index("by_site_page_day", ["websiteId", "page", "day"])
     .index("by_pull", ["pullId"])
     .index("by_site", ["websiteId"]),
 

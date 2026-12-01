@@ -5,21 +5,12 @@ import { useQuery } from "convex/react";
 import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
 import SiteOrganicCompetitorsPage from "./competitors/organic/page";
 import SiteRivalPage from "./competitors/rival/page";
-import SiteMovesPage from "./google/moves/page";
 import SitePositionBandsPage from "./keywords/bands/page";
 import SiteNewLostPage from "./keywords/new-lost/page";
-import SitePaidPage from "./paid/page";
-import SitePaidKeywordsPage from "./paid/keywords/page";
-import SiteLinkSourcesPage from "./backlinks/where/page";
-import SiteAnswersPage from "./ai/answers/page";
+import SiteAnswersForward from "./ai/answers/page";
 import SiteAnswerPage from "./ai/answers/answer/page";
-import SiteAbovePage from "./google/above/page";
-import SiteLayout from "./layout";
 import SiteSideBySidePage from "./competitors/page";
 import { OverviewPanels } from "./OverviewPanels";
-import SiteBacklinksPage from "./backlinks/page";
-import SiteLinkQualityPage from "./backlinks/quality/page";
-import SiteLinksNewLostPage from "./backlinks/new-lost/page";
 
 /**
  * What the screen audit of 2026-09-26 found, fixed on the screens
@@ -158,18 +149,6 @@ describe("moves between checks (1.3)", () => {
     expect(asked).not.toContain("siteKeywords:listMoves");
   });
 
-  it("Wins and losses says a site checked once has nothing to compare, and lists nothing", () => {
-    openAt("/app/sites/site_1/google/moves", "", {
-      "sites:getMySite": { ...SITE, checkDays: ["2026-09-22"] },
-      "siteCharts:siteSeries": line([]),
-    });
-    render(<SiteMovesPage />);
-
-    expect(screen.getByText("sites.googleMoves.firstCheckTitle")).toBeInTheDocument();
-    const asked = vi.mocked(useQuery).mock.calls.filter(([, args]) => args !== "skip").map(([reference]) => convexPath(reference));
-    expect(asked).not.toContain("siteKeywords:listMoves");
-  });
-
   const bands = { p01_03: 10, p04_10: 20, p11_20: 33, p21_50: 40, p51_up: 50 };
 
   const moves = {
@@ -214,7 +193,8 @@ describe("moves between checks (1.3)", () => {
   it("Position bands without the bands across every search counts the list, leaving out the checks before it was whole", () => {
     openAt("/app/sites/site_1/keywords/bands", "", {
       "siteCharts:siteSeries": line([
-        // The first days checked only the everyday hundred: left out, and said so.
+        // The first days checked only the everyday hundred: left out of the figures. The chart that said so is the last
+        // 12 months since 30 November 2026, Keywords' own (monthly-collection-plan-2026-11-30.md, part 2).
         point("2026-09-21", { keywords: 100, bands: { p01_03: 9, p04_10: 30, p11_20: 30, p21_50: 20, p51_up: 11 } }),
         point("2026-09-23", { keywords: 148, bands: { p01_03: 8, p04_10: 20, p11_20: 30, p21_50: 40, p51_up: 50 } }),
         point("2026-09-24", { keywords: 150, bands }),
@@ -226,7 +206,6 @@ describe("moves between checks (1.3)", () => {
 
     expect(screen.getByText("30")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /sites.bands.inTop3 10/ }).getAttribute("href")).toContain("band=p01_03");
-    expect(screen.getByText(/sites.bands.early/)).toBeInTheDocument();
     // Compared with the last whole check before it, not with the everyday hundred.
     const asOf = screen.getByText(/sites.bands.asOfCompared/).textContent;
     expect(asOf).toContain("23 Sept");
@@ -248,142 +227,33 @@ describe("moves between checks (1.3)", () => {
   });
 });
 
-describe("paid search (2.2)", () => {
+describe("Full answers' old address (R2)", () => {
   beforeEach(() => {
     vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
+    nav.replace.mockClear();
   });
 
-  const advert = (keyword: string) => ({
-    _id: keyword, keyword, position: 1, url: null, page: "/", volume: null, traffic: null, day: "2026-09-25",
+  it("opens the question's page in Generative Search, the question, assistant and dates kept", () => {
+    openAt("/app/sites/site_1/ai/answers", "question=best+bivvies&engine=perplexity&period=lastMonth", {});
+    render(<SiteAnswersForward />);
+    expect(nav.replace).toHaveBeenCalledWith("/app/generative-search/site_1/mentions/question?question=best+bivvies&engine=perplexity&period=lastMonth");
   });
 
-  it("Paid keywords says how few of the searches with adverts it holds, and shows unknowns as unknown", () => {
-    openAt("/app/sites/site_1/paid/keywords", "", {
-      "sites:getMySite": { ...SITE, counts: { paidKeywords: 450 } },
-      "sitePaid:listPaidKeywords": { rows: [advert("carp rods"), advert("korda leads")], total: 2, pages: 1, page: 1, size: 25, cut: null, preparing: false },
-    });
-    render(<SitePaidKeywordsPage />);
-
-    expect(screen.getByText("sites.paidKeywords.listing 2 450")).toBeInTheDocument();
-    const cells = screen.getAllByRole("row")[1].textContent ?? "";
-    expect(cells).not.toContain("$");
-    expect(cells).not.toMatch(/\b0\b/);
-  });
-
-  it("Paid search says a website does not advertise only when a check found no adverts", () => {
-    openAt("/app/sites/site_1/paid", "", { "siteCharts:siteSeries": line([]) });
-    const { unmount } = render(<SitePaidPage />);
-    expect(screen.queryByText("sites.paid.notAdvertising")).toBeNull();
-    unmount();
-
-    openAt("/app/sites/site_1/paid", "", { "siteCharts:siteSeries": line([point("2026-09-25", { paidKeywords: 0, paidTraffic: 0 })]) });
-    render(<SitePaidPage />);
-    expect(screen.getByText("sites.paid.notAdvertising")).toBeInTheDocument();
-  });
-
-  // Our data supplier's guess at what the adverts cost is no money anyone measured (ask-hakken-every-chart-page-plan-
-  // 2026-11-03.md, decision 4; Anthony, 2026-11-03: "Take it off", then "Yes, all of it"): no figure, line or column.
-  it("Paid search and Paid keywords show searches and visits, never the guessed spend or what a click costs", () => {
-    openAt("/app/sites/site_1/paid", "", { "siteCharts:siteSeries": line([point("2026-09-25", { paidKeywords: 12, paidTraffic: 340, paidTrafficCost: 1200 })]) });
-    const { unmount } = render(<SitePaidPage />);
-    expect(screen.queryByText(/sites\.paid\.spend/)).toBeNull();
-    expect(screen.queryByText(/paidTrafficCost/)).toBeNull();
-    expect(document.body.textContent).not.toContain("$");
-    unmount();
-
-    openAt("/app/sites/site_1/paid/keywords", "", {
-      "sitePaid:listPaidKeywords": { rows: [{ _id: "carp rods", keyword: "carp rods", position: 1, url: null, page: "/", volume: 900, traffic: 40, day: "2026-09-25" }], total: 1, pages: 1, page: 1, size: 25, cut: null, preparing: false },
-    });
-    render(<SitePaidKeywordsPage />);
-    expect(screen.queryByText("sites.paidKeywords.columns.cpc")).toBeNull();
-    expect(screen.queryByText("sites.paidKeywords.columns.cost")).toBeNull();
-    expect(screen.getByText("sites.paidKeywords.columns.traffic")).toBeInTheDocument();
+  it("opens Mentions with no question named", () => {
+    openAt("/app/sites/site_1/ai/answers", "period=lastMonth", {});
+    render(<SiteAnswersForward />);
+    expect(nav.replace).toHaveBeenCalledWith("/app/generative-search/site_1/mentions?period=lastMonth");
   });
 });
 
-describe("where links come from (2.3)", () => {
+describe("one answer's own page (B2)", () => {
   beforeEach(() => {
     vi.mocked(useQuery).mockReset();
     window.localStorage.clear();
   });
 
-  const profile = {
-    day: "2026-09-25", backlinks: 10_000, referringDomains: 400, referringMainDomains: 380, domainRank: 300,
-    brokenBacklinks: 10, brokenPages: 2, spamScore: 1, nofollowReferringDomains: 40,
-    countries: [{ key: "GB", count: 5_000 }, { key: "US", count: 3_000 }, { key: "(rest)", count: 2_000 }],
-    tlds: [], platforms: [], linkTypes: [],
-    attributes: [{ key: "nofollow", count: 1_200 }, { key: "noopener", count: 800 }],
-  };
-  const shareOf = (group: string) => screen.getAllByRole("row").find((row) => row.textContent?.includes(group))?.textContent ?? "";
-
-  it("gives each country its share of every link, and adds up the rest last", () => {
-    openAt("/app/sites/site_1/backlinks/where", "", { "siteLinks:linkProfile": profile });
-    render(<SiteLinkSourcesPage />);
-
-    // 5,000 of the 10,000 links: half, not five-eighths of the named groups.
-    expect(shareOf("United Kingdom")).toContain("50.0%");
-    const rows = screen.getAllByRole("row").slice(1).map((row) => row.textContent ?? "");
-    expect(rows.at(-1)).toContain("sites.linkSources.rest");
-    expect(rows.at(-1)).toContain("20.0%");
-  });
-
-  it("sets overlapping groups against all the links, and says so", () => {
-    openAt("/app/sites/site_1/backlinks/where", "by=attributes", { "siteLinks:linkProfile": profile });
-    render(<SiteLinkSourcesPage />);
-
-    expect(shareOf("nofollow")).toContain("12.0%");
-    expect(screen.getByText(/sites.linkSources.overlapping/)).toBeInTheDocument();
-  });
-});
-
-describe("full answers (3.2, 4.7)", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
-  });
-
-  const catalogue = {
-    questions: [
-      { prompt: "best carp rods", engines: ["chatgpt", "perplexity"], isActive: true },
-      { prompt: "best bivvies", engines: ["chatgpt"], isActive: true },
-    ],
-    names: [],
-  };
-
-  it("says a question asked for by name is not on the list, rather than showing another", () => {
-    openAt("/app/sites/site_1/ai/answers", "question=a+question+since+removed", { "siteAnswers:answerQuestions": catalogue });
-    render(<SiteAnswersPage />);
-
-    expect(screen.getByText("sites.aiAnswers.questionMissingTitle")).toBeInTheDocument();
-    const asked = vi.mocked(useQuery).mock.calls.filter(([, args]) => args !== "skip").map(([reference]) => convexPath(reference));
-    expect(asked).not.toContain("siteAnswers:listAnswers");
-  });
-
-  it("applies, and shows as chosen, only an engine the question is asked of", () => {
-    openAt("/app/sites/site_1/ai/answers", "question=best+bivvies&engine=perplexity", { "siteAnswers:answerQuestions": catalogue });
-    render(<SiteAnswersPage />);
-
-    const listed = vi.mocked(useQuery).mock.calls.find(([reference, args]) => args !== "skip" && convexPath(reference).endsWith("siteAnswers:listAnswers"));
-    expect(listed?.[1]).toMatchObject({ prompt: "best bivvies" });
-    expect(listed?.[1]).not.toHaveProperty("engine");
-    // The engine picker reads "all engines", not the one it is not applying.
-    // The table footer's rows per page (on every table since 24 November 2026) is not a picker.
-    const pickers = (screen.getAllByRole("combobox") as HTMLSelectElement[]).filter((picker) => !/rowsPerPage/i.test(picker.getAttribute("aria-label") ?? ""));
-    expect(pickers.map((picker) => picker.value)).toEqual(["best bivvies", ""]);
-  });
-
-  it("an answer past the 90 days its wording is kept says so, in the list and on its own screen, with its sources (B2)", () => {
-    const old = { _id: "a".repeat(32), engine: "chatgpt", day: "2026-06-01", text: null, sources: ["https://elsewhere.com/best"], stance: "NAMED" };
-    openAt("/app/sites/site_1/ai/answers", "question=best+carp+rods", {
-      "siteAnswers:answerQuestions": catalogue,
-      "siteAnswers:listAnswers": { rows: [old], total: 1, page: 1, pages: 1, size: 25, cut: null, preparing: false },
-    });
-    const { unmount } = render(<SiteAnswersPage />);
-    expect(screen.getByText("sites.aiAnswers.wordingNotKept")).toBeInTheDocument();
-    expect(screen.queryByText(/sites.aiAnswers.readFull/)).toBeNull();
-    unmount();
-
+  it("an answer past the 90 days its wording is kept says so, with its sources", () => {
+    const old = { _id: "a".repeat(32) };
     openAt("/app/sites/site_1/ai/answers/answer", `answer=${old._id}`, {
       "siteAnswers:answerRecord": {
         prompt: "best carp rods", engine: "chatgpt", day: "2026-06-01", text: null,
@@ -398,73 +268,6 @@ describe("full answers (3.2, 4.7)", () => {
     expect(screen.getByText(/^sites.answerRecord.descriptionNotKept/)).toBeInTheDocument();
     expect(screen.getByText("sites.aiAnswers.stances.NAMED")).toBeInTheDocument();
     expect(screen.getByText("https://elsewhere.com/best")).toBeInTheDocument();
-  });
-});
-
-describe("who ranks above you, past the 90 days Google's full page is kept (B3)", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
-  });
-
-  it("a search last checked before them shows the website's position then, and says the full page is kept 90 days", () => {
-    openAt("/app/sites/site_1/google/above", "", {
-      "siteGoogleSerp:listAbove": [
-        { keyword: "carp rods", isActive: false, day: "2026-06-01", position: 3, url: null, above: [], rivalsAbove: 0, results: 0, pageKept: false },
-      ],
-    });
-    render(<SiteAbovePage />);
-
-    const row = screen.getByText("carp rods").closest("tr")!;
-    expect(within(row).getByText("sites.keywordRecord.serp.pageNotKept")).toBeInTheDocument();
-    expect(within(row).queryByText("sites.googleAbove.nobodyAbove")).not.toBeInTheDocument();
-    expect(within(row).queryByText("sites.googleAbove.notChecked")).not.toBeInTheDocument();
-    expect(within(row).getByText("3")).toBeInTheDocument();
-  });
-});
-
-describe("a list with everything paused (4.2)", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
-  });
-
-  const HEADER = {
-    ...SITE, websiteId: "w1", placeLabel: "United Kingdom", checked: true, latestDay: "2026-09-26", lastCheckedAt: null, nextRunAt: null,
-  };
-  // The layout finds the page by its real address, so no numbering on it.
-  const openLayout = (pathname: string, counts: Record<string, unknown>) => {
-    openAt(pathname, "", { "sites:getMySite": { ...HEADER, counts } });
-    nav.pathname = pathname;
-  };
-  const counts = (extra: Record<string, unknown>) => ({
-    keywords: null, pages: null, top3: null, referringDomains: null, brokenBacklinks: null, aiNamed: 1, aiAsked: 4,
-    rankedUp: null, rankedDown: null, suggestions: 0, citedPages: 0, paidKeywords: null, keywordsStored: null, ...extra,
-  });
-
-  it("keeps a page's history, and says every question is paused", () => {
-    openLayout("/app/sites/site_1/ai/answers", counts({ trackedSearches: 0, searchesPaused: false, questionsSetUp: true, questionsPaused: true }));
-    render(<SiteLayout><p>what came in before</p></SiteLayout>);
-
-    expect(screen.getByText("what came in before")).toBeTruthy();
-    expect(screen.getByText("sites.setup.questions.paused")).toBeTruthy();
-    expect(screen.queryByText("sites.setup.questions.title")).toBeNull();
-  });
-
-  it("keeps Your searches, and says every search is paused", () => {
-    openLayout("/app/sites/site_1/google/searches", counts({ trackedSearches: 0, searchesPaused: true, questionsSetUp: false, questionsPaused: false }));
-    render(<SiteLayout><p>what was checked before</p></SiteLayout>);
-
-    expect(screen.getByText("what was checked before")).toBeTruthy();
-    expect(screen.getByText("sites.setup.trackedSearches.paused")).toBeTruthy();
-  });
-
-  it("still says so when nothing is set up at all", () => {
-    openLayout("/app/sites/site_1/google/searches", counts({ trackedSearches: 0, searchesPaused: false, questionsSetUp: false, questionsPaused: false }));
-    render(<SiteLayout><p>nothing yet</p></SiteLayout>);
-
-    expect(screen.queryByText("nothing yet")).toBeNull();
-    expect(screen.getByText("sites.setup.trackedSearches.title")).toBeTruthy();
   });
 });
 
@@ -538,90 +341,5 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
     expect(screen.getByText("sites.sideBySide.searchesOf 12 100")).toBeTruthy();
     expect(screen.queryByText("sites.sideBySide.searchesOf 0 100")).toBeNull();
     expect(screen.getByText("sites.sideBySide.chartHintSome 5 7")).toBeTruthy();
-  });
-});
-
-describe("the backlinks summary (4.12)", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
-  });
-
-  const point = (day: string, figures: Record<string, number>) => ({ day, lastDay: day, rankedUp: 0, rankedDown: 0, rankedNew: 0, rankedLost: 0, ai: [], ...figures });
-  // A figure that opens a list carries an arrow after its label.
-  const figure = (label: string) => screen.getByText(new RegExp(`^sites\\.backlinks\\.${label}( →)?$`)).parentElement?.textContent ?? "";
-
-  it("shows all four as they stood at the end of the dates, when the dates hold no link count", () => {
-    openAt("/app/sites/site_1/backlinks", "from=2026-09-20&to=2026-09-26", {
-      "sites:getMySite": { ...SITE, counts: { referringDomains: 999, brokenBacklinks: 99 } },
-      "siteCharts:siteSeries": [{
-        websiteId: "w1", host: "a.com", isYou: true,
-        points: [point("2026-09-24", { keywords: 120 })],
-        before: point("2026-09-19", { domainRank: 210, backlinks: 640, referringDomains: 81, brokenBacklinks: 3 }),
-      }],
-    });
-    render(<SiteBacklinksPage />);
-
-    expect(figure("domainRank")).toContain("210");
-    expect(figure("backlinks")).toContain("640");
-    expect(figure("referringDomains")).toContain("81");
-    expect(figure("broken")).toContain("3");
-    // Never today's in place of the dates'.
-    expect(figure("referringDomains")).not.toContain("999");
-  });
-
-  it("shows none of them when nothing came before or in the dates", () => {
-    openAt("/app/sites/site_1/backlinks", "from=2026-09-20&to=2026-09-26", {
-      "sites:getMySite": { ...SITE, counts: { referringDomains: 999, brokenBacklinks: 99 } },
-      "siteCharts:siteSeries": [{ websiteId: "w1", host: "a.com", isYou: true, points: [], before: null }],
-    });
-    render(<SiteBacklinksPage />);
-
-    for (const label of ["domainRank", "backlinks", "referringDomains", "broken"]) expect(figure(label)).not.toMatch(/\d/);
-  });
-});
-
-describe("link quality's nofollow count (4.13)", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
-  });
-
-  it("opens the live linking websites with a nofollow link, not every nofollow link", () => {
-    openAt("/app/sites/site_1/backlinks/quality", "", {
-      "siteLinks:linkProfile": { day: "2026-09-24", spamScore: 12, brokenBacklinks: 3, brokenPages: 1, nofollowReferringDomains: 41 },
-      "siteCharts:siteSeries": [],
-    });
-    render(<SiteLinkQualityPage />);
-
-    const href = screen.getByText(/^sites\.linkQuality\.nofollow →$/).closest("a")?.getAttribute("href") ?? "";
-    expect(href).toContain("/backlinks/domains?");
-    expect(href).toContain("follow=NOFOLLOW");
-    expect(href).toContain("status=LIVE");
-    expect(href).not.toContain("/backlinks/all");
-  });
-});
-
-describe("links gained and lost, by step (4.3)", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-    window.localStorage.clear();
-  });
-
-  const change = (day: string) => ({ day, newBacklinks: 3, lostBacklinks: 1, newReferringDomains: 2, lostReferringDomains: 0 });
-
-  it.each([
-    ["day", "sites.backlinksNewLost.columns.day", "ui.tableBar.days"],
-    ["week", "sites.backlinksNewLost.columns.week", "ui.tableBar.weeks"],
-    ["month", "sites.backlinksNewLost.columns.month", "ui.tableBar.months"],
-  ])("names a row a %s when the dates are stepped by it", (step, header, noun) => {
-    openAt("/app/sites/site_1/backlinks/new-lost", `from=2026-06-01&to=2026-09-26&step=${step}`, {
-      "siteLinkLists:linkChanges": [change("2026-08-01"), change("2026-09-01")],
-    });
-    render(<SiteLinksNewLostPage />);
-
-    expect(screen.getAllByText(header).length).toBeGreaterThan(0);
-    expect(screen.getByText(new RegExp(`^${noun.replace(/\./g, "\\.")} 2$`))).toBeTruthy();
-    if (step !== "week") expect(screen.queryByText("sites.backlinksNewLost.columns.week")).toBeNull();
   });
 });

@@ -2,8 +2,8 @@ import { describe, expect, test } from "vitest";
 import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import {
-  aboveSeen, aiMentionsSeen, auditSeen, featuresSeen, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen, radarSeen,
-  reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen, shareSeen, sideBySideSeen, webMentionsSeen, winsLossesSeen,
+  aiMentionsSeen, auditSeen, marketSeen, overviewSeen, radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen,
+  sideBySideSeen,
 } from "./eyeData/visibility";
 import { findingWords } from "./findings";
 import { pageDataFor } from "./pageData";
@@ -50,7 +50,6 @@ function expectClean(lines: readonly string[]) {
   }
 }
 
-const label = (feature: string) => ({ ai_overview: "AI Overview", local_pack: "Map pack", featured_snippet: "Featured snippet", people_also_ask: "People also ask", video: "Videos" } as Record<string, string>)[feature] ?? feature;
 const engine = (name: string) => ({ chatgpt: "ChatGPT", perplexity: "Perplexity", gemini: "Gemini", claude: "Claude", ai_mode: "Google AI Mode" } as Record<string, string>)[name] ?? name;
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -96,14 +95,8 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
 
     test(`${period}: pages with nothing to compare say nothing untrue`, () => {
       const quiet: Array<[string, unknown]> = [
-        ["visibility.googleAbove", aboveSeen(UNDATED.above, { aboveYou: "above you", first: "Searches where you rank first", notOnPage: "Searches where you are not in the top 100" })],
-        ["visibility.googleSearches", searchesSeen(UNDATED.searches, undefined, { pageOne: "Searches on Google's first page", best: "Its best" })],
-        ["visibility.googleMoves", winsLossesSeen(own, (held.seriesBefore as never[])[0], [], range.step, { up: "Moved up", down: "Moved down", dates: "These dates", usual: "A usual day" })],
-        ["visibility.paid", paidSeen(own, { name: "morehandles.co.uk", visitsName: "Visits a month from adverts", beforeName: "The check before" })],
         ["visibility.audit", auditSeen(UNDATED.audit, own, null, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" })],
         ["visibility.radarOverview", radarSeen(UNDATED.radar, { rivalsNotYou: "Questions naming rivals and not you" })],
-        ["visibility.mentions", webMentionsSeen((held.webMentions as { rows: never[] }).rows, range, { kinds: String, kind: String, tone: String }, { business: "More Handles", noLink: "Pages naming you with no link", badly: "Speak badly of you" })],
-        ["visibility.mentionsRivals", mentionsRivalsSeen(held.mentionsRivals as never, { middle: "The rival in the middle" })],
         ["visibility.reviews", reviewsSeen(held.reviews as never, range, { business: "More Handles" })],
         ["visibility.reviewsRivals", reviewsRivalsSeen(held.reviewsRivals as never, String, { answering: "The rival answering most" })],
       ];
@@ -221,21 +214,8 @@ function daysOf(count: number, seed: number): string[] {
   });
 }
 
-const MENTIONS = daysOf(160, 1).map((day, at) => ({ url: `https://site${at}.example/${at}`, host: `site${at % 40}.example`, title: `Page ${at}`, day, kind: at % 5 === 0 ? 3 : at % 3 === 0 ? 2 : 1, tone: at % 9 === 0 ? 2 : at % 2 === 0 ? 1 : 0, strength: 20 + (at % 60), linked: day > "2026-10-01" ? (at % 4 === 0 ? 1 : 0) : (at % 3 === 0 ? 0 : 1) }));
 const REVIEWS = daysOf(90, 2).map((day, at) => ({ listingId: "l1", id: `r${at}`, day, stars: day > "2026-10-01" ? (at % 4 === 0 ? 2 : 4) : 5, text: null, name: null, guide: false, replyDay: at % 3 === 0 ? null : new Date(Date.parse(day) + (day > "2026-10-01" ? 9 : 2) * 86_400_000).toISOString().slice(0, 10), replyRough: false }));
 
-/** Web mentions against rivals and reviews against rivals, worked out for a period as their reads do. */
-function mentionsRivalsFor(range: Range) {
-  const count = (host: string, span: { from: string; to: string }, factor: number) => Math.round(MENTIONS.filter((row) => row.day >= span.from && row.day <= span.to).length * factor * (host === "handles4u.co.uk" && span === range ? 1.6 : 1));
-  const hosts: Array<[string, number]> = [["morehandles.co.uk", 1], ["handles4u.co.uk", 0.8], ["ironmongerydirect.co.uk", 1.4], ["doorhandlecompany.co.uk", 0.5]];
-  return {
-    steps: [range.from],
-    businesses: hosts.map(([host, factor]) => {
-      const mentions = count(host, range, factor);
-      return { host, you: host === "morehandles.co.uk", mentions, before: count(host, range.before, factor), well: Math.round(mentions / 2), badly: Math.round(mentions / 12), noLink: Math.round(mentions * (host === "morehandles.co.uk" ? 0.7 : 0.35)), series: [mentions] };
-    }),
-  };
-}
 function reviewsRivalsFor(range: Range) {
   const fresh = REVIEWS.filter((row) => row.day >= range.from && row.day <= range.to).length;
   return {
@@ -249,28 +229,6 @@ function reviewsRivalsFor(range: Range) {
   };
 }
 
-const ABOVE = Array.from({ length: 20 }, (_, at) => ({
-  keyword: `door handle ${at + 1}`, position: at < 3 ? 1 : at < 17 ? 3 + at : null, day: "2026-11-02", pageKept: true, rivalsAbove: 0,
-  above: at < 3 ? [] : [
-    ...(at % 2 === 0 ? [{ position: 1, domain: "ironmongerydirect.co.uk", isRival: true }] : []),
-    ...(at % 3 === 0 ? [{ position: 2, domain: "handles4u.co.uk", isRival: true }] : []),
-    { position: 1, domain: "screwfix.com", isRival: false },
-  ],
-}));
-const FEATURES = {
-  checked: 20,
-  searches: [],
-  totals: [{ feature: "ai_overview", searches: 14, withSite: 2 }, { feature: "people_also_ask", searches: 18, withSite: null }, { feature: "local_pack", searches: 6, withSite: 1 }, { feature: "video", searches: 4, withSite: null }],
-};
-const TRACKED = Array.from({ length: 30 }, (_, at) => ({
-  keyword: `brass door handles ${at + 1}`, isActive: true, verdict: at % 6 === 0 ? "SLIPPING" : at < 10 ? "PAGE_ONE" : "RANKING",
-  lastPosition: at === 4 ? 14 : at === 7 ? 3 : at === 9 ? 18 : 2 + at, previousPosition: at === 4 ? 6 : at === 7 ? 11 : at === 9 ? 9 : at === 6 ? 7 : 1 + at, bestPosition: at === 20 ? 4 : 1 + Math.min(at, 10), lastCheckedDay: "2026-11-02",
-}));
-const MOVES = [
-  { keyword: "door handles", position: 3, previousPosition: 9, change: 6, volume: 74000, traffic: 4000, page: "/door-handles" },
-  { keyword: "brass knobs", position: 22, previousPosition: 6, change: -16, volume: 2900, traffic: 10, page: "/knobs" },
-  { keyword: "lever handles", position: 5, previousPosition: 7, change: 2, volume: 8100, traffic: 300, page: "/lever" },
-];
 const MOVES_LATELY = OCT.filter((one) => one.host !== "morehandles.co.uk").map(({ host }, at) => ({ siteId: host, host, checked: true, lastCheck: "2026-11-02", newSearches: host === "handles4u.co.uk" ? 640 : 40 + at * 10, climbed: 200, fell: 150, visits: 1000, visitsBefore: 900, biggestNew: null }));
 const COMPARED = OCT.filter((one) => one.host !== "morehandles.co.uk").map(({ host }, at) => ({ host, beatsYouOn: host === "ironmongerydirect.co.uk" ? 14 : 3 + at, youBeatOn: host === "ironmongerydirect.co.uk" ? 4 : 6, comparedOn: 20, verdict: "LEVEL", rankedOn: 20, namedInAnswers: 0, answersCounted: 80, lastSeenDay: "2026-11-02", relationship: "TRACKED", websiteId: host }));
 const RADAR = {
@@ -297,8 +255,6 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
     const range = HELD.periods[period].range;
     const lines = linesOf(range);
     const own = lines[0] as never;
-    const before = { ...range, from: range.before.from, to: range.before.to };
-    const ownBefore = lineOf("morehandles.co.uk", before) as never;
     const enough = begun(period) ? 2 : 4;
 
     // A period whose dates hold no check of the website (Last week, 26 October to 1 November): its dated pages show
@@ -307,10 +263,7 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
       const pages: Array<[string, unknown, RegExp, number]> = [
         ["visibility.overview", overviewSeen(own, UNDATED.extras, engine, { middle: "The rival in the middle of your group", shared: "searches you share" }), /^morehandles\.co\.uk: (estimated visitors from Google|searches ranked for)/, enough],
         ["visibility.competitors", sideBySideSeen(NEWEST as never, COMPARED as never, lines as never, MOVES_LATELY as never, { middle: "The rival in the middle of your group", youAbove: "Searches where you rank above it" }), /^morehandles\.co\.uk: estimated visitors from Google/, enough],
-        ["visibility.googleMoves", winsLossesSeen(own, ownBefore, MOVES, range.step, { up: "Moved up", down: "Moved down", dates: "These dates", usual: "A usual step", before: "The span before" }), /^Moved up: searches/, begun(period) ? 2 : 3],
-        ["visibility.paid", paidSeen(own, { name: "morehandles.co.uk", visitsName: "Visits a month from adverts", beforeName: "The check before" }), /^morehandles\.co\.uk: searches with adverts/, 1],
         ["visibility.audit", auditSeen(AUDIT as never, own, null, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" }), /^morehandles\.co\.uk: broken pages/, enough],
-        ["visibility.googleFeatures", featuresSeen(FEATURES as never, own, label, { host: "morehandles.co.uk", withSite: "With this website in it" }), /^morehandles\.co\.uk: searches showing it in Google's AI Overviews (up|down)/, begun(period) ? 2 : 3],
         ["visibility.aiMentions", aiMentionsSeen((UNDATED.aiMentions as never[]), own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" }), /^(ChatGPT|Perplexity|Gemini|Claude): /, begun(period) ? 2 : 3],
         // Generative Search's Mentions hands its eye the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
         ["generativeSearch.mentions", aiMentionsSeen((UNDATED.aiMentions as never[]), own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" }), /^(ChatGPT|Perplexity|Gemini|Claude): /, begun(period) ? 2 : 3],
@@ -320,7 +273,7 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
         expectClean(found);
         if (!holdsCheck(range)) {
           // No check in the dates: the panels, boxes and charts show nothing, and nothing is said of them. Wins and
-          // losses' table, Side by side's table and the Overview's competitors show the newest check whatever the dates.
+          // Side by side's table and the Overview's competitors show the newest check whatever the dates.
           expect(found.filter((line) => /the span before|from \d+ before|, to \d/.test(line) && !/biggest (climb|drop)/.test(line)), `${screen}\n${found.join("\n")}`).toEqual([]);
           continue;
         }
@@ -329,10 +282,8 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
       }
     });
 
-    test(`${period}: Web mentions, Against rivals, Your reviews and Reviews against rivals, over their own days`, () => {
+    test(`${period}: Your reviews and Reviews against rivals, over their own days`, () => {
       const pages: Array<[string, unknown, RegExp]> = [
-        ["visibility.mentions", webMentionsSeen(MENTIONS, range, { kinds: (kind) => kind.toLowerCase(), kind: (kind) => kind, tone: (tone) => tone }, { business: "More Handles", noLink: "Pages naming you with no link", badly: "Speak badly of you" }), /^More Handles: mentions|^Pages naming you with no link/],
-        ["visibility.mentionsRivals", mentionsRivalsSeen(mentionsRivalsFor(range), { middle: "The rival in the middle" }), /handles4u\.co\.uk: mentions|morehandles\.co\.uk: mentions/],
         ["visibility.reviews", reviewsSeen({ figures: { googleRating: 4.3, newIn: REVIEWS.filter((row) => row.day >= range.from && row.day <= range.to).length, newBefore: REVIEWS.filter((row) => row.day >= range.before.from && row.day <= range.before.to).length, waiting: REVIEWS.filter((row) => !row.replyDay).length, oldestWaitingDays: 40, daysToAnswer: 9 }, points: [], rows: REVIEWS }, range, { business: "More Handles", stars: "Average stars, these dates", before: "The span before", waiting: "Not answered", low: "1 to 3 stars", reply: "Days to answer" }), /^More Handles: new reviews|^Average stars/],
         ["visibility.reviewsRivals", reviewsRivalsSeen(reviewsRivalsFor(range), String, { answering: "The rival answering most" }), /^More Handles: star rating/],
       ];
@@ -345,10 +296,8 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
     });
   }
 
-  test("the pages with no date menu: Who ranks above you, Your searches, Market map, A rival, AI demand, Share of voice, Brand radar", () => {
+  test("the pages with no date menu: Market map, A rival, AI demand, Share of voice, Brand radar", () => {
     const pages: Array<[string, unknown, RegExp, number]> = [
-      ["visibility.googleAbove", aboveSeen(ABOVE, { aboveYou: "above you", first: "Searches where you rank first", notOnPage: "Searches where you are not in the top 100" }), /^ironmongerydirect\.co\.uk · above you/, 4],
-      ["visibility.googleSearches", searchesSeen(TRACKED, undefined, { pageOne: "Searches on Google's first page", best: "Its best", slipping: "Slipping" }), /^Searches on Google's first page/, 4],
       ["visibility.competitorsRival", rivalSeen("handles4u.co.uk", NEWEST as never, "AHEAD", 3112, "THEM", SHARED, linesOf(HELD.periods.last3Months.range) as never, [{ times: 6 }], { you: "morehandles.co.uk", theyLead: "Searches where handles4u.co.uk ranks above you" }), /^morehandles\.co\.uk: estimated visitors from Google/, 4],
       ["visibility.radarOverview", radarSeen(RADAR, { rivalsNotYou: "Questions naming rivals and not you" }), /^handles4u\.co\.uk: times AI answers name it rose/, 4],
     ];

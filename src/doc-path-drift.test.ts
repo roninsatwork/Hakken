@@ -51,6 +51,10 @@ describe('developer docs name files that exist', () => {
       'src/ui/components/footer.tsx',
       'the other half of the same note.',
     ],
+    [
+      'convex/sitePaid.ts',
+      'paid-search-reports.md says Paid search came off on 30 November 2026 and the file is gone.',
+    ],
   ]);
 
   const docFiles = walkFiles(DOCS_DIR, new Set(['.md'])).map((filePath) =>

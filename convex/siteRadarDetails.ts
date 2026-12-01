@@ -255,7 +255,7 @@ export async function readQuestionDetail(ctx: SiteReader, args: ObjectType<typeo
     rivalPages.length > 0 ? { code: "rivalPages", a: rivalPages.length, text: rivalPages[0].url.replace(/^https?:\/\/(www\.)?/, "") } : null,
   ] : [{ code: "notFound" }];
   const steps: Array<SeenStep | null> = found ? [
-    !yourPage ? { code: "answerOnPage", link: "yourPages", to: toPage("your-pages") } : null,
+    !yourPage ? { code: "answerOnPage", link: "topPages", to: toPage("keywords/pages") } : null,
     place ? { code: "getListedOn", text: place.host, link: "seeWebsite", to: toRecord("website", place.host) } : null,
   ] : [];
 

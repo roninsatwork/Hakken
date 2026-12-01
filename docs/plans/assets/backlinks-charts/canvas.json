@@ -1,0 +1,211 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-01T10:30:00Z"
+  },
+  "title": "Referring domains and Broken backlinks with charts",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1869,
+      "title": "Referring domains, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DomainsNew.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 2763,
+      "title": "Referring domains, with charts",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Domain.dc.html": {
+      "x": 0,
+      "y": 3183,
+      "w": 1440,
+      "h": 7294,
+      "title": "A linking website's page, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DomainNew.dc.html": {
+      "x": 1520,
+      "y": 3183,
+      "w": 1440,
+      "h": 2732,
+      "title": "A linking website's page, with a chart",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Broken.dc.html": {
+      "x": 0,
+      "y": 11538,
+      "w": 1440,
+      "h": 1040,
+      "title": "Broken backlinks, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BrokenNew.dc.html": {
+      "x": 1520,
+      "y": 11538,
+      "w": 1440,
+      "h": 1207,
+      "title": "Broken backlinks, with a chart",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BrokenPage.dc.html": {
+      "x": 0,
+      "y": 13165,
+      "w": 1440,
+      "h": 1592,
+      "title": "A broken backlink's page, today",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "BacklinkPage.dc.html": {
+      "x": 3040,
+      "y": 3183,
+      "w": 1440,
+      "h": 900,
+      "title": "A backlink's own page",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "DomainsNew.dc.html",
+    "Domain.dc.html",
+    "DomainNew.dc.html",
+    "BacklinkPage.dc.html",
+    "Broken.dc.html",
+    "BrokenNew.dc.html",
+    "BrokenPage.dc.html"
+  ],
+  "notes": {
+    "headingDomains": {
+      "x": 0,
+      "y": -300,
+      "text": "Referring domains",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "domainsCharts": {
+      "x": 3040,
+      "y": 0,
+      "w": 400,
+      "text": "Referring domains gets two charts above its table. The first is Overview's chart of the last 12 months, month by month. Its Compare menu sets your website beside your competitors, or this year beside last year. Its Show menu has Referring domains, Backlinks and Domain rank."
+    },
+    "domainsNewLost": {
+      "x": 3040,
+      "y": 620,
+      "w": 400,
+      "text": "The second chart counts the websites that started or stopped linking to you each month. It uses the 564 websites in the newest list, with the day each was first seen and the day each was lost."
+    },
+    "domainsSaved": {
+      "x": 3040,
+      "y": 1240,
+      "w": 400,
+      "text": "Every figure on these boards is saved already, so nothing new is bought. We have ronins.co.uk's referring domains, backlinks and Domain rank for every month back to August 2019. December stays empty until the monthly check on 2 December."
+    },
+    "words": {
+      "x": 3040,
+      "y": 1860,
+      "w": 400,
+      "text": "Every board with charts now uses the SEO terms you agreed on 30 November, in its charts, figures and tables. So does a backlink's own page. The menus down the side keep today's names until the screens move to those terms. The Compare menus work on the boards. So do the Show menus that show one thing at a time. The Show tick lists are drawn but don't open."
+    },
+    "headingDomain": {
+      "x": 0,
+      "y": 2883,
+      "text": "A linking website's page",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "domainChart": {
+      "x": 4560,
+      "y": 3183,
+      "w": 400,
+      "text": "We keep only the newest list of linking websites, so a single linking website has no figures month by month. We also keep just 260 of the 1,981 backlinks mei.org.uk sends you. That's too few to draw over time. So a linking website's page gets a chart that sets it beside the other websites linking to you. It shows the 10 with the highest Domain rank, and where mei.org.uk sits among them. Pick Backlinks in its Show menu to see the 10 that send you the most backlinks. This chart is my own idea."
+    },
+    "headingBroken": {
+      "x": 0,
+      "y": 11238,
+      "text": "Broken backlinks",
+      "kind": "title1",
+      "maxW": 2960
+    },
+    "brokenChart": {
+      "x": 3040,
+      "y": 11538,
+      "w": 400,
+      "text": "Broken backlinks gets one chart above its table, over the last 12 months. Broken backlinks were first counted on 23 September 2026. So only September to November have figures so far. Each monthly check adds a month. The chart's Compare menu sets your website beside your competitors. The menu has no Last year, as nothing was counted in 2025."
+    },
+    "headingBrokenPage": {
+      "x": 0,
+      "y": 12865,
+      "text": "A broken backlink's page",
+      "kind": "title1",
+      "maxW": 1440
+    },
+    "brokenPage": {
+      "x": 1520,
+      "y": 13165,
+      "w": 400,
+      "text": "A broken backlink opens the page it points to. That is the page's own screen under Organic search. It already has its own 12-month chart, so it is drawn as it is today."
+    },
+    "brokenPageFault": {
+      "x": 1520,
+      "y": 13785,
+      "w": 400,
+      "text": "This page has a fault. It shows 0 referring domains, but Broken backlinks shows finfoc.com linking to it."
+    },
+    "kit": {
+      "x": 1520,
+      "y": 14405,
+      "w": 400,
+      "text": "Drawn on 1 December 2026 from the drawing kit, kit.css ae0999ede404 and look 149d9f4fb243. Today's boards are copies of the app. Each chart is drawn by the app's own chart parts, with ronins.co.uk's saved figures."
+    },
+    "faultsDomains": {
+      "x": 3040,
+      "y": 2480,
+      "w": 400,
+      "text": "Today's Referring domains page has two faults. I found them with the drawing check and by looking. The Status and Link type filters are one-choice menus, not tick lists. Long website names in the table can wrap onto a second line. The table rule says a name sits on one line, cut short with \"…\". The board with charts gives both filters tick lists. Its website names still need cutting to one line."
+    },
+    "faultsDomain": {
+      "x": 4560,
+      "y": 4423,
+      "w": 400,
+      "text": "Today's page for a linking website has four faults. The page's description joins two ideas with a colon. The line of details under each backlink says \"1 links on its page\", where it should say \"1 link\". Most of those lines have a reading age over 14. Every one of them gives mei.org.uk a \"Website strength\" of 324 or 325, where the top of the page says 264. The board with a chart fixes all four."
+    },
+    "faultsBroken": {
+      "x": 3040,
+      "y": 12158,
+      "w": 400,
+      "text": "Today's Broken backlinks page has four faults. The headings \"Linking page\" and \"Broken page here\" are too long. Each row takes two lines, with the website above the referring page's address. The \"Domain rank\" heading wraps too. The page's description joins two ideas with a colon. The board with a chart fixes all four. Each row is now one line, as the \"Page\" column shows only the referring page's address."
+    },
+    "domainLinks": {
+      "x": 4560,
+      "y": 3803,
+      "w": 400,
+      "text": "Each backlink is now one row in a standard table, with a search box and tick-list filters. It shows the page it's on, the page it links to, its status and the day it was first seen. Click a row to open that backlink's own page, with its anchor text and the rest of its details in two columns. That page leaves out three of today's details, \"Kind of website\", \"Language\" and \"Website strength\"."
+    },
+    "domainOneColumn": {
+      "x": 4560,
+      "y": 5043,
+      "w": 400,
+      "text": "The page is now one column, so the backlinks take its full width. \"About this website\" is now one line beside its Live status, under the title. Its \"In the list from\" day comes off. It said 27 Nov 2026, the same day as \"Last checked\" at the top of the page."
+    }
+  },
+  "designSystems": []
+}

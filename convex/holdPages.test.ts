@@ -11,6 +11,7 @@ import { writeSitemapPart } from "./sitemapParts";
 import { PAGE_RECORD } from "./holdPageRefs";
 import { bookRecords } from "./searchConsolePeriodBooks";
 import { holdPagesKey } from "./siteRankings";
+import { yourPagesCount } from "./yourPages";
 import { packList, slotKey, type ListRow } from "./googleAnalyticsLists";
 import { finishScheduled } from "@/src/test/finishScheduled";
 import { useFixedDay } from "@/src/test/realTime";
@@ -267,8 +268,8 @@ describe("every page once", () => {
       expect((await list(member, holdId, { filter })).total, filter).toBe(read.summary?.[filter]);
     }
     expect((await list(member, holdId, { filter: "notInSitemap" })).rows.map((row) => row.page)).toEqual(["/author/anthony/", "/ai-agency"]);
-    // The menu's count beside Your pages.
-    expect((await member.query(api.sites.getMySite, { siteId: holdId }))?.counts.yourPages).toBe(9);
+    // The list's own length, which Search Console's page checks read (`yourPagesCount`).
+    expect(await t.run(async (ctx) => await yourPagesCount(ctx, holdId))).toBe(9);
   });
 
   test("searches by address and sorts the whole list by its headings, the most clicks first to open", async () => {
@@ -572,7 +573,6 @@ describe("only the company's own", () => {
     expect(theirs.summary).toMatchObject({ sitemap: 7, crawled: 6, ranking: 2 });
 
     await expect(list(other.member, ronin.holdId)).rejects.toThrow(/not one your company holds/);
-    await expect(other.member.mutation(api.yourPages.ensureYourPages, { siteId: ronin.holdId })).rejects.toThrow(/not one your company holds/);
   });
 
   test("a competitor answers that Your pages is the company's own, and is never rebuilt", async () => {
@@ -587,7 +587,7 @@ describe("only the company's own", () => {
     const read = await list(ronin.member, rivalId);
     expect(read).toMatchObject({ own: false, summary: null, rows: [], total: 0 });
     expect(await holdRows(t, rivalId)).toEqual([]);
-    expect((await ronin.member.query(api.sites.getMySite, { siteId: rivalId }))?.counts.yourPages).toBeNull();
+    expect(await t.run(async (ctx) => await yourPagesCount(ctx, rivalId))).toBeNull();
   });
 
   test("a sitemap, crawl or rankings change asks for every owner's rebuild, never a competitor's", async () => {

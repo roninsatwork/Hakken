@@ -9,7 +9,7 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Button } from "@/src/ui/components/screens/Button";
 import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { Field } from "@/src/ui/components/screens/Field";
@@ -19,8 +19,6 @@ import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { formatTime } from "@/src/lib/dates";
-import { useEngineLabel } from "@/src/app/(dashboard)/admin/_components/EngineChoice";
 import { sectionBase } from "../../_components/websitesSection";
 import { AddBar } from "../../_components/AddBar";
 import { smallDollars } from "../../money";
@@ -38,9 +36,10 @@ type Row = FunctionReturnType<typeof api.promptFanOut.getPromptFanOut>["rows"][n
  * ticked ones every run, up to the website's limit for them — at it, the empty
  * boxes grey out and say why. Here the admin ticks and unticks, adds one of
  * their own (ticked, room allowing), edits the words (the pencil), deletes one
- * (the trash can — off the list for good, with an undo straight after), or
- * asks the AIs now with Generate, the page's one orange action. Where the site
- * ranks for them is What came back's, not this list's.
+ * (the trash can — off the list for good, with an undo straight after). New
+ * fan-out queries come in with each website's monthly collection: the AIs are
+ * never asked by hand (monthly-collection-plan-2026-11-30.md, which took off
+ * Generate). Where the site ranks for them is What came back's, not this list's.
  *
  * One screen at both scopes, like Your prompts: `companyWebsiteId` is the
  * website chosen in the section's menu, and only decides where "back" goes.
@@ -51,7 +50,6 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
 }) {
   const t = useTranslations("admin.promptFanOut");
   const tCommon = useTranslations("common");
-  const engineLabel = useEngineLabel();
   const { companyId, base } = useAiLists();
 
   const data = useQuery(api.promptFanOut.getPromptFanOut, { companyId, questionId });
@@ -62,7 +60,6 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
   const [editing, setEditing] = useState<{ from: string; text: string } | null>(null);
   const [deleted, setDeleted] = useState<{ queryText: string; wasTicked: boolean } | null>(null);
   const [notTicked, setNotTicked] = useState<string | null>(null);
-  const [reusedToday, setReusedToday] = useState(false);
   const [error, setError] = useState("");
 
   const action = useAdminAction({ scope: "admin-prompt-fan-out" });
@@ -71,7 +68,6 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
   const tickQuery = useMutation(api.promptFanOut.setPromptFanOutQueryTicked);
   const removeQuery = useMutation(api.promptFanOut.removePromptFanOutQuery);
   const restoreQuery = useMutation(api.promptFanOut.restorePromptFanOutQuery);
-  const generate = useMutation(api.promptFanOut.generatePromptFanOut);
 
   const backHref = companyWebsiteId ? `${sectionBase(companyId)}/site/${companyWebsiteId}/questions` : base;
   const args = { companyId, questionId };
@@ -113,13 +109,6 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
     setDeleted(null);
     if (deleted.wasTicked && !restored.ticked) setNotTicked(deleted.queryText);
   };
-  const generateNow = async () => {
-    setReusedToday(false);
-    setError("");
-    const outcome = await action.run(() => generate(args), { key: "generate", suppressErrorToast: true, fallbackMessage: t("errors.failed") });
-    if (!outcome.ok) setError(outcome.message);
-    else setReusedToday(outcome.data.asked === 0);
-  };
 
   const question = data?.question;
   const host = question?.host ?? "";
@@ -132,23 +121,6 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
   const ticked = data?.ticked ?? { count: 0, limit: 0 };
   // At the website's limit, nothing more can be ticked; past it (the limit was lowered), the first ticked are checked.
   const full = data !== undefined && ticked.count >= ticked.limit;
-  const engines = (question?.engines ?? []).map(engineLabel).join(", ");
-  const generating = data?.generating ?? null;
-
-  // What Generate is doing, or why it cannot: one line, the newest news first.
-  const generateNews = !data
-    ? ""
-    : !data.collecting
-      ? t("generateOff")
-      : generating && generating.waiting > 0
-        ? t("generating", { engines })
-        : generating && generating.failed > 0
-          ? t("generateFailed", { count: generating.failed })
-          : reusedToday
-            ? t("generatedReused")
-            : generating
-              ? t("generated", { time: formatTime(generating.at) })
-              : "";
 
   return (
     <div className="flex w-full flex-col gap-6 pb-12">
@@ -163,22 +135,8 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
           </>
         ) : null}
         pills={question && !question.isActive ? <StatusLabel tone="neutral">{t("paused")}</StatusLabel> : null}
-        action={question ? (
-          <PagePrimaryAction
-            variant="brand"
-            icon={<Sparkles className="h-4 w-4" />}
-            title={data?.generateUsd != null
-              ? t("generateTip", { engines, price: smallDollars(data.generateUsd) })
-              : t("generateTipUnknown", { engines })}
-            disabled={!data?.collecting || action.isBusy("generate") || Boolean(generating && generating.waiting > 0)}
-            onClick={() => void generateNow()}
-          >
-            {t("generate")}
-          </PagePrimaryAction>
-        ) : null}
       />
 
-      {generateNews ? <Notice>{generateNews}</Notice> : null}
       {data && ticked.count > ticked.limit ? (
         <Notice>{t("over", { count: ticked.count, limit: ticked.limit, extra: ticked.count - ticked.limit, host })}</Notice>
       ) : null}

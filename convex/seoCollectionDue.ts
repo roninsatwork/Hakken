@@ -3,7 +3,10 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import {
   companyCollectionSchedule,
   isWebsiteDue,
+  nextCollection,
   resolveWebsiteSchedule,
+  type CollectionTimetable,
+  type NextCollection,
   type ResolvedWebsiteSchedule,
 } from "./seoScheduleService";
 import { countingReads } from "./utils/countingReads";
@@ -120,4 +123,44 @@ export async function companyHasWorkDue(
     if (await dueByCadence(ctx, companyId, schedule, hold, now)) return true;
   }
   return holds.length > DUE_CHECK_HOLDS;
+}
+
+/** A company's websites read for its next collection; past this many, the rest are left out of the soonest. */
+const NEXT_HOLDS_READ = 50;
+
+/**
+ * A company's collection as the admin screens show it: its schedule, its
+ * newest collection, and when its work is next sent (`nextCollection`): the
+ * soonest of its websites', each on its own day
+ * (monthly-collection-plan-2026-11-30.md). A website it reaches through its
+ * pair is left out: it comes with that website.
+ */
+export async function companyCollectionState(
+  ctx: { db: QueryCtx["db"] },
+  companyId: Id<"companies">,
+  timetable: CollectionTimetable,
+  now: Date,
+): Promise<{ schedule: Doc<"schedules"> | null; latest: Doc<"seoCollectionCycles"> | null; next: NextCollection }> {
+  const schedule = await companyCollectionSchedule(ctx, companyId);
+  const latest = await ctx.db
+    .query("seoCollectionCycles")
+    .withIndex("by_company_started", (q) => q.eq("companyId", companyId))
+    .order("desc")
+    .first();
+  if (!schedule?.isActive) return { schedule, latest, next: { at: null, why: "OFF" } };
+
+  const holds = await ctx.db
+    .query("companyWebsites")
+    .withIndex("by_company", (q) => q.eq("companyId", companyId))
+    .take(NEXT_HOLDS_READ);
+  let next: NextCollection = { at: null, why: "NOT_SCHEDULED" };
+  for (const hold of holds) {
+    if (isTrackedHold(hold) && await pairedOwnedHold(ctx, hold)) continue;
+    const resolved = resolveWebsiteSchedule(schedule, hold, now);
+    if (!resolved.active || !resolved.intervalStr) continue;
+    const collectedAt = await lastCollectedAt(ctx, companyId, hold.websiteId);
+    const its = nextCollection(timetable, { intervalStr: resolved.intervalStr, isActive: true }, collectedAt, now);
+    if (its.at !== null && (next.at === null || its.at < next.at)) next = its;
+  }
+  return { schedule, latest, next };
 }

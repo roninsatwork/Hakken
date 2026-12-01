@@ -356,7 +356,7 @@ describe('test time limits', () => {
     expect(ms(limit) - ms(wait)).toBeGreaterThanOrEqual(60_000)
   })
 
-  test("a push to dev really does leave out Arcade's tests", () => {
+  test("Arcade's tests can be left out, and the check before a push keeps them", () => {
     const config = readFileSync(join(repoRoot, 'vitest.config.ts'), 'utf8')
     const pattern = /const ARCADE_CODE = '([^']+)'/.exec(config)?.[1] ?? ''
     expect(pattern).not.toMatch(/[()]/)
@@ -364,8 +364,12 @@ describe('test time limits', () => {
     expect(existsSync(join(repoRoot, anArcadeTest))).toBe(true)
     expect(matchesGlob(anArcadeTest, pattern)).toBe(true)
     expect(matchesGlob('src/app/(dashboard)/app/analytics/googleAnalyticsLook.test.tsx', pattern)).toBe(false)
-    const workflow = readFileSync(join(repoRoot, '.github/workflows/ci.yml'), 'utf8')
-    expect(workflow).toContain("HAKKEN_SKIP_ARCADE_TESTS: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' && '1' || '' }}")
+    // Pushes to dev are checked on this computer since 2026-11-30 (.husky/pre-push), with
+    // Arcade's tests in: the flag may be named there in a comment, never set.
+    const hook = readFileSync(join(repoRoot, '.husky/pre-push'), 'utf8')
+    const setsTheFlag = hook.split('\n')
+      .filter((line) => line.includes('HAKKEN_SKIP_ARCADE_TESTS') && !line.trim().startsWith('#'))
+    expect(setsTheFlag).toEqual([])
   })
 
   test('the run is set as measured, and the one default for screens is where it is said to be', () => {

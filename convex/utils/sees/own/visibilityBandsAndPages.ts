@@ -3,19 +3,14 @@ import { isNumber, isRow, named, partWithFacts, rowsOf, type OwnFound, type Row 
 import { vsBeside, vsPlace } from "./visibilityMarket";
 
 // ===========================================================================================================================
-// One square of Position bands' grid and Your pages (visibility-16-eyes, 22 November 2026; Anthony: "Yes, build them"),
-// both on the eye's to-do list until now. Each shows the newest check whatever the dates. The square sets its searches
-// against the band they moved into and each band against every search ranked for; Your pages sets each kind of page
-// against every page known. What each screen hands its eye is built in `eyeData/visibilityKeywords.ts` and
-// `eyeData/visibilityRadar.ts`; every rule runs on every period in `visibilityRestPeriods.test.ts`.
+// One square of Position bands' grid (visibility-16-eyes, 22 November 2026; Anthony: "Yes, build them"). It shows the
+// newest check whatever the dates, and sets its searches against the band they moved into and each band against every
+// search ranked for. Your pages' rules went with the page on 30 November 2026. What the screen hands its eye is built in
+// `eyeData/visibilityKeywords.ts`; every rule runs on every period in `visibilityRestPeriods.test.ts`.
 // ===========================================================================================================================
 
 const partOf = (data: Row, name: string): Row => (isRow(data[name]) ? (data[name] as Row) : {});
 const numberIn = (row: Row | undefined, field: string): number | null => (row && isNumber(row[field]) ? (row[field] as number) : null);
-function nameIn(data: Row, key: string, fallback: string): string {
-  const names = partOf(data, "names");
-  return typeof names[key] === "string" && (names[key] as string).trim() ? (names[key] as string).trim() : fallback;
-}
 const mostFirst = (rows: readonly Row[], field: string) => rows.filter((row) => named(row) && isNumber(row[field])).sort((left, right) => (right[field] as number) - (left[field] as number));
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -68,47 +63,7 @@ function bandSquareFindings(data: Row): OwnFound[] {
   return found;
 }
 
-// ---------------------------------------------------------------------------------------------------------------------------
-// Your pages (`your-pages`).
-// ---------------------------------------------------------------------------------------------------------------------------
-
-/**
- * The pages Google showed, of every page known (the headline); those it never showed; those missing from the sitemap;
- * those ranking at the newest check; those the site audit couldn't reach; the page with the most clicks beside the next;
- * and the Classification bringing most of the clicks listed.
- */
-function yourPagesFindings(data: Row): OwnFound[] {
-  const site = partOf(data, "yourSite");
-  const pages = numberIn(site, "pages");
-  if (pages === null || pages === 0) return [];
-  const found: OwnFound[] = [];
-  const counted = (list: string, key: string, fallback: string, field: string, score: number, always = false) => {
-    const value = numberIn(site, field);
-    if (value !== null && (always || value > 0)) found.push(partWithFacts(list, nameIn(data, key, fallback), "pages", value, pages, score));
-  };
-  const shown = numberIn(site, "shown");
-  counted("shown", "shownOnGoogle", "Pages Google showed", "shown", 2, true);
-  // Only pages in the sitemap can be counted as not shown (`holdPagesJoin.inGap`): set against the sitemap's pages alone,
-  // and said only where the sitemap's count is held.
-  const neverShown = numberIn(site, "neverShown");
-  const inSitemap = numberIn(site, "inSitemap");
-  if (neverShown !== null && neverShown > 0 && inSitemap !== null && inSitemap > 0) {
-    found.push(partWithFacts("never", nameIn(data, "neverShown", "Pages Google didn't show in the last 90 days"), "sitemapPages", neverShown, inSitemap, 1.5, { of: `the ${inSitemap} pages in your sitemap` }));
-  }
-  // With no Search Console, the sitemap's gap is the headline.
-  counted("sitemap", "notInSitemap", "Pages missing from your sitemap", "notInSitemap", shown === null ? 2 : 1.4);
-  counted("ranking", "ranking", "Pages ranking for a search", "ranking", 1.1);
-  counted("notCrawled", "notCrawled", "Pages the site audit couldn't reach", "notCrawled", 1);
-  const listed = mostFirst(rowsOf(data.pagesShown), "clicks");
-  if (listed.length >= 2 && (listed[0].clicks as number) > 0) found.push(vsBeside("topPage", named(listed[0])!, "clicks", listed[0].clicks as number, listed[1].clicks as number, named(listed[1])!, 1.2));
-  const clicks = listed.reduce((sum, row) => sum + (row.clicks as number), 0);
-  const classification = mostFirst(rowsOf(data.classifications), "clicks")[0];
-  if (classification && clicks > 0) found.push(partWithFacts("classification", named(classification)!, "listedClicks", classification.clicks as number, clicks, 1, { of: `the ${clicks} clicks of the ${listed.length} pages listed` }));
-  return found;
-}
-
 /** Joined into `VISIBILITY_OWN` (`own/visibility.ts`). */
 export const VISIBILITY_BANDS_AND_PAGES_OWN: Readonly<Record<string, { general: boolean; find: (data: Row) => OwnFound[] }>> = {
   "visibility.keywordsBandsMoved": { general: false, find: bandSquareFindings },
-  "visibility.yourPages": { general: false, find: yourPagesFindings },
 };

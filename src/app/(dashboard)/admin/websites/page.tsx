@@ -17,7 +17,7 @@ import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import useDebounce from "@/src/hooks/useDebounce";
-import { formatDate, formatDateTime } from "@/src/lib/dates";
+import { formatDate } from "@/src/lib/dates";
 import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
 
 const loadDeleteDialog = () => import("./[websiteId]/DeleteWebsiteDialog");
@@ -198,7 +198,8 @@ export default function AllWebsitesPage() {
             cell: (website) => (
               website.nextPullAt ? (
                 <div className="flex flex-col gap-0.5">
-                  <TagLabel>{formatDateTime(website.nextPullAt)}</TagLabel>
+                  {/* A day: each website is collected on its day of the month (monthly-collection-plan-2026-11-30.md). */}
+                  <TagLabel>{formatDate(website.nextPullAt)}</TagLabel>
                   {website.fetchedFor ? (
                     <span className="text-[11px] text-muted">
                       {t("fetchedFor", {

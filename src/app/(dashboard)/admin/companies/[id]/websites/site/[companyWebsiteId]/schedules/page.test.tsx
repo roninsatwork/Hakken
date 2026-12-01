@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import { renderWithProviders } from "@/src/test/renderWithProviders";
 import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
 import CompanySiteSchedulesPage from "./page";
+import { monthlyCollectionInterval } from "@/convex/utils/collectionDay";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -22,7 +23,9 @@ vi.mock("next/navigation", () => ({
 /**
  * One website's Schedules (docs/plans/active/website-schedules-plan.md):
  * everything Hakken collects for it, each source with its own switch, then
- * when rankings are bought. Rebuilt 2026-10-15 from the approved drawing.
+ * when rankings are bought. Rebuilt 2026-10-15 from the approved drawing; once
+ * a month on the website's own day since 2026-11-30, with a lean table whose
+ * rows open each source's own page (monthly-collection-plan-2026-11-30.md).
  */
 
 const MONTHLY = JSON.stringify({ version: 2, kind: "recurring", cadence: "monthly", dayOfMonth: 1, timeLocal: "02:10", timezone: "Europe/Madrid" });
@@ -103,14 +106,16 @@ describe("a website's Schedules", () => {
     }) as never);
   });
 
-  it("lists every source with its status, its cost and its own switch or a way to connect it", async () => {
+  it("lists every source with its status and its own switch or a way to connect it, one line a row", async () => {
     renderWithProviders(<CompanySiteSchedulesPage />);
 
     expect(await screen.findByText(t("card.title"))).toBeInTheDocument();
     expect(within(rowOf("RANKINGS")).getByText(t("sources.status.collecting"))).toBeInTheDocument();
-    expect(within(rowOf("RANKINGS")).getByText(t("sources.cost.paid"))).toBeInTheDocument();
+    expect(within(rowOf("RANKINGS")).getByText(t("sources.monthlyOnDay"))).toBeInTheDocument();
     expect(within(rowOf("SEARCH_CONSOLE")).getByText(t("sources.status.collecting"))).toBeInTheDocument();
-    expect(within(rowOf("SEARCH_CONSOLE")).getByText(t("sources.cost.free"))).toBeInTheDocument();
+    // What the lean table leaves off is on each source's own page.
+    expect(screen.queryByText(t("sources.cost.paid"))).not.toBeInTheDocument();
+    expect(screen.queryByText(t("sources.gives.RANKINGS"))).not.toBeInTheDocument();
     expect(within(rowOf("GOOGLE_ANALYTICS")).getByText(t("sources.status.notConnected"))).toBeInTheDocument();
     expect(within(rowOf("GOOGLE_ANALYTICS")).queryByRole("switch")).not.toBeInTheDocument();
     // Bing's collector has no running schedule: said, not hidden.
@@ -127,6 +132,17 @@ describe("a website's Schedules", () => {
 
     fireEvent.click(within(rowOf("RANKINGS")).getByRole("switch"));
     await waitFor(() => expect(setRankingsOn).toHaveBeenCalledWith({ companyWebsiteId: "companyWebsite_1", on: false }));
+    // A switch flips itself, never opens its row's page.
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("opens each source's own page from its row, and from its name", async () => {
+    renderWithProviders(<CompanySiteSchedulesPage />);
+
+    const name = await screen.findByText(t("sources.names.RANKINGS"));
+    expect(name.closest("a")).toHaveAttribute("href", "/admin/companies/company_1/websites/site/companyWebsite_1/schedules/rankings");
+    fireEvent.click(within(rowOf("SEARCH_CONSOLE")).getByText(t("sources.status.collecting")));
+    expect(push).toHaveBeenCalledWith("/admin/companies/company_1/websites/site/companyWebsite_1/schedules/search-console");
   });
 
   it("connects a source from inside the company's own workspace", async () => {
@@ -135,6 +151,8 @@ describe("a website's Schedules", () => {
     fireEvent.click(within(await screen.findByText(t("sources.names.CLARITY")).then((el) => el.closest("tr") as HTMLElement)).getByRole("button", { name: t("sources.connect") }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/app/clarity/companyWebsite_1/connection"));
     expect(impersonate).toHaveBeenCalledWith({ companyId: "company_1" });
+    // Connect goes to the workspace, not to the row's own page.
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   it("says a switched-off source is off and a lost connection must be made again", async () => {
@@ -157,25 +175,29 @@ describe("a website's Schedules", () => {
     expect(screen.getByText(t("card.nothingWhileOff"))).toBeInTheDocument();
   });
 
-  it("saves the schedule alone: following the company stores none, and the switch is left as it is", async () => {
+  it("saves the website's own day, its company's until it has one, and leaves the switch as it is", async () => {
     renderWithProviders(<CompanySiteSchedulesPage />);
 
     expect((await screen.findByText(t("card.placeOnMarket"))).closest("a"))
       .toHaveAttribute("href", "/admin/companies/company_1/websites/site/companyWebsite_1/market");
+    expect(screen.getByText(t("card.onceAMonth"))).toBeInTheDocument();
+    // Once a month, only a day: no choice of how often and no time.
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/timeLabel/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /common\.save/ }));
-    await waitFor(() => expect(setSchedule).toHaveBeenCalledWith({ id: "companyWebsite_1", refreshIntervalStr: undefined }));
+    await waitFor(() => expect(setSchedule).toHaveBeenCalledWith({ id: "companyWebsite_1", refreshIntervalStr: monthlyCollectionInterval(1) }));
     expect(setPairing).not.toHaveBeenCalled();
   });
 
-  it("saves its own schedule once Its own is chosen", async () => {
-    answer({ ...owned, rankings: { ...owned.rankings, ownIntervalStr: MONTHLY } });
+  it("saves the day chosen", async () => {
+    answer({ ...owned, rankings: { ...owned.rankings, ownIntervalStr: monthlyCollectionInterval(2) } });
     renderWithProviders(<CompanySiteSchedulesPage />);
 
-    expect(await screen.findByRole("radio", { name: t("card.own") })).toHaveAttribute("aria-checked", "true");
+    const day = await screen.findByRole("combobox", { name: t("card.dayLabel") });
+    expect(day).toHaveValue("2");
+    fireEvent.change(day, { target: { value: "14" } });
     fireEvent.click(screen.getByRole("button", { name: /common\.save/ }));
-    await waitFor(() => expect(setSchedule).toHaveBeenCalledTimes(1));
-    const saved = setSchedule.mock.calls[0][0] as { refreshIntervalStr: string };
-    expect(JSON.parse(saved.refreshIntervalStr)).toMatchObject({ cadence: "monthly", dayOfMonth: 1, timeLocal: "02:10" });
+    await waitFor(() => expect(setSchedule).toHaveBeenCalledWith({ id: "companyWebsite_1", refreshIntervalStr: monthlyCollectionInterval(14) }));
   });
 
   it("says rankings switched off, and offers no schedule while they are", async () => {
@@ -200,11 +222,11 @@ describe("a website's Schedules", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /common\.save/ })).toBeEnabled());
     expect(setSchedule).not.toHaveBeenCalled();
 
-    // Unpaired, it gets the same choice as an own website.
+    // Unpaired, it gets a day of its own, as an own website does.
     fireEvent.change(screen.getByRole("combobox", { name: t("card.pairLabel") }), { target: { value: "" } });
-    expect(screen.getByRole("radio", { name: t("card.sameAs") })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: t("card.dayLabel") })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /common\.save/ }));
     await waitFor(() => expect(setPairing).toHaveBeenCalledWith({ id: "companyWebsite_1", againstCompanyWebsiteId: null }));
-    await waitFor(() => expect(setSchedule).toHaveBeenCalledWith({ id: "companyWebsite_1", refreshIntervalStr: undefined }));
+    await waitFor(() => expect(setSchedule).toHaveBeenCalledWith({ id: "companyWebsite_1", refreshIntervalStr: monthlyCollectionInterval(1) }));
   });
 });

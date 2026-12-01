@@ -26,7 +26,6 @@ import { toneForStatus } from "@/src/ui/components/screens/statusTone";
 import {
   TABLE_PAGE_SIZE,
 } from "@/src/ui/components/screens/pagination";
-import { useScheduleSummary } from "@/src/app/(dashboard)/admin/_lib/useScheduleSummary";
 import { useRunFormat } from "@/src/app/(dashboard)/admin/companies/[id]/websites/runs/runFormat";
 
 const loadDeleteCompanyDialog = () => import("./DeleteCompanyDialog");
@@ -55,7 +54,6 @@ export default function CompaniesPage() {
   const t = useTranslations('admin.companies');
   // A collection's status in the words its own Collection runs screens use.
   const tCollection = useTranslations("admin.seoCollection");
-  const scheduleSummary = useScheduleSummary();
   const { when } = useRunFormat();
   const action = useAdminAction({ scope: "admin-companies" });
   const deleteCompany = useMutation(api.companies.deleteCompany);
@@ -142,14 +140,10 @@ export default function CompaniesPage() {
             key: "collection",
             header: t('collection'),
             cell: (company) => (
-              <span className="flex flex-col gap-1.5">
-                <StatusLabel tone={company.collection.isActive ? "success" : "neutral"}>
-                  {company.collection.isActive ? t('collectionOn') : t('collectionOff')}
-                </StatusLabel>
-                {company.collection.intervalStr ? (
-                  <span className="text-[12px] text-secondary">{scheduleSummary(company.collection.intervalStr)}</span>
-                ) : null}
-              </span>
+              // Each website has its own day (monthly-collection-plan-2026-11-30.md), so the company has no schedule line.
+              <StatusLabel tone={company.collection.isActive ? "success" : "neutral"}>
+                {company.collection.isActive ? t('collectionOn') : t('collectionOff')}
+              </StatusLabel>
             ),
           },
           {

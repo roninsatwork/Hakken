@@ -676,8 +676,9 @@ headed for external sales material.
   each with test coverage.
 * **Supply-chain scanning.** Socket runs alongside `npm audit` for
   package-policy and supply-chain analysis. It runs **on direct pushes to `dev`**
-  — pull requests from forks do not receive repository secrets — and an
-  unhealthy report blocks the push check before the more expensive stages run.
+  — pull requests from forks do not receive repository secrets — as its own
+  GitHub workflow since 2026-11-30, when the rest of the push check moved to the
+  developer's computer (`.husky/pre-push`) to save GitHub minutes.
 * **Deployment gates.** Production deployment is refused when any required check
   fails: runtime dependency audit, a passing CI run covering the same code,
   source guards, lint, typecheck, unit and integration tests with coverage, and

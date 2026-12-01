@@ -2,7 +2,10 @@
 
 **Asked for:** 25 November 2026, by Anthony. Asked "Once the new question page is done, should Full answers stay?", he
 picked "Plan to remove it".
-**Status:** a plan only. Not approved to build. It waits for two things: the question page in Generative Search
+**Status:** built on dev on 30 November 2026, not committed. Anthony, asked "Remove Full answers, leaving the
+buyer-question panel off until Buyer questions is switched on?", said "Yes, remove it". See "Built" at the end.
+
+**Earlier status:** a plan only. Not approved to build. It waits for two things: the question page in Generative Search
 (`generative-search-question-plan-2026-11-25.md`, being built by another session today, not committed) and his answers to
 the four choices below.
 
@@ -93,3 +96,27 @@ He asked: "why do we need this, can you not add this to the mentions detail page
 - The full gate in AGENTS.md.
 - Every old address checked in Chrome on `http://hakken.localhost:3000`: with a question, with an assistant, with none.
 - The answer's own page opened from Local market and from Read but not cited, its back link landing on Mentions.
+
+## Built (30 November 2026)
+
+The choices as built: C1 was already done, as the question page's answers show Recommended and Warned against. C2 drops
+the search over the words. C3 leaves the buyer-question panel off until Buyer questions is switched on.
+
+- **R1.** `aiAnswers` and the AI answers group are off Visibility's menu and its words. `ai/answers` left
+  `DATED_SEGMENTS`.
+- **R2.** The old address forwards to the question's page with the address kept whole (question, assistant, dates), or
+  to Mentions with no question. Tests in `siteAuditFixes.test.tsx`. Checked in Chrome.
+- **R3.** One answer's page stays. Without a way back, Back leads to Mentions in Generative Search and says "Back"
+  (`elsewhere` in `siteRecordLinks.ts`). A page the assistants read (`ai/read/page`) goes back to Your pages the same
+  way. Four approved looks changed only in that Back line.
+- **R4.** Analytics' "check the answers" step opens Mentions, its link "Mentions in Generative Search". The Mentions
+  eye's steps and Your assets' AI app row still name `ai/answers`, which forwards: they don't know the site to build the
+  Generative Search address themselves.
+- **R5.** The chat apps' `visibility.aiAnswers` screen and its two reads are gone. `visibility.aiAnswer` stays.
+- **R6.** The page and the Full answers words nothing else reads are gone. The screen hook for the buyer panel
+  (`useBuyerPanel.tsx`) is gone too, as nothing shows it: it is in commit 732b07c5 for when Buyer questions has a home,
+  with its words (`sites.buyerPanel`) kept. Its read, `insightsPanel.sitePanel`, is now Insights' own
+  (`MENU_FEATURES.insights`).
+- **Left, on purpose.** `siteAnswers.answerQuestions` and `listAnswers` stay, with `fullAnswersSees` and the
+  `sites.seen.aiAnswers` words, because the tests of the 90-day keep rule and of private lists read through them. The
+  `answers` CSV kind stays in `siteExports.ts`, as saved export jobs may name it.

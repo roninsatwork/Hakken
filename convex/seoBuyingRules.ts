@@ -23,9 +23,9 @@ export const CRAWL_OPERATION_ID = "site_crawl";
 export const CRAWL_EVERY_DAYS = 30;
 
 /**
- * The least a crawl is held for, whatever starts the collection — Collect now
- * included (Anthony, 2026-10-05: competitors are not crawled, and a company's
- * own websites "once every 30 days whatever starts it").
+ * The least a crawl is held for (Anthony, 2026-10-05: competitors are not
+ * crawled, and a company's own websites "once every 30 days whatever starts
+ * it").
  *
  * Twenty-six days, not thirty to the hour: a company collecting monthly runs
  * on the same date each month, 28 to 31 days after the crawl it bought, and
@@ -117,12 +117,10 @@ export function collectsEveryRun(ownDays: number, runDays: number): boolean {
   return runDays >= ownDays * 0.9;
 }
 
-/** How a run asks: how far apart its website's runs come, and whether a person started it. */
+/** How a run asks: how far apart its website's runs come. */
 export type Asker = {
-  /** Days between the website's runs, from its schedule's cadence. */
+  /** Days between the website's runs, from its schedule's cadence: a month (monthly-collection-plan-2026-11-30.md). */
   runDays: number;
-  /** Collect now: a run started by hand, outside the schedule. */
-  manual?: boolean;
   /**
    * A page of the keyword list bought on every run as the website's everyday
    * check (`sitePagedLists.ts`, `everyRun`): bought at the run's cadence,
@@ -130,9 +128,6 @@ export type Asker = {
    */
   everyRunPage?: boolean;
 };
-
-/** The least a Collect now holds anything for: pressed twice in a day, it buys once. */
-export const MANUAL_HELD_DAYS = 1;
 
 /**
  * How many days an answer this website already has is served instead of the
@@ -143,12 +138,12 @@ export const MANUAL_HELD_DAYS = 1;
  * agreed with Anthony on 2026-10-05): an answer is served while it is younger
  * than half the cadence it is bought at — its own cadence, or the company's
  * when that is slower, or the company's alone for a request with none. So a
- * Monthly company's run reuses anything under about 15 days old, a Weekly
- * one anything under 3½ days, a Daily one under 12 hours; and Collect now
- * holds anything for at least a day, so pressed twice in a day it buys once.
- * Before it, a Monthly company's run bought everything again — 5 October's
- * Collect now would have been bought again on 15 October — and a second
- * Collect now the same day bought everything twice (about $31 on 2026-10-05).
+ * Monthly website's run reuses anything under about 15 days old: a second
+ * company watching the same host on another day is served the first's pull.
+ * Before it, a Monthly company's run bought everything again (5 October's
+ * Collect now would have been bought again on 15 October). Since 2026-11-30
+ * every website is collected once a month and nothing collects by hand
+ * (monthly-collection-plan-2026-11-30.md).
  *
  * On top of that, as before:
  * - **The crawl**: at least `CRAWL_HELD_DAYS`, whatever starts the run, and on
@@ -159,10 +154,9 @@ export const MANUAL_HELD_DAYS = 1;
  *
  * Google's results for the tracked searches and the AI engines' answers are
  * not held here: they are bought on every scheduled run, keyed by the day
- * (`seoIdempotency.ts`), so only a run the same day — Collect now pressed
- * again — is served the day's answer.
+ * (`seoIdempotency.ts`), so only a run the same day is served the day's answer.
  *
- * With no asker — the ad hoc door, which has no runs — its whole cadence.
+ * With no asker — the two-year history bought by hand (`requestSeoPull`), which has no runs — its whole cadence.
  */
 export function heldForDays(operationId: string, ownDays: number | undefined, asker?: Asker): number {
   if (!asker) return ownDays ?? 0;
@@ -170,7 +164,7 @@ export function heldForDays(operationId: string, ownDays: number | undefined, as
   const own = asker.everyRunPage ? undefined : ownDays;
   const byOwnCadence = own !== undefined && !collectsEveryRun(own, asker.runDays) ? own - asker.runDays / 2 : 0;
   const fresh = Math.max(own ?? 0, asker.runDays) / 2;
-  return Math.max(byOwnCadence, fresh, asker.manual ? MANUAL_HELD_DAYS : 0);
+  return Math.max(byOwnCadence, fresh);
 }
 
 /**

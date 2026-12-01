@@ -46,7 +46,7 @@ async function seed(t: Harness) {
     } as never);
     const planner = await ctx.db.insert("agents", {
       name: "Data for SEO Queue Planner", modelId: "none", thinkingMode: false, isActive: true, systemKey: "DATAFORSEO_PLANNER",
-      plannerMode: "LIVE", createdAt: NOW, updatedAt: NOW,
+      createdAt: NOW, updatedAt: NOW,
     } as never);
     const collector = await ctx.db.insert("agents", {
       name: "DataForSEO Agent Collector", modelId: "none", thinkingMode: false, isActive: true, systemKey: "DATAFORSEO_COLLECTOR",
@@ -209,6 +209,12 @@ describe("a collection run's report", () => {
     const t = harness();
     const s = await seed(t);
     const admin = t.withIdentity({ subject: s.adminId });
+    // The run's line for Korda's own website, as every collection writes one: when a website was last
+    // collected is read from these, website by website (monthly-collection-plan-2026-11-30.md).
+    const answered = await pull(t, s, { operationId: "backlinks_summary", websiteId: s.own, target: "kordatackle.com", status: "READY", costUsd: 0, sentAt: NOW - 59 * MINUTE });
+    await t.run(async (ctx) => await ctx.db.insert("seoCycleLines", {
+      cycleId: s.run, companyId: s.korda, websiteId: s.own, operationId: "backlinks_summary", pullId: answered, reused: false, createdAt: NOW - 59 * MINUTE,
+    }));
     const report = (cycleId: Id<"seoCollectionCycles">, costUsd: number, aiCostUsd: number, byOperation: Array<[string, number]>) =>
       t.run(async (ctx) => {
         await ctx.db.insert("seoRunReports", {

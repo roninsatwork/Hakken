@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { anchorRecordSees, domainRecordSees } from "./utils/sees/backlinks";
+import { anchorRecordSees, backlinkRecordSees, domainRecordSees } from "./utils/sees/backlinks";
 import { seeing, seenValidator } from "./utils/hakkenSees";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
@@ -202,6 +202,28 @@ export const readLinkingWebsiteRecord = seeing(async (ctx: SiteReader, args: { s
     links: links.sort((left, right) => right.domainRank - left.domainRank || (right.linkRank ?? 0) - (left.linkRank ?? 0)).map(linkOf),
   };
 }, domainRecordSees);
+
+const backlinkRecordArgs = { siteId: v.id("companyWebsites"), link: v.string() };
+
+/**
+ * One backlink's own page, which a row of a linking website's Backlinks table opens
+ * (docs/plans/active/backlinks-charts-plan-2026-12-01.md): the link in full. Only a link of the company's own website
+ * answers; any other id, or a link a newer list has since replaced, answers null, as an old bookmark may.
+ */
+export const backlinkRecord = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: backlinkRecordArgs,
+  returns: v.object({ link: v.union(linkValidator, v.null()), seen: seenValidator }),
+  handler: async (ctx, args) => await readBacklinkRecord(ctx, args),
+});
+
+/** backlinkRecord's answer for the company the reader carries. */
+export const readBacklinkRecord = seeing(async (ctx: SiteReader, args: { siteId: Id<"companyWebsites">; link: string }) => {
+  const site = await requireMySite(ctx, args.siteId);
+  const id = ctx.db.normalizeId("siteBacklinks", args.link.trim());
+  const row = id ? await ctx.db.get(id) : null;
+  return { link: row && row.websiteId === site.website._id ? linkOf(row) : null };
+}, backlinkRecordSees);
 
 const anchorRecordArgs = { siteId: v.id("companyWebsites"), anchor: v.string() };
 

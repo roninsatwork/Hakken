@@ -12,7 +12,7 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import { useScheduleSummary } from "@/src/app/(dashboard)/admin/_lib/useScheduleSummary";
+import { collectionDayOf } from "@/convex/utils/collectionDay";
 
 /**
  * The website record: every company holding or tracking this website.
@@ -26,7 +26,6 @@ import { useScheduleSummary } from "@/src/app/(dashboard)/admin/_lib/useSchedule
  */
 export default function WebsiteWatchersPage() {
   const t = useTranslations("admin.websiteDetail");
-  const scheduleSummary = useScheduleSummary();
   const params = useParams();
   const websiteId = params.websiteId as Id<"websites">;
 
@@ -104,13 +103,11 @@ export default function WebsiteWatchersPage() {
           {
             key: "schedule",
             header: t("cadenceColumn"),
-            cell: (watcher) => (
-              <span className="text-[12px] text-secondary">
-                {watcher.collecting && watcher.intervalStr
-                  ? scheduleSummary(watcher.intervalStr)
-                  : t("paused")}
-              </span>
-            ),
+            cell: (watcher) => {
+              // Each website on its day of the month (monthly-collection-plan-2026-11-30.md).
+              const day = watcher.collecting ? collectionDayOf(watcher.intervalStr) : null;
+              return <span className="text-[12px] text-secondary">{day !== null ? t("monthlyOnDay", { day }) : t("paused")}</span>;
+            },
           },
         ]}
       />

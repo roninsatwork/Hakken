@@ -1,0 +1,113 @@
+#!/bin/sh
+
+# Runs before every git push (Anthony, 2026-11-30: "we really need to reduce
+# the mins"). A push to dev is checked here, on this computer, and nowhere on
+# GitHub: in November Hakken's check used 253 GitHub minutes, about 18 a push,
+# and the account ran out of its 3,000 on 27 November. A push to main is
+# checked on GitHub by the deploy (.github/workflows/deploy.yml) before it
+# ships. The full check on GitHub (CI) runs only when started by hand.
+#
+# These are the steps GitHub ran on every push to dev until 30 November, in
+# the same order of cost: guards, types, lint, the tests with coverage, the
+# coverage limits and the browser smoke tests. The tests keep Arcade's: never
+# set HAKKEN_SKIP_ARCADE_TESTS here (docs/developer/operational-scripts-reference.md).
+# Never push with --no-verify or HUSKY=0 to get past it: nothing else checks dev.
+
+# Which branches on GitHub does this push change? Git gives one line a branch:
+# <local ref> <local sha> <remote ref> <remote sha>. The GitHub side is read,
+# not the branch you have open, so "git push origin HEAD:dev" is still checked.
+zero_sha="0000000000000000000000000000000000000000"
+dev_code_changed=""
+dev_pushed=""
+main_pushed=""
+got_lines=""
+
+# Only documents changed between these two commits? CI skipped the same
+# pushes (its paths-ignore: docs/ and every .md), and so does this.
+only_documents() {
+    git cat-file -e "$1^{commit}" 2>/dev/null || return 1
+    git cat-file -e "$2^{commit}" 2>/dev/null || return 1
+    changed=$(git diff --name-only "$1" "$2") || return 1
+    [ -n "$changed" ] || return 0
+    code=$(printf '%s\n' "$changed" | grep -Ev '^docs/|\.md$' || true)
+    [ -z "$code" ]
+}
+
+if [ ! -t 0 ]; then
+    while read -r local_ref local_sha remote_ref remote_sha; do
+        [ -z "$remote_ref" ] && continue
+        got_lines=1
+        # All noughts means the branch is being deleted. Nothing to check.
+        [ "$local_sha" = "$zero_sha" ] && continue
+        case "$remote_ref" in
+            refs/heads/dev)
+                dev_pushed=1
+                if [ "$remote_sha" = "$zero_sha" ] || ! only_documents "$remote_sha" "$local_sha"; then
+                    dev_code_changed=1
+                fi
+                ;;
+            refs/heads/main) main_pushed=1 ;;
+        esac
+    done
+fi
+
+# Run by hand with nothing piped in: check the branch you have open.
+if [ -z "$got_lines" ] && [ "$(git rev-parse --abbrev-ref HEAD)" = "dev" ]; then
+    dev_pushed=1
+    dev_code_changed=1
+fi
+
+if [ -n "$main_pushed" ]; then
+    echo "Push to main: the deploy checks everything on GitHub before it ships. Watch it in the Actions tab."
+fi
+
+[ -n "$dev_pushed" ] || exit 0
+
+if [ -z "$dev_code_changed" ]; then
+    echo "Push to dev changes only documents: nothing to check."
+    exit 0
+fi
+
+# The checks need Node 24.22.1 (.nvmrc). The Mac's own node is another
+# version, so put nvm's copy first when it is there; verify:env says plainly
+# if the version is still wrong.
+wanted_node=$(cat .nvmrc 2>/dev/null || true)
+if [ -n "$wanted_node" ] && [ -d "$HOME/.nvm/versions/node/v$wanted_node/bin" ]; then
+    PATH="$HOME/.nvm/versions/node/v$wanted_node/bin:$PATH"
+    export PATH
+fi
+
+echo "Checking the code before the push to dev. This takes about eight minutes."
+started=$(date +%s)
+
+run_step() {
+    name=$1
+    shift
+    step_started=$(date +%s)
+    echo ""
+    echo "=== $name"
+    if ! "$@"; then
+        echo ""
+        echo "Push stopped: $name failed. Fix it and push again."
+        exit 1
+    fi
+    echo "=== $name passed in $(( $(date +%s) - step_started ))s"
+}
+
+run_step "Node and packages" npm run verify:env
+run_step "Source guards" npm run check:guards
+run_step "Types" npm run typecheck
+run_step "Lint" npm run lint
+run_step "Tests with coverage" npm run test:coverage
+run_step "Coverage limits" npm run coverage:check
+# The smoke tests' own server (.next-e2e) rewrites next-env.d.ts to point at its
+# folder. Put the file back as it was, pass or fail, so a push never leaves it changed.
+if [ -f next-env.d.ts ]; then
+    next_env_saved=$(mktemp)
+    cp next-env.d.ts "$next_env_saved"
+    trap 'cp "$next_env_saved" next-env.d.ts; rm -f "$next_env_saved"' EXIT
+fi
+run_step "Browser smoke tests" npm run test:e2e:smoke
+
+echo ""
+echo "All checks passed in $(( $(date +%s) - started ))s. Pushing."

@@ -7,6 +7,7 @@ import type { Id } from "./_generated/dataModel";
 import { SEO_COMPETITORS_PER_WEBSITE, SEO_EXPANSION_PAGE, SEO_MAX_SENDS_PER_CYCLE } from "./seoCollectionPolicy";
 import { findSeoOperation, seoSiteOperationParams } from "./dataForSeoRegistry";
 import { companyHasWorkDue } from "./seoCollectionDue";
+import { openSeoCycle } from "./seoTools";
 import { engineForOperationId } from "./seoAiEngines";
 
 /** What the planner sends for a call about a host — as a held answer was really asked. */
@@ -63,7 +64,6 @@ const WEEKLY = JSON.stringify({
   timezone: "UTC",
 });
 
-const FORTNIGHTLY = JSON.stringify({ version: 2, kind: "recurring", cadence: "fortnightly", dayOfWeek: 1, timeLocal: "09:00", timezone: "UTC" });
 const MONTHLY = JSON.stringify({ version: 2, kind: "recurring", cadence: "monthly", dayOfMonth: 1, timeLocal: "09:00", timezone: "UTC" });
 
 /**
@@ -82,9 +82,11 @@ const MONTHLY = JSON.stringify({ version: 2, kind: "recurring", cadence: "monthl
  * list's first request alone. Twelve with the list of every link
  * (`backlinks_all`), paged the same way on the same limits
  * (`sitePagedLists.ts`). Each has its own cadence, so on a first collection —
- * every test here — each is planned like any other.
+ * every test here — each is planned like any other. Nine since the Backlinks trim
+ * of 2026-11-30 retired the words links use, the servers and links gained and
+ * lost (`retired`, backlinks-trim-2026-11-30.md).
  */
-const SITE_OPERATIONS = 12;
+const SITE_OPERATIONS = 9;
 
 /**
  * The same for a competitor (a tracked hold): only what benchmarking needs —
@@ -158,7 +160,7 @@ async function openCycle(
   t: Harness,
   companyId: Id<"companies">,
   startedAt = Date.now(),
-  trigger: "SCHEDULE" | "MANUAL" = "SCHEDULE",
+  trigger: "SCHEDULE" = "SCHEDULE",
 ) {
   return await t.run(async (ctx) =>
     await ctx.db.insert("seoCollectionCycles", {
@@ -378,7 +380,7 @@ describe("expanding a cycle", () => {
       refreshIntervalStr: DAILY,
       collectionEnabled: true,
     });
-    const cycleId = await openCycle(t, company, Date.now(), "MANUAL");
+    const cycleId = await openCycle(t, company, Date.now());
 
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 
@@ -582,7 +584,7 @@ describe("the reuse ladder", () => {
     expect((await cycle(t, cycleId))?.plannedCount).toBe(SITE_OPERATIONS + BULK_OPERATIONS + VISIBILITY_KINDS);
   });
 
-  test("a call with its own cadence is held for it, even by a manual collection", async () => {
+  test("a call with its own cadence is held for it", async () => {
     const t = harness();
     const company = await seedCompany(t, "Ronins Agency");
     await seedSchedule(t, company, DAILY);
@@ -601,14 +603,14 @@ describe("the reuse ladder", () => {
     // A weekly list bought four days ago is still this week's; a monthly one
     // bought forty days ago is not.
     await bought("backlinks_list", 4 * day);
-    await bought("anchors_list", 40 * day);
+    await bought("backlinks_broken", 40 * day);
 
-    const cycleId = await openCycle(t, company, Date.now(), "MANUAL");
+    const cycleId = await openCycle(t, company, Date.now());
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 
     const planned = (await pulls(t)).filter((row) => row.status === "PENDING").map((row) => row.operationId);
     expect(planned).not.toContain("backlinks_list");
-    expect(planned).toContain("anchors_list");
+    expect(planned).toContain("backlinks_broken");
     expect((await cycle(t, cycleId))?.reusedCount).toBe(1);
     // No collection plans history: it is bought only by hand, once a website (2026-11-27).
     expect(planned).not.toContain("backlinks_history");
@@ -672,13 +674,25 @@ describe("the reuse ladder", () => {
     expect(list.map((row) => row.websiteId)).toEqual([own]);
   });
 
-  test("each schedule buys a call on the run nearest its own cadence: the link lists and the crawl once a month", async () => {
+  test("a monthly run buys the full scan, nothing still fresh, and one crawl a month", async () => {
     // Held for its whole cadence, a list bought a few minutes short of it was
     // held, and bought a run late; a monthly company skipped the crawl after a
     // month of 30 days or fewer (2026-09-25). Every link list, and who
-    // competes with a site, are monthly since 2026-10-05 (finish-off plan, 6c).
+    // competes with a site, are monthly since 2026-10-05 (finish-off plan, 6c),
+    // and every website since 2026-11-30 (monthly-collection-plan-2026-11-30.md).
     const day = 24 * 60 * 60 * 1000;
     const plannedFor = async (cadence: string, bought: Array<[string, number]>) => {
+      // On the schedule's day, after its time: a run comes only at its turn,
+      // and an answer from before the turn is not this month's.
+      vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+      vi.setSystemTime(Date.UTC(2027, 2, 1, 10));
+      try {
+        return await plannedOnTheDay(cadence, bought);
+      } finally {
+        vi.useRealTimers();
+      }
+    };
+    const plannedOnTheDay = async (cadence: string, bought: Array<[string, number]>) => {
       const t = harness();
       const company = await seedCompany(t, "Ronins Agency");
       await seedSchedule(t, company, cadence);
@@ -694,45 +708,21 @@ describe("the reuse ladder", () => {
           });
         }
       });
-      const cycleId = await openCycle(t, company, Date.now(), "MANUAL");
+      const cycleId = await openCycle(t, company, Date.now());
       await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
       return (await pulls(t)).filter((row) => row.status === "PENDING").map((row) => row.operationId);
     };
-    const lastWeek = 7 * day - 5 * 60_000;
-    const threeWeeks = 21 * day - 5 * 60_000;
     const fourWeeks = 28 * day - 5 * 60_000;
-
-    // Weekly: the lists, who competes and the crawl every fourth week, even a few minutes short of it.
-    const weekly = await plannedFor(WEEKLY, [
-      ["backlinks_list", lastWeek], ["domain_competitors", lastWeek], ["site_crawl", threeWeeks], ["anchors_list", fourWeeks], ["referring_domains_list", fourWeeks],
-    ]);
-    expect(weekly).not.toContain("backlinks_list");
-    expect(weekly).not.toContain("domain_competitors");
-    expect(weekly).not.toContain("site_crawl");
-    expect(weekly).toEqual(expect.arrayContaining(["anchors_list", "referring_domains_list"]));
-
-    // Fortnightly: every other run.
-    const fortnightly = await plannedFor(FORTNIGHTLY, [["site_crawl", 14 * day - 5 * 60_000], ["backlinks_broken", 14 * day - 5 * 60_000], ["anchors_list", fourWeeks]]);
-    expect(fortnightly).not.toContain("site_crawl");
-    expect(fortnightly).not.toContain("backlinks_broken");
-    expect(fortnightly).toContain("anchors_list");
 
     // Monthly: the full scan, whatever the month's length — but nothing bought
     // again while it is fresh (finish-off plan, item 6a: under half a month
     // old), and never a second crawl inside the month (item 6): one bought a
     // week ago holds; one bought in February, 28 days before, does not.
-    const monthly = await plannedFor(MONTHLY, [["backlinks_list", day], ["site_crawl", 7 * day], ["anchors_list", fourWeeks]]);
-    expect(monthly).toContain("anchors_list");
+    const monthly = await plannedFor(MONTHLY, [["backlinks_list", day], ["site_crawl", 7 * day], ["backlinks_broken", fourWeeks]]);
+    expect(monthly).toContain("backlinks_broken");
     expect(monthly).not.toContain("backlinks_list");
     expect(monthly).not.toContain("site_crawl");
     expect(await plannedFor(MONTHLY, [["site_crawl", 28 * day - 5 * 60_000]])).toContain("site_crawl");
-
-    // Daily: the lists and the crawl monthly.
-    const daily = await plannedFor(DAILY, [["backlinks_list", 6 * day], ["backlinks_new_lost", 20 * day], ["site_crawl", 29 * day], ["anchors_list", 30 * day - 5 * 60_000]]);
-    expect(daily).not.toContain("backlinks_list");
-    expect(daily).not.toContain("backlinks_new_lost");
-    expect(daily).not.toContain("site_crawl");
-    expect(daily).toContain("anchors_list");
   });
 
   test("a weekly list already on its way is not planned again the next day", async () => {
@@ -752,8 +742,8 @@ describe("the reuse ladder", () => {
       });
       // A failed one is no answer, and is not held on.
       await ctx.db.insert("seoDataPulls", {
-        operationId: "anchors_list", family: "Backlinks", mode: "LIVE", target: "ourshop.com", websiteId: website,
-        taskArgsJson: sentFor("anchors_list", "ourshop.com"), status: "FAILED", tag: "failed-anchors", costUsd: 0, sandbox: false,
+        operationId: "backlinks_broken", family: "Backlinks", mode: "LIVE", target: "ourshop.com", websiteId: website,
+        taskArgsJson: sentFor("backlinks_broken", "ourshop.com"), status: "FAILED", tag: "failed-broken", costUsd: 0, sandbox: false,
         submittedAt: yesterday,
       });
     });
@@ -763,7 +753,7 @@ describe("the reuse ladder", () => {
 
     const planned = (await pulls(t)).filter((row) => row.status === "PENDING" && row.tag !== "waiting-list").map((row) => row.operationId);
     expect(planned).not.toContain("backlinks_list");
-    expect(planned).toContain("anchors_list");
+    expect(planned).toContain("backlinks_broken");
   });
 
   test("a weekly list held for one place, or one page, does not stand for another", async () => {
@@ -789,7 +779,7 @@ describe("the reuse ladder", () => {
       }
     });
 
-    const cycleId = await openCycle(t, company, Date.now(), "MANUAL");
+    const cycleId = await openCycle(t, company, Date.now());
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 
     const planned = (await pulls(t)).filter((row) => row.status === "PENDING");
@@ -969,20 +959,20 @@ describe("the site crawl", () => {
     });
   }
 
-  test("is bought once a month whatever starts the run, one crawl for every company whose own site it is", async () => {
-    // Collect now included (Anthony, 2026-10-05): "never again within 30 days".
+  test("is bought once a month, one crawl for every company whose own site it is", async () => {
+    // Anthony, 2026-10-05: "never again within 30 days".
     const t = harness();
     const ronins = await seedCompany(t, "Ronins Agency");
     const acme = await seedCompany(t, "Acme Ltd");
     await seedSchedule(t, ronins, MONTHLY);
-    await seedSchedule(t, acme, DAILY);
+    await seedSchedule(t, acme, MONTHLY);
     const shared = await seedWebsite(t, "shared.com");
     await seedCompanyWebsite(t, ronins, shared);
     await seedCompanyWebsite(t, acme, shared);
     const bought = await crawled(t, shared, "shared.com", 10 * 24 * 60 * 60 * 1000);
 
-    for (const [company, trigger] of [[acme, "SCHEDULE"], [ronins, "MANUAL"], [acme, "MANUAL"]] as const) {
-      const cycleId = await openCycle(t, company, Date.now(), trigger);
+    for (const company of [acme, ronins]) {
+      const cycleId = await openCycle(t, company, Date.now());
       await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
       const crawlLines = (await lines(t)).filter((line) => line.cycleId === cycleId && line.operationId === "site_crawl");
       expect(crawlLines.map((line) => [line.pullId, line.reused])).toEqual([[bought, true]]);
@@ -1003,7 +993,7 @@ describe("the site crawl", () => {
     // corston.com's crawl was out for hours on 2026-10-05.
     await crawled(t, own, "ourshop.com", 3 * 60 * 60 * 1000, "SUBMITTED");
 
-    const cycleId = await openCycle(t, company, Date.now(), "MANUAL");
+    const cycleId = await openCycle(t, company, Date.now());
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 
     expect((await pulls(t)).filter((row) => row.operationId === "site_crawl")).toHaveLength(1);
@@ -1011,7 +1001,7 @@ describe("the site crawl", () => {
   });
 });
 
-describe("collecting now, by hand", () => {
+describe("collecting again", () => {
   /** One site collected yesterday for real, on a weekly schedule. */
   async function collectedYesterday(t: Harness, fields: { sandbox: boolean; completedAt: number }) {
     const company = await seedCompany(t, "Ronins Agency");
@@ -1061,47 +1051,18 @@ describe("collecting now, by hand", () => {
     expect((await lines(t)).filter((line) => line.cycleId === cycleId).length).toBeGreaterThan(0);
   });
 
-  test("collects a site the timetable says is not due yet, buying what is no longer fresh", async () => {
-    // Four days old: past half a week, so a Weekly company's Collect now buys it again.
+  test("a website collected this month is left alone until its day comes round again", async () => {
+    // Nothing collects a website off its day (monthly-collection-plan-2026-11-30.md).
     const t = harness();
     const company = await collectedYesterday(t, { sandbox: false, completedAt: Date.now() - 4 * 86_400_000 });
 
     const scheduled = await openCycle(t, company);
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: scheduled });
     expect((await cycle(t, scheduled))?.plannedCount).toBe(0);
-
-    // The first live run on 2026-09-23 planned nothing for exactly this reason.
-    const manual = await openCycle(t, company, Date.now(), "MANUAL");
-    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: manual });
-    expect((await cycle(t, manual))?.plannedCount).toBeGreaterThan(0);
   });
 
-  test("Collect now pressed twice in a day buys once", async () => {
-    // Thirteen hours on, a Daily company's second Collect now is served the
-    // first's answers: nothing is bought again while it is fresh, and a
-    // Collect now holds anything a day at least (finish-off plan, item 6a).
-    // Until 2026-10-05 only the last hour's were reused — about $31 that day.
-    await atMidPeriod(async () => {
-      const t = harness();
-      const company = await seedCompany(t, "Conterra Ops");
-      await seedSchedule(t, company, DAILY);
-      await seedCompanyWebsite(t, company, await seedWebsite(t, "conterraops.com"));
-      const first = await openCycle(t, company, Date.now() - 13 * 60 * 60 * 1000, "MANUAL");
-      await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: first });
-      await t.run(async (ctx) => {
-        for (const row of await ctx.db.query("seoDataPulls").collect()) {
-          await ctx.db.patch(row._id, { status: "READY", completedAt: Date.now() - 13 * 60 * 60 * 1000 });
-        }
-      });
-
-      const second = await openCycle(t, company, Date.now(), "MANUAL");
-      await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: second });
-      expect(await cycle(t, second)).toMatchObject({ plannedCount: 0, reusedCount: SITE_OPERATIONS + VISIBILITY_KINDS });
-    });
-  });
-
-  test("a Monthly company's run ten days after Collect now reuses it; a Weekly run reuses only what is under half a week old", async () => {
-    // 5 October's Collect now would otherwise be bought again on 15 October:
+  test("a second company's monthly run ten days after the first's reuses it", async () => {
+    // 5 October's collection would otherwise be bought again on 15 October:
     // a scheduled run comes at its schedule's turn, which every answer from
     // before the turn falls behind. Pinned to real dates, the run at its turn.
     const day = 24 * 60 * 60 * 1000;
@@ -1117,7 +1078,7 @@ describe("collecting now, by hand", () => {
         const website = await seedWebsite(t, "corston.com");
         await seedCompanyWebsite(t, bought, website);
         await seedCompanyWebsite(t, company, website);
-        const first = await openCycle(t, bought, runAt - ago, "MANUAL");
+        const first = await openCycle(t, bought, runAt - ago);
         await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: first });
         await t.run(async (ctx) => {
           for (const row of await ctx.db.query("seoDataPulls").collect()) {
@@ -1136,26 +1097,6 @@ describe("collecting now, by hand", () => {
     // Only Visibility's Web mentions, which follow Visibility since 25 Nov 2026 and are bought once a week whatever the
     // company's cadence (`webMentions.ts`): 15 October starts a new week, 5 October's was the week before.
     expect(await plannedAfter(onThe15th, Date.UTC(2026, 9, 15, 10), 10 * day)).toEqual(["web_mentions"]);
-
-    // Mondays at 09:00: on Monday 12 October, Thursday's answers are four days
-    // old and bought again; Friday's, three days old, are served. The keyword
-    // list is weekly, bought every run of a Weekly company once no longer
-    // fresh; the monthly lists and the crawl are held for their own cadence.
-    const monday = Date.UTC(2026, 9, 12, 10);
-    expect(await plannedAfter(WEEKLY, monday, 3 * day)).toEqual([]);
-    const weekly = await plannedAfter(WEEKLY, monday, 4 * day);
-    expect(weekly).toEqual(expect.arrayContaining(["domain_ranked_keywords_list", "domain_ranked_keywords", "backlinks_summary"]));
-    expect(weekly).not.toContain("referring_domains_list");
-    expect(weekly).not.toContain("site_crawl");
-  });
-
-  test("reuses an answer from the last hour, so a double press does not pay twice", async () => {
-    const t = harness();
-    const company = await collectedYesterday(t, { sandbox: false, completedAt: Date.now() - 10 * 60_000 });
-
-    const manual = await openCycle(t, company, Date.now(), "MANUAL");
-    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId: manual });
-    expect((await cycle(t, manual))?.plannedCount).toBe(0);
   });
 
   test("never serves a sandbox answer to a live run, however fresh", async () => {
@@ -1322,7 +1263,7 @@ describe("the caps on a run", () => {
     const last = await openCycle(t, company, Date.now() - 86_400_000);
     await t.run(async (ctx) => await ctx.db.patch(last, { status: "CAPPED_PLAN", cursorCreatedAt: stoppedAt }));
 
-    const opened = await t.mutation(internal.seoTools.startSeoCollection, { companyId: company, trigger: "MANUAL" });
+    const opened = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: company, trigger: "SCHEDULE" }));
     const cycleId = opened.cycleId!;
     expect(await cycle(t, cycleId)).toMatchObject({ startedAfter: stoppedAt, cursorCreatedAt: stoppedAt });
 

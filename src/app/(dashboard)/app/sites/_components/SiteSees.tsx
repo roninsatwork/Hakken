@@ -66,7 +66,7 @@ export function useSeenWords(namespace: "sites.seen" | "keywordResearch.seen", s
  * record or a page of this site with the way back to here. Nothing while the
  * query is loading, so the page's title never jumps.
  */
-export function SiteSees({ screen, seen, data, eye, section = "visibility" }: {
+export function SiteSees({ screen, seen, data, eye, links, section = "visibility" }: {
   screen: string;
   /** The section the page is in, for the eye's key: Visibility's, or Generative Search's for its Mentions (generative-search-mentions-plan-2026-11-24.md, G6). */
   section?: SeesSection;
@@ -79,12 +79,17 @@ export function SiteSees({ screen, seen, data, eye, section = "visibility" }: {
    * section 10: "Keywords' new and lost shares its key with Google's moves").
    */
   eye?: string;
+  /**
+   * The pages this screen's steps should point at first, before the rest of its menu (backlinks-charts-plan-2026-12-01.md):
+   * a Backlinks step about lost links opens Referring domains' lost ones, not Organic search's New and lost keywords.
+   */
+  links?: ReadonlyArray<{ label: string; href: string }>;
 }) {
   const { words, linkWords } = useSeenWords("sites.seen", screen);
   const hrefOf = useSeenHref();
   const siteId = useSiteId();
   useNoteAdvice(siteId, `sites.seen.${screen}`, seen);
-  const page = data !== undefined && data !== null ? { screen: `${section}.${eye ?? screen}`, ...(siteId ? { siteId } : {}), data } : undefined;
+  const page = data !== undefined && data !== null ? { screen: `${section}.${eye ?? screen}`, ...(siteId ? { siteId } : {}), data, ...(links ? { links } : {}) } : undefined;
   if (!page && (!seen || seen.says.length === 0)) return null;
   const steps: HakkenSeesStep[] = (seen?.steps ?? []).map((step) => ({ words: words(step), link: linkWords(step.link), ...hrefOf(step.to) }));
   return <HakkenSees says={(seen?.says ?? []).map(words)} steps={steps} advice={seen ? seenAdvice(seen) : screen} {...(page ? { page } : {})} />;

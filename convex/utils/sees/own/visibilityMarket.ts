@@ -6,8 +6,8 @@ import type { OwnFound, Row } from "./shared";
 // ===========================================================================
 // Visibility's second half (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): Google results (Above you,
 // Search features, Wins and losses, Your searches), Competitors (Side by side, Market map, A rival), AI answers (AI
-// demand, Mentions, Share of voice), Brand radar, Web mentions (All mentions, Against rivals), Reviews (Your reviews,
-// Against rivals), the Overview, Paid search and Site audit. Its own block, built beside the first half's (Backlinks,
+// demand, Mentions, Share of voice), Brand radar, Reviews (Your reviews,
+// Against rivals), the Overview and Site audit. Its own block, built beside the first half's (Backlinks,
 // Keywords, Keyword research): only these rules, and the keys they are registered under in `VISIBILITY_OWN`, are its.
 //
 // Visibility's figures come from checks on set days, a month apart for a website and its rivals: a period of the date
@@ -194,154 +194,7 @@ function vsRivalMoved(list: string, you: { figures: Row; before: Row | null }, r
   return top ? vsRival(list, top.rival.name, measure, top.now, top.before, mine, mineBefore, weight * (0.9 + Math.min(0.8, top.apart))) : null;
 }
 
-// --- Google results → Who ranks above you (`google/above`): the newest check of each tracked search, no dates. ---
-
-/**
- * The rival above you on most of your searches, against the searches checked; a website you don't watch above you
- * more often than any rival you do; and the searches where you are first, or nowhere in the top 100, of all checked.
- */
-function aboveYouFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "above");
-  const checked = part ? vsNum(part.checked) ?? 0 : 0;
-  if (!part || checked < VS_LEAST_WHOLE) return [];
-  const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
-  // Rivals and the other websites apart, each the most above you first: a list cut short keeps its top.
-  const most = (value: unknown) => vsRows(value).filter((row) => vsShared.named(row) && (vsNum(row.above) ?? 0) > 0)
-    .sort((left, right) => (right.above as number) - (left.above as number))[0];
-  const found: OwnFound[] = [];
-  const aboveName = vsText(names.aboveYou, "above you");
-  const lead = most(part.rivals);
-  if (lead) found.push(vsShared.partOf("above", `${vsShared.named(lead)!} · ${aboveName}`, "searchesChecked", lead.above as number, checked, 1.2 + (lead.above as number) / checked));
-  const outsider = most(part.others);
-  if (outsider && (outsider.above as number) >= VS_LEAST_COUNT && (outsider.above as number) > ((lead?.above as number | undefined) ?? 0)) {
-    found.push(lead
-      ? vsBeside("outsider", vsShared.named(outsider)!, "aboveYou", outsider.above as number, lead.above as number, vsShared.named(lead)!, 1.1 + (outsider.above as number) / checked)
-      : vsShared.partOf("outsider", `${vsShared.named(outsider)!} · ${aboveName}`, "searchesChecked", outsider.above as number, checked, 1.1 + (outsider.above as number) / checked));
-  }
-  for (const [field, fallback, score] of [["first", "Searches where you rank first", 0.9], ["notOnPage", "Searches where you are not in the top 100", 0.8]] as const) {
-    const value = vsNum(part[field]);
-    if (value !== null && value / checked >= VS_LEAST_SHARE) found.push(vsShared.partOf(field, vsText(names[field], fallback), "searchesChecked", value, checked, score + value / checked / 2));
-  }
-  return found;
-}
-
-// --- Google results → Search features (`google/features`). ---
-
-/**
- * The features across everything the website ranks for against the check before; the feature on most of the searches
- * checked; and a feature that names websites, on many searches, naming yours on few.
- */
-function featuresFindings(data: Row): OwnFound[] {
-  const found: OwnFound[] = [];
-  const across = vsFiguresOf(vsPart(data, "across"));
-  if (across) {
-    const host = vsText(across.names.host, "This website");
-    found.push(...vsChecksMoved("across", across, ([["aiOverviewRefs", "aiOverviews"], ["localPacks", "localPacks"], ["featuredSnippets", "featuredSnippets"]] as const).map(([field, measure]) => ({ field, measure, name: host, weight: 1.1 }))));
-  }
-  const part = vsPart(data, "features");
-  const checked = part ? vsNum(part.checked) ?? 0 : 0;
-  if (part && checked >= VS_LEAST_WHOLE) {
-    const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
-    const totals = vsRows(part.totals).filter((row) => vsShared.named(row) && (vsNum(row.searches) ?? 0) > 0).sort((left, right) => (right.searches as number) - (left.searches as number));
-    // The feature that can show the website (an AI Overview, a map pack, an answer box) on most searches, before any other.
-    const top = totals.find((row) => vsNum(row.withSite) !== null) ?? totals[0];
-    if (top && (top.searches as number) / checked >= VS_LEAST_SHARE) found.push(vsShared.partOf("features", vsShared.named(top)!, "searchesChecked", top.searches as number, checked, 0.9 + (top.searches as number) / checked / 2));
-    // A feature naming websites: the one naming yours least, of the searches it shows on, among those on enough of them.
-    const naming = totals.filter((row) => vsNum(row.withSite) !== null && (row.searches as number) >= VS_LEAST_COUNT)
-      .map((row) => ({ row, share: (row.withSite as number) / (row.searches as number) }))
-      .sort((left, right) => left.share - right.share || (right.row.searches as number) - (left.row.searches as number))[0];
-    if (naming && naming.share < 0.5) {
-      found.push(vsShared.partOf("naming", `${vsShared.named(naming.row)!} · ${vsText(names.withSite, "with this website in it")}`, "featureShown", naming.row.withSite as number, naming.row.searches as number, 1 + (0.5 - naming.share)));
-    }
-  }
-  return found;
-}
-
-// --- Google results → Wins and losses (`google/moves`). ---
-
-/**
- * Searches that moved up against those that moved down over the dates, each against the span before; the step that
- * lost most, against the others; and the biggest move on the table, weighed by how often the search is made.
- */
-function winsLossesFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "winsLosses");
-  if (!part) return [];
-  const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
-  const upName = vsText(names.up, "Moved up");
-  const downName = vsText(names.down, "Moved down");
-  const up = vsNum(part.up) ?? 0;
-  const down = vsNum(part.down) ?? 0;
-  const found: OwnFound[] = [];
-  if (up + down >= VS_LEAST_WHOLE * 2 && vsGap(up, down) >= VS_LEAST_GAP / 2) found.push(vsBeside("winsLosses", upName, "searches", up, down, downName, 1.3 + Math.min(0.5, vsGap(up, down))));
-  const upBefore = vsNum(part.upBefore);
-  const downBefore = vsNum(part.downBefore);
-  // Moves are counted at each check, so two spans compare only over as many checks each: a span holding three checks
-  // against one holding one would read as moves trebling.
-  const sameChecks = vsNum(part.checks) !== null && vsNum(part.checks) === vsNum(part.checksBefore);
-  if (upBefore !== null && downBefore !== null && sameChecks) {
-    const dates = vsText(names.dates, "The dates chosen");
-    const moves = [
-      { measure: "rankedDown", now: down, before: downBefore, other: { name: upName, now: up, before: upBefore } },
-      { measure: "rankedUp", now: up, before: upBefore, other: { name: downName, now: down, before: downBefore } },
-    ].filter((one) => vsMovedEnough(one.now, one.before)).sort((left, right) => Math.abs(right.now - right.before) / right.before - Math.abs(left.now - left.before) / left.before);
-    const top = moves[0];
-    // "Last month: 2,099 searches that moved down. The month before: 1,300", in the page's own words for the dates.
-    if (top) found.push(vsBeside("before", dates, top.measure, top.now, top.before, vsText(names.before, "The span before"), 1.2 + Math.min(0.3, Math.abs(top.now - top.before) / top.before)));
-  }
-  // The step of the chart that lost most, against the steps' middle: a day or a week Google moved the website down.
-  const steps = vsRows(data.steps).filter((row) => typeof row.label === "string" && vsNum(row.down) !== null);
-  if (steps.length >= 3) {
-    const worst = [...steps].sort((left, right) => (right.down as number) - (left.down as number))[0];
-    const middle = vsMiddle(steps.map((row) => row.down as number)) ?? 0;
-    if ((worst.down as number) >= VS_LEAST_WHOLE && (worst.down as number) >= Math.max(middle * 2, middle + VS_LEAST_WHOLE)) {
-      found.push(vsBeside("steps", worst.label as string, "rankedDown", worst.down as number, middle, vsText(names.usual, "A usual step"), 1 + Math.min(0.5, (worst.down as number) / Math.max(1, up + down))));
-    }
-  }
-  // The biggest move on the table shown, weighed by how often its search is made.
-  const rows = vsRows(data.moves).filter((row) => typeof row.keyword === "string" && vsNum(row.position) !== null && vsNum(row.previousPosition) !== null);
-  const biggest = rows.map((row) => ({ row, moved: Math.abs((row.previousPosition as number) - (row.position as number)), volume: vsNum(row.volume) ?? 0 }))
-    .filter((one) => one.moved >= VS_LEAST_COUNT)
-    .sort((left, right) => Math.min(10, right.moved) * Math.sqrt(right.volume + 1) - Math.min(10, left.moved) * Math.sqrt(left.volume + 1))[0];
-  if (biggest) found.push(vsPlace("moves", biggest.row.keyword as string, biggest.row.position as number, biggest.row.previousPosition as number, 0.8 + Math.min(0.5, biggest.moved / 20)));
-  return found;
-}
-
-// --- Google results → Your searches (`google/searches`). ---
-
-/**
- * The searches on Google's first page now against the check before; the biggest climb and the biggest drop since that
- * check; a search furthest below its best; and the searches slipping, of all checked.
- */
-function yourSearchesFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "standing");
-  if (!part) return [];
-  const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
-  const rows = vsRows(part.searches).filter((row) => typeof row.keyword === "string");
-  const checked = rows.filter((row) => vsNum(row.position) !== null);
-  const found: OwnFound[] = [];
-  // The page counts over every search it lists (a long list reaches the eye cut short) and hands its searches the most
-  // moved first; counted here from the rows where it did not.
-  const onPageOne = (field: string) => rows.filter((row) => (vsNum(row[field]) ?? 101) <= 10).length;
-  const pageOne = vsNum(part.pageOne) ?? onPageOne("position");
-  const pageOneBefore = vsNum(part.pageOneBefore) ?? onPageOne("previousPosition");
-  if (rows.some((row) => vsNum(row.previousPosition) !== null) && pageOne !== pageOneBefore && pageOneBefore > 0) {
-    found.push(vsMoved("pageOne", vsText(names.pageOne, "Searches on Google's first page"), "searches", pageOne, pageOneBefore, 1.3));
-  }
-  const moves = checked.filter((row) => vsNum(row.previousPosition) !== null)
-    .map((row) => ({ row, climbed: (row.previousPosition as number) - (row.position as number) }))
-    .filter((one) => Math.abs(one.climbed) >= VS_LEAST_COUNT);
-  const climb = [...moves].sort((left, right) => right.climbed - left.climbed)[0];
-  const drop = [...moves].sort((left, right) => left.climbed - right.climbed)[0];
-  if (climb && climb.climbed > 0) found.push(vsPlace("moves", climb.row.keyword as string, climb.row.position as number, climb.row.previousPosition as number, 1 + Math.min(0.5, climb.climbed / 20)));
-  if (drop && drop.climbed < 0) found.push(vsPlace("moves", drop.row.keyword as string, drop.row.position as number, drop.row.previousPosition as number, 1.05 + Math.min(0.5, -drop.climbed / 20)));
-  const below = checked.filter((row) => vsNum(row.best) !== null && (row.position as number) - (row.best as number) >= VS_LEAST_COUNT * 2)
-    .sort((left, right) => ((right.position as number) - (right.best as number)) - ((left.position as number) - (left.best as number)))[0];
-  if (below) found.push(vsBeside("best", below.keyword as string, "placeOnGoogle", below.position as number, below.best as number, vsText(names.best, "Its best"), 0.9));
-  const slipping = vsNum(part.slipping) ?? rows.filter((row) => row.verdict === "SLIPPING").length;
-  const listed = vsNum(part.total) ?? rows.length;
-  if (listed >= VS_LEAST_WHOLE && slipping / listed >= VS_LEAST_SHARE) found.push(vsShared.partOf("verdicts", vsText(names.slipping, "Slipping"), "searchesChecked", slipping, listed, 0.8 + slipping / listed));
-  return found;
-}
+// Google results' four pages left Visibility on 30 November 2026, with their rules (google-results-removal-2026-11-30.md).
 
 // --- Competitors → Side by side (`competitors`). ---
 
@@ -603,73 +456,7 @@ function brandRadarFindings(data: Row): OwnFound[] {
   return found;
 }
 
-// --- Web mentions → All mentions (`mentions`). ---
-
-/**
- * New pages naming you against the span before; those with no link, as a share, against before; those speaking badly,
- * against before; and the kind of website most of them are, of every new one.
- */
-function webMentionsFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "period");
-  if (!part) return [];
-  const names = vsShared.isRow(part.names) ? (part.names as Row) : {};
-  const fresh = vsNum(part.new) ?? 0;
-  const before = vsNum(part.newBefore) ?? 0;
-  const found: OwnFound[] = [];
-  if (vsMovedEnough(fresh, before)) found.push(vsMoved("new", vsText(names.business, "This business"), "mentions", fresh, before, 1.4));
-  const noLink = vsNum(part.noLink);
-  const noLinkBefore = vsNum(part.noLinkBefore);
-  if (noLink !== null && fresh >= VS_LEAST_WHOLE) {
-    const share = (100 * noLink) / fresh;
-    if (noLinkBefore !== null && before >= VS_LEAST_WHOLE && Math.abs(share - (100 * noLinkBefore) / before) >= 10) found.push(vsShareMoved("noLink", vsText(names.noLink, "Pages naming you with no link"), "mentions", share, (100 * noLinkBefore) / before, 1.2));
-    else if (share >= 25) found.push(vsShared.partOf("noLink", vsText(names.noLink, "Pages naming you with no link"), "mentions", noLink, fresh, 1 + share / 200));
-  }
-  const badly = vsNum(part.badly) ?? 0;
-  const badlyBefore = vsNum(part.badlyBefore) ?? 0;
-  if (badly > badlyBefore && badly >= 2) found.push(badlyBefore > 0 ? vsMoved("badly", vsText(names.business, "This business"), "badMentions", badly, badlyBefore, 1.3) : vsShared.partOf("badly", vsText(names.badly, "Speak badly of you"), "mentions", badly, Math.max(fresh, badly), 1.25));
-  const kinds = vsRows(part.kinds).filter((row) => vsShared.named(row) && (vsNum(row.mentions) ?? 0) > 0).sort((left, right) => (right.mentions as number) - (left.mentions as number));
-  if (kinds[0] && fresh >= VS_LEAST_WHOLE && (kinds[0].mentions as number) / fresh >= 0.4) found.push(vsShared.partOf("kinds", vsShared.named(kinds[0])!, "mentions", kinds[0].mentions as number, fresh, 0.9));
-  return found;
-}
-
-// --- Web mentions → Against rivals (`mentions/rivals`). ---
-
-/**
- * Your mentions against the span before, beside the rival that moved most the other way; your share of every mention
- * against before; yours against the rival talked about most; and the share without a link, yours against the rivals'.
- */
-function mentionsRivalsFindings(data: Row): OwnFound[] {
-  const businesses = vsRows(vsPart(data, "group")?.businesses).filter((row) => vsShared.named(row) && vsNum(row.mentions) !== null);
-  const you = businesses.find((row) => row.you === 1);
-  if (!you) return [];
-  const youName = vsShared.named(you)!;
-  const rivals = businesses.filter((row) => row.you !== 1);
-  const found: OwnFound[] = [];
-  const mine = you.mentions as number;
-  const mineBefore = vsNum(you.before) ?? 0;
-  const moved = rivals.filter((row) => vsMovedEnough(row.mentions as number, vsNum(row.before) ?? 0))
-    .map((row) => ({ row, by: (row.mentions as number) - (row.before as number) }))
-    .sort((left, right) => Math.abs(right.by - (mine - mineBefore)) - Math.abs(left.by - (mine - mineBefore)))[0];
-  if (moved && mineBefore > 0) found.push(vsRival("moved", vsShared.named(moved.row)!, "mentions", moved.row.mentions as number, moved.row.before as number, mine, mineBefore, 1.4));
-  else if (vsMovedEnough(mine, mineBefore)) found.push(vsMoved("moved", youName, "mentions", mine, mineBefore, 1.3));
-  const total = businesses.reduce((sum, row) => sum + (row.mentions as number), 0);
-  const totalBefore = businesses.reduce((sum, row) => sum + (vsNum(row.before) ?? 0), 0);
-  if (total >= VS_LEAST_WHOLE * 2 && totalBefore >= VS_LEAST_WHOLE * 2) {
-    const share = (100 * mine) / total;
-    const shareBefore = (100 * mineBefore) / totalBefore;
-    if (Math.abs(share - shareBefore) >= 5) found.push(vsShareMoved("share", youName, "mentions", share, shareBefore, 1.3));
-  }
-  const leader = [...rivals].sort((left, right) => (right.mentions as number) - (left.mentions as number))[0];
-  if (leader && (leader.mentions as number) >= VS_LEAST_WHOLE && vsGap(mine, leader.mentions as number) >= VS_LEAST_GAP) found.push(vsBeside("leader", youName, "mentions", mine, leader.mentions as number, vsShared.named(leader)!, 1.1));
-  const linkShare = (row: Row) => (100 * (vsNum(row.noLink) ?? 0)) / (row.mentions as number);
-  const theirs = rivals.filter((row) => (row.mentions as number) >= VS_LEAST_WHOLE);
-  if (mine >= VS_LEAST_WHOLE && theirs.length > 0) {
-    const middle = vsMiddle(theirs.map(linkShare))!;
-    const share = linkShare(you);
-    if (Math.abs(share - middle) >= 15) found.push(vsBeside("noLink", youName, "noLinkSharePercent", share, middle, vsText(vsPart(data, "group")?.middleName, "The rival in the middle"), 1));
-  }
-  return found;
-}
+// Web mentions came off Visibility on 30 November 2026, with its rules (web-mentions-removal-2026-11-30.md).
 
 // --- Reviews → Your reviews (`reviews`). ---
 
@@ -759,7 +546,6 @@ function overviewFindings(data: Row): OwnFound[] {
       { field: "top3", measure: "top3", name: host, weight: 1.1 },
       { field: "referringDomains", measure: "referringDomains", name: host, weight: 0.9 },
       { field: "aiOverviewRefs", measure: "aiOverviews", name: host, weight: 0.9 },
-      { field: "paidKeywords", measure: "paidKeywords", name: host, weight: 0.7 },
     ]).sort((left, right) => right.score - left.score).slice(0, 3));
   }
   // The assistants: the one whose answers naming you moved most against the check before.
@@ -787,29 +573,7 @@ function overviewFindings(data: Row): OwnFound[] {
   return found;
 }
 
-// --- Paid search → Summary (`paid`): searches and visits, never the guessed spend. ---
-
-/** Searches with adverts and the visits they bring, each against the check before the dates. */
-function paidFindings(data: Row): OwnFound[] {
-  const part = vsPart(data, "paid");
-  if (!part) return [];
-  const found: OwnFound[] = [];
-  const searches = vsNum(part.paidKeywords);
-  const before = vsNum(part.paidKeywordsBefore);
-  const visits = vsNum(part.paidTraffic);
-  const visitsBefore = vsNum(part.paidTrafficBefore);
-  const visitsChange = visits !== null && visitsBefore ? (visits - visitsBefore) / visitsBefore : null;
-  const name = vsText(part.name, "This website");
-  // The searches with adverts against the check before, their visits' move beside it; the visits alone where the
-  // searches held.
-  const searchesMoved = searches !== null && before !== null && vsMovedEnough(searches, before, 2);
-  if (searchesMoved) found.push(vsMoved("searches", name, "paidKeywords", searches, before, 1.4, visitsChange !== null ? { name: vsText(part.visitsName, "Visits from adverts"), change: visitsChange } : undefined));
-  if (!searchesMoved && visits !== null && visitsBefore !== null && vsMovedEnough(visits, visitsBefore)) found.push(vsMoved("visits", name, "paidTraffic", visits, visitsBefore, 1.3));
-  // Started or stopped advertising since the check before.
-  if (searches !== null && before === 0 && searches > 0) found.push(vsBeside("started", name, "paidKeywords", searches, 0, vsText(part.beforeName, "The check before"), 1.5));
-  if (searches === 0 && before !== null && before > 0) found.push(vsBeside("stopped", name, "paidKeywords", 0, before, vsText(part.beforeName, "The check before"), 1.5));
-  return found;
-}
+// Paid search left Visibility on 30 November 2026, with its rules (paid-search-removal-2026-11-30.md).
 
 // --- Site audit (`audit`). ---
 
@@ -846,10 +610,6 @@ function auditFindings(data: Row): OwnFound[] {
 
 /** Visibility's second half's pages, by the eye's key for them: each says only its own. Joined into `VISIBILITY_OWN`. */
 export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; find: (data: Row) => OwnFound[] }>> = {
-  "visibility.googleAbove": { general: false, find: aboveYouFindings },
-  "visibility.googleFeatures": { general: false, find: featuresFindings },
-  "visibility.googleMoves": { general: false, find: winsLossesFindings },
-  "visibility.googleSearches": { general: false, find: yourSearchesFindings },
   "visibility.competitors": { general: false, find: sideBySideFindings },
   "visibility.competitorsMap": { general: false, find: marketMapFindings },
   "visibility.competitorsRival": { general: false, find: rivalFindings },
@@ -862,11 +622,8 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   // A question's own page hands its eye the same shape, for its one question (generative-search-question-plan-2026-11-25.md, Q4).
   "generativeSearch.question": { general: false, find: shareOfVoiceFindings },
   "visibility.radarOverview": { general: false, find: brandRadarFindings },
-  "visibility.mentions": { general: false, find: webMentionsFindings },
-  "visibility.mentionsRivals": { general: false, find: mentionsRivalsFindings },
   "visibility.reviews": { general: false, find: yourReviewsFindings },
   "visibility.reviewsRivals": { general: false, find: reviewsRivalsFindings },
   "visibility.overview": { general: false, find: overviewFindings },
-  "visibility.paid": { general: false, find: paidFindings },
   "visibility.audit": { general: false, find: auditFindings },
 };

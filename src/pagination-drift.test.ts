@@ -99,7 +99,6 @@ describe('Pagination And Shared Table Drift', () => {
     // A figure column that does not sort, with why. Only a column that cannot
     // order the whole list belongs here; the list may shrink, never grow.
     const unsorted = new Map([
-      ['[siteId]/ai/answers/page.tsx:sources', "the count lives with each answer's whole text, too much to read for every answer"],
       ['[siteId]/keywords/page.tsx:compared', 'fetched for the rows on screen only'],
     ]);
     const seen = new Set<string>();

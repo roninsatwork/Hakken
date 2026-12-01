@@ -52,7 +52,7 @@ describe("a page's own screen's approved look", () => {
       "pageKinds:pageKindChoices": null,
     }));
     const { container } = render(<SitePageRecordPage />);
-    await screen.findByText("Its searches");
+    await screen.findByText("Keywords in the top 10");
     await expectApprovedLook(container, "visibility-top-pages-and-page-detail", "Page3", "Visibility → a page's own page");
   });
 });

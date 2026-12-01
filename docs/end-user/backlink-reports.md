@@ -15,6 +15,9 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:20:21 GMT (Europe/London)
 > **Source path:** `docs/end-user/backlink-reports.md` · **Status:** Current
 
+> **Changed on 30 November 2026.** Backlinks now has two pages: Referring domains and Broken backlinks. The others open
+> Referring domains. Your link totals are still on the website's Overview, and each rival's on Competitors › Side by side.
+
 Backlink reports describe the links to a website that Hakken's collection system has stored. They help a team inspect linking websites, individual source pages, anchor text, broken destinations, change over time and the distribution of links by attributes or origin. They are saved third-party observations, not a live crawl of every linking page, a guarantee that every link still exists or an instruction that Hakken has changed a link on another website.
 
 Open a website in Visibility and select its Backlinks area. The same report family can open for an owned site or a tracked competitor held by the active company. The server checks that holding before returning data. Knowing a shared hostname or a detail URL does not grant access to another company's saved holding or private list choices.
@@ -76,3 +79,9 @@ Download all uses the report export kind and chosen order, not every active scre
 For a useful review, start with the right company/site, check the observation day, choose representative or every-link mode, then narrow the question and inspect supporting examples. Record a discrepancy with its filters, date and coverage state rather than starting repeated paid collections. Use the [developer guide](../developer/backlink-reports.md) for exact queries, filing and limits.
 
 This documentation pass inspected current report routes, summary/list/detail queries, packed records, filing behavior and relevant source tests. It did not run a browser, export, provider call, collection, external-link check or application test. The implemented reports do not establish completion of every planned Hakken product outcome or deployed integration/rename acceptance.
+
+## What changed on 1 December 2026
+
+- Referring domains shows two charts above its list. One shows your referring domains, backlinks and Domain rank over the last 12 months, beside your competitors or last year. The other shows the websites that started or stopped linking to you each month.
+- A linking website's page is one column. Its backlinks are a table you can search and filter, one row each, and a row opens that backlink's own page.
+- Broken backlinks shows its count over the last 12 months, counted since 23 September 2026, and each row is one line.

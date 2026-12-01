@@ -173,9 +173,6 @@ describe("one company never sees another's websites", () => {
       () => asRonins.query(api.siteOverview.overviewExtras, { siteId }),
       () => asRonins.query(api.siteAnswers.answerQuestions, { siteId }),
       () => asRonins.query(api.siteAnswers.listAnswers, { siteId, page: 1, rows: 25, prompt: "best agencies in leeds", ...range }),
-      () => asRonins.query(api.siteGoogleSerp.listAbove, { siteId }),
-      () => asRonins.query(api.siteGoogleSerp.listFeatures, { siteId }),
-      () => asRonins.query(api.siteGoogleSerp.listQuestions, { siteId }),
       () => asRonins.query(api.siteLinks.linkProfile, { siteId }),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toThrow(/not one your company holds/);
@@ -590,69 +587,6 @@ describe("what the raw answers hold, read out (Phase 2)", () => {
     expect(kdBandFor(undefined)).toBeUndefined();
     expect([0, 10, 11, 30, 31, 70, 71, 100].map((value) => kdBandFor(value))).toEqual([
       "kd00_10", "kd00_10", "kd11_30", "kd11_30", "kd31_70", "kd31_70", "kd71_100", "kd71_100",
-    ]);
-  });
-});
-
-describe("Google's first page for each search", () => {
-  test("who ranks above the site, which features show, and what people also ask", async () => {
-    const t = harness();
-    const ronins = await company(t, "Ronins");
-    const own = await hold(t, ronins, "ronins.co.uk", "OWNED");
-    await hold(t, ronins, "lightflows.co.uk", "TRACKED", own.websiteId);
-    await t.run(async (ctx) => {
-      for (const keyword of ["web design surrey", "ai agency"]) {
-        await ctx.db.insert("websiteKeywords", { websiteId: own.websiteId, companyWebsiteId: own.holdId, keyword, isActive: true, createdAt: Date.now() });
-      }
-    });
-    const check = async (keyword: string, results: Array<{ position: number; domain: string; url?: string }>, extras: Record<string, unknown>) =>
-      await t.mutation(internal.seoKeywordChecks.writeKeywordCheck, {
-        pullId: await pull(t, own.websiteId), keyword, locationCode: UK, day: DAY, found: [],
-        serp: {
-          resultCount: 1000, results, features: [], aiOverviewDomains: [], localPackDomains: [], questions: [], related: [],
-          ...extras,
-        } as never,
-      });
-    await check("web design surrey", [
-      { position: 1, domain: "www.lightflows.co.uk" },
-      { position: 2, domain: "example.com" },
-      { position: 4, domain: "www.ronins.co.uk", url: "https://www.ronins.co.uk/web-design/" },
-    ], {
-      features: ["ai_overview", "people_also_ask", "related_searches"],
-      aiOverviewDomains: ["www.ronins.co.uk", "example.com"],
-      questions: ["How much does a website cost?"],
-      related: ["cheap web design"],
-    });
-    await check("ai agency", [{ position: 1, domain: "reddit.com" }, { position: 2, domain: "example.com" }, { position: 12, domain: "deep.example" }], {
-      features: ["people_also_ask", "local_pack"],
-      localPackDomains: ["maps-agency.com"],
-      questions: ["How much does a website cost?", "What does an AI agency do?"],
-    });
-
-    const asRonins = await member(t, ronins);
-    const above = await asRonins.query(api.siteGoogleSerp.listAbove, { siteId: own.holdId });
-    expect(above.map((row) => [row.keyword, row.position, row.above.map((result) => [result.domain, result.isRival]), row.rivalsAbove])).toEqual([
-      ["web design surrey", 4, [["lightflows.co.uk", true], ["example.com", false]], 1],
-      // Not in the hundred a check reads: page one is above it, not all hundred.
-      ["ai agency", null, [["reddit.com", false], ["example.com", false]], 0],
-    ]);
-
-    const features = await asRonins.query(api.siteGoogleSerp.listFeatures, { siteId: own.holdId });
-    expect(features.checked).toBe(2);
-    expect(features.totals).toEqual([
-      { feature: "people_also_ask", searches: 2, withSite: null },
-      { feature: "ai_overview", searches: 1, withSite: 1 },
-      { feature: "local_pack", searches: 1, withSite: 0 },
-      { feature: "related_searches", searches: 1, withSite: null },
-    ]);
-    expect(features.searches.find((row) => row.keyword === "web design surrey")).toMatchObject({ inAiOverview: true, inLocalPack: false });
-
-    const questions = await asRonins.query(api.siteGoogleSerp.listQuestions, { siteId: own.holdId });
-    expect(questions.cut).toBeNull();
-    expect(questions.rows.map((row) => [row.text, row.kind, row.searches.sort()])).toEqual([
-      ["How much does a website cost?", "QUESTION", ["ai agency", "web design surrey"]],
-      ["What does an AI agency do?", "QUESTION", ["ai agency"]],
-      ["cheap web design", "RELATED", ["web design surrey"]],
     ]);
   });
 });

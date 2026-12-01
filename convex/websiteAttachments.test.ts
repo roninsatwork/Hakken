@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import schema from "./schema";
 import type { Id } from "./_generated/dataModel";
+import { monthlyCollectionInterval } from "./utils/collectionDay";
 
 /**
  * A company's choice of what it owns and what it watches.
@@ -20,14 +21,8 @@ import type { Id } from "./_generated/dataModel";
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
 
-const WEEKLY = JSON.stringify({
-  version: 2,
-  kind: "recurring",
-  cadence: "weekly",
-  dayOfWeek: 1,
-  timeLocal: "09:00",
-  timezone: "UTC",
-});
+/** A website's own day: once a month, on the 9th (monthly-collection-plan-2026-11-30.md). */
+const OWN_DAY = monthlyCollectionInterval(9);
 
 async function superAdmin(t: Harness) {
   const userId = await t.run(async (ctx) =>
@@ -141,7 +136,7 @@ describe("a pairing decides the day and the place", () => {
     });
 
     await expect(admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: trackedId, refreshIntervalStr: WEEKLY, collectionEnabled: true,
+      id: trackedId, refreshIntervalStr: OWN_DAY, collectionEnabled: true,
     })).rejects.toThrow(/collected with ronins\.co\.uk/);
     await expect(admin.mutation(api.websites.setCompanyWebsiteLocation, {
       companyWebsiteId: trackedId, locationCode: 1006925, locationLabel: "Leeds, England",
@@ -157,9 +152,9 @@ describe("a pairing decides the day and the place", () => {
     });
 
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: trackedId, refreshIntervalStr: WEEKLY, collectionEnabled: true,
+      id: trackedId, refreshIntervalStr: OWN_DAY, collectionEnabled: true,
     });
-    expect((await holdOf(t, trackedId))?.refreshIntervalStr).toBe(WEEKLY);
+    expect((await holdOf(t, trackedId))?.refreshIntervalStr).toBe(OWN_DAY);
   });
 
   test("pairing clears the settings it overrides, and unpairing leaves none behind", async () => {
@@ -173,7 +168,7 @@ describe("a pairing decides the day and the place", () => {
       companyId: ronins, url: "rival.co.uk",
     });
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: trackedId, refreshIntervalStr: WEEKLY, collectionEnabled: true,
+      id: trackedId, refreshIntervalStr: OWN_DAY, collectionEnabled: true,
     });
 
     await admin.mutation(api.websiteAttachments.setTrackedPairing, {

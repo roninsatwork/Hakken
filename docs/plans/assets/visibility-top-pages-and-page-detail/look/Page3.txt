@@ -5,14 +5,14 @@ detail-header
   back: Back to Pages
   page-header: ‹the record's name›
 figures
-  figure: Searches it ranks for
+  figure: Organic keywords
   figure: Best position
-  figure: Estimated visits a month
-  figure: Websites linking to it →
-chart-card: Its searches on page one
-  filter: Tracked websites
-table: Keyword | Position | Up or down | Searched | Visits
-  table-bar: Its searches
+  figure: Organic traffic
+  figure: Referring domains
+chart-card: Keywords in the top #
+  filter: Competitors
+table: Keyword | Position | Up or down | Volume | Traffic
+  table-bar: Organic keywords
   table-controls
     search: Search keywords…
   table-footer

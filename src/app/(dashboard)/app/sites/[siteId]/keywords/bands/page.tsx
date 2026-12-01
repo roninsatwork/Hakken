@@ -8,20 +8,21 @@ import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { Layers } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { CUT_COLUMN, PositionCell, RecordLinkCell } from "../../../_components/SiteCells";
-import { SiteChartCard } from "../../../_components/SiteChartCard";
-import { SiteLineChart } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "../../../_components/SiteCharts";
+import { YearBars } from "../../../_components/YearBars";
+import { lastTwelveMonths } from "../../../_components/YearChart";
+import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { Figure } from "@/src/ui/components/screens/Figure";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { isPartHeld } from "../../../_components/SiteCoverage";
-import { datedRow } from "../../../_components/datedRows";
-import { formatNumber, formatShortDay, toCsv } from "../../../_components/siteFormat";
+import { formatNumber, formatShortDay } from "../../../_components/siteFormat";
 import { useSiteListHref, useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
@@ -67,7 +68,8 @@ const sum = (bands: Bands) => BANDS.reduce((total, band) => total + bands[band],
 /**
  * Position bands, as agreed with Anthony on 2026-09-27 ("B + C together"):
  * page one first — how many searches sit on it, the top three among them —
- * then page two and further down, over time; then what moved between the
+ * then page two and further down, and the five bands over the last 12 months
+ * (Keywords' own chart since 30 November 2026); then what moved between the
  * bands at the newest check, the searches that did, and the searches just
  * off page one.
  *
@@ -75,13 +77,14 @@ const sum = (bands: Bands) => BANDS.reduce((total, band) => total + bands[band],
  * the site ranks for, as the menu counts them — a list held in part cannot
  * give them (sites-data-completeness-plan.md, §4.E). What moved, and the
  * searches just off page one, are the keyword list's, and say how many
- * searches that is. With no bands of the supplier's yet, the list's own are
- * drawn, leaving out the checks before the whole list was first held, which
- * covered only the searches checked on every run.
+ * searches that is. With no bands of the supplier's yet, the figures take the
+ * list's own, leaving out the checks before the whole list was first held,
+ * which covered only the searches checked on every run.
  */
 export default function SiteBandsPage() {
   const t = useTranslations("sites.bands");
   const tb = useTranslations("sites.overview.bands");
+  const to = useTranslations("sites.overview");
   const siteId = useSiteId();
   const site = useSite();
   const range = useSiteRange();
@@ -91,6 +94,15 @@ export default function SiteBandsPage() {
   // With the rivals' lines beside yours, for the eye alone (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10):
   // the chart draws only its own, the first line.
   const series = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step, withRivals: true });
+  // The chart's own 12 months, a point a month, whatever the dates say: Keywords' Organic positions, the bands filled in
+  // (monthly-collection-plan-2026-11-30.md, part 2; Anthony, 30 November 2026, "Yes, build them"). The figures above
+  // still follow the dates. DataForSEO's bands over everything the site ranks for where it has them; the list's own
+  // only for a list that is the whole site.
+  const today = ukDay();
+  const months = useMemo(() => lastTwelveMonths(today), [today]);
+  const year = useQuery(api.siteCharts.siteSeries, { siteId, from: `${months[0]}-01`, to: today, step: "month", withRivals: false });
+  const yearByMonth = new Map((year?.[0]?.points ?? []).map((point) => [point.day.slice(0, 7), point]));
+  const listWhole = site?.coverage?.whole ?? false;
   const moves = useQuery(api.siteBands.bandMoves, { siteId });
   const moved = useQuery(api.siteBands.listBandMoves, { siteId });
   const tn = useTranslations("sites.seesNames");
@@ -188,30 +200,20 @@ export default function SiteBandsPage() {
         </div>
       ) : null}
 
-      <SiteChartCard
-        title={t("chartTitle")}
-        hint={t("chartHint")}
-        exportName={`${host}-position-bands-${range.from}-to-${range.to}`}
-        csv={() => toCsv(
-          ["day", ...BANDS.map((band) => tb(band)), t("series.pageOne"), t("series.pageTwo"), t("series.further")],
-          wholes.map((check) => [check.day, ...BANDS.map((band) => check.bands[band]), pageOne(check.bands), check.bands.p11_20, further(check.bands)]),
-        )}
-        enoughData={wholes.length > 0}
-      >
-        <SiteLineChart
-          sharedScale
-          height={240}
-          data={wholes.map((check) => datedRow({ day: check.step, lastDay: check.day }, { pageOne: pageOne(check.bands), pageTwo: check.bands.p11_20, further: further(check.bands) }))}
-          series={[
-            { key: "pageOne", name: t("series.pageOne"), colour: CHART_SERIES_BLUE },
-            { key: "pageTwo", name: t("series.pageTwo"), colour: CHART_SERIES_VIOLET },
-            { key: "further", name: t("series.further"), colour: CHART_SERIES_TEAL },
-          ]}
-        />
-        {everySearch.length === 0 && checks.length > wholes.length && wholes[0] ? (
-          <p className="mt-3 text-[12px] text-muted">{t("early", { day: formatShortDay(wholes[0].day) })}</p>
-        ) : null}
-      </SiteChartCard>
+      <YearBars
+        areas
+        title={to("positions")}
+        hint={to("yearPositionsHint")}
+        exportName={`${host}-position-bands`}
+        months={months}
+        pick={to("positionsPick")}
+        parts={BANDS.map((band, index) => ({ key: band, name: tb(band), colour: SITE_SERIES_COLOURS[index] }))}
+        value={(month, band) => {
+          const point = yearByMonth.get(month);
+          const bands = point?.allBands ?? (listWhole ? point?.bands : undefined);
+          return bands ? bands[band as Band] ?? null : null;
+        }}
+      />
 
       {moves ? <BandGrid moves={moves} bandName={bandName} held={partHeld ? held : null} /> : null}
 

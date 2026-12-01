@@ -15,6 +15,9 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:05:39 GMT (Europe/London)
 > **Source path:** `docs/end-user/google-search-tracking.md` · **Status:** Current
 
+> **Changed on 30 November 2026.** The Google results section is no longer in Visibility. Your chosen searches are still
+> checked each month: open one from Keywords or Fan-out queries to see its position and Google's results page.
+
 Google search tracking records how a website appears for searches selected for its company's list. It differs from the Organic Keywords report, which describes searches found in a supplier's ranked-keyword list. Tracking asks the collection system to keep checking chosen phrases. A search can be organically ranked without being tracked, tracked without appearing in the returned results, or given a single first check without being scheduled repeatedly.
 
 Open the website's Google search views in Visibility. Your searches is at `/app/sites/[siteId]/google/searches`; tracked fan-out queries are at `/google/fan-out`; related evidence includes Who is above you at `/google/above`, search features at `/google/features`, and questions/related searches at `/google/questions`. These pages read saved results. Opening them does not perform a live search or buy a new provider request.

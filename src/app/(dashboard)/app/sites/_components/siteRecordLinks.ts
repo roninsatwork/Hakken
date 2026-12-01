@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { generativeMentionsPath, generativeYourPagesPath } from "@/convex/utils/generativeSearchPaths";
 import { SITE_PAGES, isSiteMenuPath, sitePageForPath, type SitePage } from "./sitePages";
 import { useSiteId } from "./useSite";
 import { sharedSiteQuery } from "./useSiteParam";
@@ -33,6 +34,8 @@ export type SiteRecord =
   | { kind: "domain"; domain: string }
   | { kind: "anchor"; anchor: string }
   | { kind: "problem"; check: string }
+  /** A page's own site audit: what the newest site audit found on one page (site-audit-redo-plan-2026-11-30.md). */
+  | { kind: "auditPage"; page: string }
   /** One square of Position bands' grid: the searches that moved from one band to another, `from.to`. */
   | { kind: "bandMove"; move: string }
   /** A website Google's AI answers quote, by its host (One website, discovery-detail-and-hakken-sees-plan.md §3). */
@@ -42,27 +45,41 @@ export type SiteRecord =
   /** A business, by its website host or else its Google place number (One business). */
   | { kind: "business"; business: string }
   /** A page the AI answers read or quote, by its address (One page). */
-  | { kind: "aiPage"; url: string };
+  | { kind: "aiPage"; url: string }
+  /** One backlink, by its id, opened from a linking website's Backlinks table (backlinks-charts-plan-2026-12-01.md). */
+  | { kind: "backlink"; link: string };
 
-type RecordAddress = { segment: string; key: string; parent: SitePage["id"] };
+/**
+ * Where a record lives (`segment`, found by `key`), and the menu page it belongs to. `elsewhere` is where Back leads
+ * when the page it was read from has left Visibility: since 30 November 2026, one answer and a page the assistants
+ * read go back to Generative Search, where Full answers and Read but not cited went (full-answers-removal-plan-2026-
+ * 11-25.md, R3). Back then just says "Back", as it does between records.
+ */
+type RecordAddress = { segment: string; key: string; parent: SitePage["id"]; elsewhere?: (siteId: string) => string };
 
 /** Each record's screen: its path under the site, the address key holding its identity, and the menu page it belongs to. */
 const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   keyword: { segment: "keywords/keyword", key: "keyword", parent: "keywordsAll" },
   page: { segment: "keywords/pages/page", key: "path", parent: "keywordsPages" },
-  feature: { segment: "google/features/feature", key: "feature", parent: "googleFeatures" },
-  answer: { segment: "ai/answers/answer", key: "answer", parent: "aiAnswers" },
+  // Search features came off with Google results (google-results-removal-2026-11-30.md): a feature's searches stays, opened
+  // from the Overview's AI Overviews figure, and goes back there.
+  feature: { segment: "google/features/feature", key: "feature", parent: "overview" },
+  answer: { segment: "ai/answers/answer", key: "answer", parent: "overview", elsewhere: generativeMentionsPath },
   rival: { segment: "competitors/rival", key: "rival", parent: "competitorsSideBySide" },
   domain: { segment: "backlinks/domains/domain", key: "domain", parent: "backlinksDomains" },
-  anchor: { segment: "backlinks/anchors/anchor", key: "anchor", parent: "backlinksAnchors" },
+  // Anchors came off with the Backlinks trim (backlinks-trim-2026-11-30.md): an anchor's old address forwards to Referring
+  // domains, its parent now.
+  anchor: { segment: "backlinks/anchors/anchor", key: "anchor", parent: "backlinksDomains" },
   problem: { segment: "audit/problem", key: "check", parent: "siteAudit" },
+  auditPage: { segment: "audit/page", key: "path", parent: "siteAudit" },
   bandMove: { segment: "keywords/bands/moved", key: "move", parent: "keywordsBands" },
   // A website and a question moved to Generative Search with Brand radar (26 November 2026): these addresses forward there.
   website: { segment: "radar/sources/website", key: "website", parent: "overview" },
   question: { segment: "radar/question", key: "question", parent: "overview" },
   business: { segment: "local/market/business", key: "business", parent: "localMarket" },
   // Read but not cited moved to Generative Search (F6); the page record stays for Full answers, which opens it.
-  aiPage: { segment: "ai/read/page", key: "url", parent: "aiAnswers" },
+  aiPage: { segment: "ai/read/page", key: "url", parent: "overview", elsewhere: generativeYourPagesPath },
+  backlink: { segment: "backlinks/domains/domain/link", key: "link", parent: "backlinksDomains" },
 };
 
 /** The address key holding the way back. */
@@ -93,6 +110,8 @@ function identityOf(record: SiteRecord): string {
       return record.anchor;
     case "problem":
       return record.check;
+    case "auditPage":
+      return record.page;
     case "bandMove":
       return record.move;
     case "website":
@@ -103,6 +122,8 @@ function identityOf(record: SiteRecord): string {
       return record.business;
     case "aiPage":
       return record.url;
+    case "backlink":
+      return record.link;
   }
 }
 
@@ -125,6 +146,8 @@ export function siteRecordOf(kind: string, key: string): SiteRecord | null {
       return { kind, anchor: key };
     case "problem":
       return { kind, check: key };
+    case "auditPage":
+      return { kind, page: key };
     case "bandMove":
       return { kind, move: key };
     case "website":
@@ -135,6 +158,8 @@ export function siteRecordOf(kind: string, key: string): SiteRecord | null {
       return { kind, business: key };
     case "aiPage":
       return { kind, url: key };
+    case "backlink":
+      return { kind, link: key };
     default:
       return null;
   }
@@ -210,6 +235,8 @@ export function useSiteBackHref(siteId: string, kind: SiteRecord["kind"]): strin
   const params = useSearchParams();
   const back = params.get(BACK_KEY);
   if (back && isSitesAddress(back)) return back;
+  const elsewhere = RECORDS[kind].elsewhere;
+  if (elsewhere) return `${elsewhere(siteId)}${sharedSiteQuery(params)}`;
   const parent = recordParent(kind);
   return `/app/sites/${siteId}${parent.segment ? `/${parent.segment}` : ""}${sharedSiteQuery(params)}`;
 }
@@ -238,6 +265,8 @@ function useBackPage(): (href: string) => string | null {
   const siteId = useSiteId();
   return (href) => {
     const path = href.split("?")[0];
+    // A way back out of Visibility (`elsewhere`) is no page of its menu.
+    if (!isSitesAddress(path)) return null;
     const onSite = path.match(/^\/app\/sites\/([^/?]+)/)?.[1] ?? siteId;
     return isSiteMenuPath(path, onSite) ? tm(sitePageForPath(path, onSite).id) : null;
   };
@@ -250,6 +279,7 @@ function useBackLabel(): (href: string) => string {
   const siteId = useSiteId();
   return (href) => {
     const path = href.split("?")[0];
+    if (!isSitesAddress(path)) return t("back");
     const onSite = path.match(/^\/app\/sites\/([^/?]+)/)?.[1] ?? siteId;
     return isSiteMenuPath(path, onSite) ? t("backTo", { page: tm(sitePageForPath(path, onSite).id) }) : t("back");
   };

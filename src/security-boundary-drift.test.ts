@@ -71,7 +71,8 @@ describe("security boundary drift", () => {
     const master = readRepoFile("bespoke-installation/master-setup.zsh");
     const github = readRepoFile("bespoke-installation/provision-github.zsh");
     const gcp = readRepoFile("bespoke-installation/provision-gcp.zsh");
-    const ci = readRepoFile(".github/workflows/ci.yml");
+    // The real-auth smoke sets the test sign-in secret. It moved out of ci.yml on 2026-11-30.
+    const ci = readRepoFile(".github/workflows/real-auth-smoke.yml");
 
     expect(master).toContain('mktemp -d "${TMPDIR:-/tmp}/hakken-provision.XXXXXX"');
     expect(master).toContain('DEPLOY_KEY_TARGET=${DEPLOY_KEY_PREFIX#*:}');

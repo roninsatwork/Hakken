@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "convex/react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CalendarClock, ExternalLink, Search } from "lucide-react";
 
@@ -10,7 +10,6 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { SiteSchedule } from "../SiteSchedule";
 import { useWebsiteSources, type WebsiteSourcesData } from "../WebsiteSources";
@@ -20,7 +19,9 @@ import { siteBase } from "../siteView";
  * One website's Schedules (docs/plans/active/website-schedules-plan.md):
  * everything Hakken collects for it — rankings and AI answers, Search Console,
  * Google Analytics, Bing Webmaster and Clarity — each with its status and its
- * own switch, then when rankings are bought. Rebuilt on 2026-10-15 from the
+ * own switch, then when rankings are bought: once a month, on the website's own
+ * day (monthly-collection-plan-2026-11-30.md). A row opens its source's own
+ * page (`schedules/[source]`). Rebuilt on 2026-10-15 from the
  * approved drawing (Anthony: "redo the UX of the entire page to make it
  * easier to understand, i don't want toggles just plonked without a
  * rethink"). Where it is watched from is its Market page since 2026-10-03; how
@@ -41,7 +42,7 @@ function SchedulesPage({ data, companyId, companyWebsiteId }: {
   companyWebsiteId: Id<"companyWebsites">;
 }) {
   const t = useTranslations("admin.siteView.schedulesPage");
-  const { platformName } = useSystemSettings();
+  const router = useRouter();
   const sources = useWebsiteSources(data, companyWebsiteId);
 
   return (
@@ -50,14 +51,16 @@ function SchedulesPage({ data, companyId, companyWebsiteId }: {
         icon={<CalendarClock className="h-6 w-6 text-brand" />}
         title={t("title")}
         description={data.owned
-          ? t("subtitle", { host: data.host, platformName })
-          : t("subtitleCompetitor", { host: data.host, company: data.companyName, platformName })}
+          ? t("subtitle", { host: data.host })
+          : t("subtitleCompetitor", { host: data.host, company: data.companyName })}
       />
       <div className="flex flex-col gap-3">
         <DataTable
           rows={sources.rows}
           columns={sources.columns}
           rowKey={(row) => row.key}
+          // Each row opens the source's own page, with what the lean table leaves off.
+          onRowClick={(row) => router.push(row.href)}
           empty={{ icon: <Search className="h-5 w-5" />, label: sources.empty }}
           // A fixed list of five sources at most: one page, its count said.
           footer={{

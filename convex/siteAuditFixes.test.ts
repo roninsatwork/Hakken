@@ -253,40 +253,6 @@ describe("a run's day (2.1)", () => {
   });
 });
 
-describe("paid keywords (2.2)", () => {
-  test("keep what DataForSEO did not say unknown, and carry its own count of searches with adverts", async () => {
-    const t = harness();
-    const korda = await company(t, "Korda");
-    const own = await hold(t, korda, "kordatackle.com");
-    const pullId = await t.run(async (ctx) => await ctx.db.insert("seoDataPulls", {
-      operationId: "domain_ranked_keywords", family: "Labs", mode: "LIVE", websiteId: own.websiteId, taskArgsJson: "{}",
-      status: "READY", tag: "paid", attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
-    } as never));
-    await t.mutation(internal.seoCollectionParse.writeSeoMetrics, {
-      pullId, websiteId: own.websiteId, operationId: "domain_ranked_keywords", day: "2026-09-25", locationCode: UK,
-      metricsJson: JSON.stringify({ rankedKeywords: 100, estimatedTraffic: 900, paidKeywords: 450, paidTraffic: 1_200 }),
-      positions: [],
-      paidPositions: [
-        { keyword: "carp rods", position: 1, url: "https://kordatackle.com/rods/", searchVolume: 900, cpc: 0.8, traffic: 40, trafficCost: 32 },
-        // An advert DataForSEO gave no figures for.
-        { keyword: "korda leads", position: 2, url: "https://kordatackle.com/leads/" },
-      ],
-    });
-    await t.mutation(internal.siteSummaries.syncDays, { websiteId: own.websiteId, locationCode: UK, fromDay: "2026-09-01", toDay: "2026-09-30" });
-
-    const asKorda = await member(t, korda);
-    const list = await asKorda.query(api.sitePaid.listPaidKeywords, { siteId: own.holdId, page: 1, rows: 25, sort: "traffic" });
-    expect(list.total).toBe(2);
-    expect(list.rows.map((row) => [row.keyword, row.volume, row.traffic])).toEqual([
-      ["carp rods", 900, 40],
-      // Unknown, not nought — and last, where blanks sort.
-      ["korda leads", null, null],
-    ]);
-    // DataForSEO's own count, for the screen to set the two held against.
-    expect((await asKorda.query(api.sites.getMySite, { siteId: own.holdId }))?.counts.paidKeywords).toBe(450);
-  });
-});
-
 describe("where links come from (2.3)", () => {
   test("a breakdown counting each link once keeps the rest as one total; one whose groups overlap keeps none", () => {
     // Links from twenty countries, the largest fifteen holding most of them.

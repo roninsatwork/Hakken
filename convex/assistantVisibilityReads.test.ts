@@ -41,7 +41,7 @@ async function check(t: Harness, websiteId: Id<"websites">, day: string, metrics
     status: "READY", tag: day, attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
   } as never));
   await t.mutation(internal.seoCollectionParse.writeSeoMetrics, {
-    pullId, websiteId, operationId: "domain_ranked_keywords", day, locationCode: UK, metricsJson: JSON.stringify(metrics), positions: [], paidPositions: [],
+    pullId, websiteId, operationId: "domain_ranked_keywords", day, locationCode: UK, metricsJson: JSON.stringify(metrics), positions: [],
   });
   await t.mutation(internal.siteSummaries.syncDays, { websiteId, locationCode: UK, fromDay: "2026-09-01", toDay: "2026-09-30" });
 }
@@ -54,16 +54,13 @@ describe("Ask Hakken's Visibility read", () => {
     await check(t, own.websiteId, "2026-09-05", { rankedKeywords: 900, estimatedTraffic: 1200, trafficValue: 5000, paidKeywords: 4, paidTraffic: 30, paidTrafficCost: 333 });
     await check(t, own.websiteId, "2026-09-25", { rankedKeywords: 950, estimatedTraffic: 1100, trafficValue: 4800, paidKeywords: 6, paidTraffic: 41, paidTrafficCost: 410 });
 
-    const paid = await t.query(internal.assistantVisibilityReads.visibilityScreenInternal, { companyId: acme, website: "acme-shop.test", screen: "paid", period: "lastMonth" });
-    expect(paid).toMatchObject({ ok: true, website: "acme-shop.test", screen: "paid", period: "lastMonth", link: `/app/sites/${own.holdId}/paid?period=lastMonth` });
-    const text = JSON.stringify(paid);
-    expect(text).toContain("\"paidKeywords\":6");
-    expect(text).toContain("\"paidTraffic\":41");
-    for (const money of ["paidTrafficCost", "trafficValue", "trafficCost", "cpc"]) expect(text).not.toContain(`"${money}"`);
-
+    // Paid search's own screen ("paid") left on 30 November 2026 (paid-search-removal-2026-11-30.md): the Overview's figures
+    // are read, and still never hand over what visits or adverts would cost.
     const overview = await t.query(internal.assistantVisibilityReads.visibilityScreenInternal, { companyId: acme, website: "acme-shop.test", screen: "overview", period: "lastMonth" });
-    expect(overview).toMatchObject({ ok: true, link: `/app/sites/${own.holdId}?period=lastMonth` });
-    expect(JSON.stringify(overview)).not.toContain("trafficValue");
+    expect(overview).toMatchObject({ ok: true, website: "acme-shop.test", screen: "overview", period: "lastMonth", link: `/app/sites/${own.holdId}?period=lastMonth` });
+    const text = JSON.stringify(overview);
+    expect(text).toContain("\"estimatedTraffic\":1100");
+    for (const money of ["paidTrafficCost", "trafficValue", "trafficCost", "cpc"]) expect(text).not.toContain(`"${money}"`);
   });
 
   test("a website that is not the company's is said so, and a rival is drawn beside the website on a line", async () => {

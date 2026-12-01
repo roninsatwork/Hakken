@@ -8,7 +8,7 @@
  * as pages land. Copy lives in `messages/*.json` under `sites.menu`.
  */
 
-export type SitePageGroup = "site" | "radar" | "ai" | "google" | "local" | "reviews" | "keywords" | "paid" | "competitors" | "backlinks" | "mentions";
+export type SitePageGroup = "site" | "radar" | "local" | "reviews" | "keywords" | "competitors" | "backlinks";
 
 export type SitePage = {
   id: string;
@@ -24,61 +24,28 @@ export type SitePage = {
     | "referringDomains"
     | "brokenBacklinks"
     | "aiNamed"
-    | "trackedSearches"
-    | "trackedFanOut"
-    | "moves"
     | "suggestions"
     | "citedPages"
-    | "yourPages"
     | "localMapSearches"
     | "localMarket"
     | "localRivalPosts"
     | "localListings"
-    | "localReviews"
-    | "assets";
-  /**
-   * What the page cannot show anything without, set up by the team for the
-   * site: the questions asked of AI assistants, or the searches checked one
-   * by one on Google. Unmet, the page shows one note saying so instead of an
-   * empty screen (docs/plans/active/sites-ux-updates-plan.md §3, "an empty
-   * section says so once"). Never a mark on the menu: Anthony, 2026-09-25,
-   * "not on a menu never". A list with every entry paused is still set up:
-   * the page keeps its history and says above it that nothing new is coming
-   * (docs/plans/active/sites-audit-fixes-plan.md, 4.2).
-   */
-  needs?: SiteSetup;
+    | "localReviews";
 };
 
-export type SiteSetup = "questions" | "trackedSearches";
-
-/** The counts in the site's header that say what is set up. */
-type SetupCounts = { questionsSetUp: boolean; questionsPaused: boolean; trackedSearches: number; searchesPaused: boolean };
-
-/** Whether a page's setup is in place, from the counts in the site's header: switched on or paused. */
-export function setupMet(page: SitePage, counts: SetupCounts): boolean {
-  if (page.needs === "questions") return counts.questionsSetUp;
-  if (page.needs === "trackedSearches") return counts.trackedSearches > 0 || counts.searchesPaused;
-  return true;
-}
-
-/** Whether everything a page's setup holds is paused: it still shows what came in before. */
-export function setupPaused(page: SitePage, counts: SetupCounts): boolean {
-  if (page.needs === "questions") return counts.questionsPaused;
-  if (page.needs === "trackedSearches") return counts.searchesPaused;
-  return false;
-}
+// The setup note (`needs`: "No searches tracked yet") left with Google results on 30 November 2026, the last pages that
+// needed it (google-results-removal-2026-11-30.md). Generative Search's layout says its own.
 
 // Brand radar's group left with its pages on 26 November 2026 (brand-radar-generative-search-plan-2026-11-26.md).
 // Organic search sits straight after Site (Anthony, 27 November 2026: "move organic search on the secondary menu to be the
 // secondary nav item under site").
-export const SITE_PAGE_GROUPS: SitePageGroup[] = ["site", "keywords", "ai", "google", "local", "reviews", "paid", "competitors", "backlinks", "mentions"];
+export const SITE_PAGE_GROUPS: SitePageGroup[] = ["site", "keywords", "local", "reviews", "competitors", "backlinks"];
 
 export const SITE_PAGES: SitePage[] = [
   { id: "overview", group: "site", segment: "", built: true },
-  // Every place people can find the business (discovery-local-reputation-ai-plan.md, step 5).
-  { id: "assets", group: "site", segment: "assets", built: true, count: "assets" },
-  // Every page of the website once, against its sitemap (docs/plans/active/page-groups-plan.md, decision 4).
-  { id: "yourPages", group: "site", segment: "your-pages", built: true, count: "yourPages" },
+  // Your assets and Your pages came off on 30 November 2026 (Anthony: "Remove both"): every figure on each was already
+  // on another page. Their old addresses forward, Your assets to Overview and Your pages to Pages
+  // (docs/plans/active/your-assets-and-pages-removal-2026-11-30.md).
   { id: "siteAudit", group: "site", segment: "audit", built: true },
 
   // Brand radar's Overview, Websites AI cites and AI Overview gaps moved to Generative Search on 26 November 2026, in
@@ -88,21 +55,15 @@ export const SITE_PAGES: SitePage[] = [
   // (generative-search-mentions-plan-2026-11-24.md, G5; generative-search-share-of-voice-plan-2026-11-24.md, S1;
   // generative-search-fan-out-plan-2026-11-24.md, F1); their old addresses forward there.
   // Sources cited, Businesses recommended and Read but not cited moved to Generative Search's Your pages and Businesses
-  // on 25 November 2026 (generative-search-four-pages-plan-2026-11-25.md, F6); their old addresses forward there. Full
-  // answers stays until its buyer-question panel has a home (full-answers-removal-plan-2026-11-25.md, C3).
-  { id: "aiAnswers", group: "ai", segment: "ai/answers", built: true, needs: "questions" },
+  // on 25 November 2026 (generative-search-four-pages-plan-2026-11-25.md, F6); their old addresses forward there.
+  // Full answers came off on 30 November 2026, and with it the AI answers group (full-answers-removal-plan-2026-11-25.md;
+  // Anthony: "Yes, remove it"). A question's page in Generative Search shows the same answers; its old address forwards
+  // there. One answer's own page (`ai/answers/answer`) stays.
 
-  // Wins and losses and Search features read every keyword the site ranks
-  // for as well, so they have something to show without tracked searches.
-  { id: "googleSearches", group: "google", segment: "google/searches", built: true, count: "trackedSearches", needs: "trackedSearches" },
-  // The fan-out queries ticked to check on Google every run: a focused view of
-  // the ones among Your searches that came from Fan-out queries (Anthony,
-  // 2026-10-03). It says itself when none are ticked, so it needs no setup.
-  { id: "googleTrackedFanOut", group: "google", segment: "google/fan-out", built: true, count: "trackedFanOut" },
-  { id: "googleMoves", group: "google", segment: "google/moves", built: true, count: "moves" },
-  { id: "googleAbove", group: "google", segment: "google/above", built: true, needs: "trackedSearches" },
-  { id: "googleFeatures", group: "google", segment: "google/features", built: true },
-  { id: "googleQuestions", group: "google", segment: "google/questions", built: true, needs: "trackedSearches" },
+  // Google results came off on 30 November 2026, all six pages (google-results-removal-2026-11-30.md; Anthony: "Delete the
+  // whole section. We don't need it"): each repeated a search's own page, New and lost, Organic competitors or Generative
+  // Search's Fan-out queries. Their old addresses forward there. A feature's searches (`google/features/feature`) stays,
+  // opened from the Overview.
 
   // Local: a business's Google profiles, one per office, and where each sits
   // on Google Maps (docs/plans/active/discovery-local-reputation-ai-plan.md, §7).
@@ -122,9 +83,8 @@ export const SITE_PAGES: SitePage[] = [
   { id: "keywordsNewLost", group: "keywords", segment: "keywords/new-lost", built: true },
   { id: "keywordsStructure", group: "keywords", segment: "keywords/structure", built: true },
 
-  // Phase 5: paid search, read from the ranked-keywords answers already bought.
-  { id: "paidSummary", group: "paid", segment: "paid", built: true },
-  { id: "paidKeywords", group: "paid", segment: "paid/keywords", built: true },
+  // Paid search came off on 30 November 2026, both pages (paid-search-removal-2026-11-30.md; Anthony: "lets remove this
+  // section next and whatever it buys"). Their old addresses forward to the Overview.
 
   { id: "competitorsSideBySide", group: "competitors", segment: "competitors", built: true },
   { id: "competitorsOrganic", group: "competitors", segment: "competitors/organic", built: true },
@@ -132,21 +92,14 @@ export const SITE_PAGES: SitePage[] = [
   { id: "competitorsMap", group: "competitors", segment: "competitors/map", built: true },
   { id: "competitorsSuggested", group: "competitors", segment: "competitors/suggested", built: true, count: "suggestions" },
 
-  { id: "backlinksSummary", group: "backlinks", segment: "backlinks", built: true, count: "referringDomains" },
-  { id: "backlinksCompared", group: "backlinks", segment: "backlinks/compared", built: true },
-  { id: "backlinksQuality", group: "backlinks", segment: "backlinks/quality", built: true, count: "brokenBacklinks" },
-  { id: "backlinksWhere", group: "backlinks", segment: "backlinks/where", built: true },
-  { id: "backlinksAll", group: "backlinks", segment: "backlinks/all", built: true },
-  { id: "backlinksDomains", group: "backlinks", segment: "backlinks/domains", built: true },
-  { id: "backlinksAnchors", group: "backlinks", segment: "backlinks/anchors", built: true },
-  { id: "backlinksIps", group: "backlinks", segment: "backlinks/ips", built: true },
-  { id: "backlinksBroken", group: "backlinks", segment: "backlinks/broken", built: true },
-  { id: "backlinksNewLost", group: "backlinks", segment: "backlinks/new-lost", built: true },
+  // Backlinks was trimmed to Referring domains and Broken backlinks on 30 November 2026 (backlinks-trim-2026-11-30.md;
+  // Anthony: "Yes I agree with you"). The other eight pages' old addresses forward to Referring domains, which carries
+  // the count Summary did, as Broken backlinks carries Link quality's.
+  { id: "backlinksDomains", group: "backlinks", segment: "backlinks/domains", built: true, count: "referringDomains" },
+  { id: "backlinksBroken", group: "backlinks", segment: "backlinks/broken", built: true, count: "brokenBacklinks" },
 
-  // Web mentions: pages across the web naming the business (discovery-local-reputation-ai-plan.md, step 6).
-  { id: "mentionsAll", group: "mentions", segment: "mentions", built: true },
-  { id: "mentionsRivals", group: "mentions", segment: "mentions/rivals", built: true },
-  { id: "mentionsListed", group: "mentions", segment: "mentions/listed", built: true },
+  // Web mentions came off on 30 November 2026, all three pages (web-mentions-removal-2026-11-30.md; Anthony: "Remove where
+  // to get listed too"). Their old addresses forward to the Overview.
 ];
 
 /** The part of a path after the site, without its slashes: "keywords/pages" for Top pages. */
@@ -195,29 +148,20 @@ export function switchHref(pathname: string, fromSiteId: string, toSiteId: strin
  */
 export const DATED_SEGMENTS: ReadonlySet<string> = new Set([
   "",
-  "audit",
-  "ai/answers",
-  "google/searches",
-  "google/moves",
-  "google/features",
+  // Site audit left the dates on 30 November 2026 (site-audit-redo-plan-2026-11-30.md): the newest audit, and its
+  // visits over the last 12 months.
   "local/activity",
   "reviews",
   "reviews/rivals",
   "keywords",
   "keywords/keyword",
-  "keywords/pages",
+  // Organic search › Pages left the dates on 30 November 2026: its chart is the last 12 months, its table the newest check.
   // A page's own screen follows the dates since Way 3 (27 November 2026).
   "keywords/pages/page",
   "keywords/bands",
   "keywords/new-lost",
-  "paid",
   "competitors",
   "competitors/rival",
-  "backlinks",
-  "backlinks/quality",
-  "backlinks/new-lost",
-  "mentions",
-  "mentions/rivals",
 ]);
 
 /** Whether the screen at a path follows the date menu, and so draws it. */
@@ -226,11 +170,25 @@ export function showsDates(pathname: string, siteId: string): boolean {
 }
 
 /**
- * The dated screens that read a period itself rather than its days — reviews, mentions, local activity and rivals'
+ * The dated screens that read a period itself rather than its days — reviews, local activity and rivals'
  * moves ask the server by period — so custom dates are not offered on them; the address carrying custom dates reads
  * there as the period the website opens on (`periodOrOpening`).
  */
-export const PERIOD_ONLY_SEGMENTS: ReadonlySet<string> = new Set(["reviews", "reviews/rivals", "mentions", "mentions/rivals", "local/activity", "competitors"]);
+export const PERIOD_ONLY_SEGMENTS: ReadonlySet<string> = new Set(["reviews", "reviews/rivals", "local/activity", "competitors"]);
+
+/**
+ * The dated screens whose charts always show the last 12 months, a point a month, whatever the dates say
+ * (docs/plans/active/monthly-collection-plan-2026-11-30.md, part 2). Rankings are collected once a month, so on these
+ * the Daily, Weekly and Monthly menu would change nothing: it isn't offered. Anthony picks the screens one at a time
+ * ("lets do one screen at a time, i will pick the next one", 30 November 2026).
+ */
+export const MONTHLY_CHART_SEGMENTS: ReadonlySet<string> = new Set(["keywords", "keywords/bands", "keywords/new-lost"]);
+
+/** Whether the screen at a path offers the Daily, Weekly and Monthly menu beside its dates. */
+export function offersStep(pathname: string, siteId: string): boolean {
+  const rest = restOf(pathname, siteId);
+  return DATED_SEGMENTS.has(rest) && !MONTHLY_CHART_SEGMENTS.has(rest);
+}
 
 /** Whether the screen at a path offers custom dates. */
 export function offersCustomDates(pathname: string, siteId: string): boolean {

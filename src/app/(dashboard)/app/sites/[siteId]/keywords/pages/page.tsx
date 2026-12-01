@@ -11,11 +11,9 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { CUT_COLUMN, PageTypeLabel, RecordLinkCell } from "../../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { SiteChartCard } from "../../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../_components/SiteCharts";
-import { useSiteRange } from "../../../_components/SiteDateRange";
-import { datedRow } from "../../../_components/datedRows";
-import { formatDayInWords, formatMonthInWords, formatNumber, toCsv } from "../../../_components/siteFormat";
+import { YearChart } from "../../../_components/YearChart";
+import { useYearSeries, type YearSeriesPoint } from "../../../_components/useYearSeries";
+import { formatNumber } from "../../../_components/siteFormat";
 import { useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
@@ -34,13 +32,14 @@ import { usePageKinds } from "../../../../_components/usePageKinds";
  */
 const SORTS = { page: "asc", traffic: "desc", keywords: "desc", best: "asc" } as const;
 
-/** The last day of a month, from any day in it. */
-const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
-
 /**
  * Top pages (Organic search › Top pages): the site's pages by how many
- * searches each ranks for. Paged and searched on the server; the chart is the
- * number of ranking pages over the dates chosen.
+ * searches each ranks for. Paged and searched on the server; the table is the
+ * newest check. The chart is Overview's own over the last 12 months, opening on
+ * the ranking pages, with Show and Compare (monthly-collection-plan-2026-11-30.md,
+ * part 2; Anthony, 30 November 2026, "Pages, position bands and new and lost",
+ * then "Yes, build them"). With nothing here following them, the screen has no
+ * Dates menu, and its eye reads the same 12 months.
  *
  * A lean table (Anthony kept the layout on 27 November 2026, "the pages
  * overview page is good", and its words and table were redone:
@@ -59,7 +58,6 @@ export default function SitePagesPage() {
   const t = useTranslations("sites.pages");
   const siteId = useSiteId();
   const site = useSite();
-  const range = useSiteRange();
   const tc = useTranslations("sites.common");
   const router = useRouter();
   const recordHref = useSiteRecordHref(siteId);
@@ -70,12 +68,6 @@ export default function SitePagesPage() {
   const pageKinds = usePageKinds(siteId);
   const [typeTicks, setTypes] = useSiteTicks("type");
   const classified = pageKinds.classified;
-  const tr = useTranslations("sites.keywordRecord");
-  // The dates chosen, said as the keyword page's chart says them: "in October", else "from 28 May to 27 November".
-  const wholeMonth = range.from.endsWith("-01") && range.to === lastOfMonth(range.from);
-  const when = wholeMonth
-    ? tr("when.inMonth", { month: formatMonthInWords(range.from.slice(0, 7)) })
-    : tr("when.fromTo", { from: formatDayInWords(range.from), to: formatDayInWords(range.to) });
   const order = useSiteSort(SORTS, "keywords");
 
   const sections = useQuery(api.siteKeywords.listSections, { siteId })?.rows;
@@ -94,7 +86,11 @@ export default function SitePagesPage() {
     sort: order.key,
     direction: order.direction,
   }, [{ siteId, list: "pages" }]);
-  const series = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step });
+  // The chart's 12 months, which the eye reads too; the competitors' months and the two calendar years only once Compare
+  // draws them. Ranking pages are counted from the website's own list, so only estimated visits are set beside theirs.
+  const year = useYearSeries(siteId);
+  const series = year.series;
+  const valueOf = (measure: string) => (point: YearSeriesPoint) => (measure === "pages" ? point.pages : point.estimatedTraffic);
   // Every page summed on the server, for the eye alone (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): the
   // table shows one page of them. Each kind of page in the reader's words, as the Type column names it.
   const figures = useQuery(api.siteKeywords.pageFigures, { siteId });
@@ -106,7 +102,6 @@ export default function SitePagesPage() {
     const words = new Map(kindWords.split("\u0001").map((entry) => entry.split("\u0000") as [string, string]));
     return pagesSees(table.result, figures, series, (kind) => words.get(kind) ?? kind, { website: site?.host ?? tn("wholeWebsite"), itsSearches: tn("itsSearches"), quietPages: tn("quietPages"), topFive: tn("topFive"), oneSearch: tn("oneSearch") });
   }, [table.result, figures, series, kindWords, site?.host, tn]);
-  const points = (series?.[0]?.points ?? []).filter((point) => point.pages !== undefined || point.estimatedTraffic !== undefined);
 
   return (
     <div className="flex flex-col gap-6">
@@ -120,21 +115,23 @@ export default function SitePagesPage() {
         </div>
       ) : null}
 
-      <SiteChartCard
+      <YearChart
+        dated={false}
         title={t("chartTitle")}
-        hint={t("chartHint", { when })}
-        exportName={`${site?.host ?? "site"}-ranking-pages-${range.from}-to-${range.to}`}
-        csv={() => toCsv(["day", t("chartTitle"), t("chartVisits")], points.map((point) => [point.day, point.pages, point.estimatedTraffic]))}
-        enoughData={points.length > 0}
-      >
-        <SiteLineChart
-          data={points.map((point) => datedRow(point, { pages: point.pages ?? null, traffic: point.estimatedTraffic ?? null }))}
-          series={[
-            { key: "pages", name: t("chartTitle"), colour: SITE_SERIES_COLOURS[1] },
-            { key: "traffic", name: t("chartVisits"), colour: SITE_SERIES_COLOURS[0] },
-          ]}
-        />
-      </SiteChartCard>
+        exportName={`${site?.host ?? "site"}-ranking-pages`}
+        host={site?.host ?? ""}
+        months={year.months}
+        measures={[{ key: "pages", name: t("chartTitle") }, { key: "estimatedTraffic", name: t("chartVisits") }]}
+        opening={["pages"]}
+        own={(month, measure) => year.own(month, valueOf(measure))}
+        tracked={{
+          websites: year.websites,
+          measures: ["estimatedTraffic"],
+          value: (website, month, measure) => year.tracked(website, month, valueOf(measure)),
+        }}
+        years={(month, measure) => year.years(month, valueOf(measure))}
+        onLinesChange={year.setLines}
+      />
 
       <DataTable
         rows={table.pageRows}

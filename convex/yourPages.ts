@@ -1,12 +1,12 @@
 import { v, type Infer, type ObjectType } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
-import { YOUR_PAGES_COPY, YOUR_PAGES_FIELDS, requestHoldPages } from "./holdPages";
+import { YOUR_PAGES_COPY, YOUR_PAGES_FIELDS } from "./holdPages";
 import { readPageKinds } from "./pageKinds";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { readListCopy } from "./siteListCopies";
 import { listOrder, listPageArgs, listPageResult, pageOfList, preparingPage, sortDirectionArg, type ListSorts } from "./siteListPages";
-import { moduleMutation, moduleQuery } from "./tenantFunctions";
+import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { inGap, type PageFilter } from "./utils/holdPagesJoin";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
@@ -272,20 +272,3 @@ export async function readListYourPages(ctx: SiteReader, args: ObjectType<typeof
     groups: list.groups,
   };
 }
-
-/**
- * The first visit to Your pages, before its list was ever built — a website
- * added since, or before the first collection: ask for it now.
- */
-export const ensureYourPages = moduleMutation({
-  module: MENU_FEATURES.visibility,
-  args: { siteId: v.id("companyWebsites") },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const site = await requireMySite(ctx, args.siteId);
-    if (isTrackedHold(site.hold)) return null;
-    if ((await yourPagesCount(ctx, args.siteId)) !== null) return null;
-    await requestHoldPages(ctx, args.siteId, 0);
-    return null;
-  },
-});

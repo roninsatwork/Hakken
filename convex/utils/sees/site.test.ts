@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
-import { assetTarget, assetsSees, auditSees, overviewSees, problemSees, yourPagesSees } from "./site";
+import { auditPageSees, auditSees, overviewSees, problemSees } from "./site";
 
 /** What Hakken sees on a website's own screens and the Websites list (discovery-detail-and-hakken-sees-plan.md §6). */
 describe("Overview", () => {
@@ -13,7 +13,7 @@ describe("Overview", () => {
       says: [{ code: "visitsDown", a: 60, b: 840 }, { code: "searchesDown", a: 50, b: 1150 }, { code: "linksDown", a: 8, b: 112 }],
       steps: [
         { code: "seeLosses", link: "newAndLostKeywords", to: { segment: "keywords/new-lost" } },
-        { code: "seeLostLinks", link: "newAndLost", to: { segment: "backlinks/new-lost" } },
+        { code: "seeLostLinks", link: "referringDomains", to: { segment: "backlinks/domains", filters: { status: "LOST" } } },
       ],
     });
     expectWords("overview", box);
@@ -29,60 +29,6 @@ describe("Overview", () => {
     expect(overviewSees({ before: null, points: [{ estimatedTraffic: 1 }] }).says).toEqual([{ code: "none" }]);
     expect(overviewSees(undefined).says).toEqual([{ code: "none" }]);
     expectWords("overview", { says: [{ code: "none" }, { code: "visitsUp", a: 1, b: 2 }], steps: [] });
-  });
-});
-
-describe("Your assets", () => {
-  const asset = (name: string, kind: string, stage: "NOT_THERE" | "NOT_SEEN" | "SEEN_NOT_CHOSEN" | "WORKING", key = `${kind}:${name}`) => ({ key, kind, name, stage });
-
-  test("working and losing, the stage most are lost at, and the first to fix", () => {
-    const box = assetsSees([
-      asset("ronins.co.uk", "WEBSITE", "WORKING"), asset("Ronins, Guildford", "PROFILE", "SEEN_NOT_CHOSEN", "PROFILE:office1"),
-      asset("Trustpilot", "REVIEW_SITE", "SEEN_NOT_CHOSEN"), asset("clutch.co", "DIRECTORY", "NOT_THERE"),
-    ]);
-    expect(box).toEqual({
-      says: [{ code: "stages", a: 1, b: 2, c: 1 }, { code: "mostAt.SEEN_NOT_CHOSEN", a: 2 }],
-      steps: [{ code: "fix.SEEN_NOT_CHOSEN", text: "Ronins, Guildford", link: "seeAsset", to: { segment: "local", filters: { office: "office1" } } }],
-    });
-    expectWords("assets", box);
-    for (const stage of ["NOT_THERE", "NOT_SEEN"] as const) {
-      expectWords("assets", { says: [{ code: `mostAt.${stage}`, a: 1 }], steps: [{ code: `fix.${stage}`, text: "x", link: "seeAsset", to: { segment: "" } }] });
-    }
-  });
-
-  test("every asset opens where it is worked on; all working; none", () => {
-    expect(["PAGE", "PROFILE", "REVIEW_SITE", "AI_APP", "AI_OVERVIEW", "DIRECTORY", "PRESS", "WEBSITE"].map((kind) => assetTarget({ key: `${kind}:k1`, kind, name: "/n/" }))).toEqual([
-      { record: "page", key: "/n/" }, { segment: "local", filters: { office: "k1" } }, { segment: "reviews" }, { segment: "ai/answers" },
-      { segment: "radar/gaps" }, { record: "website", key: "/n/" }, { segment: "mentions" }, { segment: "" },
-    ]);
-    const working = assetsSees([asset("a", "WEBSITE", "WORKING")]);
-    expect(working).toEqual({ says: [{ code: "stages", a: 1, b: 0, c: 0 }, { code: "allWorking" }], steps: [] });
-    expectWords("assets", working);
-    expect(assetsSees([]).says).toEqual([{ code: "none" }]);
-  });
-});
-
-describe("Your pages", () => {
-  const summary = { pages: 120, shown: 80, neverShown: 40, notInSitemap: 12, notCrawled: 3, sitemapRead: true };
-
-  test("pages never shown, missing from the sitemap, and not reached — the two biggest", () => {
-    const box = yourPagesSees(true, summary);
-    expect(box).toEqual({
-      says: [{ code: "pages", a: 120, b: 80 }, { code: "neverShown", a: 40 }, { code: "notInSitemap", a: 12 }],
-      steps: [
-        { code: "see.neverShown", a: 40, link: "seePages", to: { segment: "your-pages", filters: { filter: "neverShown" } } },
-        { code: "see.notInSitemap", a: 12, link: "seePages", to: { segment: "your-pages", filters: { filter: "notInSitemap" } } },
-      ],
-    });
-    expectWords("yourPages", box);
-    expectWords("yourPages", { says: [{ code: "notCrawled", a: 3 }], steps: [{ code: "see.notCrawled", a: 3, link: "seePages", to: { segment: "your-pages" } }] });
-  });
-
-  test("a sitemap not yet read is not missing pages; nothing missing; not listed; a competitor", () => {
-    expect(yourPagesSees(true, { ...summary, neverShown: 0, notCrawled: 0, sitemapRead: false }).says).toEqual([{ code: "pages", a: 120, b: 80 }, { code: "nothingMissing" }]);
-    expectWords("yourPages", { says: [{ code: "nothingMissing" }, { code: "notOwn" }, { code: "none" }], steps: [] });
-    expect(yourPagesSees(true, null).says).toEqual([{ code: "none" }]);
-    expect(yourPagesSees(false, null).says).toEqual([{ code: "notOwn" }]);
   });
 });
 
@@ -116,11 +62,30 @@ describe("One problem", () => {
     const box = problemSees([{ page: "/old/", brokenLinks: [{}, {}] }, { page: "/", brokenLinks: [{}] }], 14, "Broken links");
     expect(box).toEqual({
       says: [{ code: "pages", text: "Broken links", a: 14 }, { code: "brokenLinks", a: 3 }],
-      steps: [{ code: "fixFirst", text: "/old/", link: "seePage", to: { record: "page", key: "/old/" } }],
+      steps: [{ code: "fixFirst", text: "/old/", link: "seePage", to: { record: "auditPage", key: "/old/" } }],
     });
     expectWords("auditProblem", box);
+    const insecure = problemSees([{ page: "/a/", brokenLinks: [], insecureLinks: [{}, {}] }], 1, "Secure pages linking to insecure ones");
+    expect(insecure.says).toEqual([{ code: "pages", text: "Secure pages linking to insecure ones", a: 1 }, { code: "insecureLinks", a: 2 }]);
+    expectWords("auditProblem", insecure);
     const none = problemSees([], null, "Broken links");
     expect(none.says).toEqual([{ code: "none", text: "Broken links" }]);
     expectWords("auditProblem", none);
+  });
+});
+
+describe("One page's own site audit", () => {
+  test("its problems, how many are errors, its score against a typical page's, and the worst to fix first", () => {
+    const label = (check: string) => ({ broken_links: "Broken links", frame: "Uses frames" } as Record<string, string>)[check] ?? check;
+    const box = auditPageSees({ page: "/hub/seo/", score: 94.65, typical: { score: 98.17 }, problems: [{ check: "frame", severity: "NOTICE" }, { check: "broken_links", severity: "ERROR" }] }, label, "/hub/seo/");
+    expect(box).toEqual({
+      says: [{ code: "problems", a: 2 }, { code: "errors", a: 1 }, { code: "score", a: 95, b: 98 }],
+      steps: [{ code: "fix", text: "Broken links", link: "seeProblem", to: { record: "problem", key: "broken_links" } }],
+    });
+    expectWords("auditPage", box);
+    expectWords("auditPage", auditPageSees({ page: "/a/", score: null, typical: { score: null }, problems: [] }, label, "/a/"));
+    const missing = auditPageSees(null, label, "/gone/");
+    expect(missing.says).toEqual([{ code: "notReached", text: "/gone/" }]);
+    expectWords("auditPage", missing);
   });
 });

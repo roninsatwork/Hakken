@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { slimSeoResult } from "./dataForSeoSlim";
 import { useFixedDay } from "@/src/test/realTime";
 import { rowsOfPart, writeReferringDomainPart } from "./siteReferringDomainParts";
+import { domainMonths } from "./siteLinkLists";
 import { networksOf, readServers } from "./siteLinkGroupParts";
 import { readLinkChanges } from "./siteLinkWeeks";
 
@@ -192,7 +193,7 @@ describe("link lists bought past a thousand (sites-data-completeness-plan.md, B2
     expect(await pages(rival.websiteId, "referring_domains_list")).toEqual([[0, 1_000]]);
     // Asked as it always was, so a week's answer still holds it.
     const first = (await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect()))
-      .find((pull) => pull.websiteId === rival.websiteId && pull.operationId === "anchors_list");
+      .find((pull) => pull.websiteId === rival.websiteId && pull.operationId === "referring_domains_list");
     expect(JSON.parse(first!.taskArgsJson)).not.toHaveProperty("offset");
   });
 });
@@ -396,6 +397,38 @@ describe("link lists", () => {
   });
 });
 
+describe("referring domains by month, and by link attribute (backlinks-charts-plan-2026-12-01.md)", () => {
+  test("counts the websites first seen and lost each month, every month answered, and filters dofollow and nofollow", async () => {
+    const t = harness();
+    const ronins = await company(t, "Ronins");
+    const own = await hold(t, ronins, "ronins.co.uk");
+    await file(t, own.websiteId, "referring_domains_list", [{ items: [
+      { domain: "new.com", rank: 300, backlinks: 2, referring_pages: 2, referring_pages_nofollow: 0, first_seen: "2026-10-04 00:00:00 +00:00" },
+      { domain: "also-new.com", rank: 200, backlinks: 1, referring_pages: 1, referring_pages_nofollow: 1, first_seen: "2026-10-20 00:00:00 +00:00" },
+      { domain: "gone.com", rank: 50, backlinks: 1, referring_pages: 3, referring_pages_nofollow: 1, first_seen: "2024-01-01 00:00:00 +00:00", lost_date: "2026-11-02 00:00:00 +00:00" },
+    ] }], "2026-11-27");
+
+    const asRonins = await member(t, ronins);
+    const { months } = await asRonins.query(api.siteLinkLists.referringDomainMonths, { siteId: own.holdId, from: "2026-09", to: "2026-12" });
+    expect(months).toEqual([
+      { month: "2026-09", gained: 0, lost: 0 },
+      { month: "2026-10", gained: 2, lost: 0 },
+      { month: "2026-11", gained: 0, lost: 1 },
+      { month: "2026-12", gained: 0, lost: 0 },
+    ]);
+    // A year ends in December: the next month is January.
+    expect(domainMonths([], "2025-11", "2026-02").map((row) => row.month)).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
+
+    const domains = async (args: Record<string, unknown>) =>
+      (await asRonins.query(api.siteLinkLists.listReferringDomains, { siteId: own.holdId, page: 1, rows: 25, ...args })).rows.map((row) => row.domain);
+    // Dofollow: a page linking here that isn't nofollow. Nofollow: at least one that is.
+    expect(await domains({ dofollow: true })).toEqual(["new.com", "gone.com"]);
+    expect(await domains({ follow: "NOFOLLOW" })).toEqual(["also-new.com", "gone.com"]);
+    await expect(asRonins.query(api.siteLinkLists.referringDomainMonths, { siteId: (await hold(t, await company(t, "Else"), "else.co.uk")).holdId, from: "2026-09", to: "2026-12" }))
+      .rejects.toThrow(/not one your company holds/);
+  });
+});
+
 /**
  * The link lists read whole and counted exactly (docs/plans/active/
  * sites-table-pages-plan.md §5.1): any page opens at once, the total is the
@@ -539,6 +572,8 @@ describe("one company never sees another's links", () => {
       () => asRonins.query(api.siteLinkLists.listReferringIps, { siteId, page: 1, rows: 25 }),
       () => asRonins.query(api.siteLinkLists.topSubnets, { siteId }),
       () => asRonins.query(api.siteLinkLists.linkChanges, { siteId, from: "2026-09-01", to: "2026-09-30", step: "day" }),
+      () => asRonins.query(api.siteLinkLists.referringDomainMonths, { siteId, from: "2026-01", to: "2026-12" }),
+      () => asRonins.query(api.siteLinkRecords.backlinkRecord, { siteId, link: "anything" }),
     ];
     for (const attempt of attempts) await expect(attempt()).rejects.toThrow(/not one your company holds/);
   });

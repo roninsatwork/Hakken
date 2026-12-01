@@ -6,14 +6,13 @@ import type { Id } from "../_generated/dataModel";
 import { ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import en from "@/messages/en.json";
 import {
-  aboveSeen, aiMentionsSeen, auditCheckNameFrom, auditSeen, featureNameFrom, featuresSeen, marketMapRows, marketSeen, mentionsRivalsSeen, overviewSeen, paidSeen,
-  radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, searchesSeen, shareSeen, sideBySideSeen, webMentionsSeen, winsLossesSeen,
+  aiMentionsSeen, auditCheckNameFrom, auditSeen, marketMapRows, marketSeen, overviewSeen, radarSeen, reviewsRivalsSeen,
+  reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
-import { anchorsSees, comparedSees, ipsSees, linkChangesSees, qualitySees, summarySees, whereSees } from "../utils/sees/eyeData/visibilityBacklinks";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
-import { allBacklinksSees, anchorSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
+import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
 import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "../utils/sees/eyeData/visibilityLocal";
-import { questionSees, sourceWebsiteSees, sourcesSees, yourPagesEye } from "../utils/sees/eyeData/visibilityRadar";
+import { questionSees, sourceWebsiteSees, sourcesSees } from "../utils/sees/eyeData/visibilityRadar";
 import { findingWords } from "../utils/sees/findings";
 import { pageDataFor } from "../utils/sees/pageData";
 import { pageFindings } from "../utils/sees/pageFindings";
@@ -51,9 +50,6 @@ function runFor(period: CalendarPeriod, asked: string[] = [], header: Row = HEAD
     "vis.site": () => header,
     "vis.series": (args) => (args.withRivals ? held.seriesRivals : args.from === held.range.before.from ? held.seriesBefore : held.series),
     "vis.extras": () => UNDATED.extras,
-    "vis.above": () => UNDATED.above,
-    "vis.features": () => UNDATED.features,
-    "vis.searches": () => UNDATED.searches,
     "vis.moves": () => UNDATED.movesUp,
     "vis.andRivals": () => UNDATED.andRivals,
     "vis.rivals": () => UNDATED.rivals,
@@ -64,11 +60,8 @@ function runFor(period: CalendarPeriod, asked: string[] = [], header: Row = HEAD
     "vis.rivalCited": () => UNDATED.cited,
     "vis.mentions": () => UNDATED.aiMentions,
     "vis.share": () => UNDATED.share,
-    "vis.webMentions": () => held.webMentions,
-    "vis.mentionsRivals": () => held.mentionsRivals,
     "vis.reviews": () => held.reviews,
     "vis.reviewsRivals": () => held.reviewsRivals,
-    "vis.paidKeywords": () => UNDATED.paidKeywords,
     "vis.audit": () => UNDATED.audit,
   };
   return async (read, args) => {
@@ -89,8 +82,7 @@ function findingsOf(screen: string, data: unknown): string[] {
 
 const engine = (name: string) => ({ chatgpt: "ChatGPT", perplexity: "Perplexity", claude: "Claude", ai_mode: "Google AI Mode" } as Record<string, string>)[name]
   ?? name.charAt(0).toUpperCase() + name.slice(1);
-/** The features' and the audit checks' names are the screens' own words, as `useFeatureLabel` and the audit page read them. */
-const feature = featureNameFrom(englishWords("sites.common.features"));
+/** The audit checks' names are the screen's own words, as the audit page reads them. */
 const check = auditCheckNameFrom(englishWords("sites.audit"));
 
 /** What each page hands its eye, built as the page builds it, with the page's own English names written out. */
@@ -101,22 +93,11 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
   const rival = "ironmongerydirect.co.uk";
   switch (screen) {
     case "visibility.overview": return overviewSeen(own, UNDATED.extras, engine, { middle: "A typical tracked website", shared: "searches you share" });
-    case "visibility.googleAbove": return aboveSeen(UNDATED.above, { aboveYou: "above you", first: "Searches where you rank first", notOnPage: "Searches where you are not in the top 100" });
-    case "visibility.googleFeatures": return featuresSeen(UNDATED.features, own, feature, { host: HOST, withSite: "With this website in it" });
-    case "visibility.googleSearches": return searchesSeen(UNDATED.searches, undefined, { pageOne: "Searches on Google's first page", best: "Its best", slipping: "Dropping" });
     case "visibility.competitors": return sideBySideSeen(UNDATED.andRivals, UNDATED.rivals, held.seriesRivals as never, held.rivalMoves as never, { middle: "The rival in the middle of your group", youAbove: "Searches where you rank above it" });
     case "visibility.competitorsMap": return marketSeen(marketMapRows(UNDATED.map as Array<{ role: string; kind: string | null }>, false) as never, { middle: "The website in the middle of your market", more: "Websites in your market with more visitors than you" });
     case "visibility.competitorsRival": return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Searches where ${rival} ranks above you` });
     case "visibility.aiMentions": return aiMentionsSeen(UNDATED.aiMentions, own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" });
     case "visibility.aiShare": return shareSeen(UNDATED.share, engine);
-    case "visibility.mentions": {
-      const mentions = held.webMentions as { rows: never[]; names: string[] };
-      const kinds: Record<string, string> = { NEWS: "News", BLOG: "Blogs", FORUM: "Forums", SHOP: "Shops", ORGANISATION: "Organisations", OTHER: "Other websites" };
-      const kind: Record<string, string> = { NEWS: "News", BLOG: "Blog", FORUM: "Forum", SHOP: "Shop", ORGANISATION: "Organisation", OTHER: "Website" };
-      const tone: Record<string, string> = { WELL: "Speaks well", NEUTRAL: "Neutral", BADLY: "Speaks badly" };
-      return webMentionsSeen(mentions.rows, range, { kinds: (one) => kinds[one], kind: (one) => kind[one], tone: (one) => tone[one] }, { business: mentions.names[0] ?? HOST, noLink: "Pages naming you with no link", badly: "Speak badly of you" });
-    }
-    case "visibility.mentionsRivals": return mentionsRivalsSeen(held.mentionsRivals as never, { middle: "The rival in the middle" });
     case "visibility.reviews": {
       const reviews = held.reviews as { offices: Array<{ name: string }> };
       const named: Record<string, [string, string]> = {
@@ -129,7 +110,6 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
       });
     }
     case "visibility.reviewsRivals": return reviewsRivalsSeen(held.reviewsRivals as never, (source) => ({ GOOGLE: "Google", TRUSTPILOT: "Trustpilot", TRIPADVISOR: "Tripadvisor" } as Record<string, string>)[source], { answering: "The rival answering most" });
-    case "visibility.paid": return paidSeen(own, { name: HOST, visitsName: "Visits a month from adverts", beforeName: "The check before" });
     case "visibility.audit": return auditSeen(UNDATED.audit, own, null, check, { host: HOST, errors: "Pages with errors" });
   }
   throw new Error(`No screen data written for ${screen}.`);
@@ -138,7 +118,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
 /** Screens whose saved figures hold a comparison on every period: each finds its headline at least. */
 const FINDING = ["visibility.overview", "visibility.competitors", "visibility.competitorsMap", "visibility.competitorsRival", "visibility.aiMentions", "visibility.aiShare"];
 /** Screens whose saved figures are a single check, or none: they hand the eye the screen's own figures and must say nothing untrue. */
-const QUIET = ["visibility.googleAbove", "visibility.googleFeatures", "visibility.googleSearches", "visibility.mentions", "visibility.mentionsRivals", "visibility.reviews", "visibility.reviewsRivals", "visibility.paid", "visibility.audit"];
+const QUIET = ["visibility.reviews", "visibility.reviewsRivals", "visibility.audit"];
 /** Screens about one thing, and the thing a chat app names. */
 const KEYED: Record<string, string> = { "visibility.competitorsRival": "ironmongerydirect.co.uk" };
 
@@ -161,29 +141,7 @@ describe("Visibility's screens built on the server, on More Handles' saved figur
         for (const line of lines) expect(line, line).not.toMatch(/\$|cost|worth|undefined|NaN|null/i);
       }
     });
-
-    test(`${period}: Wins and losses compares the moves over the dates and before, and reads no moves for a site checked once`, async () => {
-      const asked: string[] = [];
-      const built = await build("visibility.googleMoves", period, undefined, asked) as { winsLosses: { names: Record<string, string> } };
-      const held = HELD.periods[period];
-      const page = winsLossesSeen((held.series as never[])[0], (held.seriesBefore as never[])[0], undefined, held.range.step, {
-        up: "Moved up", down: "Moved down", dates: built.winsLosses.names.dates, usual: built.winsLosses.names.usual, before: built.winsLosses.names.before,
-      });
-      expect(built).toEqual(page);
-      expect(asked).not.toContain("vis.moves");
-      findingsOf("visibility.googleMoves", built);
-      // Checked more than once, the moves up are read too: the table's first page, the biggest first.
-      const twice: string[] = [];
-      const moved = await build("visibility.googleMoves", period, undefined, twice, { ...HEADER, checkDays: ["2026-10-15", "2026-10-05"] }) as Row;
-      expect(twice).toContain("vis.moves");
-      expect(moved.moves).toEqual([]);
-    });
   }
-
-  test("the period's own words name the dates and the span before", async () => {
-    const built = await build("visibility.googleMoves", "lastMonth") as { winsLosses: { names: Record<string, string> } };
-    expect(built.winsLosses.names).toMatchObject({ up: "Moved up", down: "Moved down", dates: "Last month", before: "The month before" });
-  });
 
   test("a screen about one thing is built only for the thing named, and a rival by its address or its Sites id", async () => {
     for (const screen of ["visibility.googleFeature", "visibility.competitorsRival", "visibility.aiAnswer", "visibility.aiPage", "visibility.auditProblem"]) {
@@ -206,21 +164,8 @@ describe("Visibility's screens built on the server, on More Handles' saved figur
   });
 
   test("a screen whose read has nothing saved shows nothing", async () => {
-    for (const screen of ["visibility.googleQuestions", "visibility.competitorsSuggested", "visibility.aiBusinesses", "visibility.aiRead", "visibility.aiSearched", "visibility.aiSources", "visibility.mentionsListed", "visibility.reviewsSay", "visibility.assets", "visibility.aiAnswers", "visibility.googleFanOut"]) {
+    for (const screen of ["visibility.competitorsSuggested", "visibility.aiBusinesses", "visibility.aiRead", "visibility.aiSearched", "visibility.aiSources", "visibility.reviewsSay"]) {
       expect(await build(screen, "lastMonth"), screen).toBeNull();
-    }
-  });
-});
-
-describe("Wins and losses names its usual line by the chart's step", () => {
-  beforeEach(() => useFixedDay("2026-11-03"));
-  afterEach(() => vi.useRealTimers());
-
-  test("a usual day, week or month, as the screen's step has it", async () => {
-    const usual: Record<string, string> = { day: "A usual day", week: "A usual week", month: "A usual month" };
-    for (const period of PERIODS) {
-      const built = await build("visibility.googleMoves", period) as { winsLosses: { names: Record<string, string> } };
-      expect(built.winsLosses.names.usual, period).toBe(usual[HELD.periods[period].range.step]);
     }
   });
 });
@@ -228,7 +173,7 @@ describe("Wins and losses names its usual line by the chart's step", () => {
 // --- Backlinks, Keywords and Brand radar, on More Handles' saved figures ---
 
 type LinksPeriod = Record<string, never> & { range: Range };
-/** The saved search's own checks in a period, as `vis.searchPositions` answered them. */
+/** The saved search's own checks in a period, as the fixture kept them (`vis.searchPositionsAcross` answers with them). */
 const ownPoints = (held: LinksPeriod): unknown[] => (held.positions as { points?: unknown[] }[])[0]?.points ?? [];
 const LINKS = readFixture<{ periods: Record<string, LinksPeriod>; undated: Record<string, never> & { dhc: Record<string, never> } }>("moreHandlesVisibilityLinksKeywords");
 const U = LINKS.undated;
@@ -261,7 +206,6 @@ function linksRun(period: CalendarPeriod, rival = false, asked: string[] = []): 
     "vis.bandMoved": () => (rival ? dhc.bandMoved : U.bandMoved),
     "vis.checks": (args) => (rival ? (before(args) ? held.dhcChecksBefore : held.dhcChecks) : before(args) ? held.checksBefore : held.checks),
     "vis.keywordRecord": () => U.record,
-    "vis.searchPositions": () => held.positions,
     // This website's line, as the page reads it with its tracked websites' (Way 3): the fixture keeps only its own.
     "vis.searchPositionsAcross": (args) => [{ siteId: (args.siteIds as string[])[0], points: ownPoints(held), weeklyBefore: null }],
     "vis.pages": () => dhc.pages,
@@ -276,39 +220,11 @@ function linksRun(period: CalendarPeriod, rival = false, asked: string[] = []): 
   };
 }
 
-const regions = new Intl.DisplayNames(["en"], { type: "region" });
-/** Where links come from's group names in English, as `useLinkGroupName` words them. */
-function groupName(breakdown: string, key: string): string {
-  const words = en.sites.linkSources;
-  if (key === "(rest)") return words.rest;
-  if (key === "(none)" || key === "") return words.unknown;
-  if (breakdown === "countries" && key === "WW") return words.worldwide;
-  if (breakdown === "countries" && /^[A-Z]{2}$/.test(key)) return regions.of(key) ?? key;
-  if (breakdown === "tlds") return `.${key}`;
-  return key.replace(/[_-]/g, " ");
-}
-/** New and lost links' steps named as its table names them in English: a month whole, a day short with its year. */
-const stepName = (step: string) => (day: string) => (step === "month"
-  ? new Date(`${day.slice(0, 7)}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })
-  : new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
-
 /** What each page hands its eye on More Handles' figures, built as the page builds it, with the page's own English names written out. */
 function linksScreenData(screen: string, period: CalendarPeriod): unknown {
   const held = LINKS.periods[period];
   const dhc = U.dhc;
-  const rivals = { rivals: NAMES.rivals };
   switch (screen) {
-    case "visibility.backlinks": return summarySees(held.series, rivals);
-    case "visibility.backlinksCompared": return comparedSees(U.siteAndRivals, rivals);
-    case "visibility.backlinksQuality": return qualitySees(U.profile, held.series, U.rivalProfiles, rivals);
-    case "visibility.backlinksWhere": return whereSees(U.rivalProfiles, groupName, (breakdown) => en.sites.linkSources.breakdowns[breakdown], rivals);
-    case "visibility.backlinksAnchors": return anchorsSees(U.anchors, U.anchorFigures, { noAnchor: en.sites.backlinksAnchors.noAnchor, noWords: NAMES.noWords, brand: NAMES.brand, spammy: NAMES.spammy, fresh: NAMES.fresh });
-    case "visibility.backlinksIps": return ipsSees(U.profile, U.subnets, U.ips, U.serverFigures, { oneWebsite: NAMES.oneWebsite, busiestThree: NAMES.busiestThree });
-    case "visibility.backlinksNewLost": {
-      const step = held.range.step;
-      const other = step === "month" ? NAMES.otherMonths : step === "week" ? NAMES.otherWeeks : NAMES.otherDays;
-      return linkChangesSees(held.changes, held.changesBefore, held.range, stepName(step), { otherSteps: other });
-    }
     case "visibility.keywords": return keywordsSees(U.keywords, U.keywordFigures, held.series, { rivals: NAMES.rivals, rose: NAMES.rose, fell: NAMES.fell });
     case "visibility.keywordsBands": return bandsSees(held.series, U.bandMoves, U.bandMoved, { rivals: NAMES.rivals, pageOne: en.sites.bands.pageOne, pageTwo: en.sites.bands.pageTwo, closestOthers: NAMES.closestOthers });
     case "visibility.keywordsNewLost": return newLostSees(held.checks, held.checksBefore, undefined, U.coverageMoves, held.series, { rivals: NAMES.rivals, rose: NAMES.rose, fell: NAMES.fell });
@@ -328,7 +244,6 @@ function linksScreenData(screen: string, period: CalendarPeriod): unknown {
 
 /** Screens read on More Handles' own figures, and those read on its rival's lists; each finds its own findings on every period. */
 const OWN_SCREENS = [
-  "visibility.backlinks", "visibility.backlinksCompared", "visibility.backlinksQuality", "visibility.backlinksWhere", "visibility.backlinksAnchors", "visibility.backlinksIps",
   "visibility.keywords", "visibility.keywordsBands", "visibility.keywordsNewLost", "visibility.keywordRecord",
 ];
 const RIVAL_SCREENS = ["visibility.keywordsPages", "visibility.keywordsStructure"];
@@ -348,14 +263,6 @@ describe("Backlinks, Keywords and Brand radar built on the server, on More Handl
         expect(lines.length, `${screen}\n${lines.join("\n")}`).toBeGreaterThan(0);
         for (const line of lines) expect(line, line).not.toMatch(/\$|£|cost|worth|cpc|undefined|NaN|null/i);
       }
-    });
-
-    test(`${period}: New and lost links sets the dates against the span before, and says nothing where the supplier counted nothing`, async () => {
-      const built = await VISIBILITY_EYES["visibility.backlinksNewLost"](linksRun(period), { siteId: SITE, period });
-      expect(built).toEqual(linksScreenData("visibility.backlinksNewLost", period));
-      const lines = findingsOf("visibility.backlinksNewLost", built);
-      if ((LINKS.periods[period].changes as unknown[]).length === 0) expect(lines).toEqual([]);
-      else expect(lines[0], lines.join("\n")).toMatch(/^Links: \d+ new and \d+ lost/);
     });
   }
 
@@ -411,9 +318,11 @@ function roninsRun(asked: Array<[string, Row]>): EyeRun {
     "vis.linkTotals": () => RONINS.linkTotals,
     "vis.referringDomains": () => RONINS.referringDomains,
     "vis.brokenBacklinks": () => RONINS.brokenBacklinks,
-    "vis.backlinks": () => RONINS.backlinks,
     "vis.linkingWebsite": () => RONINS.linkingWebsite,
-    "vis.anchorRecord": () => RONINS.anchorRecord,
+    // The 12-month charts' reads, saved on 1 December 2026 (backlinks-charts-plan-2026-12-01.md).
+    "vis.series": () => [{ points: (RONINS.referringDomainsYear as { series: never[] }).series }],
+    "vis.referringDomainMonths": () => ({ months: (RONINS.referringDomainsYear as { months: never[] }).months }),
+    "vis.backlink": () => RONINS.backlinkRecord,
     "vis.bandMoved": () => RONINS.bandMovedDown,
     "vis.bandMoves": () => RONINS.bandMoves,
     "vis.localProfile": () => RONINS.localProfile,
@@ -425,7 +334,6 @@ function roninsRun(asked: Array<[string, Row]>): EyeRun {
     "vis.radarQuestion": () => RONINS.radarQuestion,
     "vis.radarSources": () => RONINS.radarSources,
     "vis.radarWebsite": () => RONINS.radarWebsite,
-    "vis.yourPages": () => RONINS.yourPages,
   };
   return async (read, args) => {
     if (!(read in VISIBILITY_EYE_READS)) throw new Error(`There's no read called ${read}.`);
@@ -441,9 +349,18 @@ describe("Visibility's list and record screens hand their eye the screen's own r
   test("Backlinks' lists: their first page in their opening order, beside every link counted, built as their screens build them", async () => {
     const totals = ["vis.linkTotals", { siteId: SITE }];
     const lists: Record<string, [string, string, unknown]> = {
-      "visibility.backlinksDomains": ["vis.referringDomains", "rank", linkingWebsitesSees(RONINS.referringDomains, RONINS.linkTotals, { linkingNow: NAMES.linkingNow, stoppedLinking: NAMES.stoppedLinking })],
-      "visibility.backlinksBroken": ["vis.brokenBacklinks", "domainRank", brokenLinksSees(RONINS.brokenBacklinks, RONINS.linkTotals, { brokenLinks: NAMES.brokenLinks, brokenFollowed: NAMES.brokenFollowed, brokenWebsites: NAMES.brokenWebsites })],
-      "visibility.backlinksAll": ["vis.backlinks", "domainRank", allBacklinksSees(RONINS.backlinks, RONINS.linkTotals, { lostLinks: NAMES.lostLinks, lostStrongest: NAMES.lostStrongest, redirectedLinks: NAMES.redirectedLinks, notFollowedLinks: NAMES.notFollowedLinks })],
+      "visibility.backlinksDomains": ["vis.referringDomains", "rank", linkingWebsitesSees(
+        RONINS.referringDomains,
+        RONINS.linkTotals,
+        { linkingNow: NAMES.linkingNow, stoppedLinking: NAMES.stoppedLinking, referringDomainsYear: NAMES.referringDomainsYear, domainRankYear: NAMES.domainRankYear, lostYear: NAMES.lostYear, newYear: NAMES.newYear },
+        RONINS.referringDomainsYear,
+      )],
+      "visibility.backlinksBroken": ["vis.brokenBacklinks", "domainRank", brokenLinksSees(
+        RONINS.brokenBacklinks,
+        RONINS.linkTotals,
+        { brokenLinks: NAMES.brokenLinks, brokenFollowed: NAMES.brokenFollowed, brokenWebsites: NAMES.brokenWebsites, brokenSince: NAMES.brokenSince },
+        (RONINS.referringDomainsYear as { series: never[] }).series,
+      )],
     };
     for (const [screen, [read, sort, screenBuilds]] of Object.entries(lists)) {
       const asked: Array<[string, Row]> = [];
@@ -454,7 +371,7 @@ describe("Visibility's list and record screens hand their eye the screen's own r
   });
 
   test("a competitor's Backlinks lists aren't bought, and their screens show nothing", async () => {
-    for (const screen of ["visibility.backlinksAll", "visibility.backlinksBroken", "visibility.backlinksAnchors", "visibility.backlinksIps", "visibility.backlinksNewLost"]) {
+    for (const screen of ["visibility.backlinksBroken"]) {
       const asked: string[] = [];
       expect(await ask(screen, echoRun({ ...HEADER, relationship: "TRACKED" }, asked)), screen).toBeNull();
       expect(asked, screen).toEqual(["vis.site"]);
@@ -472,7 +389,6 @@ describe("Visibility's list and record screens hand their eye the screen's own r
       "visibility.localListings": ["vis.localListings", { siteId: SITE }, listingsSees(RONINS.localListings, { yourOffices: NAMES.yourOffices, rivalsAhead: NAMES.rivalsAhead })],
       "visibility.localMarket": ["vis.localMarket", { siteId: SITE }, nearbySees(RONINS.localMarket, { moreReviewsNearby: NAMES.moreReviewsNearby })],
       "visibility.radarSources": ["vis.radarSources", { siteId: SITE }, sourcesSees(RONINS.radarSources, (kind) => kinds[kind], { namingYou: NAMES.namingYou, neverBesideYou: NAMES.neverBesideYou, besideRivals: NAMES.besideRivals })],
-      "visibility.yourPages": ["vis.yourPages", { siteId: SITE, ...opening("clicks", "desc") }, yourPagesEye(RONINS.yourPages, { shownOnGoogle: NAMES.shownOnGoogle, neverShown: NAMES.neverShown, notInSitemap: NAMES.notInSitemap, ranking: NAMES.ranking, notCrawled: NAMES.notCrawled })],
     };
     for (const [screen, [read, args, screenBuilds]] of Object.entries(built)) {
       const asked: Array<[string, Row]> = [];
@@ -484,16 +400,11 @@ describe("Visibility's list and record screens hand their eye the screen's own r
     for (const [screen, read] of [["visibility.localOffices", "vis.localOffices"], ["visibility.overviewGaps", "vis.overviewGaps"]]) expect(await ask(screen, echoRun()), screen).toEqual({ read, args: { siteId: SITE } });
   });
 
-  test("Your pages shows nothing on a competitor's website, or while its list is being built", async () => {
-    expect(await ask("visibility.yourPages", echoRun(HEADER, [], { "vis.yourPages": { rows: [], own: false } }))).toBeNull();
-    expect(await ask("visibility.yourPages", echoRun(HEADER, [], { "vis.yourPages": { rows: [], preparing: true } }))).toBeNull();
-  });
-
   test("a screen about one thing reads the thing named, builds what its screen builds, and reads nothing without it", async () => {
     const kinds = en.sites.radar.sources.kinds as Record<string, string>;
     const keyed: Record<string, [string, string, Row, unknown]> = {
-      "visibility.backlinksDomain": ["https://Mei.org.uk/a-page", "vis.linkingWebsite", { siteId: SITE, domain: "mei.org.uk" }, linkingWebsiteSees(RONINS.linkingWebsite, RONINS.linkTotals, { noAnchor: en.sites.backlinksAnchors.noAnchor, followedHeld: NAMES.followedHeld, lostHeld: NAMES.lostHeld })],
-      "visibility.backlinksAnchor": ["Website by Ronins", "vis.anchorRecord", { siteId: SITE, anchor: "Website by Ronins" }, anchorSees(RONINS.anchorRecord, RONINS.linkTotals, { noAnchor: en.sites.backlinksAnchors.noAnchor, wholeWebsite: NAMES.wholeWebsite })],
+      "visibility.backlinksDomain": ["https://Mei.org.uk/a-page", "vis.linkingWebsite", { siteId: SITE, domain: "mei.org.uk" }, linkingWebsiteSees(RONINS.linkingWebsite, RONINS.linkTotals, { noAnchor: en.sites.backlinksAnchors.noAnchor, followedHeld: NAMES.followedHeld, lostHeld: NAMES.lostHeld }, (RONINS.referringDomains as { rows: never[] }).rows)],
+      "visibility.backlinksLink": [" link123 ", "vis.backlink", { siteId: SITE, link: "link123" }, backlinkSees(RONINS.backlinkRecord, RONINS.linkingWebsite, { noAnchor: en.sites.backlinksAnchors.noAnchor, thisBacklink: NAMES.thisBacklink, linksAverage: NAMES.linksAverage, followedHeld: NAMES.followedHeld, lostHeld: NAMES.lostHeld })],
       "visibility.keywordsBandsMoved": ["p11_20.p21_50", "vis.bandMoved", { siteId: SITE, from: "p11_20", to: "p21_50" }, bandSquareSees(RONINS.bandMovedDown, RONINS.bandMoves, { from: "p11_20", to: "p21_50" }, { square: "From 11–20 to 21–50", from: "11–20", to: "21–50" })],
       "visibility.business": ["airsocial.co.uk", "vis.business", { siteId: SITE, business: "airsocial.co.uk" }, null],
       "visibility.question": ["digital products agency", "vis.radarQuestion", { siteId: SITE, question: "digital products agency" }, questionSees(RONINS.radarQuestion, (kind) => kinds[kind], RONINS_HOST, { yourRivals: NAMES.yourRivals })],

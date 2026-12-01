@@ -96,7 +96,9 @@ Check every line against this list before anyone sees it.
    the month has a name.
 4. **Use the words a shop owner would use.** "Average order", "Added but
    not bought", "Selling more", "Left behind". Never system words like
-   routine, errand, judged, slot, list, span, step, row or measure.
+   routine, errand, judged, slot, list, span, step, row or measure. A label
+   that names an SEO thing uses the standard SEO term instead (see "Standard
+   SEO terms on labels").
 5. **Say who and what, not how it's counted.** "Half your sales come from
    149 products", never "the products that make half the products' revenue".
 6. **Round when it's easier to read.** "1 in 10", "about a third". Keep
@@ -155,6 +157,29 @@ impressions"). A table heading still says "Shown", with Impressions on hover.
 | Google doesn't have these addresses in its index. | Google hasn't saved these pages. |
 | Each page counts once, on the day Google last crawled it. | Each page sits on the last day Google visited it. |
 | Which of your pages Google has indexed, and why some aren't. | Which of your pages are in Google, and why some aren't. |
+
+## Standard SEO terms on labels
+
+Anthony, 30 November 2026, on the Backlinks screen: "a lot of it does not make
+sense, its not clear and obvious and uses no standard SEO terminology". He
+approved the terms list the same day
+(`docs/plans/active/visibility-seo-terms-2026-11-30.md`).
+
+- **Labels use the standard SEO term.** Every label, heading, column, menu,
+  filter and chart name that names an SEO thing uses the term Ahrefs, Semrush
+  and Google use: Backlinks, Referring domains, Domain rank, Organic traffic,
+  Organic keywords, Search volume, SERP features, Local pack, Competitors.
+  The terms list says which term, for every Visibility screen.
+- **One name for each thing, everywhere.** Never "Linking websites" on one
+  screen and "Referring domains" on the next, or "rivals" beside
+  "competitors".
+- **Sentences stay plain.** As with Google's own terms, the term names the
+  thing, and the sentence around it says what it means in everyday words, at a
+  reading age of 14 at most.
+- **Short table headings.** Use the short form SEO tools use, with the full
+  term on hover: KD, CPC, Ref. domains, Traffic.
+- **Italian** keeps the term Italian SEO tools use, which is mostly the
+  English word (Backlink, Domain rank, SERP).
 
 ## Phrases to reuse
 

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
 import {
+  backlinkRecordSees,
   allLinksSees, anchorRecordSees, anchorsSees, backlinksSummarySees, brokenSees, comparedSees, domainRecordSees, domainsSees, ipsSees, newLostSees,
   qualitySees, stepEnd, whereLinksSees,
 } from "./backlinks";
@@ -213,6 +214,23 @@ describe("One linking website and one anchor", () => {
     expect(gone.steps[0]).toMatchObject({ code: "askBack" });
     expectWords("backlinksDomain", gone);
     expect(domainRecordSees({ domain: "x.example", website: null, links: [] }).says).toEqual([{ code: "notHeld", text: "x.example" }]);
+  });
+
+  test("one backlink: dofollow or nofollow, its spam score, the page it sits on; one that is lost, and one no longer listed", () => {
+    const one = { ...link("https://bbc.co.uk/a", "/", 800, 40), domainFrom: "bbc.co.uk", spamScore: 3 };
+    const box = backlinkRecordSees({ link: one });
+    expect(box).toEqual({
+      says: [{ code: "dofollow", text: "bbc.co.uk" }, { code: "spam", a: 3 }],
+      steps: [{ code: "seeLink", text: "bbc.co.uk", link: "visitPage", to: { url: "https://bbc.co.uk/a" } }],
+    });
+    expectWords("backlinksLink", box);
+    const gone = backlinkRecordSees({ link: { ...one, dofollow: false, status: "LOST", spamScore: null } });
+    expect(gone.says).toEqual([{ code: "lost", text: "bbc.co.uk" }, { code: "nofollow", text: "bbc.co.uk" }]);
+    expect(gone.steps[0]).toMatchObject({ code: "askBack" });
+    expectWords("backlinksLink", gone);
+    const none = backlinkRecordSees({ link: null });
+    expect(none.says).toEqual([{ code: "notHeld", text: "" }]);
+    expectWords("backlinksLink", none);
   });
 
   test("an anchor's links, websites, and the page they point at most", () => {

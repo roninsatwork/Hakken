@@ -9,6 +9,7 @@ import { RESULT_GAVE_UP, RETRY_RUN_ENDED, SEND_UNCERTAIN } from "./seoCollection
 import { dataForSeoCodeKind } from "./dataForSeoRest";
 import { reusableByKey } from "./seoCollection";
 import { finishScheduledInOrder } from "@/src/test/finishScheduled";
+import { openSeoCycle } from "./seoTools";
 
 /**
  * The collection's money rules, against a stand-in for DataForSEO.
@@ -581,11 +582,11 @@ describe("collections that stop part-way", () => {
     const capped = await cycle(t, companyId, { status: "CAPPED_PLAN" });
     const waiting = await request(t, { cycleId: capped });
 
-    const blocked = await t.mutation(internal.seoTools.startSeoCollection, { companyId, trigger: "MANUAL" });
+    const blocked = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId, trigger: "SCHEDULE" }));
     expect(blocked).toMatchObject({ ok: false, cycleId: capped });
 
     await t.run(async (ctx) => await ctx.db.patch(waiting, { status: "READY" }));
-    const opened = await t.mutation(internal.seoTools.startSeoCollection, { companyId, trigger: "MANUAL" });
+    const opened = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId, trigger: "SCHEDULE" }));
     expect(opened.ok).toBe(true);
   });
 
@@ -612,7 +613,7 @@ describe("collections that stop part-way", () => {
     const closed = await t.run(async (ctx) => await ctx.db.get(stalled));
     expect(closed?.status).toBe("FAILED");
     expect(closed?.error).toMatch(/work list stopped 4 times/);
-    expect((await t.mutation(internal.seoTools.startSeoCollection, { companyId, trigger: "MANUAL" })).ok).toBe(true);
+    expect((await t.run(async (ctx) => await openSeoCycle(ctx, { companyId, trigger: "SCHEDULE" }))).ok).toBe(true);
   });
 });
 

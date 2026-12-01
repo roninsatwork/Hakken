@@ -165,7 +165,7 @@ describe("5 · A channel's own screen", () => {
       ],
       steps: [
         { code: "nextStep", text: "ChatGPT", link: "landingPages", to: { segment: "funnel" } },
-        { code: "checkAnswers", text: "ChatGPT", link: "aiAnswers", to: { url: "/app/sites/s1/ai/answers" } },
+        { code: "checkAnswers", text: "ChatGPT", link: "aiAnswers", to: { url: "/app/generative-search/s1/mentions" } },
       ],
     });
     worded("channel", box);

@@ -265,6 +265,20 @@ describe("a linking website's and an anchor's own screens", () => {
     expect(words.links.map((link) => link.urlFrom)).toEqual(["https://anglers.net/a"]);
     const image = await asKorda.query(api.siteLinkRecords.anchorRecord, { siteId: own.holdId, anchor: "" });
     expect(image.links.map((link) => link.urlFrom)).toEqual(["https://anglers.net/b"]);
+
+    // A backlink's own page (backlinks-charts-plan-2026-12-01.md): the link in full by its id, and nothing for a link of
+    // another website, however it is asked for.
+    const first = website.links.find((link) => link.urlFrom === "https://anglers.net/a")!;
+    const one = await asKorda.query(api.siteLinkRecords.backlinkRecord, { siteId: own.holdId, link: ` ${first._id} ` });
+    expect(one.link).toMatchObject({ urlFrom: "https://anglers.net/a", anchor: "korda", dofollow: true, domainFrom: "anglers.net" });
+    expect(one.seen.says[0]).toEqual({ code: "dofollow", text: "anglers.net" });
+    const other = await hold(t, await company(t, "Other"), "elsewhere.com");
+    const theirs = await t.run(async (ctx) => await ctx.db.insert("siteBacklinks", {
+      websiteId: other.websiteId, pass: "ALL", pullId, day: DAY, domainFrom: "anglers.net", urlFrom: "https://anglers.net/c", urlTo: "https://elsewhere.com/",
+      pageTo: "/", dofollow: true, status: "LIVE", isBroken: false, domainRank: 320, searchText: "anglers.net",
+    }));
+    expect((await asKorda.query(api.siteLinkRecords.backlinkRecord, { siteId: own.holdId, link: theirs })).link).toBeNull();
+    expect((await asKorda.query(api.siteLinkRecords.backlinkRecord, { siteId: own.holdId, link: "not-an-id" })).link).toBeNull();
   });
 });
 

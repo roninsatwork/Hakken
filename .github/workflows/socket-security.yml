@@ -1,0 +1,54 @@
+name: Socket Security
+
+# The Socket dependency scan, on every push to dev that changes code. It adds
+# supply-chain and package-policy checks to npm audit. It ran inside CI until
+# 2026-11-30, when CI stopped running on pushes to dev to save GitHub minutes
+# (the rest of CI now runs on your own computer, in .husky/pre-push). This
+# stays on GitHub because it needs SOCKET_SECURITY_API_KEY, which is kept
+# there, and because it takes about a minute.
+#
+# Pull requests don't run it, as before: they get no repository secrets from
+# forks, and main deploys code that has already passed through dev.
+on:
+  push:
+    branches:
+      - dev
+    # The same documents-only rule as .husky/pre-push and deploy.yml.
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+
+# A newer push replaces a scan still running.
+concurrency:
+  group: socket-security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  scan:
+    name: Socket dependency scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup Node environment
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24.22.1'
+
+      # Its own small install in tools/socket-ci, kept apart from the app's
+      # packages, so this job never restores the app's 1.1GB of them.
+      - name: Run Socket dependency security scan
+        env:
+          SOCKET_SECURITY_API_KEY: ${{ secrets.SOCKET_SECURITY_API_KEY }}
+        run: |
+          npm ci --prefix tools/socket-ci --omit=optional --ignore-scripts
+          ./tools/socket-ci/node_modules/.bin/socket ci

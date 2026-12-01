@@ -13,11 +13,12 @@ import { CompareControl } from "../../_components/CompareControl";
 import { Change } from "@/src/ui/components/screens/Change";
 import { CUT_COLUMN, PageLinkCell, PositionCell, RecordLinkCell } from "../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { SiteChartCard } from "../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteStackedAreaChart } from "../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "../../_components/SiteCharts";
+import { YearBars } from "../../_components/YearBars";
+import { lastTwelveMonths } from "../../_components/YearChart";
+import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRange } from "../../_components/SiteDateRange";
-import { datedRow } from "../../_components/datedRows";
-import { formatDay, formatNumber, formatVisits, toCsv } from "../../_components/siteFormat";
+import { formatDay, formatNumber, formatVisits } from "../../_components/siteFormat";
 import { useSiteRecordHref } from "../../_components/siteRecordLinks";
 import { useCompareDay, useSite, useSiteId } from "../../_components/useSite";
 import { SiteSees } from "../../_components/SiteSees";
@@ -65,7 +66,9 @@ type KdBand = (typeof KD_BANDS)[number];
  * the latest check found, unless "Not in the latest check" asks for those
  * still held from an older one (T9). The "compare with" column fetches the
  * chosen day's position for the rows on screen only. The chart above is the
- * position bands over the dates chosen.
+ * position bands over the last 12 months, a point a month, whatever the dates say: rankings are collected once a month
+ * (docs/plans/active/monthly-collection-plan-2026-11-30.md, part 2; Anthony picked Way 1 on 30 November 2026, "i like
+ * this version and chart"), with a Positions menu to pick the bands.
  *
  * Seven columns, the ones a reader decides on, so the table fits a 13-inch
  * screen; each row opens the keyword's own screen, with everything else we
@@ -119,13 +122,13 @@ export default function SiteKeywordsPage() {
   const figures = useQuery(api.siteKeywords.keywordFigures, { siteId });
   const tn = useTranslations("sites.seesNames");
   const sees = useMemo(() => keywordsSees(table.result, figures, series, { rivals: tn("rivals"), rose: tn("rose"), fell: tn("fell") }), [table.result, figures, series, tn]);
-  // DataForSEO's bands over everything the site ranks for where it has them;
-  // the list's own only for a list that is the whole site (§8.7).
+  // The chart's own 12 months, a point a month, whatever the dates say. DataForSEO's bands over everything the site
+  // ranks for where it has them; the list's own only for a list that is the whole site (§8.7).
+  const today = ukDay();
+  const months = useMemo(() => lastTwelveMonths(today), [today]);
+  const year = useQuery(api.siteCharts.siteSeries, { siteId, from: `${months[0]}-01`, to: today, step: "month", withRivals: false });
+  const yearByMonth = new Map((year?.[0]?.points ?? []).map((point) => [point.day.slice(0, 7), point]));
   const listWhole = site?.coverage?.whole ?? false;
-  const points = (series?.[0]?.points ?? []).flatMap((point) => {
-    const bands = point.allBands ?? (listWhole ? point.bands : undefined);
-    return bands ? [{ day: point.day, bands }] : [];
-  });
   const filtered = Boolean(term || band || intent || status || kdBand);
 
   // A list held in part (sites-data-completeness-plan.md, §4.E): a band or a
@@ -151,18 +154,20 @@ export default function SiteKeywordsPage() {
       {/* A competitor's list is its top 1,000, refreshed monthly (finish-off plan, items 6b, 6c and 14). */}
       {site?.relationship === "TRACKED" ? <Notice>{t("competitorTop")}</Notice> : null}
 
-      <SiteChartCard
+      <YearBars
+        areas
         title={to("positions")}
-        hint={to("positionsHint")}
-        exportName={`${site?.host ?? "site"}-keywords-${range.from}-to-${range.to}`}
-        csv={() => toCsv(["day", ...BANDS.map((entry) => tb(entry))], points.map((point) => [point.day, ...BANDS.map((entry) => point.bands?.[entry] ?? null)]))}
-        enoughData={points.length > 0}
-      >
-        <SiteStackedAreaChart
-          data={points.map((point) => datedRow(point, { ...point.bands }))}
-          series={BANDS.map((entry, index) => ({ key: entry, name: tb(entry), colour: SITE_SERIES_COLOURS[index] }))}
-        />
-      </SiteChartCard>
+        hint={to("yearPositionsHint")}
+        exportName={`${site?.host ?? "site"}-keywords-positions`}
+        months={months}
+        pick={to("positionsPick")}
+        parts={BANDS.map((entry, index) => ({ key: entry, name: tb(entry), colour: SITE_SERIES_COLOURS[index] }))}
+        value={(month, entry) => {
+          const point = yearByMonth.get(month);
+          const bands = point?.allBands ?? (listWhole ? point?.bands : undefined);
+          return bands ? bands[entry as Band] ?? null : null;
+        }}
+      />
 
       {everyOfFilter !== null && heldCount !== undefined ? (
         <p className="text-[12px] leading-relaxed text-secondary">

@@ -91,8 +91,10 @@ describe("approved looks", () => {
     // losses (Anthony, 2026-11-19: "Yes, drop it"), as Keywords sorted by Up or down lists the same; Almost there
     // (2026-11-20: "lets remove almost there from the menu"), as Position bands lists the same; Missed demand (the same day:
     // "Yes, take it out"), as Keywords and Keyword research show the same; By page classification (the same day: "Yes, take
-    // it out"), as Classifications shows the same; Real against estimated (the same day: "lets take out thi spage too please").
-    const dropped = new Set(["Moves", "Almost", "Demand", "Types", "Estimates"]);
+    // it out"), as Classifications shows the same; Real against estimated (the same day: "lets take out thi spage too please");
+    // Visibility's Your pages (2026-11-30: "Remove both"), as Search Console's Indexing and Pages show the same; Visibility's
+    // Tracked fan-out queries (2026-11-30: "Delete the whole section"), as Generative Search's Fan-out queries shows the same.
+    const dropped = new Set(["Moves", "Almost", "Demand", "Types", "Estimates", "YourPages", "TrackedFanOut"]);
     expect(boards.filter((board) => !saved.has(board) && !savedLater(board) && !dropped.has(board))).toEqual([]);
   });
 

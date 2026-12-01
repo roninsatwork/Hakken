@@ -26,11 +26,21 @@ import { rankingHistoryStart } from "./dataForSeoLinkOperations";
 describe("what the link calls are sent", () => {
   test("each is a whole-site call, so every collection plans it — on its own cadence", () => {
     const ids = seoSiteOperations().map((operation) => operation.id);
-    for (const id of ["backlinks_list", "backlinks_broken", "referring_domains_list", "anchors_list", "referring_ips_list", "backlinks_new_lost"]) {
+    for (const id of ["backlinks_list", "backlinks_broken", "referring_domains_list"]) {
       expect(ids).toContain(id);
       expect(findSeoOperation(id)?.refresh).toBeDefined();
     }
-    expect(findSeoOperation("anchors_list")?.refresh).toEqual({ everyDays: 30 });
+    expect(findSeoOperation("backlinks_broken")?.refresh).toEqual({ everyDays: 30 });
+  });
+
+  // The Backlinks trim (backlinks-trim-2026-11-30.md): the words links use, the servers and links gained and lost are no
+  // longer bought, but stay known, so an answer already bought still files and reads.
+  test("the three calls the Backlinks trim retired are planned by no collection, and still known (2026-11-30)", () => {
+    const ids = seoSiteOperations().map((operation) => operation.id);
+    for (const id of ["anchors_list", "referring_ips_list", "backlinks_new_lost"]) {
+      expect(ids).not.toContain(id);
+      expect(findSeoOperation(id)?.retired).toBe(true);
+    }
   });
 
   test("the two history calls are bought by hand only: no collection plans them (2026-11-27)", () => {

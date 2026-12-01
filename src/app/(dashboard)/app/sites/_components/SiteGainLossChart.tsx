@@ -34,6 +34,11 @@ export type GainLossStep = {
   startLabel?: string;
   /** A start's explanation, on hover. */
   startNote?: string;
+  /**
+   * A month with no check at all, on a 12-month chart: its place on the axis is kept and nothing is drawn (Anthony,
+   * 30 November 2026: "when we show graphs over time and say the last 12 months show the last 12 months").
+   */
+  empty?: boolean;
 };
 
 export type GainLossSeries = { key: GainLossKind; name: string; colour: string };
@@ -85,7 +90,7 @@ function StepMarks({ steps }: { steps: GainLossStep[] }) {
         const start = xScale(step.day, { position: "start" });
         const middle = xScale(step.day, { position: "middle" });
         const end = xScale(step.day, { position: "end" });
-        if (start === undefined || middle === undefined || end === undefined) return null;
+        if (start === undefined || middle === undefined || end === undefined || step.empty) return null;
         const width = Math.min(MAX_BAR, (end - start) * BAR_SHARE);
         if (!step.counts) {
           return (
@@ -129,7 +134,7 @@ function StepReadout({ active, label, steps, series, netLabel }: {
   netLabel: string;
 }) {
   const step = steps.find((entry) => entry.day === label);
-  if (!active || !step) return null;
+  if (!active || !step || step.empty) return null;
   const heading = step.detail ? `${step.label} · ${step.detail}` : step.label;
   if (!step.counts) {
     return (
@@ -219,7 +224,7 @@ export function SiteGainLossChart({ steps, series, netLabel, startLegend, height
             {entry.name}
           </span>
         ))}
-        {steps.some((step) => !step.counts) ? (
+        {steps.some((step) => !step.counts && !step.empty) ? (
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden className="h-2.5 w-3.5 rounded-sm border border-dashed border-muted" />
             {startLegend}

@@ -126,7 +126,7 @@ export async function readAiPageDetail(ctx: SiteReader, args: ObjectType<typeof 
   const listing = insteadRows.find((row) => ["DIRECTORY", "REVIEWS"].includes(siteKindOf(row.host)));
   const steps: Array<SeenStep | null> = [
     whose === "YOURS" && cited < answers.length ? { code: "firstLines", link: "seePage", to: toRecord("page", pathOfUrl(url)) } : null,
-    whose !== "YOURS" && answers.length > 0 ? { code: "answerBetter", link: "yourPages", to: { segment: "your-pages" } } : null,
+    whose !== "YOURS" && answers.length > 0 ? { code: "answerBetter", link: "topPages", to: { segment: "keywords/pages" } } : null,
     listing ? { code: "getListedOn", text: listing.host, link: "seeWebsite", to: toRecord("website", listing.host) } : null,
   ];
 

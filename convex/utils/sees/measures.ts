@@ -299,6 +299,8 @@ const SCORES: Record<string, Measure> = {
   rating: { words: "star rating", kind: "score" },
   spamScore: { words: "spam score", kind: "score", lessIsBetter: true },
   domainRank: { words: "domain rank", kind: "score" },
+  // A linking page's own strength, from 0 to 100 (backlinks-charts-plan-2026-12-01.md): a backlink's own page.
+  pageRank: { words: "page rank", kind: "score" },
   difficulty: { words: "how hard it is to rank for", kind: "score", lessIsBetter: true },
   volatility: { words: "how much the results moved", kind: "score" },
   // Insights' (own/insights.ts): how many it takes for one enquiry, a visit counted for each Google click, a league's strength.

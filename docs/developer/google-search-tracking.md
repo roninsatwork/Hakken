@@ -15,6 +15,12 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:05:39 GMT (Europe/London)
 > **Source path:** `docs/developer/google-search-tracking.md` · **Status:** Current
 
+> **Changed on 30 November 2026.** Visibility's Google results section (Your searches, Tracked fan-out queries, Wins and
+> losses, Who ranks above you, Search features and Questions people ask) came off at Anthony's word. Its pages forward
+> elsewhere, and `listAbove`, `listFeatures`, `listQuestions` and `listTrackedFanOut` are gone. The tracked searches and
+> their checks stay: a search's own page, Map rankings and Side by side read them. See
+> [google-results-removal-2026-11-30.md](../plans/active/google-results-removal-2026-11-30.md).
+
 Private Google tracking joins a company's website holding to shared measured search facts. `holdLists.ts` owns private-list reads, `websiteCanonical.ts` common phrase validation and manual mutations, `promptFanOut.ts` per-question choices and first checks, `siteFanOutTracking.ts` customer opt-in, `siteGoogle.ts` standing/history and `siteGoogleSerp.ts` result-page summaries. `seoKeywordChecks.ts` files checked-search observations. The screen workflow is [Google Search Tracking And Fan-Out Queries](../end-user/google-search-tracking.md).
 
 ## Routes, IDs And Authorization

@@ -1,34 +1,11 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
 import { contentGapSees, marketMapSees, organicCompetitorsSees, rivalSees, sideBySideSees, suggestedSees } from "./competitors";
-import { paidKeywordsSees, paidSees } from "./paid";
 
-/** What Hakken sees on the Paid search and Competitors screens (discovery-detail-and-hakken-sees-plan.md §6). */
-describe("Paid search", () => {
-  // Searches and visits, never what the adverts would cost (ask-hakken-every-chart-page-plan-2026-11-03.md, decision 4).
-  test("advertising, and the visits it brings: never the guessed spend", () => {
-    const box = paidSees([{ paidKeywords: 3 }, { paidKeywords: 12, paidTraffic: 340 }, {}]);
-    expect(box).toEqual({
-      says: [{ code: "advertising", a: 12, b: 340 }],
-      steps: [{ code: "seeKeywords", link: "paidKeywords", to: { segment: "paid/keywords" } }],
-    });
-    expectWords("paid", box);
-    expect(paidSees([{ paidKeywords: 0 }]).says).toEqual([{ code: "notAdvertising" }]);
-    expect(paidSees([]).says).toEqual([{ code: "none" }]);
-    expectWords("paid", { says: [{ code: "notAdvertising" }, { code: "none" }], steps: [] });
-  });
-
-  test("the searches paid for and their visits, the one bringing most visits, and the most searched: no dearest search", () => {
-    const box = paidKeywordsSees([{ keyword: "web design", traffic: 200, volume: 900 }, { keyword: "seo agency", traffic: 50, volume: 2400 }]);
-    expect(box).toEqual({
-      says: [{ code: "keywords", a: 2, b: 250 }, { code: "mostVisits", text: "web design", a: 200 }, { code: "mostSearched", text: "seo agency", a: 2400 }],
-      steps: [{ code: "seeSearch", text: "web design", link: "seeSearch", to: { record: "keyword", key: "web design" } }],
-    });
-    expectWords("paidKeywords", box);
-    expect(paidKeywordsSees([]).says).toEqual([{ code: "none" }]);
-  });
-});
-
+/**
+ * What Hakken sees on the Competitors screens (discovery-detail-and-hakken-sees-plan.md §6). Paid search's left on 30
+ * November 2026 (paid-search-removal-2026-11-30.md).
+ */
 describe("Side by side", () => {
   const rival = (host: string, beatsYouOn: number, youBeatOn: number, comparedOn = 100) => ({ host, beatsYouOn, youBeatOn, comparedOn });
 

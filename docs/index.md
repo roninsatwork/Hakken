@@ -5,14 +5,14 @@ feature_area: coverage inventory and prioritized queue
 audience: all documentation audiences
 source_repository: roninsatwork/Hakken
 source_path: docs/index.md
-last_reviewed: '2026-11-22T09:01:09+00:00'
+last_reviewed: '2026-11-30T16:03:44+00:00'
 reviewed_against: current implementation
 status: Needs review
 ---
 # Hakken Documentation
 
 > **Product:** Hakken · **Document type:** documentation index · **Feature area:** coverage inventory and prioritized queue
-> **Reviewed:** 22 November 2026, 09:01:09 GMT (Europe/London)
+> **Reviewed:** 30 November 2026, 16:03:44 GMT (Europe/London)
 > **Source path:** `docs/index.md` · **Status:** Needs review
 
 
@@ -393,7 +393,7 @@ Internal-only work retains developer/operator coverage rather than artificial us
 | 63 | **Local business profiles and listings** — Implemented; reviewed. | new | `convex/siteLocalProfile.ts; siteLocalListings.ts; localReads.ts; localFiling.ts; localListings.ts` | [User](./end-user/local-business-profiles.md) / [Developer](./developer/local-business-profiles.md) | Review priority P1; complete. Q63. Private listing links, Find purchase/reuse, own/rival limits, heuristic profile checks, weekly observations and bounded activity reviewed. Reviewed 2026-10-26T11:30:14+00:00. |
 | 64 | **Local market and Maps visibility** — Implemented; reviewed. | new | `convex/siteLocalMaps.ts; siteLocalMarket.ts; siteBusinessDetail.ts; localPlanning.ts; localFiling.ts` | [User](./end-user/local-maps-and-market.md) / [Developer](./developer/local-maps-and-market.md) | Review priority P1; complete. Q64. Office-point tracking, null/zero distinctions, ranking denominators, 250-business market cap and first-office business detail reviewed. Reviewed 2026-10-26T11:33:24+00:00. |
 | 65 | **Review intelligence and reply drafts** — Implemented; reviewed. | new | `convex/siteReviews.ts; localReviews.ts; reviewPlanning.ts; reviewJudging.ts; reviewReplies.ts; reviewReplyActions.ts` | [User](./end-user/review-intelligence.md) / [Developer](./developer/review-intelligence.md) | Review priority P1; complete. Q65. Retained versus public counts, topic configuration, shared words/classification, private copied drafts, bounded processing and cost indicator reviewed. Reviewed 2026-10-26T11:39:07+00:00. |
-| 66 | **Paid search reports** — Implemented; reviewed. | new | `convex/sitePaid.ts; dataForSeoParsers.ts; seoCollectionParse.ts; siteExports.ts; src/app/(dashboard)/app/sites/[siteId]/paid/` | [User](./end-user/paid-search-reports.md) / [Developer](./developer/paid-search-reports.md) | Review priority P1; complete. Q66. Paid/organic separation, estimates versus spend, retained/reported totals, empty observation, replacement guards and unfiltered exports reviewed. Reviewed 2026-10-26T11:42:27+00:00. |
+| 66 | **Paid search reports** — Removed 30 November 2026 (paid-search-removal-2026-11-30.md); guides kept as a record. | new | `convex/sitePaid.ts; dataForSeoParsers.ts; seoCollectionParse.ts; siteExports.ts; src/app/(dashboard)/app/sites/[siteId]/paid/` | [User](./end-user/paid-search-reports.md) / [Developer](./developer/paid-search-reports.md) | Review priority P1; complete. Q66. Paid/organic separation, estimates versus spend, retained/reported totals, empty observation, replacement guards and unfiltered exports reviewed. Reviewed 2026-10-26T11:42:27+00:00. |
 | 67 | **Web mention monitoring and listing opportunities** — Implemented; reviewed. | new | `convex/siteWebMentions.ts; webMentions.ts; mentionSchema.ts; dataForSeoMentionOperations.ts` | [User](./end-user/web-mention-monitoring.md) / [Developer](./developer/web-mention-monitoring.md) | Review priority P1; complete. Q67. English/UK scope, actual published/fetch dates, host-level link evidence, skipped URL refresh, filing-triggered retention and gap/Radar joins reviewed. Reviewed 2026-10-26T11:45:32+00:00. |
 | 68 | **Brand Radar and AI Overview gaps** — Implemented; reviewed. | new | `convex/siteBrandRadar.ts; brandRadar.ts; siteRadarDetails.ts; siteAiOverviewGaps.ts; radarSchema.ts` | [User](./end-user/brand-radar.md) / [Developer](./developer/brand-radar.md) | Review priority P1; complete. Q68. Supplier-total/sample distinction, offsets/order, country/US ChatGPT gates, 36-month writer retention and separate tracked-search gaps reviewed. Reviewed 2026-10-26T11:49:06+00:00. |
 | 69 | **Competitor discovery and content gaps** — Implemented; reviewed. | new | `convex/siteCompetitors.ts; siteContentGap.ts; siteRivalMoves.ts; siteRivalCited.ts; seoDiscoveredCompetitors.ts` | [User](./end-user/competitor-discovery-and-gaps.md) / [Developer](./developer/competitor-discovery-and-gaps.md) | Review priority P1; complete. Q69. Private group, bounded shared-search comparison, read-only suggestions/admin decisions, gap-copy preparation/caps and move-period distinctions reviewed. Reviewed 2026-10-26T11:52:18+00:00. |
@@ -447,6 +447,69 @@ subdivision, not claims that unseen subfeatures were reviewed.
 | M15 | **Agent reads, objective work and tool synchronization** — implemented modules located; detailed review incomplete | changed | `convex/agentReads.ts; agentObjectiveLoopService.ts; agentRunStepWriter.ts; utils/agentTools.ts; builtInToolSync.ts; decisionRegistry.ts` | [Agents](./end-user/agents.md) / [Developer](./developer/agents.md); [Tools](./developer/ai-tools-and-connectors.md) | P2 pending. Inspect role/read scope, tool-call limits and model/Decision use beyond reviewed eye/chart paths; refresh agent operations/AI guides as evidence requires. Triage only 2026-11-05T08:52:48+00:00; no current full-review timestamp claimed. |
 | M16 | **Route/API/schema references and shared chart kit** — implemented modules located; detailed review incomplete | changed | `src/app page.tsx inventory; convex/schema.ts; convex/_generated/api.d.ts; src/ui/components/screens/ChartCard.tsx; scripts/drawing-kit/parts.tsx` | [Routes](./developer/route-reference.md), [API/schema](./developer/convex-api-and-schema-reference.md), [Screen kit](./developer/screen-kit.md) | P2 pending. Regenerate scoped references from static source; review chart registration, hover/layout and look-test contracts; verify source paths before changing any declared counts. No artificial end-user pair. Triage only 2026-11-05T08:52:48+00:00; no current full-review timestamp claimed. |
 
+
+### 30 November Review and Remaining Queue
+
+Reviewed 2026-11-30T16:03:44+00:00 (30 November 2026, 16:03:44 GMT (Europe/London)). Root resolved through Git as
+`/Users/ants/Projects/Kakken`, on `dev`, origin `roninsatwork/Hakken`.
+Required identity files and audience indexes are present; package identity is
+`hakken`. No nested documentation instructions were found. Existing source,
+plan, product and guide edits were preserved. In particular, deployment,
+operational scripts, writing and AI growth developer guides were already dirty
+and were skipped. No fetch, pull, app, browser or live operation was run.
+
+Discovery is partial: 458 page files and six route handlers were found. Recent
+Git history since 22 November and the working-tree delta were inspected for
+changed capabilities. Routes, navigation, shared UI, backend scheduling and
+related test locations were sampled. Hooks, authorization, schemas, background
+jobs, billing, notifications, storage, integrations and AI were located through
+file discovery; they were not fully revalidated. Their previous review dates
+still apply. File counts do not establish a complete feature inventory.
+
+Ten pending units carried forward from the 22 November queue. Five additional
+coherent review units are recorded below: four changed areas and one possibly
+removed area. No new capability is claimed from this limited scan. The two
+older possible removals remain unresolved. One internal runbook slice was
+attempted and refreshed; no user/developer pair was completed. The runbook is
+internal operator coverage, so no artificial end-user pair was added. Existing
+schedule developer and user coverage still needs review.
+
+| Unit | Capability, evidence and guide coverage | Priority, status and remaining work |
+|---|---|---|
+| M27 | Monthly website collection. Implemented in local working tree; changed. `convex/utils/collectionDay.ts:monthlyCollectionInterval`, `seoScheduleService.ts:asMonthlyCollection`, `seoCollectionDue.ts:companyHasWorkDue/companyCollectionState`, `seoAgentRuns.ts:runSeoRoleNow`, admin website `SiteSchedule.tsx`. [Operator](./operator/collection-operations.md), [Developer](./developer/collection-operations.md), [User](./end-user/websites-and-visibility.md). | P1 partial. Schedule slice reviewed 2026-11-30T16:03:44+00:00. Operator correction saved; user/developer pair and full recovery review remain. Check permissions, saved migrations, purchase reuse and source-specific settings without running operations. No live acceptance claim. |
+| M28 | Visibility assets and page surfaces. Possibly removed; current routes `src/app/(dashboard)/app/sites/[siteId]/assets/page.tsx:SiteAssetsForward` and `your-pages/page.tsx:SiteYourPagesForward` now redirect to Overview and keyword Pages, preserving query strings. `convex/siteAssets.ts` is deleted locally; `convex/yourPages.ts` remains. [User](./end-user/website-assets-and-drafts.md), [Developer](./developer/website-assets-and-drafts.md). | P1 pending. Redirect source reviewed 2026-11-30T16:03:44+00:00; full guide review incomplete. Check menu, source consumers and both guides before a manual retirement decision. Do not delete guides. This does not establish removal of draft or Insights workflows. |
+| M29 | Generative Search restructuring and tracked questions. Changed implementation located by recent history and `src/app/(dashboard)/app/sites/[siteId]/ai/answers/page.tsx`, `convex/promptFanOut.ts`, `convex/siteAiPageDetail.ts`. [User](./end-user/ai-questions-and-answers.md), [Developer](./developer/ai-questions-and-answers.md), [AI reports](./end-user/ai-visibility-reports.md). | P1 pending; triage 2026-11-30T16:03:44+00:00. Review new routes, Radar move, saved answer removal, tracking, credits and tenancy. AI growth developer guide already has edits; skip conflicting text. Existing guides are not current merely because linked. |
+| M30 | Site structure review and export changes. Changed implementation reported in Git history from 26–27 November. [User](./end-user/insights-strategy-and-planning.md), [Developer](./developer/insights-strategy-and-planning.md), [Reports](./developer/insights-reports-and-exports.md). | P1 pending; history triage 2026-11-30T16:03:44+00:00, no symbol-level review claimed. Locate reviewer, approval/send, saved stages and PDF removal before editing guides. Do not infer deployed behavior or change the approved product contract. |
+| M31 | Local push checks and GitHub workflow costs. Changed; `.husky/pre-push`, `.github/workflows/ci.yml`, `.github/workflows/deploy.yml`, `package.json`. [Deployment](./developer/deployment.md), [Scripts](./developer/operational-scripts-reference.md). | P2 pending; path/script triage 2026-11-30T16:03:44+00:00. Both guides have pre-existing edits and were skipped. Reconcile local hook, manual CI, real-auth separation and Arcade coverage once safe. No checks or workflow dispatches executed. |
+
+Prioritized remaining queue: M27 completion → M28 → M29 → M30 → M20 →
+M21/M26 → M25 → M22 → M13 → M14 → M15 → M16 → M23 → M31.
+These are 15 pending units, including the partially completed M27. Older
+89-unit coverage is historical and overlaps this queue. Whole-library current
+coverage is unknown. Current queue completion is 0/15 (0% fully closed); the
+narrow operator schedule correction is complete. This is useful partial work,
+not a claim that the current library has been refreshed.
+
+Documentation status **UPDATED**. **STOPPED_DUE_TO_EXECUTION_OR_CONTEXT_LIMIT**:
+large prior records and broad dirty-tree discovery consumed the source-review
+context; the remaining capacity is reserved for validation and a safe handoff.
+Fewer than eight pairs were completed because only one internal slice received
+enough implementation review, and several relevant guides already have edits.
+Next resume M27's user/developer schedule review. PRODUCT.md, plans and dated
+research remain unchanged. Section 33 external cutover remains unverified;
+local code and test files do not prove deployment or live provider acceptance.
+
+Validation for this run: the two changed files passed required frontmatter
+field, visible metadata placement, identity and relative link/anchor checks.
+The operator runbook contains 1,270 words. The index word count is recorded
+in the run report.
+No empty Markdown files were found. The unfinished-text scan matched only a
+historical validation description. Scoped `git diff --check` passed. The full
+working-tree check reports a pre-existing blank line at EOF in
+`docs/plans/active/full-answers-removal-plan-2026-11-25.md:123`; that file was
+left untouched. All 153 readable initial changed/untracked file fingerprints
+still matched the baseline at validation. No standalone docs check was found;
+application gates and installs were intentionally not run.
 
 ### 22 November Review and Remaining Queue
 

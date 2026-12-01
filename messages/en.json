@@ -1400,8 +1400,8 @@
       },
       "schedulesPage": {
         "title": "Schedules",
-        "subtitle": "What {platformName} collects for {host}, and when.",
-        "subtitleCompetitor": "What {platformName} collects for {host}, a competitor {company} watches, and when.",
+        "subtitle": "What's collected for {host}, and when.",
+        "subtitleCompetitor": "What's collected for {host}, and when. It's a competitor {company} watches.",
         "record": "Who else watches {host}: its shared website record",
         "sources": {
           "columns": {
@@ -1409,9 +1409,10 @@
             "status": "Status",
             "howOften": "How often",
             "next": "Next",
-            "last": "Last collected",
+            "last": "Collected",
             "cost": "Cost",
-            "on": "On"
+            "on": "On",
+            "lastFull": "Last collected"
           },
           "names": {
             "RANKINGS": "Rankings and AI answers",
@@ -1440,37 +1441,35 @@
             "paid": "Paid",
             "free": "Free"
           },
-          "pairedWith": "With {host}",
+          "pairedWith": "Same day as {host}",
           "connect": "Connect",
           "finish": "Finish",
           "reconnect": "Connect again",
           "connectTip": "Opens {company}'s workspace at its {source} connection",
           "switchTip": "Collect {source} for {host}",
           "empty": "Nothing to collect.",
-          "noteOwned": "Off stops {platformName} asking and keeps what it has. Search Console, Google Analytics, Bing and Clarity are free and run every day once connected.",
-          "noteCompetitor": "Off stops {platformName} asking and keeps what it has. Search Console, Google Analytics, Bing and Clarity are only for {company}'s own websites.",
+          "noteOwned": "Off stops collecting, and you keep all the figures so far. Search Console, Google Analytics, Bing Webmaster and Clarity are collected every day once connected.",
+          "noteCompetitor": "Off stops collecting, and you keep all the figures so far. Search Console, Google Analytics, Bing Webmaster and Clarity are only for {company}'s own websites.",
           "errors": {
             "switchFailed": "Could not change that switch. Try again.",
             "connectFailed": "Could not open {company}'s workspace. Try again."
           },
-          "showing": "{count, plural, one {# source} other {# sources}}"
+          "showing": "{count, plural, one {# source} other {# sources}}",
+          "monthlyOnDay": "Monthly, day {day}",
+          "back": "Schedules",
+          "pageTitle": "Collection",
+          "costPaid": "Bought from DataForSEO in each monthly collection.",
+          "costFree": "The figures come from the website's own account, so nothing is bought."
         },
         "card": {
           "title": "When rankings and AI answers are collected",
           "off": "Rankings and AI answers are switched off for {host}, so nothing is bought for it. Switch them on above to choose when.",
           "companyOff": "{company}'s collection is switched off, so nothing is collected for any of its websites.",
           "openCompany": "Open {company}'s Schedules",
-          "scheduleLabel": "Schedule",
-          "scheduleDescription": "Same as {company} moves whenever {company}'s schedule changes.",
-          "sameAs": "Same as {company}",
-          "own": "Its own",
-          "companySchedule": "{company}'s schedule: {schedule}.",
-          "noCompanySchedule": "{company} has no schedule yet.",
-          "changeCompany": "Change {company}'s schedule",
           "pairLabel": "Watched against",
           "pairDescription": "Paired, it is collected with that website, on its day and from its place, so the two compare.",
           "notPaired": "Not paired",
-          "collectedWith": "Collected with {host}: {schedule}.",
+          "collectedWith": "Collected with {host}, on day {day} of each month.",
           "collectedWithOnSave": "Collected with {host} once saved.",
           "changePair": "Change {host}'s schedule",
           "next": "Next: {when}.",
@@ -1481,7 +1480,11 @@
           "saved": "Saved",
           "errors": {
             "saveFailed": "Could not save these settings. Try again."
-          }
+          },
+          "onceAMonth": "Once a month",
+          "onceAMonthDescription": "Rankings and AI answers all come in on the day you choose.",
+          "dayLabel": "Day of the month",
+          "day": "Day {day}"
         }
       },
       "market": {
@@ -1701,27 +1704,11 @@
       "notFoundTitle": "Website not found"
     },
     "companyDataCollection": {
-      "collectNow": {
-        "button": "Collect now",
-        "working": "Starting…",
-        "off": "Switch collection on and save first.",
-        "noPlanner": "Create the DataForSEO Planner agent first.",
-        "noCollector": "Create the DataForSEO Collector agent first.",
-        "agentOff": "{name} is switched off. Switch it on in Agents first.",
-        "failed": "Collect now could not start. Try again.",
-        "follow": "Follow the run",
-        "outcomes": {
-          "QUEUED": "Queued {company}'s collection. The Collector starts as soon as the work list is written.",
-          "BEING_QUEUED": "{company}'s collection is being queued now. The Collector starts as soon as it is written.",
-          "SENDING": "{company}'s collection was already queued, so nothing was queued twice. The Collector has started sending it.",
-          "ALREADY_SENDING": "{company}'s collection is already queued and the Collector is sending it."
-        }
-      },
       "title": "Collection schedule",
-      "subtitle": "How often SEO data is pulled for this company's websites. Each website follows this unless it is set differently.",
+      "subtitle": "Rankings and AI answers are collected once a month, each website on its own day. A competitor watched against a website is collected on that website's day.",
       "settingsTitle": "Schedule",
       "collectionLabel": "Collect data for this company",
-      "collectionDescription": "Off keeps everything — the websites, their competitors and the schedule below — and fetches nothing.",
+      "collectionDescription": "Off stops collecting rankings and AI answers for all this company's websites. You keep all the figures so far.",
       "save": "Save",
       "saved": "Saved",
       "errors": {
@@ -1745,7 +1732,6 @@
       "dayOfMonthLabel": "on day",
       "timeLabel": "at",
       "anchorLabel": "from",
-      "summary": "{schedule}",
       "notCollecting": "Nothing is collected for this company.",
       "cost": {
         "title": "Cost to serve · last 30 days",
@@ -1766,7 +1752,11 @@
         "save": "Save Insights schedule",
         "saved": "Saved",
         "saveFailed": "The Insights schedule couldn't be saved."
-      }
+      },
+      "withWebsite": "Same day as {host}",
+      "switchedOff": "Switched off",
+      "monthlyOnDay": "Monthly, day {day}",
+      "websitesNote": "Each website's day is set on its own Schedules page."
     },
     "collectionRuns": {
       "title": "Collection runs",
@@ -2038,7 +2028,8 @@
         "watchers": "Watched by"
       },
       "factsMovedNotice": "Each company sets its own names, business profile and competitors for this website, on its own screen for it (Companies → the company → Websites → the website → Profile). Nothing here is shared between them.",
-      "notFoundDescription": "It may have been deleted, or the link is out of date."
+      "notFoundDescription": "It may have been deleted, or the link is out of date.",
+      "monthlyOnDay": "Monthly, day {day}"
     },
     "workflows": {
       "title": "Workflows",
@@ -3204,8 +3195,6 @@
                 "label": "Mode",
                 "test": "Test",
                 "live": "Live",
-                "testHint": "Test: every run adds everything for every company to the queue, whatever its cadence says.",
-                "liveHint": "Live: every run adds only what is due by each company's cadence.",
                 "digestTestHint": "Test: each run writes an issue and sends it to super admins only, so you see it before any customer does.",
                 "digestLiveHint": "Live: once a week, the issue goes to every user who has the Weekly News Digest on.",
                 "insightsTestHint": "Test: each week the team reads only the company a super admin is working in, so you see its findings before any customer does.",
@@ -5787,7 +5776,7 @@
         "line": {
           "SENDING": "Sending {company}'s collection. {collections, plural, =0 {No collections} one {# collection} other {# collections}} and {downloads, plural, =0 {no Search Console downloads} one {# Search Console download} other {# Search Console downloads}} going, and nothing is waiting on anyone.",
           "WORKING": "{collections, plural, =0 {No collections} one {# collection} other {# collections}} and {downloads, plural, =0 {no Search Console downloads} one {# Search Console download} other {# Search Console downloads}} going. Everything is sent and the answers are coming in; nothing is waiting on anyone.",
-          "IDLE": "Nothing is collecting right now. A collection starts on its company's schedule, or with Collect now on the company's Schedules page."
+          "IDLE": "Rankings and AI answers are collected once a month, on the day set on each website's Schedules page."
         },
         "searchPlaceholder": "Find a company or website…",
         "show": {
@@ -6623,14 +6612,6 @@
       "forPrompt": "For the prompt “{prompt}”",
       "description": "Every search the AIs ran before answering it. Each is checked on Google once for {host}; tick the ones to check every run.",
       "paused": "Paused: not asked, so no new fan-out queries come in",
-      "generate": "Generate fan-out queries now",
-      "generateTip": "Asks {engines} the prompt now — about {price}",
-      "generateTipUnknown": "Asks {engines} the prompt now",
-      "generateOff": "Collection is switched off for this company, so Generate buys nothing. Switch it on in Schedules.",
-      "generating": "Asking {engines} the prompt now. New fan-out queries join the list, unticked, in a minute or two.",
-      "generated": "Asked at {time}. Any new fan-out queries have joined the list, unticked: each is checked on Google once, at the next collection.",
-      "generatedReused": "Already asked today, so today's answers are used — nothing is bought twice.",
-      "generateFailed": "{count, plural, one {# answer failed} other {# answers failed}}. Try again later.",
       "addLabel": "Add a fan-out query",
       "addPlaceholder": "web design agency Guildford",
       "add": "Add",
@@ -10513,7 +10494,11 @@
       "recordings": "{count, plural, =1 {# recording} other {# recordings}}",
       "steps": "{count, plural, =1 {# step} other {# steps}}",
       "posts": "{count, plural, =1 {# post} other {# posts}}",
-      "pairs": "{count, plural, =1 {# pair} other {# pairs}}"
+      "pairs": "{count, plural, =1 {# pair} other {# pairs}}",
+      "referringDomains": "{count, plural, =1 {# referring domain} other {# referring domains}}",
+      "backlinks": "{count, plural, =1 {# backlink} other {# backlinks}}",
+      "brokenBacklinks": "{count, plural, =1 {# broken backlink} other {# broken backlinks}}",
+      "of": "{count, number} of {of, number}"
     },
     "tableTicks": {
       "clearAll": "Clear all",
@@ -10887,7 +10872,8 @@
         "citingOthers": "searches where the AI Overview cites others",
         "citingOthersVolume": "searches a month where the AI Overview cites others",
         "overviewCitedPages": "pages Google's AI Overviews cite",
-        "topTenResults": "websites in Google's top 10"
+        "topTenResults": "websites in Google's top 10",
+        "pageRank": "page rank"
       }
     },
     "sidePanel": {
@@ -11240,8 +11226,8 @@
       "oneSearch": "Pages ranking for one search only",
       "linkingNow": "Websites linking to you now",
       "stoppedLinking": "Websites that stopped linking",
-      "followedHeld": "Its links search engines follow",
-      "lostHeld": "Its links now lost",
+      "followedHeld": "Backlinks from this referring domain that are dofollow",
+      "lostHeld": "Lost backlinks from this referring domain",
       "brokenLinks": "Broken links",
       "brokenFollowed": "Broken links search engines follow",
       "brokenWebsites": "Websites linking to pages that no longer work",
@@ -11268,7 +11254,14 @@
       "notCrawled": "Pages the site audit couldn't reach",
       "trackedTypical": "A typical tracked website",
       "trackedAbove": "Tracked websites ranking above you",
-      "trackedMissing": "Tracked websites with no place known"
+      "trackedMissing": "Tracked websites with no place known",
+      "referringDomainsYear": "Referring domains over the last 12 months",
+      "domainRankYear": "Domain rank over the last 12 months",
+      "lostYear": "Lost referring domains in the last 12 months",
+      "newYear": "New referring domains in the last 12 months",
+      "brokenSince": "Broken backlinks over the last 12 months",
+      "thisBacklink": "This backlink",
+      "linksAverage": "Other backlinks from the same referring domain, on average"
     },
     "list": {
       "title": "Websites",
@@ -11331,22 +11324,16 @@
       "groups": {
         "site": "Site",
         "radar": "Brand radar",
-        "ai": "AI answers",
-        "google": "Google results",
         "local": "Local",
         "reviews": "Reviews",
         "keywords": "Organic search",
         "competitors": "Competitors",
-        "backlinks": "Backlinks",
-        "mentions": "Web mentions",
-        "paid": "Paid search"
+        "backlinks": "Backlinks"
       },
       "pages": {
         "overview": "Overview",
-        "assets": "Your assets",
         "aiMentions": "Mentions",
         "aiShareOfVoice": "Share of voice",
-        "aiAnswers": "Full answers",
         "aiSources": "Sources cited",
         "aiSearched": "Fan-out queries",
         "aiBusinesses": "Businesses recommended",
@@ -11354,14 +11341,6 @@
         "radarOverview": "Overview",
         "radarSources": "Websites AI cites",
         "radarGaps": "AI Overview gaps",
-        "mentionsAll": "All mentions",
-        "mentionsRivals": "Against rivals",
-        "mentionsListed": "Where to get listed",
-        "googleSearches": "Your searches",
-        "googleMoves": "Wins and losses",
-        "googleAbove": "Who ranks above you",
-        "googleFeatures": "Search features",
-        "googleQuestions": "Questions people ask",
         "localProfile": "Business profile",
         "localMaps": "Map rankings",
         "localMarket": "Local market",
@@ -11380,21 +11359,9 @@
         "competitorsGap": "Content gap",
         "competitorsMap": "Market map",
         "competitorsSuggested": "Suggested competitors",
-        "backlinksSummary": "Summary",
-        "backlinksCompared": "Compared with rivals",
-        "backlinksQuality": "Link quality",
-        "backlinksWhere": "Where links come from",
-        "backlinksAll": "All backlinks",
         "backlinksDomains": "Referring domains",
-        "backlinksAnchors": "Anchors",
-        "backlinksIps": "Referring IPs",
         "backlinksBroken": "Broken backlinks",
-        "backlinksNewLost": "New and lost links",
-        "siteAudit": "Site audit",
-        "paidSummary": "Summary",
-        "paidKeywords": "Paid keywords",
-        "googleTrackedFanOut": "Tracked fan-out queries",
-        "yourPages": "Your pages"
+        "siteAudit": "Site audit"
       }
     },
     "range": {
@@ -11668,11 +11635,11 @@
       "outsideGroup": "Outside the searches held"
     },
     "yearChart": {
-      "lines": "Lines",
+      "lines": "Compare",
       "views": {
-        "you": "Your website",
-        "tracked": "Tracked websites",
-        "years": "Years"
+        "you": "Your website only",
+        "tracked": "Competitors",
+        "years": "Last year"
       },
       "show": "Show",
       "websites": "Websites",
@@ -11681,7 +11648,9 @@
       "hint": {
         "you": "The last 12 months, whatever dates you choose. Each line has its own scale.",
         "tracked": "The last 12 months, whatever dates you choose.",
-        "years": "This year against last year, month by month."
+        "years": "This year against last year, month by month.",
+        "youUndated": "The last 12 months, month by month. Each line has its own scale.",
+        "trackedUndated": "The last 12 months, month by month."
       },
       "caption": "Last 12 months · Monthly",
       "yearsCaption": "{year} against {lastYear} · Monthly"
@@ -11792,71 +11761,6 @@
       "full": "All {limit} tracked. Untick one to track “{query}”.",
       "trackFailed": "Could not change that. Try again."
     },
-    "googleSearches": {
-      "title": "Your searches",
-      "eye": {
-        "pageOne": "Searches on Google's first page",
-        "best": "Its best"
-      },
-      "description": "Where does this website rank on the searches that matter most to it? Each one checked from {place}. Open a search for its history and Google's whole results page.",
-      "searchPlaceholder": "Find a search…",
-      "verdictFilter": "How it's doing",
-      "anyVerdict": "Any",
-      "columns": {
-        "search": "Search",
-        "position": "Position",
-        "change": "Change",
-        "best": "Best",
-        "verdict": "How it's doing",
-        "lastChecked": "Last checked"
-      },
-      "verdicts": {
-        "NOT_CHECKED": "Not checked yet",
-        "TOO_NEW": "Too early to tell",
-        "TOP_THREE": "Top 3",
-        "PAGE_ONE": "Page one",
-        "SLIPPING": "Dropping",
-        "RANKING": "Below page one",
-        "NOT_FOUND": "Not found yet",
-        "NEVER_RANKED": "Not found"
-      },
-      "paused": "Paused",
-      "chartTitle": "Position over time",
-      "chartHint": "The five best-placed searches, day by day. Higher on the chart is better.",
-      "empty": "No searches yet. Ask us to add the searches you want to be found for.",
-      "noMatch": "No search matches that."
-    },
-    "googleMoves": {
-      "title": "Wins and losses",
-      "description": "Which searches moved at the last check? Biggest move first. Open one for its history.",
-      "eye": {
-        "usual": "{step, select, day {A usual day} week {A usual week} other {A usual month}}"
-      },
-      "tabs": {
-        "UP": "Moved up",
-        "DOWN": "Moved down",
-        "NEW": "New",
-        "LOST": "Lost",
-        "LEFT": "Left the list"
-      },
-      "columns": {
-        "keyword": "Keyword",
-        "fromTo": "From → to",
-        "change": "Change",
-        "page": "Page",
-        "lastChecked": "Last checked"
-      },
-      "chartTitle": "Wins against losses",
-      "chartHint": "Keywords that moved up and down in each step of the dates chosen.",
-      "up": "Moved up",
-      "down": "Moved down",
-      "empty": "Nothing moved this way at the last check.",
-      "searchPlaceholder": "Search keywords…",
-      "noMatch": "No keyword that moved this way matches that.",
-      "firstCheckTitle": "This is its first check",
-      "firstCheckBody": "Nothing has moved yet: moves are counted from the next check, against this one.",
-      "amongHeld": "Moves are among the searches held. A search can be new here because it moved into them, and one that left them may still rank below, so none is called lost."
-    },
     "keywords": {
       "title": "Keywords",
       "description": "Which searches bring this website visits? Every search it ranks for on Google. Open one for its history, its page and its competitors.",
@@ -11939,7 +11843,6 @@
       },
       "citedBy": "Cited {times} times",
       "chartTitle": "Ranking pages",
-      "chartHint": "Pages that rank, and their estimated visits, {when}.",
       "empty": "No ranking pages yet.",
       "noMatch": "No page matches that.",
       "typeFilter": "Page type",
@@ -11966,11 +11869,6 @@
         "title": "No AI questions set up yet",
         "body": "These screens show how AI assistants such as ChatGPT, Gemini and Perplexity answer the questions your customers ask, and whether they mention this website. No questions are set up for it yet. Once they are, the first answers arrive with the next collection.",
         "paused": "Every question on this website's list is paused, so no new answers are coming. What is shown here came in before they were paused."
-      },
-      "trackedSearches": {
-        "title": "No searches tracked yet",
-        "body": "This screen follows the Google searches that matter most to this website, checked one by one: where it ranks, who ranks above it, and what else Google shows. None are tracked for it yet. Once they are, the first check arrives with the next collection.",
-        "paused": "Every search on this website's list is paused, so no new checks are coming. What is shown here was checked before they were paused."
       }
     },
     "keywordRecord": {
@@ -12141,15 +12039,14 @@
       "missingBody": "Open a page from Pages or the Site audit to see it here.",
       "notRanking": "This page does not rank for any search at the newest check.",
       "openPage": "Open the page",
-      "citedPill": "Linked in AI answers",
       "figures": {
-        "keywords": "Searches it ranks for",
+        "keywords": "Organic keywords",
         "top3": "{count} in the top three",
         "best": "Best position",
-        "traffic": "Estimated visits a month",
+        "traffic": "Organic traffic",
         "worth": "Worth {value} as adverts",
-        "linking": "Websites linking to it",
-        "links": "{count, plural, one {# link} other {# links}}",
+        "linking": "Referring domains",
+        "links": "{count, plural, one {# backlink} other {# backlinks}}",
         "more": "▲ {change} more than {before}",
         "fewer": "▼ {change} fewer than {before}",
         "same": "No change since {before}",
@@ -12207,13 +12104,13 @@
       },
       "notInHeld": "This page ranks for none of the searches held at the newest check. It may still rank for searches outside them.",
       "chart": {
-        "title": "Its searches on page one",
-        "hint": "How many of this page's searches each website had on page one, at each check {when}.",
+        "title": "Keywords in the top 10",
+        "hint": "How many of this page's keywords were in Google's top 10, month by month. A competitor's bar shows how many of the same keywords it had in the top 10.",
         "thisPage": "This page",
-        "tracked": "Tracked websites"
+        "tracked": "Competitors"
       },
       "searches": {
-        "title": "Its searches",
+        "title": "Organic keywords",
         "at": "At the check on {day}.",
         "nothing": "Nothing in these dates.",
         "cut": "The {shown} most searched, of {total}.",
@@ -12223,25 +12120,23 @@
         "change": "Up or down",
         "changeHover": "Position, up or down since {day}",
         "changeHoverPlain": "Position, up or down",
-        "searched": "Searched",
-        "searchedHover": "Estimated searches a month",
-        "visits": "Visits",
-        "visitsHover": "Estimated visits a month"
+        "searched": "Volume",
+        "searchedHover": "Search volume",
+        "visits": "Traffic",
+        "visitsHover": "Organic traffic"
       },
       "about": {
         "title": "About this page",
-        "biggest": "Biggest search",
+        "biggest": "Top keyword",
         "searchesAMonth": "{count} searches a month",
         "estimated": "Estimated",
         "folder": "Folder",
-        "strength": "Page strength",
+        "strength": "Page rank",
         "strengthValue": "{value} out of 1,000",
         "audit": "Site audit",
         "auditNotReached": "Not reached yet",
         "auditClear": "No problems found",
-        "ai": "AI answers",
-        "aiNone": "None link to it yet",
-        "since": "In the keyword list since",
+        "since": "First seen ranking",
         "checks": "Checks",
         "checksNone": "None in these dates",
         "and": "and"
@@ -12385,15 +12280,15 @@
       "trafficHint": "Estimated visitors from Google, {byStep}, from the figures Visibility keeps."
     },
     "domainRecord": {
-      "description": "A website linking to this one: how strong it is, and each of its links here in full.",
+      "description": "A website that links to yours. How strong it is, and the backlinks it sends you.",
       "missingTitle": "No website chosen",
       "missingBody": "Open a linking website from All backlinks or Referring domains to see it here.",
       "notInList": "This website is not in the newest list of linking websites.",
       "figures": {
-        "rank": "Website strength",
+        "rank": "Domain rank",
         "rankDetail": "0 to 1,000",
-        "links": "Links here",
-        "pages": "Pages linking here",
+        "links": "Backlinks",
+        "pages": "Referring pages",
         "spam": "Spam score",
         "spamDetail": "Lower is cleaner"
       },
@@ -12405,24 +12300,32 @@
         "broken": "Links to broken pages here",
         "checked": "In the list from"
       },
-      "linksTitle": "Its links here",
-      "linksHint": "Strongest first. Up to fifty are shown."
-    },
-    "anchorRecord": {
-      "description": "Words other websites link to this one with, and each link that uses them.",
-      "noWords": "No words: an image or a bare address",
-      "missingTitle": "No anchor chosen",
-      "missingBody": "Open an anchor from Anchors to see its links here.",
-      "notInList": "These words are not in the newest list of anchors.",
-      "figures": {
-        "links": "Links using these words",
-        "websites": "Linking websites",
-        "firstSeen": "First seen",
-        "spam": "Spam score",
-        "spamDetail": "Lower is cleaner"
+      "linksTitle": "Backlinks",
+      "about": {
+        "firstSeen": "First seen {day}",
+        "lost": "Lost {day}",
+        "nofollow": "{count, plural, =1 {# page} other {# pages}} with nofollow links",
+        "broken": "{count, plural, =1 {# broken backlink} other {# broken backlinks}}"
       },
-      "linksTitle": "Links using these words",
-      "linksHint": "Strongest linking website first. Up to fifty are shown."
+      "place": {
+        "title": "Against your other referring domains",
+        "hintRank": "The 10 websites linking to you with the highest Domain rank.",
+        "hintLinks": "The 10 websites linking to you with the most backlinks.",
+        "show": "Show",
+        "rank": "Domain rank",
+        "links": "Backlinks",
+        "caption": "Newest check · {day}"
+      },
+      "linksSearch": "Find a page…",
+      "linksNoMatch": "No backlink matches that.",
+      "columns": {
+        "page": "Page",
+        "pageHint": "Referring page",
+        "to": "Links to",
+        "status": "Status",
+        "firstSeen": "First seen"
+      },
+      "homePage": "Home page"
     },
     "linkCard": {
       "to": "Links to",
@@ -12444,15 +12347,67 @@
       "broken": "Points at a broken page ({code})",
       "none": "None of these links are among the ones kept for this website: its strongest links, up to its limit."
     },
+    "auditPage": {
+      "description": "What the site audit found on this page, worst first. Open a problem to see what it means.",
+      "missingTitle": "No page chosen",
+      "missingBody": "The newest site audit didn't reach this page, so there's nothing to show for it yet.",
+      "chooseBody": "Open a problem on the Site audit, then open one of its pages.",
+      "errors": "{count, plural, =0 {No errors} one {# error} other {# errors}}",
+      "openPage": "Open the page",
+      "score": "Page score",
+      "speed": "Page speed",
+      "size": "Page size",
+      "words": "Words",
+      "incoming": "Incoming links",
+      "typical": "Typical page {value}",
+      "seconds": "{value}s",
+      "kilobytes": "{value} KB",
+      "chartTitle": "Problems on this page",
+      "chartHint": "Each bar is one site audit in the last 12 months.",
+      "onThisPage": "On this page",
+      "noProblems": "No problems found on this page.",
+      "and": "and",
+      "andMore": "{text}, with {count, plural, one {# more link} other {# more links}}",
+      "found": {
+        "broken": "Links to {to} · {answer}",
+        "insecure": "Links to {to} instead of {secure}",
+        "tags": "The {tags} tags appear twice",
+        "text": "Text is {value}% of the page",
+        "speed": "Loads in {value}s",
+        "goesTo": "Goes to {to}",
+        "alsoOn": "Also on {count, plural, one {# other page} other {# other pages}}",
+        "onlyHere": "Only on this page"
+      }
+    },
     "problemRecord": {
-      "description": "The pages the newest crawl found with this problem. Each opens its page's screen.",
+      "description": "The pages the newest site audit found with this problem. Open a page to see everything the site audit found on it.",
       "missingTitle": "No problem chosen",
       "missingBody": "Open a problem from the Site audit to see the pages that have it.",
+      "chartTitle": "Pages with this problem",
+      "chartHint": "Each bar is one site audit in the last 12 months.",
+      "chartPart": "Pages",
       "columns": {
         "page": "Page",
-        "answered": "Answered",
-        "brokenLinks": "Broken links on it"
-      }
+        "link": "Link",
+        "answer": "Answer",
+        "changeTo": "Change to",
+        "goesTo": "Goes to",
+        "speed": "Page speed",
+        "size": "Page size",
+        "text": "Text share",
+        "words": "Words",
+        "tags": "Tags twice"
+      },
+      "answers": {
+        "notFound": "Not found ({code})",
+        "gone": "Gone ({code})",
+        "serverError": "Server error ({code})",
+        "other": "Error ({code})",
+        "unknown": "No answer"
+      },
+      "seconds": "{value}s",
+      "share": "{value}%",
+      "kilobytes": "{value} KB"
     },
     "structure": {
       "title": "Site structure",
@@ -12604,142 +12559,14 @@
       "searchPlaceholder": "Find a website…",
       "noMatch": "No website matches that."
     },
-    "backlinks": {
-      "title": "Backlinks",
-      "description": "How many websites link to this one, and how strong are those links? Over time.",
-      "domainRank": "Domain rank",
-      "rankScale": "of 1,000",
-      "backlinks": "Backlinks",
-      "referringDomains": "Linking websites",
-      "broken": "Broken backlinks",
-      "chartTitle": "Links over time",
-      "chartHint": "Tick the measures to draw."
-    },
-    "backlinksCompared": {
-      "title": "Compared with rivals",
-      "description": "How do this website's links compare with its competitors'? Open a competitor for its own links.",
-      "columns": {
-        "website": "Website",
-        "rank": "Domain rank",
-        "backlinks": "Backlinks",
-        "referringDomains": "Linking websites",
-        "lastChecked": "Last checked"
-      },
-      "chartTitle": "Linking websites",
-      "chartHint": "The number of different websites linking to each.",
-      "empty": "No figures yet."
-    },
     "aiAnswers": {
-      "title": "Full answers",
-      "description": "What exactly did each AI assistant say? The answers to the questions this website is measured on, word for word for 90 days. Open one to read it in full.",
-      "questionLabel": "Question",
-      "engineFilter": "Engine",
-      "allEngines": "All engines",
-      "searchPlaceholder": "Find words in the answers…",
       "stances": {
         "RECOMMENDED": "Recommended it",
         "NAMED": "Named it",
         "WARNED_AGAINST": "Warned against it",
         "NOT_NAMED": "Did not name it"
       },
-      "sources": "{count, plural, =0 {No sources} =1 {1 source} other {# sources}}",
-      "keptFrom": "Each answer's words are kept for 90 days, from 23 September 2026. Older answers show only who they named and cited.",
-      "noQuestions": "No questions yet. Ask us to add the questions your customers put to AI.",
-      "empty": "No answers in these dates.",
-      "noMatch": "No answer says that.",
-      "columns": {
-        "day": "Checked",
-        "engine": "Engine",
-        "stance": "This website",
-        "answer": "Answer",
-        "sources": "Sources"
-      },
-      "readFull": "Read the full answer",
-      "wordingNotKept": "The full wording is kept for 90 days.",
-      "questionMissingTitle": "That question is not on this website's list",
-      "questionMissingBody": "It may have been removed. Choose one of its questions from Mentions, or open Full answers from the menu."
-    },
-    "googleAbove": {
-      "title": "Who ranks above you",
-      "eye": {
-        "aboveYou": "above you",
-        "first": "Searches where you rank first",
-        "notOnPage": "Searches where you are not in the top 100"
-      },
-      "description": "Who beats this website on its most important searches? The websites Google puts above it on each, checked from {place}.",
-      "searchPlaceholder": "Find a search or website…",
-      "positionFilter": "Where you are",
-      "anyPosition": "Anywhere",
-      "positions": {
-        "top3": "In the top 3",
-        "pageOne": "Lower on page one",
-        "notOnPage": "Not in the top 100"
-      },
-      "columns": {
-        "search": "Search",
-        "position": "Your position",
-        "above": "Above you",
-        "rivals": "Competitors above",
-        "lastChecked": "Last checked"
-      },
-      "rival": "competitor",
-      "nobodyAbove": "Nobody — you are first",
-      "notOnPage": "Not in the top 100",
-      "notChecked": "Not checked yet",
-      "more": "+{count} more",
-      "chartTitle": "Competitors above you",
-      "chartHint": "How many of your competitors Google puts above this website on each search.",
-      "empty": "No searches yet. Ask us to add the searches you want to be found for.",
-      "noMatch": "No search matches that."
-    },
-    "googleFeatures": {
-      "title": "Search features",
-      "description": "What else does Google show on this website's searches — an AI Overview, a map of local businesses, an answer box — and is this website in them?",
-      "chartTitle": "Features on your searches",
-      "chartHint": "How many of the {count} checked searches show each feature, and on how many this website is one of those it names.",
-      "seriesSearches": "Searches showing it",
-      "seriesWithSite": "With this website in it",
-      "searchPlaceholder": "Find a search…",
-      "featureFilter": "Feature",
-      "anyFeature": "Any feature",
-      "columns": {
-        "search": "Search",
-        "features": "On the page",
-        "aiOverview": "In the AI Overview",
-        "localPack": "In the map pack",
-        "snippet": "Featured snippet",
-        "lastChecked": "Last checked"
-      },
-      "notShown": "Not shown",
-      "empty": "No results pages kept yet. They fill in after the next check of your searches.",
-      "noMatch": "No search matches that.",
-      "acrossAll": "Across everything this website ranks for",
-      "inAiOverviews": "In AI Overviews",
-      "inLocalPacks": "In map packs",
-      "inSnippets": "In featured snippets",
-      "acrossAllHint": "At the newest check: searches whose results page shows this website in the feature.",
-      "partial": "Counted across all {total} searches this website ranks for. The keyword list holds {stored} of them, so these counts do not open it."
-    },
-    "googleQuestions": {
-      "title": "Questions people ask",
-      "description": "What do people want to know next? The questions and related searches Google shows on this website's searches: ideas for what to write about.",
-      "searchPlaceholder": "Find a question or search…",
-      "kindFilter": "Kind",
-      "anyKind": "Questions and searches",
-      "kinds": {
-        "QUESTION": "People also ask",
-        "RELATED": "Related search"
-      },
-      "fromFilter": "Came up on",
-      "anySearch": "Any of your searches",
-      "columns": {
-        "text": "Question or search",
-        "kind": "Kind",
-        "from": "Came up on",
-        "lastChecked": "Last checked"
-      },
-      "empty": "Nothing yet. These fill in after the next check of your searches.",
-      "noMatch": "Nothing matches that."
+      "wordingNotKept": "The full wording is kept for 90 days."
     },
     "bands": {
       "title": "Position bands",
@@ -12758,14 +12585,6 @@
       "down": "▼ {count} since {day}",
       "same": "No change since {day}",
       "noBefore": "No check before to compare",
-      "chartTitle": "Page one over time",
-      "chartHint": "Page one, page two and further down at each check.",
-      "series": {
-        "pageOne": "Page one",
-        "pageTwo": "Page two",
-        "further": "Further down"
-      },
-      "early": "Checks before {day} covered only the searches checked on every run, so they are left out of the bands.",
       "moves": {
         "title": "What moved between bands",
         "first": "This is the site's first check: nothing to compare with yet.",
@@ -12845,7 +12664,7 @@
         "FIRST": "The first check: nothing to compare with yet.",
         "FIRST_LIST": "{count, plural, =1 {# search} other {# searches}} held for the first time. Not new rankings: this list had not been checked before."
       },
-      "chartTitle": "Gained and lost at each check",
+      "chartTitle": "Gained and lost each month",
       "chartHint": "Above the line: new and up. Below it: down and lost. The number beside each bar is the net.",
       "startLegend": "Not compared: a first check, or the list held for the first time",
       "series": {
@@ -12927,48 +12746,6 @@
       "noMatch": "No website matches that.",
       "showEverything": "Show every website found, including directories and publishers"
     },
-    "linkQuality": {
-      "title": "Link quality",
-      "description": "Are this website's links healthy? A spam score, links that point at broken pages, and broken pages here that others link to.",
-      "spamScore": "Spam score",
-      "spamScale": "of 100 — lower is better",
-      "brokenBacklinks": "Broken backlinks",
-      "brokenBacklinksHint": "Links to pages here that no longer work",
-      "brokenPages": "Broken pages",
-      "brokenPagesHint": "Pages here that others link to and that no longer work",
-      "nofollow": "Nofollow linking websites",
-      "nofollowHint": "Websites whose links ask search engines not to follow them",
-      "chartTitle": "Link quality over time",
-      "chartHint": "Tick the measures to draw. Each line has its own scale.",
-      "asOf": "As of {day}",
-      "empty": "No backlinks summary yet. It fills in after the first link check."
-    },
-    "linkSources": {
-      "title": "Where links come from",
-      "description": "Where do this website's links come from? By country, domain ending, and the kind of site and link.",
-      "breakdowns": {
-        "countries": "By country",
-        "tlds": "By domain ending",
-        "platforms": "By kind of site",
-        "linkTypes": "By kind of link",
-        "attributes": "By link attribute"
-      },
-      "breakdownLabel": "Group by",
-      "chartHint": "Links counted in the newest backlinks summary ({day}), largest groups first.",
-      "searchPlaceholder": "Find a group…",
-      "columns": {
-        "group": "Group",
-        "links": "Links",
-        "share": "Share"
-      },
-      "unknown": "Unknown",
-      "empty": "No backlinks summary yet. It fills in after the first link check.",
-      "noMatch": "No group matches that.",
-      "worldwide": "Worldwide",
-      "rest": "Everything else",
-      "overlapping": "A link can count in several of these groups, or none: each share is of all {links} links.",
-      "largestOnly": "Shares of the {count} largest groups: this summary did not keep the rest."
-    },
     "linkLists": {
       "statuses": {
         "LIVE": "Live",
@@ -12982,52 +12759,20 @@
       "anyFollow": "Followed or not",
       "followFilter": "Link type",
       "notCollected": "Not collected yet. The first list arrives with the next collection after this page was switched on.",
-      "asOf": "List from {day}"
-    },
-    "backlinksAll": {
-      "title": "All backlinks",
-      "description": "Which websites link here, and how? Each one with its strongest link: the page it is on, the words used, and whether search engines follow it. Open one for all its links.",
-      "descriptionEvery": "Every link to this website, strongest linking website first, as many as its limit keeps: the page it is on, the words used, and whether search engines follow it.",
-      "searchPlaceholder": "Find a website, page or anchor…",
-      "showLabel": "Which links",
-      "showOne": "Strongest link from each website",
-      "showEvery": "Every link",
-      "columns": {
-        "from": "Linking page",
-        "anchor": "Anchor and link",
-        "follow": "Type",
-        "domainRank": "Domain rank",
-        "firstSeen": "First seen",
-        "lastSeen": "Last seen",
-        "status": "Status",
-        "lastChecked": "Last checked"
-      },
-      "noAnchor": "No words (an image or a bare address)",
-      "empty": "No backlinks collected yet.",
-      "noMatch": "No link matches that.",
-      "competitor": "Every link, and each linking website's strongest link, are collected for your own websites only. For a competitor, what comparing needs is kept: its link totals at every collection, and the websites linking to it once a month, under Referring domains.",
-      "narrowedNotice": "Narrowed to what you opened, from the strongest link of each linking website.",
-      "groupFilters": {
-        "countries": "Country",
-        "tlds": "Domain ending",
-        "platforms": "Kind of site",
-        "linkTypes": "Kind of link",
-        "attributes": "Link attribute"
-      },
-      "everyGroup": "Every group",
-      "changedFilter": "Gained or lost",
-      "changedRange": "{from} to {until}",
-      "anyTime": "Any time",
-      "toPageNotice": "Every link to {page}."
+      "asOf": "List from {day}",
+      "attributeFilter": "Link attribute",
+      "anyAttribute": "Dofollow and nofollow",
+      "dofollow": "Dofollow",
+      "liveAndLost": "Live and lost"
     },
     "backlinksDomains": {
       "title": "Referring domains",
-      "description": "Which websites link here? How strong each is, how many links it sends and when it started. Open one for all its links.",
+      "description": "Which websites link to yours, how strong each one is, how many backlinks it sends and when it first linked to you. Click a website to see its backlinks.",
       "searchPlaceholder": "Find a website…",
       "columns": {
-        "domain": "Website",
-        "rank": "Rank",
-        "backlinks": "Links",
+        "domain": "Domain",
+        "rank": "Domain rank",
+        "backlinks": "Backlinks",
         "pages": "Pages linking",
         "spam": "Spam score",
         "firstSeen": "First seen",
@@ -13035,9 +12780,21 @@
         "status": "Status",
         "lastChecked": "Last checked"
       },
-      "empty": "No linking websites collected yet.",
+      "empty": "No referring domains collected yet.",
       "noMatch": "No website matches that.",
-      "rankHint": "How strong this website's links to yours are, from 0 to 1,000"
+      "rankHint": "How strong the whole website is, from 0 to 1,000",
+      "domainHint": "Referring domain",
+      "chartTitle": "Referring domains over time",
+      "measures": {
+        "referringDomains": "Referring domains",
+        "backlinks": "Backlinks",
+        "domainRank": "Domain rank"
+      },
+      "newLostTitle": "New and lost referring domains",
+      "newLostHint": "Websites that started or stopped linking to you, month by month.",
+      "newLostGained": "New",
+      "newLostLost": "Lost",
+      "newLostPick": "Show"
     },
     "backlinksAnchors": {
       "title": "Anchors",
@@ -13059,98 +12816,103 @@
       "noMatch": "No anchor matches that.",
       "competitor": "The words links use are collected for your own websites only. For a competitor, its link totals and the websites linking to it are kept, under Referring domains."
     },
-    "backlinksIps": {
-      "title": "Referring IPs",
-      "description": "Where are the linking websites hosted? The servers links come from and the networks they sit in: many linking websites on one network can be a link network.",
-      "searchPlaceholder": "Find an address…",
-      "subnetFilter": "Network",
-      "anySubnet": "Every network",
-      "chartTitle": "Networks with most linking websites",
-      "chartHint": "Each bar is one network (the first three parts of the address).",
-      "seriesDomains": "Linking websites",
-      "seriesIps": "Servers",
-      "columns": {
-        "ip": "Address",
-        "subnet": "Network",
-        "domains": "Linking websites",
-        "backlinks": "Links",
-        "rank": "Rank",
-        "firstSeen": "First seen",
-        "status": "Status",
-        "lastChecked": "Last checked"
-      },
-      "empty": "No servers collected yet.",
-      "noMatch": "No address matches that.",
-      "chartHintHeld": "Each bar is one network (the first three parts of the address), counted over the {held} servers kept of {total}.",
-      "networksInAll": "Links to this website come from {count} networks in all.",
-      "competitor": "The servers links come from are collected for your own websites only. For a competitor, its link totals and the websites linking to it are kept, under Referring domains."
-    },
     "backlinksBroken": {
       "title": "Broken backlinks",
-      "description": "Which links from other websites land on a broken page here? Each is worth mending: put the page back, or send its address somewhere that works.",
-      "searchPlaceholder": "Find a website, page or anchor…",
+      "description": "Backlinks from other websites that point to a broken page on yours. Each one helps you again once that page works or sends people on to a page that does.",
+      "searchPlaceholder": "Find a website, page or anchor text…",
       "columns": {
-        "from": "Linking page",
-        "to": "Broken page here",
-        "code": "Answer",
-        "anchor": "Anchor",
+        "from": "Page",
+        "to": "Broken page",
+        "code": "Status code",
+        "anchor": "Anchor text",
         "domainRank": "Domain rank",
         "firstSeen": "First seen",
-        "lastChecked": "Last checked"
+        "lastChecked": "Last checked",
+        "fromHint": "Referring page",
+        "toHint": "The page on your website that the backlink points to",
+        "codeHint": "What your website answers for that page, such as 404 for not found"
       },
       "empty": "No broken backlinks found. Good.",
-      "noMatch": "No link matches that.",
-      "competitor": "Broken links are collected for your own websites only: they are links worth mending, and only your own can be mended. For a competitor, its link totals and the websites linking to it are kept."
-    },
-    "backlinksNewLost": {
-      "title": "New and lost links",
-      "description": "Is this website gaining or losing links? Links and linking websites gained and lost in the dates chosen, counted each week.",
-      "chartTitle": "Links gained and lost",
-      "chartHint": "Per step. The arrows carry the direction.",
-      "series": {
-        "newBacklinks": "▲ New links",
-        "lostBacklinks": "▼ Lost links",
-        "newReferringDomains": "▲ New websites",
-        "lostReferringDomains": "▼ Lost websites"
-      },
-      "measureLabel": "Show",
-      "measures": {
-        "backlinks": "Links",
-        "domains": "Linking websites"
-      },
-      "columns": {
-        "day": "Day",
-        "newBacklinks": "▲ New links",
-        "lostBacklinks": "▼ Lost links",
-        "newReferringDomains": "▲ New websites",
-        "lostReferringDomains": "▼ Lost websites",
-        "week": "Week of",
-        "month": "Month of"
-      },
-      "empty": "No link changes recorded in these dates.",
-      "competitor": "Links gained and lost are collected for your own websites only. For a competitor, its link totals are checked at every collection, and Backlinks → Summary charts how they move."
+      "noMatch": "No backlink matches that.",
+      "competitor": "Broken links are collected for your own websites only: they are links worth mending, and only your own can be mended. For a competitor, its link totals and the websites linking to it are kept.",
+      "chartTitle": "Broken backlinks over time",
+      "measure": "Broken backlinks"
     },
     "audit": {
       "problemPages": {
-        "none": "No page detail for this crawl yet. It is fetched after each crawl, from the next one on.",
+        "none": "The site audit doesn't list which pages have this problem.",
         "brokenTo": "Broken link to {to} (answered {code})"
+      },
+      "explain": {
+        "is_broken": "These pages don't load for people or Google. Fix each page, or point the links to it at a page that works.",
+        "is_4xx_code": "These pages answer that they can't be found. Bring each one back, or redirect it to the page that replaced it.",
+        "is_5xx_code": "These pages answer with an error from the server. Ask whoever runs the website to fix the server.",
+        "no_title": "These pages have no title, which Google shows as the link in its results. Give each page a short title that says what it's about.",
+        "canonical_to_broken": "These pages tell Google their main version is a page that doesn't work. Point each one at a page that loads.",
+        "https_to_http_links": "These pages have links that start with http, not https. People who click one may be told the page isn't secure. Change each link to start with https.",
+        "is_http": "These pages open on http, not https, so browsers tell people they aren't secure. Move each page to https.",
+        "broken_links": "These pages link to pages that don't work. Change each link to a page that does, or take it out.",
+        "broken_resources": "These pages load images, scripts or styles that don't work. Replace or remove each one.",
+        "redirect_loop": "These pages redirect in a circle, so they never open. Point each redirect at a page that loads.",
+        "duplicate_title": "These pages share their title with another page, so Google can't tell them apart. Give each page a title of its own.",
+        "duplicate_description": "These pages share their description with another page. Give each page a description of its own.",
+        "duplicate_content": "These pages say nearly the same as another page, so Google may show only one of them. Make each page say something of its own, or join them.",
+        "duplicate_title_tag": "These pages have more than one title tag. Keep one title on each page.",
+        "duplicate_meta_tags": "These pages have the same meta tag twice. Remove the second one, which often comes from the website's theme or a plugin.",
+        "no_description": "These pages have no description, which Google can show under the link in its results. Write a short one for each page.",
+        "no_h1_tag": "These pages have no main heading. Give each page a main heading that says what it's about.",
+        "title_too_long": "These pages have titles longer than Google shows, so the end is cut off. Shorten each title to about 60 letters.",
+        "title_too_short": "These pages have very short titles that say little about them. Write a fuller title for each page.",
+        "large_page_size": "These pages are large, so they load slowly on phones. Make their images smaller and remove code they don't use.",
+        "size_greater_than_3mb": "These pages are over 3 MB, so they load slowly. Make their images smaller and remove code they don't use.",
+        "high_loading_time": "These pages take a long time to load. Make their images smaller and cut scripts they don't need.",
+        "high_waiting_time": "The server takes a long time to start sending these pages. Ask whoever hosts the website to speed it up.",
+        "redirect_chain": "These pages redirect to a page that redirects again. Point each redirect straight at the last page.",
+        "canonical_chain": "These pages name a main version that names another. Point each one straight at the last page.",
+        "canonical_to_redirect": "These pages name a main version that redirects. Point each one at the page it lands on.",
+        "recursive_canonical": "These pages name each other as the main version. Choose one main page and point the others at it.",
+        "has_links_to_redirects": "These pages link to pages that redirect. Change each link to the page it lands on.",
+        "has_meta_refresh_redirect": "These pages send people on with a refresh inside the page. Use a normal redirect instead.",
+        "is_link_relation_conflict": "These pages mark the same link as both followed and not followed. Choose one for each link.",
+        "links_relation_conflict": "These pages give mixed signals about whether Google should follow their links. Make each link either followed or not followed.",
+        "has_render_blocking_resources": "Scripts or styles hold these pages up before anything shows. Load them later, or only where they're needed.",
+        "is_orphan_page": "No other page on the website links to these pages, so people and Google struggle to find them. Link to each one from a page about the same thing.",
+        "low_content_rate": "These pages are mostly code with little text. The code often comes from the website's theme. Remove code they don't use, so they load faster.",
+        "no_image_alt": "These pages have images with no description. Add a short description (alt) to each image, so Google and screen readers know what it shows.",
+        "non_indexable": "Your website tells Google not to show these pages, or not to visit them. Check you want each one left out of Google. If not, remove its noindex tag or the robots.txt rule that blocks it.",
+        "no_doctype": "These pages don't say what kind of web page they are. Add the doctype line at the top of each one.",
+        "no_encoding_meta_tag": "These pages don't say which letters they use, so some can show wrongly. Add a charset tag to each page.",
+        "no_content_encoding": "These pages are sent without being compressed, so they load slower. Turn on compression on the server.",
+        "deprecated_html_tags": "These pages use old HTML tags that browsers may stop showing. Replace them with today's tags.",
+        "frame": "These pages show another page inside a frame, such as a video player. That's fine for a player. Otherwise put the words on the page itself.",
+        "flash": "These pages use Flash, which browsers no longer run. Replace it with a video or a picture.",
+        "lorem_ipsum": "These pages still have placeholder text. Replace it with real words.",
+        "has_misspelling": "These pages have spelling mistakes. Read each page and correct them.",
+        "no_favicon": "These pages have no small icon for the browser tab. Add the website's icon.",
+        "no_image_title": "These pages have images with no title. You can leave them, as Google reads each image's description (alt) instead.",
+        "low_character_count": "These pages have very little text. Add words that answer what people come to the page for.",
+        "low_readability_rate": "These pages are hard to read. Use shorter sentences and plainer words.",
+        "irrelevant_title": "These pages have titles that don't match what the page says. Rewrite each title to match its page.",
+        "irrelevant_description": "These pages have descriptions that don't match what the page says. Rewrite each one to match its page.",
+        "irrelevant_meta_keywords": "These pages have a keywords tag that doesn't match the page. Google ignores this tag, so you can take it off.",
+        "is_redirect": "These pages send people on to another page. That's fine, but point your links straight at the page they land on."
       },
       "title": "Site audit",
       "eye": {
         "errors": "Pages with errors"
       },
-      "description": "What is wrong with this website's pages? What the newest crawl found — pages that do not work, missing or repeated titles, slow pages — worst first. Open a problem to see its pages.",
-      "score": "Technical score",
+      "description": "The problems the newest site audit found on your website, worst first. Open a problem to see what it means and what to do.",
+      "score": "Site health",
       "scoreScale": "of 100",
-      "pages": "Pages crawled",
+      "pages": "Crawled pages",
       "pagesOf": "of {max} asked for",
-      "pagesFound": "of {found} found — the crawl stops at its page limit",
-      "pagesEvery": "every page the crawl found",
+      "pagesFound": "of {found} found, as the site audit stops at its page limit",
+      "pagesEvery": "every page the site audit found",
       "errors": "Errors",
       "warnings": "Warnings",
       "notices": "Notices",
-      "asOf": "Crawled {day}",
-      "builtWith": "Built with {cms}",
+      "asOf": "Visited {day}",
+      "builtWith": "Uses {cms}",
       "severityFilter": "How serious",
       "anySeverity": "Everything",
       "severities": {
@@ -13162,15 +12924,14 @@
       "columns": {
         "issue": "Problem",
         "severity": "How serious",
-        "pages": "Pages",
-        "lastChecked": "Last checked"
+        "pages": "Pages"
       },
-      "chartTitle": "Pages crawled and technical score",
-      "chartHint": "Each crawl, over the dates chosen.",
+      "chartTitle": "Problems found",
+      "chartHint": "Each bar is one site audit in the last 12 months.",
       "checks": {
-        "is_broken": "Pages that do not work",
-        "is_4xx_code": "Pages answering 'not found' (4xx)",
-        "is_5xx_code": "Pages with a server error (5xx)",
+        "is_broken": "4xx and 5xx pages",
+        "is_4xx_code": "4xx pages",
+        "is_5xx_code": "5xx pages",
         "no_title": "Pages with no title",
         "canonical_to_broken": "Canonical pointing at a broken page",
         "https_to_http_links": "Secure pages linking to insecure ones",
@@ -13191,7 +12952,7 @@
         "size_greater_than_3mb": "Pages over 3 MB",
         "high_loading_time": "Slow to load",
         "high_waiting_time": "Slow to start answering",
-        "redirect_chain": "Chains of redirects",
+        "redirect_chain": "Redirect chains",
         "canonical_chain": "Chains of canonicals",
         "canonical_to_redirect": "Canonical pointing at a redirect",
         "recursive_canonical": "Canonical pointing at itself in a loop",
@@ -13219,9 +12980,9 @@
         "irrelevant_title": "Title does not match the page",
         "irrelevant_description": "Description does not match the page",
         "irrelevant_meta_keywords": "Keywords tag does not match the page",
-        "is_redirect": "Pages that redirect"
+        "is_redirect": "Redirects (3xx)"
       },
-      "empty": "Not crawled yet. The first crawl runs with the next collection.",
+      "empty": "Not visited yet. The first site audit runs with the next collection.",
       "noIssues": "No problems found. Good.",
       "noMatch": "No problem matches that.",
       "competitor": "Competitors aren't crawled. The site audit is for your own websites: each is crawled once a month, and what the crawl finds feeds its audit, its page list and its AI search checks. A competitor is compared on its traffic, keywords, links and AI answers instead.",
@@ -13233,86 +12994,7 @@
         "NO_INDEX": "Crawled {count, plural, =0 {no pages} =1 {1 page} other {# pages}}: the website's pages ask crawlers not to read them, so this audit is not complete.",
         "REDIRECTS": "Crawled {count, plural, =0 {no pages} =1 {1 page} other {# pages}}: the website's home page redirects too many times to follow, so this audit is not complete."
       },
-      "notComplete": "Too little of the website was crawled to judge it.",
-      "money": {
-        "notYet": "Your money pages are checked once a week: their speed for real visitors, their structured data and whether Google has indexed them. The first check is on its way.",
-        "noSpeed": "Google's speed figures for real visitors aren't connected yet, so speed waits; structured data and indexing are checked.",
-        "of": "{a} of {b}",
-        "seconds": "{value}s",
-        "ms": "{value}ms",
-        "search": "Find a page",
-        "tableTitle": "{count, plural, one {# money page} other {# money pages}} · Checked {day}",
-        "download": "Download CSV",
-        "noMatch": "No page matches",
-        "seeInsights": "See the Insights findings about technical health",
-        "figures": {
-          "fast": "Money pages fast enough",
-          "fastDetail": "Google's three measures, on phones",
-          "slowest": "Slowest to show its main content",
-          "slowestDetail": "{page}, on phones",
-          "waiting": "waiting for Google's figures",
-          "markup": "Money pages with their structured data",
-          "markupDetail": "what Google and AI tools look for",
-          "orphans": "Pages no other page links to",
-          "orphansDetail": "such as {page}",
-          "orphansNone": "every page is linked from another"
-        },
-        "columns": {
-          "page": "Page",
-          "mainContent": "Main content shows",
-          "tap": "Responds to a tap",
-          "shifts": "Layout shifts",
-          "markup": "Structured data",
-          "speed": "Speed"
-        },
-        "speed": {
-          "fast": "Fast",
-          "none": "No figures yet",
-          "MAIN_CONTENT": "Slow to show",
-          "TAPS": "Slow to respond",
-          "SHIFTS": "Layout shifts"
-        },
-        "markup": {
-          "unread": "Couldn't read the page",
-          "none": "None",
-          "has": "{count, plural, one {# kind} other {# kinds}}",
-          "missing": "Missing: {kinds}",
-          "kinds": {
-            "ORGANISATION": "company facts",
-            "SERVICE": "the service"
-          }
-        }
-      }
-    },
-    "paid": {
-      "title": "Paid search",
-      "eye": {
-        "before": "The check before"
-      },
-      "description": "Does this website pay for Google adverts? On how many searches, and how many visits they bring.",
-      "keywords": "Searches with adverts",
-      "traffic": "Visits a month from adverts",
-      "notAdvertising": "This website does not appear to buy Google adverts at the moment. The figures fill in if it starts.",
-      "chartTitle": "Paid search over time",
-      "chartHint": "Tick the measures to draw. Each line has its own scale.",
-      "asOf": "As of {day}"
-    },
-    "paidKeywords": {
-      "title": "Paid keywords",
-      "description": "Which searches does this website buy adverts on? Where each advert sits and how many visits it brings.",
-      "searchPlaceholder": "Find a search or page…",
-      "columns": {
-        "keyword": "Search",
-        "position": "Advert position",
-        "volume": "Volume",
-        "traffic": "Visits",
-        "page": "Landing page",
-        "lastChecked": "Last checked"
-      },
-      "empty": "No adverts found. This website does not appear to buy Google adverts at the moment.",
-      "noMatch": "No search matches that.",
-      "listing": "Showing {listed} of the {reported} searches it advertises on: the ones among the hundred checked for adverts on every run.",
-      "emptyReported": "It advertises on {reported} searches, but none is among the hundred checked for adverts on every run, which is all this list holds."
+      "notComplete": "Too little of the website was crawled to judge it."
     },
     "downloads": {
       "csv": "Download CSV",
@@ -13342,78 +13024,6 @@
       "more": "Show {count} more",
       "noMatch": "No website matches that.",
       "keepsPage": "Switching keeps you on {page}"
-    },
-    "yourPages": {
-      "title": "Your pages",
-      "description": "Every page of this website, once: whether its sitemap lists it, whether our crawl reached it, whether Google showed it in the last 90 days, and whether it ranks. Where they disagree is worth a look — a page Google never shows, or one Google shows that the sitemap leaves out.",
-      "searchPlaceholder": "Find a page…",
-      "empty": "No pages yet: nothing has come in from the sitemap, the crawl, the rankings or Search Console for this website.",
-      "noMatch": "No page matches that.",
-      "notSorted": "Unclassified",
-      "notInSitemap": "Not in the sitemap",
-      "no": "No",
-      "ofAll": "of {count, plural, =1 {# page} other {# pages}}",
-      "footnote": "Clicks: Search Console, the last 90 days. Google's jump links (#…) count with their page.",
-      "figures": {
-        "sitemap": "In the sitemap",
-        "crawled": "Crawled",
-        "shown": "Shown by Google",
-        "ranking": "Ranking",
-        "sitemapDetail": "In {count, plural, =1 {# sitemap file} other {# sitemap files}}",
-        "sitemapNotRead": "Read at the next collection",
-        "sitemapNone": "No sitemap found",
-        "crawledDetail": "Reached by the site audit",
-        "crawledNone": "Not crawled yet",
-        "shownDetail": "In Search Console, the last 90 days",
-        "shownNotConnected": "Search Console isn't connected",
-        "rankingDetail": "With a keyword on Google"
-      },
-      "filters": {
-        "differs": "Where it differs",
-        "group": "Group",
-        "everyPage": "Every page",
-        "everyGroup": "Every group",
-        "options": {
-          "neverShown": "In the sitemap, never shown by Google",
-          "notInSitemap": "Shown by Google, not in the sitemap",
-          "crawledNotInSitemap": "Crawled, not in the sitemap",
-          "notCrawled": "In the sitemap, not crawled",
-          "sitemap": "In the sitemap",
-          "crawled": "Crawled",
-          "shown": "Shown by Google",
-          "ranking": "Ranking"
-        }
-      },
-      "columns": {
-        "page": "Page",
-        "group": "Group",
-        "file": "Sitemap file",
-        "crawled": "Crawled",
-        "shown": "Shown by Google",
-        "ranks": "Ranks",
-        "clicks": "Clicks (90 days)"
-      },
-      "notices": {
-        "notReadYet": "This website's sitemap hasn't been read yet. It's read at each collection, so it shows here after the next one.",
-        "noSitemap": "No sitemap was found: robots.txt names none, and there's none at /sitemap_index.xml, /sitemap.xml or /wp-sitemap.xml. The pages below are the ones crawled, shown by Google or ranking.",
-        "cut": "The sitemap lists more pages than are read for this website: the first {limit} were read on {day}, and the rest aren't counted here.",
-        "filesFailed": "{count, plural, =1 {One sitemap file} other {# sitemap files}} couldn't be read, so {count, plural, =1 {its pages aren't} other {their pages aren't}} counted as in the sitemap.",
-        "competitor": "Your pages lists your own websites' pages: what each one's sitemap holds against what was crawled, shown by Google and ranking. It isn't kept for a competitor.",
-        "competitorLink": "Open {host}'s pages"
-      }
-    },
-    "trackedFanOut": {
-      "title": "Tracked fan-out queries",
-      "description": "The searches the AI assistants ran behind the scenes that you've ticked to check on Google every run, and where this website ranks for each, checked from {place}. Tick or untick them on Fan-out queries.",
-      "searchPlaceholder": "Find a query…",
-      "empty": "No fan-out queries are tracked yet. Tick them on Fan-out queries to check them on Google every run.",
-      "noMatch": "No tracked query matches that.",
-      "columns": {
-        "query": "Fan-out query",
-        "askedBy": "Asked by",
-        "seen": "Seen"
-      },
-      "cannotUntrack": "No question lists this any more, so it can't be unticked here."
     },
     "local": {
       "officeOf": "{town} office",
@@ -14207,94 +13817,6 @@
         "pagesEmpty": "No page cited yet."
       }
     },
-    "assets": {
-      "title": "Your assets",
-      "description": "Every place people can find the business, what each one brings in, and the stage where it loses them.",
-      "figures": {
-        "assets": "Assets",
-        "assetsDetail": "Website, {profiles, plural, =1 {1 Google profile} other {# Google profiles}}, {reviews, plural, =1 {1 review site} other {# review sites}}, {ai, plural, =1 {1 kind of AI answer} other {# kinds of AI answer}} and {others, plural, =1 {1 other place} other {# other places}}",
-        "working": "Working",
-        "workingDetail": "Seen and chosen",
-        "losing": "Losing people",
-        "losingDetail": "Not seen enough, or seen and not chosen",
-        "missing": "Not there at all",
-        "missingDetail": "Places rivals are and you are not"
-      },
-      "notice": "Each asset moves people through three stages: seen, chosen, then enquiring. The calls and direction requests a Google profile brings need Google's own profile figures, which {platformName} does not read yet; until then a profile shows how often it is seen on the map.",
-      "searchPlaceholder": "Find an asset…",
-      "kindFilter": "Kind",
-      "everyKind": "Every kind",
-      "stageFilter": "Stage",
-      "everyStage": "Every stage",
-      "groups": {
-        "website": "Website and pages",
-        "profiles": "Google profiles",
-        "reviews": "Review sites",
-        "ai": "AI answers",
-        "places": "Directories and press"
-      },
-      "stages": {
-        "NOT_SEEN": "Not seen enough",
-        "SEEN_NOT_CHOSEN": "Seen, not chosen",
-        "WORKING": "Working",
-        "NOT_THERE": "Not there"
-      },
-      "kinds": {
-        "WEBSITE": "Website",
-        "PAGE": "Website page",
-        "PROFILE": "Google Business Profile",
-        "REVIEW_SITE": "Review site",
-        "AI_APP": "AI app",
-        "AI_OVERVIEW": "AI answer on Google",
-        "DIRECTORY": "Directory",
-        "PRESS": "Press and the web"
-      },
-      "profileOf": "Google profile · {town}",
-      "appAnswers": "{name} answers",
-      "pressName": "Pages naming you",
-      "columns": {
-        "asset": "Asset",
-        "kind": "Kind",
-        "seen": "Seen",
-        "chosen": "Chosen",
-        "stage": "Weakest stage",
-        "fix": "Fix first"
-      },
-      "seen": {
-        "pageOne": "{count, plural, =1 {On Google's page one for 1 search} other {On Google's page one for {a} searches}}",
-        "mapBox": "Map box for {a} of {b} searches",
-        "aiQuoted": "{count, plural, =0 {Not quoted by AI} =1 {Quoted by AI once} other {Quoted by AI {a} times}}",
-        "pagesRead": "{count, plural, =0 {Read none of your pages} =1 {Read your pages once} other {Read your pages {a} times}}",
-        "overviews": "{count, plural, =1 {On 1 of your searches} other {On {a} of your searches}}",
-        "mentions": "{count, plural, =0 {Named on no page this year} =1 {Named on 1 page this year} other {Named on {a} pages this year}}"
-      },
-      "chosen": {
-        "visits": "{a} visits a month",
-        "notRead": "Not read yet",
-        "recommended": "Recommended you in {a} of {b}",
-        "quotesYou": "Quotes you on {a}",
-        "reviews": "{a} reviews · {rating}",
-        "linked": "{a} of {b} link to you"
-      },
-      "fix": {
-        "fewOnPageOne": "On page one for only {a} searches: work on the pages ranking just below it.",
-        "fewVisits": "{a} visits a month from {b} searches on page one: rewrite the titles people pass over.",
-        "answerReviews": "Answer reviews: only {a}% have a reply.",
-        "climbMap": "In the map box for under half its searches: complete the profile and add photos.",
-        "moreReviews": "Too few reviews for AI to trust: {a} so far.",
-        "readNotQuoted": "{count, plural, =1 {Your {text} page is read once and never recommends you: answer the question in its first lines.} other {Your {text} page is read {a} times and never recommends you: answer the question in its first lines.}}",
-        "getRead": "ChatGPT neither names you nor reads your pages: get listed where it looks.",
-        "answerRivalPage": "A rival's page, {text}, is quoted {a} times: write one that answers the same.",
-        "beQuoted": "Quoted on under half the searches showing an overview: answer the question in your pages' first lines.",
-        "getListed": "{count, plural, =1 {Get listed: 1 rival is} other {Get listed: {a} rivals are}}",
-        "getMentioned": "No page names you this year: send your news to the places that quote your rivals.",
-        "fewMentions": "{count, plural, =1 {Named on 1 page this year: aim for one a month.} other {Named on {a} pages this year: aim for one a month.}}",
-        "askForLinks": "{count, plural, =1 {1 page names you without a link: ask it for one.} other {{a} pages name you without a link: ask them for one.}}"
-      },
-      "nothingToFix": "Nothing to fix",
-      "noMatch": "No asset matches.",
-      "empty": "Your assets are worked out after the next collection."
-    },
     "mentions": {
       "title": "Web mentions",
       "eye": {
@@ -14670,7 +14192,6 @@
       "links": {
         "visit": "Visit it",
         "seeQuestion": "See the question",
-        "yourPages": "Your pages",
         "seeWebsite": "See the website",
         "seePage": "See the page",
         "yourReviews": "Your reviews",
@@ -14705,13 +14226,11 @@
         "movedSearches": "Searches that moved",
         "folderPages": "See the folder's pages",
         "seeProblem": "See the problem",
-        "paidKeywords": "Paid keywords",
         "suggestedCompetitors": "Suggested competitors",
         "seeRival": "See the competitor",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
-        "seeAsset": "See the asset",
         "seePages": "See the pages",
         "openWebsite": "Open the website"
       },
@@ -15121,25 +14640,6 @@
         "page": "Most of these links point at {text}: {a}.",
         "seeLink": "See its strongest link on its page."
       },
-      "googleSearches": {
-        "noSearches": "You do not track a search on Google yet.",
-        "notChecked": "Your searches have not been checked on Google yet: the next check does it.",
-        "noMoves": "None of your searches moved since the check before.",
-        "moves": "Since the check before, {a} of your searches went up and {b} went down.",
-        "biggestFall": "“{text}” fell most: from {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} to {countB, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-        "droppedOut": "“{text}” dropped out of the top 100, from {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-        "firstPage": "{a} of your {countB, plural, one {# search} other {# searches}} are on Google's first page.",
-        "seeFall": "See who passed you on “{text}”, and which page Google shows."
-      },
-      "googleFanOut": {
-        "none": "No fan-out query is tracked on Google yet.",
-        "pickSome": "Tick the fan-out queries worth tracking on Google every run.",
-        "notChecked": "Your {a} tracked fan-out queries have not been checked on Google yet.",
-        "tracked": "You rank on Google's first page for {b} of the {a} fan-out queries checked.",
-        "pageTwo": "{count, plural, one {# is} other {# are}} on page two, “{text}” the most repeated.",
-        "notRanking": "You do not rank in the top 100 for {a} of them.",
-        "pushUp": "Improve your page for “{text}” to move it onto page one."
-      },
       "googleMoves": {
         "noMoves": "No search moved at the newest check.",
         "winsLosses": "At the newest check you gained or rose on {a} searches, and fell or lost {b}.",
@@ -15149,34 +14649,11 @@
         "seeLoss": "See what moved on “{text}”: the page, and who passed you.",
         "seeWin": "See what lifted “{text}”."
       },
-      "googleAbove": {
-        "notChecked": "Your searches' Google pages have not been read yet.",
-        "aboveMost": "{text} is above you most often: on {a} of your {countB, plural, one {# search} other {# searches}}.",
-        "nobodyAbove": "Nobody ranks above you on your searches.",
-        "rivalsAbove": "A rival you watch is above you on {count, plural, one {# search} other {# searches}}.",
-        "youFirst": "You are first on {count, plural, one {# search} other {# searches}}.",
-        "seeWebsite": "See what {text} is quoted and linked for."
-      },
-      "googleFeatures": {
-        "notChecked": "Your searches' Google pages have not been read yet.",
-        "checked": "{a} of your searches were read for {countB, plural, one {# kind} other {# kinds}} of Google feature.",
-        "missed": "{text} shows on {b} of them, and leaves you out of {a}.",
-        "inAll": "Where a feature shows on your searches, you are in it.",
-        "missedToo": "{text} leaves you out of {a} too.",
-        "seeFeature": "See the searches where {text} leaves you out."
-      },
       "googleFeature": {
         "none": "None of your searches shows this feature.",
         "inIt": "You are in it on {a} of the {countB, plural, one {# search} other {# searches}} that show it.",
         "biggestOut": "The biggest search you are not in it on: “{text}”, searched {a} times a month.",
         "seeSearch": "See what Google shows for “{text}”."
-      },
-      "googleQuestions": {
-        "none": "No question has been read from your searches' Google pages yet.",
-        "questions": "People ask {a} questions on {b} of your searches' Google pages.",
-        "mostCommon": "“{text}” comes up most: on {count, plural, one {# search} other {# searches}}.",
-        "answer": "Answer “{text}” on your page for “{more}”.",
-        "checkPages": "Check your pages answer the questions people ask."
       },
       "keywords": {
         "none": "No ranked searches read yet: the next check reads them.",
@@ -15234,19 +14711,6 @@
         "cited": "AI answers cited it {count, plural, one {once} other {# times}}.",
         "fixProblem": "Fix it: {text}.",
         "seeTopSearch": "See who ranks beside it for “{text}”."
-      },
-      "paid": {
-        "none": "No paid search read yet: the next check reads it.",
-        "notAdvertising": "It does not advertise on Google at the newest check.",
-        "advertising": "It advertises on {a} searches on Google, bringing about {countB, plural, one {# visit} other {# visits}} a month.",
-        "seeKeywords": "See which searches it pays for, and the visits each brings."
-      },
-      "paidKeywords": {
-        "none": "No paid search read: it does not advertise on Google at the newest check.",
-        "keywords": "It pays for {a} searches, bringing about {countB, plural, one {# visit} other {# visits}} a month.",
-        "mostSearched": "“{text}” is searched most: about {a} times a month.",
-        "mostVisits": "“{text}” brings the most paid visits: about {a} a month.",
-        "seeSearch": "See who ranks for “{text}” without paying."
       },
       "competitors": {
         "noRivals": "You do not watch a competitor yet.",
@@ -15307,35 +14771,6 @@
         "seeTopPages": "See the pages bringing your visits.",
         "seeLostLinks": "See the websites that stopped linking to you."
       },
-      "assets": {
-        "none": "Your assets have not been worked out yet: the next check does it.",
-        "stages": "{a} of your assets are working, {b} are seen but losing, and {c} are missing.",
-        "allWorking": "Every asset found is working.",
-        "mostAt": {
-          "NOT_THERE": "Most are lost by not being there at all: {a}.",
-          "NOT_SEEN": "Most are lost by not being seen: {a}.",
-          "SEEN_NOT_CHOSEN": "Most are lost after being seen, when people choose someone else: {a}."
-        },
-        "fix": {
-          "NOT_THERE": "Get onto {text} first.",
-          "NOT_SEEN": "Get {text} seen first.",
-          "SEEN_NOT_CHOSEN": "Make {text} the one people choose."
-        }
-      },
-      "yourPages": {
-        "notOwn": "Your pages is for your own websites: open one of them.",
-        "none": "Your pages have not been listed yet: the next check lists them.",
-        "pages": "{a} pages are known on your website; Google showed {b} of them in its results.",
-        "neverShown": "Google never showed {count, plural, one {# page} other {# pages}}.",
-        "notInSitemap": "{count, plural, one {# page is} other {# pages are}} missing from your sitemap.",
-        "notCrawled": "The site audit could not reach {count, plural, one {# page} other {# pages}}.",
-        "nothingMissing": "Every page is in your sitemap, reached, and shown by Google.",
-        "see": {
-          "neverShown": "See the {count, plural, one {page} other {# pages}} Google never showed, and link to them from your other pages.",
-          "notInSitemap": "Add the {count, plural, one {page} other {# pages}} missing from your sitemap.",
-          "notCrawled": "See the {count, plural, one {page} other {# pages}} the site audit could not reach."
-        }
-      },
       "audit": {
         "notCrawled": "Your website has not been crawled yet: the next site audit does it.",
         "turnedAway": "The site audit read only {a} pages: the website turned it away.",
@@ -15350,7 +14785,16 @@
         "none": "No page has {text} at the newest site audit.",
         "pages": "{text} is on {count, plural, one {# page} other {# pages}}.",
         "brokenLinks": "They hold {count, plural, one {# broken link} other {# broken links}} in all.",
+        "insecureLinks": "They hold {count, plural, one {# insecure link} other {# insecure links}} in all.",
         "fixFirst": "Start with {text}."
+      },
+      "auditPage": {
+        "notReached": "The newest site audit didn't reach {text}.",
+        "clean": "The newest site audit found no problem on this page.",
+        "problems": "The newest site audit found {count, plural, one {# problem} other {# problems}} on this page.",
+        "errors": "{count, plural, one {# of them is an error} other {# of them are errors}}.",
+        "score": "Its page score is {a} of 100. A typical page on this website scores {b}.",
+        "fix": "Fix {text} first."
       },
       "websites": {
         "none": "No website is held yet.",
@@ -15359,6 +14803,15 @@
         "mostUp": "{text} rose on the most searches: {a}.",
         "notChecked": "None has been checked yet.",
         "open": "Open {text} and see what moved."
+      },
+      "backlinksLink": {
+        "notHeld": "Go back to the referring domain to see the backlinks it still sends you.",
+        "lost": "This backlink from {text} is lost.",
+        "dofollow": "This backlink from {text} is dofollow, so it passes on rank.",
+        "nofollow": "This backlink from {text} is nofollow, so it doesn't pass on rank.",
+        "spam": "Its spam score is {a} out of 100. Lower is better.",
+        "seeLink": "See the page it sits on.",
+        "askBack": "Ask {text} to put this backlink back."
       }
     },
     "drafts": {
@@ -15486,6 +14939,38 @@
         "for": "For",
         "times": "Times cited"
       }
+    },
+    "backlinkRecord": {
+      "title": "A backlink from {domain}",
+      "description": "One backlink from {domain} to your website, where it sits and when it was seen.",
+      "missingTitle": "No backlink chosen",
+      "missingBody": "Open a referring domain, then pick one of its backlinks to see it here.",
+      "notHeld": "This backlink isn't in the newest check any more.",
+      "aboutTitle": "About this backlink",
+      "facts": {
+        "page": "Referring page",
+        "to": "Links to",
+        "anchor": "Anchor text",
+        "attribute": "Link attribute",
+        "place": "Where on the page",
+        "spam": "Spam score",
+        "pageRank": "Page rank",
+        "onPage": "Backlinks from this page",
+        "firstSeen": "First seen",
+        "lastSeen": "Last seen"
+      },
+      "emptyAnchor": "Empty anchor",
+      "dofollow": "Dofollow",
+      "nofollow": "Nofollow",
+      "homePage": "Home page",
+      "places": {
+        "nav": "Menu",
+        "header": "Header",
+        "footer": "Footer",
+        "content": "Main text",
+        "aside": "Sidebar"
+      },
+      "goneTitle": "A backlink"
     }
   },
   "generativeSearch": {
@@ -20866,7 +20351,7 @@
         "landingPages": "Funnel",
         "landingPage": "Its visits",
         "aiAssistants": "AI assistants",
-        "aiAnswers": "AI answers in Visibility",
+        "aiAnswers": "Mentions in Generative Search",
         "unsortedPages": "The unsorted pages",
         "referrals": "Referral",
         "addGoogleAnalytics": "Add Google Analytics",
@@ -22367,7 +21852,6 @@
       "searchConsole_keyword": "A keyword",
       "searchConsole_page": "A page",
       "searchConsole_indexingReason": "A reason pages aren’t indexed",
-      "visibility_backlinks": "Backlinks",
       "visibility_keywords": "Keywords",
       "visibility_keywordRecord": "A keyword",
       "visibility_keywordsBandsMoved": "Keywords that moved",
@@ -22375,15 +21859,13 @@
       "visibility_competitors": "Competitors",
       "visibility_competitorsRival": "A competitor",
       "visibility_aiShare": "Share of voice",
-      "visibility_mentions": "Web mentions",
       "visibility_reviews": "Your reviews",
-      "visibility_paid": "Paid search",
       "visibility_audit": "Site audit",
       "visibility_backlinksDomain": "A linking website",
-      "visibility_backlinksAnchor": "An anchor",
       "visibility_business": "A local business",
       "visibility_question": "A question",
-      "visibility_website": "A website AI cites"
+      "visibility_website": "A website AI cites",
+      "visibility_backlinksLink": "A backlink"
     },
     "month": {
       "label": "Month",

@@ -268,6 +268,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   siteCrawls: forever("each crawl, which the Site audit compares"),
   siteCrawlPages: LATEST,
   siteCrawlLinks: LATEST,
+  siteCrawlPageHistory: forever("each crawl's count per page, which a page's own site audit charts over 12 months"),
   siteListQuestions: LATEST,
   siteListAiSummary: LATEST,
   siteSummaryRequests: LATEST,

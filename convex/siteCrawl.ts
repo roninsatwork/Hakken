@@ -288,3 +288,44 @@ export async function readSiteAudit(ctx: SiteReader, args: { siteId: Id<"company
     }),
   };
 }
+
+/**
+ * Every site audit since a month's first day, oldest first, with its problems counted by how serious: Site audit's
+ * "Problems found" bars and a problem's "Pages with this problem", one bar for each visit over the last 12 months
+ * (site-audit-redo-plan-2026-11-30.md). A month's bar is its newest visit, chosen on screen.
+ */
+export const siteAuditYear = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: { siteId: v.id("companyWebsites"), from: v.string() },
+  returns: v.array(v.object({
+    day: v.string(),
+    pagesCrawled: v.number(),
+    onPageScore: v.union(v.number(), v.null()),
+    errors: v.number(),
+    warnings: v.number(),
+    notices: v.number(),
+    issues: v.array(v.object({ check: v.string(), pages: v.number() })),
+  })),
+  handler: async (ctx, args) => await readSiteAuditYear(ctx, args),
+});
+
+/** A year of site audits is twelve monthly visits; a site visited more often keeps its newest per month on screen. */
+const AUDITS_IN_A_YEAR = 60;
+
+export async function readSiteAuditYear(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; from: string }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const crawls = await ctx.db
+    .query("siteCrawls")
+    .withIndex("by_site_day", (q) => q.eq("websiteId", site.website._id).gte("day", args.from))
+    .take(AUDITS_IN_A_YEAR);
+  return crawls.map((crawl) => {
+    const counts = { errors: 0, warnings: 0, notices: 0 };
+    for (const issue of crawl.issues) {
+      const severity = CRAWL_ISSUES[issue.check];
+      if (severity === "ERROR") counts.errors += 1;
+      else if (severity === "WARNING") counts.warnings += 1;
+      else if (severity === "NOTICE") counts.notices += 1;
+    }
+    return { day: crawl.day, pagesCrawled: crawl.pagesCrawled, onPageScore: crawl.onPageScore ?? null, ...counts, issues: crawl.issues.filter((issue) => CRAWL_ISSUES[issue.check] !== undefined) };
+  });
+}

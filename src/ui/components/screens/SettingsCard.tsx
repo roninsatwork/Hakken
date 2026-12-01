@@ -166,7 +166,8 @@ export function FieldHint({ children, id }: { children: ReactNode; id?: string }
  * under the text on a narrow screen.
  */
 export function SettingRow({ label, description, children }: {
-  label: string;
+  /** Words, or a link to the thing the row is about (a website's own Schedules, from its company's). */
+  label: ReactNode;
   description?: ReactNode;
   children: ReactNode;
 }) {
@@ -234,7 +235,12 @@ export function Switch({ label, checked, onChange, disabled = false, className }
       aria-label={label}
       title={label}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
+      // A switch in a table row that opens its own page flips only itself, never the row's click
+      // (a website's Sources, monthly-collection-plan-2026-11-30.md).
+      onClick={(event) => {
+        event.stopPropagation();
+        onChange(!checked);
+      }}
       className={cn("shrink-0 disabled:cursor-not-allowed disabled:opacity-50", className)}
     >
       <span

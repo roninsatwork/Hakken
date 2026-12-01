@@ -174,7 +174,7 @@ describe("a switched-off section fetches nothing new for that company", () => {
     const listed = await t.query(internal.seoAgentRuns.listCollectingCompanies, { cursor: null });
     expect(listed.companies.map((company) => company.companyId)).not.toContain(seeded.companyId);
 
-    const opened = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: seeded.companyId, trigger: "MANUAL" }));
+    const opened = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: seeded.companyId, trigger: "SCHEDULE" }));
     expect(opened).toMatchObject({ ok: false, cycleId: null });
     expect(await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).toEqual([]);
   });

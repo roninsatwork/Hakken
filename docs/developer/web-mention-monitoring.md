@@ -15,6 +15,12 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:45:32 GMT (Europe/London)
 > **Source path:** `docs/developer/web-mention-monitoring.md` · **Status:** Current
 
+> **Removed from Visibility on 30 November 2026.** All mentions, Against rivals and Where to get listed came off at
+> Anthony's word ("Remove where to get listed too"): their addresses forward to the Overview, and their eye, chat-app and
+> Ask Hakken screens are gone. The purchases (`web_mentions`, the AI page check, `link_gap`) still run, because
+> Generative Search's page for one website AI cites reads them; the reads in `siteWebMentions.ts` stay for now. See
+> [web-mentions-removal-2026-11-30.md](../plans/active/web-mentions-removal-2026-11-30.md).
+
 Web mentions is a shared retained page list with tenant-scoped report context and a paired-rival backlink-gap dataset. `webMentions.ts` owns planning, parsing, relevance decisions and filing; `siteWebMentions.ts` owns the customer read projections. The UI routes under `src/app/(dashboard)/app/sites/[siteId]/mentions/` provide All mentions, Against rivals and Where to get listed. None sends outreach or writes a public listing.
 
 ## Planning And Provider Operations

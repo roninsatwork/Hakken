@@ -1,5 +1,5 @@
 import { convexTest } from "convex-test";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -150,37 +150,33 @@ describe("running a DataForSEO agent", () => {
       });
     });
 
-  test("the Planner's mode decides whether a company's cadence is respected", async () => {
+  test("the Planner opens a company's collection only once one of its websites is due", async () => {
+    // Every run is Live since 2026-11-30: its Test mode, which added
+    // everything on every run, went (monthly-collection-plan-2026-11-30.md).
     const t = harness();
     const { agentId } = await setup(t, "DATAFORSEO_PLANNER");
     const { companyId, websiteId, runId } = await collectingCompany(t, agentId, "Ronins Agency");
-    const open = async (mode: "TEST" | "LIVE") => {
-      const opened = await t.mutation(internal.seoAgentRuns.openCompanyCycle, { companyId, runId, mode });
+    const open = async () => {
+      const opened = await t.mutation(internal.seoAgentRuns.openCompanyCycle, { companyId, runId });
       if (!opened.cycleId) return opened.notDue ? "NOT_DUE" : opened.message;
       const cycle = await t.run(async (ctx) => await ctx.db.get(opened.cycleId!));
       await t.run(async (ctx) => await ctx.db.patch(opened.cycleId!, { status: "DONE" }));
       return cycle?.trigger;
     };
 
-    // Never collected: Test adds everything, and Live finds it due.
-    expect(await open("TEST")).toBe("MANUAL");
-    expect(await open("LIVE")).toBe("SCHEDULE");
-    // Collected just now: Test still adds everything; Live opens nothing at all,
-    // rather than a collection with nothing in it.
+    // Never collected: due.
+    expect(await open()).toBe("SCHEDULE");
+    // Collected just now: nothing at all, rather than a collection with nothing in it.
     await collectedJustNow(t, companyId, websiteId);
-    expect(await open("TEST")).toBe("MANUAL");
-    expect(await open("LIVE")).toBe("NOT_DUE");
-    // Unset reads as Test.
-    expect(await t.query(internal.seoAgentRuns.readPlannerMode, { runId })).toBe("TEST");
+    expect(await open()).toBe("NOT_DUE");
   });
 
-  test("a Live Planner run leaves a company with nothing due alone, and names it", async () => {
+  test("a Planner run leaves a company with nothing due alone, and names it", async () => {
     // Once a company's own row stopped waking anything, the Planner runs on its
     // own schedule and meets every company collecting on every run. One not
     // yet due must not get an empty collection each time.
     const t = harness();
     const { agentId } = await setup(t, "DATAFORSEO_PLANNER");
-    await t.run(async (ctx) => await ctx.db.patch(agentId, { plannerMode: "LIVE" }));
     const { companyId, websiteId, runId } = await collectingCompany(t, agentId, "Korda");
     await collectedJustNow(t, companyId, websiteId);
     const cyclesBefore = (await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).length;
@@ -190,147 +186,7 @@ describe("running a DataForSEO agent", () => {
     expect(await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).toHaveLength(cyclesBefore);
     expect(await t.run(async (ctx) => await ctx.db.get(runId))).toMatchObject({
       status: "SUCCESS",
-      finalOutput: "Live mode. Not due yet: Korda. Nothing was added to the queue.",
+      finalOutput: "Not due yet: Korda. Nothing was added to the queue.",
     });
-  });
-});
-
-describe("Collect now", () => {
-  // Held still, so what Collect now starts is seen being started without the
-  // work list being written or anything being sent to DataForSEO.
-  beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
-
-  /** A company collecting data, both DataForSEO agents, and a super admin at the button. */
-  async function collecting(t: ReturnType<typeof harness>, { switchedOn = true, collectorOn = true } = {}) {
-    const ids = await t.run(async (ctx) => {
-      const userId = await ctx.db.insert("users", {
-        name: "Super", email: "su@test.com", role: "SUPER_ADMIN" as const, createdAt: Date.now(),
-      });
-      const agent = (name: string, systemKey: string, isActive: boolean) => ctx.db.insert("agents", {
-        name, modelId: "model-test", thinkingMode: false, isActive, systemKey, createdAt: Date.now(), updatedAt: Date.now(),
-      });
-      const plannerId = await agent("Queue Planner", "DATAFORSEO_PLANNER", true);
-      const collectorId = await agent("Agent Collector", "DATAFORSEO_COLLECTOR", collectorOn);
-      const companyId = await ctx.db.insert("companies", { name: "Korda", createdAt: Date.now() });
-      await ctx.db.insert("schedules", {
-        name: "SEO data — Korda", companyId, intervalStr: "monthly",
-        isActive: switchedOn, createdAt: Date.now(), createdBy: userId,
-      });
-      return { userId, plannerId, collectorId, companyId };
-    });
-    return { ...ids, admin: t.withIdentity({ subject: ids.userId }) };
-  }
-
-  /** One request in a collection, in the state given. */
-  const request = (t: ReturnType<typeof harness>, cycleId: Id<"seoCollectionCycles">, status: "PENDING" | "SUBMITTED") =>
-    t.run(async (ctx) => await ctx.db.insert("seoDataPulls", {
-      operationId: "site_crawl", family: "OnPage", mode: "QUEUED", taskArgsJson: "{}", status, cycleId,
-      tag: `t-${Math.random()}`, costUsd: 0, sandbox: false, submittedAt: Date.now(), dueAt: Date.now(),
-    }));
-
-  const jobs = (t: ReturnType<typeof harness>) =>
-    t.run(async (ctx) => await ctx.db.system.query("_scheduled_functions").collect());
-  const runsOf = (t: ReturnType<typeof harness>, agentId: string) =>
-    t.run(async (ctx) => (await ctx.db.query("agentRuns").collect()).filter((run) => run.agentId === agentId));
-
-  test("queues everything for the company, then starts the Collector once the work list is written", async () => {
-    const t = harness();
-    const { admin, companyId, plannerId, collectorId } = await collecting(t);
-
-    const { outcome, cycleId } = await admin.mutation(api.seoAgentRuns.collectNow, { companyId });
-
-    expect(outcome).toBe("QUEUED");
-    const cycle = await t.run(async (ctx) => await ctx.db.get(cycleId));
-    // MANUAL: every website, whatever its cadence says is due. A Planner run opened it.
-    expect(cycle).toMatchObject({ companyId, trigger: "MANUAL", status: "EXPANDING" });
-    const [plannerRun] = await runsOf(t, plannerId);
-    expect(plannerRun).toMatchObject({ _id: cycle?.agentRunId, triggerType: "MANUAL", title: "Collect now — Korda" });
-    // Nothing is sent before the work list exists.
-    expect(await runsOf(t, collectorId)).toHaveLength(0);
-
-    await t.run(async (ctx) => await ctx.db.patch(cycleId, { status: "SENDING", plannedCount: 12, reusedCount: 3 }));
-    const finish = (await jobs(t)).find((job) => job.name.includes("finishCollectNow"));
-    await t.action(internal.seoAgentRuns.finishCollectNow, finish!.args[0]);
-
-    expect(await t.run(async (ctx) => await ctx.db.get(plannerRun._id))).toMatchObject({
-      status: "SUCCESS",
-      finalOutput: "Collect now for Korda: 12 added to the queue, 3 served from data already held. Started the DataForSEO Collector to send it.",
-    });
-    const [collectorRun] = await runsOf(t, collectorId);
-    expect(collectorRun).toMatchObject({ triggerType: "MANUAL", title: "Collect now — Korda", status: "QUEUED" });
-    // Started the way its Run button and its schedule start it: its job, not a model.
-    const sends = (await jobs(t)).filter((job) => job.name.includes("runSeoRoleNow"));
-    expect(sends.map((job) => job.args[0])).toEqual([expect.objectContaining({ role: "DATAFORSEO_COLLECTOR", runId: collectorRun._id })]);
-    expect((await jobs(t)).some((job) => job.name.includes("runTriggeredAgentObjective"))).toBe(false);
-  });
-
-  test("is refused while the company's collection is switched off, and queues nothing", async () => {
-    const t = harness();
-    const { admin, companyId } = await collecting(t, { switchedOn: false });
-
-    await expect(admin.mutation(api.seoAgentRuns.collectNow, { companyId })).rejects.toThrow(/switched off for Korda/);
-    expect(await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).toHaveLength(0);
-  });
-
-  test("names an agent that is switched off", async () => {
-    const t = harness();
-    const { admin, companyId } = await collecting(t, { collectorOn: false });
-
-    await expect(admin.mutation(api.seoAgentRuns.collectNow, { companyId })).rejects.toThrow(/Agent Collector is switched off/);
-    expect(await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).toHaveLength(0);
-  });
-
-  test("never queues twice: a collection with requests still to send is sent, by one Collector at a time", async () => {
-    const t = harness();
-    const { admin, companyId, collectorId } = await collecting(t);
-    const cycleId = await t.run(async (ctx) => await ctx.db.insert("seoCollectionCycles", {
-      companyId, trigger: "SCHEDULE", status: "SENDING", plannedCount: 40, reusedCount: 0, sentCount: 10,
-      readyCount: 0, failedCount: 0, totalCostUsd: 0, startedAt: Date.now(),
-    }));
-    await request(t, cycleId, "PENDING");
-
-    expect(await admin.mutation(api.seoAgentRuns.collectNow, { companyId })).toEqual({ outcome: "SENDING", cycleId });
-    expect(await admin.mutation(api.seoAgentRuns.collectNow, { companyId })).toEqual({ outcome: "ALREADY_SENDING", cycleId });
-
-    expect(await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).toHaveLength(1);
-    expect(await runsOf(t, collectorId)).toHaveLength(1);
-  });
-
-  test("a collection that has sent everything and only waits for answers does not hold up a fresh one", async () => {
-    // Korda, 2026-09-25: one site crawl still unanswered from the day before
-    // kept its collection open, and Collect now would have queued nothing.
-    const t = harness();
-    const { admin, companyId } = await collecting(t);
-    const waiting = await t.run(async (ctx) => await ctx.db.insert("seoCollectionCycles", {
-      companyId, trigger: "MANUAL", status: "COLLECTING", plannedCount: 147, reusedCount: 33, sentCount: 160,
-      readyCount: 148, failedCount: 0, totalCostUsd: 7.85, startedAt: Date.now() - 60_000,
-    }));
-    await request(t, waiting, "SUBMITTED");
-
-    const { outcome, cycleId } = await admin.mutation(api.seoAgentRuns.collectNow, { companyId });
-
-    expect(outcome).toBe("QUEUED");
-    expect(cycleId).not.toBe(waiting);
-    // The old one keeps waiting for its answer.
-    expect(await t.run(async (ctx) => await ctx.db.get(waiting))).toMatchObject({ status: "COLLECTING" });
-  });
-
-  test("pressed while the work list is still being written, it sends the list once it is", async () => {
-    const t = harness();
-    const { admin, companyId, collectorId } = await collecting(t);
-    const cycleId = await t.run(async (ctx) => await ctx.db.insert("seoCollectionCycles", {
-      companyId, trigger: "MANUAL", status: "EXPANDING", plannedCount: 0, reusedCount: 0, sentCount: 0,
-      readyCount: 0, failedCount: 0, totalCostUsd: 0, startedAt: Date.now(),
-    }));
-
-    expect(await admin.mutation(api.seoAgentRuns.collectNow, { companyId })).toEqual({ outcome: "BEING_QUEUED", cycleId });
-    expect(await runsOf(t, collectorId)).toHaveLength(0);
-
-    await t.run(async (ctx) => await ctx.db.patch(cycleId, { status: "SENDING", plannedCount: 8 }));
-    const wait = (await jobs(t)).find((job) => job.name.includes("sendWhenWritten"));
-    await t.action(internal.seoAgentRuns.sendWhenWritten, wait!.args[0]);
-
-    expect(await runsOf(t, collectorId)).toHaveLength(1);
   });
 });

@@ -15,6 +15,9 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:42:27 GMT (Europe/London)
 > **Source path:** `docs/end-user/paid-search-reports.md` · **Status:** Current
 
+> **Removed on 30 November 2026.** Paid search is no longer in Visibility. Its two pages now open the website's Overview.
+> The rest of this guide describes the pages as they were.
+
 Paid search in Hakken describes advertising observations saved from third-party search evidence. It helps a team see whether a website appeared to advertise, which paid searches were retained, estimated visits and estimated costs. Use it for investigation and competitor context. It is not a connected Google Ads account, an invoice view or a campaign editor.
 
 Open a website in Visibility and select Paid search at `/app/sites/[siteId]/paid`. Paid keywords is at `/paid/keywords`. The website must be held by the active company; the same reporting foundation can describe an owned website or a tracked competitor. A competitor report does not expose that company's advertising account or financial records.

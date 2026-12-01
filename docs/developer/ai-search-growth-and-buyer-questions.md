@@ -22,7 +22,7 @@ status: Current
 
 The growth route is `src/app/(dashboard)/app/insights/ai-search/page.tsx`, calling `insightsAiSearch`. Its tenant selector verifies a requested holding and restricts to OWNED, defaulting to the first company-owned holding. It passes no general selected-period parameter.
 
-Buyer-panel UI is composed by `src/app/(dashboard)/app/sites/_components/useBuyerPanel.tsx` on the owned site's `ai/answers/page.tsx`. `sitePanel` checks `requireMySite` and OWNED, then projects saved panel and private-list membership. The query is read-only; synchronization and generation are internal after-week work.
+Buyer-panel UI was composed by `useBuyerPanel.tsx` on the owned site's Full answers page. Both were removed on 30 November 2026 (`docs/plans/active/full-answers-removal-plan-2026-11-25.md`); the panel stays off until Buyer questions is switched on, and the hook can be restored from commit 732b07c5. `sitePanel` checks `requireMySite` and OWNED, then projects saved panel and private-list membership. The query is read-only; synchronization and generation are internal after-week work.
 
 `websitesOf` reads the owned shared website plus at most five `loadRivalHolds`. AI evidence uses `listHold(site)` and resolved site.place. Private question identity must remain separated from shared website facts; a shared hostname is not permission to inspect another company's selected prompts.
 

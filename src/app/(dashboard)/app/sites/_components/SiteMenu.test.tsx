@@ -16,7 +16,7 @@ vi.mock("next/navigation", async () => ({
 
 const counts: MenuCounts = {
   keywords: 2545, pages: 529, top3: 18, referringDomains: 505, brokenBacklinks: 2, aiNamed: 1, aiAsked: 4,
-  trackedSearches: 5, trackedFanOut: 8, rankedUp: 0, rankedDown: 0, suggestions: 0, citedPages: 1, yourPages: 175,
+  suggestions: 0, citedPages: 1,
 };
 
 const menu = () => screen.getByRole("navigation", { name: "sites.menu.label" });
@@ -35,43 +35,42 @@ describe("the Sites side menu", () => {
     expect(menu()).toBeInTheDocument();
     expect(group("site")).toHaveAttribute("aria-expanded", "true");
     expect(group("keywords")).toHaveAttribute("aria-expanded", "true");
-    expect(group("ai")).toHaveAttribute("aria-expanded", "false");
+    expect(group("local")).toHaveAttribute("aria-expanded", "false");
     expect(page("overview")).toBeInTheDocument();
     expect(page("keywordsAll")).toHaveAttribute("aria-current", "page");
     expect(page("aiMentions")).not.toBeInTheDocument();
   });
 
-  // docs/plans/active/page-groups-plan.md, decision 4: under Site, right after Overview, with its count.
-  it("lists Your pages right after Overview, with every page counted beside it", () => {
+  // Your assets and Your pages came off on 30 November 2026 (your-assets-and-pages-removal-2026-11-30.md): Site is
+  // Overview, then Site audit.
+  it("lists Site audit right after Overview, with no Your assets or Your pages", () => {
     pathname.current = "/app/sites/site_1/keywords";
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    const site = screen.getAllByRole("link").map((link) => link.textContent ?? "").filter((label) => /overview|yourPages|siteAudit/.test(label));
+    const site = screen.getAllByRole("link").map((link) => link.textContent ?? "").filter((label) => /overview|siteAudit/.test(label));
     expect(site[0]).toMatch(/overview/);
-    expect(site[1]).toMatch(/yourPages/);
-    expect(site[1]).toMatch(/175/);
-    expect(site[2]).toMatch(/siteAudit/);
-    expect(page("yourPages")).toHaveAttribute("href", "/app/sites/site_1/your-pages");
+    expect(site[1]).toMatch(/siteAudit/);
+    for (const id of ["assets", "yourPages"]) expect(page(id)).not.toBeInTheDocument();
   });
 
   it("opens and closes a group when its heading is pressed", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    fireEvent.click(group("ai"));
-    expect(page("aiAnswers")).toBeInTheDocument();
-    fireEvent.click(group("ai"));
-    expect(page("aiAnswers")).not.toBeInTheDocument();
+    fireEvent.click(group("reviews"));
+    expect(page("reviewsYours")).toBeInTheDocument();
+    fireEvent.click(group("reviews"));
+    expect(page("reviewsYours")).not.toBeInTheDocument();
     fireEvent.click(group("site"));
     expect(page("overview")).not.toBeInTheDocument();
   });
 
   it("keeps lit the page a record's screen was opened from", () => {
     pathname.current = "/app/sites/site_1/keywords/keyword";
-    search.current = `keyword=korda&back=${encodeURIComponent("/app/sites/site_1/google/moves?direction=UP")}`;
+    search.current = `keyword=korda&back=${encodeURIComponent("/app/sites/site_1/keywords/new-lost?direction=UP")}`;
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    expect(page("googleMoves")).toHaveAttribute("aria-current", "page");
-    expect(group("google")).toHaveAttribute("aria-expanded", "true");
+    expect(page("keywordsNewLost")).toHaveAttribute("aria-current", "page");
+    expect(group("keywords")).toHaveAttribute("aria-expanded", "true");
     search.current = "";
   });
 
@@ -90,37 +89,34 @@ describe("the Sites side menu", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
     expect(menu()).not.toHaveTextContent("sites.menu.notSetUp");
-    expect(group("ai")).toBeInTheDocument();
+    expect(group("local")).toBeInTheDocument();
   });
 
-  // Anthony, 2026-10-03: in Google results, right after Your searches — not a group of its own.
-  it("lists Tracked fan-out queries right after Your searches in Google results, with how many are ticked", () => {
-    pathname.current = "/app/sites/site_1/google/fan-out";
+  // Google results came off on 30 November 2026, all six pages (google-results-removal-2026-11-30.md; Anthony: "Delete
+  // the whole section. We don't need it"): Organic search is followed by Local.
+  it("no longer has a Google results group: Organic search is followed by Local", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    const google = screen.getAllByRole("link").map((link) => link.getAttribute("href"))
-      .filter((href) => href?.startsWith("/app/sites/site_1/google/"));
-    expect(google.slice(0, 3)).toEqual(["/app/sites/site_1/google/searches", "/app/sites/site_1/google/fan-out", "/app/sites/site_1/google/moves"]);
-    expect(page("googleTrackedFanOut")).toHaveAttribute("aria-current", "page");
-    expect(page("googleTrackedFanOut")).toHaveTextContent("8");
-    expect(page("googleSearches")).toHaveTextContent("5");
+    expect(screen.queryByRole("button", { name: /sites\.menu\.groups\.google\b/ })).not.toBeInTheDocument();
+    for (const id of ["googleSearches", "googleTrackedFanOut", "googleMoves", "googleAbove", "googleFeatures", "googleQuestions"]) expect(page(id)).not.toBeInTheDocument();
+    const groups = screen.getAllByRole("button").map((button) => button.textContent ?? "").filter((label) => /sites\.menu\.groups\./.test(label));
+    expect(groups.slice(0, 3)).toEqual(["sites.menu.groups.site", "sites.menu.groups.keywords", "sites.menu.groups.local"]);
   });
 
   it("shows every match while a page is being looked for, open or not", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    fireEvent.change(screen.getByLabelText("sites.menu.jumpLabel"), { target: { value: "sites.menu.pages.aiAnswers" } });
-    expect(page("aiAnswers")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("sites.menu.jumpLabel"), { target: { value: "sites.menu.pages.reviewsYours" } });
+    expect(page("reviewsYours")).toBeInTheDocument();
   });
 
   // Mentions and Share of voice moved to Generative Search (generative-search-mentions-plan-2026-11-24.md, G5;
-  // generative-search-share-of-voice-plan-2026-11-24.md, S1): Visibility's menu no longer lists them.
-  it("no longer lists Mentions or Share of voice, which are in Generative Search now", () => {
+  // generative-search-share-of-voice-plan-2026-11-24.md, S1), and Full answers came off on 30 November 2026
+  // (full-answers-removal-plan-2026-11-25.md): Visibility's menu has no AI answers group any more.
+  it("no longer has an AI answers group, its pages in Generative Search now", () => {
     renderWithProviders(<SiteMenu siteId="site_1" counts={counts} />);
 
-    fireEvent.click(group("ai"));
-    expect(page("aiAnswers")).toBeInTheDocument();
-    expect(page("aiMentions")).not.toBeInTheDocument();
-    expect(page("aiShareOfVoice")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /sites\.menu\.groups\.ai\b/ })).not.toBeInTheDocument();
+    for (const id of ["aiAnswers", "aiMentions", "aiShareOfVoice"]) expect(page(id)).not.toBeInTheDocument();
   });
 });

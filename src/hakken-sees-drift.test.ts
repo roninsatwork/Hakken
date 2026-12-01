@@ -75,6 +75,40 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/sites/[siteId]/ai/sources/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/ai/read/page.tsx",
   "src/app/(dashboard)/app/sites/[siteId]/ai/businesses/page.tsx",
+  // Full answers came off on 30 November 2026 (full-answers-removal-plan-2026-11-25.md): its old address only forwards
+  // to a question's page in Generative Search, or Mentions.
+  "src/app/(dashboard)/app/sites/[siteId]/ai/answers/page.tsx",
+  // So did Your assets and Your pages (your-assets-and-pages-removal-2026-11-30.md): their old addresses only forward,
+  // to Overview and to Pages.
+  "src/app/(dashboard)/app/sites/[siteId]/assets/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/your-pages/page.tsx",
+  // So did Google results, all six pages (google-results-removal-2026-11-30.md): their old addresses only forward, to
+  // Keywords, Fan-out queries, New and lost, Organic competitors and the Overview.
+  "src/app/(dashboard)/app/sites/[siteId]/google/searches/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/google/fan-out/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/google/moves/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/google/above/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/google/features/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/google/questions/page.tsx",
+  // So did Paid search, both pages (paid-search-removal-2026-11-30.md): their old addresses only forward to the Overview.
+  "src/app/(dashboard)/app/sites/[siteId]/paid/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/paid/keywords/page.tsx",
+  // Backlinks was trimmed to Referring domains and Broken backlinks (backlinks-trim-2026-11-30.md): the other pages' old
+  // addresses only forward to Referring domains.
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/compared/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/quality/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/where/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/all/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/anchors/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/anchors/anchor/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/ips/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/backlinks/new-lost/page.tsx",
+  // So did Web mentions, all three pages (web-mentions-removal-2026-11-30.md): their old addresses only forward to the
+  // Overview.
+  "src/app/(dashboard)/app/sites/[siteId]/mentions/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/mentions/rivals/page.tsx",
+  "src/app/(dashboard)/app/sites/[siteId]/mentions/listed/page.tsx",
   "src/app/(dashboard)/app/generative-search/[siteId]/share-of-voice/page.tsx",
   // A website in Generative Search opens on Mentions: its own address only forwards there.
   "src/app/(dashboard)/app/generative-search/[siteId]/page.tsx",

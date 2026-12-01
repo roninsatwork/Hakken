@@ -104,41 +104,21 @@ export const listSeoOperations = internalQuery({
 });
 
 /**
- * Open a collection cycle for a company and stop.
+ * Open a company's collection. Only the Planner does, on its daily run, for
+ * the websites whose day it is (monthly-collection-plan-2026-11-30.md): Collect
+ * now and the agent tool that opened one by hand went on 2026-11-30.
  *
- * The agent's whole job. It writes no requests and waits for nothing: the
- * expansion chain builds the work list and the workers send it, long after
- * this run has ended.
- */
-export const startSeoCollection = internalMutation({
-  args: {
-    companyId: v.id("companies"),
-    agentRunId: v.optional(v.id("agentRuns")),
-    trigger: v.union(v.literal("SCHEDULE"), v.literal("MANUAL")),
-  },
-  returns: v.object({
-    ok: v.boolean(),
-    cycleId: v.union(v.id("seoCollectionCycles"), v.null()),
-    message: v.string(),
-  }),
-  handler: async (ctx, args) => await openSeoCycle(ctx, args),
-});
-
-/**
- * Open a cycle, whoever asked for it.
- *
- * Extracted so the Planner agent and the agent tool are the same code
- * rather than two copies that drift. The one-open-cycle rule is the reason
- * this must not be duplicated: a second copy that forgot it would plan the
- * same work twice, and the only thing between that and a doubled bill would be
- * the idempotency key, which is a safety net rather than a plan.
+ * The one-open-cycle rule is why this must stay one function: a second copy
+ * that forgot it would plan the same work twice, and the only thing between
+ * that and a doubled bill would be the idempotency key, which is a safety net
+ * rather than a plan.
  */
 export async function openSeoCycle(
   ctx: MutationCtx,
   args: {
     companyId: Id<"companies">;
     agentRunId?: Id<"agentRuns">;
-    trigger: "SCHEDULE" | "MANUAL";
+    trigger: "SCHEDULE";
   },
 ): Promise<{ ok: boolean; cycleId: Id<"seoCollectionCycles"> | null; message: string }> {
   {
@@ -238,12 +218,17 @@ export async function openSeoCycleOf(
 }
 
 /**
- * Ask for one operation on one host, off-schedule.
+ * Buy a website's two-year history by hand, once (`byHandOnly`, the two
+ * history calls; dataForSeoLinkOperations.ts), run from the command line:
  *
- * Goes through the same reuse check as a scheduled cycle, so an ad hoc
- * question cannot buy something the platform already holds. This is the door
- * the customer-facing version will use too, which is why the entitlement check
- * is here and not in the caller.
+ *   npx convex run seoTools:requestSeoPull '{"companyId":"…","host":"example.com","operationId":"ranking_history"}'
+ *
+ * Nothing else is bought by hand: each website's data comes in one complete
+ * pull a month, on its own day (monthly-collection-plan-2026-11-30.md). Until
+ * 2026-11-30 an agent tool reached this for any operation.
+ *
+ * Goes through the same reuse check as a scheduled cycle, so it cannot buy
+ * something the platform already holds.
  */
 export const requestSeoPull = internalMutation({
   args: {
@@ -263,6 +248,12 @@ export const requestSeoPull = internalMutation({
       throw appError(
         "INVALID_INPUT",
         `There is no operation called '${args.operationId}'. List the operations to see what can be asked.`,
+      );
+    }
+    if (!operation.byHandOnly) {
+      throw appError(
+        "INVALID_INPUT",
+        `${operation.id} comes in each website's monthly collection. Only the two-year history is bought by hand.`,
       );
     }
 

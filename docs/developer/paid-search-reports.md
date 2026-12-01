@@ -15,6 +15,12 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:42:27 GMT (Europe/London)
 > **Source path:** `docs/developer/paid-search-reports.md` · **Status:** Current
 
+> **Removed on 30 November 2026.** Paid search came off Visibility at Anthony's word ("lets remove this section next and
+> whatever it buys"): both pages now forward to the website's Overview, adverts are no longer filed, and `convex/sitePaid.ts`
+> is gone. The keyword purchase the adverts came in is still bought for Organic search. What was built and what stays:
+> [paid-search-removal-2026-11-30.md](../plans/active/paid-search-removal-2026-11-30.md). The rest of this guide describes
+> the feature as it was.
+
 Paid search is a read projection of advertisements separated from the existing domain ranked-keywords response. `convex/sitePaid.ts` files and lists those rows. The frontend overview reads shared site-series evidence, and the keyword page reads the bounded current paid list. No campaign creation, bid editing, account-authenticated spend retrieval or public advertising write is implemented by these handlers.
 
 ## Entry Points And Scope

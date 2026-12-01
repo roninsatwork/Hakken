@@ -3,9 +3,9 @@ import en from "@/messages/en.json";
 import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import { bandSquareSees } from "./eyeData/visibilityKeywords";
-import { allBacklinksSees, anchorSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "./eyeData/visibilityLinkLists";
+import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "./eyeData/visibilityLinkLists";
 import { activitySees, businessSees, listingsSees, mapsSees, nearbySees, profileSees } from "./eyeData/visibilityLocal";
-import { questionSees, sourceWebsiteSees, sourcesSees, yourPagesEye } from "./eyeData/visibilityRadar";
+import { questionSees, sourceWebsiteSees, sourcesSees } from "./eyeData/visibilityRadar";
 import { findingWords } from "./findings";
 import { pageDataFor } from "./pageData";
 import { pageFindings } from "./pageFindings";
@@ -67,11 +67,16 @@ function expectHeadline(lines: readonly string[], headline: RegExp, least = 4) {
 function screens(period: Period): Record<string, unknown> {
   const activity = HELD.activity.periods[period];
   return {
-    "visibility.backlinksDomains": linkingWebsitesSees(HELD.referringDomains, HELD.linkTotals, { linkingNow: names.linkingNow, stoppedLinking: names.stoppedLinking }),
-    "visibility.backlinksDomain": linkingWebsiteSees(HELD.linkingWebsite, HELD.linkTotals, { noAnchor, followedHeld: names.followedHeld, lostHeld: names.lostHeld }),
-    "visibility.backlinksBroken": brokenLinksSees(HELD.brokenBacklinks, HELD.linkTotals, { brokenLinks: names.brokenLinks, brokenFollowed: names.brokenFollowed, brokenWebsites: names.brokenWebsites }),
-    "visibility.backlinksAll": allBacklinksSees(HELD.backlinks, HELD.linkTotals, { lostLinks: names.lostLinks, lostStrongest: names.lostStrongest, redirectedLinks: names.redirectedLinks, notFollowedLinks: names.notFollowedLinks }),
-    "visibility.backlinksAnchor": anchorSees(HELD.anchorRecord, HELD.linkTotals, { noAnchor, wholeWebsite: names.wholeWebsite }),
+    // The charts' 12 months as each screen draws them, saved on 1 December 2026 (backlinks-charts-plan-2026-12-01.md).
+    "visibility.backlinksDomains": linkingWebsitesSees(
+      HELD.referringDomains,
+      HELD.linkTotals,
+      { linkingNow: names.linkingNow, stoppedLinking: names.stoppedLinking, referringDomainsYear: names.referringDomainsYear, domainRankYear: names.domainRankYear, lostYear: names.lostYear, newYear: names.newYear },
+      HELD.referringDomainsYear,
+    ),
+    "visibility.backlinksDomain": linkingWebsiteSees(HELD.linkingWebsite, HELD.linkTotals, { noAnchor, followedHeld: names.followedHeld, lostHeld: names.lostHeld }, (HELD.referringDomains as { rows: never[] }).rows.slice(0, 10)),
+    "visibility.backlinksBroken": brokenLinksSees(HELD.brokenBacklinks, HELD.linkTotals, { brokenLinks: names.brokenLinks, brokenFollowed: names.brokenFollowed, brokenWebsites: names.brokenWebsites, brokenSince: names.brokenSince }, HELD.brokenYear),
+    "visibility.backlinksLink": backlinkSees(HELD.backlinkRecord, (HELD.backlinkRecord as { site: never }).site, { noAnchor, thisBacklink: names.thisBacklink, linksAverage: names.linksAverage, followedHeld: names.followedHeld, lostHeld: names.lostHeld }),
     "visibility.keywordsBandsMoved": bandSquareSees(HELD.bandMovedDown, HELD.bandMoves, { from: "p11_20", to: "p21_50" }, { square: `From ${bands.p11_20} to ${bands.p21_50}`, from: bands.p11_20, to: bands.p21_50 }),
     "visibility.localProfile": profileSees(HELD.localProfile, (detail) => details[detail] ?? detail, { searchesChecked: names.searchesChecked, rivalsAverage: names.rivalsAverage, reviewsAnswered: names.reviewsAnswered, detailsToFix: names.detailsToFix }),
     "visibility.localMaps": mapsSees(HELD.localMaps, { searchesChecked: names.searchesChecked }),
@@ -82,7 +87,6 @@ function screens(period: Period): Record<string, unknown> {
     "visibility.question": questionSees(HELD.radarQuestion, kindName, HOST, { yourRivals: names.yourRivals }),
     "visibility.radarSources": sourcesSees(HELD.radarSources, kindName, { namingYou: names.namingYou, neverBesideYou: names.neverBesideYou, besideRivals: names.besideRivals }),
     "visibility.website": sourceWebsiteSees(HELD.radarWebsite, kindName, { besideRivals: names.besideRivals, pagesNamingYou: names.pagesNamingYou }),
-    "visibility.yourPages": yourPagesEye(HELD.yourPages, { shownOnGoogle: names.shownOnGoogle, neverShown: names.neverShown, notInSitemap: names.notInSitemap, ranking: names.ranking, notCrawled: names.notCrawled }),
   };
 }
 
@@ -91,8 +95,7 @@ const HEADLINES: Record<string, RegExp> = {
   "visibility.backlinksDomains": /^Websites linking to you now holds 9\d(\.\d)?% of the list's linking websites\.$/,
   "visibility.backlinksDomain": /^mei\.org\.uk holds 28\.1% of the list's links\.$/,
   "visibility.backlinksBroken": /^Broken links: 1 of all 6972 links, 0\.01%\.$/,
-  "visibility.backlinksAll": /^Links now lost holds \d+(\.\d)?% of the list's links\.$/,
-  "visibility.backlinksAnchor": /^Website by Ronins holds 32\.2% of the list's links\.$/,
+  "visibility.backlinksLink": /^This backlink: page rank/,
   "visibility.keywordsBandsMoved": /^From 11–20 to 21–50: searches 2, against 180 for 21–50\.$/,
   "visibility.localProfile": /^Ronins: searches whose map of local businesses shows it 0, against 2 for The searches checked\.$/,
   "visibility.localMaps": /^Ronins: searches whose map of local businesses shows it 0, against 2 for The searches checked\.$/,
@@ -103,7 +106,6 @@ const HEADLINES: Record<string, RegExp> = {
   "visibility.question": /^ronins\.example holds 100% of the list's businesses the answer names\.$/,
   "visibility.radarSources": /^Websites cited in answers naming you holds 37\.8% of the list's websites\.$/,
   "visibility.website": /^reddit\.com: times cited beside you 35, against 101 for Beside your rivals\.$/,
-  "visibility.yourPages": /^Pages Google showed in the last 90 days holds 89\.6% of the list's pages\.$/,
 };
 
 describe("sixteen Visibility screens find their headline and four things on every period (Ronins, 22 November 2026)", () => {
@@ -164,8 +166,6 @@ describe("the screens' other shapes on Ronins' figures", () => {
     expect(linkingWebsitesSees(null, null, { linkingNow: "", stoppedLinking: "" })).toBeUndefined();
     expect(linkingWebsiteSees(null, null, { noAnchor, followedHeld: "", lostHeld: "" })).toBeUndefined();
     expect(brokenLinksSees(undefined, null, { brokenLinks: "", brokenFollowed: "", brokenWebsites: "" })).toBeUndefined();
-    expect(allBacklinksSees(undefined, null, { lostLinks: "", lostStrongest: "", redirectedLinks: "", notFollowedLinks: "" })).toBeUndefined();
-    expect(anchorSees(null, null, { noAnchor, wholeWebsite: "" })).toBeUndefined();
     expect(bandSquareSees(undefined, null, { from: "p11_20", to: "p21_50" }, { square: "", from: "", to: "" })).toBeUndefined();
     expect(profileSees({ office: null }, (detail) => detail, { searchesChecked: "", rivalsAverage: "", reviewsAnswered: "", detailsToFix: "" })).toBeUndefined();
     expect(mapsSees(null, { searchesChecked: "" })).toBeUndefined();
@@ -176,6 +176,5 @@ describe("the screens' other shapes on Ronins' figures", () => {
     expect(questionSees({ ...(HELD.radarQuestion as Row), found: false } as never, kindName, HOST, { yourRivals: "" })).toBeUndefined();
     expect(sourcesSees({ websites: [], yourTimes: null, yourPages: null }, kindName, { namingYou: "", neverBesideYou: "", besideRivals: "" })).toBeUndefined();
     expect(sourceWebsiteSees(null, kindName, { besideRivals: "", pagesNamingYou: "" })).toBeUndefined();
-    expect(yourPagesEye({ ...(HELD.yourPages as Row), own: false } as never, { shownOnGoogle: "", neverShown: "", notInSitemap: "", ranking: "", notCrawled: "" })).toBeUndefined();
   });
 });

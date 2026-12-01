@@ -27,99 +27,12 @@ function middleOf(values: readonly number[]): number | null {
   return sorted.length % 2 ? sorted[at] : (sorted[at - 1] + sorted[at]) / 2;
 }
 
-// --- Google results ---
-
-type AboveRow = { keyword: string; position: number | null; above: ReadonlyArray<{ domain: string; isRival: boolean }>; rivalsAbove: number; day: string | null; pageKept: boolean };
-
-/** Who ranks above you: each website above you over every search checked, rivals and the rest apart, the most first. */
-export function aboveSeen(rows: readonly AboveRow[], names: Words) {
-  const checked = rows.filter((row) => row.day !== null && row.pageKept);
-  const counts = new Map<string, { rival: boolean; above: number }>();
-  for (const row of checked) {
-    for (const result of row.above) {
-      const held = counts.get(result.domain) ?? { rival: result.isRival, above: 0 };
-      held.above += 1;
-      counts.set(result.domain, held);
-    }
-  }
-  const ranked = [...counts.entries()].map(([name, entry]) => ({ name, above: entry.above, rival: entry.rival ? 1 : 0 })).sort((left, right) => right.above - left.above);
-  return {
-    above: {
-      checked: checked.length,
-      first: checked.filter((row) => row.above.length === 0 && row.position !== null).length,
-      notOnPage: checked.filter((row) => row.position === null).length,
-      rivals: ranked.filter((row) => row.rival === 1),
-      others: ranked.filter((row) => row.rival === 0),
-      names,
-    },
-    searches: rows.map((row) => ({ keyword: row.keyword, position: row.position, above: row.above.length, rivalsAbove: row.pageKept ? row.rivalsAbove : null, day: row.day })),
-  };
-}
-
-type Features = { checked: number; totals: ReadonlyArray<{ feature: string; searches: number; withSite: number | null }> };
-
-/** Search features: the boxes against the check before the dates, and the chart's features by their names on screen. */
-export function featuresSeen(data: Features, line: Line | undefined, label: (feature: string) => string, names: Words) {
-  return {
-    across: checksFor(line, { aiOverviewRefs: (point) => point.aiOverviewRefs, localPacks: (point) => point.localPacks, featuredSnippets: (point) => point.featuredSnippets }, { host: names.host ?? "" }),
-    features: {
-      checked: data.checked,
-      totals: data.totals.map((row) => ({ name: label(row.feature), searches: row.searches, withSite: row.withSite })),
-      names: { withSite: names.withSite ?? "" },
-    },
-  };
-}
-
-type MoveRow = { keyword: string; position: number | null; previousPosition: number | null; change: number; volume: number | null; traffic: number | null; page: string };
-
 /** How a chart's step is written: the screen's own formatters, or British English on the server. */
 export type StepLabels = { month: (month: string) => string; day: (day: string) => string };
 export const ENGLISH_STEPS: StepLabels = {
   month: (month) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
   day: (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }),
 };
-
-/** Wins and losses: moves up against down over the dates and the span before, the chart's steps, the table's moves. */
-export function winsLossesSeen(line: Line | undefined, before: Line | undefined, rows: readonly MoveRow[] | undefined, step: "day" | "week" | "month", names: Words, labels: StepLabels = ENGLISH_STEPS) {
-  const points = line?.points ?? [];
-  const sum = (list: readonly Point[], field: "rankedUp" | "rankedDown") => list.reduce((total, point) => total + point[field], 0);
-  const was = before?.points;
-  // Moves come at checks: each span's checks that counted any, so the rules compare spans of as many checks.
-  const checks = (list: readonly Point[]) => list.filter((point) => point.rankedUp + point.rankedDown > 0).length;
-  return {
-    winsLosses: {
-      up: sum(points, "rankedUp"), down: sum(points, "rankedDown"), checks: checks(points),
-      ...(was && was.length > 0 ? { upBefore: sum(was, "rankedUp"), downBefore: sum(was, "rankedDown"), checksBefore: checks(was) } : {}),
-      names,
-    },
-    steps: points.map((point) => ({ day: point.day, label: step === "month" ? labels.month(point.day.slice(0, 7)) : labels.day(point.day), up: point.rankedUp, down: point.rankedDown })),
-    ...(rows ? { moves: rows.map((row) => ({ keyword: row.keyword, position: row.position, previousPosition: row.previousPosition, change: row.change, volume: row.volume, traffic: row.traffic, page: row.page })) } : {}),
-  };
-}
-
-type Tracked = { keyword: string; verdict: string; lastPosition: number | null; previousPosition: number | null; bestPosition: number | null; lastCheckedDay: string | null };
-
-/** How far a search moved at its last check, or sits below its best: the eye's list keeps the biggest first. */
-function movedBy(row: Tracked): number {
-  if (row.lastPosition === null) return 0;
-  return Math.max(row.previousPosition === null ? 0 : Math.abs(row.previousPosition - row.lastPosition), row.bestPosition === null ? 0 : row.lastPosition - row.bestPosition);
-}
-
-/** Your searches: page one now and at the check before over every search, the most moved first, and the chart's lines. */
-export function searchesSeen(rows: readonly Tracked[], positions: unknown, names: Words) {
-  return {
-    standing: {
-      total: rows.length,
-      pageOne: rows.filter((row) => row.lastPosition !== null && row.lastPosition <= 10).length,
-      pageOneBefore: rows.filter((row) => row.previousPosition !== null && row.previousPosition <= 10).length,
-      slipping: rows.filter((row) => row.verdict === "SLIPPING").length,
-      searches: [...rows].sort((left, right) => movedBy(right) - movedBy(left))
-        .map((row) => ({ keyword: row.keyword, position: row.lastPosition, previousPosition: row.previousPosition, best: row.bestPosition, verdict: row.verdict, day: row.lastCheckedDay })),
-      names,
-    },
-    ...(positions ? { positions } : {}),
-  };
-}
 
 // --- Competitors ---
 
@@ -248,43 +161,7 @@ export function radarSeen(data: Radar, names: Words) {
   };
 }
 
-// --- Web mentions ---
-
-type MentionRow = { url: string; host: string; title: string | null; day: string; kind: number; tone: number; strength: number; linked: number };
-/** As `webMentions.ts` keeps them. */
-const KINDS = ["OTHER", "NEWS", "BLOG", "FORUM", "SHOP", "ORGANISATION"] as const;
-const TONES = ["NEUTRAL", "WELL", "BADLY"] as const;
-
-/** All mentions: the boxes for the dates and the span before, the kinds of website, and every page by its day. */
-export function webMentionsSeen(rows: readonly MentionRow[], range: Span & { before: Span }, words: { kinds: (kind: string) => string; kind: (kind: string) => string; tone: (tone: string) => string }, names: Words) {
-  const now = rows.filter((row) => inSpan(row.day, range));
-  const was = rows.filter((row) => inSpan(row.day, range.before));
-  return {
-    period: {
-      new: now.length, newBefore: was.length,
-      noLink: now.filter((row) => row.linked === 0).length, noLinkBefore: was.filter((row) => row.linked === 0).length,
-      well: now.filter((row) => row.tone === 1).length,
-      badly: now.filter((row) => row.tone === 2).length, badlyBefore: was.filter((row) => row.tone === 2).length,
-      kinds: KINDS.map((one, at) => ({ name: words.kinds(one), mentions: now.filter((row) => row.kind === at).length })).filter((one) => one.mentions > 0),
-      names,
-    },
-    mentions: rows.map((row) => ({ day: row.day, host: row.host, title: row.title, kind: words.kind(KINDS[row.kind] ?? "OTHER"), tone: words.tone(TONES[row.tone] ?? "NEUTRAL"), linked: row.linked, strength: row.strength })),
-  };
-}
-
-// `steps` and `lines` as a read answers them; a screen's test may hand an older shape without them.
-type MentionBusinesses = { steps?: readonly string[]; businesses: ReadonlyArray<{ host: string; you: boolean; mentions: number; before: number; well: number; badly: number; noLink: number; series: readonly number[] }> };
-
-/** Against rivals: each business's mentions in the dates and before, how they speak, and the chart's steps by date. */
-export function mentionsRivalsSeen(data: MentionBusinesses, names: Words) {
-  return {
-    group: {
-      businesses: data.businesses.map((row) => ({ name: row.host, you: row.you ? 1 : 0, mentions: row.mentions, before: row.before, well: row.well, badly: row.badly, noLink: row.noLink })),
-      middleName: names.middle ?? "",
-    },
-    steps: (data.steps ?? []).map((day, at) => ({ day, ...Object.fromEntries(data.businesses.map((row) => [row.host, row.series[at] ?? 0])) })),
-  };
-}
+// Web mentions came off Visibility on 30 November 2026, with its builders (web-mentions-removal-2026-11-30.md).
 
 // --- Reviews ---
 
@@ -328,7 +205,7 @@ export function reviewsRivalsSeen(data: ReviewBusinesses, sourceName: (source: s
   };
 }
 
-// --- The Overview, Paid search and Site audit ---
+// --- The Overview and Site audit (Paid search left on 30 November 2026, paid-search-removal-2026-11-30.md) ---
 
 type Extras = { competitors: { you: { visits: Figure; keywords: Figure }; rivals: ReadonlyArray<{ host: string; visits: Figure; keywords: Figure; shared: Figure; sharedVisits: Figure }> } };
 
@@ -344,8 +221,6 @@ export function overviewSeen(line: Line | undefined, extras: Extras | undefined,
       top3: (point) => (point.allBands ?? point.bands)?.p01_03,
       referringDomains: (point) => point.referringDomains,
       aiOverviewRefs: (point) => point.aiOverviewRefs,
-      paidKeywords: (point) => point.paidKeywords,
-      paidTraffic: (point) => point.paidTraffic,
     }, { host: line.host }),
     assistants: { engines: (newest?.ai ?? []).map((entry) => ({ name: engineLabel(entry.engine), named: entry.named, asked: entry.asked, ...(named(line.before, entry.engine) ? { namedBefore: named(line.before, entry.engine)!.named } : {}) })) },
     ...(newest?.allBands ? { bands: newest.allBands } : {}),
@@ -359,25 +234,18 @@ export function overviewSeen(line: Line | undefined, extras: Extras | undefined,
   };
 }
 
-/** Paid search: the boxes against the check before the dates (or the first in them), and every check by its day. */
-export function paidSeen(line: Line, names: Words) {
-  const points = line.points.filter((point) => point.paidKeywords !== undefined);
-  const newest = points.at(-1) ?? null;
-  const before = line.before?.paidKeywords !== undefined ? line.before : points.length > 1 ? points[0] : null;
-  return {
-    paid: newest ? {
-      ...names,
-      paidKeywords: newest.paidKeywords ?? null, paidKeywordsBefore: before?.paidKeywords ?? null,
-      paidTraffic: newest.paidTraffic ?? null, paidTrafficBefore: before?.paidTraffic ?? null,
-      day: newest.lastDay, ...(before ? { dayBefore: before.lastDay } : {}),
-    } : null,
-    checks: points.map((point) => ({ day: point.lastDay, paidKeywords: point.paidKeywords ?? null, paidTraffic: point.paidTraffic ?? null })),
-  };
-}
-
 type Audit = { day: string; pagesCrawled: number; pagesFound: Figure; onPageScore: Figure; turnedAway: unknown; issues: ReadonlyArray<{ check: string; severity: string; pages: number }> };
 
 /** Site audit: the newest crawl's boxes and problems by their names on screen, the crawls against the one before, the money pages. */
+/**
+ * Site audit's visits over the last 12 months as a line the eye reads (site-audit-redo-plan-2026-11-30.md): each visit's
+ * crawled pages and Site health, the newest against the one before it. The screen draws them as stacked bars.
+ */
+export function auditYearLine(host: string, visits: ReadonlyArray<{ day: string; pagesCrawled: number; onPageScore: number | null }>): Line {
+  const points = visits.map((visit) => ({ day: visit.day, lastDay: visit.day, crawledPages: visit.pagesCrawled, ...(visit.onPageScore !== null ? { onPageScore: Math.round(visit.onPageScore) } : {}) }) as unknown as Point);
+  return { host, isYou: true, points, before: null };
+}
+
 export function auditSeen(audit: Audit, line: Line | undefined, moneyPages: unknown, label: (check: string) => string, names: Words) {
   return {
     crawl: {
@@ -391,23 +259,6 @@ export function auditSeen(audit: Audit, line: Line | undefined, moneyPages: unkn
 }
 
 // --- Rows a screen puts together before its eye reads them ---
-
-/**
- * Tracked fan-out queries: the running searches that came from a fan-out query, the ones ticked to check every run,
- * each with what the assistants did with it (`listTrackedFanOut`, joined on the keyword).
- */
-export function trackedFanOutRows<
-  Standing extends { keyword: string; fromFanOut: boolean; isActive: boolean },
-  FanOut extends { keyword: string; queryText: string; prompt: string | null; engines: string[]; timesSeen: number | null },
->(standings: readonly Standing[], fanOut: { rows: readonly FanOut[] }): Array<Standing & Omit<FanOut, "keyword">> {
-  const byKeyword = new Map<string, FanOut>(fanOut.rows.map((row) => [row.keyword, row]));
-  return standings
-    .filter((row) => row.fromFanOut && row.isActive)
-    .map((row) => {
-      const found = byKeyword.get(row.keyword);
-      return { ...row, queryText: found?.queryText ?? row.keyword, prompt: found?.prompt ?? null, engines: found?.engines ?? [], timesSeen: found?.timesSeen ?? null } as Standing & Omit<FanOut, "keyword">;
-    });
-}
 
 /** The market map's websites as its chart draws them: a website found ranking beside you only when judged a competitor, unless every one is asked for. */
 export function marketMapRows<Row extends { role: string; kind: string | null }>(rows: readonly Row[], everything: boolean): Row[] {

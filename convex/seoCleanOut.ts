@@ -59,6 +59,7 @@ const TASKS = [
   "crawls",
   "crawlPages",
   "crawlLinks",
+  "crawlHistory",
   "crawlFigures",
   "backlinks",
   "anchors",
@@ -132,6 +133,8 @@ export const cleanStep = internalMutation({
         return await clearPage(ctx, as(await ctx.db.query("siteCrawlPages").withIndex("by_site", (q) => q.eq("websiteId", site)).paginate(paging)), args.go);
       case "crawlLinks":
         return await clearPage(ctx, as(await ctx.db.query("siteCrawlLinks").withIndex("by_site", (q) => q.eq("websiteId", site)).paginate(paging)), args.go);
+      case "crawlHistory":
+        return await clearPage(ctx, as(await ctx.db.query("siteCrawlPageHistory").withIndex("by_site", (q) => q.eq("websiteId", site)).paginate(paging)), args.go);
       case "crawlFigures": {
         // A crawl's pages and score, written onto each day's summary: the fields cleared, the days kept.
         const page = await ctx.db.query("siteDaySummaries").withIndex("by_site_day", (q) => q.eq("websiteId", site)).paginate(paging);
@@ -277,7 +280,8 @@ export const afterCleanOut = internalMutation({
 const LABELS: Record<Task, string> = {
   crawls: "crawls",
   crawlPages: "crawled pages",
-  crawlLinks: "crawled broken links",
+  crawlLinks: "crawled broken and insecure links",
+  crawlHistory: "each crawl's problems per page",
   crawlFigures: "days' crawl figures",
   backlinks: "links (every link, one per site, broken)",
   anchors: "link words",

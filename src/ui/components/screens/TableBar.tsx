@@ -6,7 +6,7 @@ import type { PagedFooterSpec } from "./DataTable";
 
 /** What a table's rows are, for its count: "807 keywords", "531 linking websites". */
 export type TableNoun =
-  | "keywords" | "searches" | "pages" | "websites" | "linkingWebsites" | "links" | "anchors" | "addresses"
+  | "keywords" | "searches" | "pages" | "websites" | "linkingWebsites" | "referringDomains" | "backlinks" | "brokenBacklinks" | "links" | "anchors" | "addresses"
   | "results" | "answers" | "queries" | "problems" | "sections" | "folders" | "checks" | "days" | "weeks" | "months" | "groups" | "adverts"
   | "questionsAndSearches" | "updates" | "positions" | "kinds"
   // Clarity's recordings worth watching (agents-and-clarity-plan.md, CM2).
@@ -82,6 +82,7 @@ export function TableBar({
   description,
   children,
   actions,
+  of,
 }: {
   /** The table's footer: its total, and whether the list is still on its way. */
   footer: Pick<PagedFooterSpec, "isLoading" | "totalCount">;
@@ -93,9 +94,14 @@ export function TableBar({
   children?: ReactNode;
   /** On the right: the download. */
   actions?: ReactNode;
+  /**
+   * The whole of what the list is part of, when it shows only some: "50 of 1,981", a linking website's backlinks
+   * beside all it sends (backlinks-charts-plan-2026-12-01.md). Added to the shared bar rather than drawn beside it.
+   */
+  of?: number;
 }) {
   const t = useTranslations("ui.tableBar");
-  const count = footer.isLoading ? "…" : t(noun, { count: footer.totalCount });
+  const count = footer.isLoading ? "…" : of !== undefined ? t("of", { count: footer.totalCount, of }) : t(noun, { count: footer.totalCount });
   return (
     <div data-part="table-bar" className="flex flex-wrap items-center justify-between gap-3 border-b border-border-dim/50 bg-background/50 px-4 py-3">
       {title ? (

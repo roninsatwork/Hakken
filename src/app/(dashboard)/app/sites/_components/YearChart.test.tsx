@@ -26,7 +26,7 @@ describe("the last 12 months", () => {
 });
 
 /**
- * The year chart (Anthony, 28 November 2026: "make it a standard chart we can reuse"): its ways of drawing in a Lines
+ * The year chart (Anthony, 28 November 2026: "make it a standard chart we can reuse"): its ways of drawing in a Compare
  * menu ("make this a drop down too please"), and the figures in a Show tick list, never a row of tick boxes ("too many
  * ticks that should be in a multi-select drop down").
  */
@@ -37,15 +37,15 @@ describe("the year chart", () => {
 
   it("opens on the website's own figures, the ones ticked to start named in the Show menu, and no tick boxes", () => {
     draw();
-    expect(screen.getByRole("combobox", { name: "Lines" })).toHaveValue("you");
+    expect(screen.getByRole("combobox", { name: "Compare" })).toHaveValue("you");
     expect(screen.getByText("Estimated visits, Keywords")).toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByText("The last 12 months, whatever dates you choose. Each line has its own scale.")).toBeInTheDocument();
   });
 
-  it("offers Tracked websites and Years only when it has their figures", () => {
+  it("offers Competitors and Last year only when it has their figures", () => {
     draw();
-    expect([...(screen.getByRole("combobox", { name: "Lines" }) as HTMLSelectElement).options].map((option) => option.value)).toEqual(["you"]);
+    expect([...(screen.getByRole("combobox", { name: "Compare" }) as HTMLSelectElement).options].map((option) => option.value)).toEqual(["you"]);
   });
 
   it("draws one figure for the website and the websites it tracks, picked in a Websites tick list, and says so", () => {
@@ -58,7 +58,7 @@ describe("the year chart", () => {
       },
       onLinesChange: told,
     });
-    fireEvent.change(screen.getByRole("combobox", { name: "Lines" }), { target: { value: "tracked" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Compare" }), { target: { value: "tracked" } });
     expect(told).toHaveBeenCalledWith("tracked");
     expect(screen.getByRole("combobox", { name: "Show" })).toHaveValue("visits");
     // Only the figures counted the same way for every website.
@@ -69,7 +69,7 @@ describe("the year chart", () => {
 
   it("sets this year against last, with one figure picked", () => {
     draw({ years: () => 5 });
-    fireEvent.change(screen.getByRole("combobox", { name: "Lines" }), { target: { value: "years" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Compare" }), { target: { value: "years" } });
     expect(screen.getByRole("combobox", { name: "Show" })).toHaveValue("visits");
     expect(screen.getByText("This year against last year, month by month.")).toBeInTheDocument();
   });

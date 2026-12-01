@@ -29,7 +29,6 @@ const NOW = new Date("2026-09-25T15:00:00Z");
 
 /** The Planner at 03:00 and the Collector at 04:00 each day, as set up on 2026-09-25. */
 const timetable = (overrides: Partial<CollectionTimetable> = {}): CollectionTimetable => ({
-  plannerLive: true,
   planner: [{ intervalStr: daily("03:00"), nextRunAt: at("2026-09-26T03:00:00Z") }],
   collector: [{ intervalStr: daily("04:00"), nextRunAt: at("2026-09-26T04:00:00Z") }],
   ...overrides,
@@ -58,12 +57,6 @@ describe("when a company's work is next sent", () => {
     expect(next).toEqual({ at: at("2026-09-27T03:00:00Z") });
   });
 
-  test("in Test mode the Planner queues everything on every run, whatever the company's schedule says", () => {
-    const next = nextCollection(timetable({ plannerLive: false }), { intervalStr: MONTHLY, isActive: true }, at("2026-09-25T12:28:00Z"), NOW);
-
-    expect(next).toEqual({ at: at("2026-09-26T04:00:00Z") });
-  });
-
   test("nothing is due while collection is off, and nothing is sent while either agent has no schedule", () => {
     const on = { intervalStr: daily("01:00"), isActive: true };
 
@@ -78,11 +71,10 @@ describe("the two agents' timetable", () => {
   test("is read from their own schedules: switched-on rows only, never a company's setting, none for an agent that is off", async () => {
     const t = convexTest(schema, import.meta.glob("./**/*.*s"));
     const read = await t.run(async (ctx) => {
-      const agent = (systemKey: string, isActive: boolean, plannerMode?: "LIVE" | "TEST") => ctx.db.insert("agents", {
-        name: systemKey, modelId: "none", thinkingMode: false, isActive, systemKey,
-        ...(plannerMode ? { plannerMode } : {}), createdAt: Date.now(), updatedAt: Date.now(),
+      const agent = (systemKey: string, isActive: boolean) => ctx.db.insert("agents", {
+        name: systemKey, modelId: "none", thinkingMode: false, isActive, systemKey, createdAt: Date.now(), updatedAt: Date.now(),
       });
-      const planner = await agent("DATAFORSEO_PLANNER", true, "LIVE");
+      const planner = await agent("DATAFORSEO_PLANNER", true);
       const collector = await agent("DATAFORSEO_COLLECTOR", false);
       const companyId = await ctx.db.insert("companies", { name: "Korda", createdAt: Date.now() });
       const schedule = (fields: Record<string, unknown>) => ctx.db.insert("schedules", {
@@ -96,7 +88,6 @@ describe("the two agents' timetable", () => {
       return await collectionTimetable(ctx);
     });
 
-    expect(read.plannerLive).toBe(true);
     expect(read.planner).toHaveLength(1);
     expect(read.planner[0]).toMatchObject({ nextRunAt: 1 });
     // The Collector is switched off, so the dispatcher runs none of its schedules.

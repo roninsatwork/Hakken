@@ -98,13 +98,18 @@ jobs:
       # does them itself, so the bar never drops — it is only ever paid for
       # once.
       #
-      # The question is about the code, not the commit. CI skips pushes that
-      # touch only documents, so a release whose newest commit is a plan or a
-      # note has no run of its own and the first version of this step made it
-      # pay in full — which, on a repository where plans are written constantly,
-      # was most releases. So: walk back for a commit that did run, then ask
-      # whether anything CI actually reads has changed since. The two filters
-      # below mirror the paths-ignore list in ci.yml and must move with it.
+      # The question is about the code, not the commit. A release whose newest
+      # commit is a plan or a note may have no CI run of its own, and the
+      # first version of this step made it pay in full. On a repository where
+      # plans are written constantly, that was most releases. So:
+      # walk back for a commit that did run, then ask whether anything CI
+      # actually reads has changed since.
+      #
+      # Since 2026-11-30 CI runs only by hand or on a pull request into main
+      # (pushes to dev are checked on your own computer, in .husky/pre-push),
+      # so most releases find no passing run and do the checks here. The two
+      # filters below are the documents-only rule that .husky/pre-push and
+      # socket-security.yml use too, and must move with them.
       - name: Look for a passing CI run covering this code
         id: verified
         env:

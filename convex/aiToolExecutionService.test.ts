@@ -431,13 +431,12 @@ describe("ai tool execution service", () => {
       "assistant.usage.read",
       "assistant.websites",
       "company.overview.update",
-      // The four DataForSEO doors: what can be asked, start a company's
-      // collection, ask for one website now, and read back what was collected.
-      // Each takes its company from the run, never from a model argument.
-      "dataforseo.collection.start",
+      // The two DataForSEO doors: what can be asked, and read back what was
+      // collected. Each takes its company from the run, never from a model
+      // argument. Neither starts or buys a collection: each website is
+      // collected once a month, on its own day (monthly-collection-plan-2026-11-30.md).
       "dataforseo.metrics.read",
       "dataforseo.operations.list",
-      "dataforseo.pull.request",
       "http.request",
       "knowledge.search",
       // Every tool on every connected server, through one entry. The allowlist

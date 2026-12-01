@@ -155,7 +155,6 @@ export default function NewAgentPage() {
         maxCostUsd: parseLimitInput(formData.maxCostUsd) ?? 0,
         isActive: formData.isActive,
         ...(formData.role !== "NONE" ? { role: formData.role } : {}),
-        ...(formData.role === "DATAFORSEO_PLANNER" ? { plannerMode: formData.plannerMode } : {}),
         ...(formData.storageId ? { storageId: formData.storageId } : {}),
       }),
       { suppressErrorToast: true, fallbackMessage: t("errors.create") },

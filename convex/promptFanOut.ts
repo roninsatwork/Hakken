@@ -7,13 +7,8 @@ import { holdFirstCheck, holdQuestion, holdSearch, holdSearches } from "./holdLi
 import { addWebsiteKeywordCore, readSearchPhrase, requireFanOutRoom } from "./websiteCanonical";
 import { readFanOutLimits } from "./fanOutLimits";
 import { listedChecker } from "./fanOutListed";
-import { aiCitationOperationId, aiEngineValidator } from "./seoAiEngines";
-import { SEO_KEYWORD_CHECK_OPERATION, aiAskFor } from "./dataForSeoRegistry";
-import { partIsOn } from "./collectionParts";
-import { buildSeoIdempotencyKey } from "./seoIdempotency";
-import { reusableByKey } from "./seoCollection";
-import { startCollector } from "./seoAgentRuns";
-import { companyCollectionSchedule } from "./seoScheduleService";
+import { aiEngineValidator } from "./seoAiEngines";
+import { SEO_KEYWORD_CHECK_OPERATION } from "./dataForSeoRegistry";
 import { MAX_LIST, unitCosts } from "./websiteSiteRows";
 import { appError, type AppErrorData } from "./utils/appError";
 import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
@@ -50,12 +45,6 @@ type Reader = { db: QueryCtx["db"] };
 
 /** Choices kept for one prompt, read at most: a prompt with more lists the first. */
 const MAX_CHOICES = 1_000;
-
-/** How long a "Generate fan-out queries now" is reported on the screen after it was pressed. */
-const GENERATED_SHOWN_MS = 60 * 60 * 1000;
-
-/** An answer bought for Generate that has not come back yet. */
-const WAITING = new Set<Doc<"seoDataPulls">["status"]>(["PENDING", "CLAIMED", "SUBMITTED"]);
 
 // ---------------------------------------------------------------------------
 // Reading
@@ -125,7 +114,7 @@ export function tickedCount(searches: ReadonlyArray<Doc<"websiteKeywords">>): nu
   return searches.filter((search) => search.isActive && search.addedFrom === "AI_SEARCH").length;
 }
 
-/** One prompt's list of fan-out queries, which are ticked, and what checking them and generating more cost. */
+/** One prompt's list of fan-out queries, which are ticked, and what checking them costs. */
 export const getPromptFanOut = superAdminQuery({
   args: { companyId: v.id("companies"), questionId: v.id("websiteQuestions") },
   returns: v.object({
@@ -151,23 +140,16 @@ export const getPromptFanOut = superAdminQuery({
     ticked: v.object({ count: v.number(), limit: v.number() }),
     /** One Google check, as charged on average; null until one has been. */
     checkUsd: v.union(v.number(), v.null()),
-    /** One press of Generate: an answer from each assistant asked; null until each has been bought. */
-    generateUsd: v.union(v.number(), v.null()),
-    generating: v.union(v.null(), v.object({ at: v.number(), waiting: v.number(), failed: v.number(), asked: v.number() })),
-    /** The company's collection is switched on: Generate buys nothing while it is off. */
-    collecting: v.boolean(),
     /** The prompt had more angles than are read. */
     cut: v.boolean(),
   }),
   handler: async (ctx, args) => {
     const { question, hold } = await requireQuestion(ctx, args.companyId, args.questionId);
     const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
-    const [found, searches, settings, website, schedule] = await Promise.all([
+    const [found, searches, website] = await Promise.all([
       questionQueries(ctx, hold._id, question.prompt, limits.anglesShown),
       holdSearches(ctx, hold._id, MAX_LIST),
-      settingsOf(ctx, hold._id, question.prompt),
       ctx.db.get(hold.websiteId),
-      companyCollectionSchedule(ctx, args.companyId),
     ]);
     const running = new Set(searches.filter((search) => search.isActive).map((search) => search.keyword));
 
@@ -184,19 +166,7 @@ export const getPromptFanOut = superAdminQuery({
       })),
     ];
 
-    const costs = await unitCosts(ctx, [SEO_KEYWORD_CHECK_OPERATION, ...question.engines.map(aiCitationOperationId)]);
-    const engineCosts = question.engines.map((engine) => costs.get(aiCitationOperationId(engine)));
-
-    let generating = null;
-    if (settings?.generatedAt && Date.now() - settings.generatedAt < GENERATED_SHOWN_MS && settings.generatedPulls?.length) {
-      const pulls = await Promise.all(settings.generatedPulls.map((pullId) => ctx.db.get(pullId)));
-      generating = {
-        at: settings.generatedAt,
-        waiting: pulls.filter((pull) => pull && WAITING.has(pull.status)).length,
-        failed: pulls.filter((pull) => pull?.status === "FAILED").length,
-        asked: pulls.length,
-      };
-    }
+    const costs = await unitCosts(ctx, [SEO_KEYWORD_CHECK_OPERATION]);
 
     return {
       question: {
@@ -210,9 +180,6 @@ export const getPromptFanOut = superAdminQuery({
       rows,
       ticked: { count: tickedCount(searches), limit: limits.fanOutTrackedPerSite },
       checkUsd: costs.get(SEO_KEYWORD_CHECK_OPERATION) ?? null,
-      generateUsd: engineCosts.every((cost) => cost !== undefined) ? engineCosts.reduce<number>((sum, cost) => sum + (cost ?? 0), 0) : null,
-      generating,
-      collecting: schedule?.isActive === true,
       cut: found.cut,
     };
   },
@@ -521,82 +488,8 @@ export const restorePromptFanOutQuery = superAdminMutation({
   },
 });
 
-// ---------------------------------------------------------------------------
-// Generate now
-// ---------------------------------------------------------------------------
-
 /**
- * Generate fan-out queries now: ask each assistant the prompt straight away
- * (Anthony, 2026-09-28, "ask the four real AIs now"), rather than waiting for
- * the next collection. The same answers a collection buys, keyed the same
- * way, so an answer already bought today is reused rather than bought twice;
- * the Collector sends them at once, within its own spend limit. Refused while
- * the company's collection is switched off, as Collect now is: off means fetch
- * nothing. The new queries join the list unticked, each with its first check
- * at the next collection.
- */
-export const generatePromptFanOut = superAdminMutation({
-  args: questionArgs,
-  returns: v.object({ asked: v.number(), reused: v.number(), sending: v.boolean() }),
-  handler: async (ctx, args) => {
-    const { question, hold } = await requireQuestion(ctx, args.companyId, args.questionId);
-    const company = await ctx.db.get(args.companyId);
-    if (!company) throw appError("NOT_FOUND", "Company not found.");
-    if ((await companyCollectionSchedule(ctx, args.companyId))?.isActive !== true) {
-      throw appError("CONFLICT", `Collection is switched off for ${company.name}. Switch it on in Schedules first.`);
-    }
-
-    const appsOn = await partIsOn(ctx, args.companyId, "aiApps");
-    const now = Date.now();
-    const pulls: Id<"seoDataPulls">[] = [];
-    let reused = 0;
-    for (const engine of question.engines) {
-      const ask = aiAskFor(engine, question.prompt, hold.locationCode, appsOn);
-      if (!ask) continue;
-      const { operation, params } = ask;
-      // A prompt has no website of its own: the same prompt from two
-      // companies, or from a collection today, is one purchase.
-      const idempotencyKey = buildSeoIdempotencyKey({ operationId: operation.id, websiteId: "prompt", params, cycleStartedAt: now });
-      const existing = await reusableByKey(ctx, idempotencyKey);
-      if (existing) {
-        pulls.push(existing._id);
-        if (existing.status !== "PENDING") reused += 1;
-        continue;
-      }
-      pulls.push(await ctx.db.insert("seoDataPulls", {
-        operationId: operation.id,
-        family: operation.family,
-        mode: operation.mode,
-        companyId: args.companyId,
-        taskArgsJson: JSON.stringify(params),
-        status: "PENDING",
-        tag: idempotencyKey,
-        idempotencyKey,
-        dueAt: now,
-        attempts: 0,
-        costUsd: 0,
-        sandbox: false,
-        submittedAt: now,
-      }));
-    }
-    if (pulls.length === 0) throw appError("CONFLICT", "None of this prompt's assistants can be asked.");
-
-    const settings = await settingsOf(ctx, hold._id, question.prompt);
-    const fields = { generatedAt: now, generatedPulls: pulls, updatedAt: now };
-    if (settings) await ctx.db.patch(settings._id, fields);
-    else await ctx.db.insert("fanOutQuestionSettings", { holdId: hold._id, prompt: question.prompt, ...fields });
-
-    const asked = pulls.length - reused;
-    const sending = asked > 0
-      ? await startCollector(ctx, { companyId: args.companyId, companyName: company.name, userId: ctx.userId, purpose: "Generate fan-out queries" })
-      : false;
-    await audit(ctx, hold, "GENERATE_FAN_OUT_QUERIES", { prompt: question.prompt, asked, reused });
-    return { asked, reused, sending };
-  },
-});
-
-/**
- * An answer filed outside a collection — one Generate bought — has its
+ * An answer filed outside a collection — one Ask AI assistants bought — has its
  * fan-out queries grouped and put on the list at once for each of the
  * company's websites that asks the prompt, rather than at the next
  * collection's end.

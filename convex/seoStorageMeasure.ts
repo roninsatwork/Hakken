@@ -21,7 +21,7 @@ const TABLES = [
   "seoDataPulls", "seoPullAnswers", "seoCycleLines", "seoWebsiteMetrics", "keywordPositionMonths",
   "siteKeywordRanks", "siteKeywordFeatures", "sitePageRanks", "siteSections", "siteDaySummaries", "sitePaidKeywords",
   "siteBacklinks", "siteReferringDomainParts", "siteAnchorParts", "siteReferringIpParts", "siteLinkWeeks",
-  "siteCrawls", "siteCrawlPages", "siteCrawlLinks", "siteSitemapParts", "siteCitedPages",
+  "siteCrawls", "siteCrawlPages", "siteCrawlLinks", "siteCrawlPageHistory", "siteSitemapParts", "siteCitedPages",
   "siteListCopies", "siteListCopyParts", "holdPages", "siteListAiDays",
   "aiAnswers", "aiCitations", "aiAnswerTexts", "aiAnswerIndex", "promptFanOutQueries", "promptFanOutDays", "siteSerpPages",
   "discoveredCompetitors", "websiteSearchStats", "websiteQuestionStats", "siteSummaryRequests",

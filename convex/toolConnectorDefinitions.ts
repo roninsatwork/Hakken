@@ -106,9 +106,9 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
     key: "dataforseo",
     name: "DataForSEO",
     description:
-      "Collects search data for the websites a company holds — what they rank for, who links "
-      + "to them, and how their competitors compare. The agent says which company to collect "
-      + "for; the platform decides what to ask and when.",
+      "Search data for the websites a company holds — what they rank for, who links to them, "
+      + "and how their competitors compare. Each website is collected once a month, on its own "
+      + "day; an agent reads what was collected and never starts or buys a collection.",
     category: "HTTP",
     // The account stays in the backend environment, so the agent never handles
     // the credential and cannot be talked into revealing it.
@@ -128,48 +128,6 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
         sideEffectLevel: "READ",
         confirmationRequired: false,
         inputSchema: JSON.stringify({ type: "object", properties: {} }),
-      },
-      {
-        name: "Start a company's collection run",
-        description:
-          "Begins the scheduled collection for a company: every website it holds, and the "
-          + "competitors tracked against each. Returns as soon as the work list is opened — "
-          + "the collecting happens afterwards and takes as long as it takes.",
-        handlerMapping: "dataforseo.collection.start",
-        modelName: "start_collection_run",
-        requiredRole: "ADMIN",
-        // It commits the platform to spending money, even though the agent
-        // never sends a request itself.
-        sideEffectLevel: "WRITE",
-        confirmationRequired: false,
-        inputSchema: JSON.stringify({ type: "object", properties: {} }),
-      },
-      {
-        name: "Ask for one website's data now",
-        description:
-          "Asks for one kind of search data about one website the company holds, without "
-          + "waiting for its schedule. If that question was already asked today, this costs "
-          + "nothing and the existing answer is used.",
-        handlerMapping: "dataforseo.pull.request",
-        modelName: "request_website_data",
-        requiredRole: "ADMIN",
-        sideEffectLevel: "WRITE",
-        confirmationRequired: false,
-        inputSchema: JSON.stringify({
-          type: "object",
-          properties: {
-            website: {
-              type: "string",
-              description: "The website to ask about, as a domain — 'example.com'.",
-            },
-            data_type: {
-              type: "string",
-              description:
-                "Which kind of data to ask for. Use the listing tool to see the names.",
-            },
-          },
-          required: ["website", "data_type"],
-        }),
       },
       {
         name: "Read a website's collected numbers",
@@ -523,7 +481,7 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
       {
         name: "Read a website's overview",
         description:
-          "A website's headline figures from its Sites overview — the company's own or a competitor it tracks: searches it ranks for, pages ranking, searches in Google's top three, linking websites, searches gained and lost since the last check, AI answers naming it. With a `screen`, one Visibility screen's own figures, as the screen shows them, over a calendar `period` where the screen follows the dates (thisWeek, lastWeek, thisMonth, lastMonth, last3Months, last6Months or last12Months): overview (each check's figures in the dates and the check before them, and the rivals' visitors and the searches you share); googleAbove (each tracked search's websites above you, rivals marked); googleFeatures (the features on the tracked searches, and AI Overviews, map packs and answer boxes across everything it ranks for); googleMoves (searches moved up and down at each check, and over the span before); googleSearches (each tracked search's place, move and best); competitors (each website of the group at its newest check, their visitors over the dates, the searches each ranks above you on, and what the rivals did lately); competitorsMap (every website of the market: searches ranked for, visitors, searches shared); competitorsRival (`rival`: one rival against the website, and both lines of visitors); aiDemand (how often its searches are asked of AI against searched on Google, the last 12 months); aiMentions (each question and assistant, named of asked, and each check's answers naming it); aiShare (each assistant's answers naming each website of the group); radar (Google's AI Overviews naming the business and its rivals, month by month, and the questions behind them); mentions and mentionsRivals (pages across the web naming the business, and against the rivals); reviews and reviewsRivals (its reviews, and against the rivals'); paid (searches with adverts and the visits they bring); audit (the newest crawl's problems, and each crawl in the dates). Visibility checks a website and its rivals about once a month, so a short period may hold no check: say so, and offer a longer one. Never money: what adverts or clicks cost and what visits would be worth are never given. Give the figures with the link returned, so the reader can check them.",
+          "A website's headline figures from its Sites overview — the company's own or a competitor it tracks: searches it ranks for, pages ranking, searches in Google's top three, linking websites, searches gained and lost since the last check, AI answers naming it. With a `screen`, one Visibility screen's own figures, as the screen shows them, over a calendar `period` where the screen follows the dates (thisWeek, lastWeek, thisMonth, lastMonth, last3Months, last6Months or last12Months): overview (each check's figures in the dates and the check before them, and the rivals' visitors and the searches you share); competitors (each website of the group at its newest check, their visitors over the dates, the searches each ranks above you on, and what the rivals did lately); competitorsMap (every website of the market: searches ranked for, visitors, searches shared); competitorsRival (`rival`: one rival against the website, and both lines of visitors); aiDemand (how often its searches are asked of AI against searched on Google, the last 12 months); aiMentions (each question and assistant, named of asked, and each check's answers naming it); aiShare (each assistant's answers naming each website of the group); radar (Google's AI Overviews naming the business and its rivals, month by month, and the questions behind them); reviews and reviewsRivals (its reviews, and against the rivals'); audit (the newest crawl's problems, and each crawl in the dates). Visibility checks a website and its rivals about once a month, so a short period may hold no check: say so, and offer a longer one. Never money: what adverts or clicks cost and what visits would be worth are never given. Give the figures with the link returned, so the reader can check them.",
         handlerMapping: "assistant.site.overview",
         modelName: "read_site_overview",
         requiredRole: "ADMIN",
@@ -534,7 +492,7 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
           required: ["website"],
           properties: {
             website: { type: "string", description: "The website's address, e.g. example.co.uk — one of the company's, from list_websites." },
-            screen: { type: "string", enum: ["overview", "googleAbove", "googleFeatures", "googleMoves", "googleSearches", "competitors", "competitorsMap", "competitorsRival", "aiMentions", "aiShare", "radar", "mentions", "mentionsRivals", "reviews", "reviewsRivals", "paid", "audit"], description: "One Visibility screen to read. Leave out for the headline figures." },
+            screen: { type: "string", enum: ["overview", "competitors", "competitorsMap", "competitorsRival", "aiMentions", "aiShare", "radar", "reviews", "reviewsRivals", "audit"], description: "One Visibility screen to read. Leave out for the headline figures." },
             period: { type: "string", enum: ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"], description: "For a screen that follows the dates. lastMonth when the question names no time." },
             rival: { type: "string", description: "For competitorsRival: the rival's address, e.g. rival.co.uk. Leave out for the biggest." },
           },

@@ -27,7 +27,7 @@ figure: Linking websites →
   figure-foot
     sparkline
 chart-card: Performance
-  filter: Lines: Your website
+  filter: Compare: Your website only
   filter: Show
 chart-card: Organic positions
   filter: Positions

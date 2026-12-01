@@ -1,0 +1,10 @@
+# Admin → a company → Websites → a website → Schedules, its company switched off — the approved look (board "SiteNewCompanyOff" of docs/plans/assets/monthly-collection/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Schedules
+table: Source | Status | How often | Next | Collected | On
+  table-footer
+settings-card: When rankings and AI answers are collected
+  notice (warning)
+  select: Day of the month
+  save

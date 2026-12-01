@@ -5,8 +5,8 @@ import { useMiddayUtc } from "@/src/test/realTime";
 import { internal } from "./_generated/api";
 import schema from "./schema";
 import { setPoint } from "./positionHistory";
-import { findSeoOperation, seoSiteOperationParams } from "./dataForSeoRegistry";
 import type { Id } from "./_generated/dataModel";
+import { openSeoCycle } from "./seoTools";
 
 // Works out "today" itself, beside code that does the same: kept at midday UTC
 // so a run crossing midnight cannot give the two different days.
@@ -148,7 +148,9 @@ describe("reading a website's numbers", () => {
   });
 });
 
-describe("asking for one website now", () => {
+describe("buying a website's history by hand", () => {
+  // The two-year history is the one thing bought by hand: everything else
+  // comes in each website's monthly collection (monthly-collection-plan-2026-11-30.md).
   test("a host the company does not hold is refused before anything is queued", async () => {
     const t = harness();
     const ronins = await seedCompany(t, "Ronins Agency");
@@ -158,7 +160,7 @@ describe("asking for one website now", () => {
     await expect(t.mutation(internal.seoTools.requestSeoPull, {
       companyId: ronins,
       host: "secret.com",
-      operationId: "backlinks_summary",
+      operationId: "ranking_history",
     })).rejects.toThrow(/does not hold/);
 
     expect(await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect())).toHaveLength(0);
@@ -172,58 +174,29 @@ describe("asking for one website now", () => {
     const first = await t.mutation(internal.seoTools.requestSeoPull, {
       companyId: company,
       host: "ourshop.com",
-      operationId: "backlinks_summary",
+      operationId: "ranking_history",
     });
     const second = await t.mutation(internal.seoTools.requestSeoPull, {
       companyId: company,
       host: "ourshop.com",
-      operationId: "backlinks_summary",
+      operationId: "ranking_history",
     });
 
-    // The ad hoc door goes through the same duplicate check as a scheduled
-    // cycle, so an impatient agent cannot spend its way round the schedule.
+    // The door goes through the same duplicate check as a scheduled cycle.
     expect(first.reused).toBe(false);
     expect(second.reused).toBe(true);
     expect(await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect())).toHaveLength(1);
   });
 
-  test("a call with its own cadence is not bought again inside it, however the agent asks", async () => {
+  test("anything but the history is refused: it comes in the monthly collection", async () => {
     const t = harness();
     const company = await seedCompany(t, "Ronins Agency");
-    const website = await seedWebsite(t, "ourshop.com");
-    await hold(t, company, website);
-    // A weekly list bought three days ago.
-    const threeDaysAgo = Date.now() - 3 * 24 * 60 * 60 * 1000;
-    await t.run(async (ctx) => {
-      await ctx.db.insert("seoDataPulls", {
-        operationId: "backlinks_list", family: "Backlinks", mode: "LIVE", target: "ourshop.com", websiteId: website,
-        taskArgsJson: JSON.stringify(seoSiteOperationParams(findSeoOperation("backlinks_list")!, "ourshop.com")),
-        status: "READY", tag: "bought", costUsd: 0.043, sandbox: false,
-        submittedAt: threeDaysAgo, completedAt: threeDaysAgo,
-      });
-    });
+    await hold(t, company, await seedWebsite(t, "ourshop.com"));
 
-    const asked = await t.mutation(internal.seoTools.requestSeoPull, {
-      companyId: company,
-      host: "ourshop.com",
-      operationId: "backlinks_list",
-    });
-    expect(asked).toMatchObject({ ok: true, reused: true });
-    expect(asked.message).toMatch(/at most that often/);
-    expect(await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect())).toHaveLength(1);
-  });
-
-  test("what a collection never buys for a competitor is not bought for one by hand either", async () => {
-    // Competitors are not crawled (finish-off plan, item 6): the crawl feeds
-    // only a company's own websites' Site audit, page list and AI checks.
-    const t = harness();
-    const company = await seedCompany(t, "Ronins Agency");
-    const rival = await seedWebsite(t, "rival.com");
-    await t.run(async (ctx) => await ctx.db.insert("companyWebsites", { companyId: company, websiteId: rival, relationship: "TRACKED", createdAt: Date.now() }));
-
-    const asked = await t.mutation(internal.seoTools.requestSeoPull, { companyId: company, host: "rival.com", operationId: "site_crawl" });
-    expect(asked).toMatchObject({ ok: false, reused: false });
-    expect(asked.message).toMatch(/own websites only/);
+    for (const operationId of ["backlinks_list", "backlinks_summary", "site_crawl"]) {
+      await expect(t.mutation(internal.seoTools.requestSeoPull, { companyId: company, host: "ourshop.com", operationId }))
+        .rejects.toThrow(/monthly collection/);
+    }
     expect(await t.run(async (ctx) => await ctx.db.query("seoDataPulls").collect())).toHaveLength(0);
   });
 
@@ -258,19 +231,13 @@ describe("asking for one website now", () => {
   });
 });
 
-describe("starting a collection run", () => {
+describe("opening a collection run", () => {
   test("a second run while one is under way is refused", async () => {
     const t = harness();
     const company = await seedCompany(t, "Ronins Agency");
 
-    const first = await t.mutation(internal.seoTools.startSeoCollection, {
-      companyId: company,
-      trigger: "MANUAL",
-    });
-    const second = await t.mutation(internal.seoTools.startSeoCollection, {
-      companyId: company,
-      trigger: "MANUAL",
-    });
+    const first = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: company, trigger: "SCHEDULE" }));
+    const second = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: company, trigger: "SCHEDULE" }));
 
     // Two open cycles would plan the same work, and the only thing between
     // that and a doubled bill would be the idempotency key — which is a safety
@@ -284,18 +251,12 @@ describe("starting a collection run", () => {
     const t = harness();
     const company = await seedCompany(t, "Ronins Agency");
 
-    const first = await t.mutation(internal.seoTools.startSeoCollection, {
-      companyId: company,
-      trigger: "MANUAL",
-    });
+    const first = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: company, trigger: "SCHEDULE" }));
     await t.run(async (ctx) => {
       await ctx.db.patch(first.cycleId as Id<"seoCollectionCycles">, { status: "DONE" });
     });
 
-    const second = await t.mutation(internal.seoTools.startSeoCollection, {
-      companyId: company,
-      trigger: "SCHEDULE",
-    });
+    const second = await t.run(async (ctx) => await openSeoCycle(ctx, { companyId: company, trigger: "SCHEDULE" }));
 
     expect(second.ok).toBe(true);
     expect(second.cycleId).not.toBe(first.cycleId);

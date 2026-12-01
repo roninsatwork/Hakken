@@ -8,11 +8,10 @@ import { collectStep } from "./seoCollectorRun";
 import { readDataForSeoCredentials } from "./dataForSeoRest";
 import { getErrorMessage } from "./utils/lang";
 import { companyCollectionSchedule } from "./seoScheduleService";
-import { openSeoCycle, openSeoCycleOf } from "./seoTools";
+import { openSeoCycle } from "./seoTools";
 import { companyHasWorkDue } from "./seoCollectionDue";
 import { startAgentRun } from "./agentRunStartService";
 import { runAhead } from "./roleRuns";
-import { superAdminMutation } from "./tenantFunctions";
 import { appError } from "./utils/appError";
 import { dayCeilingReached } from "./seoCollectionLimits";
 import { SEO_WAITING_TOO_LONG_MS } from "./seoCollectionPolicy";
@@ -26,10 +25,9 @@ import type { Doc, Id } from "./_generated/dataModel";
  * its job once. Neither calls a model: the work is fixed, like the wiki staff's.
  *
  * - **Planner** (`DATAFORSEO_PLANNER`) fills the queue, and spends nothing.
- *   Its Mode, on its Settings, decides what: **Test** adds everything for
- *   every company collecting data, whatever is due — Anthony: "while we are
- *   testing yes add everything to the queue" — and **Live** adds only what is
- *   due by each company's cadence. Unset reads as Test.
+ *   Each run adds only the websites whose day it is: each is collected once a
+ *   month, in one complete pull (monthly-collection-plan-2026-11-30.md). Its
+ *   Test mode, which added everything on every run, went with that.
  * - **Collector** (`DATAFORSEO_COLLECTOR`) empties the queue: sends each call
  *   and records its cost and a log line on its own run, in one continuous send
  *   as long as the queue (`seoCollectorRun.ts`), within its limit per website
@@ -39,9 +37,8 @@ import type { Doc, Id } from "./_generated/dataModel";
  * writes its steps — what it observed, each company planned or each call made,
  * and its summary — so its Observability timeline shows everything it did.
  *
- * **Collect now** (`collectNow`, the button on a company's Collection schedule
- * screen) is a third way to tell them: a Planner run for that one company,
- * then a Collector run to send it — a one-off outside the company's schedule.
+ * Nothing else starts a collection. Collect now, a one-off outside the
+ * schedule, went on 2026-11-30: data from DataForSEO comes once a month.
  */
 
 /** How long a Planner run waits, in all, for the work lists it opened to be written. */
@@ -102,11 +99,10 @@ async function plan(ctx: ActionCtx, runId: Id<"agentRuns">): Promise<string> {
     cursor = page.cursor;
   }
   if (companies.length === 0) return "No company is collecting data, so nothing was added to the queue.";
-  const mode = await ctx.runQuery(internal.seoAgentRuns.readPlannerMode, { runId });
   await ctx.runMutation(internal.roleRuns.recordObservation, {
     runId,
     text: `${companies.length} ${companies.length === 1 ? "company is" : "companies are"} collecting data: `
-      + `${companies.map((company) => company.name).join(", ")}. Mode: ${mode === "LIVE" ? "Live" : "Test"}.`,
+      + `${companies.map((company) => company.name).join(", ")}.`,
   });
 
   // Every company's collection opened first; each work list is written in the
@@ -121,7 +117,6 @@ async function plan(ctx: ActionCtx, runId: Id<"agentRuns">): Promise<string> {
     const result = await ctx.runMutation(internal.seoAgentRuns.openCompanyCycle, {
       companyId: company.companyId,
       runId,
-      mode,
     });
     if (result.cycleId && result.ok) {
       opened.push({ ...company, cycleId: result.cycleId });
@@ -164,9 +159,8 @@ async function plan(ctx: ActionCtx, runId: Id<"agentRuns">): Promise<string> {
     ? `Stopped before the other ${unreached} ${unreached === 1 ? "company" : "companies"}, to finish inside a run's time; `
       + "the next run plans them. "
     : "";
-  if (planned === 0) return `${mode === "LIVE" ? "Live" : "Test"} mode. ${notDueLine}${unreachedLine}Nothing was added to the queue.`;
-  return `${mode === "LIVE" ? "Live" : "Test"} mode. `
-    + `Added ${queued} ${queued === 1 ? "request" : "requests"} to the queue for ${planned} `
+  if (planned === 0) return `${notDueLine}${unreachedLine}Nothing was added to the queue.`;
+  return `Added ${queued} ${queued === 1 ? "request" : "requests"} to the queue for ${planned} `
     + `${planned === 1 ? "company" : "companies"}; ${reused} served from data already held. `
     + notDueLine
     + unreachedLine
@@ -209,11 +203,6 @@ async function waitForWorkLists(
     if (!writing || Date.now() - started >= PLAN_WAIT_MS) return counts;
     await sleep(POLL_MS);
   }
-}
-
-/** One work list's wait, for Collect now. */
-async function waitForWorkList(ctx: ActionCtx, cycleId: Id<"seoCollectionCycles">): Promise<CycleCounts> {
-  return (await waitForWorkLists(ctx, [cycleId])).get(cycleId) ?? null;
 }
 
 /** Collections' counts read at a time while a Planner run waits. */
@@ -313,33 +302,21 @@ export const listCollectingCompanies = internalQuery({
   },
 });
 
-/** The Planner's Mode, from its agent. Unset reads as Test. */
-export const readPlannerMode = internalQuery({
-  args: { runId: v.id("agentRuns") },
-  returns: v.union(v.literal("TEST"), v.literal("LIVE")),
-  handler: async (ctx, args) => {
-    const run = await ctx.db.get(args.runId);
-    const agent = run ? await ctx.db.get(run.agentId) : null;
-    return agent?.plannerMode ?? "TEST";
-  },
-});
-
 /**
- * Open a company's collection for the Planner: everything in Test, what is
- * due in Live — and in Live, nothing at all for a company with nothing due,
- * so a Planner run leaves no empty collection behind for it.
+ * Open a company's collection for the Planner: the websites whose day it is,
+ * and nothing at all for a company with none due, so a Planner run leaves no
+ * empty collection behind for it.
  */
 export const openCompanyCycle = internalMutation({
   args: {
     companyId: v.id("companies"),
     runId: v.id("agentRuns"),
-    mode: v.union(v.literal("TEST"), v.literal("LIVE")),
   },
   returns: v.object({
     ok: v.boolean(),
     cycleId: v.union(v.id("seoCollectionCycles"), v.null()),
     message: v.string(),
-    /** Live found nothing due by the company's schedule, so no collection was opened. */
+    /** Nothing was due by its websites' days, so no collection was opened. */
     notDue: v.optional(v.boolean()),
   }),
   handler: async (ctx, args): Promise<{
@@ -348,15 +325,14 @@ export const openCompanyCycle = internalMutation({
     message: string;
     notDue?: boolean;
   }> => {
-    if (args.mode === "LIVE" && !await companyHasWorkDue(ctx, args.companyId, new Date())) {
+    if (!await companyHasWorkDue(ctx, args.companyId, new Date())) {
       return { ok: false, cycleId: null, message: "Nothing is due yet by its schedule.", notDue: true };
     }
-    // MANUAL collects every website whether or not its cadence says it is due;
-    // SCHEDULE skips a website its company's cadence says is not due yet.
+    // A website whose day hasn't come round is skipped (`websiteSteps`).
     return await openSeoCycle(ctx, {
       companyId: args.companyId,
       agentRunId: args.runId,
-      trigger: args.mode === "LIVE" ? "SCHEDULE" : "MANUAL",
+      trigger: "SCHEDULE",
     });
   },
 });
@@ -393,7 +369,7 @@ export const countWaiting = internalQuery({
   },
 });
 
-// ── Collect now ────────────────────────────────────────────────────────────
+// ── The Collector ──────────────────────────────────────────────────────────
 
 /**
  * A Collector run silent this long that still says RUNNING died without saying
@@ -531,157 +507,4 @@ export const sendIfWaiting = internalMutation({
     await sendWhatWaits(ctx, Date.now() + 1);
     return null;
   },
-});
-
-const collectNowOutcome = v.union(
-  /** Queued now: the Planner writes the work list, then starts the Collector. */
-  v.literal("QUEUED"),
-  /** Already being queued; the Collector starts as soon as the list is written. */
-  v.literal("BEING_QUEUED"),
-  /** Already queued, so nothing was queued twice: the Collector was started to send it. */
-  v.literal("SENDING"),
-  /** Already queued, and the Collector is already sending it. */
-  v.literal("ALREADY_SENDING"),
-);
-
-/**
- * Collect now: one company's collection, straight away, as a one-off outside
- * its schedule (Anthony, 2026-09-25: "an override as a one off from the
- * company schedule"). The schedule itself is left exactly as it is.
- *
- * Still through the agents. It is a Planner run for this one company, which
- * queues everything for its websites and competitors whatever its cadence says
- * is due — MANUAL, as the Planner's Test mode queues — and, once the work list
- * is written, a Collector run to send it, so the data arrives now rather than
- * at the Collector's next scheduled run. Both are in their agents' runs.
- *
- * Refused while the company's collection is switched off — off means fetch
- * nothing, and a one-off does not reach past the switch — and when either
- * agent is missing or off. Nothing is ever queued twice: a collection with
- * requests still to send is sent instead (`openSeoCycleOf`). One that has sent
- * everything and only waits for answers does not hold up a fresh one.
- */
-export const collectNow = superAdminMutation({
-  args: { companyId: v.id("companies") },
-  returns: v.object({ outcome: collectNowOutcome, cycleId: v.id("seoCollectionCycles") }),
-  handler: async (ctx, args) => {
-    const company = await ctx.db.get(args.companyId);
-    if (!company) throw appError("NOT_FOUND", "Company not found.");
-    const schedule = await companyCollectionSchedule(ctx, args.companyId);
-    if (!schedule?.isActive) {
-      throw appError("CONFLICT", `Collection is switched off for ${company.name}. Switch it on and save first.`);
-    }
-    const planner = await requireRoleAgent(ctx, "DATAFORSEO_PLANNER");
-    await requireRoleAgent(ctx, "DATAFORSEO_COLLECTOR");
-    const who = { companyId: args.companyId, companyName: company.name, userId: ctx.userId };
-
-    const open = await openSeoCycleOf(ctx, args.companyId);
-    if (open?.status === "EXPANDING") {
-      // Its list is still being written: send it as soon as it is.
-      await ctx.scheduler.runAfter(0, internal.seoAgentRuns.sendWhenWritten, { cycleId: open._id, ...who });
-      return { outcome: "BEING_QUEUED" as const, cycleId: open._id };
-    }
-    if (open) {
-      const started = await startCollector(ctx, who);
-      return { outcome: started ? ("SENDING" as const) : ("ALREADY_SENDING" as const), cycleId: open._id };
-    }
-
-    const now = Date.now();
-    const runId = await ctx.db.insert("agentRuns", {
-      agentId: planner._id,
-      triggerType: "MANUAL",
-      objective: `Queue everything for ${company.name}'s websites and competitors now, whatever its schedule says is due, then start the Collector to send it.`,
-      title: `Collect now — ${company.name}`,
-      status: "QUEUED",
-      companyId: args.companyId,
-      userId: ctx.userId,
-      startedAt: now,
-      updatedAt: now,
-    });
-    const workflowExecutionId = await ctx.db.insert("workflowExecutions", {
-      agentId: planner._id,
-      agentRunId: runId,
-      triggerType: "MANUAL",
-      status: "RUNNING",
-      startedAt: now,
-      startedBy: ctx.userId,
-    });
-    // MANUAL: every website, whether or not its cadence says it is due.
-    const opened = await openSeoCycle(ctx, { companyId: args.companyId, agentRunId: runId, trigger: "MANUAL" });
-    if (!opened.ok || !opened.cycleId) throw appError("CONFLICT", opened.message);
-    await ctx.scheduler.runAfter(0, internal.seoAgentRuns.finishCollectNow, {
-      runId,
-      workflowExecutionId,
-      cycleId: opened.cycleId,
-      ...who,
-    });
-    return { outcome: "QUEUED" as const, cycleId: opened.cycleId };
-  },
-});
-
-const whoArgs = {
-  companyId: v.id("companies"),
-  companyName: v.string(),
-  userId: v.optional(v.id("users")),
-};
-
-/** Collect now's Planner run, after the cycle is open: wait for the work list, say what was queued, start the Collector. */
-export const finishCollectNow = internalAction({
-  args: {
-    runId: v.id("agentRuns"),
-    workflowExecutionId: v.id("workflowExecutions"),
-    cycleId: v.id("seoCollectionCycles"),
-    ...whoArgs,
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { runId, workflowExecutionId, cycleId, ...who } = args;
-    await ctx.runMutation(internal.roleRuns.markRunStarted, { runId });
-    try {
-      await ctx.runMutation(internal.roleRuns.recordObservation, {
-        runId,
-        text: `Collect now for ${who.companyName}, from its Collection schedule screen: everything for its websites `
-          + "and competitors, whatever its schedule says is due.",
-      });
-      const counts = await waitForWorkList(ctx, cycleId);
-      await ctx.runMutation(internal.roleRuns.logRunLine, {
-        runId,
-        companyId: who.companyId,
-        heading: `Planned ${who.companyName}`,
-        detail: plannedLine(counts),
-        failed: false,
-      });
-      const { started } = await ctx.runMutation(internal.seoAgentRuns.startCollectorRun, who);
-      const summary = `Collect now for ${who.companyName}: ${plannedLine(counts)} `
-        + (started ? "Started the DataForSEO Collector to send it." : "The DataForSEO Collector is already running and sends it.");
-      await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId, workflowExecutionId, status: "SUCCESS", summary });
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      await ctx.runMutation(internal.roleRuns.finishRoleRun, {
-        runId,
-        workflowExecutionId,
-        status: "FAILED",
-        summary: message.replace(/\s+/g, " ").trim().slice(0, 400) || "No detail given.",
-      });
-    }
-    return null;
-  },
-});
-
-/** A collection pressed while its list was still being written: send it once it is. */
-export const sendWhenWritten = internalAction({
-  args: { cycleId: v.id("seoCollectionCycles"), ...whoArgs },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { cycleId, ...who } = args;
-    await waitForWorkList(ctx, cycleId);
-    await ctx.runMutation(internal.seoAgentRuns.startCollectorRun, who);
-    return null;
-  },
-});
-
-export const startCollectorRun = internalMutation({
-  args: whoArgs,
-  returns: v.object({ started: v.boolean() }),
-  handler: async (ctx, args) => ({ started: await startCollector(ctx, args) }),
 });

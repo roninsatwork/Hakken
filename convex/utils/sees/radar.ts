@@ -1,4 +1,4 @@
-import { seen, toPage, toRecord, type Seen, type SeenPhrase, type SeenStep } from "../hakkenSees";
+import { seen, toRecord, type Seen, type SeenPhrase, type SeenStep } from "../hakkenSees";
 
 /**
  * What Hakken sees on Brand radar's screens (docs/plans/active/discovery-
@@ -52,7 +52,7 @@ export function radarSourcesSees(result: {
   ];
   const steps: Array<Maybe<SeenStep>> = [
     missing[0] ? { code: "getOnto", text: missing[0].host, link: "seeWebsite", to: toRecord("website", missing[0].host) } : null,
-    missing.length > 1 ? { code: "workThrough", link: "whereToGetListed", to: toPage("mentions/listed") } : null,
+    // "Work through them on Where to get listed" went with Web mentions on 30 November 2026 (web-mentions-removal-2026-11-30.md).
   ];
   return seen(says, steps);
 }

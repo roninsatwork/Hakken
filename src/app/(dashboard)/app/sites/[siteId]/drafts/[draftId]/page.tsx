@@ -16,7 +16,8 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDay } from "../../../_components/siteFormat";
 
 /** Where each area's drafts are listed, to go back to. */
-const BACK: Record<string, string> = { LOCAL: "local", REVIEWS: "reviews", LINKS: "backlinks/where" };
+// Where links come from came off with the Backlinks trim (backlinks-trim-2026-11-30.md): a links draft goes back to Referring domains.
+const BACK: Record<string, string> = { LOCAL: "local", REVIEWS: "reviews", LINKS: "backlinks/domains" };
 
 /**
  * One drafted fix (insights-analyst-plan.md I23, I39): what it is, why, the

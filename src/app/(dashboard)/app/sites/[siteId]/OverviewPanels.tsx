@@ -127,7 +127,7 @@ function StrengthFigure({ label, href, value, then, thenDay, colour }: {
  * 2026): two full-width cards, Search and AI answers, and Backlink profile. Each figure is the newest in the dates
  * chosen, beside the check before them, with its last 12 months as a small line under it (Anthony: "wanted what we had
  * but better laid out with more charts and graphs"). Paid searches, paid visits and each assistant's list left the top
- * at his word; their own pages still show them.
+ * at his word; Paid search's own pages came off on 30 November 2026 (paid-search-removal-2026-11-30.md).
  */
 export function OverviewPanels({ latest, before, beforeAi = null, extras, year }: {
   latest: Point | null;
@@ -207,11 +207,13 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
 
       <ChartCard title={t("links.title")}>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          <StrengthFigure label={t("links.websiteStrength")} href={listHref("backlinks")} value={latest?.domainRank ?? null} then={before?.domainRank} thenDay={thenDay} colour={CHART_SERIES_VIOLET} />
+          <StrengthFigure label={t("links.websiteStrength")} href={listHref("backlinks/domains")} value={latest?.domainRank ?? null} then={before?.domainRank} thenDay={thenDay} colour={CHART_SERIES_VIOLET} />
           <StrengthFigure label={t("links.homeStrength")} href={recordHref({ kind: "page", page: "/" })} value={extras?.homePageRank ?? null} colour={CHART_SERIES_TEAL} />
           <YearFigure
             label={t("links.links")}
-            href={listHref("backlinks/all", { links: "every" })}
+            // All backlinks came off with the Backlinks trim (backlinks-trim-2026-11-30.md): the links open the websites
+            // they come from, as Website strength does.
+            href={listHref("backlinks/domains")}
             value={latest?.backlinks}
             then={before?.backlinks}
             thenDay={thenDay}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -10,18 +10,17 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
-import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { Change } from "@/src/ui/components/screens/Change";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { CUT_COLUMN, ExternalUrlCell, PageTypeLabel, RecordLinkCell } from "../../../../_components/SiteCells";
-import { SiteChartCard } from "../../../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart, type SiteSeries } from "../../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "../../../../_components/SiteCharts";
+import { YearBars } from "../../../../_components/YearBars";
+import { lastTwelveMonths } from "../../../../_components/YearChart";
+import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRange } from "../../../../_components/SiteDateRange";
 import { SiteFacts, type SiteFact } from "../../../../_components/SiteRecordParts";
-import { datedRow } from "../../../../_components/datedRows";
-import { formatDayInWords, formatMonthInWords, formatNumber, toCsv } from "../../../../_components/siteFormat";
+import { formatDayInWords, formatMonthInWords, formatNumber } from "../../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../../_components/siteRecordLinks";
 import { sharedSiteQuery } from "../../../../_components/useSiteParam";
 import { useSearchParams } from "next/navigation";
@@ -64,7 +63,7 @@ const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), 
  * visibility-top-pages-and-page-detail-plan-2026-11-27.md; "remember to wire up the page to what hakken sees too"):
  * the page's header; the eye; four boxes; its searches on page one beside your tracked websites, a line each behind a
  * tick list; its searches; and About this page. Every figure from a check follows the dates menu. Visits are known for
- * the newest check alone, and the links count only those that still point at the page, each one listed a click away.
+ * the newest check alone, and the links count only those that still point at the page.
  *
  * Opened from Top pages, a keyword's screen or the Site audit, never as a modal, and Back returns to where it was
  * opened from. No worth of the page's visits (Anthony, 2026-11-03, on every guessed money figure: "Yes, all of it").
@@ -88,9 +87,11 @@ export default function SitePageRecordPage() {
 
   const record = useQuery(api.siteRecords.pageRecord, asked ? { siteId, page: asked } : "skip");
   const checks = useQuery(api.sitePageChecks.pageChecks, asked ? { siteId, page: asked, from: range.from, to: range.to, step: range.step } : "skip");
+  // The chart is the last 12 months whatever the dates say, a bar for each check (site-audit-redo-plan-2026-11-30.md;
+  // Anthony, 30 November 2026: "make this a bar chart over time").
+  const months = useMemo(() => lastTwelveMonths(ukDay()), []);
+  const year = useQuery(api.sitePageChecks.pageChecks, asked ? { siteId, page: asked, from: `${months[0]}-01`, to: ukDay(), step: "month" } : "skip");
   const [search, setSearch, settled] = useSiteSearch();
-  // Tracked websites left out of the chart; every one is ticked to start.
-  const [hidden, setHidden] = useState<string[]>([]);
 
   const problemLabel = (check: string) => (tc.has(check) ? tc(check) : check.replace(/_/g, " ").replace(/^./, (first) => first.toUpperCase()));
   const tn = useTranslations("sites.seesNames");
@@ -141,19 +142,16 @@ export default function SitePageRecordPage() {
     return now < then ? t("figures.better", { change: then - now, before }) : t("figures.worse", { change: now - then, before });
   };
 
-  // The tracked websites with a page-one place on these searches, the most first, each keeping its colour.
-  const tracked = [...(checks?.tracked ?? [])].sort((left, right) => Math.max(...right.steps.map((step) => step.pageOne)) - Math.max(...left.steps.map((step) => step.pageOne)) || left.host.localeCompare(right.host));
-  const drawn = tracked.filter((site) => !hidden.includes(site.host));
-  const series: SiteSeries[] = [
+  // The competitors with a top-10 place on these searches over the last 12 months, the most first, each keeping its
+  // colour, beside the page's own bar a month.
+  const tracked = [...(year?.tracked ?? [])].sort((left, right) => Math.max(...right.steps.map((step) => step.pageOne)) - Math.max(...left.steps.map((step) => step.pageOne)) || left.host.localeCompare(right.host));
+  const yearParts = [
     { key: "page", name: t("chart.thisPage"), colour: SITE_SERIES_COLOURS[0] },
-    ...drawn.map((site) => ({ key: hostKey(site.host), name: site.host, colour: TRACKED_COLOURS[tracked.indexOf(site) % TRACKED_COLOURS.length], dashed: true })),
+    ...tracked.map((entry, index) => ({ key: hostKey(entry.host), name: entry.host, colour: TRACKED_COLOURS[index % TRACKED_COLOURS.length] })),
   ];
-  const chartRows = steps.map((step) => datedRow(step, {
-    page: step.pageOne,
-    ...Object.fromEntries(drawn.map((site) => [hostKey(site.host), site.steps.find((entry) => entry.day === step.day)?.pageOne ?? null])),
-  }));
+  const pageMonth = new Map((year?.steps ?? []).map((step) => [step.day.slice(0, 7), step.pageOne]));
+  const trackedMonth = new Map(tracked.map((entry) => [hostKey(entry.host), new Map(entry.steps.map((step) => [step.day.slice(0, 7), step.pageOne]))]));
 
-  const linksHref = `/app/sites/${siteId}/backlinks/all?to=${encodeURIComponent(asked)}`;
   const folderHref = rank ? `/app/sites/${siteId}/keywords/pages${sharedSiteQuery(params) ? `${sharedSiteQuery(params)}&` : "?"}section=${encodeURIComponent(rank.section)}` : "#";
   const andList = (words: string[]) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} ${t("about.and")} ${words.at(-1)}`);
 
@@ -175,13 +173,13 @@ export default function SitePageRecordPage() {
     {
       key: "audit",
       label: t("about.audit"),
-      value: <span className="text-secondary">{!crawl ? t("about.auditNotReached") : crawl.problems.length === 0 ? t("about.auditClear") : andList(crawl.problems.map(problemLabel))}</span>,
+      // What the site audit found here, opening the page's own site audit (site-audit-redo-plan-2026-11-30.md).
+      value: !crawl ? <span className="text-secondary">{t("about.auditNotReached")}</span> : (
+        <RecordLinkCell href={recordHref({ kind: "auditPage", page: asked })}>{crawl.problems.length === 0 ? t("about.auditClear") : andList(crawl.problems.map(problemLabel))}</RecordLinkCell>
+      ),
     },
-    {
-      key: "ai",
-      label: t("about.ai"),
-      value: <span className="text-secondary">{(record?.cited.times ?? 0) > 0 ? t("cited.times", { count: record?.cited.times ?? 0 }) : t("about.aiNone")}</span>,
-    },
+    // AI answers left this screen on 30 November 2026 ("do we need ai citations if we have moved this out"): Generative
+    // Search's Your pages says which AI answers cite a page.
     ...(rank ? [{ key: "since", label: t("about.since"), value: formatDayInWords(rank.firstSeenDay) }] : []),
     { key: "checks", label: t("about.checks"), value: steps.length === 0 ? t("about.checksNone") : andList(steps.map((step) => formatDayInWords(step.lastDay))) },
   ];
@@ -198,12 +196,7 @@ export default function SitePageRecordPage() {
         icon={<FileText className="h-6 w-6 text-brand" />}
         title={asked}
         description={t("description", { host: site?.host ?? "" })}
-        pills={kind || rank || (record?.cited.times ?? 0) > 0 ? (
-          <>
-            {kind ? <PageTypeLabel type={kind} kinds={pageKinds} /> : rank ? <PageTypeLabel type={rank.pageType} /> : null}
-            {(record?.cited.times ?? 0) > 0 ? <StatusLabel tone="info">{t("citedPill")}</StatusLabel> : null}
-          </>
-        ) : undefined}
+        pills={kind || rank ? (kind ? <PageTypeLabel type={kind} kinds={pageKinds} /> : rank ? <PageTypeLabel type={rank.pageType} /> : null) : undefined}
         action={address ? <ExternalUrlCell url={address} label={`${t("openPage")} ↗`} /> : undefined}
       />
       <SiteSees screen="pageRecord" seen={record && pageRecordSees(record, problemLabel)} data={sees} />
@@ -232,35 +225,26 @@ export default function SitePageRecordPage() {
               value={visitsDay && rank ? formatNumber(rank.traffic) : "–"}
               detail={<span className="text-muted">{visitsDay ? t("figures.visitsOn", { day: formatDayInWords(visitsDay) }) : onlyNewest ?? "–"}</span>}
             />
-            {/* The websites whose links still point at the page, every one listed a click away (back-up-every-stat). */}
+            {/* The websites whose links still point at the page. Its list was All backlinks, filtered to the page, until the
+                Backlinks trim (backlinks-trim-2026-11-30.md): no page lists one page's links now. */}
             <Figure
               label={t("figures.linking")}
               value={checks.links.preparing ? "–" : formatNumber(checks.links.websites)}
               detail={<span className="text-muted">{checks.links.preparing ? tr("loading") : t("figures.links", { count: checks.links.live })}</span>}
-              href={linksHref}
             />
           </FigureRow>
 
-          <SiteChartCard
+          <YearBars
+            grouped
+            visits
             title={t("chart.title")}
-            hint={t("chart.hint", { when })}
-            exportName={`${site?.host ?? "site"}-${asked.replace(/[^a-z0-9]+/gi, "-")}-page-one`}
-            csv={() => toCsv(["day", ...series.map((line) => line.name)], chartRows.map((row) => [String(row.day), ...series.map((line) => ((row as Record<string, unknown>)[line.key] as number | null | undefined) ?? "")]))}
-            controls={tracked.length > 0 ? (
-              <TickSelect
-                align="end"
-                label={t("chart.tracked")}
-                everyWord=""
-                choices={tracked.map((entry) => ({ key: entry.host, label: entry.host }))}
-                ticked={tracked.map((entry) => entry.host).filter((host) => !hidden.includes(host))}
-                onChange={(ticked) => setHidden(tracked.map((entry) => entry.host).filter((host) => !ticked.includes(host)))}
-                changed={false}
-              />
-            ) : undefined}
-            enoughData={chartRows.length > 0}
-          >
-            <SiteLineChart sharedScale={series.length > 1} data={chartRows} series={series} />
-          </SiteChartCard>
+            hint={t("chart.hint")}
+            exportName={`${site?.host ?? "site"}-${asked.replace(/[^a-z0-9]+/gi, "-")}-top-10`}
+            months={months}
+            pick={t("chart.tracked")}
+            parts={yearParts}
+            value={(month, part) => (part === "page" ? pageMonth.get(month) ?? null : trackedMonth.get(part)?.get(month) ?? null)}
+          />
 
           <DataTable
             rows={pager.pageRows}
@@ -269,7 +253,7 @@ export default function SitePageRecordPage() {
             search={{ value: search, onChange: setSearch, placeholder: t("searches.search") }}
             cardHeader={<TableBar
                 footer={pager.footer}
-                noun="searches"
+                noun="keywords"
                 title={t("searches.title")}
                 description={[
                   last ? t("searches.at", { day: formatDayInWords(last.lastDay) }) : t("searches.nothing"),

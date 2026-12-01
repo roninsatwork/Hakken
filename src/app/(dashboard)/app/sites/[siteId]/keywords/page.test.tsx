@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
 import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
+import { ukDay } from "@/convex/utils/calendarPeriods";
+import { lastTwelveMonths } from "../../_components/YearChart";
 import SiteKeywordsPage from "./page";
 
 const nav = vi.hoisted(() => ({ pathname: "/app/sites/site_1/keywords", search: "", replace: vi.fn() }));
@@ -192,5 +194,18 @@ describe("the Keywords page", () => {
     const column = screen.getAllByRole("columnheader").findIndex((cell) => cell.textContent === "sites.keywords.columns.traffic");
     const cells = screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[column]);
     expect(cells.map((cell) => cell.textContent)).toEqual(["38", "0", "<1"]);
+  });
+
+  // Rankings come once a month (docs/plans/active/monthly-collection-plan-2026-11-30.md, part 2; Anthony picked Way 1
+  // on 30 November 2026): the chart is the last 12 months whatever the dates say, its bands picked in a Positions menu.
+  it("charts the positions over the last 12 months, a point a month, whatever the dates, with a Positions menu", () => {
+    openAt("period=last7Days");
+
+    const months = lastTwelveMonths(ukDay());
+    const chartCalls = vi.mocked(useQuery).mock.calls.filter(([reference, args]) => convexPath(reference).endsWith("siteSeries") && (args as { step?: string }).step === "month");
+    expect(chartCalls.at(-1)?.[1]).toMatchObject({ from: `${months[0]}-01`, to: ukDay(), step: "month", withRivals: false });
+    const card = screen.getByRole("heading", { name: "sites.overview.positions" }).closest("[data-part=\"chart-card\"]") as HTMLElement;
+    expect(within(card).getByText("sites.overview.yearPositionsHint")).toBeInTheDocument();
+    expect(within(card).getByRole("button", { name: /sites\.overview\.positionsPick/ })).toBeInTheDocument();
   });
 });

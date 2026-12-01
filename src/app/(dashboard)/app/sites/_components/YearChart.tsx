@@ -26,11 +26,12 @@ export function lastTwelveMonths(today: string): string[] {
  * and shows the last 12 months", then of the drawing "make it a standard chart we can reuse"). Checks come about once a
  * month, so a month is the step that always has something to draw.
  *
- * Three ways to draw it, in a Lines menu ("make this a drop down too please"): the website's own figures, each on its
- * own scale, picked in a Show tick list; one figure for the website and the websites it tracks, on one scale, the
- * websites picked in a tick list; and this year against last, January to December.
+ * Three ways to draw it, in a Compare menu ("make this a drop down too please"; named Compare on 30 November 2026,
+ * Anthony: "what the hell are lines", then "agree compare"): the website's own figures only, each on its own scale,
+ * picked in a Show tick list; one figure for the website and its competitors, the websites it tracks, on one scale,
+ * the websites picked in a tick list; and this year against last year, January to December.
  */
-export function YearChart({ title, exportName, host, months, measures, opening, own, tracked, years, onLinesChange }: {
+export function YearChart({ title, exportName, host, months, measures, opening, own, tracked, years, onLinesChange, dated = true }: {
   title: string;
   exportName: string;
   /** The website the chart is about, for its own line among the tracked websites: "example.co.uk (you)". */
@@ -47,8 +48,13 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   tracked?: { websites: readonly YearWebsite[]; measures: readonly string[]; value: (website: string, month: string, measure: string) => number | null };
   /** The website's figure in any month (`2025-03`), for this year against last. */
   years?: (month: string, measure: string) => number | null;
-  /** Told when the Lines menu changes, so a page asks for the tracked websites' figures only once they're drawn. */
+  /** Told when the Compare menu changes, so a page asks for the tracked websites' figures only once they're drawn. */
   onLinesChange?: (lines: YearLines) => void;
+  /**
+   * Whether the screen has a Dates menu. Without one (Top pages, 30 November 2026), the hint can't say "whatever dates
+   * you choose".
+   */
+  dated?: boolean;
 }) {
   const t = useTranslations("sites.yearChart");
   const [lines, setLines] = useState<YearLines>("you");
@@ -66,13 +72,17 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
 
   let headers: string[];
   let rows: Array<Record<string, unknown>>;
+  // Whether any month has a figure to draw: the rows keep every month.
+  let drawn = true;
   let chart;
   let menus;
   if (lines === "tracked" && tracked) {
     const measure = tracked.measures.includes(picked) ? picked : tracked.measures[0];
     const websites = tracked.websites.filter((website) => (ticked ?? tracked.websites.map((entry) => entry.key)).includes(website.key));
-    rows = months.map((month) => monthRow(month, Object.fromEntries(websites.map((website) => [website.key, tracked.value(website.key, month, measure)])), { part: month === thisMonth }))
-      .filter((row) => websites.some((website) => row[website.key] !== null));
+    // Every one of the 12 months on the axis, a month with nothing left empty (Anthony, 30 November 2026: "when we
+    // show graphs over time and say the last 12 months show the last 12 months").
+    rows = months.map((month) => monthRow(month, Object.fromEntries(websites.map((website) => [website.key, tracked.value(website.key, month, measure)])), { part: month === thisMonth }));
+    drawn = rows.some((row) => websites.some((website) => row[website.key] !== null && row[website.key] !== undefined));
     headers = ["month", ...websites.map((website) => website.name)];
     chart = (
       <SiteLineChart
@@ -127,8 +137,8 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
     );
   } else {
     const chosen = measures.filter((measure) => shown.includes(measure.key));
-    rows = months.map((month) => monthRow(month, Object.fromEntries(chosen.map((measure) => [measure.key, own(month, measure.key)])), { part: month === thisMonth }))
-      .filter((row) => chosen.some((measure) => row[measure.key] !== null));
+    rows = months.map((month) => monthRow(month, Object.fromEntries(chosen.map((measure) => [measure.key, own(month, measure.key)])), { part: month === thisMonth }));
+    drawn = rows.some((row) => chosen.some((measure) => row[measure.key] !== null && row[measure.key] !== undefined));
     headers = ["month", ...chosen.map((measure) => measure.name)];
     chart = <SiteLineChart data={rows} series={chosen.map((measure) => ({ key: measure.key, name: measure.name, colour: colourOf(measure.key) }))} />;
     menus = (
@@ -147,10 +157,10 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   return (
     <SiteChartCard
       title={title}
-      hint={t(`hint.${lines}`)}
+      hint={t(dated || lines === "years" ? `hint.${lines}` : `hint.${lines}Undated`)}
       exportName={`${exportName}-${lines}`}
       csv={() => toCsv(headers, rows.map((row) => [String(row.month ?? row.label ?? ""), ...valueKeys.map((key) => row[key] as number | null)]))}
-      enoughData={rows.length > 0}
+      enoughData={rows.length > 0 && drawn}
       dates={lines === "years" ? t("yearsCaption", { year: Number(thisMonth.slice(0, 4)), lastYear: Number(thisMonth.slice(0, 4)) - 1 }) : t("caption")}
       controls={
         <div className="flex flex-wrap items-center gap-3">

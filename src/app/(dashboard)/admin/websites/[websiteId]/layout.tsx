@@ -12,7 +12,7 @@ import { DetailLayout } from "@/src/ui/components/screens/DetailLayout";
 import { BackRow, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { formatDateTime } from "@/src/lib/dates";
+import { formatDate } from "@/src/lib/dates";
 import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
 
 const loadDeleteDialog = () => import("./DeleteWebsiteDialog");
@@ -94,7 +94,8 @@ export default function WebsiteRecordLayout({ children }: { children: ReactNode 
         title={website.displayHost}
         description={
           website.nextPullAt
-            ? t("nextPullAt", { when: formatDateTime(website.nextPullAt) })
+            // A day, never a time: each website is collected on its day of the month (monthly-collection-plan-2026-11-30.md).
+            ? t("nextPullAt", { when: formatDate(website.nextPullAt) })
             : t("notFetched")
         }
         actions={

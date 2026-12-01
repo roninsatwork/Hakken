@@ -142,10 +142,6 @@
     "searchConsole.volatility.description",
     "sites.aiApps.businesses.notice",
     "sites.aiShare.description",
-    "sites.assets.notice",
-    "sites.audit.money.noSpeed",
-    "sites.backlinksAll.competitor",
-    "sites.backlinksAll.descriptionEvery",
     "sites.buyerPanel.noticeOff",
     "sites.buyerPanel.noticeOn",
     "sites.drafts.howTo.CATEGORY",
@@ -153,7 +149,6 @@
     "sites.drafts.howTo.REVIEW_REPLIES",
     "sites.drafts.tagged",
     "sites.featureRecord.description",
-    "sites.googleFeatures.description",
     "sites.local.market.description",
     "sites.local.profile.also.description",
     "sites.local.profile.details.description",
@@ -165,7 +160,6 @@
     "sites.seen.business.mapOnly",
     "sites.seen.website.onlyRivals",
     "sites.structure.outsideAllVisits",
-    "sites.yourPages.description",
     "user.logins.header.description"
   ]
 }

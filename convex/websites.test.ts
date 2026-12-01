@@ -7,6 +7,7 @@ import type { Id } from "./_generated/dataModel";
 import { finishScheduled } from "@/src/test/finishScheduled";
 import { setPoint } from "./positionHistory";
 import { useFixedDay } from "@/src/test/realTime";
+import { monthlyCollectionInterval } from "./utils/collectionDay";
 
 /**
  * A company's websites, and the competitors tracked against each.
@@ -513,11 +514,11 @@ describe("The soonest watcher sets the pace", () => {
       companyId: company, url: "shared.com",
     });
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: site, refreshIntervalStr: "daily", collectionEnabled: true,
+      id: site, refreshIntervalStr: monthlyCollectionInterval(9), collectionEnabled: true,
     });
 
     const detail = await admin.query(api.websites.getCompanyWebsiteById, { id: site });
-    expect(detail?.effective.intervalStr).toBe("daily");
+    expect(detail?.effective.intervalStr).toBe(monthlyCollectionInterval(9));
     expect(detail?.effective.source).toBe("WEBSITE");
   });
 
@@ -531,8 +532,7 @@ describe("The soonest watcher sets the pace", () => {
     });
 
     // The shape the old generic builder wrote, which this mutation used to take
-    // without looking. The screen was the only thing enforcing the four SEO
-    // cadences, and the screen was offering seven.
+    // without looking. Once a month is the only cadence since 2026-11-30.
     await expect(admin.mutation(api.websites.setCompanyWebsiteSchedule, {
       id: site,
       refreshIntervalStr: JSON.stringify({
@@ -540,7 +540,7 @@ describe("The soonest watcher sets the pace", () => {
         everyHours: 4, startTimeLocal: "09:00", timezone: "UTC",
       }),
       collectionEnabled: true,
-    })).rejects.toThrow(/daily, weekly, fortnightly or monthly/);
+    })).rejects.toThrow(/once a month, on a day from 1 to 28/);
 
     const detail = await admin.query(api.websites.getCompanyWebsiteById, { id: site });
     expect(detail?.refreshIntervalStr).toBeUndefined();
@@ -561,10 +561,11 @@ describe("The soonest watcher sets the pace", () => {
         version: 2, kind: "targetedTimes", timesLocal: ["09:00", "13:00"], timezone: "UTC",
       }),
       collectionEnabled: true,
-    })).rejects.toThrow(/not at a list of exact times/);
+    })).rejects.toThrow(/once a month, on a day from 1 to 28/);
   });
 
-  test("fortnightly is accepted, because the company screen offers it", async () => {
+  test("weekly, fortnightly, a legacy word and a day past the 28th are refused: once a month only", async () => {
+    // Each website is collected once a month, on its own day (monthly-collection-plan-2026-11-30.md).
     const t = harness();
     const admin = await superAdmin(t);
     const company = await seedCompany(t, "Ronins Agency");
@@ -573,34 +574,17 @@ describe("The soonest watcher sets the pace", () => {
       companyId: company, url: "shared.com",
     });
 
-    const fortnightly = JSON.stringify({
-      version: 2, kind: "recurring", cadence: "fortnightly",
-      dayOfWeek: 1, anchorDate: "2026-09-21", timeLocal: "09:00", timezone: "UTC",
-    });
-    await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: site, refreshIntervalStr: fortnightly, collectionEnabled: true,
-    });
-
+    for (const refreshIntervalStr of [
+      JSON.stringify({ version: 2, kind: "recurring", cadence: "weekly", dayOfWeek: 1, timeLocal: "09:00", timezone: "UTC" }),
+      JSON.stringify({ version: 2, kind: "recurring", cadence: "fortnightly", dayOfWeek: 1, anchorDate: "2026-09-21", timeLocal: "09:00", timezone: "UTC" }),
+      "daily",
+      monthlyCollectionInterval(29),
+    ]) {
+      await expect(admin.mutation(api.websites.setCompanyWebsiteSchedule, { id: site, refreshIntervalStr, collectionEnabled: true }))
+        .rejects.toThrow(/once a month, on a day from 1 to 28/);
+    }
     const detail = await admin.query(api.websites.getCompanyWebsiteById, { id: site });
-    expect(detail?.refreshIntervalStr).toBe(fortnightly);
-    expect(detail?.effective.source).toBe("WEBSITE");
-  });
-
-  test("a legacy interval the guard cannot read is left alone", async () => {
-    const t = harness();
-    const admin = await superAdmin(t);
-    const company = await seedCompany(t, "Ronins Agency");
-    await scheduleFor(t, company, "weekly");
-    const site = await admin.mutation(api.websites.addCompanyWebsite, {
-      companyId: company, url: "shared.com",
-    });
-
-    // Refusing what it does not understand would break websites that work.
-    await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: site, refreshIntervalStr: "daily", collectionEnabled: true,
-    });
-    const detail = await admin.query(api.websites.getCompanyWebsiteById, { id: site });
-    expect(detail?.refreshIntervalStr).toBe("daily");
+    expect(detail?.refreshIntervalStr).toBeUndefined();
   });
 
   test("a website with no override follows its company, and says so", async () => {
@@ -629,7 +613,7 @@ describe("The soonest watcher sets the pace", () => {
     });
 
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: site, refreshIntervalStr: "daily", collectionEnabled: true,
+      id: site, refreshIntervalStr: monthlyCollectionInterval(9), collectionEnabled: true,
     });
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, { id: site });
 
@@ -647,7 +631,7 @@ describe("The soonest watcher sets the pace", () => {
       companyId: company, url: "shared.com",
     });
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: site, refreshIntervalStr: "daily", collectionEnabled: false,
+      id: site, refreshIntervalStr: monthlyCollectionInterval(9), collectionEnabled: false,
     });
 
     const detail = await admin.query(api.websites.getCompanyWebsiteById, { id: site });
@@ -665,7 +649,7 @@ describe("The soonest watcher sets the pace", () => {
     await scheduleFor(t, korda, "monthly", false);
     const site = await admin.mutation(api.websites.addCompanyWebsite, { companyId: korda, url: "shared.com" });
     await admin.mutation(api.websites.setCompanyWebsiteSchedule, {
-      id: site, refreshIntervalStr: "daily", collectionEnabled: true,
+      id: site, refreshIntervalStr: monthlyCollectionInterval(1), collectionEnabled: true,
     });
     const ronins = await seedCompany(t, "Ronins Agency");
     await scheduleFor(t, ronins, "weekly");
@@ -675,7 +659,7 @@ describe("The soonest watcher sets the pace", () => {
     expect(detail?.effective).toMatchObject({ active: false, nextRunAt: null, source: "WEBSITE" });
     const listed = await admin.query(api.websites.listCompanyWebsiteRows, { companyId: korda });
     expect(listed.rows.find((row) => row._id === site)).toMatchObject({ collecting: false, nextRunAt: null });
-    // Korda's daily would be soonest; switched off, the weekly watcher sets the pace.
+    // Korda's own day would be soonest; switched off, the weekly watcher sets the pace.
     expect((await sharedRow(admin)).fetchedFor?.companyName).toBe("Ronins Agency");
   });
 });

@@ -58,7 +58,6 @@ describe("Brand radar → Websites AI cites", () => {
     ]);
     expect(box.steps).toEqual([
       { code: "getOnto", text: "clutch.co", link: "seeWebsite", to: { record: "website", key: "clutch.co" } },
-      { code: "workThrough", link: "whereToGetListed", to: { segment: "mentions/listed" } },
     ]);
     expectWords("radarSources", box);
   });

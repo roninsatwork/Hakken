@@ -1,5 +1,6 @@
 import { seen, toPage, type Seen, type SeenPhrase, type SeenStep, type SeenTarget } from "../hakkenSees";
 import { AI_ASSISTANTS_CHANNEL } from "../aiAssistants";
+import { generativeMentionsPath } from "../generativeSearchPaths";
 import { LIKELY_CONVERSIONS, NEVER_TICKED, PURCHASE_EVENT } from "../analyticsEvents";
 import { NOT_SORTED_KIND } from "../pageKinds";
 import { MOVE_VIEWS, moveCounts, type MoveCounts } from "../pageMoves";
@@ -225,7 +226,9 @@ export function channelSees(channel: string, rows: readonly ListRowFacts[], figu
   ];
   const steps: Array<Maybe<SeenStep>> = [
     (figures.conversions === 0 || leaves) && { code: "nextStep", text: top.label, link: "landingPages", to: toPage("funnel") },
-    channel === AI_ASSISTANTS_CHANNEL && { code: "checkAnswers", text: top.label, link: "aiAnswers", to: { url: `/app/sites/${siteId}/ai/answers` } },
+    // Full answers left Visibility on 30 November 2026 (full-answers-removal-plan-2026-11-25.md, R4): Mentions in
+    // Generative Search lists every question and opens each one's answers.
+    channel === AI_ASSISTANTS_CHANNEL && { code: "checkAnswers", text: top.label, link: "aiAnswers", to: { url: generativeMentionsPath(siteId) } },
   ];
   return seen(says, steps);
 }

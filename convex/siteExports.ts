@@ -98,9 +98,6 @@ const HEADERS: Record<ExportKind, string[]> = {
   domains: ["website", "rank", "links", "pages_linking", "spam_score", "first_seen", "lost", "status", "last_checked"],
   anchors: ["anchor", "links", "linking_websites", "rank", "first_seen", "status", "last_checked"],
   ips: ["address", "network", "linking_websites", "links", "rank", "first_seen", "status", "last_checked"],
-  // Searches and visits, never what a click or the visits would cost: our data supplier's guesses (decision 4 of
-  // ask-hakken-every-chart-page-plan-2026-11-03.md; Anthony, 2026-11-03: "Take it off"). They stay stored.
-  paid: ["keyword", "advert_position", "volume", "visits", "landing_page", "last_checked"],
   answers: ["day", "engine", "question", "this_website", "answer", "sources"],
   // Your pages: the company's classification (or Hakken's kind while it has none), and where each page was found.
   yourPages: ["page", "group", "sitemap_file", "crawled", "shown_by_google", "ranks", "clicks_90_days"],
@@ -113,7 +110,7 @@ const HEADERS: Record<ExportKind, string[]> = {
  * leaves it in its own order.
  */
 type ExportRow = Doc<"siteKeywordRanks"> | Doc<"sitePageRanks"> | GapRow | Doc<"siteBacklinks">
-  | ReferringDomainRow | AnchorRow | ReferringIpRow | Doc<"sitePaidKeywords">;
+  | ReferringDomainRow | AnchorRow | ReferringIpRow;
 const EXPORT_SORTS: Partial<Record<ExportKind, Record<string, (row: never) => SortValue>>> = {
   keywords: {
     keyword: (row: Doc<"siteKeywordRanks">) => row.keyword,
@@ -167,12 +164,6 @@ const EXPORT_SORTS: Partial<Record<ExportKind, Record<string, (row: never) => So
     ip: (row: ReferringIpRow) => ipSortKey(row.ip),
     domains: (row: ReferringIpRow) => row.referringDomains,
     backlinks: (row: ReferringIpRow) => row.backlinks,
-  },
-  paid: {
-    keyword: (row: Doc<"sitePaidKeywords">) => row.keyword,
-    position: (row: Doc<"sitePaidKeywords">) => row.position,
-    volume: (row: Doc<"sitePaidKeywords">) => row.volume,
-    traffic: (row: Doc<"sitePaidKeywords">) => row.traffic,
   },
 };
 
@@ -453,13 +444,6 @@ export const exportPage = internalQuery({
           isDone: true,
         };
       }
-      case "paid":
-        return done(await ctx.db.query("sitePaidKeywords")
-          .withIndex("by_site_traffic", (q) => q.eq("websiteId", websiteId).eq("locationCode", place))
-          .order("desc").paginate(page), (row: Doc<"sitePaidKeywords">) => line([
-          row.keyword, row.position, row.volume,
-          row.traffic === undefined ? null : Math.round(row.traffic), row.page, row.day,
-        ]), (row) => row.keyword);
     }
   },
 });

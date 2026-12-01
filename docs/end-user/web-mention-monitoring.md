@@ -15,6 +15,9 @@ status: Current
 > **Reviewed:** 26 October 2026, 11:45:32 GMT (Europe/London)
 > **Source path:** `docs/end-user/web-mention-monitoring.md` · **Status:** Current
 
+> **Removed on 30 November 2026.** Web mentions is no longer in Visibility. Its three pages now open the website's
+> Overview. The rest of this guide describes the pages as they were.
+
 Web mentions helps a company inspect saved pages naming its business, compare that evidence with watched rival websites and find possible places to investigate for a listing or link. It combines third-party content observations, stored backlink evidence and selected Brand Radar sources. It does not monitor the entire internet in real time, contact publishers or automatically obtain a listing.
 
 Open a website in Visibility and choose Web mentions at `/app/sites/[siteId]/mentions`. Against rivals is at `/mentions/rivals`; Where to get listed is at `/mentions/listed`. These pages use the company's owned website and the rival group associated with it. A tracked-site navigation context does not create an independent monitoring setup detached from that group.

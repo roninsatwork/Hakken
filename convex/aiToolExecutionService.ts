@@ -561,32 +561,6 @@ const REGISTERED_TOOL_HANDLERS: Record<string, RegisteredToolHandler> = {
   "dataforseo.operations.list": async (input) => {
     return await input.ctx.runQuery(internal.seoTools.listSeoOperations, {});
   },
-  "dataforseo.collection.start": async (input) => {
-    if (!input.companyId) {
-      throw appError(
-        "INVALID_INPUT",
-        "A collection run belongs to a company, and this run is not attached to one.",
-      );
-    }
-    return await input.ctx.runMutation(internal.seoTools.startSeoCollection, {
-      companyId: input.companyId,
-      ...(input.runId ? { agentRunId: input.runId } : {}),
-      // A person asking through an agent is a manual run whatever woke the
-      // agent; the schedule's own path opens its cycle without a tool call.
-      trigger: "MANUAL",
-    });
-  },
-  "dataforseo.pull.request": async (input) => {
-    if (!input.companyId) {
-      throw appError("INVALID_INPUT", "This run is not attached to a company.");
-    }
-    return await input.ctx.runMutation(internal.seoTools.requestSeoPull, {
-      companyId: input.companyId,
-      host: getStringToolArg(input.args, "website"),
-      operationId: getStringToolArg(input.args, "data_type"),
-      ...(input.runId ? { agentRunId: input.runId } : {}),
-    });
-  },
   "dataforseo.metrics.read": async (input) => {
     if (!input.companyId) {
       throw appError("INVALID_INPUT", "This run is not attached to a company.");

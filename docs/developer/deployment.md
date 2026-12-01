@@ -32,10 +32,15 @@ Strict adherence to branching rules is required to protect the production enviro
 
 ## 🚀 CI/CD Pipeline (GitHub Actions)
 
-Two GitHub Actions workflows protect the repository:
+Since 2026-11-30 a push to `dev` is checked on the developer's computer, not on GitHub, to save GitHub minutes: `.husky/pre-push` runs the Checks steps below before the push leaves, and stops it if one fails. Husky puts the hook in place on `npm install` or `npm ci`. A push that changes only `docs/` or Markdown files is not checked. Never push with `--no-verify` or `HUSKY=0`. AGENTS.md, "What A Push Costs", has the reasons and the numbers.
 
-- `.github/workflows/ci.yml` runs on pushes to `dev`, pull requests targeting `dev` or `main`, and an on-demand real-auth lane.
+The GitHub Actions workflows:
+
+- `.github/workflows/ci.yml` runs on pull requests targeting `main` and when started by hand (Actions, then CI, then Run workflow). Pushes to `dev` and pull requests into `dev` no longer start it.
 - `.github/workflows/deploy.yml` runs only on pushes to `main` and deploys production after its own gate passes.
+- `.github/workflows/socket-security.yml` runs the Socket dependency scan on pushes to `dev` that change code.
+- `.github/workflows/real-auth-smoke.yml` runs the real-auth smoke, by hand only.
+- `.github/workflows/security-audit.yml` runs the dependency audit each Monday.
 
 Both workflows use Node `24.22.1` and `npm ci`. Both currently install `@rollup/rollup-linux-x64-gnu --no-save` after `npm ci` as a workaround for the npm optional dependency issue that can affect Rollup-based builds in CI.
 
@@ -48,9 +53,9 @@ the failure will look unrelated to whatever you changed.
 
 ### CI Workflow
 
-The `CI` workflow defines Checks, an on-demand Real Auth Smoke job, and a main-PR Full Gate. Their conditions decide which execute.
+The `CI` workflow defines Checks and a main-PR Full Gate. Their conditions decide which execute. The Real Auth Smoke job moved to its own workflow on 2026-11-30, so a passing CI run always means the Checks passed.
 
-**Checks** — every push and PR to `dev`, and every PR to `main`:
+**Checks**: every PR to `main` and every run started by hand. The same steps run before every push to `dev`, on the developer's computer (`.husky/pre-push`, after `npm run verify:env`):
 
 1. `npm run check:guards`
 2. `npm run lint`
@@ -78,8 +83,9 @@ nothing but metered minutes. Deduplicated 2026-08-26.
 Coverage is enforced on `dev` too, not just on the way to `main`, because `dev`
 previously accumulated changes with no coverage enforcement at all.
 
-**Real Auth Smoke** — on demand only, against a real Convex deployment. Press
-"Run workflow" on the Actions tab; nothing triggers it automatically. It gated
+**Real Auth Smoke** — on demand only, against a real Convex deployment. It is
+its own workflow, `.github/workflows/real-auth-smoke.yml`, since 2026-11-30.
+Press "Run workflow" on the Actions tab; nothing triggers it automatically. It gated
 PRs into `main` until 2026-08-26, when Anthony declined the deployment it needs
 (see "Its deployment and secrets" below) and it was unhooked rather than left
 to fail every PR for want of two secrets. The same specs run locally at no
@@ -174,10 +180,13 @@ The deployment sequence is managed by `.github/workflows/deploy.yml`:
    constantly was most releases. The step now walks back up to 50 commits for
    one that did run, then asks whether anything CI actually reads has changed
    since. If only documents have, the earlier pass still stands. **The two
-   filters in that step (`^docs/` and `\.md$`) mirror the `paths-ignore` list
-   in `ci.yml` and must be changed together** — widening one without the other
-   would let unchecked code through. The walk is why the deploy checks out with
-   `fetch-depth: 50` rather than the default single commit.
+   filters in that step (`^docs/` and `\.md$`) are the same documents-only rule
+   as `.husky/pre-push` and the `paths-ignore` list in `socket-security.yml`,
+   and all three must be changed together**, because widening one without the
+   others would let unchecked code through. The walk is why the deploy checks
+   out with `fetch-depth: 50` rather than the default single commit. Since
+   2026-11-30 CI runs only by hand or on a pull request into `main`, so most
+   releases find no passing run and run the checks in the deploy.
 2. Convex synchrony: `npx convex deploy` with `CONVEX_DEPLOY_KEY`.
 3. Container build: Docker image built by buildx with `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONTACT_URL`, `CONVEX_SITE_URL`, `CONVEX_DEPLOYMENT` and `BUILD_SHA` build args. Layers are cached between releases in the registry under a third tag, `:buildcache`, so the `npm ci` layer is reused whenever the lockfile has not moved. That tag is machine-written and carries no releases — never deploy it, and do not prune it unless you want the next build to start cold.
 4. Registry push: buildx publishes straight to Google Artifact Registry with `--push`, so the image is never loaded into the local daemon only to be uploaded again.
@@ -414,7 +423,7 @@ After deployment:
 
 ## Release Evidence And Failure Boundaries
 
-Direct pushes to `dev` also run the Socket dependency security scan before the normal gates. It installs the isolated `tools/socket-ci` dependency tree and calls its CLI with `SOCKET_SECURITY_API_KEY`; pull requests do not run that secret-dependent step. The root package cache and the Socket tool installation are separate. Documentation-only dev pushes skip CI under the current path filters, but pull requests do not skip merely because they contain Markdown.
+Direct pushes to `dev` run the Socket dependency security scan on GitHub, in its own workflow (`socket-security.yml`) since 2026-11-30, when it left CI. It installs the isolated `tools/socket-ci` dependency tree and calls its CLI with `SOCKET_SECURITY_API_KEY`, and never restores the app's own packages; pull requests do not run that secret-dependent step. Documentation-only dev pushes skip it, as they skip the check in `.husky/pre-push`, but pull requests into `main` do not skip CI merely because they contain Markdown.
 
 The deploy's reuse check reads up to one hundred workflow runs and walks at most fifty ancestors. It accepts a successful CI result for the current SHA, or an ancestor whose difference is limited to `docs/` and Markdown paths. If it cannot establish coverage, it runs its listed source gates itself. The filter is source-based; it is not a claim that the current SHA underwent a fresh browser or live-provider test. Branch-protection configuration and required-check settings are external state and were not queried in this review.
 
@@ -426,4 +435,4 @@ This source review covered workflow triggers/steps, Docker stages and exclusions
 
 ## November verification scope change
 
-The CI coverage step sets `HAKKEN_SKIP_ARCADE_TESTS` only on a push to dev. PRs and main deploy checks still include the Arcade code; this does not reduce the local pre-release requirements in AGENTS.md. `npm run typecheck` now runs TypeScript 7 through the `typescript-7` package alias while lint/scripts retain TypeScript 6. The smoke server uses port 3100 and `.next-e2e`, separate from the normal development app. These are inspected workflow/configuration facts, not evidence that a release or external integration passed. The November review did not run CI, a build, dependency installation or deployment.
+The CI coverage step set `HAKKEN_SKIP_ARCADE_TESTS` only on a push to dev, until pushes to dev stopped running CI on 2026-11-30. Every check now includes the Arcade code, `.husky/pre-push` included; `vitest.config.ts` still honours the flag when it is set by hand. `npm run typecheck` now runs TypeScript 7 through the `typescript-7` package alias while lint/scripts retain TypeScript 6. The smoke server uses port 3100 and `.next-e2e`, separate from the normal development app. These are inspected workflow/configuration facts, not evidence that a release or external integration passed. The November review did not run CI, a build, dependency installation or deployment.

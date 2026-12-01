@@ -27,9 +27,6 @@ const screenData = (extra: Record<string, unknown> = {}) => ({
   ],
   ticked: { count: 2, limit: 200 },
   checkUsd: 0.003,
-  generateUsd: 0.029,
-  generating: null,
-  collecting: true,
   cut: false,
   ...extra,
 });
@@ -141,18 +138,10 @@ describe("a prompt's fan-out queries", () => {
     expect(await screen.findByText("admin.promptFanOut.notTicked")).toBeInTheDocument();
   });
 
-  it("generates now, unless the company's collection is switched off", async () => {
-    const { unmount } = renderWithProviders(<PromptFanOut questionId={"question_1" as never} />);
-    mutate.mockResolvedValue({ asked: 3, reused: 0, sending: true } as never);
-    const generate = await screen.findByRole("button", { name: /admin.promptFanOut.generate$/ });
-    expect(generate).toHaveAttribute("title", "admin.promptFanOut.generateTip");
-    fireEvent.click(generate);
-    await waitFor(() => expect(mutate).toHaveBeenCalledWith({ companyId: "company_1", questionId: "question_1" }));
-    unmount();
-
-    vi.mocked(useQuery).mockImplementation(answer(screenData({ collecting: false })));
+  it("asks the AIs nothing by hand: new queries come in each website's monthly collection", async () => {
+    // Generate went on 2026-11-30 (monthly-collection-plan-2026-11-30.md).
     renderWithProviders(<PromptFanOut questionId={"question_1" as never} />);
-    expect(await screen.findByRole("button", { name: /admin.promptFanOut.generate$/ })).toBeDisabled();
-    expect(screen.getByText("admin.promptFanOut.generateOff")).toBeInTheDocument();
+    expect(await screen.findByText("best web designers Surrey England")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /generate/i })).not.toBeInTheDocument();
   });
 });

@@ -9,30 +9,29 @@ import { api } from "@/convex/_generated/api";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
-import { CheckedCell, RecordLinkCell } from "../../_components/SiteCells";
+import { CUT_COLUMN, RecordLinkCell } from "../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { SiteChartCard } from "../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../_components/SiteCharts";
-import { useSiteRange } from "../../_components/SiteDateRange";
-import { datedRow } from "../../_components/datedRows";
-import { formatDay, formatNumber, toCsv } from "../../_components/siteFormat";
+import { SITE_SERIES_COLOURS } from "../../_components/SiteCharts";
+import { YearBars } from "../../_components/YearBars";
+import { lastTwelveMonths } from "../../_components/YearChart";
+import { ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDay, formatNumber } from "../../_components/siteFormat";
 import { useSite, useSiteId } from "../../_components/useSite";
 import { auditSees } from "@/convex/utils/sees/site";
 import { SiteSees } from "../../_components/SiteSees";
-import { auditCheckNameFrom, auditSeen } from "@/convex/utils/sees/eyeData/visibility";
+import { auditCheckNameFrom, auditSeen, auditYearLine } from "@/convex/utils/sees/eyeData/visibility";
 import { Figure } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { useSiteRecordHref } from "../../_components/siteRecordLinks";
-import { sharedSiteQuery, useSiteParam, useSiteSearch } from "../../_components/useSiteParam";
+import { sharedSiteQuery, useSiteSearch, useSiteTicks } from "../../_components/useSiteParam";
 import { useSitePager } from "../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../_components/useSiteSort";
 import { ListDownload } from "../../_components/SiteDownloads";
 import { CompetitorNotCollected, useIsCompetitor } from "../../_components/CompetitorNotCollected";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { useMoneyPagesAudit } from "./MoneyPagesAudit";
 
 type Severity = "ERROR" | "WARNING" | "NOTICE";
 const SEVERITIES: Severity[] = ["ERROR", "WARNING", "NOTICE"];
@@ -43,29 +42,35 @@ type Issue = { check: string; severity: Severity; pages: number };
 const pagesOf = (row: Issue) => row.pages;
 
 
+/** A visit's problems, by how serious, as the chart's parts: bottom first. */
+const PARTS = [
+  { key: "errors", severity: "ERROR" },
+  { key: "warnings", severity: "WARNING" },
+  { key: "notices", severity: "NOTICE" },
+] as const;
+
 /**
- * Site audit: what the newest crawl found — the technical score, pages
- * crawled, and each problem as a count of pages, worst first — with the
- * crawls over the dates chosen drawn above the table. A competitor is not
- * crawled (finish-off plan, item 6), and its page says so; a crawl the
- * website turned away says that too (item 7).
+ * Site audit: what the newest site audit found, and only that (site-audit-redo-plan-2026-11-30.md; Anthony, 30
+ * November 2026: "the current page is too long and it does too many things") — Site health, crawled pages and the
+ * problems by how serious, each visit's problems over the last 12 months as stacked bars, then each problem as a count
+ * of pages, worst first. No Dates menu: nothing on it follows the dates. A competitor is not crawled (finish-off plan,
+ * item 6), and its page says so; a crawl the website turned away says that too (item 7).
  */
 export default function SiteAuditPage() {
   const t = useTranslations("sites.audit");
-  const tm = useTranslations("sites.measures");
   const siteId = useSiteId();
   const site = useSite();
   const competitor = useIsCompetitor();
-  const range = useSiteRange();
   const audit = useQuery(api.siteCrawl.siteAudit, { siteId });
-  const money = useMoneyPagesAudit(siteId, site?.host ?? "site");
+  const months = useMemo(() => lastTwelveMonths(ukDay()), []);
+  const year = useQuery(api.siteCrawl.siteAuditYear, { siteId, from: `${months[0]}-01` });
   const router = useRouter();
   const params = useSearchParams();
   const recordHref = useSiteRecordHref(siteId);
-  const series = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step });
   const [search, setSearch, term] = useSiteSearch();
-  const [severity, setSeverity] = useSiteParam<Severity | "">("severity", "", SEVERITIES);
-  // A severity's figure narrows the table below to it, on this same page.
+  const [severityTicks, setSeverities] = useSiteTicks("severity");
+  const severities = (severityTicks ?? SEVERITIES).filter((entry): entry is Severity => (SEVERITIES as string[]).includes(entry));
+  // A severity's figure narrows the table below to it, on this same page: the tick list then has that one ticked.
   const shared = sharedSiteQuery(params);
   const severityHref = (wanted: Severity) => `/app/sites/${siteId}/audit${shared ? `${shared}&` : "?"}severity=${wanted}`;
 
@@ -74,7 +79,7 @@ export default function SiteAuditPage() {
   const issues = audit?.issues ?? [];
   const matches = wordStartMatcher(term);
   const matching = audit === undefined ? undefined : issues
-    .filter((issue) => (!severity || issue.severity === severity) && (!matches || matches(label(issue.check))));
+    .filter((issue) => severities.includes(issue.severity) && (!matches || matches(label(issue.check))));
   // The columns that sort (docs/plans/active/sites-table-sorting-plan.md):
   // the problem A to Z as it reads, how serious — the worst first, then the
   // most pages, the order it opens on — and the most pages first. Last
@@ -88,7 +93,8 @@ export default function SiteAuditPage() {
   const { rows: sorted, tableSort } = useSiteSortedList(matching, columns, { opening: "severity", name: nameOf });
   const pager = useSitePager(sorted, { isLoading: audit === undefined });
   const count = (wanted: Severity) => issues.filter((issue) => issue.severity === wanted).length;
-  const points = (series?.[0]?.points ?? []).filter((point) => point.crawledPages !== undefined);
+  // A month's bar is its newest visit (the visits come oldest first).
+  const visitOf = useMemo(() => new Map((year ?? []).map((visit) => [visit.day.slice(0, 7), visit])), [year]);
   // What the crawl reached of the site: every page it found, or how many it
   // found in all, as the supplier counted them (sites-data-completeness-plan.md, B8).
   const pagesDetail = !audit ? null
@@ -97,9 +103,9 @@ export default function SiteAuditPage() {
       : audit.maxPages ? t("pagesOf", { max: formatNumber(audit.maxPages) }) : null;
 
   // What the eye reads (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): the newest crawl's boxes and its
-  // problems by their names on screen, the chart's crawls against the crawl before the dates, and the money pages.
+  // problems by their names on screen, and the newest visit against the one before it in the last 12 months.
   const te = useTranslations("sites.audit.eye");
-  const seen = useMemo(() => (audit ? auditSeen(audit, series?.[0], money.data, label, { host: site?.host ?? "", errors: te("errors") }) : undefined), [audit, series, money.data, site?.host, label, te]);
+  const seen = useMemo(() => (audit && year ? auditSeen(audit, auditYearLine(site?.host ?? "", year), null, label, { host: site?.host ?? "", errors: te("errors") }) : undefined), [audit, year, site?.host, label, te]);
 
   if (competitor) {
     return (
@@ -132,24 +138,6 @@ export default function SiteAuditPage() {
         <Notice tone="warning">{t(`turnedAway.${audit.turnedAway}`, { count: audit.pagesCrawled })}</Notice>
       ) : null}
 
-      {/* The money pages: real-visitor speed, structured data and pages nothing links to (insights-analyst-plan.md phase 8). */}
-      {money.shown ? (
-        <>
-          {money.figures}
-          <DataTable
-            rows={money.pager.pageRows}
-            rowKey={(row) => row.page}
-            onRowClick={(row) => router.push(recordHref({ kind: "page", page: row.page }))}
-            search={money.search}
-            cardHeader={<TableBar footer={money.pager.footer} noun="results" title={money.title} actions={money.download} />}
-            empty={money.empty}
-            footer={money.pager.footer}
-            columns={money.columns}
-          />
-          {money.link}
-        </>
-      ) : null}
-
       {audit === null ? (
         <HakkenEmptyState icon={Stethoscope} title={t("title")} description={t("empty")} />
       ) : (
@@ -160,27 +148,27 @@ export default function SiteAuditPage() {
             value={formatNumber(audit?.pagesCrawled)}
             detail={pagesDetail === null ? undefined : <span className="text-muted">{pagesDetail}</span>}
           />
-          <Figure label={t("errors")} value={audit ? String(count("ERROR")) : "–"} href={severityHref("ERROR")} />
-          <Figure label={t("warnings")} value={audit ? String(count("WARNING")) : "–"} href={severityHref("WARNING")} />
-          <Figure label={t("notices")} value={audit ? String(count("NOTICE")) : "–"} href={severityHref("NOTICE")} />
+          {/* Pressing one narrows the list below, on this page: no arrow (the kit's Figure, `arrow={false}`). */}
+          <Figure label={t("errors")} value={audit ? String(count("ERROR")) : "–"} href={severityHref("ERROR")} arrow={false} />
+          <Figure label={t("warnings")} value={audit ? String(count("WARNING")) : "–"} href={severityHref("WARNING")} arrow={false} />
+          <Figure label={t("notices")} value={audit ? String(count("NOTICE")) : "–"} href={severityHref("NOTICE")} arrow={false} />
         </div>
       )}
 
-      <SiteChartCard
+      {/* Each visit's problems by how serious, a bar for each visit over the last 12 months, every month on the axis
+          (Anthony, 30 November 2026: "maybe this is best served a stacked bar chart"). */}
+      <YearBars
+        visits
         title={t("chartTitle")}
         hint={t("chartHint")}
-        exportName={`${site?.host ?? "site"}-site-audit-${range.from}-to-${range.to}`}
-        csv={() => toCsv(["day", tm("crawledPages"), tm("onPageScore")], points.map((point) => [point.day, point.crawledPages, point.onPageScore]))}
-        enoughData={points.length > 0}
-      >
-        <SiteLineChart
-          data={points.map((point) => datedRow(point, { crawled: point.crawledPages ?? null, score: point.onPageScore ?? null }))}
-          series={[
-            { key: "crawled", name: tm("crawledPages"), colour: SITE_SERIES_COLOURS[1] },
-            { key: "score", name: tm("onPageScore"), colour: SITE_SERIES_COLOURS[0] },
-          ]}
-        />
-      </SiteChartCard>
+        exportName={`${site?.host ?? "site"}-site-audit-problems`}
+        months={months}
+        parts={PARTS.map((part, index) => ({ key: part.key, name: t(part.key), colour: SITE_SERIES_COLOURS[index] }))}
+        value={(month, part) => {
+          const visit = visitOf.get(month);
+          return visit ? visit[part as "errors" | "warnings" | "notices"] : null;
+        }}
+      />
 
       <DataTable
         rows={pager.pageRows}
@@ -188,22 +176,22 @@ export default function SiteAuditPage() {
         onRowClick={(row) => router.push(recordHref({ kind: "problem", check: row.check }))}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         filters={
-          <>
-            <Select chip={{ label: t("severityFilter"), choice: severity ? t(`severities.${severity}`) : null }} value={severity} onChange={(value) => setSeverity(value as Severity | "")}>
-            <option value="">{t("anySeverity")}</option>
-            {SEVERITIES.map((entry) => <option key={entry} value={entry}>{t(`severities.${entry}`)}</option>)}
-          </Select>
-          </>
+          <TickSelect
+            label={t("severityFilter")}
+            everyWord={t("anySeverity")}
+            choices={SEVERITIES.map((entry) => ({ key: entry, label: t(`severities.${entry}`) }))}
+            ticked={severities}
+            onChange={setSeverities}
+          />
         }
-        cardHeader={<TableBar footer={pager.footer} noun="problems" actions={<ListDownload fileName={`${site?.host ?? "site"}-site-audit`} rows={sorted} columns={[{ header: t("columns.issue"), value: (row) => label(row.check) }, { header: t("columns.severity"), value: (row) => t(`severities.${row.severity}`) }, { header: t("columns.pages"), value: (row) => row.pages }, { header: t("columns.lastChecked"), value: () => audit?.day ?? null }]} />} />}
-        empty={{ icon: <Stethoscope className="h-8 w-8 text-muted/30" />, label: audit === null ? t("empty") : term || severity ? t("noMatch") : audit?.turnedAway ? t("notComplete") : t("noIssues") }}
+        cardHeader={<TableBar footer={pager.footer} noun="problems" actions={<ListDownload fileName={`${site?.host ?? "site"}-site-audit`} rows={sorted} columns={[{ header: t("columns.issue"), value: (row) => label(row.check) }, { header: t("columns.severity"), value: (row) => t(`severities.${row.severity}`) }, { header: t("columns.pages"), value: (row) => row.pages }]} />} />}
+        empty={{ icon: <Stethoscope className="h-8 w-8 text-muted/30" />, label: audit === null ? t("empty") : term || severities.length < SEVERITIES.length ? t("noMatch") : audit?.turnedAway ? t("notComplete") : t("noIssues") }}
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "issue", header: t("columns.issue"), sortable: true, cell: (row) => <RecordLinkCell href={recordHref({ kind: "problem", check: row.check })}>{label(row.check)}</RecordLinkCell> },
+          { key: "issue", header: t("columns.issue"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "problem", check: row.check })}>{label(row.check)}</RecordLinkCell> },
           { key: "severity", header: t("columns.severity"), sortable: true, cell: (row) => <StatusLabel tone={SEVERITY_TONES[row.severity]}>{t(`severities.${row.severity}`)}</StatusLabel> },
           { key: "pages", header: t("columns.pages"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.pages)}</span> },
-          { key: "checked", header: t("columns.lastChecked"), cell: () => <CheckedCell day={audit?.day ?? null} /> },
         ]}
       />
     </div>

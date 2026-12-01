@@ -45,12 +45,12 @@ const STILL_TO_DO = new Set([
   // Visibility's screens outside the plan's thirty-one. A square of Position bands ("visibility.keywordsBandsMoved") and Your
   // pages ("visibility.yourPages") left on 22 November 2026 with their own rules (own/visibilityBandsAndPages.ts).
   // A page's own screen ("visibility.pageRecord") left on 27 November 2026 with Way 3 (visibility-top-pages-and-page-detail-plan-2026-11-27.md).
-  "visibility.paidKeywords",
+  // Paid keywords ("visibility.paidKeywords") left on 30 November 2026 with Paid search (paid-search-removal-2026-11-30.md).
   // Insights' screens outside the plan's twenty.
   "insights.trackRecord", "insights.experiments", "insights.findingsSection", "insights.strategyService",
 ]);
 /** The list's size: lower it as pages leave, never raise it. */
-const STILL_TO_DO_MOST = 12;
+const STILL_TO_DO_MOST = 11;
 
 /**
  * Pages that show no one website's own figures, and so carry no eye (Anthony, 2026-11-03: "We dont need the eye on non

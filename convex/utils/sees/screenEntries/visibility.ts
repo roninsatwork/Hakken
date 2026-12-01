@@ -5,9 +5,9 @@ import { LINKS_KEYWORDS_NEVER, MARKET_MONEY, MARKET_NEVER } from "./never";
 export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   // Visibility's Overview (the second half's, section 10): its panels, chart and sections top to bottom.
   "visibility.overview": {
-    about: "Overview: the website on Google at a glance — its searches ranked for, estimated visitors, adverts, links and AI answers at the newest check in the dates, each against the check before them, and beside its rivals",
+    about: "Overview: the website on Google at a glance — its searches ranked for, estimated visitors, links and AI answers at the newest check in the dates, each against the check before them, and beside its rivals",
     parts: [
-      "the Search panel: searches ranked for with those in the top 3, visits a month, searches with adverts and visits from adverts",
+      "the Search panel: searches ranked for with those in the top 3, and visits a month",
       "the Backlink profile panel: website strength, home page strength, links and linking websites",
       "the AI answers panel: searches whose AI Overview names the website, and each assistant naming it",
       "the performance chart: the figures ticked over the dates, the rivals on one figure, or this year against last",
@@ -17,61 +17,10 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: MARKET_NEVER,
   },
-  // Visibility's Backlinks and Keywords (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): each page's parts top
-  // to bottom; their own rules in `own/visibility.ts` (`linksAndKeywords`) set yours against your rivals' at the same check.
-  "visibility.backlinks": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Summary: the websites and links pointing to this one, as they stood at the end of the dates, set against the rivals you watch",
-    parts: [
-      "four boxes: domain rank, links, linking websites and broken links, each as it stood at the end of the dates",
-      "the chart: linking websites, links and domain rank at each check in the dates, each ticked on or off",
-    ],
-    never: LINKS_KEYWORDS_NEVER,
-  },
-  "visibility.backlinksCompared": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Compared with rivals: this website's links beside each rival's, as each stood at its newest check",
-    parts: ["the chart: each website's linking websites, side by side", "the table: each website's domain rank, links and linking websites"],
-    never: LINKS_KEYWORDS_NEVER,
-  },
-  "visibility.backlinksQuality": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Link quality: how clean the links are, set against the rivals you watch",
-    parts: [
-      "four boxes: spam score, broken links, broken pages others link to, and linking websites whose links Google is told not to follow",
-      "the chart: spam score, broken links and broken pages at each check in the dates",
-      "the table: each check's figures",
-    ],
-    never: LINKS_KEYWORDS_NEVER,
-  },
-  "visibility.backlinksWhere": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Where links come from: the links by country, domain ending, kind of site, kind of link and link attribute, against the rivals you watch",
-    parts: [
-      "the picker: one breakdown at a time, each of the five handed to the eye",
-      "the chart: the largest groups of the breakdown chosen",
-      "the table: every group with its links and its share of them",
-    ],
-    never: [...LINKS_KEYWORDS_NEVER, "links placed nowhere: the supplier could not tell where they come from, so they count in no group's share"],
-  },
-  "visibility.backlinksAnchors": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Anchors: the words other websites link here with, over the whole list",
-    parts: ["the chart: the most-used words on the page shown, with their links and linking websites", "the table: every anchor with its links, linking websites, first seen and status"],
-    never: LINKS_KEYWORDS_NEVER,
-  },
-  "visibility.backlinksIps": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Referring IPs: the servers links come from and the networks they sit in, over every server",
-    parts: ["the chart: the networks holding the most linking websites", "the table: every server with its network, linking websites and links"],
-    never: LINKS_KEYWORDS_NEVER,
-  },
-  "visibility.backlinksNewLost": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › New and lost links: links and linking websites gained and lost in the dates, against the same span before",
-    parts: ["the chart: links or linking websites gained and lost, each day, week or month", "the table: each day, week or month with its four counts"],
-    never: LINKS_KEYWORDS_NEVER,
-  },
+  // Visibility's Keywords (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): each page's parts top to bottom;
+  // their own rules in `own/visibility.ts` (`linksAndKeywords`) set yours against your rivals' at the same check. Backlinks'
+  // Summary, Compared with rivals, Link quality, Where links come from, Anchors, Referring IPs and New and lost links came
+  // off on 30 November 2026 (backlinks-trim-2026-11-30.md).
   "visibility.keywords": {
     about: "Keywords: every search the website ranks for on Google, with what rose and fell at the newest check, against the rivals you watch",
     parts: [
@@ -137,56 +86,10 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     parts: ["the sections as a map, each sized by its searches", "the table: each section with its pages, searches, top three and estimated visitors"],
     never: LINKS_KEYWORDS_NEVER,
   },
-  // Your pages (visibility-16-eyes, 22 November 2026): its rules in `own/visibilityBandsAndPages.ts`.
-  "visibility.yourPages": {
-    about: "Your pages: every page of the website, once, with whether the sitemap lists it, the site audit reached it, Google showed it in the last 90 days and it ranks at the newest check",
-    parts: [
-      "the summary: pages known, those Google showed and never showed, those missing from the sitemap, those the audit couldn't reach and those ranking",
-      "the table: each page with its Classification, its clicks from Google in the last 90 days and its four checks",
-    ],
-    never: [
-      ...MARKET_MONEY,
-      "visits or conversions: the clicks are Search Console's clicks from Google, never Google Analytics' visits",
-      "asking the reader to sort, group or classify pages, or pages not sorted yet: that is done for them",
-    ],
-  },
-  // Visibility's second half (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): Google results, Competitors, AI
-  // answers, Brand radar, Web mentions, Reviews, Paid search and Site audit, each page's parts top to bottom; their own
-  // rules in `own/visibility.ts` (the second half's block). Each writer as its prefix below named it.
-  "visibility.googleAbove": {
-    about: "Google results › Who ranks above you: for each search the company tracks, the websites Google puts above this one at the newest check, rivals marked, and where this website stands",
-    parts: [
-      "the chart: the searches with the most websites above you, how many and how many of them rivals",
-      "the table: each search, your place, the websites above you and the rivals among them",
-    ],
-    never: [...MARKET_NEVER, "how the websites above moved: the page shows the newest check of each search only"],
-  },
-  "visibility.googleFeatures": {
-    about: "Google results › Search features: what Google shows on the website's searches besides the links — an AI Overview, a map of local businesses, an answer box — and whether this website is in them",
-    parts: [
-      "the three boxes, across everything the website ranks for: searches whose AI Overview, map pack or featured snippet shows it",
-      "the chart: for each feature, the searches checked showing it and those with this website in it",
-      "the table: each tracked search with its features, and whether this website is in each that names websites",
-    ],
-    never: MARKET_NEVER,
-  },
-  // Described as the company's tracked searches until 2026-11-03: it reads every search the website ranks for.
-  "visibility.googleMoves": {
-    about: "Google results › Wins and losses: the searches across everything the website ranks for that moved up or down at their last check, with the chart counting moves up against moves down in each step of the dates",
-    parts: [
-      "the chart: searches that moved up and searches that moved down in each day, week or month of the dates",
-      "the table: the searches that moved the way chosen (up, down, new or lost), each from its place before to its place now, with its page",
-    ],
-    never: [...MARKET_NEVER, "the company's tracked searches: this page reads every search the website ranks for; Your searches has the tracked ones"],
-  },
-  "visibility.googleSearches": {
-    about: "Google results › Your searches: where the website ranks on each search the company tracks, how each is doing, and the five best-placed drawn over the dates",
-    parts: [
-      "the chart: the places of the five best-placed searches over the dates, higher on the chart better",
-      "the table: each search, its place, its move since the check before, its best place, how it is doing, and its last check",
-    ],
-    never: MARKET_NEVER,
-  },
+  // Visibility's second half (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): Competitors, AI answers, Brand
+  // radar, Reviews and Site audit, each page's parts top to bottom; their own rules in
+  // `own/visibility.ts` (the second half's block). Each writer as its prefix below named it. Google results' pages left
+  // with the section on 30 November 2026 (google-results-removal-2026-11-30.md).
   "visibility.competitors": {
     writer: "INSIGHTS_MARKET",
     about: "Competitors › Side by side: this website beside the rivals in its group — estimated visitors, searches ranked for, linking websites and the searches compared — each at its newest check, their estimated visitors over the dates, and what the rivals did lately",
@@ -247,26 +150,6 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: [...MARKET_MONEY, "the date menu: this page shows the last 12 months whatever dates are chosen"],
   },
-  "visibility.mentions": {
-    writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Web mentions › All mentions: the pages across the web naming the business in the dates, how they speak of it and whether they link to it, against the span before",
-    parts: [
-      "the four boxes: new mentions against the span before, the share speaking well, those speaking badly, those naming you without a link",
-      "the chart: new mentions by how they speak of you, in each step of the dates",
-      "the table: every page held from the last 12 months, newest first, with its kind, tone and link",
-    ],
-    never: MARKET_MONEY,
-  },
-  "visibility.mentionsRivals": {
-    writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Web mentions › Against rivals: how often the web names the business and each rival watched beside it in the dates, against the span before, and how it speaks of each",
-    parts: [
-      "the four boxes: your share of the mentions and your place, the business talked about most, the one growing fastest, and the one spoken of badly most",
-      "the chart: each business's mentions in each step of the dates",
-      "the table: each business's mentions, change, those speaking well and badly, those without a link, and its share",
-    ],
-    never: MARKET_MONEY,
-  },
   "visibility.reviews": {
     writer: "INSIGHTS_LOCAL",
     about: "Reviews › Your reviews: every review on the business's linked listings, the new ones in the dates against the span before, the stars they gave, and whether each has an answer",
@@ -287,25 +170,12 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer"],
   },
-  "visibility.paid": {
-    writer: "INSIGHTS_MARKET",
-    about: "Paid search › Summary: whether the website buys Google adverts, on how many searches, and the visits they bring, at the newest check against the check before the dates",
-    parts: ["the two boxes: searches with adverts and visits a month from adverts", "the chart: each over the dates"],
-    never: [...MARKET_NEVER, "rivals' adverts: this page shows the website's own"],
-  },
-  "visibility.paidKeywords": {
-    writer: "INSIGHTS_MARKET",
-    about: "Paid search › Paid keywords: the searches the website buys adverts on, each advert's place, how often the search is made, and the visits it brings",
-    parts: ["the table: each search with its advert's place, its monthly searches and its visits"],
-    never: MARKET_NEVER,
-  },
   "visibility.audit": {
     writer: "INSIGHTS_TECHNICAL",
-    about: "Site audit: what the newest crawl of the website found — its technical score, the pages crawled, and each problem as a count of pages, worst first — with the crawls over the dates",
+    about: "Site audit: what the newest site audit of the website found — its Site health, the crawled pages, and each problem as a count of pages, worst first — with each visit's problems over the last 12 months",
     parts: [
-      "the money pages, when shown: their speed for real visitors, structured data, and pages nothing links to",
-      "the boxes: the technical score, pages crawled, errors, warnings and notices",
-      "the chart: pages crawled and the technical score at each crawl",
+      "the boxes: Site health, crawled pages, errors, warnings and notices",
+      "the chart: each visit's problems over the last 12 months, split into errors, warnings and notices",
       "the table: each problem, how serious it is, and its pages",
     ],
     never: [...MARKET_MONEY, "a crawl the website turned away: say only that too little was read to judge"],
@@ -316,42 +186,42 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   // Each shows the newest check or month whatever dates are chosen, but Rivals' activity, which counts the dates.
   "visibility.backlinksDomains": {
     writer: "INSIGHTS_LINKS",
-    about: "Backlinks › Linking websites: every website linking here at the newest check, the strongest first, with how many links each gives",
+    about: "Backlinks › Referring domains: every website linking here at the newest check, the strongest first, with two charts of the last 12 months above the list",
     parts: [
-      "the summary: websites linking now of every one seen, and those that stopped",
-      "the table: each website with its domain rank, links, spam score and status",
+      "the chart of referring domains, backlinks and domain rank, a point a month over the last 12 months, beside the competitors or last year",
+      "the chart of websites that started and stopped linking each month",
+      "the table: each website with its domain rank, backlinks, spam score, when it first linked and its status",
     ],
-    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen"],
+    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list and the last 12 months whatever dates are chosen", "Organic search's New and lost page for lost backlinks: it counts keywords. Lost backlinks are on Referring domains and each website's own page, with Status set to Lost"],
   },
   "visibility.backlinksDomain": {
     writer: "INSIGHTS_LINKS",
-    about: "Backlinks › one linking website: how many links it gives this website, how strong it is, and the links listed from it",
+    about: "Backlinks › one linking website: how many backlinks it gives this website, how strong it is against the other websites linking here, and its backlinks listed",
     parts: [
-      "the figures: its links, pages linking, domain rank, spam score and when it first linked",
-      "the table: each link listed with the page it's on, its words, the page it points at, and whether it's followed and live",
+      "the line under its name: when it first linked, its pages with nofollow links and its broken backlinks",
+      "the figures: its domain rank, backlinks, referring pages and spam score",
+      "the chart: this website beside the 10 strongest websites linking here, by domain rank or backlinks",
+      "the table: each backlink listed with the page it's on, the page it links to, its status and when it was first seen",
     ],
-    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen"],
+    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen", "Organic search's New and lost page for lost backlinks: it counts keywords. Lost backlinks are on Referring domains and each website's own page, with Status set to Lost"],
   },
   "visibility.backlinksBroken": {
     writer: "INSIGHTS_LINKS",
     about: "Backlinks › Broken backlinks: links from other websites that point at pages of this one that no longer work",
-    parts: ["the table: each broken link with the linking website, its strength, the page it points at and the error that page gives"],
-    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen"],
-  },
-  "visibility.backlinksAll": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › All backlinks: the strongest link from each website linking here, the strongest first",
-    parts: ["the table: each link with the linking website, its strength, its words, the page it points at, and whether it's followed, live or lost"],
-    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen"],
-  },
-  "visibility.backlinksAnchor": {
-    writer: "INSIGHTS_LINKS",
-    about: "Backlinks › one anchor: the words other websites link here with, how many links and linking websites use them, and the links listed",
     parts: [
-      "the figures: its links, linking websites, spam score and when it was first seen",
-      "the table: each link listed with the linking website, the page it points at, and whether it's followed and live",
+      "the chart of broken backlinks a month over the last 12 months, counted since 23 September 2026, beside the competitors",
+      "the table: each broken backlink with the page it's on, the page it points at, the error that page gives, its words and the linking website's domain rank",
     ],
-    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen"],
+    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list and the last 12 months whatever dates are chosen"],
+  },
+  "visibility.backlinksLink": {
+    writer: "INSIGHTS_LINKS",
+    about: "Backlinks › one linking website › one backlink: the link in full, where it sits, its words, whether it passes on rank, and when it was seen",
+    parts: [
+      "the header: the website it comes from and whether it still links",
+      "the details: the page it's on, the page it links to, its words, dofollow or nofollow, where on the page it sits, its spam score, page rank, backlinks from that page, and when it was first and last seen",
+    ],
+    never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list whatever dates are chosen", "Organic search's New and lost page for lost backlinks: it counts keywords. Lost backlinks are on Referring domains and each website's own page, with Status set to Lost"],
   },
   "visibility.localProfile": {
     writer: "INSIGHTS_LOCAL",

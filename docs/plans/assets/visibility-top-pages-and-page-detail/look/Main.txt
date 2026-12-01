@@ -3,6 +3,8 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Pages
 chart-card: Ranking pages
+  filter: Compare: Your website only
+  filter: Show
 table: Page | Category | Visits | Searches | Best
   table-bar
     download: Download all (CSV)

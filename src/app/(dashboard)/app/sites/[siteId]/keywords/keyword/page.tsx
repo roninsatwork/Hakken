@@ -23,7 +23,7 @@ import { SiteChartCard } from "../../../_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteLineChart, type SiteSeries } from "../../../_components/SiteCharts";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { SiteFacts, type SiteFact } from "../../../_components/SiteRecordParts";
-import { datedRow } from "../../../_components/datedRows";
+import { datedRow, overTheDates } from "../../../_components/datedRows";
 import { formatDay, formatDayInWords, formatMonthInWords, formatNumber, toCsv } from "../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSitePager } from "../../../_components/useSitePagedTable";
@@ -323,7 +323,8 @@ export default function SiteKeywordPage() {
         byStep.set(point.day, row);
       }
     }
-    return [...byStep.values()].sort((left, right) => left.day.localeCompare(right.day)).map((row) => datedRow(row, row.values));
+    // Every step of the dates chosen on the axis, a step with no check left empty.
+    return overTheDates([...byStep.values()].sort((left, right) => left.day.localeCompare(right.day)).map((row) => datedRow(row, row.values)), range.from, range.to, range.step);
   })();
   const trackedMenu = trackedDrawn.length > 0 ? (
     <TickSelect

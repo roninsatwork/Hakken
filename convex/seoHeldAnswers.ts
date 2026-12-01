@@ -160,14 +160,11 @@ export async function findFreshPull(
 
   if (!recent?.completedAt) return null;
 
-  // Fresh: younger than half the company's cadence, and for Collect now at
-  // least a day (`heldForDays`, finish-off plan item 6a). Until 2026-10-05 a
-  // manual collection took only an answer from the last hour, so a Monthly
-  // company's Collect now and its run ten days on bought everything twice.
-  const manual = args.cycle.trigger === "MANUAL";
-  const held = heldForDays(args.operationId, undefined, { runDays: args.runDays, manual }) * DAY_MS;
+  // Fresh: younger than half the website's cadence (`heldForDays`, finish-off
+  // plan item 6a), so a second company watching the same host a few days
+  // later is served the same pull.
+  const held = heldForDays(args.operationId, undefined, { runDays: args.runDays }) * DAY_MS;
   if (args.now.getTime() - recent.completedAt < held) return recent;
-  if (manual) return null;
 
   // Or not yet due by the asker's own schedule, asked of the same helper that
   // decides whether a website is due at all: a weekly watcher handed numbers

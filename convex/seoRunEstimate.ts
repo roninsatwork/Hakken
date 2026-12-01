@@ -95,6 +95,8 @@ type ReportLine = { operationId: string; costUsd: number; everyRunCostUsd?: numb
  * (`trackedCostUsd`) is priced whole — rebuild it (`rebuildRecentRunReports`).
  */
 export function boughtUnderTodaysRules(line: ReportLine): Priced[] {
+  // A kind no longer bought at all (`retired`, the Backlinks trim of 30 November 2026) costs nothing a month from now.
+  if (findSeoOperation(line.operationId)?.retired) return [];
   const tracked = line.trackedCostUsd ?? 0;
   const everyRun = line.everyRunCostUsd ? { everyRunCostUsd: line.everyRunCostUsd } : {};
   if (boughtForCompetitor(line.operationId) && !competitorFirstPageOnly(line.operationId)) {

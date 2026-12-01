@@ -111,11 +111,5 @@ describe("Google's full results page, kept 90 days (B3)", () => {
     const recent = await asKorda.query(api.siteRecords.keywordRecord, { siteId: s.holdId, keyword: "carp bait" });
     expect(recent.serp?.day).toBe(RECENT_DAY);
     expect(recent.serpNotKept).toBeNull();
-
-    const above = await asKorda.query(api.siteGoogleSerp.listAbove, { siteId: s.holdId });
-    expect(above.map((row) => [row.keyword, row.day, row.position, row.above.length, row.pageKept])).toEqual([
-      ["carp bait", RECENT_DAY, 5, 1, true],
-      ["carp rods", OLD_DAY, 3, 0, false],
-    ]);
   });
 });

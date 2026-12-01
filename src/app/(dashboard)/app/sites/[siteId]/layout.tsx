@@ -2,14 +2,13 @@
 
 import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Globe, Search, Sparkles } from "lucide-react";
+import { Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Header from "@/src/ui/components/layout/Header";
 import { BackRow, DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { WebsiteNotFound, useWebsiteWasOpen } from "../../_components/WebsiteNotFound";
 import { formatDateTime } from "@/src/lib/dates";
 import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
@@ -18,7 +17,7 @@ import { formatDay } from "../_components/siteFormat";
 import { heldIcon } from "../_components/siteGroups";
 import { SiteMark } from "../_components/SiteMark";
 import { SiteMenu } from "../_components/SiteMenu";
-import { isSiteMenuPath, setupMet, setupPaused, offersCustomDates, showsDates, sitePageForPath, switchHref } from "../_components/sitePages";
+import { isSiteMenuPath, offersCustomDates, offersStep, showsDates, switchHref } from "../_components/sitePages";
 import { SiteSwitcher } from "../_components/SiteSwitcher";
 import { useListBack } from "../_components/siteRecordLinks";
 import { OpeningPeriodContext } from "../_components/useCalendarPeriod";
@@ -37,7 +36,6 @@ import { sharedSiteQuery } from "../_components/useSiteParam";
  */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations("sites.site");
-  const ts = useTranslations("sites.setup");
   const search = useSearchParams();
   const siteId = useSiteId();
   const site = useSite();
@@ -47,8 +45,6 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   // record's screen draws its own back row in its header.
   const listBack = useListBack();
   const pageBack = listBack && isSiteMenuPath(pathname, siteId) ? listBack : null;
-  // A page with nothing set up for it says so once, in place of an empty screen.
-  const reading = sitePageForPath(pathname, siteId);
 
   // The dates travel with a switch; a page's own filters do not.
   const query = sharedSiteQuery(search);
@@ -110,7 +106,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
               )}
             </>
           }
-          action={showsDates(pathname, siteId) ? <SiteDateRange custom={offersCustomDates(pathname, siteId)} /> : undefined}
+          action={showsDates(pathname, siteId) ? <SiteDateRange custom={offersCustomDates(pathname, siteId)} step={offersStep(pathname, siteId)} /> : undefined}
         />
 
         {!site.checked && (
@@ -123,22 +119,10 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           </aside>
           <section className="flex min-w-0 flex-col gap-3">
             {pageBack ? <BackRow {...pageBack} /> : null}
-            {!setupMet(reading, site.counts) && reading.needs ? (
-              <HakkenEmptyState
-                icon={reading.needs === "questions" ? Sparkles : Search}
-                title={ts(`${reading.needs}.title`)}
-                description={ts(`${reading.needs}.body`)}
-              />
-            ) : (
-              <>
-                {/* Everything on the list paused: what came in before stays, and nothing new is coming. */}
-                {reading.needs && setupPaused(reading, site.counts) ? (
-                  <Notice tone="warning">{ts(`${reading.needs}.paused`)}</Notice>
-                ) : null}
-                <SeesStandIn section="visibility" siteId={siteId} />
-                {children}
-              </>
-            )}
+            {/* The setup note ("No searches tracked yet") left with Google results, the last pages that needed it
+                (google-results-removal-2026-11-30.md). */}
+            <SeesStandIn section="visibility" siteId={siteId} />
+            {children}
           </section>
         </div>
       </div>

@@ -4,7 +4,6 @@ import { useQuery } from "convex/react";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import GenerativeYourPagesPage from "../../generative-search/[siteId]/your-pages/page";
-import SiteLinksComparedPage from "./backlinks/compared/page";
 import SiteNewLostPage from "./keywords/new-lost/page";
 
 const nav = vi.hoisted(() => ({ pathname: "/app/sites/site_1/table", search: "", replace: vi.fn() }));
@@ -47,19 +46,10 @@ function lastWrite(): URLSearchParams {
   return new URLSearchParams(String(nav.replace.mock.calls.at(-1)?.[0] ?? "").split("?")[1] ?? "");
 }
 
-/** The table's rows, by their first cell's words — a website's mark is decoration, hidden from them. */
-function firstCells(): string[] {
-  return screen.getAllByRole("row").slice(1).map((row) => {
-    const cell = within(row).getAllByRole("cell")[0].cloneNode(true) as HTMLElement;
-    cell.querySelectorAll("[aria-hidden='true']").forEach((mark) => mark.remove());
-    return cell.textContent ?? "";
-  });
-}
-
 /**
  * The Sites tables that hold their whole list sort like the server's
- * (docs/plans/active/sites-table-sorting-plan.md §8): a list sent whole, a
- * day-by-day table, and a comparison table with this site among the others.
+ * (docs/plans/active/sites-table-sorting-plan.md §8): a list sent whole and a day-by-day table. The comparison
+ * table, Backlinks' Compared with rivals, came off with the Backlinks trim (backlinks-trim-2026-11-30.md).
  */
 describe("a Sites table sent whole", () => {
   beforeEach(() => {
@@ -132,25 +122,5 @@ describe("a day-by-day table", () => {
     fireEvent.click(within(screen.getByRole("columnheader", { name: "sites.newLost.checks.columns.up" })).getByRole("button"));
     expect(lastWrite().get("checks.sort")).toBe("up");
     expect(lastWrite().get("sort")).toBeNull();
-  });
-});
-
-describe("a comparison table", () => {
-  beforeEach(() => {
-    vi.mocked(useQuery).mockReset();
-  });
-
-  const WEBSITES = [
-    { websiteId: "web_you", host: "ronins.co.uk", isYou: true, domainRank: 300, backlinks: 900, referringDomains: 90, day: "2026-09-23" },
-    { websiteId: "web_chilli", host: "chilliapple.co.uk", isYou: false, domainRank: 420, backlinks: 2000, referringDomains: 150, day: "2026-09-23" },
-    { websiteId: "web_pixel", host: "pixelfield.co.uk", isYou: false, domainRank: 200, backlinks: 300, referringDomains: 40, day: "2026-09-23" },
-  ];
-
-  it("sorts this site in with the others, still marked", () => {
-    openAt("", { "siteCharts:siteAndRivals": WEBSITES });
-    render(<SiteLinksComparedPage />);
-
-    expect(screen.getByRole("columnheader", { name: "sites.backlinksCompared.columns.referringDomains" })).toHaveAttribute("aria-sort", "descending");
-    expect(firstCells()).toEqual(["chilliapple.co.uk", "sites.common.you ronins.co.uk", "pixelfield.co.uk"]);
   });
 });

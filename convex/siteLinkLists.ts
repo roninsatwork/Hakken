@@ -330,6 +330,11 @@ const listReferringDomainsArgs = {
    * (docs/plans/active/sites-audit-fixes-plan.md, 4.13).
    */
   follow: v.optional(v.literal("NOFOLLOW")),
+  /**
+   * Only the websites with at least one followed link here: the other half of the Link attribute tick list
+   * (docs/plans/active/backlinks-charts-plan-2026-12-01.md). Ticking both, or neither, filters nothing.
+   */
+  dofollow: v.optional(v.boolean()),
   sort: v.optional(v.union(v.literal("domain"), v.literal("rank"), v.literal("backlinks"), v.literal("spam"), v.literal("firstSeen"))),
   direction: sortDirectionArg,
 };
@@ -360,6 +365,7 @@ export async function readListReferringDomains(ctx: SiteReader, args: ObjectType
   const list = every
     .filter((row) => (!args.status || row.status === args.status) && (!matches || matches(row.domain)))
     .filter((row) => !args.follow || (row.nofollowPages ?? 0) > 0)
+    .filter((row) => !args.dofollow || (row.referringPages ?? 0) > (row.nofollowPages ?? 0))
     .sort(listOrder(DOMAIN_SORTS, args.sort ?? "rank", args.direction, name));
   const page = pageOfList(list, args.page, args.rows, cut);
   return {
@@ -373,6 +379,48 @@ export async function readListReferringDomains(ctx: SiteReader, args: ObjectType
     })),
     seen: domainsSees(every),
   };
+}
+
+/**
+ * The websites that started and stopped linking here each month, from the newest list's first-seen and lost days
+ * (docs/plans/active/backlinks-charts-plan-2026-12-01.md): Referring domains' "New and lost referring domains" chart.
+ * Every month from `from` to `to` (`2025-12` … `2026-11`) is answered, a month with none as 0, so the chart draws all
+ * twelve. Only websites still in the list count, as a website lost long ago may have dropped out of it.
+ */
+export const referringDomainMonths = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: { siteId: v.id("companyWebsites"), from: v.string(), to: v.string() },
+  returns: v.object({ months: v.array(v.object({ month: v.string(), gained: v.number(), lost: v.number() })) }),
+  handler: async (ctx, args) => await readReferringDomainMonths(ctx, args),
+});
+
+/** referringDomainMonths's answer for the company the reader carries: the screen's, and a chat app's question's (`chatAppEyes/visibility.ts`). */
+export async function readReferringDomainMonths(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; from: string; to: string }) {
+  const site = await requireMySite(ctx, args.siteId);
+  const read = await readReferringDomains(ctx, site.website._id);
+  const { rows: held } = heldTo(read, LINK_LIST_READ);
+  const every = newestPerKey(held, (row: ReferringDomainRow) => row.domain);
+  return { months: domainMonths(every, args.from, args.to) };
+}
+
+/** Each month from `from` to `to`, with the websites first seen and lost in it. */
+export function domainMonths(rows: ReadonlyArray<Pick<ReferringDomainRow, "firstSeen" | "lostDate">>, from: string, to: string) {
+  const counts = new Map<string, { gained: number; lost: number }>();
+  for (let month = from; month <= to; month = nextMonth(month)) counts.set(month, { gained: 0, lost: 0 });
+  for (const row of rows) {
+    const gained = counts.get((row.firstSeen ?? "").slice(0, 7));
+    if (gained) gained.gained += 1;
+    const lost = counts.get((row.lostDate ?? "").slice(0, 7));
+    if (lost) lost.lost += 1;
+  }
+  return [...counts].map(([month, count]) => ({ month, ...count }));
+}
+
+/** The month after `2026-11`: `2026-12`; after `2026-12`, `2027-01`. */
+function nextMonth(month: string): string {
+  const year = Number(month.slice(0, 4));
+  const next = Number(month.slice(5, 7)) + 1;
+  return next > 12 ? `${year + 1}-01` : `${year}-${String(next).padStart(2, "0")}`;
 }
 
 /** Anchors' columns that sort: the words A to Z; most links, most linking websites and newest first. */

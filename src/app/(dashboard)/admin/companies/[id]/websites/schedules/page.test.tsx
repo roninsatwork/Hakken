@@ -7,6 +7,7 @@ import { getFunctionName } from "convex/server";
 
 import { ToastProvider } from "@/src/context/ToastContext";
 import CompanyDataCollectionPage from "./page";
+import { monthlyCollectionInterval } from "@/convex/utils/collectionDay";
 
 /**
  * A company's data-collection schedule.
@@ -44,21 +45,24 @@ function convexPath(reference: unknown) {
   }
 }
 
-const collectorAgent = { _id: "agent_1", name: "DataForSEO Agent Collector", systemKey: "DATAFORSEO_COLLECTOR" };
+/** A company's websites as the list reads them: its own, then each competitor under it. */
+const ROWS = [
+  { _id: "hold_own", displayHost: "ronins.co.uk", againstHost: null, collecting: true, nextRunAt: Date.UTC(2026, 11, 2), refreshIntervalStr: undefined },
+  { _id: "hold_rival", displayHost: "pixelfield.co.uk", againstHost: "ronins.co.uk", collecting: true, nextRunAt: Date.UTC(2026, 11, 2), refreshIntervalStr: undefined },
+  { _id: "hold_off", displayHost: "quiet.co.uk", againstHost: null, collecting: false, nextRunAt: null, refreshIntervalStr: monthlyCollectionInterval(9) },
+];
 
 describe("CompanyDataCollectionPage", () => {
   const saveCompanySchedule = vi.fn();
-  const collectNow = vi.fn();
 
   function mockQueries({
     schedule = null as unknown,
-    agents = [collectorAgent] as unknown[],
   } = {}) {
     vi.mocked(useQuery).mockImplementation(((reference: unknown) => {
       const path = convexPath(reference);
       if (path.includes("getCompanyById")) return { _id: "company_1", name: "Ronins Agency" };
       if (path.includes("getCompanySchedule")) return schedule;
-      if (path.includes("agents")) return agents;
+      if (path.includes("listCompanyWebsiteRows")) return { rows: ROWS, cut: false };
       return undefined;
     }) as never);
   }
@@ -70,7 +74,6 @@ describe("CompanyDataCollectionPage", () => {
     vi.mocked(useMutation).mockImplementation((reference: unknown) => {
       const path = convexPath(reference);
       if (path.includes("saveCompanySchedule")) return saveCompanySchedule as never;
-      if (path.includes("collectNow")) return collectNow as never;
       return vi.fn() as never;
     });
 
@@ -103,10 +106,10 @@ describe("CompanyDataCollectionPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /^save$/i }));
 
     await waitFor(() => {
+      // Only the switch: each website keeps its own day (monthly-collection-plan-2026-11-30.md).
       expect(saveCompanySchedule).toHaveBeenCalledWith({
         companyId: "company_1",
         name: "scheduleName:Ronins Agency",
-        intervalStr: expect.any(String),
         isActive: true,
       });
     });
@@ -128,8 +131,23 @@ describe("CompanyDataCollectionPage", () => {
     });
   });
 
+  it("lists each website on its own day, and each competitor with the website it is collected with", async () => {
+    mockQueries({
+      schedule: { _id: "schedule_1", intervalStr: monthlyCollectionInterval(2), isActive: true, companyId: "company_1" },
+    });
+    render(<CompanyDataCollectionPage />);
+
+    expect(await screen.findByRole("link", { name: "ronins.co.uk" })).toHaveAttribute("href", "/admin/companies/company_1/websites/site/hold_own/schedules");
+    // No day of its own: its company's.
+    expect(screen.getByText("monthlyOnDay:2")).toBeInTheDocument();
+    expect(screen.getByText("withWebsite:ronins.co.uk")).toBeInTheDocument();
+    expect(screen.getByText("switchedOff")).toBeInTheDocument();
+    expect(screen.getByText("websitesNote")).toBeInTheDocument();
+    // No Collect now.
+    expect(screen.queryByRole("button", { name: /collect now|collectNow/i })).not.toBeInTheDocument();
+  });
+
   it("saves with no DataForSEO agent at all, because the setting starts nothing itself", async () => {
-    mockQueries({ agents: [] });
     render(<CompanyDataCollectionPage />);
 
     fireEvent.click(await screen.findByRole("switch", { name: "collectionLabel" }));
@@ -151,52 +169,5 @@ describe("CompanyDataCollectionPage", () => {
       expect(screen.getByText(/Unauthorized|errors\.saveFailed/)).toBeInTheDocument();
     });
     expect(screen.queryByText("saved")).not.toBeInTheDocument();
-  });
-
-  describe("Collect now", () => {
-    // A one-off outside the schedule (Anthony, 2026-09-25): the Planner queues
-    // the company's collection, then the Collector sends it.
-    const plannerAgent = { _id: "agent_2", name: "Queue Planner", systemKey: "DATAFORSEO_PLANNER", isActive: true };
-    const collecting = { _id: "schedule_1", name: "SEO data — Ronins Agency", companyId: "company_1", intervalStr: "weekly", isActive: true };
-
-    it("waits for collection to be switched on and saved, and says so beside the button", async () => {
-      mockQueries({ schedule: { ...collecting, isActive: false }, agents: [collectorAgent, plannerAgent] });
-      render(<CompanyDataCollectionPage />);
-
-      expect(await screen.findByRole("button", { name: "button" })).toBeDisabled();
-      expect(screen.getByText("off")).toBeInTheDocument();
-    });
-
-    it("names an agent that is switched off rather than failing on press", async () => {
-      mockQueries({ schedule: collecting, agents: [collectorAgent, { ...plannerAgent, isActive: false }] });
-      render(<CompanyDataCollectionPage />);
-
-      expect(await screen.findByRole("button", { name: "button" })).toBeDisabled();
-      expect(screen.getByText("agentOff:Queue Planner")).toBeInTheDocument();
-    });
-
-    it("starts the company's collection once, says what happened, and opens its run", async () => {
-      collectNow.mockResolvedValue({ outcome: "QUEUED", cycleId: "cycle_1" });
-      mockQueries({ schedule: collecting, agents: [collectorAgent, plannerAgent] });
-      render(<CompanyDataCollectionPage />);
-
-      fireEvent.click(await screen.findByRole("button", { name: "button" }));
-
-      expect(await screen.findByText(/outcomes\.QUEUED:Ronins Agency/)).toBeInTheDocument();
-      expect(collectNow).toHaveBeenCalledWith({ companyId: "company_1" });
-      expect(screen.getByRole("link", { name: /follow/ })).toHaveAttribute("href", "/admin/companies/company_1/websites/runs/cycle_1");
-      // The schedule itself is left exactly as it is.
-      expect(saveCompanySchedule).not.toHaveBeenCalled();
-    });
-
-    it("shows why it could not start", async () => {
-      collectNow.mockRejectedValue(new Error("Collection is switched off for Ronins Agency. Switch it on and save first."));
-      mockQueries({ schedule: collecting, agents: [collectorAgent, plannerAgent] });
-      render(<CompanyDataCollectionPage />);
-
-      fireEvent.click(await screen.findByRole("button", { name: "button" }));
-
-      expect(await screen.findByText(/Collection is switched off for Ronins Agency/)).toBeInTheDocument();
-    });
   });
 });

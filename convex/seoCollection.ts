@@ -73,8 +73,8 @@ import type { MutationCtx } from "./_generated/server";
  * If Acme pulled `rival.com` on Monday and Acme's rival comes round on
  * Wednesday, Wednesday gets a line pointing at Monday's pull and pays nothing.
  * "Fresh enough" is younger than half the cadence the asker buys it at — a
- * Monthly company's run reuses anything under about 15 days old, Collect now
- * anything under a day at least — or not yet due by the asker's own schedule
+ * Monthly website's run reuses anything under about 15 days old — or not yet
+ * due by the asker's own schedule
  * (`heldForDays` in `seoBuyingRules.ts`, finish-off plan item 6a).
  */
 
@@ -307,15 +307,11 @@ async function websiteSteps(
   // bought on the run nearest it (`heldByOwnCadence`).
   const runDays = everyDaysOf(resolved.intervalStr ?? undefined);
 
-  // A website with its own slower schedule is not collected just because its
-  // company's turn came round. Absence of an override is what makes a site
-  // follow the company; presence is what makes it stop.
-  //
-  // Unless the Planner opened it as a manual collection: that is a request for today's
-  // numbers, and a manual run that quietly skipped every site not yet due
-  // planned nothing at all — the first live run on 2026-09-23 did exactly that.
-  if (cycle.trigger !== "MANUAL" && !resuming
-    && !await dueByCadence(ctx, cycle.companyId, schedule, companyWebsite, now)) return [];
+  // A website is collected on its own day of the month, not because another
+  // website's day came round: a website with no day of its own follows its
+  // company's. Nothing collects a website off its day any more (Collect now
+  // and the Planner's Test mode went on 2026-11-30).
+  if (!resuming && !await dueByCadence(ctx, cycle.companyId, schedule, companyWebsite, now)) return [];
 
   /*
     What this company has chosen to watch against this site, and nothing else.
@@ -681,9 +677,9 @@ async function planPull(
     locationCode: args.companyWebsite.locationCode,
   });
   // A call with its own cadence — a weekly or monthly link list — is held for
-  // that long whatever this cycle's own cadence, a manual one included: a
-  // week-old list is this week's list. The same call, asked the same way.
-  const held = await heldByOwnCadence(ctx, operation, args.websiteId, args.now, JSON.stringify(params), { runDays: args.runDays, manual: args.cycle.trigger === "MANUAL" });
+  // that long whatever this cycle's own cadence: a week-old list is this
+  // week's list. The same call, asked the same way.
+  const held = await heldByOwnCadence(ctx, operation, args.websiteId, args.now, JSON.stringify(params), { runDays: args.runDays });
   if (held) {
     await writeLine(ctx, args, held, true);
     return "REUSED";
@@ -823,7 +819,7 @@ async function planPagedList(
     // never served. A page bought every run holds an answer only while it is
     // fresh (`heldForDays`), as a call bought every run does, and one still on
     // its way is shared rather than bought twice.
-    const held = await heldByOwnCadence(ctx, operation, args.websiteId, args.now, JSON.stringify(params), { runDays: args.runDays, manual: args.cycle.trigger === "MANUAL", everyRunPage: eachRun && !due })
+    const held = await heldByOwnCadence(ctx, operation, args.websiteId, args.now, JSON.stringify(params), { runDays: args.runDays, everyRunPage: eachRun && !due })
       // Or a page not yet due by this company's schedule, as a single call's
       // answer is served (`findFreshPull`).
       ?? (await findFreshPull(ctx, { ...args, operationId: operation.id, taskArgsJson: JSON.stringify(params) }))?._id;

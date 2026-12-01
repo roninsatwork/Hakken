@@ -62,7 +62,7 @@ export type AgentFormValues = {
   isActive: boolean;
   /** The agent's job from the Role dropdown; a built-in role is not edited here. */
   role: AgentRoleChoice;
-  /** The Planner's mode — shown and saved only while the role is DataForSEO Planner. */
+  /** The Weekly Digest's and the Insights Head of Strategy's mode: Test or Live. */
   plannerMode: "TEST" | "LIVE";
   /** The DataForSEO Collector's ceiling a day, in US dollars; empty for none. */
   maxDailyCostUsd: string;
@@ -266,22 +266,20 @@ export function AgentFormSections({
             )}
           </Select>
         </SettingRow>
-        {/* Anthony, 2026-09-23: while testing, the Planner adds everything;
-            live, it respects each company's cadence. The Weekly Digest has a
-            mode too (knowledge-news-and-digest plan): in Test its issue goes
-            only to super admins. Keyword research has none: it always buys
-            real figures (Anthony, 2026-10-04). */}
+        {/* The Weekly Digest has a mode (knowledge-news-and-digest plan): in
+            Test its issue goes only to super admins. The DataForSEO Planner's
+            went on 2026-11-30: every run queues only the websites whose day it
+            is (monthly-collection-plan-2026-11-30.md). Keyword research has
+            none: it always buys real figures (Anthony, 2026-10-04). */}
         {/* The Insights team's Head of Strategy too (insights-analyst-plan.md I19): in Test its weekly run
             reads only the company a super admin is working in; live, every company's websites. */}
-        {(values.role === "DATAFORSEO_PLANNER" || values.role === "WEEKLY_DIGEST" || values.role === "INSIGHTS_HEAD_OF_STRATEGY") && !builtInRoleName ? (
+        {(values.role === "WEEKLY_DIGEST" || values.role === "INSIGHTS_HEAD_OF_STRATEGY") && !builtInRoleName ? (
           <div className="border-t border-border-dim/40">
             <SettingRow
               label={t("sections.role.mode.label")}
               description={values.role === "WEEKLY_DIGEST"
                 ? (values.plannerMode === "LIVE" ? t("sections.role.mode.digestLiveHint") : t("sections.role.mode.digestTestHint"))
-                : values.role === "INSIGHTS_HEAD_OF_STRATEGY"
-                  ? (values.plannerMode === "LIVE" ? t("sections.role.mode.insightsLiveHint") : t("sections.role.mode.insightsTestHint"))
-                  : (values.plannerMode === "LIVE" ? t("sections.role.mode.liveHint") : t("sections.role.mode.testHint"))}
+                : (values.plannerMode === "LIVE" ? t("sections.role.mode.insightsLiveHint") : t("sections.role.mode.insightsTestHint"))}
             >
               <SegmentedChoice
                 label={t("sections.role.mode.label")}

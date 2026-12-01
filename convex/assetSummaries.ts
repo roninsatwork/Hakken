@@ -270,7 +270,11 @@ export const rebuildCompanyAssets = internalMutation({
   },
 });
 
-/** Book the company's assets to be worked out once its collection's answers have landed. */
+/**
+ * Book the company's assets to be worked out once its collection's answers have landed. Nothing books it since Your
+ * assets came off Visibility on 30 November 2026 (your-assets-and-pages-removal-2026-11-30.md): the rebuilds stay only
+ * for runs booked before then, and this file and its table go once none can be left.
+ */
 export async function bookAssetsAfter(ctx: MutationCtx, cycleId: Id<"seoCollectionCycles">): Promise<void> {
   await ctx.scheduler.runAfter(AFTER_COLLECTION_MS, internal.assetSummaries.rebuildCompanyAssets, { cycleId });
 }

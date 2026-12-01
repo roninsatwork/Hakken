@@ -2,7 +2,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
-import { parseBrokenLinks, parseCrawlPages } from "./siteCrawlDetail";
+import { pageProblemCounts, parseBrokenLinks, parseCrawlPages, parseInsecureLinks } from "./siteCrawlDetail";
 
 /**
  * The crawl's page-by-page detail (2026-09-24, "store whatever we can"):
@@ -68,6 +68,7 @@ describe("the crawl's page detail", () => {
       rows: [{
         page: "/", url: "https://ronins.co.uk/", statusCode: 200,
         brokenLinks: [{ to: "https://ronins.co.uk/digital-marketing-agen%3Ca", statusCode: 404 }],
+        insecureLinks: [], redirectTo: null, loadMs: null, sizeBytes: null, words: null, textRate: null, duplicateMetaTags: [],
       }],
       cut: null,
     });
@@ -82,6 +83,50 @@ describe("the crawl's page detail", () => {
     expect(cut.cut).toBe(1);
     await t.mutation(internal.siteCrawlDetail.recordDetailCut, { pullId, cut: false });
     expect((await t.withIdentity({ subject: userId }).query(api.siteCrawlDetail.crawlProblemPages, { siteId: holdId, check: "broken_links" })).cut).toBeNull();
+  });
+
+  // DataForSEO counts broken links for the whole site, never among a page's own checks, so no saved page names it as a
+  // problem: the 2 November crawl kept 5 broken links and their page listed none (30 November 2026).
+  test("broken links lists the pages its saved links come from, though no page names it as a problem", async () => {
+    const t = harness();
+    const { holdId, userId } = await t.run(async (ctx) => {
+      const companyId = await ctx.db.insert("companies", { name: "Ronins", createdAt: Date.now() });
+      const websiteId = await ctx.db.insert("websites", { host: "ronins.co.uk", displayHost: "ronins.co.uk", firstSeenAt: Date.now() });
+      const holdId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", locationCode: 2826, createdAt: Date.now() });
+      const userId = await ctx.db.insert("users", { name: "M", email: "m@test.com", role: "ADMIN" as const, companyId, createdAt: Date.now() });
+      const pullId = await ctx.db.insert("seoDataPulls", {
+        operationId: "site_crawl", family: "On-Page", mode: "QUEUED", websiteId, companyId, taskArgsJson: "{}", status: "READY",
+        tag: "crawl", attempts: 0, costUsd: 0.15, sandbox: false, submittedAt: Date.now(), taskId: "task-1",
+      } as never);
+      const day = "2026-11-02";
+      await ctx.db.insert("siteCrawls", { websiteId, pullId, day, pagesCrawled: 2, issues: [{ check: "broken_links", pages: 2 }], createdAt: Date.now() } as never);
+      for (const page of ["/hub/seo/", "/about/"]) {
+        await ctx.db.insert("siteCrawlPages", { websiteId, pullId, day, url: `https://ronins.co.uk${page}`, page, statusCode: 200, problems: [] });
+      }
+      const gone = "https://ronins.co.uk/hub/the-ultimate-seo-checklist-2024/";
+      for (const [from, fromPage, to] of [
+        ["https://ronins.co.uk/hub/seo/", "/hub/seo/", gone],
+        ["https://ronins.co.uk/hub/seo/", "/hub/seo/", "https://ronins.co.uk/old/"],
+        ["https://ronins.co.uk/contact", "/contact", "https://example.com/contact"],
+      ] as const) {
+        await ctx.db.insert("siteCrawlLinks", { websiteId, pullId, day, from, fromPage, to, statusCode: 404 });
+      }
+      return { holdId, userId };
+    });
+
+    expect(await t.withIdentity({ subject: userId }).query(api.siteCrawlDetail.crawlProblemPages, { siteId: holdId, check: "broken_links" })).toEqual({
+      rows: [
+        { page: "/contact", url: "https://ronins.co.uk/contact", statusCode: null, brokenLinks: [{ to: "https://example.com/contact", statusCode: 404 }], insecureLinks: [], redirectTo: null, loadMs: null, sizeBytes: null, words: null, textRate: null, duplicateMetaTags: [] },
+        {
+          page: "/hub/seo/", url: "https://ronins.co.uk/hub/seo/", statusCode: 200,
+          brokenLinks: [{ to: "https://ronins.co.uk/hub/the-ultimate-seo-checklist-2024/", statusCode: 404 }, { to: "https://ronins.co.uk/old/", statusCode: 404 }],
+          insecureLinks: [], redirectTo: null, loadMs: null, sizeBytes: null, words: null, textRate: null, duplicateMetaTags: [],
+        },
+      ],
+      cut: null,
+    });
+    // Another problem still lists only the pages that name it.
+    expect((await t.withIdentity({ subject: userId }).query(api.siteCrawlDetail.crawlProblemPages, { siteId: holdId, check: "no_title" })).rows).toEqual([]);
   });
 });
 
@@ -163,5 +208,83 @@ describe("fetching a crawl's detail", () => {
     expect(rows.pages.map((row) => row.pullId)).toEqual([newer]);
     expect(rows.links).toHaveLength(1_500);
     expect(new Set(rows.links.map((row) => row.to)).size).toBe(1_500);
+  });
+});
+
+/**
+ * The site audit redo (site-audit-redo-plan-2026-11-30.md): the flags DataForSEO puts on a page item itself, the tags
+ * a page repeats, the insecure links, each page's problems at every visit and a page's own site audit.
+ */
+describe("the site audit's detail, kept for the redo", () => {
+  test("a page's own flags count as problems, with the tags it repeats by name and its text share", () => {
+    expect(parseCrawlPages([{ items: [{
+      url: "https://ronins.co.uk/hub/seo/", status_code: 200, broken_links: true, duplicate_title: false,
+      checks: { frame: true }, meta: { duplicate_meta_tags: ["generator", "generator", "msapplication-TileImage", 7], content: { plain_text_rate: 0.08 } },
+    }] }])).toEqual([{
+      url: "https://ronins.co.uk/hub/seo/", page: "/hub/seo/", statusCode: 200, problems: ["broken_links", "frame"],
+      duplicateMetaTags: ["generator", "msapplication-TileImage"], textRate: 0.08,
+    }]);
+    expect(parseInsecureLinks([{ items: [
+      { link_from: "https://ronins.co.uk/", link_to: "http://figma.com/" },
+      { link_from: "https://ronins.co.uk/", link_to: "https://figma.com/" },
+    ] }])).toEqual([{ from: "https://ronins.co.uk/", fromPage: "/", to: "http://figma.com/", kind: "insecure" }]);
+    expect(pageProblemCounts([{ page: "/a/", problems: ["frame", "low_content_rate", "https_to_http_links"] }], { broken: new Set(["/a/"]) }))
+      .toEqual([{ page: "/a/", errors: 2, warnings: 1, notices: 1 }]);
+  });
+
+  test("an insecure link lists on its problem's page, and a page's own site audit reads its figures, links and history", async () => {
+    const t = harness();
+    const { holdId, userId, websiteId } = await t.run(async (ctx) => {
+      const companyId = await ctx.db.insert("companies", { name: "Ronins", createdAt: Date.now() });
+      const websiteId = await ctx.db.insert("websites", { host: "ronins.co.uk", displayHost: "ronins.co.uk", firstSeenAt: Date.now() });
+      const holdId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", locationCode: 2826, createdAt: Date.now() });
+      const userId = await ctx.db.insert("users", { name: "M", email: "m@test.com", role: "ADMIN" as const, companyId, createdAt: Date.now() });
+      const pull = () => ctx.db.insert("seoDataPulls", {
+        operationId: "site_crawl", family: "On-Page", mode: "QUEUED", websiteId, companyId, taskArgsJson: "{}", status: "READY",
+        tag: "crawl", attempts: 0, costUsd: 0.15, sandbox: false, submittedAt: Date.now(), taskId: "task-1",
+      } as never);
+      const older = await pull();
+      const pullId = await pull();
+      await ctx.db.insert("siteCrawls", { websiteId, pullId: older, day: "2026-09-28", pagesCrawled: 3, issues: [{ check: "frame", pages: 1 }], createdAt: Date.now() } as never);
+      await ctx.db.insert("siteCrawls", {
+        websiteId, pullId, day: "2026-11-02", pagesCrawled: 3, createdAt: Date.now(),
+        issues: [{ check: "https_to_http_links", pages: 1 }, { check: "duplicate_meta_tags", pages: 3 }, { check: "frame", pages: 1 }],
+      } as never);
+      const page = (path: string, extra: Record<string, unknown>) => ctx.db.insert("siteCrawlPages", {
+        websiteId, pullId, day: "2026-11-02", url: `https://ronins.co.uk${path}`, page: path, statusCode: 200, problems: ["duplicate_meta_tags"], ...extra,
+      } as never);
+      await page("/hub/seo/", { problems: ["duplicate_meta_tags", "frame"], score: 94, loadMs: 300, sizeBytes: 325_000, words: 5_321, inboundLinks: 11, duplicateMetaTags: ["generator"] });
+      await page("/a/", { score: 98, loadMs: 500, sizeBytes: 200_000, words: 1_000, inboundLinks: 14 });
+      await page("/b/", { score: 98, loadMs: 600, sizeBytes: 250_000, words: 2_000, inboundLinks: 20 });
+      await ctx.db.insert("siteCrawlLinks", { websiteId, pullId, day: "2026-11-02", from: "https://ronins.co.uk/hub/seo/", fromPage: "/hub/seo/", to: "http://web.dev/", kind: "insecure" });
+      await ctx.db.insert("siteCrawlLinks", { websiteId, pullId, day: "2026-11-02", from: "https://ronins.co.uk/hub/seo/", fromPage: "/hub/seo/", to: "https://ronins.co.uk/gone/", statusCode: 404 });
+      return { holdId, userId, websiteId };
+    });
+    const reader = t.withIdentity({ subject: userId });
+
+    const insecure = await reader.query(api.siteCrawlDetail.crawlProblemPages, { siteId: holdId, check: "https_to_http_links" });
+    expect(insecure.rows).toEqual([{
+      page: "/hub/seo/", url: "https://ronins.co.uk/hub/seo/", statusCode: 200, brokenLinks: [], insecureLinks: [{ to: "http://web.dev/" }],
+      redirectTo: null, loadMs: 300, sizeBytes: 325_000, words: 5_321, textRate: null, duplicateMetaTags: ["generator"],
+    }]);
+    // The broken link isn't an insecure one, and the insecure link isn't broken.
+    expect((await reader.query(api.siteCrawlDetail.crawlProblemPages, { siteId: holdId, check: "broken_links" })).rows[0].brokenLinks).toEqual([{ to: "https://ronins.co.uk/gone/", statusCode: 404 }]);
+
+    expect(await t.mutation(internal.siteCrawlDetail.fillPageHistoryFromNewest, { websiteId })).toEqual({ pages: 3 });
+    const audit = await reader.query(api.siteCrawlDetail.crawlPageAudit, { siteId: holdId, page: "/hub/seo/", from: "2025-12-01" });
+    expect(audit).toMatchObject({
+      day: "2026-11-02", score: 94, sizeBytes: 325_000, inboundLinks: 11, duplicateMetaTags: ["generator"],
+      typical: { score: 98, loadMs: 500, sizeBytes: 250_000, words: 2_000, inboundLinks: 14 },
+      brokenLinks: [{ to: "https://ronins.co.uk/gone/", statusCode: 404 }],
+      insecureLinks: [{ to: "http://web.dev/" }],
+      history: [{ day: "2026-11-02", errors: 2, warnings: 1, notices: 1 }],
+    });
+    expect(audit?.problems.map((problem) => `${problem.check} ${problem.severity} ${problem.pages}`)).toEqual([
+      "broken_links ERROR 1", "https_to_http_links ERROR 1", "duplicate_meta_tags WARNING 3", "frame NOTICE 1",
+    ]);
+    expect(await reader.query(api.siteCrawlDetail.crawlPageAudit, { siteId: holdId, page: "/never/", from: "2025-12-01" })).toBeNull();
+
+    const year = await reader.query(api.siteCrawl.siteAuditYear, { siteId: holdId, from: "2025-12-01" });
+    expect(year.map((visit) => `${visit.day} ${visit.errors}/${visit.warnings}/${visit.notices}`)).toEqual(["2026-09-28 0/0/1", "2026-11-02 1/1/1"]);
   });
 });

@@ -24,7 +24,13 @@ export function useSiteRange(): SitePeriodRange {
   return parseSitePeriod(params, new Date(), useOpeningPeriod());
 }
 
-export function SiteDateRange({ newest = null, custom = false }: { newest?: string | null; /** Whether the screen can answer custom dates: it reads by first and last day. */ custom?: boolean } = {}) {
+export function SiteDateRange({ newest = null, custom = false, step = true }: {
+  newest?: string | null;
+  /** Whether the screen can answer custom dates: it reads by first and last day. */
+  custom?: boolean;
+  /** Whether the screen offers the Daily, Weekly and Monthly menu: not where its charts are always by month (`offersStep`). */
+  step?: boolean;
+} = {}) {
   const t = useTranslations("sites.range");
   const setParams = useSetSiteParams();
   const range = useSiteRange();
@@ -41,11 +47,13 @@ export function SiteDateRange({ newest = null, custom = false }: { newest?: stri
   return (
     <div className="flex flex-wrap items-end gap-3">
       {custom ? <DatesMenu value={value} newest={newest} onChange={choose} /> : <DatesMenu value={value} newest={newest} custom={false} onChange={(choice) => choosePeriod(choice.period)} />}
-      <Select aria-label={t("stepLabel")} value={range.step} onChange={chooseStep}>
-        <option value="day">{t("daily")}</option>
-        <option value="week">{t("weekly")}</option>
-        <option value="month">{t("monthly")}</option>
-      </Select>
+      {step ? (
+        <Select aria-label={t("stepLabel")} value={range.step} onChange={chooseStep}>
+          <option value="day">{t("daily")}</option>
+          <option value="week">{t("weekly")}</option>
+          <option value="month">{t("monthly")}</option>
+        </Select>
+      ) : null}
     </div>
   );
 }

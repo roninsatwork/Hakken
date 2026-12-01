@@ -19,7 +19,9 @@ import { ListDownload } from "../../../_components/SiteDownloads";
 import type { GainLossKind, GainLossStep } from "../../../_components/SiteGainLossChart";
 import { GainLossCard } from "@/src/ui/components/screens/GainLossCard";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { formatNumber, formatShortDay, toCsv } from "../../../_components/siteFormat";
+import { formatNumber, formatShortDay, formatShortMonth, toCsv } from "../../../_components/siteFormat";
+import { lastTwelveMonths } from "../../../_components/YearChart";
+import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
@@ -100,6 +102,12 @@ export default function SiteNewLostPage() {
   // against lost beside it, and each website's searches at its newest check, for yours beside your rivals'.
   const checksBefore = useQuery(api.siteChecks.siteChecks, { siteId, from: range.before.from, to: range.before.to, step: range.step });
   const lines = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step, withRivals: true });
+  // The chart's own 12 months, a bar a month, whatever the dates say (monthly-collection-plan-2026-11-30.md, part 2;
+  // Anthony, 30 November 2026, "Yes, build them"). The table of checks below still follows the dates.
+  const today = ukDay();
+  const months = useMemo(() => lastTwelveMonths(today), [today]);
+  const first = `${months[0]}-01`;
+  const year = useQuery(api.siteChecks.siteChecks, { siteId, from: first, to: today, step: "month" });
   const tn = useTranslations("sites.seesNames");
   const coverage = site?.coverage;
   const partHeld = isPartHeld(coverage);
@@ -124,7 +132,6 @@ export default function SiteNewLostPage() {
     [checks, checksBefore, moves.result, site?.coverage?.moves, lines, tn],
   );
 
-  const steps = checks?.steps ?? [];
   const { rows: sortedSteps, tableSort: checkSort } = useSiteSortedList(checks?.steps, CHECK_SORTS, { opening: "day", name: dayOf, table: "checks" });
   const checkPager = useSitePager(sortedSteps, { isLoading: checks === undefined, table: "checks" });
 
@@ -141,15 +148,22 @@ export default function SiteNewLostPage() {
     if (row.start === "FIRST_LIST") return t("checks.severalWithFirstList", { count: row.checks });
     return t("checks.several", { count: row.checks });
   };
-  const chartSteps: GainLossStep[] = steps.map((step) => ({
-    day: step.day,
-    lastDay: step.lastDay,
-    label: formatShortDay(step.day),
-    detail: range.step === "day" ? kindLabel(step) : undefined,
-    counts: step.rankedNew === null ? null : { new: step.rankedNew, up: step.rankedUp ?? 0, down: step.rankedDown ?? 0, lost: countOf(step, "lost") ?? 0 },
-    startLabel: step.start ? t(`startLabels.${step.start}`) : undefined,
-    startNote: step.rankedNew === null ? startNote(step) : undefined,
-  }));
+  const yearSteps = year?.steps ?? [];
+  // Every one of the last 12 months on the axis, a month with no check left empty (Anthony, 30 November 2026: "when we
+  // show graphs over time and say the last 12 months show the last 12 months").
+  const stepOf = new Map(yearSteps.map((step) => [step.day.slice(0, 7), step]));
+  const chartSteps: GainLossStep[] = months.map((month) => {
+    const step = stepOf.get(month);
+    if (!step) return { day: `${month}-01`, label: formatShortMonth(month), counts: null, empty: true };
+    return {
+      day: step.day,
+      lastDay: step.lastDay,
+      label: formatShortMonth(month),
+      counts: step.rankedNew === null ? null : { new: step.rankedNew, up: step.rankedUp ?? 0, down: step.rankedDown ?? 0, lost: countOf(step, "lost") ?? 0 },
+      startLabel: step.start ? t(`startLabels.${step.start}`) : undefined,
+      startNote: step.rankedNew === null ? startNote(step) : undefined,
+    };
+  });
   const chosen = KIND_OF[direction];
   const host = site?.host ?? "site";
   const seriesName = (kind: GainLossKind) => (kind === "lost" && partHeld ? t("series.left") : t(`series.${kind}`));
@@ -185,16 +199,16 @@ export default function SiteNewLostPage() {
       <GainLossCard
         title={t("chartTitle")}
         hint={t("chartHint")}
-        exportName={`${host}-new-and-lost-${range.from}-to-${range.to}`}
+        exportName={`${host}-new-and-lost-last-12-months`}
         host={site?.host}
-        from={range.from}
-        to={range.to}
-        step={range.step}
+        from={first}
+        to={today}
+        step="month"
         csv={() => toCsv(
           ["day", t("checks.columns.day"), ...KINDS.map(seriesName), t("net")],
-          steps.map((step) => [step.lastDay, stepDetail(step), ...KINDS.map((kind) => countOf(step, kind)), netOf(step)]),
+          yearSteps.map((step) => [step.lastDay, stepDetail(step), ...KINDS.map((kind) => countOf(step, kind)), netOf(step)]),
         )}
-        filling={steps.length === 0}
+        filling={yearSteps.length === 0}
         steps={chartSteps}
         series={KINDS.map((kind) => ({ key: kind, name: seriesName(kind), colour: COLOURS[kind] }))}
         netLabel={t("net")}

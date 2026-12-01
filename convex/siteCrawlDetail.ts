@@ -71,9 +71,19 @@ export type CrawlPageRow = {
   clickDepth?: number;
   redirectTo?: string;
   canonical?: string;
+  duplicateMetaTags?: string[];
+  textRate?: number;
 };
 
-/** One On-Page `pages` result as rows: the problems are the checks that failed, as the Site audit names them. */
+/** Tag names kept for a page, and how long each may be: names such as "generator", never a tag's words. */
+const TAG_NAMES_KEPT = 10;
+const TAG_NAME_LENGTH = 60;
+
+/**
+ * One On-Page `pages` result as rows: the problems are the checks that failed, as the Site audit names them. Five of
+ * them (broken links and resources, and the three duplicates) are flags on the item itself, not in its `checks`, so
+ * no page listed them until 30 November 2026 (site-audit-redo-plan-2026-11-30.md).
+ */
 export function parseCrawlPages(result: unknown): CrawlPageRow[] {
   return itemsOf(result).flatMap((item) => {
     const url = asString(item.url);
@@ -82,7 +92,10 @@ export function parseCrawlPages(result: unknown): CrawlPageRow[] {
     const meta = asRecord(item.meta);
     const timing = asRecord(item.page_timing);
     const content = asRecord(meta?.content);
-    const problems = Object.keys(CRAWL_ISSUES).filter((check) => checks?.[check] === true);
+    const problems = Object.keys(CRAWL_ISSUES).filter((check) => checks?.[check] === true || item[check] === true);
+    const tags = Array.isArray(meta?.duplicate_meta_tags)
+      ? [...new Set(meta.duplicate_meta_tags.flatMap((tag) => (typeof tag === "string" && tag.length > 0 ? [tag.slice(0, TAG_NAME_LENGTH)] : [])))].slice(0, TAG_NAMES_KEPT)
+      : [];
     const optional = <T>(key: string, value: T | undefined) => (value === undefined ? {} : { [key]: value });
     return [{
       url,
@@ -101,6 +114,8 @@ export function parseCrawlPages(result: unknown): CrawlPageRow[] {
       ...optional("clickDepth", asNumber(item.click_depth)),
       ...optional("redirectTo", asString(item.location)),
       ...optional("canonical", asString(meta?.canonical)),
+      ...(tags.length > 0 ? { duplicateMetaTags: tags } : {}),
+      ...optional("textRate", asNumber(content?.plain_text_rate)),
     } as CrawlPageRow];
   });
 }
@@ -113,6 +128,7 @@ export type CrawlLinkRow = {
   direction?: string;
   statusCode?: number;
   dofollow?: boolean;
+  kind?: "insecure";
 };
 
 /** One On-Page `links` result, asked for broken links only, as rows. The link's words are not kept. */
@@ -131,6 +147,31 @@ export function parseBrokenLinks(result: unknown): CrawlLinkRow[] {
       ...optional("statusCode", asNumber(item.page_to_status_code)),
       ...(typeof item.dofollow === "boolean" ? { dofollow: item.dofollow } : {}),
     } as CrawlLinkRow];
+  });
+}
+
+/** One On-Page `links` result, asked for links to addresses that start with http, as insecure rows. */
+export function parseInsecureLinks(result: unknown): CrawlLinkRow[] {
+  return parseBrokenLinks(result).filter((row) => row.to.toLowerCase().startsWith("http:")).map((row) => ({ ...row, kind: "insecure" as const }));
+}
+
+/** Each page's problems counted by how serious: one site audit's row per page in `siteCrawlPageHistory`. */
+export function pageProblemCounts(
+  pages: ReadonlyArray<{ page: string; problems: readonly string[] }>,
+  linked: { broken?: ReadonlySet<string>; insecure?: ReadonlySet<string> } = {},
+) {
+  return pages.map((row) => {
+    const problems = new Set(row.problems);
+    if (linked.broken?.has(row.page)) problems.add("broken_links");
+    if (linked.insecure?.has(row.page)) problems.add("https_to_http_links");
+    const counts = { errors: 0, warnings: 0, notices: 0 };
+    for (const check of problems) {
+      const severity = CRAWL_ISSUES[check];
+      if (severity === "ERROR") counts.errors += 1;
+      else if (severity === "WARNING") counts.warnings += 1;
+      else if (severity === "NOTICE") counts.notices += 1;
+    }
+    return { page: row.page, ...counts };
   });
 }
 
@@ -195,6 +236,12 @@ export const fetchCrawlDetail = internalAction({
       };
       const pages = await collect("/v3/on_page/pages", {}, parseCrawlPages);
       const links = "failure" in pages ? pages : await collect("/v3/on_page/links", { filters: [["is_broken", "=", true]] }, parseBrokenLinks);
+      // Links to addresses that start with http: a problem's page lists each one. Kept when they can be read; a
+      // refusal of this list alone leaves the rest of the detail as it is (site-audit-redo-plan-2026-11-30.md).
+      const insecure = "failure" in pages || "failure" in links
+        ? { rows: [], cut: false }
+        : await collect("/v3/on_page/links", { filters: [["link_to", "like", "http:%"]] }, parseInsecureLinks);
+      const insecureRows = "failure" in insecure ? [] : insecure.rows;
       if ("failure" in pages) failure = pages.failure;
       else if ("failure" in links) failure = links.failure;
       else {
@@ -204,9 +251,18 @@ export const fetchCrawlDetail = internalAction({
             websiteId: crawl.websiteId, pullId: args.pullId, day: crawl.day, rows: pages.rows.slice(start, start + ROWS_PER_WRITE),
           });
         }
-        for (let start = 0; start < links.rows.length; start += ROWS_PER_WRITE) {
+        const everyLink = [...links.rows, ...insecureRows];
+        for (let start = 0; start < everyLink.length; start += ROWS_PER_WRITE) {
           await ctx.runMutation(internal.siteCrawlDetail.writeCrawlLinks, {
-            websiteId: crawl.websiteId, pullId: args.pullId, day: crawl.day, rows: links.rows.slice(start, start + ROWS_PER_WRITE),
+            websiteId: crawl.websiteId, pullId: args.pullId, day: crawl.day, rows: everyLink.slice(start, start + ROWS_PER_WRITE),
+          });
+        }
+        // Each page's problems by how serious, kept for every audit: a page's own site audit charts them.
+        const counts = pageProblemCounts(pages.rows, { broken: new Set(links.rows.map((row) => row.fromPage)), insecure: new Set(insecureRows.map((row) => row.fromPage)) });
+        for (let more = true; more;) more = (await ctx.runMutation(internal.siteCrawlDetail.clearCrawlPageHistory, { pullId: args.pullId })).more;
+        for (let start = 0; start < counts.length; start += ROWS_PER_WRITE) {
+          await ctx.runMutation(internal.siteCrawlDetail.writeCrawlPageHistory, {
+            websiteId: crawl.websiteId, pullId: args.pullId, day: crawl.day, rows: counts.slice(start, start + ROWS_PER_WRITE),
           });
         }
         for (let more = true; more;) {
@@ -267,6 +323,8 @@ const pageRowValidator = v.object({
   clickDepth: v.optional(v.number()),
   redirectTo: v.optional(v.string()),
   canonical: v.optional(v.string()),
+  duplicateMetaTags: v.optional(v.array(v.string())),
+  textRate: v.optional(v.number()),
 });
 
 const linkRowValidator = v.object({
@@ -277,6 +335,52 @@ const linkRowValidator = v.object({
   direction: v.optional(v.string()),
   statusCode: v.optional(v.number()),
   dofollow: v.optional(v.boolean()),
+  kind: v.optional(v.literal("insecure")),
+});
+
+const historyRowValidator = v.object({ page: v.string(), errors: v.number(), warnings: v.number(), notices: v.number() });
+
+/** Clear a batch of one audit's page history, so a second fetch replaces it; `more` while any is left. */
+export const clearCrawlPageHistory = internalMutation({
+  args: { pullId: v.id("seoDataPulls") },
+  returns: v.object({ more: v.boolean() }),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("siteCrawlPageHistory").withIndex("by_pull", (q) => q.eq("pullId", args.pullId)).take(OLD_ROWS_CLEARED);
+    for (const row of rows) await ctx.db.delete(row._id);
+    return { more: rows.length === OLD_ROWS_CLEARED };
+  },
+});
+
+export const writeCrawlPageHistory = internalMutation({
+  args: { websiteId: v.id("websites"), pullId: v.id("seoDataPulls"), day: v.string(), rows: v.array(historyRowValidator) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const row of args.rows) await ctx.db.insert("siteCrawlPageHistory", { websiteId: args.websiteId, pullId: args.pullId, day: args.day, ...row });
+    return null;
+  },
+});
+
+/**
+ * A website's page history from the detail already kept, for its newest audit (site-audit-redo-plan-2026-11-30.md):
+ * the audits before 30 November 2026 kept no history, and their detail is gone but the newest's. Safe to run again.
+ */
+export const fillPageHistoryFromNewest = internalMutation({
+  args: { websiteId: v.id("websites") },
+  returns: v.object({ pages: v.number() }),
+  handler: async (ctx, args) => {
+    const newest = await ctx.db.query("siteCrawls").withIndex("by_site_day", (q) => q.eq("websiteId", args.websiteId)).order("desc").first();
+    if (!newest) return { pages: 0 };
+    const pages = await ctx.db.query("siteCrawlPages").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ);
+    const broken = await ctx.db.query("siteCrawlLinks").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ);
+    const linked = {
+      broken: new Set(broken.filter((row) => row.kind === undefined).map((row) => row.fromPage)),
+      insecure: new Set(broken.filter((row) => row.kind === "insecure").map((row) => row.fromPage)),
+    };
+    for (const row of await ctx.db.query("siteCrawlPageHistory").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ)) await ctx.db.delete(row._id);
+    const counts = pageProblemCounts(pages, linked);
+    for (const row of counts) await ctx.db.insert("siteCrawlPageHistory", { websiteId: args.websiteId, pullId: newest.pullId, day: newest.day, ...row });
+    return { pages: counts.length };
+  },
 });
 
 /** Clear a batch of what an earlier fetch of this crawl kept, so a second fetch replaces it; `more` while any is left. */
@@ -340,6 +444,9 @@ export const clearOlderCrawlDetail = internalMutation({
  */
 const PAGES_READ = 1_000;
 
+/** The problems whose pages come with the links behind them: each broken link, and each link to an http address. */
+const LINKED_CHECKS = new Set(["broken_links", "https_to_http_links"]);
+
 const crawlProblemPagesArgs = { siteId: v.id("companyWebsites"), check: v.string() };
 
 /**
@@ -354,6 +461,15 @@ export const crawlProblemPages = moduleQuery({
     url: v.string(),
     statusCode: v.union(v.number(), v.null()),
     brokenLinks: v.array(v.object({ to: v.string(), statusCode: v.union(v.number(), v.null()) })),
+    /** For Secure pages linking to insecure ones: each link to an address that starts with http. */
+    insecureLinks: v.array(v.object({ to: v.string() })),
+    /** The page's figures that explain a problem on its page: where it redirects, how fast and big it is, its words. */
+    redirectTo: v.union(v.string(), v.null()),
+    loadMs: v.union(v.number(), v.null()),
+    sizeBytes: v.union(v.number(), v.null()),
+    words: v.union(v.number(), v.null()),
+    textRate: v.union(v.number(), v.null()),
+    duplicateMetaTags: v.array(v.string()),
   })),
   handler: async (ctx, args) => await readCrawlProblemPages(ctx, args),
 });
@@ -368,20 +484,130 @@ export async function readCrawlProblemPages(ctx: SiteReader, args: ObjectType<ty
     .first();
   if (!newest) return { rows: [], cut: null };
   const crawled = heldTo(await ctx.db.query("siteCrawlPages").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ + 1), PAGES_READ);
-  const pages = crawled.rows.filter((row) => row.problems.includes(args.check));
-  const links = args.check === "broken_links"
+  const linked = LINKED_CHECKS.has(args.check);
+  const links = linked
     ? heldTo(await ctx.db.query("siteCrawlLinks").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ + 1), PAGES_READ)
     : { rows: [], cut: null };
-  const broken = links.rows;
-  const rows = pages
+  const broken = args.check === "broken_links" ? links.rows.filter((link) => link.kind === undefined) : [];
+  const insecure = args.check === "https_to_http_links" ? links.rows.filter((link) => link.kind === "insecure") : [];
+  // Broken links was a flag on DataForSEO's page item, not among its `checks`, so the pages saved before 30 November
+  // 2026 never list it (the problem's page listed none of the 2 November crawl's broken links). Its pages, and an
+  // insecure link's, are the ones the saved links come from, with any page that does list the problem.
+  const figures = (row: (typeof crawled.rows)[number] | undefined) => ({
+    redirectTo: row?.redirectTo ?? null,
+    loadMs: row?.loadMs ?? null,
+    sizeBytes: row?.sizeBytes ?? null,
+    words: row?.words ?? null,
+    textRate: row?.textRate ?? null,
+    duplicateMetaTags: row?.duplicateMetaTags ?? [],
+  });
+  const pages = new Map(crawled.rows.filter((row) => row.problems.includes(args.check)).map((row) => [row.url, { page: row.page, url: row.url, statusCode: row.statusCode ?? null, ...figures(row) }]));
+  const byUrl = new Map(crawled.rows.map((row) => [row.url, row]));
+  for (const link of [...broken, ...insecure]) {
+    if (pages.has(link.from)) continue;
+    const row = byUrl.get(link.from);
+    pages.set(link.from, { page: row?.page ?? link.fromPage, url: link.from, statusCode: row?.statusCode ?? null, ...figures(row) });
+  }
+  const rows = [...pages.values()]
     .sort((left, right) => left.page.localeCompare(right.page))
     .map((row) => ({
-      page: row.page,
-      url: row.url,
-      statusCode: row.statusCode ?? null,
+      ...row,
       brokenLinks: broken
         .filter((link) => link.from === row.url)
         .map((link) => ({ to: link.to, statusCode: link.statusCode ?? null })),
+      insecureLinks: insecure.filter((link) => link.from === row.url).map((link) => ({ to: link.to })),
     }));
   return { rows, cut: crawled.cut !== null || links.cut !== null || newest.detailCut === true ? rows.length : null };
+}
+
+const crawlPageAuditArgs = { siteId: v.id("companyWebsites"), page: v.string(), from: v.string() };
+const nullableNumber = v.union(v.number(), v.null());
+
+/** The middle of a list of figures, or null for none. */
+function middleOf(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((left, right) => left - right);
+  const half = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
+}
+
+/**
+ * One page's own site audit (site-audit-redo-plan-2026-11-30.md; Anthony, 30 November 2026: "or do we need a third
+ * level page"): what the newest audit found on it, its figures beside the website's typical page (the middle of every
+ * page that answered), its problems with the links behind them, and its problems at each visit since `from`. Null when
+ * the newest audit didn't reach the page.
+ */
+export const crawlPageAudit = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: crawlPageAuditArgs,
+  returns: v.union(v.null(), v.object({
+    day: v.string(),
+    page: v.string(),
+    url: v.string(),
+    statusCode: nullableNumber,
+    score: nullableNumber,
+    loadMs: nullableNumber,
+    sizeBytes: nullableNumber,
+    words: nullableNumber,
+    inboundLinks: nullableNumber,
+    redirectTo: v.union(v.string(), v.null()),
+    duplicateMetaTags: v.array(v.string()),
+    textRate: nullableNumber,
+    typical: v.object({ score: nullableNumber, loadMs: nullableNumber, sizeBytes: nullableNumber, words: nullableNumber, inboundLinks: nullableNumber }),
+    /** How many of the website's pages have each of this page's problems: "as on 156 other pages". */
+    problems: v.array(v.object({ check: v.string(), severity: v.union(v.literal("ERROR"), v.literal("WARNING"), v.literal("NOTICE")), pages: v.number() })),
+    brokenLinks: v.array(v.object({ to: v.string(), statusCode: nullableNumber })),
+    insecureLinks: v.array(v.object({ to: v.string() })),
+    history: v.array(v.object({ day: v.string(), errors: v.number(), warnings: v.number(), notices: v.number() })),
+  })),
+  handler: async (ctx, args) => await readCrawlPageAudit(ctx, args),
+});
+
+export async function readCrawlPageAudit(ctx: SiteReader, args: ObjectType<typeof crawlPageAuditArgs>) {
+  const site = await requireMySite(ctx, args.siteId);
+  const websiteId = site.website._id;
+  const newest = await ctx.db.query("siteCrawls").withIndex("by_site_day", (q) => q.eq("websiteId", websiteId)).order("desc").first();
+  if (!newest) return null;
+  const mine = (await ctx.db.query("siteCrawlPages").withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", args.page)).take(5))
+    .find((row) => row.pullId === newest.pullId);
+  if (!mine) return null;
+  const every = await ctx.db.query("siteCrawlPages").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ);
+  const answered = every.filter((row) => row.statusCode === 200);
+  const middle = (field: "score" | "loadMs" | "sizeBytes" | "words" | "inboundLinks") =>
+    middleOf(answered.flatMap((row) => (typeof row[field] === "number" ? [row[field] as number] : [])));
+  const links = (await ctx.db.query("siteCrawlLinks").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ))
+    .filter((link) => link.from === mine.url);
+  const broken = links.filter((link) => link.kind === undefined);
+  const insecure = links.filter((link) => link.kind === "insecure");
+  const checks = new Set(mine.problems);
+  if (broken.length > 0) checks.add("broken_links");
+  if (insecure.length > 0) checks.add("https_to_http_links");
+  const counted = new Map(newest.issues.map((issue) => [issue.check, issue.pages]));
+  const weight = { ERROR: 0, WARNING: 1, NOTICE: 2 } as const;
+  const problems = [...checks]
+    .flatMap((check) => (CRAWL_ISSUES[check] ? [{ check, severity: CRAWL_ISSUES[check], pages: counted.get(check) ?? 1 }] : []))
+    .sort((left, right) => weight[left.severity] - weight[right.severity] || right.pages - left.pages);
+  const history = await ctx.db
+    .query("siteCrawlPageHistory")
+    .withIndex("by_site_page_day", (q) => q.eq("websiteId", websiteId).eq("page", args.page).gte("day", args.from))
+    .take(60);
+  return {
+    day: newest.day,
+    page: mine.page,
+    url: mine.url,
+    statusCode: mine.statusCode ?? null,
+    score: mine.score ?? null,
+    loadMs: mine.loadMs ?? null,
+    sizeBytes: mine.sizeBytes ?? null,
+    words: mine.words ?? null,
+    inboundLinks: mine.inboundLinks ?? null,
+    redirectTo: mine.redirectTo ?? null,
+    duplicateMetaTags: mine.duplicateMetaTags ?? [],
+    textRate: mine.textRate ?? null,
+    typical: { score: middle("score"), loadMs: middle("loadMs"), sizeBytes: middle("sizeBytes"), words: middle("words"), inboundLinks: middle("inboundLinks") },
+    problems,
+    brokenLinks: broken.map((link) => ({ to: link.to, statusCode: link.statusCode ?? null })),
+    insecureLinks: insecure.map((link) => ({ to: link.to })),
+    history: history.map((row) => ({ day: row.day, errors: row.errors, warnings: row.warnings, notices: row.notices })),
+  };
 }
