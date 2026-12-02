@@ -61,6 +61,11 @@ export const APP_ERROR_CODES = {
    * would have worked a moment earlier.
    */
   CONFLICT: "CONFLICT",
+  /**
+   * The company is on a plan and has no credits left, so work that uses them waits for its next pack
+   * (plans-and-credit-packs-plan-2026-12-02.md).
+   */
+  CREDITS_RAN_OUT: "CREDITS_RAN_OUT",
 } as const;
 
 export type AppErrorCode = (typeof APP_ERROR_CODES)[keyof typeof APP_ERROR_CODES];

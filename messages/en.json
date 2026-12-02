@@ -353,7 +353,9 @@
     "insightsPatterns": "Patterns",
     "insights": "Insights",
     "clarity": "Microsoft Clarity",
-    "generativeSearch": "Generative Search"
+    "generativeSearch": "Generative Search",
+    "creditPacks": "Credit packs",
+    "invoices": "Invoices"
   },
   "header": {
     "adminOverview": "Platform Management",
@@ -880,7 +882,8 @@
           "conversationStarters": "Conversation Starters",
           "greeting": "Greeting",
           "integration": "Integration",
-          "features": "Features"
+          "features": "Features",
+          "planAndCredits": "Plan and credits"
         },
         "impersonateFailed": "Could not step into this workspace. Try again."
       },
@@ -7674,6 +7677,151 @@
       "names": {
         "chatApps": "MCP"
       }
+    },
+    "plansPage": {
+      "title": "Plans",
+      "description": "What each company pays each month, and what it gets.",
+      "add": "Add a plan",
+      "search": "Find a plan…",
+      "empty": "No plans yet.",
+      "inUse": "In use",
+      "switchedOff": "Switched off",
+      "columns": {
+        "plan": "Plan",
+        "price": "A month",
+        "priceFull": "Price a month",
+        "features": "Features",
+        "featuresFull": "Features it switches on",
+        "companies": "Companies",
+        "status": "Status"
+      },
+      "editor": {
+        "newTitle": "A new plan",
+        "description": "{price} a month. You send each company its invoice yourself.",
+        "planCard": "The plan",
+        "name": "Name",
+        "price": "Price a month",
+        "priceHint": "In pounds. Credits are bought on top.",
+        "featuresCard": "Features it switches on",
+        "featuresHint": "Every company on this plan gets the features you tick. You can switch more on in a company’s Features tab.",
+        "delete": "Delete plan",
+        "stripe": "Stripe price",
+        "cancel": "Cancel",
+        "save": "Save plan",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "deleteTitle": "Delete {name}?",
+        "deleteBlocked": "{count, plural, =1 {One company is} other {# companies are}} on this plan. Move them to another plan first.",
+        "deleteBody": "This can’t be undone.",
+        "gone": "This plan has been deleted.",
+        "errors": {
+          "name": "Give the plan a name.",
+          "price": "Write the price in pounds, like 150.",
+          "saveFailed": "The plan couldn’t be saved.",
+          "deleteFailed": "The plan couldn’t be deleted. Move its companies first."
+        }
+      }
+    },
+    "creditPacks": {
+      "title": "Credit packs",
+      "description": "What a company pays for more credits.",
+      "card": "Packs",
+      "hint": "You pick each company’s pack on its Plan and credits tab. Its credits are added on the 1st of each month and last 12 months.",
+      "price": "Price",
+      "credits": "Credits",
+      "perCredit": "{pence}p a credit",
+      "companies": "{count, plural, =1 {1 company on it} other {# companies on it}}",
+      "remove": "Take this pack off",
+      "add": "Add a pack",
+      "cancel": "Cancel",
+      "save": "Save packs",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveFailed": "The packs couldn’t be saved."
+    },
+    "invoices": {
+      "title": "Invoices",
+      "description": "What to put on each company’s invoice, month by month.",
+      "month": "Month",
+      "figures": {
+        "total": "To invoice",
+        "companies": "{count, plural, =1 {# company} other {# companies}}",
+        "plans": "Plans",
+        "plansDetail": "{count, plural, =1 {# company on a plan} other {# companies on a plan}}",
+        "packs": "Packs",
+        "packsDetail": "{count, plural, =1 {# pack} other {# packs}}"
+      },
+      "empty": "Nothing to invoice for {month}.",
+      "search": "Find a company…",
+      "download": "Download CSV",
+      "columns": {
+        "company": "Company",
+        "plan": "Plan",
+        "pack": "Pack",
+        "packFull": "Monthly credit pack",
+        "extra": "Extra",
+        "extraFull": "Extra packs added in {month}",
+        "total": "Total",
+        "sent": "Sent",
+        "sentFull": "Invoice sent"
+      },
+      "noPack": "No pack",
+      "sentFor": "Invoice sent to {company}",
+      "note": "Tick a company once you’ve sent its invoice. Click one to see its plan and credits.",
+      "tickFailed": "That tick didn’t save. Try again.",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "companyCredits": {
+      "title": "Plan and credits",
+      "description": "What {company} pays each month, and the credits it gets.",
+      "addExtra": "Add an extra pack",
+      "askedMonthly": "{company} asked for the {price} monthly pack on {date}.",
+      "askedExtra": "{company} asked for an extra {price} pack on {date}.",
+      "leftNow": "Left now",
+      "leftDetail": "{left} of them end on {date}",
+      "usedIn": "Used in {month}",
+      "used": "Used",
+      "usedBefore": "{credits} in {month}",
+      "monthlyPack": "Monthly pack",
+      "noPack": "No pack",
+      "packDetail": "{price}, added on the 1st",
+      "card": "Plan and pack",
+      "hint": "Both go on {company}’s invoice each month.",
+      "stripe": "Stripe manages this company’s plan, so it can’t be changed here.",
+      "plan": "Plan",
+      "noPlan": "No plan",
+      "planOption": "{name}, {price} a month",
+      "pack": "Monthly pack",
+      "packOption": "{price} for {credits} credits",
+      "save": "Save",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "saveFailed": "The plan and pack couldn’t be saved.",
+      "empty": "No credits added yet.",
+      "search": "Find a month…",
+      "extraRow": "Extra, {date}",
+      "columns": {
+        "month": "Month",
+        "pack": "Pack",
+        "credits": "Credits",
+        "left": "Left",
+        "ends": "Ends"
+      },
+      "gone": "This company has been deleted.",
+      "cancel": "Cancel",
+      "extra": {
+        "title": "Add an extra pack",
+        "description": "A one-off pack for {company}, on top of its monthly pack.",
+        "noPlan": "Put {company} on a plan first.",
+        "card": "Extra pack",
+        "pack": "Pack",
+        "asked": "{company} asked for an extra {price} pack.",
+        "invoice": "It goes on {company}’s {month} invoice.",
+        "total": "{company} will have {total} credits. The {credits} from this pack end on {date}.",
+        "add": "Add pack",
+        "failed": "The pack couldn’t be added."
+      }
     }
   },
   "ai": {
@@ -10501,7 +10649,8 @@
       "referringDomains": "{count, plural, =1 {# referring domain} other {# referring domains}}",
       "backlinks": "{count, plural, =1 {# backlink} other {# backlinks}}",
       "brokenBacklinks": "{count, plural, =1 {# broken backlink} other {# broken backlinks}}",
-      "of": "{count, number} of {of, number}"
+      "of": "{count, number} of {of, number}",
+      "plans": "{count, plural, =1 {# plan} other {# plans}}"
     },
     "tableTicks": {
       "clearAll": "Clear all",
@@ -11118,6 +11267,19 @@
       "canceled": "Subscription canceled",
       "paused": "Subscription paused",
       "unsupported": "Billing needs operator review"
+    },
+    "manual": {
+      "description": "What you pay each month, and how we bill you.",
+      "loading": "Loading…",
+      "noPlan": "You’re not on a plan yet. Ask us to set one up.",
+      "plan": "Your plan",
+      "planDetail": "The {name} plan",
+      "pack": "Your pack",
+      "noPack": "No pack",
+      "packDetail": "{credits} credits each month",
+      "next": "Your next invoice comes in early {month}. It has your plan and your pack.",
+      "nextPlanOnly": "Your next invoice comes in early {month}. It has your plan.",
+      "change": "Change your pack"
     }
   },
   "billingAdmin": {
@@ -21897,7 +22059,8 @@
       "comingUp": "Coming up",
       "statement": "Statement",
       "byWork": "By work",
-      "byWebsite": "By website"
+      "byWebsite": "By website",
+      "credits": "Credits"
     },
     "sections": {
       "visibility": "Visibility",
@@ -21940,7 +22103,15 @@
       "day": "Day",
       "websitesHint": "Your websites and the competitors you track. Click a website to see every charge for it.",
       "seeStatement": "See every charge",
-      "seeComingUp": "See what’s coming up"
+      "seeComingUp": "See what’s coming up",
+      "moreCome": "{credits} more come on {date}",
+      "monthlyPack": "Your monthly pack",
+      "noPack": "No pack",
+      "packDetail": "{price}, added on the 1st",
+      "seePacks": "See packs",
+      "ranOut": "Your credits have run out. Work that uses them stops until more come on {date}.",
+      "low": "Your credits are running low. You can ask for an extra pack now, or a bigger monthly pack from {date}.",
+      "ranOutNoPack": "Your credits have run out. Ask for a pack to get more."
     },
     "charge": {
       "missing": "Charge not found",
@@ -21957,7 +22128,9 @@
       "paidFrom": "Paid from",
       "paidBackTo": "Given back to",
       "plan": "{month}’s plan",
-      "topUp": "A top-up on {date}"
+      "topUp": "A top-up on {date}",
+      "pack": "The {month} pack",
+      "extra": "An extra pack on {date}"
     },
     "check": {
       "missing": "Check not found",
@@ -22230,6 +22403,42 @@
         "out": "Out",
         "in": "In",
         "balance": "Balance"
+      },
+      "packGranted": "The {month} pack",
+      "extraGranted": "Extra pack",
+      "packEnded": "The {month} pack ended",
+      "extraEnded": "An extra pack from {date} ended",
+      "fromPack": "from the {month} pack",
+      "toPack": "back to the {month} pack",
+      "fromExtra": "from the extra pack added on {date}",
+      "toExtra": "back to the extra pack added on {date}"
+    },
+    "credits": {
+      "title": "Credits",
+      "description": "Your monthly pack, and the credits it has added.",
+      "noPlan": "Credit packs come with a plan. Ask us to set one up.",
+      "askedMonthly": "You asked for the {price} monthly pack on {date}. It starts on {start}.",
+      "askedExtra": "You asked for an extra {price} pack on {date}.",
+      "monthlyCard": "Your monthly pack",
+      "monthlyHint": "Its credits are added on the 1st of each month and last 12 months. To change it, pick another pack and ask. Your new pack starts on {date}.",
+      "pack": "Pack",
+      "packOption": "{price} for {credits} credits",
+      "askMonthly": "Ask for this pack",
+      "extraCard": "Need more this month?",
+      "extraHint": "A one-off pack on top of your monthly one. We add it for you and put it on your {month} invoice.",
+      "extraPack": "Extra pack",
+      "askExtra": "Ask for an extra pack",
+      "askedToast": "Sent. We’ll set it up for you.",
+      "askFailed": "That didn’t send. Try again.",
+      "empty": "No credits added yet.",
+      "search": "Find a month…",
+      "extraRow": "Extra, {date}",
+      "columns": {
+        "month": "Month",
+        "pack": "Pack",
+        "credits": "Credits",
+        "left": "Left",
+        "ends": "Ends"
       }
     }
   },

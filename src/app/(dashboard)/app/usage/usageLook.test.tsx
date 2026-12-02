@@ -55,6 +55,7 @@ const SUMMARY: NonNullable<FunctionReturnType<typeof api.creditUsage.usageSummar
   byDay: [49, 16, 4, 4, 117, 21, 9, 6, 9, 4, 4, 124, 9, 16, 4, 6, 4, 4, 124, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   previous: { month: "2026-09", granted: 1000, byDay: Array.from({ length: 30 }, () => 16), used: 480 },
   nextPlan: 1000,
+  packs: null,
   kinds: [
     { kind: "aiAnswers", credits: 300, runs: 3, people: 0, counting: 0 },
     { kind: "rankings", credits: 104, runs: 26, people: 0, counting: 0 },
@@ -377,5 +378,31 @@ describe("Usage's pages", () => {
     await screen.findByText("Set up by");
     expect(screen.getByText("Priya Shah")).toBeTruthy();
     expect(screen.getByText("Every week")).toBeTruthy();
+  });
+});
+
+// A company on a plan (plans-and-credit-packs-plan-2026-12-02.md, the Usage board): no next month's free credits; what's
+// left and when more come; its monthly pack, which opens Credits; and a warning once it runs low.
+describe("Usage for a company on a plan", () => {
+  const ON_PLAN = { ...SUMMARY, packs: { leftNow: 144, monthlyPack: { priceGBP: 25, credits: 500 }, nextPackAt: Date.UTC(2026, 10, 1) } };
+  beforeEach(() => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({ "creditUsage:usageSummary": ON_PLAN }));
+  });
+
+  it("shows what's left, the monthly pack and the warning, with no free credits next month", () => {
+    render(<UsageOverviewPage />);
+    expect(screen.getByText("144")).toBeInTheDocument();
+    expect(screen.getByText(/500 more come on/)).toBeInTheDocument();
+    expect(screen.getByText("Your monthly pack")).toBeInTheDocument();
+    expect(screen.getByText("£25, added on the 1st")).toBeInTheDocument();
+    expect(screen.getByText(/Your credits are running low/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See packs" })).toHaveAttribute("href", "/app/usage/credits");
+    expect(screen.queryByText("Next month")).not.toBeInTheDocument();
+  });
+
+  it("says when credits have run out, and when more come", () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({ "creditUsage:usageSummary": { ...ON_PLAN, packs: { ...ON_PLAN.packs, leftNow: 0 } } }));
+    render(<UsageOverviewPage />);
+    expect(screen.getByText(/Your credits have run out/)).toBeInTheDocument();
   });
 });

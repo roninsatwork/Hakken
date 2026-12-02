@@ -30,6 +30,7 @@ import {
 } from "./utils/chatApps";
 import { companyHasOutsideFeature } from "./utils/featureSwitchReads";
 import { creditChatAppQuestion } from "./creditHooks";
+import { creditsRanOut } from "./creditLedger";
 import { resolvePlatformName } from "./settingsService";
 
 /**
@@ -384,7 +385,7 @@ export const reserveQuestionInternal = internalMutation({
   args: { accessPass: v.string(), tool: v.string() },
   returns: v.union(
     v.object({ ok: v.literal(true), requestId: v.id("chatAppRequests") }),
-    v.object({ ok: v.literal(false), status: v.union(v.literal(401), v.literal(403), v.literal(429)) }),
+    v.object({ ok: v.literal(false), status: v.union(v.literal(401), v.literal(402), v.literal(403), v.literal(429)) }),
   ),
   handler: async (ctx, args) => {
     const now = Date.now();
@@ -395,6 +396,8 @@ export const reserveQuestionInternal = internalMutation({
     if (!good.ok) return { ok: false as const, status: good.why === "switchedOff" ? 403 as const : 401 as const };
     const grant = good.grant;
     if (await toolCallLimitReached(ctx, grant.userId, now)) return { ok: false as const, status: 429 as const };
+    // A company on a plan with no credits left waits for its next pack (plans-and-credit-packs-plan-2026-12-02.md).
+    if (await creditsRanOut(ctx, grant.companyId, now)) return { ok: false as const, status: 402 as const };
     const requestId = await ctx.db.insert("chatAppRequests", {
       grantId: grant._id, userId: grant.userId, companyId: grant.companyId, app: grant.app,
       method: "tools/call", tool: args.tool.slice(0, 64), outcome: "pending", at: now,

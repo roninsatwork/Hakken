@@ -353,7 +353,9 @@
     "insightsPatterns": "Schemi",
     "insights": "Insights",
     "clarity": "Microsoft Clarity",
-    "generativeSearch": "Ricerca generativa"
+    "generativeSearch": "Ricerca generativa",
+    "creditPacks": "Pacchetti di crediti",
+    "invoices": "Fatture"
   },
   "header": {
     "adminOverview": "Protocollo Infrastruttura",
@@ -880,7 +882,8 @@
           "conversationStarters": "Spunti di conversazione",
           "greeting": "Saluto",
           "integration": "Integrazione",
-          "features": "Funzionalità"
+          "features": "Funzionalità",
+          "planAndCredits": "Piano e crediti"
         },
         "impersonateFailed": "Impossibile accedere a questo spazio di lavoro. Riprova."
       },
@@ -7674,6 +7677,151 @@
       "names": {
         "chatApps": "MCP"
       }
+    },
+    "plansPage": {
+      "title": "Piani",
+      "description": "Quanto paga ogni azienda al mese, e cosa riceve.",
+      "add": "Aggiungi un piano",
+      "search": "Cerca un piano…",
+      "empty": "Ancora nessun piano.",
+      "inUse": "In uso",
+      "switchedOff": "Disattivato",
+      "columns": {
+        "plan": "Piano",
+        "price": "Al mese",
+        "priceFull": "Prezzo al mese",
+        "features": "Funzioni",
+        "featuresFull": "Funzioni che attiva",
+        "companies": "Aziende",
+        "status": "Stato"
+      },
+      "editor": {
+        "newTitle": "Un nuovo piano",
+        "description": "{price} al mese. La fattura a ogni azienda la mandi tu.",
+        "planCard": "Il piano",
+        "name": "Nome",
+        "price": "Prezzo al mese",
+        "priceHint": "In sterline. I crediti si comprano a parte.",
+        "featuresCard": "Funzioni che attiva",
+        "featuresHint": "Ogni azienda con questo piano riceve le funzioni che spunti. Puoi attivarne altre nella scheda Funzioni dell’azienda.",
+        "delete": "Elimina piano",
+        "stripe": "Prezzo Stripe",
+        "cancel": "Annulla",
+        "save": "Salva piano",
+        "saving": "Salvataggio…",
+        "saved": "Salvato",
+        "deleteTitle": "Eliminare {name}?",
+        "deleteBlocked": "{count, plural, =1 {Un’azienda usa} other {# aziende usano}} questo piano. Spostale prima su un altro piano.",
+        "deleteBody": "Non si può annullare.",
+        "gone": "Questo piano è stato eliminato.",
+        "errors": {
+          "name": "Dai un nome al piano.",
+          "price": "Scrivi il prezzo in sterline, come 150.",
+          "saveFailed": "Non è stato possibile salvare il piano.",
+          "deleteFailed": "Non è stato possibile eliminare il piano. Sposta prima le sue aziende."
+        }
+      }
+    },
+    "creditPacks": {
+      "title": "Pacchetti di crediti",
+      "description": "Quanto paga un’azienda per avere più crediti.",
+      "card": "Pacchetti",
+      "hint": "Il pacchetto di ogni azienda lo scegli nella sua scheda Piano e crediti. I crediti arrivano il 1° di ogni mese e durano 12 mesi.",
+      "price": "Prezzo",
+      "credits": "Crediti",
+      "perCredit": "{pence}p a credito",
+      "companies": "{count, plural, =1 {1 azienda lo usa} other {# aziende lo usano}}",
+      "remove": "Togli questo pacchetto",
+      "add": "Aggiungi un pacchetto",
+      "cancel": "Annulla",
+      "save": "Salva pacchetti",
+      "saving": "Salvataggio…",
+      "saved": "Salvato",
+      "saveFailed": "Non è stato possibile salvare i pacchetti."
+    },
+    "invoices": {
+      "title": "Fatture",
+      "description": "Cosa mettere nella fattura di ogni azienda, mese per mese.",
+      "month": "Mese",
+      "figures": {
+        "total": "Da fatturare",
+        "companies": "{count, plural, =1 {# azienda} other {# aziende}}",
+        "plans": "Piani",
+        "plansDetail": "{count, plural, =1 {# azienda con un piano} other {# aziende con un piano}}",
+        "packs": "Pacchetti",
+        "packsDetail": "{count, plural, =1 {# pacchetto} other {# pacchetti}}"
+      },
+      "empty": "Niente da fatturare per {month}.",
+      "search": "Cerca un’azienda…",
+      "download": "Scarica CSV",
+      "columns": {
+        "company": "Azienda",
+        "plan": "Piano",
+        "pack": "Pacchetto",
+        "packFull": "Pacchetto di crediti mensile",
+        "extra": "Extra",
+        "extraFull": "Pacchetti extra aggiunti a {month}",
+        "total": "Totale",
+        "sent": "Inviata",
+        "sentFull": "Fattura inviata"
+      },
+      "noPack": "Nessun pacchetto",
+      "sentFor": "Fattura inviata a {company}",
+      "note": "Spunta un’azienda quando hai inviato la sua fattura. Cliccane una per vedere piano e crediti.",
+      "tickFailed": "La spunta non è stata salvata. Riprova.",
+      "yes": "Sì",
+      "no": "No"
+    },
+    "companyCredits": {
+      "title": "Piano e crediti",
+      "description": "Quanto paga {company} ogni mese, e i crediti che riceve.",
+      "addExtra": "Aggiungi un pacchetto extra",
+      "askedMonthly": "{company} ha chiesto il pacchetto mensile da {price} {date}.",
+      "askedExtra": "{company} ha chiesto un pacchetto extra da {price} {date}.",
+      "leftNow": "Rimasti ora",
+      "leftDetail": "{left} scadono il {date}",
+      "usedIn": "Usati a {month}",
+      "used": "Usati",
+      "usedBefore": "{credits} a {month}",
+      "monthlyPack": "Pacchetto mensile",
+      "noPack": "Nessun pacchetto",
+      "packDetail": "{price}, aggiunto il 1°",
+      "card": "Piano e pacchetto",
+      "hint": "Entrambi vanno nella fattura mensile di {company}.",
+      "stripe": "Il piano di questa azienda lo gestisce Stripe, quindi qui non si può cambiare.",
+      "plan": "Piano",
+      "noPlan": "Nessun piano",
+      "planOption": "{name}, {price} al mese",
+      "pack": "Pacchetto mensile",
+      "packOption": "{price} per {credits} crediti",
+      "save": "Salva",
+      "saving": "Salvataggio…",
+      "saved": "Salvato",
+      "saveFailed": "Non è stato possibile salvare piano e pacchetto.",
+      "empty": "Ancora nessun credito aggiunto.",
+      "search": "Cerca un mese…",
+      "extraRow": "Extra del {date}",
+      "columns": {
+        "month": "Mese",
+        "pack": "Pacchetto",
+        "credits": "Crediti",
+        "left": "Rimasti",
+        "ends": "Scade"
+      },
+      "gone": "Questa azienda è stata eliminata.",
+      "cancel": "Annulla",
+      "extra": {
+        "title": "Aggiungi un pacchetto extra",
+        "description": "Un pacchetto una tantum per {company}, in più rispetto a quello mensile.",
+        "noPlan": "Prima assegna un piano a {company}.",
+        "card": "Pacchetto extra",
+        "pack": "Pacchetto",
+        "asked": "{company} ha chiesto un pacchetto extra da {price}.",
+        "invoice": "Va nella fattura di {month} di {company}.",
+        "total": "{company} avrà {total} crediti. I {credits} di questo pacchetto scadono il {date}.",
+        "add": "Aggiungi pacchetto",
+        "failed": "Non è stato possibile aggiungere il pacchetto."
+      }
     }
   },
   "ai": {
@@ -10501,7 +10649,8 @@
       "referringDomains": "{count, plural, =1 {# dominio di riferimento} other {# domini di riferimento}}",
       "backlinks": "{count, plural, =1 {# backlink} other {# backlink}}",
       "brokenBacklinks": "{count, plural, =1 {# backlink interrotto} other {# backlink interrotti}}",
-      "of": "{count, number} di {of, number}"
+      "of": "{count, number} di {of, number}",
+      "plans": "{count, plural, =1 {# piano} other {# piani}}"
     },
     "tableTicks": {
       "clearAll": "Deseleziona tutto",
@@ -11118,6 +11267,19 @@
       "canceled": "Abbonamento cancellato",
       "paused": "Abbonamento sospeso",
       "unsupported": "La fatturazione richiede una verifica dell’operatore"
+    },
+    "manual": {
+      "description": "Quanto paghi ogni mese, e come ti fatturiamo.",
+      "loading": "Caricamento…",
+      "noPlan": "Non hai ancora un piano. Chiedici di attivarne uno.",
+      "plan": "Il tuo piano",
+      "planDetail": "Il piano {name}",
+      "pack": "Il tuo pacchetto",
+      "noPack": "Nessun pacchetto",
+      "packDetail": "{credits} crediti ogni mese",
+      "next": "La prossima fattura arriva a inizio {month}. Comprende il piano e il pacchetto.",
+      "nextPlanOnly": "La prossima fattura arriva a inizio {month}. Comprende il piano.",
+      "change": "Cambia il tuo pacchetto"
     }
   },
   "billingAdmin": {
@@ -21897,7 +22059,8 @@
       "comingUp": "In arrivo",
       "statement": "Estratto conto",
       "byWork": "Per lavoro",
-      "byWebsite": "Per sito web"
+      "byWebsite": "Per sito web",
+      "credits": "Crediti"
     },
     "sections": {
       "visibility": "Visibilità",
@@ -21940,7 +22103,15 @@
       "day": "Giorno",
       "websitesHint": "I tuoi siti e i concorrenti che segui. Fai clic su un sito per vedere ogni addebito.",
       "seeStatement": "Vedi ogni addebito",
-      "seeComingUp": "Vedi cosa è in arrivo"
+      "seeComingUp": "Vedi cosa è in arrivo",
+      "moreCome": "Altri {credits} arrivano il {date}",
+      "monthlyPack": "Il tuo pacchetto mensile",
+      "noPack": "Nessun pacchetto",
+      "packDetail": "{price}, aggiunto il 1°",
+      "seePacks": "Vedi i pacchetti",
+      "ranOut": "Hai finito i crediti. Il lavoro che li usa si ferma finché non ne arrivano altri il {date}.",
+      "low": "Ti restano pochi crediti. Puoi chiedere subito un pacchetto extra, o un pacchetto mensile più grande dal {date}.",
+      "ranOutNoPack": "Hai finito i crediti. Chiedi un pacchetto per averne altri."
     },
     "charge": {
       "missing": "Addebito non trovato",
@@ -21957,7 +22128,9 @@
       "paidFrom": "Pagato da",
       "paidBackTo": "Restituito a",
       "plan": "Il piano di {month}",
-      "topUp": "Una ricarica del {date}"
+      "topUp": "Una ricarica del {date}",
+      "pack": "Il pacchetto di {month}",
+      "extra": "Un pacchetto extra del {date}"
     },
     "check": {
       "missing": "Controllo non trovato",
@@ -22230,6 +22403,42 @@
         "out": "Uscita",
         "in": "Entrata",
         "balance": "Saldo"
+      },
+      "packGranted": "Il pacchetto di {month}",
+      "extraGranted": "Pacchetto extra",
+      "packEnded": "Il pacchetto di {month} è scaduto",
+      "extraEnded": "Un pacchetto extra del {date} è scaduto",
+      "fromPack": "dal pacchetto di {month}",
+      "toPack": "restituiti al pacchetto di {month}",
+      "fromExtra": "dal pacchetto extra aggiunto il {date}",
+      "toExtra": "restituiti al pacchetto extra aggiunto il {date}"
+    },
+    "credits": {
+      "title": "Crediti",
+      "description": "Il tuo pacchetto mensile, e i crediti che ha aggiunto.",
+      "noPlan": "I pacchetti di crediti vengono con un piano. Chiedici di attivarne uno.",
+      "askedMonthly": "Hai chiesto il pacchetto mensile da {price} il {date}. Parte il {start}.",
+      "askedExtra": "Hai chiesto un pacchetto extra da {price} il {date}.",
+      "monthlyCard": "Il tuo pacchetto mensile",
+      "monthlyHint": "I suoi crediti arrivano il 1° di ogni mese e durano 12 mesi. Per cambiarlo, scegli un altro pacchetto e chiedi. Il nuovo pacchetto parte il {date}.",
+      "pack": "Pacchetto",
+      "packOption": "{price} per {credits} crediti",
+      "askMonthly": "Chiedi questo pacchetto",
+      "extraCard": "Ti servono altri crediti questo mese?",
+      "extraHint": "Un pacchetto una tantum in più rispetto a quello mensile. Lo aggiungiamo noi e lo mettiamo nella fattura di {month}.",
+      "extraPack": "Pacchetto extra",
+      "askExtra": "Chiedi un pacchetto extra",
+      "askedToast": "Inviato. Ci pensiamo noi.",
+      "askFailed": "Non è stato inviato. Riprova.",
+      "empty": "Ancora nessun credito aggiunto.",
+      "search": "Cerca un mese…",
+      "extraRow": "Extra del {date}",
+      "columns": {
+        "month": "Mese",
+        "pack": "Pacchetto",
+        "credits": "Crediti",
+        "left": "Rimasti",
+        "ends": "Scade"
       }
     }
   },

@@ -20,6 +20,8 @@ import { rowShape } from "./utils/rowShape";
 
 const PLAN_CATALOG_LIMIT = 100;
 const BILLING_RESET_BATCH_SIZE = 500;
+/** Companies counted on a plan for Admin → Settings → Plans: a count past it reads as this many. */
+const COMPANY_COUNT_LIMIT = 500;
 
 export const getMyCompanyPlanStatus = softQuery({
   reason: "The header shows the caller's own plan; with no session there is no plan to show, so an empty result beats an error.",
@@ -256,5 +258,48 @@ export const resetUserBillingCycleBatch = internalMutation({
     if (nextCursor) {
       await ctx.scheduler.runAfter(0, internal.plans.resetUserBillingCycleBatch, { cursor: nextCursor });
     }
+  },
+});
+
+/**
+ * Admin → Settings → Plans: how many companies are on each plan shown (plans-and-credit-packs-plan-2026-12-02.md),
+ * beside the plans read a page at a time by `getPaginatedPlans`.
+ */
+export const planCompanyCounts = superAdminQuery({
+  args: { planIds: v.array(v.id("plans")) },
+  returns: v.array(v.object({ planId: v.id("plans"), companies: v.number() })),
+  handler: async (ctx, args) => {
+    const out = [];
+    for (const planId of args.planIds.slice(0, 50)) {
+      const companies = await ctx.db.query("companies").withIndex("by_plan", (q) => q.eq("planId", planId)).take(COMPANY_COUNT_LIMIT);
+      out.push({ planId, companies: companies.length });
+    }
+    return out;
+  },
+});
+
+/** One plan, for its own page. */
+export const planForEdit = superAdminQuery({
+  args: { id: v.id("plans") },
+  returns: v.union(v.null(), v.object({
+    planId: v.id("plans"),
+    name: v.string(),
+    priceGBP: v.number(),
+    grantedModules: v.array(v.string()),
+    isActive: v.boolean(),
+    companies: v.number(),
+  })),
+  handler: async (ctx, args) => {
+    const plan = await ctx.db.get(args.id);
+    if (!plan) return null;
+    const companies = await ctx.db.query("companies").withIndex("by_plan", (q) => q.eq("planId", plan._id)).take(COMPANY_COUNT_LIMIT);
+    return {
+      planId: plan._id,
+      name: plan.name,
+      priceGBP: plan.priceGBP,
+      grantedModules: plan.grantedModules ?? [],
+      isActive: plan.isActive,
+      companies: companies.length,
+    };
   },
 });

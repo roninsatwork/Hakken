@@ -96,17 +96,11 @@ describe("Credit prices", () => {
     expect(saveSpy.mock.calls[0][0]).not.toHaveProperty("marginPercent");
   });
 
-  it("credits a month are changed in their own box and saved with the prices", async () => {
+  // No Credits a month box since 2 December 2026: a company on a plan gets its credits in packs
+  // (plans-and-credit-packs-plan-2026-12-02.md).
+  it("has no Credits a month box: credits come in packs", async () => {
     render(<CreditPricesPage />);
-    await screen.findByText("Rankings");
-    const box = screen.getByLabelText("Credits a month") as HTMLInputElement;
-    expect(box.value).toBe("10000");
-    fireEvent.change(box, { target: { value: "12,000" } });
-    expect(screen.getByText("Changes not saved")).toBeTruthy();
-    await act(async () => {
-      fireEvent.click(screen.getByText("Save prices"));
-    });
-    expect(saveSpy).toHaveBeenCalledWith(expect.objectContaining({ planCredits: 12_000, creditCoversUsd: 0.05 }));
+    expect(screen.queryByLabelText("Credits a month")).not.toBeInTheDocument();
   });
 
   it("what a credit covers moves every suggestion at once", async () => {

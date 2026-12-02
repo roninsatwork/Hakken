@@ -11,6 +11,7 @@ import {
   AppWindow,
   ArrowLeft,
   Blocks,
+  Coins,
   BookOpen,
   BrainCircuit,
   Building2,
@@ -327,6 +328,12 @@ export default function CompanyDashboardLayout({ children }: { children: React.R
           label: t("tabs.features"),
           href: `${companyHref}/features`,
           icon: Blocks,
+        }, {
+          // Its plan, its monthly credit pack and the extra packs it was given (plans-and-credit-packs-plan-2026-12-02.md).
+          label: t("tabs.planAndCredits"),
+          href: `${companyHref}/plan`,
+          icon: Coins,
+          matches: (pathname: string) => matchesCompanyRoute(pathname, `${companyHref}/plan`),
         }]
       : []),
   ];

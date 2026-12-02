@@ -64,6 +64,17 @@ export const DEFAULT_CREDIT_PRICES: Record<CreditKind, CreditPrice> = {
  * moment"), raised the same day from his first placeholder of 1,000.
  */
 export const DEFAULT_PLAN_CREDITS = 10_000;
+/**
+ * The credit packs a company can have each month, or once as an extra (plans-and-credit-packs-plan-2026-12-02.md;
+ * Anthony, 2 December 2026: "Yes, those three"): 5p a credit. Written as the first rows of `creditPacks`, which Admin →
+ * Settings → Credit packs changes from then on.
+ */
+export const DEFAULT_CREDIT_PACKS: ReadonlyArray<{ priceGBP: number; credits: number }> = [
+  { priceGBP: 25, credits: 500 },
+  { priceGBP: 50, credits: 1_000 },
+  { priceGBP: 100, credits: 2_000 },
+];
+
 /** The first placeholder, which a platform setting saved before the raise may still hold. */
 export const FIRST_PLAN_CREDITS = 1_000;
 /** What one credit covers in US dollars of real cost, as recommended (outstanding question 1). */
@@ -225,6 +236,15 @@ export function creditMonthOf(at: number): { month: string; startsAt: number; en
   const year = Number(day.slice(0, 4));
   const monthIndex = Number(day.slice(5, 7)) - 1;
   return { month: day.slice(0, 7), startsAt: ukMidnight(year, monthIndex, 1), endsAt: ukMidnight(year, monthIndex + 1, 1) };
+}
+
+/**
+ * When a pack's credits end: midnight in the UK, 12 months on from the day they were added (Anthony, 2026-10-05: "12
+ * months"), so credits added on 2 December 2026 end as 2 December 2027 starts. A 29 February rolls on to 1 March.
+ */
+export function creditsEndAfterYear(at: number): number {
+  const day = creditDayOf(at);
+  return ukMidnight(Number(day.slice(0, 4)) + 1, Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
 }
 
 /** When the UK day a moment falls in started: its midnight. */

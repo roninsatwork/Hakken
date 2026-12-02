@@ -62,7 +62,9 @@ export type TableNoun =
   // Admin → Agents (agents-and-clarity-plan.md, AG3).
   | "agents"
   // The site structure review: its plan's steps, the blog's posts and pairs of posts (site-structure-review-plan-2026-11-26.md).
-  | "steps" | "posts" | "pairs";
+  | "steps" | "posts" | "pairs"
+  // Admin → Settings → Plans (plans-and-credit-packs-plan-2026-12-02.md).
+  | "plans";
 
 /**
  * The bar across the top of every Sites table, inside its card (`DataTable`'s

@@ -5,9 +5,11 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { appError } from "./utils/appError";
 import {
   DEFAULT_CREDIT_COVERS_USD,
+  DEFAULT_CREDIT_PACKS,
   DEFAULT_CREDIT_PRICES,
   DEFAULT_PLAN_CREDITS,
   creditDayOf,
+  creditsEndAfterYear,
   creditMonthOf,
   creditsForUnits,
   sectionOfWork,
@@ -28,6 +30,11 @@ import {
  *
  * Step 1 refuses nothing: a charge no batch can cover is recorded as owed, for
  * outstanding question 2 to decide what pays it.
+ *
+ * Since 2 December 2026 (plans-and-credit-packs-plan-2026-12-02.md) a company on a plan gets no plan credits: its
+ * monthly credit pack is added on the 1st, lasting 12 months, with any extra pack a super admin adds, and work that
+ * uses credits stops when it has none left (`creditsRanOut`). Whatever ran over is taken from the next pack. A company
+ * with no plan keeps the platform's monthly allowance, as before, and is never stopped.
  */
 
 type Charge = Doc<"creditCharges">;
@@ -47,11 +54,42 @@ export async function readCreditSettings(ctx: Pick<QueryCtx, "db">) {
   };
 }
 
-/** Credits in a company's monthly plan batch: its plan's, else the platform's. */
+/**
+ * Credits in a company's monthly plan batch: the platform's allowance, for a company with no plan. A company on a plan
+ * has none: its credits come in packs (plans-and-credit-packs-plan-2026-12-02.md).
+ */
 export async function planCreditsFor(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">): Promise<number> {
   const company = await ctx.db.get(companyId);
-  const plan = company?.planId ? await ctx.db.get(company.planId) : null;
-  return plan?.monthlyCredits ?? (await readCreditSettings(ctx)).planCredits;
+  if (company?.planId) return 0;
+  return (await readCreditSettings(ctx)).planCredits;
+}
+
+/** The credit packs, smallest first; the defaults until any are saved. */
+export async function readCreditPacks(ctx: Pick<QueryCtx, "db">): Promise<Doc<"creditPacks">[]> {
+  return await ctx.db.query("creditPacks").withIndex("by_order").take(PACK_LIMIT);
+}
+
+const PACK_LIMIT = 20;
+
+/** The packs, written from `DEFAULT_CREDIT_PACKS` the first time none are there. Safe to repeat. */
+export async function ensureCreditPacks(ctx: MutationCtx, now: number): Promise<Doc<"creditPacks">[]> {
+  const packs = await readCreditPacks(ctx);
+  if (packs.length > 0) return packs;
+  for (const [order, pack] of DEFAULT_CREDIT_PACKS.entries()) {
+    await ctx.db.insert("creditPacks", { priceGBP: pack.priceGBP, credits: pack.credits, order, active: true, updatedAt: now });
+  }
+  return await readCreditPacks(ctx);
+}
+
+/** A company's monthly pack, or null for none. */
+export async function companyPackOf(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">): Promise<Doc<"creditPacks"> | null> {
+  const row = await ctx.db.query("companyCreditPacks").withIndex("by_company", (q) => q.eq("companyId", companyId)).first();
+  return row?.packId ? await ctx.db.get(row.packId) : null;
+}
+
+/** A company's batches tied to a month: its plan batch, its monthly pack, or both in the month it moved to a plan. */
+async function monthBatches(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">, month: string) {
+  return await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month)).take(10);
 }
 
 /**
@@ -85,14 +123,38 @@ export async function creditBalance(ctx: Pick<QueryCtx, "db">, companyId: Id<"co
  * Search's Ask AI assistants (generative-search-ask-plan-2026-11-25.md).
  */
 export async function creditsLeftNow(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">, now: number): Promise<number> {
-  const [batches, account, planBatch] = await Promise.all([
+  const month = creditMonthOf(now).month;
+  const [batches, account, thisMonth, company] = await Promise.all([
     openBatches(ctx, companyId),
     readAccount(ctx, companyId),
-    ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", creditMonthOf(now).month)).first(),
+    monthBatches(ctx, companyId, month),
+    ctx.db.get(companyId),
   ]);
   const held = batches.filter((batch) => batch.endsAt > now).reduce((sum, batch) => sum + batch.left, 0);
-  return held + (planBatch ? 0 : await planCreditsFor(ctx, companyId)) - (account?.owed ?? 0);
+  let coming = 0;
+  if (company?.planId) {
+    // This month's pack, when the month hasn't started for the company yet: the hourly sweep adds it.
+    const started = await ctx.db.query("companyInvoices").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month)).first();
+    if (!started) coming = (await companyPackOf(ctx, companyId))?.credits ?? 0;
+  } else if (!thisMonth.some((batch) => batch.source === "plan")) {
+    coming = await planCreditsFor(ctx, companyId);
+  }
+  return held + coming - (account?.owed ?? 0);
 }
+
+/**
+ * Whether work that uses credits must stop (plans-and-credit-packs-plan-2026-12-02.md: "When they run out, work that
+ * uses credits stops until the next pack comes"): a company on a plan with nothing left. A company with no plan is
+ * never stopped here.
+ */
+export async function creditsRanOut(ctx: Pick<QueryCtx, "db">, companyId: Id<"companies">, now: number): Promise<boolean> {
+  const company = await ctx.db.get(companyId);
+  if (!company?.planId) return false;
+  return (await creditsLeftNow(ctx, companyId, now)) <= 0;
+}
+
+/** What a person is told when work stops for want of credits. */
+export const CREDITS_RAN_OUT = "Your credits have run out. Ask for a pack on Usage to get more.";
 
 /** End a batch whose time is up, writing off what it still held as a line of its own. */
 async function endBatch(ctx: MutationCtx, batch: Doc<"creditBatches">, now: number): Promise<void> {
@@ -129,11 +191,13 @@ export async function ensurePlanBatch(ctx: MutationCtx, companyId: Id<"companies
   for (const batch of await openBatches(ctx, companyId)) {
     if (batch.endsAt <= now) await endBatch(ctx, batch, now);
   }
+  const company = await ctx.db.get(companyId);
+  if (company?.planId) {
+    await startPackMonth(ctx, company, now);
+    return;
+  }
   const { month, startsAt, endsAt } = creditMonthOf(now);
-  const existing = await ctx.db
-    .query("creditBatches")
-    .withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month))
-    .first();
+  const existing = (await monthBatches(ctx, companyId, month)).find((batch) => batch.source === "plan");
   if (existing) return;
   const granted = await planCreditsFor(ctx, companyId);
   const batchId = await ctx.db.insert("creditBatches", {
@@ -167,6 +231,117 @@ export async function ensurePlanBatch(ctx: MutationCtx, companyId: Id<"companies
     batchId,
     createdAt: now,
   });
+}
+
+/**
+ * A company on a plan, its month started: what goes on its invoice (its plan and pack as they stand today), and its
+ * monthly pack's credits, once a month. Run at the first charge of the month and by the hourly sweep, so the pack is
+ * there on the 1st whether or not anything is charged.
+ */
+async function startPackMonth(ctx: MutationCtx, company: Doc<"companies">, now: number): Promise<void> {
+  const month = creditMonthOf(now).month;
+  const started = await ctx.db.query("companyInvoices").withIndex("by_company_month", (q) => q.eq("companyId", company._id).eq("month", month)).first();
+  if (started) return;
+  const plan = company.planId ? await ctx.db.get(company.planId) : null;
+  const pack = await companyPackOf(ctx, company._id);
+  await ctx.db.insert("companyInvoices", {
+    companyId: company._id,
+    month,
+    planName: plan?.name,
+    planGBP: plan?.priceGBP ?? 0,
+    packGBP: pack?.priceGBP ?? 0,
+    packCredits: pack?.credits ?? 0,
+    updatedAt: now,
+  });
+  if (pack) await addPackBatch(ctx, company._id, { source: "pack", pack, month }, now);
+}
+
+/**
+ * A company's monthly pack, given now in a month that has none yet (a company put on a plan mid-month), and the
+ * month's invoice made to say so. Returns whether it was given: a month that already had its pack keeps it, and a
+ * new pack starts on the 1st.
+ */
+export async function givePackThisMonth(ctx: MutationCtx, companyId: Id<"companies">, now: number): Promise<boolean> {
+  const company = await ctx.db.get(companyId);
+  if (!company?.planId) return false;
+  const month = creditMonthOf(now).month;
+  const pack = await companyPackOf(ctx, companyId);
+  const invoice = await ctx.db.query("companyInvoices").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month)).first();
+  if (!invoice) {
+    await startPackMonth(ctx, company, now);
+    return pack !== null;
+  }
+  if (!pack || (await monthBatches(ctx, companyId, month)).some((batch) => batch.source === "pack")) return false;
+  await ctx.db.patch(invoice._id, { packGBP: pack.priceGBP, packCredits: pack.credits, updatedAt: now });
+  await addPackBatch(ctx, companyId, { source: "pack", pack, month }, now);
+  return true;
+}
+
+/** An extra pack, added by a super admin on top of the monthly one. It goes on the next month's invoice. */
+export async function addExtraPack(ctx: MutationCtx, companyId: Id<"companies">, pack: Doc<"creditPacks">, by: Id<"users">, now: number): Promise<Id<"creditBatches">> {
+  await ensurePlanBatch(ctx, companyId, now);
+  return await addPackBatch(ctx, companyId, { source: "extra", pack, addedBy: by }, now);
+}
+
+/**
+ * A pack's credits as a batch of their own, lasting 12 months from today, with its grant line on the statement. What
+ * ran over before it came (`creditAccounts.owed`) is taken from it first.
+ */
+async function addPackBatch(
+  ctx: MutationCtx,
+  companyId: Id<"companies">,
+  what: { source: "pack" | "extra"; pack: Doc<"creditPacks">; month?: string; addedBy?: Id<"users"> },
+  now: number,
+): Promise<Id<"creditBatches">> {
+  const account = await readAccount(ctx, companyId);
+  const owed = Math.min(account?.owed ?? 0, what.pack.credits);
+  if (account && owed > 0) await ctx.db.patch(account._id, { owed: account.owed - owed, updatedAt: now });
+  const batchId = await ctx.db.insert("creditBatches", {
+    companyId,
+    source: what.source,
+    month: what.month,
+    granted: what.pack.credits,
+    left: what.pack.credits - owed,
+    startsAt: now,
+    endsAt: creditsEndAfterYear(now),
+    state: "open",
+    packId: what.pack._id,
+    priceGBP: what.pack.priceGBP,
+    addedBy: what.addedBy,
+    createdAt: now,
+  });
+  await ctx.db.insert("creditCharges", {
+    companyId,
+    entry: "grant",
+    state: "charged",
+    at: now,
+    source: what.source,
+    how: what.source === "extra" ? "byHand" : "automatic",
+    userId: what.addedBy,
+    units: 0,
+    lines: 0,
+    failedUnits: 0,
+    creditsOut: 0,
+    creditsIn: what.pack.credits,
+    paidFrom: [],
+    owed: 0,
+    balanceAfter: await creditBalance(ctx, companyId),
+    realCostUsd: 0,
+    reusedValueUsd: 0,
+    batchId,
+    createdAt: now,
+  });
+  return batchId;
+}
+
+/**
+ * A company put on a plan: the plan credits it still holds from the platform's allowance end now, written off as their
+ * own line, as the plan itself no longer comes with credits.
+ */
+export async function endPlanCredits(ctx: MutationCtx, companyId: Id<"companies">, now: number): Promise<void> {
+  for (const batch of await openBatches(ctx, companyId)) {
+    if (batch.source === "plan") await endBatch(ctx, { ...batch, endsAt: Math.min(batch.endsAt, now) }, now);
+  }
 }
 
 /**
@@ -762,6 +937,8 @@ async function collectionStillAtWork(ctx: MutationCtx, cycleId: Id<"seoCollectio
 
 /** How many of each the sweep and a closing collection handle in one transaction. */
 const CLOSE_PAGE = 200;
+/** Companies the sweep looks at for a month to start: every one, while companies number in the low hundreds. */
+const COMPANY_LIMIT = 500;
 /** A run opened less than this long ago is left to its collection to close. */
 const OPEN_GRACE_MS = 60 * 60 * 1000;
 /**
@@ -786,6 +963,13 @@ export const sweepCreditLedger = internalMutation({
       .withIndex("by_state_ends", (q) => q.eq("state", "open").lte("endsAt", now))
       .take(CLOSE_PAGE);
     for (const batch of due) await endBatch(ctx, batch, now);
+
+    // Each company on a plan starts its month on the 1st, its pack added, whether or not anything is charged.
+    await ensureCreditPacks(ctx, now);
+    const companies = await ctx.db.query("companies").take(COMPANY_LIMIT);
+    for (const company of companies) {
+      if (company.planId) await ensurePlanBatch(ctx, company._id, now);
+    }
 
     const stale = await ctx.db
       .query("creditCharges")

@@ -20,6 +20,7 @@ import { findSeoLocation } from "./utils/seoLocations";
 import { researchProblemOf } from "./utils/researchProblems";
 import { websiteIconUrl } from "./websiteIcons";
 import { creditResearchRun } from "./creditHooks";
+import { CREDITS_RAN_OUT, creditsRanOut } from "./creditLedger";
 
 /**
  * Keyword research, the company's side (docs/plans/active/keyword-research-
@@ -89,6 +90,7 @@ export type ResearchJob = { lookup: Pick<Doc<"keywordLookups">, "_id" | "keyword
  * or it is switched off.
  */
 export async function startResearchRun(ctx: MutationCtx & TenantIdentity, companyId: Id<"companies">, what: string, jobs: ResearchJob[]): Promise<Id<"agentRuns">> {
+  if (await creditsRanOut(ctx, companyId, Date.now())) throw appError("CREDITS_RAN_OUT", CREDITS_RAN_OUT);
   const agent = await researchAgent(ctx);
   if (!agent) throw appError("NOT_FOUND", "There is no Keyword research agent yet. An admin creates it in Admin → Agents, from the Keyword research template.");
   if (agent.isActive === false) throw appError("CONFLICT", `${agent.name} is switched off. An admin switches it on in Admin → Agents.`);

@@ -1,3 +1,4 @@
+import { creditsRanOut } from "./creditLedger";
 import { v } from "convex/values";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { getActiveCompanyId } from "./authz";
@@ -93,7 +94,16 @@ export const dueTasksInternal = internalQuery({
       .query("hakkenTasks")
       .withIndex("by_kind_state_next", (q) => q.eq("kind", "ALERT").eq("state", "ON").lte("nextCheckAt", args.now))
       .take(args.limit);
-    return due.map((task) => task._id);
+    // A company on a plan with no credits left waits for its next pack (plans-and-credit-packs-plan-2026-12-02.md).
+    const now = args.now;
+    const ranOut = new Map<string, boolean>();
+    const kept = [];
+    for (const task of due) {
+      const key = task.companyId as string;
+      if (!ranOut.has(key)) ranOut.set(key, await creditsRanOut(ctx, task.companyId, now));
+      if (!ranOut.get(key)) kept.push(task);
+    }
+    return kept.map((task) => task._id);
   },
 });
 

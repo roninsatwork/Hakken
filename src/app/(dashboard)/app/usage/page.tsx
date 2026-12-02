@@ -10,6 +10,7 @@ import { api } from "@/convex/_generated/api";
 import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { formatExactGBP } from "@/src/lib/currency";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
@@ -45,7 +46,8 @@ export default function UsageOverviewPage() {
     >
       {summary === null ? <Notice>{words.t("noCompany")}</Notice> : (
         <>
-          {summary && summary.owed > 0 ? <Notice tone="warning">{words.t("owed", { owed: words.number(summary.owed) })}</Notice> : null}
+          {summary && summary.owed > 0 && !summary.packs ? <Notice tone="warning">{words.t("owed", { owed: words.number(summary.owed) })}</Notice> : null}
+          {summary?.packs ? <PacksNotice packs={summary.packs} words={words} /> : null}
           <Boxes summary={summary} words={words} />
           <EachDay summary={summary} words={words} />
           <WebsitesTable summary={summary} words={words} withMonth={withMonth} />
@@ -81,6 +83,7 @@ function Boxes({ summary, words }: { summary: Summary | undefined; words: UsageW
   }
   // What's still being counted, a collection under way, is counted in (finish-off-plan.md, item 4).
   const used = summary.used + summary.counting;
+  if (summary.packs) return <PackBoxes summary={summary} packs={summary.packs} used={used} words={words} />;
   const lastDay = summary.endsAt - 1;
   const current = summary.today !== null;
   return (
@@ -112,6 +115,58 @@ function Boxes({ summary, words }: { summary: Summary | undefined; words: UsageW
       )}
     </FigureRow>
   );
+}
+
+/**
+ * A company on a plan (plans-and-credit-packs-plan-2026-12-02.md, the Usage board): used in the month; what's left now
+ * and when more come; its monthly pack, which opens Credits.
+ */
+function PackBoxes({ summary, packs, used, words }: { summary: Summary; packs: NonNullable<Summary["packs"]>; used: number; words: UsageWords }) {
+  return (
+    <FigureRow columns={3}>
+      <Figure
+        label={words.t("overview.used", { month: words.monthName(summary.month) })}
+        value={words.number(used)}
+        detail={words.t("overview.usedBefore", { credits: words.number(summary.previous.used), month: words.monthName(summary.previous.month) })}
+      />
+      <Figure
+        emphasis
+        label={words.t("overview.leftNow")}
+        value={words.number(Math.max(0, packs.leftNow - summary.counting))}
+        detail={packs.monthlyPack ? words.t("overview.moreCome", { credits: words.number(packs.monthlyPack.credits), date: words.dayMonth(packs.nextPackAt) }) : null}
+      />
+      <Figure
+        label={words.t("overview.monthlyPack")}
+        value={packs.monthlyPack ? words.number(packs.monthlyPack.credits) : words.t("overview.noPack")}
+        named={!packs.monthlyPack}
+        detail={packs.monthlyPack ? words.t("overview.packDetail", { price: formatExactGBP(packs.monthlyPack.priceGBP) }) : null}
+        href="/app/usage/credits"
+        arrow={false}
+      />
+    </FigureRow>
+  );
+}
+
+/**
+ * Running low or run out: what happens, and where more come from. Low is under 30% of a monthly pack, as the approved
+ * Usage board warns at 144 of a 500 pack (plans-and-credit-packs-plan-2026-12-02.md).
+ */
+/** The share of a monthly pack left under which Usage warns that credits are running low. */
+const LOW_SHARE = 0.3;
+
+function PacksNotice({ packs, words }: { packs: NonNullable<Summary["packs"]>; words: UsageWords }) {
+  const seePacks = <Link href="/app/usage/credits" className="px-3 py-1.5 rounded-[8px] border border-border-dim bg-white/[0.03] text-[12px] font-medium text-secondary hover:text-foreground hover:bg-white/[0.06] transition-all">{words.t("overview.seePacks")}</Link>;
+  if (packs.leftNow <= 0) {
+    // With no monthly pack, nothing comes on the 1st: the company asks for one.
+    return (
+      <Notice tone="warning" action={seePacks}>
+        {packs.monthlyPack ? words.t("overview.ranOut", { date: words.dayMonth(packs.nextPackAt) }) : words.t("overview.ranOutNoPack")}
+      </Notice>
+    );
+  }
+  const low = packs.monthlyPack ? packs.leftNow < packs.monthlyPack.credits * LOW_SHARE : false;
+  if (!low) return null;
+  return <Notice tone="warning" action={seePacks}>{words.t("overview.low", { date: words.dayMonth(packs.nextPackAt) })}</Notice>;
 }
 
 /** The credits used each day of the month, as bars, the day named in full on hover. */

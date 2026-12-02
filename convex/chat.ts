@@ -31,6 +31,7 @@ import {
 } from "./chatService";
 import { extractPhotoActionProposal } from "./photoActionService";
 import { creditAssistantReply } from "./creditHooks";
+import { CREDITS_RAN_OUT, creditsRanOut } from "./creditLedger";
 import { writeModelSpend } from "./modelSpend";
 import { HAKKEN_ASSISTANT } from "./utils/hakkenAssistant";
 import { answerChartValidator } from "./utils/assistantCharts";
@@ -505,6 +506,12 @@ export const sendMessage = publicMutation({
        });
        await ctx.db.patch(args.threadId, { updatedAt: now + 1 });
        return true;
+    }
+
+    // After the message limit, which answers first. A company on a plan with no credits left waits for its next pack (plans-and-credit-packs-plan-2026-12-02.md).
+    // A public widget's conversation isn't charged, so it never stops here.
+    if (!thread.widgetId && thread.companyId && (await creditsRanOut(ctx, thread.companyId, Date.now()))) {
+      throw appError("CREDITS_RAN_OUT", CREDITS_RAN_OUT);
     }
 
     // 4. Increment appropriate tracker since limit passed

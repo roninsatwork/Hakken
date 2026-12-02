@@ -16,7 +16,7 @@ import { useUsageMonth, useUsageWords } from "./usageWords";
  */
 
 /** A menu item's id: one of Usage's own pages, a section or a website. */
-export type UsageMenuId = "overview" | "comingUp" | "statement" | `section:${string}` | `website:${string}`;
+export type UsageMenuId = "overview" | "comingUp" | "statement" | "credits" | `section:${string}` | `website:${string}`;
 
 export const NOT_TIED = "none";
 
@@ -54,6 +54,8 @@ function UsageMenu({ current }: { current: UsageMenuId }) {
     { id: "overview", label: words.t("menu.overview"), href: withMonth("/app/usage") },
     { id: "comingUp", label: words.t("menu.comingUp"), href: "/app/usage/coming-up" },
     { id: "statement", label: words.t("menu.statement"), href: withMonth("/app/usage/statement") },
+    // The company's monthly pack, asking for another and each pack's credits (plans-and-credit-packs-plan-2026-12-02.md).
+    { id: "credits", label: words.t("menu.credits"), href: "/app/usage/credits" },
   ];
   const work: SectionMenuItem[] = (summary?.sections ?? []).map((row) => ({
     id: `section:${row.section}`,

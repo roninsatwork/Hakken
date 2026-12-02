@@ -8,7 +8,7 @@ import { isTrackedHold } from "./utils/websitePairing";
 import { websiteIconUrl } from "./websiteIcons";
 import { cadenceOf, DAY_MS, EVERY_DAYS } from "./seoRunEstimate";
 import { competitorChargeUnderTodaysRules } from "./creditForecastRules";
-import { readCreditPrice } from "./creditLedger";
+import { companyPackOf, creditsLeftNow, readCreditPrice } from "./creditLedger";
 import { CREDIT_SECTIONS, DEFAULT_CREDIT_PRICES, DEFAULT_PLAN_CREDITS, creditDayOf, creditMonthNamed, creditMonthOf, creditsForUnits, type CreditKind, type CreditSection } from "./creditKinds";
 import { creditAppValidator, creditEntryValidator, creditKindValidator, creditReasonValidator, creditSectionValidator, creditSourceValidator } from "./creditSchema";
 import { sectionOfCharge } from "./creditLedger";
@@ -126,11 +126,13 @@ async function namesOf(ctx: Reader, ids: Iterable<Id<"users">>): Promise<Map<str
   return out;
 }
 
-/** The company's plan credits a month: its plan's, else the platform's. */
+/**
+ * The company's plan credits a month: the platform's allowance, for a company with no plan. A company on a plan has
+ * none: its credits come in packs (plans-and-credit-packs-plan-2026-12-02.md).
+ */
 async function monthlyPlanCredits(ctx: Reader, companyId: Id<"companies">): Promise<number> {
   const company = await ctx.db.get(companyId);
-  const plan = company?.planId ? await ctx.db.get(company.planId) : null;
-  if (plan?.monthlyCredits !== undefined) return plan.monthlyCredits;
+  if (company?.planId) return 0;
   const settings = await ctx.db.query("creditSettings").withIndex("by_key", (q) => q.eq("key", "platform")).first();
   return settings?.planCredits ?? DEFAULT_PLAN_CREDITS;
 }
@@ -341,6 +343,15 @@ const summaryShape = v.object({
   previous: v.object({ month: v.string(), granted: v.number(), byDay: v.array(v.number()), used: v.number() }),
   /** Credits the plan gives the month after this one: the Overview's "Next month". */
   nextPlan: v.number(),
+  /**
+   * A company on a plan (plans-and-credit-packs-plan-2026-12-02.md): the credits it has to spend now, its monthly pack
+   * and when the next one comes. Null for a company with no plan, which keeps the monthly allowance.
+   */
+  packs: v.union(v.null(), v.object({
+    leftNow: v.number(),
+    monthlyPack: v.union(v.null(), v.object({ priceGBP: v.number(), credits: v.number() })),
+    nextPackAt: v.number(),
+  })),
   kinds: v.array(kindTotalShape),
   /** Each website with credits this month, and work tied to none, with what it used the month before beside it. */
   websites: v.array(v.object({
@@ -403,6 +414,11 @@ export async function readUsageSummary(ctx: Reader, companyId: Id<"companies">, 
   const planBatch = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month.month)).first();
   const previousPlan = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", previous.month)).first();
   const topUps = batches.filter((batch) => batch.source === "topup" && batch.left > 0 && batch.endsAt > now);
+  const company = await ctx.db.get(companyId);
+  const pack = company?.planId ? await companyPackOf(ctx, companyId) : null;
+  const packs = company?.planId
+    ? { leftNow: await creditsLeftNow(ctx, companyId, now), monthlyPack: pack ? { priceGBP: pack.priceGBP, credits: pack.credits } : null, nextPackAt: creditMonthOf(now).endsAt }
+    : null;
 
   type Total = { credits: number; runs: number; counting: number; people: Set<string>; kinds: Set<CreditKind> };
   const total = (): Total => ({ credits: 0, runs: 0, counting: 0, people: new Set<string>(), kinds: new Set<CreditKind>() });
@@ -481,6 +497,7 @@ export async function readUsageSummary(ctx: Reader, companyId: Id<"companies">, 
       used: previousRows.reduce((sum, row) => sum + row.credits, 0),
     },
     nextPlan: planCredits,
+    packs,
     // Biggest first, what is being counted included.
     kinds: [...kinds.entries()]
       .map(([kind, sum]) => ({ kind, credits: sum.credits, runs: sum.runs, people: sum.people.size, counting: sum.counting }))

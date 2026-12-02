@@ -1,3 +1,4 @@
+import { creditsRanOut } from "./creditLedger";
 import { v } from "convex/values";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { featureOffCheck } from "./utils/featureSwitchReads";
@@ -327,6 +328,10 @@ export const openCompanyCycle = internalMutation({
   }> => {
     if (!await companyHasWorkDue(ctx, args.companyId, new Date())) {
       return { ok: false, cycleId: null, message: "Nothing is due yet by its schedule.", notDue: true };
+    }
+    // A company on a plan with no credits left waits for its next pack (plans-and-credit-packs-plan-2026-12-02.md).
+    if (await creditsRanOut(ctx, args.companyId, Date.now())) {
+      return { ok: false, cycleId: null, message: "Its credits have run out, so it waits for its next pack.", notDue: true };
     }
     // A website whose day hasn't come round is skipped (`websiteSteps`).
     return await openSeoCycle(ctx, {

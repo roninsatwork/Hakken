@@ -1,0 +1,202 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-02T13:30:00Z"
+  },
+  "title": "Plans and credits",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "designSystems": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Plans",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Plan.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "A plan",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "CreditPacks.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Credit packs",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Invoices.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 1150,
+      "title": "Invoices",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TodayCompany.dc.html": {
+      "x": 0,
+      "y": 1570,
+      "w": 1440,
+      "h": 1310,
+      "title": "A company today",
+      "expand": "fill"
+    },
+    "PlanAndCredits.dc.html": {
+      "x": 1520,
+      "y": 1570,
+      "w": 1440,
+      "h": 1450,
+      "title": "Plan and credits",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AddExtra.dc.html": {
+      "x": 3040,
+      "y": 1570,
+      "w": 1440,
+      "h": 1150,
+      "title": "Add an extra pack",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "TodayUsage.dc.html": {
+      "x": 0,
+      "y": 3490,
+      "w": 1440,
+      "h": 1400,
+      "title": "Usage today",
+      "expand": "fill"
+    },
+    "Usage.dc.html": {
+      "x": 1520,
+      "y": 3490,
+      "w": 1440,
+      "h": 1500,
+      "title": "Usage",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Credits.dc.html": {
+      "x": 3040,
+      "y": 3490,
+      "w": 1440,
+      "h": 1400,
+      "title": "Credits",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Billing.dc.html": {
+      "x": 4560,
+      "y": 3490,
+      "w": 1440,
+      "h": 1000,
+      "title": "Billing",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Plan.dc.html",
+    "CreditPacks.dc.html",
+    "Invoices.dc.html",
+    "TodayCompany.dc.html",
+    "PlanAndCredits.dc.html",
+    "AddExtra.dc.html",
+    "TodayUsage.dc.html",
+    "Usage.dc.html",
+    "Credits.dc.html",
+    "Billing.dc.html"
+  ],
+  "noteOrder": [
+    "row1",
+    "row2",
+    "row3",
+    "how",
+    "rules",
+    "today",
+    "billing",
+    "changes",
+    "figures",
+    "kit"
+  ],
+  "notes": {
+    "row1": {
+      "kind": "title1",
+      "x": 0,
+      "y": -300,
+      "maxW": 6000,
+      "text": "Plans, credit packs and invoices"
+    },
+    "row2": {
+      "kind": "title1",
+      "x": 0,
+      "y": 1270,
+      "maxW": 4480,
+      "text": "A company's plan and credits"
+    },
+    "row3": {
+      "kind": "title1",
+      "x": 0,
+      "y": 3190,
+      "maxW": 6000,
+      "text": "What a client sees"
+    },
+    "how": {
+      "x": 6080,
+      "y": 0,
+      "w": 420,
+      "text": "How it works. You put a company on the Standard plan, at £150 a month, and pick its monthly credit pack on its Plan and credits tab. The pack's credits are added on the 1st of each month. If a company runs out before the next 1st, you can add an extra pack on the same tab. Each month you send the company one invoice. The Invoices page shows what goes on it."
+    },
+    "rules": {
+      "x": 6080,
+      "y": 520,
+      "w": 420,
+      "text": "Credits last 12 months from the day they're added. The oldest are used first. When they run out, work that uses credits stops until the next pack comes. The plan itself no longer comes with credits."
+    },
+    "today": {
+      "x": 6580,
+      "y": 0,
+      "w": 420,
+      "text": "Rows two and three start with today's page, copied from the app on 2 December 2026. Today's Plans page isn't copied. It has no plans yet, and its search sits above its table."
+    },
+    "billing": {
+      "x": 6080,
+      "y": 3490,
+      "w": 420,
+      "text": "Today's Billing page isn't copied onto the canvas, because only a company admin can open it. Stripe is switched off, so that page only says billing isn't on."
+    },
+    "changes": {
+      "x": 6080,
+      "y": 4010,
+      "w": 420,
+      "text": "Three more changes aren't drawn. The Credit prices page loses its Credits a month box. A company's Overview tab loses the old message limit. Its plan picker moves to the Plan and credits page."
+    },
+    "figures": {
+      "x": 6580,
+      "y": 3490,
+      "w": 420,
+      "text": "The credits used are real. They're from Ronins Agency and Period House Group, from October to December 2026. The packs and the plan name are made up for the drawing. Nothing on this canvas is built yet."
+    },
+    "kit": {
+      "x": 6580,
+      "y": 4010,
+      "w": 420,
+      "text": "Drawn from the drawing kit, kit.css 9ee8ac51d764, look 149d9f4fb243, on 2 December 2026."
+    }
+  }
+}

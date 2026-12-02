@@ -5,6 +5,7 @@ import { useAction, useQuery } from "convex/react";
 import messages from "@/messages/en.json";
 import { ToastProvider } from "@/src/context/ToastContext";
 import BillingPage from "./page";
+import { convexPath } from "@/src/test/siteViewFixtures";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useAction: vi.fn() }));
 vi.mock("@/src/lib/reportError", () => ({ reportError: vi.fn() }));
@@ -34,4 +35,18 @@ test("active and overdue subscriptions keep portal/recovery accessible without a
   expect(screen.getByRole("button", { name: "Manage billing in Stripe" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Refresh billing status" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Continue to Stripe" })).not.toBeInTheDocument();
+});
+
+// With Stripe off, invoices go out by hand (plans-and-credit-packs-plan-2026-12-02.md, the Billing board).
+test("with Stripe off, says the plan, the pack and when the next invoice comes", () => {
+  vi.mocked(useQuery).mockImplementation(((reference: unknown) => (convexPath(reference).includes("myBilling")
+    ? { planName: "Standard", planGBP: 150, monthlyPack: { priceGBP: 25, credits: 500 }, nextInvoiceAt: Date.UTC(2027, 0, 1) }
+    : { ...status, enabled: false })) as never);
+  show();
+  expect(screen.getByText("What you pay each month, and how we bill you.")).toBeInTheDocument();
+  expect(screen.getByText("£150")).toBeInTheDocument();
+  expect(screen.getByText("The Standard plan")).toBeInTheDocument();
+  expect(screen.getByText("500 credits each month")).toBeInTheDocument();
+  expect(screen.getByText(/Your next invoice comes in early January/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: /Change your pack/ })).toHaveAttribute("href", "/app/usage/credits");
 });

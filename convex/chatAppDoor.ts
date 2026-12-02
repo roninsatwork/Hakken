@@ -1,3 +1,4 @@
+import { CREDITS_RAN_OUT } from "./creditLedger";
 import { internal } from "./_generated/api";
 import { httpAction } from "./_generated/server";
 import { EYE_BUILDERS } from "./chatAppEyes";
@@ -112,6 +113,7 @@ export const handleMcp = httpAction(async (ctx, request) => {
       if (!reservation.ok) {
         if (reservation.status === 401) return json({ error: "invalid_token", error_description: "This pass has run out or been cut off. Sign in again from the app." }, 401, { "WWW-Authenticate": unauthorizedHeader(origin, "invalid_token") });
         if (reservation.status === 403) return json({ error: "access_denied", error_description: refusalWords.switchedOff }, 403);
+        if (reservation.status === 402) return json({ error: "credits_ran_out", error_description: CREDITS_RAN_OUT }, 402);
         await ctx.runMutation(internal.chatAppPasses.logQuestionInternal, { grantId: check.grantId, method: "refused", outcome: "refused", reason: "tooMany" });
         return json({ error: "rate_limited", error_description: refusalWords.tooMany }, 429, { "Retry-After": "60" });
       }

@@ -63,16 +63,15 @@ describe("CompanyOverviewPage", () => {
     });
   });
 
-  it("keeps overview queries immediate and avoids reassigning an unchanged plan", async () => {
+  // The plan picker moved to the company's Plan and credits tab on 2 December 2026 (plans-and-credit-packs-plan-2026-12-02.md).
+  it("keeps overview queries immediate and never touches the plan", async () => {
     render(<CompanyOverviewPage />);
 
     const nameField = await screen.findByLabelText("Company name");
     await waitFor(() => expect(nameField).toHaveValue("Acme"));
-    expect(vi.mocked(useQuery).mock.calls.slice(0, 4).map(([queryFn]) => getFunctionName(queryFn))).toEqual([
+    expect(vi.mocked(useQuery).mock.calls.slice(0, 2).map(([queryFn]) => getFunctionName(queryFn))).toEqual([
       "companies:getCompanyById",
-      "plans:getCompanyPlanStatus",
       "users:getMe",
-      "plans:getActivePlans",
     ]);
 
     fireEvent.change(nameField, { target: { value: "Acme Updated" } });

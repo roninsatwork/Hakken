@@ -155,8 +155,10 @@ describe("10,000 credits a month, for now (finish-off-plan.md, item 3a)", () => 
     });
 
     const first = await t.mutation(internal.creditCorrections.raisePlanCredits, {});
-    expect(first).toMatchObject({ settingRaised: true, raised: 2, done: true });
-    expect(first.credits).toBe(9_000 + 49_000);
+    // A company on a plan has no plan credits since 2 December 2026 (plans-and-credit-packs-plan-2026-12-02.md): its
+    // credits come in packs, so its old plan batch is left as it was given.
+    expect(first).toMatchObject({ settingRaised: true, raised: 1, done: true });
+    expect(first.credits).toBe(9_000);
     await t.run(async (raw) => {
       const ctx = asCtx(raw);
       const lines = await ctx.db.query("creditCharges").withIndex("by_company_at", (q) => q.eq("companyId", acme)).collect();
@@ -169,9 +171,8 @@ describe("10,000 credits a month, for now (finish-off-plan.md, item 3a)", () => 
       expect(lines[2]).toMatchObject({ before: 1_000, balanceAfter: 9_998 });
       const batch = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", acme)).first();
       expect(batch).toMatchObject({ granted: 10_000, left: 9_998 });
-      // A plan's own number wins over the platform's.
       const plannedBatch = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", planned)).first();
-      expect(plannedBatch?.granted).toBe(50_000);
+      expect(plannedBatch?.granted).toBe(1_000);
     });
 
     // Run again: nothing left to raise.

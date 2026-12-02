@@ -18,7 +18,7 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { SaveAction, SaveError } from "@/src/ui/components/screens/SaveControls";
 import { Select } from "@/src/ui/components/screens/Select";
-import { FieldHint, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
@@ -61,8 +61,6 @@ export default function CreditPricesPage() {
   const [cover, setCover] = useState<string | null>(null);
   // The share of every credit sold we keep, in percent: suggestions follow it as it is typed.
   const [margin, setMargin] = useState<string | null>(null);
-  // Credits a month every company's plan gives where its plan sets none (finish-off-plan.md, item 3a).
-  const [plan, setPlan] = useState<string | null>(null);
   const [pending, setPending] = useState<Partial<Record<CreditKind, number>>>({});
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
@@ -70,7 +68,6 @@ export default function CreditPricesPage() {
 
   const coverText = cover ?? (report ? String(report.settings.creditCoversUsd) : "");
   const coverValue = Number(coverText) > 0 ? Number(coverText) : report?.settings.creditCoversUsd ?? 0.05;
-  const planText = plan ?? (report ? String(report.settings.planCredits) : "");
   const marginText = margin ?? (report ? String(report.settings.marginPercent) : "");
   // A margin as typed, "80" or "80%"; null while it is not a number from 0 to 95.
   const marginTyped = margin === null ? null : readMargin(margin);
@@ -94,7 +91,7 @@ export default function CreditPricesPage() {
     (!status || (status === "covered" ? covered(line) === true : status === "notCovered" ? covered(line) === false : covered(line) === null))
     && matchesSearchTerm(search, [kindName(line.kind)]));
   const paged = paginateItems(shown ?? [], page);
-  const changed = Object.keys(pending).length > 0 || cover !== null || plan !== null || margin !== null;
+  const changed = Object.keys(pending).length > 0 || cover !== null || margin !== null;
   const lastDay = report ? report.endsAt - 1 : 0;
 
   const onSave = async () => {
@@ -103,8 +100,6 @@ export default function CreditPricesPage() {
       () => save({
         prices: report.lines.map((line) => ({ kind: line.kind, credits: pending[line.kind] ?? line.credits })),
         creditCoversUsd: coverValue,
-        // Sent as typed: the server refuses anything but a whole number, and says so.
-        ...(plan !== null ? { planCredits: Number(plan.replace(/[,\s]/g, "")) } : {}),
         ...(marginTyped !== null ? { marginPercent: marginTyped } : {}),
       }),
       { successMessage: t("saved"), fallbackMessage: t("saveFailed"), suppressErrorToast: true },
@@ -112,7 +107,6 @@ export default function CreditPricesPage() {
     if (outcome.ok) {
       setPending({});
       setCover(null);
-      setPlan(null);
       setMargin(null);
     }
   };
@@ -129,12 +123,12 @@ export default function CreditPricesPage() {
       </div>
 
       <SettingsCard title={t("settings.title")}>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {/* No Credits a month box since 2 December 2026: a company on a plan gets its credits in packs
+            (plans-and-credit-packs-plan-2026-12-02.md), and the saved allowance stays for companies with no plan. */}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <Field label={t("settings.cover")} hint={t("settings.coverHint")} inputMode="decimal" value={coverText} onChange={(event) => setCover(event.target.value)} />
           <Field label={t("settings.margin")} hint={t("settings.marginHint")} error={marginWrong ? t("settings.marginWrong", { most: MAX_MARGIN_PERCENT }) : undefined} inputMode="decimal" value={marginText} onChange={(event) => setMargin(event.target.value)} />
-          <Field label={t("settings.planCredits")} hint={t("settings.planCreditsHint")} inputMode="numeric" value={planText} onChange={(event) => setPlan(event.target.value)} />
         </div>
-        <FieldHint>{t("settings.plans")}</FieldHint>
       </SettingsCard>
 
       <FigureRow>
@@ -231,7 +225,7 @@ export default function CreditPricesPage() {
       <SaveError>{action.error}</SaveError>
       <div className="flex flex-wrap items-center justify-end gap-3">
         {changed ? <span className="text-[12px] text-secondary">{t("notSaved")}</span> : null}
-        <Button variant="ghost" disabled={!changed} onClick={() => { setPending({}); setCover(null); setPlan(null); setMargin(null); }}>{t("discard")}</Button>
+        <Button variant="ghost" disabled={!changed} onClick={() => { setPending({}); setCover(null); setMargin(null); }}>{t("discard")}</Button>
         <SaveAction isSaving={action.isBusy()} disabled={!changed || !report || marginWrong} label={t("save")} savingLabel={t("saving")} onClick={() => void onSave()} />
       </div>
     </div>

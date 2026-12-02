@@ -64,10 +64,11 @@ describe("billing screens", () => {
     expect(screen.queryByText("Private revenue")).not.toBeInTheDocument();
   });
 
+  // With Stripe off the page says what's paid and when the invoice comes (plans-and-credit-packs-plan-2026-12-02.md).
   test("customer Billing remains visible while setup is disabled and has no Admin links", () => {
     show(<CustomerBilling />);
     expect(screen.getByRole("heading", { name: "Billing" })).toBeInTheDocument();
-    expect(screen.getByText(messages.billing.disabled)).toBeInTheDocument();
+    expect(screen.getByText(messages.billing.manual.description)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: messages.billing.checkout })).not.toBeInTheDocument();
     expect(document.querySelector('a[href^="/admin"]')).toBeNull();
   });

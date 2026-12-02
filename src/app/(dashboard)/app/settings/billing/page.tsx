@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAction, useQuery } from "convex/react";
-import { CreditCard } from "lucide-react";
+import { ArrowUpRight, CreditCard } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
@@ -11,6 +11,10 @@ import { Button } from "@/src/ui/components/screens/Button";
 import { Select } from "@/src/ui/components/screens/Select";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { formatExactGBP } from "@/src/lib/currency";
+import Link from "next/link";
 
 const statuses = ["manual", "pending", "incomplete", "incomplete_expired", "trialing", "active", "past_due", "unpaid", "canceled", "paused", "unsupported"];
 
@@ -31,8 +35,8 @@ export default function BillingPage() {
 
   return (
     <div className="flex w-full flex-col gap-6 pb-12">
-      <PageHeader divider icon={<CreditCard className="h-6 w-6 text-brand" />} title={t("title")} description={t("description")} />
-      {status === undefined ? <p role="status">{t("loading")}</p> : !status ? <p>{t("restricted")}</p> : !status.enabled ? <p>{t("disabled")}</p> : <>
+      <PageHeader divider icon={<CreditCard className="h-6 w-6 text-brand" />} title={t("title")} description={status && !status.enabled ? t("manual.description") : t("description")} />
+      {status === undefined ? <p role="status">{t("loading")}</p> : !status ? <p>{t("restricted")}</p> : !status.enabled ? <ManualBilling /> : <>
         <SettingsCard title={t("subscription")}>
           {status.planName && <p className="text-xl font-semibold text-foreground">{status.planName}</p>}
           <p className="text-foreground" role="status">{t(`states.${statuses.includes(status.status) ? status.status : "unsupported"}`)}</p>
@@ -61,5 +65,38 @@ export default function BillingPage() {
         <SaveError>{action.error}</SaveError>
       </>}
     </div>
+  );
+}
+
+/**
+ * Billing while Stripe is off (plans-and-credit-packs-plan-2026-12-02.md, the Billing board): invoices go out by hand,
+ * so the page says what's paid each month and when the next invoice comes.
+ */
+function ManualBilling() {
+  const t = useTranslations("billing.manual");
+  const locale = useLocale();
+  const billing = useQuery(api.creditPacks.myBilling, {});
+  if (billing === undefined) return <p role="status">{t("loading")}</p>;
+  if (billing === null || !billing.planName) return <Notice>{t("noPlan")}</Notice>;
+  const month = new Intl.DateTimeFormat(locale, { month: "long", timeZone: "Europe/London" }).format(billing.nextInvoiceAt);
+  return (
+    <>
+      <FigureRow columns={2}>
+        <Figure label={t("plan")} value={formatExactGBP(billing.planGBP)} detail={t("planDetail", { name: billing.planName })} />
+        <Figure
+          label={t("pack")}
+          value={billing.monthlyPack ? formatExactGBP(billing.monthlyPack.priceGBP) : t("noPack")}
+          named={!billing.monthlyPack}
+          detail={billing.monthlyPack ? t("packDetail", { credits: billing.monthlyPack.credits.toLocaleString(locale) }) : null}
+        />
+      </FigureRow>
+      <Notice>{billing.monthlyPack ? t("next", { month }) : t("nextPlanOnly", { month })}</Notice>
+      <div>
+        <Link href="/app/usage/credits" className="inline-flex items-center gap-1.5 text-[12px] text-secondary hover:text-foreground">
+          {t("change")}
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    </>
   );
 }

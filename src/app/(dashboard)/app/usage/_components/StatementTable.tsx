@@ -53,14 +53,23 @@ const DOWNLOAD_MOST = 50_000;
 export function describeLine(line: StatementLine, words: UsageWords, platformName: string) {
   // Credits given back went to a batch; credits used came from one.
   const back = line.in > 0 && (line.entry === "refund" || line.entry === "recount");
+  // A monthly pack and an extra pack since 2 December 2026 (plans-and-credit-packs-plan-2026-12-02.md).
   const fromWords = line.from.map((batch) => (batch.source === "plan" && batch.month
     ? words.t(back ? "statement.toPlan" : "statement.fromPlan", { month: words.monthName(batch.month) })
-    : words.t(back ? "statement.toTopUp" : "statement.fromTopUp", { date: words.date(batch.startsAt) })));
+    // A pack is named with its year, as packs last 12 months; an extra pack by the day it was added.
+    : batch.source === "pack" && batch.month
+      ? words.t(back ? "statement.toPack" : "statement.fromPack", { month: words.month(batch.month) })
+      : batch.source === "extra"
+        ? words.t(back ? "statement.toExtra" : "statement.fromExtra", { date: words.dayMonth(batch.startsAt) })
+        : words.t(back ? "statement.toTopUp" : "statement.fromTopUp", { date: words.date(batch.startsAt) })));
   const parts: string[] = [];
   let title: string;
   if (line.entry === "grant") {
     const month = line.batch?.month ? words.monthName(line.batch.month) : "";
-    title = line.source === "topup" ? words.t("statement.topUp") : words.t(line.reason === "raised" ? "statement.planRaised" : "statement.planGranted", { month });
+    title = line.source === "topup" ? words.t("statement.topUp")
+      : line.source === "pack" ? words.t("statement.packGranted", { month: line.batch?.month ? words.month(line.batch.month) : "" })
+        : line.source === "extra" ? words.t("statement.extraGranted")
+          : words.t(line.reason === "raised" ? "statement.planRaised" : "statement.planGranted", { month });
     // A month's plan credits raised after they were given (finish-off-plan.md, item 3a): from what, to what.
     if (line.reason === "raised" && line.before !== null) parts.push(words.t("statement.raisedFrom", { before: words.number(line.before), after: words.number(line.before + line.in) }));
     // A batch ends at midnight starting its next day: the last moment before it is the day it ends on.
@@ -69,7 +78,11 @@ export function describeLine(line: StatementLine, words: UsageWords, platformNam
     const batch = line.batch ?? line.from[0];
     title = batch?.source === "topup"
       ? words.t("statement.topUpEnded", { date: words.date(batch.startsAt) })
-      : words.t("statement.planEnded", { month: batch?.month ? words.monthName(batch.month) : "" });
+      : batch?.source === "pack"
+        ? words.t("statement.packEnded", { month: batch.month ? words.month(batch.month) : "" })
+        : batch?.source === "extra"
+          ? words.t("statement.extraEnded", { date: words.dayMonth(batch.startsAt) })
+          : words.t("statement.planEnded", { month: batch?.month ? words.monthName(batch.month) : "" });
     parts.push(words.t("statement.unused"));
   } else if (line.entry === "recount") {
     // A charge counted again from what came back (finish-off-plan.md, items 3 and 9): what it is now, and was.

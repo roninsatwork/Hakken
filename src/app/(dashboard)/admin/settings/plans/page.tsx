@@ -1,318 +1,96 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useMutation } from "convex/react";
-import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
-import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { api } from "@/convex/_generated/api";
+import { useRouter } from "next/navigation";
+import { useQuery } from "convex/react";
 import { useState } from "react";
-import {
-  CreditCard,
-  Plus,
-  Trash2,
-  Edit2
-} from "lucide-react";
-import type { Doc } from "@/convex/_generated/dataModel";
-import { COMPANY_MODULES } from "@/convex/utils/companyModules";
+import { CreditCard, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Notice } from "@/src/ui/components/screens/Notice";
-import { RowActions, RowIconButton, SearchBar } from "@/src/ui/components/screens/Table";
+import { api } from "@/convex/_generated/api";
+import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import {
-  TABLE_PAGE_SIZE,
-} from "@/src/ui/components/screens/pagination";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { formatExactGBP } from "@/src/lib/currency";
+import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
+import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 
-type Plan = Doc<"plans">;
-
-const loadPlanDialogs = () => import("./PlanDialogs");
-const PlanDialogs = dynamic(() => loadPlanDialogs().then((module) => module.PlanDialogs));
-
-export default function SubscriptionPlansPage() {
-  const t = useTranslations('admin.plans');
-  const tModules = useTranslations('admin.companies.modules');
-  
-  const createPlan = useMutation(api.plans.createPlan);
-  const updatePlan = useMutation(api.plans.updatePlan);
-  const deletePlan = useMutation(api.plans.deletePlan);
-  const action = useAdminAction({ scope: "admin-plans" });
-
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [editingPlan, setEditingPlan] = useState<Plan | null>(null);
-  const [deletingPlan, setDeletingPlan] = useState<Plan | null>(null);
-  const [dialogsRequested, setDialogsRequested] = useState(false);
-
-  const [formData, setFormData] = useState({ 
-    name: "", 
-    description: "", 
-    messageLimit: 1000, 
-    priceGBP: 0,
-    grantedModules: [] as string[],
-    isActive: true 
-  });
-  
-  const [submitError, setSubmitError] = useState("");
-
-  const itemsPerPage = TABLE_PAGE_SIZE;
-  const plans = useServerPagedTable(api.plans.getPaginatedPlans, { searchTerm }, itemsPerPage);
-  const paginatedPlans = plans.rows;
-  const isLoading = plans.isLoading;
-
-  const handleSearch = (v: string) => {
-    setSearchTerm(v);
-  };
-
-  const preparePlanDialogs = () => {
-    setDialogsRequested(true);
-    void loadPlanDialogs();
-  };
-
-  const handleOpenAdd = () => {
-    preparePlanDialogs();
-    setFormData({ name: "", description: "", messageLimit: 1000, priceGBP: 0, grantedModules: [], isActive: true });
-    setEditingPlan(null);
-    setSubmitError("");
-    setIsAddModalOpen(true);
-  };
-
-  const handleOpenEdit = (plan: Plan) => {
-    preparePlanDialogs();
-    setFormData({ 
-        name: plan.name, 
-        description: plan.description || "", 
-        messageLimit: plan.messageLimit,
-        priceGBP: plan.priceGBP,
-        grantedModules: plan.grantedModules ?? [],
-        isActive: plan.isActive
-    });
-    setEditingPlan(plan);
-    setSubmitError("");
-    setIsAddModalOpen(true);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const outcome = await action.run(
-      async () => {
-        if (editingPlan) {
-          await updatePlan({
-              id: editingPlan._id,
-              name: formData.name,
-              description: formData.description,
-              messageLimit: Number(formData.messageLimit),
-              priceGBP: Number(formData.priceGBP),
-              grantedModules: formData.grantedModules,
-              isActive: formData.isActive
-          });
-        } else {
-          await createPlan({
-              name: formData.name,
-              description: formData.description,
-              messageLimit: Number(formData.messageLimit),
-              priceGBP: Number(formData.priceGBP),
-              grantedModules: formData.grantedModules,
-              isActive: formData.isActive
-          });
-        }
-      },
-      { suppressErrorToast: true, fallbackMessage: t("errors.saveFailed") },
-    );
-    if (outcome.ok) {
-      setIsAddModalOpen(false);
-      return;
-    }
-    if (outcome.message) setSubmitError(outcome.message);
-  };
-
-  const confirmDelete = async () => {
-    if (deletingPlan) {
-      const outcome = await action.run(() => deletePlan({ id: deletingPlan._id }), {
-        suppressErrorToast: true,
-        fallbackMessage: t("errors.deleteFailed"),
-      });
-      if (outcome.ok) {
-        setDeletingPlan(null);
-        return;
-      }
-      if (outcome.message) setSubmitError(outcome.message);
-    }
-  };
+/**
+ * Admin → Settings → Plans (plans-and-credit-packs-plan-2026-12-02.md, the Plans board): one lean row a plan, each
+ * opening its own page. The pop-up that edited a plan here is gone: a form is a page.
+ */
+export default function PlansPage() {
+  const t = useTranslations("admin.plansPage");
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  // A page of plans at a time, searched on the server, as every admin list is.
+  const plans = useServerPagedTable(api.plans.getPaginatedPlans, { searchTerm: search }, TABLE_PAGE_SIZE);
+  const rows = plans.isLoading ? undefined : plans.rows;
+  const counts = useQuery(api.plans.planCompanyCounts, rows && rows.length > 0 ? { planIds: rows.map((plan) => plan._id) } : "skip");
+  const companiesOn = new Map(counts?.map((row) => [row.planId, row.companies]));
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         divider
         icon={<CreditCard className="w-6 h-6 text-brand" />}
-        title={t('title')}
-        description={t('subtitle')}
+        title={t("title")}
+        description={t("description")}
         action={
-          <WriteButton
-            onClick={handleOpenAdd}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] text-[13px] bg-brand text-on-brand font-medium hover:opacity-90 transition-opacity"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{t('newPlan')}</span>
-          </WriteButton>
+          <PagePrimaryAction variant="brand" icon={<Plus className="w-4 h-4" />} onClick={() => router.push("/admin/settings/plans/new")}>
+            {t("add")}
+          </PagePrimaryAction>
         }
       />
-
-      <Notice>
-        <span className="block font-medium text-foreground">{t('infoTitle')}</span>
-        <span className="block">{t('infoDesc')}</span>
-      </Notice>
-
-      <SearchBar value={searchTerm} onChange={handleSearch} placeholder={t('searchPlaceholder')} />
-
-      {/* Table */}
       <DataTable
-        rows={isLoading ? undefined : paginatedPlans}
+        rows={rows}
         rowKey={(plan) => plan._id}
-        empty={{ icon: <CreditCard className="w-8 h-8 text-muted/30" />, label: t('emptyState') }}
+        empty={{ icon: <CreditCard className="w-8 h-8 text-muted/30" />, label: t("empty") }}
+        search={{ value: search, onChange: setSearch, placeholder: t("search") }}
+        cardHeader={<TableBar footer={{ isLoading: plans.isBusy, totalCount: plans.loadedCount }} noun="plans" />}
         footer={{
           mode: "paged",
           page: plans.page,
           totalPages: plans.totalPages,
           totalCount: plans.loadedCount,
-          pageSize: itemsPerPage,
+          pageSize: TABLE_PAGE_SIZE,
           isLoading: plans.isBusy,
           onPageChange: plans.goToPage,
-          labels: { empty: t('emptyState') },
+          labels: { empty: t("empty") },
         }}
+        onRowClick={(plan) => router.push(`/admin/settings/plans/${plan._id}`)}
         columns={[
           {
             key: "name",
-            header: t('table.name'),
-            cell: (plan) => (
-              <div className="flex flex-col">
-                <span className="font-medium text-[13px] text-foreground block leading-tight">
-                  {plan.name}
-                </span>
-                {plan.description && (
-                  <span className="text-[11px] text-secondary mt-0.5">{plan.description}</span>
-                )}
-              </div>
-            ),
-          },
-          {
-            key: "limit",
-            header: t('table.limit'),
-            cell: (plan) =>
-              plan.messageLimit === -1 ? (
-                <TagLabel>{t('unlimited')}</TagLabel>
-              ) : (
-                <span className="text-[13px] text-foreground font-mono">
-                  {plan.messageLimit.toLocaleString()}
-                </span>
-              ),
+            header: t("columns.plan"),
+            className: "min-w-[160px]",
+            cell: (plan) => <RecordLinkCell href={`/admin/settings/plans/${plan._id}`} cut>{plan.name}</RecordLinkCell>,
           },
           {
             key: "price",
-            header: t('table.price'),
-            cell: (plan) => (
-              <span className="text-[13px] text-foreground font-mono">
-                £{plan.priceGBP.toFixed(2)}/mo
-              </span>
-            ),
+            header: <span title={t("columns.priceFull")}>{t("columns.price")}</span>,
+            align: "right",
+            cell: (plan) => <span className="font-mono text-[12px] tabular-nums">{formatExactGBP(plan.priceGBP)}</span>,
+          },
+          {
+            key: "features",
+            header: <span title={t("columns.featuresFull")}>{t("columns.features")}</span>,
+            align: "right",
+            cell: (plan) => <span className="font-mono text-[12px] tabular-nums">{plan.grantedModules?.length ?? 0}</span>,
+          },
+          {
+            key: "companies",
+            header: t("columns.companies"),
+            align: "right",
+            cell: (plan) => <span className="font-mono text-[12px] tabular-nums">{companiesOn.get(plan._id) ?? "…"}</span>,
           },
           {
             key: "status",
-            header: t('table.status'),
-            /* The word carries the state; the tone's icon is decoration
-               beside it rather than the signal. */
-            cell: (plan) => (
-              <StatusLabel tone={plan.isActive ? "success" : "neutral"}>
-                {plan.isActive ? "Active" : "Inactive"}
-              </StatusLabel>
-            ),
-          },
-          {
-            key: "actions",
-            header: t('table.actions'),
-            align: "right",
-            cell: (plan) => (
-              <RowActions>
-                <Link href={`/admin/settings/plans/${plan._id}/billing`} className="text-[12px] text-secondary underline underline-offset-4">{t("stripePrice")}</Link>
-                <RowIconButton onClick={() => handleOpenEdit(plan)} label={t('table.editPlan')}>
-                  <Edit2 className="w-4 h-4" />
-                </RowIconButton>
-                <RowIconButton
-                  onClick={() => {
-                    preparePlanDialogs();
-                    setDeletingPlan(plan);
-                  }}
-                  tone="danger"
-                  label={t('table.deletePlan')}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
+            header: t("columns.status"),
+            cell: (plan) => <StatusLabel tone={plan.isActive ? "success" : "neutral"}>{plan.isActive ? t("inUse") : t("switchedOff")}</StatusLabel>,
           },
         ]}
       />
-
-      {dialogsRequested ? (
-        <PlanDialogs
-          editorOpen={isAddModalOpen}
-          editing={Boolean(editingPlan)}
-          formData={formData}
-          setFormData={setFormData}
-          submitError={submitError}
-          isSubmitting={action.isBusy()}
-          onEditorClose={() => setIsAddModalOpen(false)}
-          onSubmit={handleSubmit}
-          grantsControl={
-            <div className="grid grid-cols-2 gap-2">
-              {COMPANY_MODULES.map((module) => {
-                const isOn = formData.grantedModules.includes(module.key);
-                return (
-                  <label key={module.key} className="flex items-center gap-2 text-[13px] text-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={isOn}
-                      onChange={() =>
-                        setFormData({
-                          ...formData,
-                          grantedModules: isOn
-                            ? formData.grantedModules.filter((key) => key !== module.key)
-                            : [...formData.grantedModules, module.key],
-                        })
-                      }
-                      className="w-4 h-4 rounded border-border-dim text-brand focus:ring-brand"
-                    />
-                    {tModules(`${module.key}.name`)}
-                  </label>
-                );
-              })}
-            </div>
-          }
-          activeControl={
-            <div className="flex items-center gap-3 pt-2">
-              <input
-                type="checkbox"
-                id="isActive"
-                checked={formData.isActive}
-                onChange={(event) => setFormData({ ...formData, isActive: event.target.checked })}
-                className="w-4 h-4 rounded border-border-dim text-brand focus:ring-brand"
-              />
-              <label htmlFor="isActive" className="text-[13px] font-medium text-foreground tracking-wide cursor-pointer">
-                {t('activeLabel')}
-              </label>
-            </div>
-          }
-          deletingPlanName={deletingPlan?.name ?? null}
-          onDeleteClose={() => {
-            setDeletingPlan(null);
-            setSubmitError("");
-          }}
-          onDeleteConfirm={confirmDelete}
-        />
-      ) : null}
     </div>
   );
 }

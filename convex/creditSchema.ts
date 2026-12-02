@@ -28,7 +28,15 @@ export const creditKindValidator = v.union(
   v.literal("chatApps"),
 );
 
-export const creditSourceValidator = v.union(v.literal("plan"), v.literal("topup"));
+/**
+ * Where a batch of credits came from: `plan`, a month's credits for a company with no plan (the platform's allowance);
+ * `pack`, a company's monthly credit pack; `extra`, a one-off pack on top (plans-and-credit-packs-plan-2026-12-02.md);
+ * `topup`, the bought credits the first credits plan drew and never built.
+ */
+export const creditSourceValidator = v.union(v.literal("plan"), v.literal("topup"), v.literal("pack"), v.literal("extra"));
+
+/** Which kind of pack a client asked for: a different monthly pack, or a one-off extra. */
+export const creditPackAskValidator = v.union(v.literal("monthly"), v.literal("extra"));
 
 /** The part of the app a piece of work was for (`CREDIT_SECTIONS` in `creditKinds.ts`). */
 export const creditSectionValidator = v.union(
@@ -77,13 +85,20 @@ export const creditTables = {
     endedAt: v.optional(v.number()),
     /** What it still held when it ended. */
     writtenOff: v.optional(v.number()),
+    /** A pack's or an extra pack's: which pack, and what it cost in pounds when it was added. */
+    packId: v.optional(v.id("creditPacks")),
+    priceGBP: v.optional(v.number()),
+    /** Who added an extra pack. */
+    addedBy: v.optional(v.id("users")),
     createdAt: v.number(),
   })
     /** A company's open batches, soonest-ending first: the order credits are drawn in. */
     .index("by_company_state_ends", ["companyId", "state", "endsAt"])
     .index("by_company_month", ["companyId", "month"])
     /** The hourly ending of batches whose time is up. */
-    .index("by_state_ends", ["state", "endsAt"]),
+    .index("by_state_ends", ["state", "endsAt"])
+    /** Invoices: the extra packs every company was given in a month, for the next month's invoices. */
+    .index("by_source_starts", ["source", "startsAt"]),
 
   /**
    * The statement: one row per charge, refund, monthly grant or ending.
@@ -196,6 +211,64 @@ export const creditTables = {
     .index("by_cycle_state", ["cycleId", "state"])
     /** Runs left open: closed by the hourly sweep once their collection has nothing in flight. */
     .index("by_state_at", ["state", "at"]),
+
+  /**
+   * The credit packs a company can have each month, or once as an extra (plans-and-credit-packs-plan-2026-12-02.md):
+   * £25 for 500, £50 for 1,000 and £100 for 2,000 to start, set on Admin → Settings → Credit packs. A pack in use is
+   * never deleted: it is switched off, and the companies on it keep it until moved.
+   */
+  creditPacks: defineTable({
+    priceGBP: v.number(),
+    credits: v.number(),
+    /** Where it sits in the list, smallest first. */
+    order: v.number(),
+    active: v.boolean(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.id("users")),
+  }).index("by_order", ["order"]),
+
+  /** A company's monthly credit pack, picked with its plan on its Plan and credits tab. None means no pack. */
+  companyCreditPacks: defineTable({
+    companyId: v.id("companies"),
+    packId: v.optional(v.id("creditPacks")),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.id("users")),
+  }).index("by_company", ["companyId"]),
+
+  /** A client asking for a different monthly pack, or for an extra one: open until a super admin acts on it. */
+  creditPackRequests: defineTable({
+    companyId: v.id("companies"),
+    userId: v.id("users"),
+    ask: creditPackAskValidator,
+    packId: v.id("creditPacks"),
+    priceGBP: v.number(),
+    credits: v.number(),
+    state: v.union(v.literal("open"), v.literal("done"), v.literal("replaced")),
+    at: v.number(),
+    doneAt: v.optional(v.number()),
+    doneBy: v.optional(v.id("users")),
+  })
+    .index("by_company_state", ["companyId", "state", "at"]),
+
+  /**
+   * What goes on a company's invoice for a month, sent by hand while billing runs outside Stripe (Anthony, 2 December
+   * 2026: "i will be invoicing the clients manually"). Written when the company's month starts: the plan and pack as
+   * they stood that day. The extra packs added the month before are read from their batches beside it.
+   */
+  companyInvoices: defineTable({
+    companyId: v.id("companies"),
+    /** `YYYY-MM`, UK time, as credit months are. */
+    month: v.string(),
+    planName: v.optional(v.string()),
+    planGBP: v.number(),
+    packGBP: v.number(),
+    packCredits: v.number(),
+    sentAt: v.optional(v.number()),
+    sentBy: v.optional(v.id("users")),
+    updatedAt: v.number(),
+  })
+    .index("by_month", ["month"])
+    .index("by_company_month", ["companyId", "month"]),
 
   /** What a company owes past its last credit, carried until outstanding question 2 says what pays it. */
   creditAccounts: defineTable({

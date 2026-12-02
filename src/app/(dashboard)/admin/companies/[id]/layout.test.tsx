@@ -239,7 +239,9 @@ describe("CompanyDashboardLayout navigation", () => {
       (element) => element.textContent?.trim()
     );
     expect(labels.indexOf("Features")).toBe(labels.indexOf("Widget") + 1);
-    expect(labels.at(-1)).toBe("Features");
+    // Plan and credits follows it, the last tab (plans-and-credit-packs-plan-2026-12-02.md).
+    expect(labels.at(-1)).toBe("Plan and credits");
+    expect(screen.getByRole("link", { name: "Plan and credits" })).toHaveAttribute("href", "/admin/companies/company123/plan");
   });
 
   it("does not offer Features to a workspace administrator", () => {

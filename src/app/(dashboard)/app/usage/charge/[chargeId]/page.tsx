@@ -66,7 +66,11 @@ function factsOf(line: StatementLine, words: UsageWords, user: string, how: stri
   const page = words.screen(line.screen) ?? line.page;
   const paidFrom = line.from.map((batch) => (batch.source === "plan" && batch.month
     ? words.t("charge.plan", { month: words.monthName(batch.month) })
-    : words.t("charge.topUp", { date: words.date(batch.startsAt) })));
+    : batch.source === "pack" && batch.month
+      ? words.t("charge.pack", { month: words.month(batch.month) })
+      : batch.source === "extra"
+        ? words.t("charge.extra", { date: words.dayMonth(batch.startsAt) })
+        : words.t("charge.topUp", { date: words.date(batch.startsAt) })));
   return [
     { label: words.t("statement.columns.date"), value: mono(words.date(line.at)) },
     { label: words.t("statement.columns.time"), value: mono(words.time(line.at)) },
