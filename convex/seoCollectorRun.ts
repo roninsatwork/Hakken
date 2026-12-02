@@ -13,7 +13,7 @@ import {
   SEO_COLLECTOR_WATCH_MS,
   SEO_SUPPLIER_RETRY_WINDOW_MS,
 } from "./seoCollectionPolicy";
-import { lastMoved } from "./roleRuns";
+import { movedWithin } from "./roleRuns";
 
 /**
  * The DataForSEO Collector's run: one continuous send, as long as the queue
@@ -246,7 +246,7 @@ export const watchCollector = internalMutation({
   handler: async (ctx, args) => {
     const run = await ctx.db.get(args.runId);
     if (!run || (run.status !== "RUNNING" && run.status !== "QUEUED")) return null;
-    if (Date.now() - lastMoved(run) < SEO_COLLECTOR_QUIET_MS) return null;
+    if (movedWithin(run, SEO_COLLECTOR_QUIET_MS, Date.now())) return null;
     await appendRunStep(ctx, {
       runId: args.runId,
       agentId: run.agentId,

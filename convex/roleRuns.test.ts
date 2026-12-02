@@ -2,10 +2,10 @@ import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
 
 import { api, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import { RUN_STALLED } from "./roleRuns";
+import type { Doc, Id } from "./_generated/dataModel";
+import { RUN_STALLED, movedWithin } from "./roleRuns";
 import schema from "./schema";
-import { appendRunStep } from "./agentRunStepWriter";
+import { RUN_MOVED_EVERY_MS, appendRunStep } from "./agentRunStepWriter";
 
 /**
  * The News agents' groundwork (docs/plans/active/knowledge-news-and-digest-
@@ -209,6 +209,16 @@ describe("a run that died", () => {
     expect(await t.run(async (ctx) => await ctx.db.get(moving))).toMatchObject({ status: "RUNNING" });
     const next = await startRun(t, agentId);
     expect((await t.mutation(internal.roleRuns.takeRoleTurn, { runId: next })).ok).toBe(false);
+  });
+
+  test("a watch's short look allows for a run's mark being up to half a minute behind its last step (2026-12-02)", () => {
+    // A run is marked as moving at most every half a minute (`markRunMoving`): a watch's minute or three adds that on,
+    // so a run that moved 50 seconds ago, marked 75 seconds ago, still reads as moving to a one-minute look.
+    const now = Date.parse("2026-12-02T12:00:00Z");
+    const markedAgo = (ms: number) => ({ startedAt: now - 60 * 60_000, updatedAt: now - ms }) as Doc<"agentRuns">;
+    expect(movedWithin(markedAgo(75_000), 60_000, now)).toBe(true);
+    expect(movedWithin(markedAgo(60_000 + RUN_MOVED_EVERY_MS - 1), 60_000, now)).toBe(true);
+    expect(movedWithin(markedAgo(60_000 + RUN_MOVED_EVERY_MS), 60_000, now)).toBe(false);
   });
 });
 

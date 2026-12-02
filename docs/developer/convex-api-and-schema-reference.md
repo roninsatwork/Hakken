@@ -583,6 +583,7 @@ The schema composes `schema.ts` with imported table groups, including website me
 | `googleAnalyticsPageSeries` | [googleAnalyticsSchema.ts](../../convex/googleAnalyticsSchema.ts) |
 | `googleAnalyticsPeriodSlots` | [googleAnalyticsSchema.ts](../../convex/googleAnalyticsSchema.ts) |
 | `googleAnalyticsPeriods` | [googleAnalyticsSchema.ts](../../convex/googleAnalyticsSchema.ts) |
+| `googleAnalyticsQuotaSeen` | [googleAnalyticsSchema.ts](../../convex/googleAnalyticsSchema.ts) |
 | `googleAnalyticsTitles` | [googleAnalyticsSchema.ts](../../convex/googleAnalyticsSchema.ts) |
 | `googleConnections` | [googleSchema.ts](../../convex/googleSchema.ts) |
 | `googleTokens` | [googleSchema.ts](../../convex/googleSchema.ts) |

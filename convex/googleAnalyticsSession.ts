@@ -21,6 +21,8 @@ const BUSY_WAITS_MS = [2_000, 8_000];
 export type Session = {
   ctx: ActionCtx;
   connectionId: Id<"googleAnalyticsConnections">;
+  /** The connection's website: what Google says is left is noted against it, never on the connection (`googleAnalyticsQuota.ts`). */
+  holdId: Id<"companyWebsites">;
   accessToken: string;
   requests: number;
   /** Set when renewing the token failed; the problem is already noted on the connection. */
@@ -36,8 +38,9 @@ export async function openSession(
 ): Promise<{ ok: true; session: Session } | { ok: false; problem: string }> {
   const token = await accessTokenFor(ctx, connectionId);
   if (!token.ok) return { ok: false, problem: token.problem };
-  const seen = await ctx.runQuery(internal.googleAnalyticsQuota.quotaSeenOf, { connectionId });
-  return { ok: true, session: { ctx, connectionId, accessToken: token.accessToken, requests: 0, stopped: null, quota: quotaStillSeen(seen, Date.now()) } };
+  const found = await ctx.runQuery(internal.googleAnalyticsQuota.quotaSeenOf, { connectionId });
+  if (!found) return { ok: false, problem: "NOT_CONFIGURED" };
+  return { ok: true, session: { ctx, connectionId, holdId: found.holdId, accessToken: token.accessToken, requests: 0, stopped: null, quota: quotaStillSeen(found.seen, Date.now()) } };
 }
 
 /**
@@ -53,14 +56,14 @@ export async function ask(session: Session, property: string, report: ReportAsk,
     const answer = await runReport(token, property, report, sink, fromPage, async (quota) => {
       session.quota = quota;
       await session.ctx.runMutation(internal.googleAnalyticsQuota.noteQuota, {
-        connectionId: session.connectionId,
+        companyWebsiteId: session.holdId,
         quota,
       });
       return overBudget(quota, thresholded);
     });
     if (!answer.ok) fromPage = answer.pagesRead;
     if (answer.ok && answer.quota) session.quota = answer.quota;
-    if (answer.ok && answer.quota) await session.ctx.runMutation(internal.googleAnalyticsQuota.noteQuota, { connectionId: session.connectionId, quota: answer.quota });
+    if (answer.ok && answer.quota) await session.ctx.runMutation(internal.googleAnalyticsQuota.noteQuota, { companyWebsiteId: session.holdId, quota: answer.quota });
     return { answer, requests: answer.requests };
   }, { budgeted: true, thresholded });
 }

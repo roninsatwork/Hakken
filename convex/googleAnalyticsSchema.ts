@@ -473,10 +473,10 @@ export const googleAnalyticsTables = {
      */
     listsFrom: v.optional(v.string()),
     /**
-     * What Google last said is left of the website's allowances, and when
-     * (ga-stored-figures-plan.md SF18; AGENTS.md, "Respect Google's quotas"):
-     * a run's first ask of a step, a fill's and a run resumed after the hour
-     * keep to it, rather than asking blind.
+     * No longer written (2026-12-02): what Google last said is left is kept in
+     * `googleAnalyticsQuotaSeen`. Kept on the schema only for the rows that
+     * still carry an old value, which nothing reads; a new property chosen
+     * clears it (`clearFigures`).
      */
     quotaSeen: v.optional(v.object({
       at: v.number(),
@@ -555,6 +555,28 @@ export const googleAnalyticsTables = {
     .index("by_hold", ["companyWebsiteId"])
     .index("by_pending_state", ["pendingState"])
     .index("by_status", ["status"]),
+
+  /**
+   * What Google last said is left of the website's allowances, and when
+   * (ga-stored-figures-plan.md SF18; AGENTS.md, "Respect Google's quotas"):
+   * a run's first ask of a step, a fill's and a run resumed after the hour
+   * keep to it, rather than asking blind. One row a website, written over
+   * after each answer (`googleAnalyticsQuota.noteQuota`).
+   *
+   * Its own table, not a field on the connection, since 2026-12-02: written
+   * after every page of every report, it fought the connection's other
+   * writers (58 saves tried again in three days) and made every screen
+   * reading the connection fetch its figures again.
+   */
+  googleAnalyticsQuotaSeen: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    at: v.number(),
+    tokensPerDay: v.union(v.number(), v.null()),
+    tokensPerHour: v.union(v.number(), v.null()),
+    tokensPerProjectPerHour: v.union(v.number(), v.null()),
+    thresholdedPerHour: v.union(v.number(), v.null()),
+  })
+    .index("by_hold", ["companyWebsiteId"]),
 
   /**
    * A day of one of the two small lists (§4.2): one record per website, list,

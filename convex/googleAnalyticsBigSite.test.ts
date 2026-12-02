@@ -66,7 +66,7 @@ describe("Google's answers on a big website (BR2)", () => {
 
   test("an answer Google stops part-way is asked again from the page it reached, never from the start", async () => {
     const asked = googleWith(60_000, { offset: 25_000, times: 1 });
-    const session = { ctx: {} as never, connectionId: "connection" as never, accessToken: "token", requests: 0, stopped: null, quota: null } satisfies Session;
+    const session = { ctx: {} as never, connectionId: "connection" as never, holdId: "hold" as never, accessToken: "token", requests: 0, stopped: null, quota: null } satisfies Session;
     let held = 0;
     const report = await whileMovingClock(ask(session, PROPERTY, ASK, (rows) => { held += rows.length; }));
     expect(report.ok).toBe(true);

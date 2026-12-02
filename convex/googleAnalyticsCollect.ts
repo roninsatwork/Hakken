@@ -9,6 +9,7 @@ import { countriesKeptReady, mainConsoleCountry, stillKeptReady } from "./search
 import { countryOfDayDevice, dayDevice } from "./utils/analyticsHistory";
 import { coverageOf, withCoverage } from "./googleAnalyticsCoverage";
 import { closeConnection } from "./googleAnalyticsRunEnd";
+import { PARTS_PER_DELETE, clearSome } from "./googleAnalyticsClearing";
 import { shiftDay } from "./searchConsoleDays";
 import { numberPages } from "./googleAnalyticsPageNumbers";
 import { askedAs, foldByKind } from "./googleAnalyticsLandingKinds";
@@ -80,12 +81,6 @@ export const STEP_BUDGET_MS = 4 * 60 * 1000;
 
 /** Ready-made parts written a call: each up to 2,000 rows. */
 const PARTS_PER_WRITE = 4;
-
-/**
- * Parts of a ready-made list removed a call: each up to 2,000 rows, a few hundred KB, read to be deleted — twelve
- * stay well inside a call's 16 MB (collection-reliability-plan.md, RR3; 64 and 64 more passed it on a big website).
- */
-const PARTS_PER_DELETE = 12;
 
 /** Live lists removed a call. */
 const LIVE_PER_DELETE = 200;
@@ -931,26 +926,6 @@ export const dropLive = internalMutation({
 // ---------------------------------------------------------------------------
 // Clearing
 // ---------------------------------------------------------------------------
-
-/** Records removed a call when a website's figures go. */
-const CLEAR_PER_CALL = 200;
-
-/** Some of a website's figures gone — its days, ready-made lists, live lists and page titles; true when none is left. */
-async function clearSome(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsites">): Promise<boolean> {
-  let done = true;
-  const days = await ctx.db.query("googleAnalyticsDays").withIndex("by_hold_list_day_device", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  const periods = await ctx.db.query("googleAnalyticsPeriods").withIndex("by_hold_key_slot_part", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(PARTS_PER_DELETE);
-  const slots = await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  const live = await ctx.db.query("googleAnalyticsLive").withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  const titles = await ctx.db.query("googleAnalyticsTitles").withIndex("by_hold_page", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  // The channels' weeks and months, and each page over time (ga-stored-figures-plan.md SF2, SF5).
-  const history = await ctx.db.query("googleAnalyticsHistory").withIndex("by_hold_grain_start", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  const pageSeries = await ctx.db.query("googleAnalyticsPageSeries").withIndex("by_hold_last", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  for (const row of [...days, ...periods, ...slots, ...live, ...titles, ...history, ...pageSeries]) await ctx.db.delete(row._id);
-  if (days.length === CLEAR_PER_CALL || periods.length === PARTS_PER_DELETE || slots.length === CLEAR_PER_CALL || live.length === CLEAR_PER_CALL
-    || titles.length === CLEAR_PER_CALL || history.length === CLEAR_PER_CALL || pageSeries.length === CLEAR_PER_CALL) done = false;
-  return done;
-}
 
 /**
  * A website's figures go, a batch at a time — another property chosen, whose

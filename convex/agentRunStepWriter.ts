@@ -40,7 +40,7 @@ export async function appendRunStep(
   // Each step marks its run as moving, so a run in many steps is judged by its
   // last one rather than its start (`roleRuns.ts`, `ROLE_RUN_LIVE_MS`).
   const run = await ctx.db.get(step.runId);
-  if (run && run.updatedAt < now) await ctx.db.patch(step.runId, { updatedAt: now });
+  if (run) await markRunMoving(ctx, run, now);
   return await ctx.db.insert("agentRunSteps", {
     runId: step.runId,
     agentId: step.agentId,
@@ -60,4 +60,23 @@ export async function appendRunStep(
     startedAt: step.startedAt ?? now,
     completedAt: now,
   });
+}
+
+/**
+ * How often a run's last move is written as it works (2026-12-02). Every step
+ * and log line wrote it, so a run doing several things at once (Insights'
+ * specialists, a collection's steps) wrote the same run from each, and Convex
+ * tried 37 saves again in three days. The checks of whether a run is still
+ * moving allow ten minutes or more (`ROLE_RUN_LIVE_MS`), where half a minute
+ * is nothing, and the two short ones, a watch's minute or three, add it on
+ * (`roleRuns.movedWithin`).
+ */
+export const RUN_MOVED_EVERY_MS = 30_000;
+
+/**
+ * A run marked as moving, unless it was marked within `every`: half a minute,
+ * or 0 to mark it whatever its last mark (a step booked to start later).
+ */
+export async function markRunMoving(ctx: MutationCtx, run: Doc<"agentRuns">, now: number, every = RUN_MOVED_EVERY_MS): Promise<void> {
+  if (now - run.updatedAt >= every) await ctx.db.patch(run._id, { updatedAt: now });
 }

@@ -83,7 +83,7 @@ describe("a page's other rows are never a page", () => {
         return true;
       },
     };
-    const session = { ctx, connectionId: "connection", accessToken: rehearsalToken(big), requests: 0, stopped: null, quota: null };
+    const session = { ctx, connectionId: "connection", holdId: "hold", accessToken: rehearsalToken(big), requests: 0, stopped: null, quota: null };
     // Careful: half as much held, so the 26,000 rows of each event by page are cut while read, past an event's 100th page.
     const result = await collectPageLists(ctx as never, session as never, "connection" as never, target as never, { pages: true, period: "thisMonth", device: "", part: "eventsNow" }, TOP, { careful: true, groupPages: Number.POSITIVE_INFINITY });
     expect(result.ok).toBe(true);
@@ -114,7 +114,7 @@ async function collected(part: PageListPart, groupPages?: number) {
       return true;
     },
   };
-  const session = { ctx, connectionId: "connection", accessToken: rehearsalToken(SMALL), requests: 0, stopped: null, quota: null };
+  const session = { ctx, connectionId: "connection", holdId: "hold", accessToken: rehearsalToken(SMALL), requests: 0, stopped: null, quota: null };
   const result = await collectPageLists(ctx as never, session as never, "connection" as never, target as never, { pages: true, period: "thisMonth", device: "", part }, TOP, { groupPages, groups: new Map() });
   return { written, result, requests: session.requests };
 }

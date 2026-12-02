@@ -3,9 +3,10 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
-import { useFixedDay } from "@/src/test/realTime";
+import { aboutMs, useFixedDay } from "@/src/test/realTime";
 import { MOST_RESUMES, STEP_WATCH_MS, bookStep } from "./collectionSteps";
 import { MEMORY_WARNING_MB } from "./utils/stepMemory";
+import { RUN_MOVED_EVERY_MS } from "./agentRunStepWriter";
 
 /**
  * The watch on every step of a website's collection (collection-reliability-plan.md,
@@ -203,5 +204,49 @@ describe("a chain's bookings", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatchObject({ heading: "Memory", failed: true });
     expect(lines[0].detail).toContain(`held ${MEMORY_WARNING_MB + 40} MB of the 512 MB a step may have`);
+  });
+});
+
+/**
+ * A run's last move (2026-12-02): every step and log line wrote it, so a run
+ * doing several things at once wrote the same run from each, and Convex tried
+ * 37 of those saves again in three days. It is written at most every half a
+ * minute as a run works, and always when a step is booked, which may start
+ * minutes later.
+ */
+describe("the run marked as moving", () => {
+  test("at most every half a minute as a step works, and always when a step is booked", async () => {
+    const t = harness();
+    const runId = await aRun(t);
+    const movedAt = async () => (await t.run(async (ctx) => await ctx.db.get(runId)))!.updatedAt;
+    const line = () => t.mutation(internal.roleRuns.logRunLine, { runId, heading: "Read", detail: "a page", failed: false });
+
+    // Booked: marked, whatever the last mark.
+    const booking = await book(t, runId);
+    const booked = await movedAt();
+    expect(booked).toEqual(aboutMs(NOW));
+
+    // Ten seconds on, the step starts, notes its place and logs two lines: the mark ten seconds old reads the same.
+    vi.setSystemTime(NOW + 10_000);
+    expect((await started(t, booking)).go).toBe(true);
+    await t.mutation(internal.collectionSteps.notePlace, { key: KEY, booking, args: { job: 1 }, place: "the 90 days' keywords" });
+    await line();
+    await line();
+    expect(await movedAt()).toBe(booked);
+
+    // Half a minute after the mark, the next line marks it again.
+    vi.setSystemTime(booked + RUN_MOVED_EVERY_MS);
+    await line();
+    const marked = await movedAt();
+    expect(marked).toEqual(aboutMs(booked + RUN_MOVED_EVERY_MS));
+
+    // A step booked five seconds later marks it all the same.
+    vi.setSystemTime(marked + 5_000);
+    await t.mutation(internal.collectionSteps.handOn, { key: KEY, chain: "SC_SETTLE", runId, args: { job: 2 }, place: "the 90 days' pages", from: booking });
+    expect(await movedAt()).toEqual(aboutMs(marked + 5_000));
+
+    // Every line is on the run's timeline, marked or not.
+    const lines = await t.run(async (ctx) => await ctx.db.query("agentRunSteps").withIndex("by_run_step", (q) => q.eq("runId", runId)).take(10));
+    expect(lines.map((one) => one.input)).toEqual(["Read", "Read", "Read"]);
   });
 });

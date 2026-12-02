@@ -6,7 +6,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 import { insightsStepArgs } from "./insightsAsk";
 import { savedFindingValidator, type SavedFinding } from "./insightsTeam";
 import { appendRunStep } from "./agentRunStepWriter";
-import { lastMoved, writeRunLine } from "./roleRuns";
+import { movedWithin, writeRunLine } from "./roleRuns";
 import { cancelQuietly } from "./seoCollectorRun";
 import { weekSummaryValidator } from "./utils/insightSummary";
 import { serviceValidator } from "./utils/insightStrategy";
@@ -149,7 +149,7 @@ export const watchInsightsStep = internalMutation({
     const run = await ctx.db.get(args.runId);
     if (!run || (run.status !== "RUNNING" && run.status !== "QUEUED")) return null;
     if (await runWatched(ctx, args.runId)) return null;
-    if (Date.now() - lastMoved(run) < STILL_MOVING_MS) return null;
+    if (movedWithin(run, STILL_MOVING_MS, Date.now())) return null;
     const saved = args.step === "AFTER";
     const summary = saved
       ? `${args.host}: the week was saved, but the platform stopped the run at ten minutes while ${STEP_WORDS.AFTER}, so some may be missing this week.`

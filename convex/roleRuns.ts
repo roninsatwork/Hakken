@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { appendRunStep } from "./agentRunStepWriter";
+import { RUN_MOVED_EVERY_MS, appendRunStep } from "./agentRunStepWriter";
 import { calculateModelCostUsd } from "./aiCostService";
 import { appErrorMessage } from "./utils/appError";
 import { startAgentRun } from "./agentRunStartService";
@@ -163,6 +163,16 @@ export const ROLE_RUN_LIVE_MS = 15 * 60 * 1000;
 
 export function lastMoved(run: Doc<"agentRuns">): number {
   return Math.max(run.startedAt, run.updatedAt);
+}
+
+/**
+ * Whether a run moved within `withinMs`, for a watch's short look (a minute or
+ * three), where half a minute matters: a run's mark may be up to
+ * `RUN_MOVED_EVERY_MS` behind its last step (`markRunMoving`), so that is
+ * allowed on top. The longer looks (ten minutes and more) read `lastMoved`.
+ */
+export function movedWithin(run: Doc<"agentRuns">, withinMs: number, now: number): boolean {
+  return now - lastMoved(run) < withinMs + RUN_MOVED_EVERY_MS;
 }
 
 function isGoing(run: Doc<"agentRuns">, now: number, liveMs: number): boolean {

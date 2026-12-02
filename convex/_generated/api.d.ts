@@ -275,6 +275,7 @@ import type * as googleAnalyticsCampaignReads from "../googleAnalyticsCampaignRe
 import type * as googleAnalyticsChannelPageReads from "../googleAnalyticsChannelPageReads.js";
 import type * as googleAnalyticsChannelReads from "../googleAnalyticsChannelReads.js";
 import type * as googleAnalyticsChartReads from "../googleAnalyticsChartReads.js";
+import type * as googleAnalyticsClearing from "../googleAnalyticsClearing.js";
 import type * as googleAnalyticsCollect from "../googleAnalyticsCollect.js";
 import type * as googleAnalyticsConnect from "../googleAnalyticsConnect.js";
 import type * as googleAnalyticsConversionReads from "../googleAnalyticsConversionReads.js";
@@ -1443,6 +1444,7 @@ declare const fullApi: ApiFromModules<{
   googleAnalyticsChannelPageReads: typeof googleAnalyticsChannelPageReads;
   googleAnalyticsChannelReads: typeof googleAnalyticsChannelReads;
   googleAnalyticsChartReads: typeof googleAnalyticsChartReads;
+  googleAnalyticsClearing: typeof googleAnalyticsClearing;
   googleAnalyticsCollect: typeof googleAnalyticsCollect;
   googleAnalyticsConnect: typeof googleAnalyticsConnect;
   googleAnalyticsConversionReads: typeof googleAnalyticsConversionReads;

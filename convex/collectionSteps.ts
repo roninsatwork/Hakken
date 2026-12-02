@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { stepChainValidator, type StepChain } from "./collectionStepsSchema";
 import { closeRoleRun, writeRunLine } from "./roleRuns";
+import { markRunMoving } from "./agentRunStepWriter";
 import { MEMORY_WARNING_MB, STEP_MEMORY_MB } from "./utils/stepMemory";
 
 /**
@@ -97,11 +98,15 @@ function going(run: Doc<"agentRuns"> | null): boolean {
   return run !== null && (run.status === "QUEUED" || run.status === "RUNNING");
 }
 
-/** The run marked as moving, so a run in many steps never reads as dead (RR1). */
-async function touchRun(ctx: MutationCtx, runId: Id<"agentRuns"> | undefined, now: number) {
+/**
+ * The run marked as moving, so a run in many steps never reads as dead (RR1):
+ * at most every half a minute as it works (`markRunMoving`), and always when
+ * a step is booked (`every` 0), which may start minutes later.
+ */
+async function touchRun(ctx: MutationCtx, runId: Id<"agentRuns"> | undefined, now: number, every?: number) {
   if (!runId) return;
   const run = await ctx.db.get(runId);
-  if (going(run)) await ctx.db.patch(runId, { updatedAt: now });
+  if (run && going(run)) await markRunMoving(ctx, run, now, every);
 }
 
 /**
@@ -138,7 +143,7 @@ export async function bookStep(ctx: MutationCtx, booking: Booking, keepTries = f
   };
   if (held) await ctx.db.patch(held._id, { ...fields, runId: booking.runId });
   else await ctx.db.insert("collectionSteps", { key: booking.key, ...fields });
-  await touchRun(ctx, booking.runId, now);
+  await touchRun(ctx, booking.runId, now, 0);
   return number;
 }
 

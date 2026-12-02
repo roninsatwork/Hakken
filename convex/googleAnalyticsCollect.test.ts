@@ -734,8 +734,9 @@ describe("collecting a website's Google Analytics", () => {
     const { siteId, connectionId, admin } = await connected(t);
     const google = fakeGoogle(history(70));
     // Another tool used the property's day: Google said so a minute ago, on the last answer anyone had.
-    await t.run(async (ctx) => await ctx.db.patch(connectionId, {
-      quotaSeen: { at: Date.now() - 60_000, tokensPerDay: 1_000, tokensPerHour: 30_000, tokensPerProjectPerHour: 10_000, thresholdedPerHour: 100 },
+    await t.run(async (ctx) => await ctx.db.insert("googleAnalyticsQuotaSeen", {
+      companyWebsiteId: (await ctx.db.get(connectionId))!.companyWebsiteId,
+      at: Date.now() - 60_000, tokensPerDay: 1_000, tokensPerHour: 30_000, tokensPerProjectPerHour: 10_000, thresholdedPerHour: 100,
     }));
     const begun = Date.now();
     await save(admin, siteId);

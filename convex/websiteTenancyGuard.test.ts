@@ -246,6 +246,8 @@ describe("Google Analytics and the Google sign-in are read only through the comp
     "googleConnections",
     "googleTokens",
     "googleAnalyticsConnections",
+    // What Google last said is left, a row a website (2026-12-02).
+    "googleAnalyticsQuotaSeen",
     // The website's page numbers, shared by both sections (§10, Q11).
     "holdPageAddresses",
     "googleAnalyticsDays",

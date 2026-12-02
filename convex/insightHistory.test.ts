@@ -49,7 +49,7 @@ async function withAnalytics(t: Harness) {
 describe("the research's history", () => {
   test("the allowance probe asks one small report, then honours Google's saved reserve without another request", async () => {
     const t = harness();
-    await withAnalytics(t);
+    const { holdId } = await withAnalytics(t);
     const google = fakeGoogle(dayOf(NEWEST));
     google.allowance = { thresholdedPerHour: 120, tokensPerAsk: 3 };
     const connection = (await t.run(async (ctx) => await ctx.db.query("googleAnalyticsConnections").first()))!;
@@ -58,7 +58,7 @@ describe("the research's history", () => {
     const report = JSON.parse(google.calls.find((call) => call.url.endsWith(":runReport"))!.body);
     expect(report.dimensions).toEqual([]);
     expect(report.dateRanges).toEqual([{ startDate: NEWEST, endDate: NEWEST }]);
-    await t.mutation(internal.googleAnalyticsQuota.noteQuota, { connectionId: connection._id, quota: { ...probe.quota!, tokensPerProjectPerHour: 2_799 } });
+    await t.mutation(internal.googleAnalyticsQuota.noteQuota, { companyWebsiteId: holdId, quota: { ...probe.quota!, tokensPerProjectPerHour: 2_799 } });
     expect(await t.action(internal.googleAnalyticsQuotaActions.readAllowance, { connectionId: connection._id })).toMatchObject({ requests: 0, problem: expect.stringContaining("BUDGET") });
     expect(google.calls.filter((call) => call.url.endsWith(":runReport"))).toHaveLength(1);
   });
