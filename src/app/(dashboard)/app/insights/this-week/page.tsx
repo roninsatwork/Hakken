@@ -10,7 +10,7 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
-import { SiteBarChart } from "../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { useFindingsTable } from "../_components/FindingsTable";

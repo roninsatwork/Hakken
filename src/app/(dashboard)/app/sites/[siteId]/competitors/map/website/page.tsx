@@ -11,7 +11,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { SiteChartCard } from "../../../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteBarChart } from "../../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatDay, formatNumber, toCsv } from "../../../../_components/siteFormat";
 import { useRecordBack, useRecordKey } from "../../../../_components/siteRecordLinks";
 import { useSiteId } from "../../../../_components/useSite";

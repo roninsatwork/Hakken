@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/messages/en.json";
-import { chartDates, datedRow } from "./datedRows";
+import { chartDates, datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
 import {
   GOOGLE_UPDATE_LOOK,
   GoogleUpdateCard,

@@ -4,6 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { MouseReadout } from "@/src/ui/components/charts/MouseReadout";
+import { CHART_STRENGTH } from "@/src/ui/components/charts/chartPalette";
 import { ChartReveal } from "./ChartReveal";
 
 /**
@@ -41,8 +42,8 @@ export function Sparkline({ values, colour, height = 40, label, hover }: {
         <svg role="img" aria-label={label} width={width} height={height} className="block">
           <defs>
             <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor={colour} stopOpacity={0.22} />
-              <stop offset="100%" stopColor={colour} stopOpacity={0.02} />
+              <stop offset="0%" stopColor={colour} stopOpacity={CHART_STRENGTH.wash} />
+              <stop offset="100%" stopColor={colour} stopOpacity={CHART_STRENGTH.washEnd} />
             </linearGradient>
           </defs>
           <g data-spark="">

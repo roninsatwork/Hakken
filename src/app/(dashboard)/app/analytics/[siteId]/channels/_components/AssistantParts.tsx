@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { GOOGLE_AI_CHANNEL } from "@/convex/utils/aiAssistants";
 import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
-import { SITE_SERIES_COLOURS, SiteBarChart, type SiteSeries } from "../../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteBarChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "../../../../sites/_components/siteFormat";
 import { SearchConsoleChartCard } from "../../../../search-console/_components/SearchConsoleChartCard";

@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
@@ -105,8 +105,12 @@ describe("a site whose list holds only part of what it ranks for", () => {
     expect(screen.getAllByText(/sites.newLost.kinds.KEPT/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/sites.newLost.kinds.WHOLE/)).toBeNull();
     // Its fourth move is what left it.
-    expect(screen.getByRole("tab", { name: /sites.newLost.tabNames.LEFT/ })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: /sites.newLost.tabNames.LOST/ })).toBeNull();
+    const figures = [...document.querySelectorAll('[data-part="figure"] [data-part-title]')].map((title) => title.textContent);
+    expect(figures).toContain("sites.newLost.tabNames.LEFT");
+    expect(figures).not.toContain("sites.newLost.tabNames.LOST");
+    const shows = within(screen.getByRole("combobox", { name: "sites.newLost.show" })).getAllByRole("option").map((option) => option.textContent);
+    expect(shows).toContain("sites.newLost.tabNames.LEFT");
+    expect(shows).not.toContain("sites.newLost.tabNames.LOST");
     expect(screen.getByText(/sites.newLost.amongHeld 629/).textContent).toContain("sites.newLost.everySearch 35 210 180 44");
   });
 

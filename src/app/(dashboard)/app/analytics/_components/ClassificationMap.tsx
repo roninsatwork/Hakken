@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { MapCard } from "@/src/ui/components/screens/MapCard";
-import { SiteTreemap } from "../../sites/_components/SiteTreemap";
+import { SiteTreemap } from "@/src/ui/components/charts/SiteTreemap";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 
 /** A page group too small to label in the treemap: under this share of views, named in a line under it. */

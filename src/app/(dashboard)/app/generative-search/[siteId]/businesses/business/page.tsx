@@ -19,7 +19,7 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { RecordLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteRange } from "../../../../sites/_components/SiteDateRange";
 import { SiteMark } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";

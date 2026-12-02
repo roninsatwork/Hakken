@@ -7,7 +7,7 @@ import type { PageStory } from "@/convex/googleAnalyticsPageStory";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import type { ChartReadoutTableProps, ReadoutCell, ReadoutColumn } from "@/src/ui/components/charts/ChartReadoutTable";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
-import type { SiteSeries } from "../../sites/_components/SiteCharts";
+import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { pathOf } from "./analyticsFormat";
 import { useSourceName } from "./PageStory";

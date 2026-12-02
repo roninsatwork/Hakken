@@ -1,7 +1,7 @@
 "use client";
 
 import { dotGroupOf } from "@/convex/utils/sees/eyeData/searchConsolePerformance";
-import { SiteScatterChart, type SiteScatterGroup } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteScatterChart, type SiteScatterGroup } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
 import { ExplorerToolbar, type ExplorerControl } from "./ChartExplorer";
 

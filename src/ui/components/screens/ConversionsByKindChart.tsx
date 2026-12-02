@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChartCard } from "./ChartCard";
 import { Checkbox } from "./Checkbox";
-import { SiteLineChart, type SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
 import { formatMonth, formatShortDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import { stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";

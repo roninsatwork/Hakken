@@ -241,7 +241,6 @@
     "src/app/(dashboard)/app/who-to-follow/page.tsx": 2
   },
   "recipes": [
-    "src/app/(dashboard)/app/sites/[siteId]/keywords/bands/page.tsx",
     "src/app/(dashboard)/app/sites/[siteId]/keywords/new-lost/page.tsx",
     "src/app/(dashboard)/app/sites/_components/siteFormat.ts",
     "src/app/(dashboard)/app/sites/page.tsx"

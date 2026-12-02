@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
-import { SiteLineChart, type SiteSeries } from "../../../../app/sites/_components/SiteCharts";
+import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../../../app/sites/_components/datedRows";
 import { toCsv } from "../../../../app/sites/_components/siteFormat";
 import { useSeriesTicks } from "../../../../app/search-console/_components/SearchConsoleChartCard";

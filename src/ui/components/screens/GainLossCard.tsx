@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { formatDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
-import { SiteGainLossChart, type GainLossSeries, type GainLossStep } from "@/src/app/(dashboard)/app/sites/_components/SiteGainLossChart";
+import { SiteGainLossChart, type GainLossSeries, type GainLossStep } from "@/src/ui/components/charts/SiteGainLossChart";
 import { ChartCard } from "./ChartCard";
 import { Checkbox } from "./Checkbox";
 

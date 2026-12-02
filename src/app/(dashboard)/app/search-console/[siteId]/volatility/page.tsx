@@ -11,7 +11,7 @@ import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, formatShortDay, toCsv } from "../../../sites/_components/siteFormat";
 import { SearchConsoleChartCard } from "../../_components/SearchConsoleChartCard";
 import { SearchConsoleListScreen } from "../../_components/SearchConsoleListTable";

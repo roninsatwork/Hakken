@@ -7,7 +7,7 @@ import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { HakkenSees, type SeesPage } from "@/src/ui/components/screens/HakkenSees";
 import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
-import { SiteBarChart } from "../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { monthRow } from "../../sites/_components/datedRows";
 import type { ReportView } from "./ReportPdf";

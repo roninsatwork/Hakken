@@ -15,7 +15,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { shortName } from "@/convex/utils/insightLeagues";
 import type { Score } from "@/convex/utils/insightSummary";
-import { SiteBarChart } from "../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { monthRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { ReportDownloadAction } from "../_components/ReportDownload";

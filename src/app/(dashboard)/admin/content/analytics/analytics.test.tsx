@@ -19,8 +19,8 @@ vi.mock("convex/react", async () => (await import("@/src/test/screenMocks")).con
 vi.mock("next-intl", async () => (await import("@/src/test/screenMocks")).nextIntl());
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
-vi.mock("../../../app/sites/_components/SiteCharts", async (original) => ({
-  ...(await original<typeof import("../../../app/sites/_components/SiteCharts")>()),
+vi.mock("@/src/ui/components/charts/SiteCharts", async (original) => ({
+  ...(await original<typeof import("@/src/ui/components/charts/SiteCharts")>()),
   // The chart's own drawing has its tests; here it only has to be there.
   SiteLineChart: () => <div data-testid="line-chart" />,
 }));

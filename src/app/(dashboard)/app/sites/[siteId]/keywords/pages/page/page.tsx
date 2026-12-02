@@ -14,7 +14,7 @@ import { Change } from "@/src/ui/components/screens/Change";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { CUT_COLUMN, ExternalUrlCell, PageTypeLabel, RecordLinkCell } from "../../../../_components/SiteCells";
-import { SITE_SERIES_COLOURS } from "../../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { YearBars } from "../../../../_components/YearBars";
 import { lastTwelveMonths } from "../../../../_components/YearChart";
 import { ukDay } from "@/convex/utils/calendarPeriods";

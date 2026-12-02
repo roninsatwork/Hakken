@@ -21,7 +21,7 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../sites/_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart, rivalColour } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteRange } from "../../../sites/_components/SiteDateRange";
 import { SiteMark } from "../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../sites/_components/SiteSees";
@@ -119,7 +119,7 @@ export default function GenerativeBusinessesPage() {
       .sort((left, right) => (all.get(right.websiteId)?.named ?? 0) - (all.get(left.websiteId)?.named ?? 0) || left.host.localeCompare(right.host));
     return [
       ...you.map((entry) => ({ ...entry, colour: SITE_SERIES_COLOURS[0] })),
-      ...rivals.map((entry, at) => ({ ...entry, colour: SITE_SERIES_COLOURS[1 + (at % (SITE_SERIES_COLOURS.length - 1))] })),
+      ...rivals.map((entry, at) => ({ ...entry, colour: rivalColour(at) })),
     ];
   }, [data, all]);
   const you = useMemo(() => watched.find((entry) => entry.isYou), [watched]);

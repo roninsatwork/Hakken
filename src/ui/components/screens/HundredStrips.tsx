@@ -5,7 +5,7 @@ import { ChartReveal } from "./ChartReveal";
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { LAYER } from "@/src/ui/lib/layers";
-import { CHART_COMPARATOR_GREY, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { CHART_COMPARATOR_GREY, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET, CHART_STRENGTH } from "@/src/ui/components/charts/chartPalette";
 
 /**
  * Two rows of 100 cells, one for each figure, with a band joining each thing's share in one to its share in the other (Anthony,
@@ -101,7 +101,7 @@ export function HundredStrips({ segments, topLabel, bottomLabel, lit, onLit }: {
             onMouseEnter={() => setHover(segment.key)}
             onClick={() => toggle(segment.key)}
           >
-            <polygon points={`${top * cell},${yBand + 1} ${(top + segment.top) * cell - 1},${yBand + 1} ${(bottom + segment.bottom) * cell - 1},${yBottom - 1} ${bottom * cell},${yBottom - 1}`} fill={segment.colour} fillOpacity={0.24} />
+            <polygon points={`${top * cell},${yBand + 1} ${(top + segment.top) * cell - 1},${yBand + 1} ${(bottom + segment.bottom) * cell - 1},${yBottom - 1} ${bottom * cell},${yBottom - 1}`} fill={segment.colour} fillOpacity={CHART_STRENGTH.link} />
             {cells(yTop, top, segment.top, segment.colour)}
             {cells(yBottom, bottom, segment.bottom, segment.colour)}
             {word(yTop - 7, top, segment.top, segment.name)}

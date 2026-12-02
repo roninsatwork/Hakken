@@ -78,29 +78,6 @@ export function PageLinkCell({ href, page, was }: { href: string; page: string; 
   );
 }
 
-/**
- * A search's last year of monthly searches as a small line, drawn in the
- * theme's ink. Plain SVG rather than a chart per row: a table of fifteen
- * charts would load the chart library fifteen times over for a squiggle.
- */
-export function TrendCell({ trend, label }: { trend: number[]; label: string }) {
-  if (trend.length < 2) return <NoFigure />;
-  const width = 64;
-  const height = 18;
-  const top = Math.max(...trend);
-  const bottom = Math.min(...trend);
-  const spread = top - bottom || 1;
-  const points = trend
-    .map((value, index) => `${(index / (trend.length - 1)) * width},${height - ((value - bottom) / spread) * (height - 2) - 1}`)
-    .join(" ");
-  return (
-    <svg role="img" aria-label={label} width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="text-info">
-      <title>{label}</title>
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 /** A results-page feature's name: ours where we have one, else DataForSEO's own, made readable. */
 export function useFeatureLabel(): (feature: string) => string {
   const t = useTranslations("sites.common.features");

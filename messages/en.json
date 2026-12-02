@@ -12717,7 +12717,7 @@
         "left": "▼ Left the list"
       },
       "net": "Net",
-      "tabs": "Moves at the newest check",
+      "show": "Show",
       "moves": {
         "columns": {
           "keyword": "Search",
@@ -22297,15 +22297,16 @@
       "weekdays": "On weekdays"
     },
     "refresh": {
-      "updating": "Updating Insights for {host}: {complete} of {total} sections complete. Completed results remain available.",
-      "completed": "Insights for {host}: all sections refreshed {when}.",
-      "unfinished": "Insights for {host} has not fully refreshed. Unfinished: {sections}. Previously completed results remain available.",
-      "unrecorded": "The last Insights run for {host} has no complete record for each section. Its saved results remain available; a full refresh has not been verified.",
+      "updating": "Insights for {host} is updating. {complete} of {total} sections are done. Your earlier results are still here.",
+      "completed": "Every section of Insights for {host} was updated on {when}.",
+      "unfinished": "Insights for {host} didn't finish updating. The sections left to finish are {sections}. Your earlier results are still here.",
+      "unrecorded": "The last Insights update for {host} didn't save how each section went. It may not have finished. Your earlier results are still here.",
       "stages": {
         "History": "source history",
         "Track record": "track record",
         "Measurement": "measurement",
         "Opportunities": "opportunities and page plan",
+        "Search ownership": "which page should own each search",
         "Keyword cannibalisation": "competing pages",
         "Analysis": "weekly analysis",
         "Reports": "reports",

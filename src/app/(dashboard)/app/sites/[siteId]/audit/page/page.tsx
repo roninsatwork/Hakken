@@ -13,7 +13,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { ExternalUrlCell, RecordLinkCell } from "../../../_components/SiteCells";
-import { SITE_SERIES_COLOURS } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { YearBars } from "../../../_components/YearBars";
 import { lastTwelveMonths } from "../../../_components/YearChart";
 import { ukDay } from "@/convex/utils/calendarPeriods";

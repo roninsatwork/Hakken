@@ -11,7 +11,7 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { GoogleMark } from "../../sites/_components/GoogleMark";
+import { GoogleMark } from "@/src/ui/components/charts/GoogleMark";
 import { newsKindHref } from "../../_learn/LearnShell";
 import { addDays, formatLongDay, formatMonth, formatShortDay, isoWeek, localDay } from "../../_learn/learnDates";
 import { Dateline, LEAD_PANEL, LEAD_SECTION, LEAD_TITLE, LIST_HEADING, PanelLink, ShowMore, StoryColumns, StoryList, type Story } from "../../_learn/StoryParts";

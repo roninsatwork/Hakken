@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SiteChartCard } from "./SiteChartCard";
-import { SiteBarChart, SiteStackedAreaChart } from "./SiteCharts";
+import { SiteBarChart, SiteStackedAreaChart } from "@/src/ui/components/charts/SiteCharts";
 import { monthRow } from "./datedRows";
 import { toCsv } from "./siteFormat";
 

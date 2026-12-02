@@ -19,7 +19,7 @@ import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { PLAN_ACTIONS, type PlanPage } from "@/convex/utils/insightPlan";
 import { COMPETING_REASONS, VERDICTS, type PageDecision } from "@/convex/utils/insightDecisions";
-import { SiteBarChart } from "../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { formatPosition } from "../../search-console/_components/searchConsoleFormat";
 import { ListDownload } from "../../sites/_components/SiteDownloads";

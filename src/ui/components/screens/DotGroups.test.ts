@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tightLogAxis } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { tightLogAxis } from "@/src/ui/components/charts/SiteCharts";
 import { dotGroupOf, dotGroupsOf } from "./DotGroups";
 
 const NAMES = { rightHigh: "Busy, often", rightLow: "Busy, seldom", leftHigh: "Quiet, often", leftLow: "Quiet, seldom" };

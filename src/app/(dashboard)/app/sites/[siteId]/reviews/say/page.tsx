@@ -12,7 +12,7 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteBarChart } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
 import { formatDay, formatNumber, toCsv } from "../../../_components/siteFormat";
 import { ListDownload } from "../../../_components/SiteDownloads";

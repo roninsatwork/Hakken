@@ -11,7 +11,7 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { GoogleMark } from "../../sites/_components/GoogleMark";
+import { GoogleMark } from "@/src/ui/components/charts/GoogleMark";
 import { addDays, daysBetween, formatMonth, formatShortDay, formatWhen } from "../../_learn/learnDates";
 import { useCountClick } from "../../_learn/useReading";
 

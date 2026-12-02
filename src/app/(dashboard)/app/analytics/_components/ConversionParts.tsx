@@ -11,7 +11,7 @@ import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/
 import { ChannelMap, type ChannelMapRow } from "@/src/ui/components/screens/ChannelMap";
 import { PageFlowChart, type PageFlowBand, type PageFlowNode } from "@/src/ui/components/screens/PageFlowChart";
 import type { ChartTooltipEntry } from "@/src/ui/components/charts/ChartTooltip";
-import { SiteBarChart, SiteLineChart, type SiteSeries } from "../../sites/_components/SiteCharts";
+import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { SearchConsoleChartCard, useSeriesTicks } from "../../search-console/_components/SearchConsoleChartCard";
 import { useKindName } from "../[siteId]/channels/_components/ChannelParts";

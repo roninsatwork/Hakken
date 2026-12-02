@@ -18,8 +18,10 @@ figure: Named by AI →
 chart-card: Backlink profile
 figure: Website strength →
   figure-foot
+    ring
 figure: Home page strength →
   figure-foot
+    ring
 figure: Links to you →
   figure-foot
     sparkline

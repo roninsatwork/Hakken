@@ -129,11 +129,14 @@ describe("moves between checks (1.3)", () => {
     expect(rows[1].textContent).toContain("sites.newLost.kinds.FIRST");
     expect(within(rows[1]).getAllByRole("cell").slice(1).map((cell) => cell.textContent)).toEqual(["–", "–", "–", "–", "–"]);
 
-    // The tabs count the newest check, and its list is the same moves, the most searched first.
-    expect(screen.getByRole("tab", { name: /sites.newLost.tabNames.UP/ }).textContent).toContain("3");
+    // The figures count the newest check, read and not pressed; its list is the same moves, the most searched first, and
+    // which move it lists is the list's own Show menu (2 December 2026: the figures had been tabs, a switch).
+    const up = [...document.querySelectorAll('[data-part="figure"]')].find((figure) => figure.querySelector("[data-part-title]")?.textContent === "sites.newLost.tabNames.UP");
+    expect(up?.textContent).toContain("3");
+    expect(screen.queryByRole("tab")).toBeNull();
     const asked = vi.mocked(useQuery).mock.calls.filter(([reference, args]) => args !== "skip" && convexPath(reference) === "siteKeywords:listMoves");
     expect(asked.at(-1)?.[1]).toMatchObject({ status: "UP", sort: "volume" });
-    fireEvent.click(screen.getByRole("tab", { name: /sites.newLost.tabNames.NEW/ }));
+    fireEvent.change(screen.getByRole("combobox", { name: "sites.newLost.show" }), { target: { value: "NEW" } });
     expect(String(nav.replace.mock.calls.at(-1)?.[0])).toContain("direction=NEW");
   });
 
@@ -145,7 +148,7 @@ describe("moves between checks (1.3)", () => {
     render(<SiteNewLostPage />);
 
     expect(screen.getByText(/sites.newLost.startNotes.FIRST_LIST 3339/)).toBeInTheDocument();
-    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "sites.newLost.show" })).toBeNull();
     const asked = vi.mocked(useQuery).mock.calls.filter(([, args]) => args !== "skip").map(([reference]) => convexPath(reference));
     expect(asked).not.toContain("siteKeywords:listMoves");
   });

@@ -15,7 +15,7 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { perEnquiry } from "@/convex/utils/insightConversion";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
-import { SiteBarChart } from "../../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { formatPosition } from "../../../search-console/_components/searchConsoleFormat";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";

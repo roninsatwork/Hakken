@@ -6,7 +6,7 @@ import type { PageStory } from "@/convex/googleAnalyticsPageStory";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import type { ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
-import { SiteBarChart, type SiteSeries } from "../../sites/_components/SiteCharts";
+import { SiteBarChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { SearchConsoleChartCard } from "../../search-console/_components/SearchConsoleChartCard";
 import { usePeriod, periodWord } from "./useAnalytics";

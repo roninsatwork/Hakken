@@ -17,7 +17,8 @@ import { readRepoFile, relativePath, repoRoot, walkFiles } from './test/driftUti
  * and the hover card are written in their one part and nowhere else.
  */
 
-const COMPONENTS = 'src/app/(dashboard)/app/sites/_components';
+// The chart parts moved here from Visibility's folder on 2 December 2026: every section draws with them.
+const COMPONENTS = 'src/ui/components/charts';
 const MARKERS = `${COMPONENTS}/GoogleUpdateMarkers.tsx`;
 const MARK = `${COMPONENTS}/GoogleMark.tsx`;
 

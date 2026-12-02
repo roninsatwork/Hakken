@@ -13,13 +13,15 @@ import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { CUT_COLUMN, PositionCell, RecordLinkCell } from "../../../_components/SiteCells";
-import { SITE_SERIES_COLOURS } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { YearBars } from "../../../_components/YearBars";
 import { lastTwelveMonths } from "../../../_components/YearChart";
 import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { Figure } from "@/src/ui/components/screens/Figure";
+import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
+import { Meter } from "@/src/ui/components/screens/Meter";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { isPartHeld } from "../../../_components/SiteCoverage";
 import { formatNumber, formatShortDay } from "../../../_components/siteFormat";
@@ -40,8 +42,6 @@ const WHOLE_SHARE = 0.9;
 
 /** The grid's colours, from the chart palette: up, down and newly ranking, never red against green. */
 const MOVE_COLOURS = { up: CHART_SERIES_TEAL, down: CHART_SERIES_AMBER, fresh: CHART_SERIES_BLUE } as const;
-/** A colour at a fifth of its strength, as a background: mixed with nothing, rather than an alpha glued onto the palette's hex. */
-const tint = (colour: string) => `color-mix(in srgb, ${colour} 20%, transparent)`;
 
 type MovedRow = FunctionReturnType<typeof api.siteBands.listBandMoves>["rows"][number];
 
@@ -164,11 +164,15 @@ export default function SiteBandsPage() {
               <div className="flex flex-col gap-1">
                 <span className="text-muted">{t("pageOneShare", { share: `${total ? Math.round((pageOne(latest.bands) / total) * 100) : 0}%`, total: formatNumber(total) })}</span>
                 {change(pageOne(latest.bands), before ? pageOne(before.bands) : undefined)}
-                {/* The top three and the rest of page one, each opening its own searches: two shares in one track, which the kit's Meter (one share) does not draw — frozen in the screen kit's `recipes` list. */}
-                <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-hover" aria-hidden>
-                  <span style={{ width: `${pageOne(latest.bands) ? (latest.bands.p01_03 / pageOne(latest.bands)) * 100 : 0}%`, backgroundColor: CHART_SERIES_ORANGE }} />
-                  <span className="flex-1" style={{ backgroundColor: CHART_SERIES_BLUE }} />
-                </div>
+                {/* The top three and the rest of page one, side by side in the kit's Meter, each opening its own searches below. */}
+                <Meter
+                  size="md"
+                  className="mt-2"
+                  parts={(() => {
+                    const top = pageOne(latest.bands) ? latest.bands.p01_03 / pageOne(latest.bands) : 0;
+                    return [{ key: "p01_03", share: top, colour: CHART_SERIES_ORANGE }, { key: "p04_10", share: pageOne(latest.bands) ? 1 - top : 0, colour: CHART_SERIES_BLUE }];
+                  })()}
+                />
                 <div className="flex justify-between gap-3 text-[12px]">
                   <Link href={listHref("keywords", { band: "p01_03" })} className="text-info hover:underline">{t("inTop3", { count: formatNumber(latest.bands.p01_03) })}</Link>
                   <Link href={listHref("keywords", { band: "p04_10" })} className="text-info hover:underline">{t("inRestOfPageOne", { count: formatNumber(latest.bands.p04_10) })}</Link>
@@ -264,7 +268,7 @@ export default function SiteBandsPage() {
 
 /**
  * What moved between the bands at the newest check: a line saying it, then a
- * grid of from-this-band to-that-band, each square opening the searches that
+ * grid of from-this-band to-that-band (the kit's `FromToGrid`), each square opening the searches that
  * made the move. A count that held level can hide two searches leaving the
  * top three and two arriving; the grid shows both.
  */
@@ -308,51 +312,29 @@ function BandGrid({ moves, bandName, held }: {
       {held !== null ? <p className="mt-1 text-[12px] text-secondary">{t("amongHeld", { count: formatNumber(held) })}</p> : null}
       {start || !moves.rankingDay ? null : (
         <>
-          <div className="mt-4 grid grid-cols-[84px_repeat(5,minmax(0,1fr))] gap-1 text-[12px] sm:grid-cols-[120px_repeat(5,minmax(0,1fr))]">
-            <span />
-            {BANDS.map((band) => <span key={band} className="text-center text-[11px] text-secondary">{t("to", { band: bandName(band) })}</span>)}
-            {rows.map((from) => (
-              <div key={from} className="contents">
-                <span className="flex items-center text-[11px] text-secondary">{t("from", { band: bandName(from) })}</span>
-                {BANDS.map((to) => {
-                  if (from === to) {
-                    const stayed = moves.bands[to] - movedInto(to);
-                    // A plain number: what stayed is read, not pressed, and needs no box.
-                    return (
-                      <span key={to} title={t("stayed", { count: stayed, band: bandName(to) })} className="flex h-9 items-center justify-center font-mono text-muted">
-                        {formatNumber(stayed)}
-                      </span>
-                    );
-                  }
-                  const n = count(from, to);
-                  if (n === 0) return <span key={to} className="flex h-9 items-center justify-center font-mono text-muted/60">·</span>;
-                  const colour = from === "none" ? MOVE_COLOURS.fresh : BANDS.indexOf(from) > BANDS.indexOf(to) ? MOVE_COLOURS.up : MOVE_COLOURS.down;
-                  const label = t("cell", { count: n, from: bandName(from), to: bandName(to) });
-                  return (
-                    <Link
-                      key={to}
-                      href={recordHref({ kind: "bandMove", move: `${from}.${to}` })}
-                      aria-label={label}
-                      title={label}
-                      className="flex h-9 items-center justify-center rounded-md font-mono text-foreground transition-opacity hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand"
-                      style={{ backgroundColor: tint(colour) }}
-                    >
-                      {formatNumber(n)}
-                    </Link>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-secondary">
-            {([["legendUp", MOVE_COLOURS.up], ["legendDown", MOVE_COLOURS.down], [held !== null ? "legendNewToList" : "legendNew", MOVE_COLOURS.fresh]] as const).map(([key, colour]) => (
-              <span key={key} className="inline-flex items-center gap-1.5">
-                <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: tint(colour), border: `1px solid ${colour}` }} />
-                {t(key)}
-              </span>
-            ))}
-            {/* The counts that stayed are plain numbers on the diagonal, so their key is the word alone, no swatch. */}
-            <span className="inline-flex items-center gap-1.5">{t("legendStayed")}</span>
+          <div className="mt-4">
+            <FromToGrid
+              rows={rows.map((from) => ({ key: from, label: t("from", { band: bandName(from) }) }))}
+              columns={BANDS.map((band) => ({ key: band, label: t("to", { band: bandName(band) }) }))}
+              cell={(row, column) => {
+                const from = row as From;
+                const to = column as Band;
+                if (from === to) {
+                  const stayed = moves.bands[to] - movedInto(to);
+                  return { count: stayed, text: formatNumber(stayed), label: t("stayed", { count: stayed, band: bandName(to) }) };
+                }
+                const n = count(from, to);
+                const colour = from === "none" ? MOVE_COLOURS.fresh : BANDS.indexOf(from) > BANDS.indexOf(to) ? MOVE_COLOURS.up : MOVE_COLOURS.down;
+                return { count: n, text: formatNumber(n), colour, label: t("cell", { count: n, from: bandName(from), to: bandName(to) }), href: recordHref({ kind: "bandMove", move: `${from}.${to}` }) };
+              }}
+              legend={[
+                { key: "up", label: t("legendUp"), colour: MOVE_COLOURS.up },
+                { key: "down", label: t("legendDown"), colour: MOVE_COLOURS.down },
+                { key: "fresh", label: t(held !== null ? "legendNewToList" : "legendNew"), colour: MOVE_COLOURS.fresh },
+                // The counts that stayed are plain numbers on the diagonal, so their key is the word alone, no swatch.
+                { key: "stayed", label: t("legendStayed") },
+              ]}
+            />
           </div>
         </>
       )}

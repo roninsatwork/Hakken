@@ -7,7 +7,7 @@ import type { AnswerChart as Chart, DaysChart } from "@/convex/utils/assistantCh
 import type { PageChart } from "@/convex/utils/assistantPageCharts";
 import { EVERY_OTHER, GROUP_LOOKS, groupsAreShares, type GroupsChart } from "@/convex/utils/assistantGroupCharts";
 import { pathOf } from "@/convex/utils/hakkenTaskRules";
-import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart, SitePieChart, SiteScatterChart, type SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart, SitePieChart, SiteScatterChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { ChannelMap, type ChannelMapRow } from "@/src/ui/components/screens/ChannelMap";
 import { PageMap, arrowMove } from "@/src/ui/components/screens/PageMap";
 import { countryName } from "@/src/app/(dashboard)/app/search-console/_components/countries";

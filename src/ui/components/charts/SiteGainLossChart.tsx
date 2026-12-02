@@ -4,7 +4,7 @@ import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Toolt
 import { CHART_ACTIVE_BAR, CHART_CURSOR, ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
 import { GoogleUpdateFrame, GoogleUpdateKey, GoogleUpdateMarkers, useGoogleUpdates } from "./GoogleUpdateMarkers";
-import { formatCompact, formatNumber } from "./siteFormat";
+import { formatCompact, formatNumber } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 
 /**
  * Searches gained and lost at each check, on one chart: new and up above the

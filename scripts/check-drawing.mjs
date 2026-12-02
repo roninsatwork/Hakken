@@ -22,7 +22,7 @@ import { ROOT, readThemeRecord } from "./theme-record.mjs";
 const KIT_CSS = path.join(ROOT, "docs/design/drawing-kit/build/kit.css");
 const CHART_PALETTE = path.join(ROOT, "src/ui/components/charts/chartPalette.ts");
 // Google's own "G", drawn in its logo colours where a chart marks a Google update.
-const GOOGLE_MARK = path.join(ROOT, "src/app/(dashboard)/app/sites/_components/GoogleMark.tsx");
+const GOOGLE_MARK = path.join(ROOT, "src/ui/components/charts/GoogleMark.tsx");
 
 /** Class names a drawing may use that no stylesheet defines. */
 const MARKERS = new Set(["group", "peer", "dark", "lucide"]);

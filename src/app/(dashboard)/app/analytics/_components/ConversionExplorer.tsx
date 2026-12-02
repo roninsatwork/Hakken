@@ -8,7 +8,7 @@ import { pageChannelsSeen } from "@/convex/utils/sees/eyeData/googleAnalyticsPag
 import { ChartExplorer } from "@/src/ui/components/screens/ChartExplorer";
 import { whole, yearComparable } from "@/src/ui/components/screens/chartExplorerRule";
 import { CHART_SERIES_AMBER, CHART_SERIES_ROSE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
-import type { SiteSeries } from "../../sites/_components/SiteCharts";
+import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { formatPerConversion } from "./analyticsFormat";

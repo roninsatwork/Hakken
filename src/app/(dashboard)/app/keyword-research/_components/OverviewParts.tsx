@@ -22,7 +22,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { hasFigures } from "../../search-console/_components/SearchConsoleNotices";
 import { useLiveAsk } from "../../search-console/_components/searchConsoleRecords";
 import { ExternalUrlCell, PageTypeText } from "../../sites/_components/SiteCells";
-import { SiteStackedAreaChart } from "../../sites/_components/SiteCharts";
+import { SiteStackedAreaChart } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { MarkedHost } from "../../sites/_components/SiteMark";
 import { formatMonthName, formatNumber, formatVisits, toCsv } from "../../sites/_components/siteFormat";

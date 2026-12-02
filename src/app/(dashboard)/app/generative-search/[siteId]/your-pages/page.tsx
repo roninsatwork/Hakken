@@ -17,7 +17,8 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../sites/_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
+import { CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { useSiteRange } from "../../../sites/_components/SiteDateRange";
 import { datedRow } from "../../../sites/_components/datedRows";
 import { toCsv } from "../../../sites/_components/siteFormat";
@@ -106,7 +107,8 @@ export default function GenerativeYourPagesPage() {
     : [
       { key: "you", name: t("chart.you"), colour: SITE_SERIES_COLOURS[0] },
       { key: "rivals", name: t("chart.rivals"), colour: SITE_SERIES_COLOURS[1] },
-      { key: "others", name: t("chart.others"), colour: "var(--color-muted)" },
+      // Everyone else in the chart palette's slate, as Google Analytics' "everything else": the theme's muted grey drew it dim.
+      { key: "others", name: t("chart.others"), colour: CHART_SERIES_SLATE },
     ];
   const chartRows = drawingPages ? tickedRows : shareRows;
   const counts = links !== undefined && links.links.some((step) => step.some((value) => value > 0));

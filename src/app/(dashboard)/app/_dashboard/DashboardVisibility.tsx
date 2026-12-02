@@ -11,7 +11,7 @@ import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { formatShortDay } from "../_learn/learnDates";
-import { SiteLineChart } from "../sites/_components/SiteCharts";
+import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber } from "../sites/_components/siteFormat";
 import { useSiteParam, useSiteTicks } from "../sites/_components/useSiteParam";
 

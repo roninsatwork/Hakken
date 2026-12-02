@@ -18,9 +18,12 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PositionCell, RecordLinkCell, TrendCell, useFeatureLabel } from "../../../_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PositionCell, RecordLinkCell, useFeatureLabel } from "../../../_components/SiteCells";
+import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { NoFigure } from "@/src/ui/components/screens/NoFigure";
+import { CHART_SERIES_BLUE } from "@/src/ui/components/charts/chartPalette";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart, type SiteSeries } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart, rivalColour, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { SiteFacts, type SiteFact } from "../../../_components/SiteRecordParts";
 import { datedRow, overTheDates } from "../../../_components/datedRows";
@@ -38,11 +41,17 @@ import { pagePath } from "@/convex/utils/siteShapes";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { SearchAnswers } from "./SearchAnswers";
 
+/**
+ * A search's last year of monthly searches as the kit's small line, at a fact's size: it was drawn by hand here, thinner
+ * and in another blue, until 2 December 2026 (Anthony: "replace them"). Nothing for fewer than two months.
+ */
+function TrendLine({ trend, label }: { trend: readonly number[]; label: string }) {
+  if (trend.length < 2) return <NoFigure />;
+  return <span className="block w-16"><Sparkline values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} /></span>;
+}
+
 /** Results shown before "Show all": Google's first page. */
 const PAGE_ONE = 10;
-
-/** Each tracked website keeps one colour on the chart. Amber is left out, so none sits beside this website's orange. */
-const TRACKED_COLOURS = [SITE_SERIES_COLOURS[1], SITE_SERIES_COLOURS[2], SITE_SERIES_COLOURS[4], SITE_SERIES_COLOURS[5], SITE_SERIES_COLOURS[6]];
 
 type Point = { day: string; lastDay: string; position: number | null };
 /** A website on this search: this one, or a tracked website. */
@@ -217,7 +226,7 @@ export default function SiteKeywordPage() {
         label: t("about.trend"),
         value: trendLow === null || trendHigh === null ? "–" : (
           <span className="inline-flex items-center gap-3">
-            <TrendCell trend={search.trend} label={`${t("about.trend")}: ${search.trend.join(", ")}`} />
+            <TrendLine trend={search.trend} label={`${t("about.trend")}: ${search.trend.join(", ")}`} />
             <span className="text-secondary">{t("about.trendRange", { low: formatNumber(trendLow), high: formatNumber(trendHigh) })}</span>
           </span>
         ),
@@ -248,7 +257,7 @@ export default function SiteKeywordPage() {
             label: t("about.trend"),
             value: (
               <span className="inline-flex items-center gap-3">
-                <TrendCell trend={bought.trend} label={`${t("about.trend")}: ${bought.trend.join(", ")}`} />
+                <TrendLine trend={bought.trend} label={`${t("about.trend")}: ${bought.trend.join(", ")}`} />
                 <span className="text-secondary">{t("about.trendRange", { low: formatNumber(boughtLow), high: formatNumber(boughtHigh) })}</span>
               </span>
             ),
@@ -299,7 +308,8 @@ export default function SiteKeywordPage() {
     : checks.length === 1 ? t("rivals.onlyCheck", { day: formatDayInWords(standingDays[0]) })
     : t("rivals.newestCheck", { day: formatDayInWords(standingDays[0]) });
 
-  // The chart: this website's line solid, each tracked website's dashed beside it, all on one scale.
+  // The chart: this website's line in orange, each tracked website's in a rival's colour beside it, every line solid and
+  // all on one scale (a dashed line is an earlier period everywhere in the app; Anthony, 2 December 2026).
   const trackedDrawn = (record?.rivals ?? []).filter((rival) => lineOf(rival.siteId).length > 0);
   const shownTracked = trackedDrawn.filter((rival) => !hidden.includes(rival.host));
   const keyOf = (id: string) => `p_${id}`;
@@ -308,8 +318,7 @@ export default function SiteKeywordPage() {
     ...shownTracked.map((rival) => ({
       key: keyOf(rival.siteId),
       name: rival.host,
-      colour: TRACKED_COLOURS[trackedDrawn.indexOf(rival) % TRACKED_COLOURS.length],
-      dashed: true,
+      colour: rivalColour(trackedDrawn.indexOf(rival)),
     })),
   ];
   const chartRows = (() => {

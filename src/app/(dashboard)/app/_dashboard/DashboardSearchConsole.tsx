@@ -9,7 +9,7 @@ import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { formatShortDay } from "../_learn/learnDates";
-import { SiteLineChart } from "../sites/_components/SiteCharts";
+import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteParam } from "../sites/_components/useSiteParam";
 import { weekOf } from "./dashboardWeeks";
 

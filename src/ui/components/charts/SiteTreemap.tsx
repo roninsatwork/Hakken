@@ -5,7 +5,7 @@ import { ResponsiveContainer, Treemap } from "recharts";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { MouseReadout } from "@/src/ui/components/charts/MouseReadout";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
-import { CHART_SERIES_BLUE } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_BLUE, CHART_STRENGTH } from "@/src/ui/components/charts/chartPalette";
 
 /**
  * Parts of a whole as boxes sized by their share — Site structure's folders,
@@ -44,9 +44,12 @@ const LABEL_MIN_HEIGHT = 34;
 /** Roughly how wide one character of a 12px name is — enough to cut it short, not to typeset it. */
 const CHAR_WIDTH = 7;
 
-/** From faint to strong, so the palest box still reads against the card. */
-const SHADE_FLOOR = 0.22;
-const SHADE_SPAN = 0.68;
+/**
+ * From pale to strong, the app's own (`CHART_STRENGTH`). The palest box was 22%, and most boxes sit near it, which drew
+ * Site structure's map dark navy beside the bright charts in Search Console and Google Analytics (Anthony, 2 December 2026).
+ */
+const SHADE_FLOOR = CHART_STRENGTH.palestBox;
+const SHADE_SPAN = CHART_STRENGTH.strongestBox - CHART_STRENGTH.palestBox;
 /** The box under the mouse, this much stronger; the others this share of their own strength. */
 const LIT_LIFT = 0.12;
 const DIMMED = 0.55;

@@ -669,6 +669,17 @@ drifted from the app: "We cannot go through this with every agent").
   words there and stood 1,410px tall. Draw in real pixels at the measured width
   (`useElementWidth`), and check a chart at 3,200 wide as well as a laptop's.
   `src/chart-size-drift.test.ts` fails a stretched one.
+- **Every chart is as bright as the next** (Anthony, 2026-12-02: "we need the
+  app to look the same and consistent across all the pages on the user
+  front-end. yes we can have different charts but the brightness needs to be
+  similar"). Visibility's bands were painted at 35% and its lone lines sat on a
+  45% wash, so its charts read brown beside Search Console's. A chart's bars,
+  lines and bands are painted at or near full strength, and how strongly it
+  paints comes from `CHART_STRENGTH` in `chartPalette.ts`, never a number of
+  its own: `src/chart-brightness-drift.test.ts` fails one. A website and its
+  competitors are all solid lines, yours orange and the rest in
+  `RIVAL_COLOURS` (no amber beside your orange). A dashed line always means an
+  earlier period.
 - **A part not in the kit** is new to the screen kit: name it to Anthony
   before drawing it.
 

@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { coarserThanStep, perStep, stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";
 import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
-import type { SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import type { ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
 import { ChartExplorer, type ExplorerControl } from "./ChartExplorer";

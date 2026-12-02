@@ -16,7 +16,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { SiteBarChart } from "../../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { monthRow } from "../../../sites/_components/datedRows";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";

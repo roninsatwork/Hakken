@@ -21,7 +21,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../sites/_components/SiteChartCard";
-import { SiteBarChart } from "../../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { SiteSees } from "../../../sites/_components/SiteSees";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";

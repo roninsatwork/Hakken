@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { LayoutDashboard } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { SITE_SERIES_COLOURS } from "../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteRange } from "../_components/SiteDateRange";
 import { formatDayInWords } from "../_components/siteFormat";
 import { ukDay } from "@/convex/utils/calendarPeriods";

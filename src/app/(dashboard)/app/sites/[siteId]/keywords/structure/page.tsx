@@ -14,7 +14,7 @@ import { RecordLinkCell } from "../../../_components/SiteCells";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { SiteTreemap } from "../../../_components/SiteTreemap";
+import { SiteTreemap } from "@/src/ui/components/charts/SiteTreemap";
 import { SiteViewSwitch } from "../../../_components/SiteViewSwitch";
 import { formatNumber, toCsv } from "../../../_components/siteFormat";
 import { useSite, useSiteId } from "../../../_components/useSite";

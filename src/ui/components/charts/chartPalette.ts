@@ -62,9 +62,59 @@ export const CHART_ENGAGEMENT_RAMP = [
 export const CHART_RAMP_INK_ON_LIGHT = "#111111";
 export const CHART_RAMP_INK_ON_DARK = "#f5f5f5";
 
+/** How light a `#rrggbb` colour is to the eye, 0 to 1 (WCAG's relative luminance). */
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((at) => {
+    const channel = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The words on a square painted in a palette colour (`FromToGrid`'s counts): the near-black or the white, whichever
+ * stands out more on that colour, in either theme. Amber and teal take the near-black, as white on them can't be read.
+ */
+export function inkOn(colour: string): string {
+  const own = luminance(colour);
+  const contrast = (ink: string) => {
+    const other = luminance(ink);
+    return (Math.max(own, other) + 0.05) / (Math.min(own, other) + 0.05);
+  };
+  return contrast(CHART_RAMP_INK_ON_LIGHT) >= contrast(CHART_RAMP_INK_ON_DARK) ? CHART_RAMP_INK_ON_LIGHT : CHART_RAMP_INK_ON_DARK;
+}
+
 /** The dashboard's primary line/area series, and its muted comparator. */
 export const CHART_PRIMARY_BLUE = "#3987e5";
 export const CHART_COMPARATOR_GREY = "#8a8a90";
+
+/**
+ * How strongly a chart paints its colours, the same on every client screen. Anthony, 2 December 2026, on Visibility's
+ * charts beside Search Console's and Google Analytics': "yes we can have different charts but the brightness needs to be
+ * similar". Visibility's bands were painted at 35% and its lone lines sat on a 45% wash, so over the dark card orange read
+ * brown and teal grey. A chart's own marks (its bars, lines and bands) are painted at or near full strength; only what
+ * sits behind them is lighter. Every chart takes its strength from here, never a number of its own
+ * (`src/chart-brightness-drift.test.ts`).
+ */
+export const CHART_STRENGTH = {
+  /** Bands stacked one on another (Keywords' Organic positions): near full, with each band's edge at full. */
+  band: 0.85,
+  /** The wash under a line drawn alone, at the line, fading to `washEnd` at the axis: light, so the line stands out. */
+  wash: 0.22,
+  washEnd: 0.02,
+  /** The link drawn between a figure's two strips (`HundredStrips`): a shadow joining two marks, not a mark itself. */
+  link: 0.24,
+  /**
+   * A map's palest box and its strongest (`SiteTreemap`): its shade says how well a box does, so it never fades out. Most
+   * of Site structure's boxes sit near the palest, which at 22%, and still at 40%, drew the map dark navy.
+   */
+  palestBox: 0.65,
+  strongestBox: 1,
+} as const;
+
+/** A chart's line, and the thinner dashed line of an earlier period beside it. */
+export const CHART_LINE_WIDTH = 2.25;
+export const CHART_EARLIER_LINE_WIDTH = 1.5;
 
 /**
  * Recharts prop colours for the board report. Kept as literal hex because the

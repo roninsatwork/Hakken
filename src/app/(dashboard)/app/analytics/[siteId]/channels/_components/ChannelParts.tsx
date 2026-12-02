@@ -8,7 +8,7 @@ import { kindNameFrom } from "@/convex/utils/sees/eyeData/googleAnalyticsChannel
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { ChangeBars, type ChangeBar } from "@/src/ui/components/screens/ChangeBars";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { SiteBarChart, SiteLineChart, type SiteSeries } from "../../../../sites/_components/SiteCharts";
+import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { SiteViewSwitch } from "../../../../sites/_components/SiteViewSwitch";
 import { datedRow } from "../../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "../../../../sites/_components/siteFormat";

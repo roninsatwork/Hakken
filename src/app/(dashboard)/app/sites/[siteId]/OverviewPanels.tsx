@@ -7,9 +7,10 @@ import type { api } from "@/convex/_generated/api";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { Figure } from "@/src/ui/components/screens/Figure";
+import { Ring } from "@/src/ui/components/screens/Ring";
 import { Sparkline } from "@/src/ui/components/screens/Sparkline";
 import { CHART_SERIES_BLUE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
-import { SITE_SERIES_COLOURS } from "../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatMonthInWords, formatNumber } from "../_components/siteFormat";
 import { useSiteListHref, useSiteRecordHref } from "../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../_components/useSite";
@@ -97,9 +98,6 @@ function StrengthFigure({ label, href, value, then, thenDay, colour }: {
   colour: string;
 }) {
   const t = useTranslations("sites.overview.cards");
-  const radius = 24;
-  const circumference = 2 * Math.PI * radius;
-  const filled = value === null ? 0 : (Math.min(value, 1000) / 1000) * circumference;
   return (
     <Figure
       framed={false}
@@ -112,12 +110,7 @@ function StrengthFigure({ label, href, value, then, thenDay, colour }: {
           <span className="text-muted">{t("ofThousand")}</span>
         </span>
       }
-      foot={
-        <svg width="60" height="60" viewBox="0 0 60 60" role="img" aria-label={`${label}: ${value ?? "–"} ${t("ofThousand")}`}>
-          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke="currentColor" className="text-border-dim" />
-          <circle cx="30" cy="30" r={radius} fill="none" strokeWidth="8" stroke={colour} strokeDasharray={`${filled.toFixed(1)} ${circumference.toFixed(1)}`} transform="rotate(-90 30 30)" />
-        </svg>
-      }
+      foot={<Ring value={value === null ? null : value / 1000} colour={colour} label={`${label}: ${value ?? "–"} ${t("ofThousand")}`} />}
     />
   );
 }

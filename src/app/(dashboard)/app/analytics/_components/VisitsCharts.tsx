@@ -13,7 +13,7 @@ import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart"
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { useSpanName } from "@/src/hooks/useSpanName";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
-import type { SiteSeries } from "../../sites/_components/SiteCharts";
+import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import { ClassificationMap } from "./ClassificationMap";
 import { useVisitorName } from "./useVisitorName";

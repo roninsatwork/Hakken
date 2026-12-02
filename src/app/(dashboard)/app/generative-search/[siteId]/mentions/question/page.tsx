@@ -23,7 +23,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart, rivalColour } from "@/src/ui/components/charts/SiteCharts";
 import { SiteMarks } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
 import { datedRow } from "../../../../sites/_components/datedRows";
@@ -79,7 +79,7 @@ export default function GenerativeQuestionPage() {
     return (data?.websites ?? [])
       .filter((entry) => !entry.isYou && named.has(entry.websiteId))
       .sort((left, right) => (named.get(right.websiteId) ?? 0) - (named.get(left.websiteId) ?? 0) || left.host.localeCompare(right.host))
-      .map((entry, at) => ({ ...entry, colour: SITE_SERIES_COLOURS[1 + (at % (SITE_SERIES_COLOURS.length - 1))] }));
+      .map((entry, at) => ({ ...entry, colour: rivalColour(at) }));
   }, [data]);
   const [rivalsTicked, setRivalsTicked] = useState<string[] | null>(null);
   const rivalsShown = rivalsTicked ?? rivals.slice(0, OPENING_RIVALS).map((entry) => entry.websiteId);

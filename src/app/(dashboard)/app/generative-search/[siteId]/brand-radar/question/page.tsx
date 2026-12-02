@@ -17,7 +17,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { CUT_COLUMN, RecordLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteBarChart } from "../../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { SiteMark } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
 import { formatMonth, formatNumber, toCsv } from "../../../../sites/_components/siteFormat";

@@ -23,7 +23,7 @@ import { heldIcon } from "../_components/siteGroups";
 import { MarkedHost } from "../_components/SiteMark";
 import { HoverArea, useHoverReadout } from "../_components/HoverReadout";
 import { SiteChartCard } from "../_components/SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteScatterChart, type SiteScatterGroup } from "../_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteScatterChart, type SiteScatterGroup } from "@/src/ui/components/charts/SiteCharts";
 import { formatDayInWords, formatNumber, toCsv } from "../_components/siteFormat";
 import { useSiteListHref, useSiteRecordHref } from "../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../_components/useSite";
@@ -199,17 +199,16 @@ function BrandedSearches({ latest }: { latest: Point | null }) {
               );
             }}
           >
-            <div className="flex h-7 gap-0.5 overflow-hidden rounded-lg" aria-hidden="true">
-              {GROUPS.map((group) => (
-                <span
-                  key={group.key}
-                  {...bind(group.key)}
-                  className={`block h-full transition-opacity ${hover && hover.key !== group.key ? "opacity-40" : ""}`}
-                  style={{ width: `${(split[group.key].visits / total) * 100}%`, background: group.colour }}
-                />
-              ))}
-              {outside !== null ? <span className="block h-full bg-hover" style={{ width: `${(outside / total) * 100}%` }} /> : null}
-            </div>
+            {/* The kit's Meter in parts, each group its share of the visits; the rest of the site's, outside the list, left as the track. */}
+            <Meter
+              size="lg"
+              parts={[
+                ...GROUPS.map((group) => ({ key: group.key, share: split[group.key].visits / total, colour: group.colour })),
+                ...(outside !== null ? [{ key: "outside", share: outside / total }] : []),
+              ]}
+              lit={hover?.key ?? null}
+              bind={(key) => bind(key as (typeof GROUPS)[number]["key"])}
+            />
           </HoverArea>
           <div className="grid grid-cols-2 gap-5 xl:grid-cols-4">
             {GROUPS.map((group) => (

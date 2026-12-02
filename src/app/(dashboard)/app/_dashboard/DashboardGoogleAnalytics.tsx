@@ -12,7 +12,7 @@ import { formatShortDay } from "../_learn/learnDates";
 import { CHANNEL_LINE_COLOURS } from "../analytics/_components/AnalyticsChart";
 import { OverviewBandsCard, useOverviewReads } from "../analytics/_components/OverviewParts";
 import { useAnalyticsStatus } from "../analytics/_components/useAnalytics";
-import { SiteBarChart } from "../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteParam, useSiteTicks } from "../sites/_components/useSiteParam";
 
 /**

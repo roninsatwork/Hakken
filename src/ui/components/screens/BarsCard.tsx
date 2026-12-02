@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import type { ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
 import { ChartExplorer, type ExplorerControl } from "./ChartExplorer";

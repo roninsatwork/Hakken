@@ -58,6 +58,9 @@ describe("approved looks", () => {
       "CompactList.tsx": ['data-part="compact-list"'],
       "SaveControls.tsx": ['data-part="save"'],
       "DownloadButton.tsx": ['data-part="download"'],
+      // The two chart parts that replaced Visibility's hand-drawn rings and moves grid (2 December 2026).
+      "Ring.tsx": ['data-part="ring"'],
+      "FromToGrid.tsx": ['data-part="from-to-grid"'],
     };
     const missing = Object.entries(parts).flatMap(([file, markers]) => {
       const source = readFileSync(path.join(root, "src/ui/components/screens", file), "utf8");

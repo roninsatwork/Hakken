@@ -12717,7 +12717,7 @@
         "left": "▼ Uscite dall’elenco"
       },
       "net": "Saldo",
-      "tabs": "Spostamenti all'ultimo controllo",
+      "show": "Mostra",
       "moves": {
         "columns": {
           "keyword": "Ricerca",
@@ -22297,15 +22297,16 @@
       "weekdays": "Nei giorni feriali"
     },
     "refresh": {
-      "updating": "Aggiornamento di Insights per {host}: {complete} sezioni completate su {total}. I risultati completati restano disponibili.",
-      "completed": "Insights per {host}: tutte le sezioni aggiornate il {when}.",
-      "unfinished": "Insights per {host} non è stato aggiornato completamente. Sezioni non completate: {sections}. I risultati precedenti restano disponibili.",
-      "unrecorded": "L'ultima esecuzione di Insights per {host} non contiene un resoconto completo di ogni sezione. I risultati salvati restano disponibili; un aggiornamento completo non è stato verificato.",
+      "updating": "Insights per {host} si sta aggiornando. {complete} sezioni su {total} sono pronte. I risultati precedenti sono ancora qui.",
+      "completed": "Tutte le sezioni di Insights per {host} sono state aggiornate il {when}.",
+      "unfinished": "Insights per {host} non ha finito di aggiornarsi. Le sezioni ancora da finire sono {sections}. I risultati precedenti sono ancora qui.",
+      "unrecorded": "L'ultimo aggiornamento di Insights per {host} non ha salvato com'è andata ogni sezione. Potrebbe non essere finito. I risultati precedenti sono ancora qui.",
       "stages": {
         "History": "cronologia delle fonti",
         "Track record": "risultati nel tempo",
         "Measurement": "misurazione",
         "Opportunities": "opportunità e piano delle pagine",
+        "Search ownership": "quale pagina dovrebbe avere ogni ricerca",
         "Keyword cannibalisation": "pagine in competizione",
         "Analysis": "analisi settimanale",
         "Reports": "rapporti",

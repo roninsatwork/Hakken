@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { weekStart } from "@/convex/utils/searchConsolePacks";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
-import { SiteBarChart, SiteLineChart, type SiteSeries } from "../../sites/_components/SiteCharts";
+import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { SearchConsoleChartCard, useSeriesTicks } from "../../search-console/_components/SearchConsoleChartCard";

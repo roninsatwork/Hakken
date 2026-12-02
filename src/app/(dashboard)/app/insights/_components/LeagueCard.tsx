@@ -8,7 +8,7 @@ import type { api } from "@/convex/_generated/api";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { shortName } from "@/convex/utils/insightLeagues";
-import { SiteBarChart } from "../../sites/_components/SiteCharts";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 
 export type Leagues = NonNullable<FunctionReturnType<typeof api.insightsReads.insightsLeagues>>;

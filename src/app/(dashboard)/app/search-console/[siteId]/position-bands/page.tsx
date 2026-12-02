@@ -5,7 +5,7 @@ import { BarChart3 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Change } from "@/src/ui/components/screens/Change";
 
-import { SITE_SERIES_COLOURS, SiteBarChart } from "../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";

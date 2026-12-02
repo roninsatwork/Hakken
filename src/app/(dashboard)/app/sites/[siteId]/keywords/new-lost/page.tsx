@@ -8,15 +8,16 @@ import { useTranslations } from "next-intl";
 import { ArrowUpDown, CalendarDays } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_SLATE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
-import { Button } from "@/src/ui/components/screens/Button";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Select } from "@/src/ui/components/screens/Select";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { Change } from "@/src/ui/components/screens/Change";
 import { CUT_COLUMN, CheckedCell, PageLinkCell, PositionCell, RecordLinkCell } from "../../../_components/SiteCells";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { ListDownload } from "../../../_components/SiteDownloads";
-import type { GainLossKind, GainLossStep } from "../../../_components/SiteGainLossChart";
+import type { GainLossKind, GainLossStep } from "@/src/ui/components/charts/SiteGainLossChart";
 import { GainLossCard } from "@/src/ui/components/screens/GainLossCard";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { formatNumber, formatShortDay, formatShortMonth, toCsv } from "../../../_components/siteFormat";
@@ -47,12 +48,12 @@ const COUNT_OF = { new: "rankedNew", up: "rankedUp", down: "rankedDown", lost: "
 const LEFT_COUNT = "rankedLeft" as const;
 /**
  * The arrows carry the direction; colour only repeats it, and no red sits beside green (the owner cannot tell them apart).
- * A key to the chart's four series rather than a move, so not the kit's `Change` (frozen in the screen kit's `recipes` list).
+ * A key to the chart's four series, at each figure's head, rather than a move, so not the kit's `Change`.
  */
 const ARROWS: Record<GainLossKind, string> = { new: "▲", up: "↑", down: "↓", lost: "▼" };
 /**
- * The chart's series, from the chart palette. The tabs' arrows and underline
- * wear the same colours: they are the chart's key, so they match it exactly.
+ * The chart's series, from the chart palette. The figures' arrows wear the
+ * same colours: they are the chart's key, so they match it exactly.
  */
 const COLOURS: Record<GainLossKind, string> = { new: CHART_SERIES_BLUE, up: CHART_SERIES_TEAL, down: CHART_SERIES_AMBER, lost: CHART_SERIES_SLATE };
 
@@ -81,7 +82,8 @@ const MOVE_SORTS = { keyword: "asc", fromTo: "asc", change: "desc", volume: "des
  * New and lost keywords, as agreed with Anthony on 2026-09-27 ("A + B
  * together"): the newest check and what it covered; the searches gained and
  * lost at each check, on one chart; the newest check's new, up, down and lost
- * searches, one list at a time; then every check in the dates with its counts.
+ * searches as four figures, and its list, one move at a time, picked in the
+ * list's own Show menu; then every check in the dates with its counts.
  *
  * The counts are the same comparison Wins and losses lists
  * counts, so a number and the searches it opens agree (docs/plans/active/
@@ -219,36 +221,35 @@ export default function SiteNewLostPage() {
         <Notice>{startNote(newest)}</Notice>
       ) : newest ? (
         <>
-          {/* The newest check's moves, one list at a time; the counts are the lists' own. */}
-          <div role="tablist" aria-label={t("tabs")} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {/*
+            The newest check's moves, a figure each: read, not pressed. Which one the list below shows is its own Show menu,
+            in the table's box (Anthony, 2 December 2026, "fix these": the four boxes had worked as tabs, a switch). The
+            figures' arrows wear the chart's colours, as its key.
+          */}
+          <FigureRow>
             {directions.map((entry) => {
               const kind = KIND_OF[entry];
-              const on = direction === entry;
               return (
-                <Button
+                <Figure
                   key={entry}
-                  variant="ghost"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setDirection(entry)}
-                  className={`flex h-auto flex-col items-stretch rounded-2xl border px-4 pb-2 pt-3 text-left ${on ? "border-secondary/40 bg-hover" : "border-border-dim bg-card/40"}`}
-                >
-                  <span className="flex items-center gap-1.5 text-[12px] text-secondary">
-                    <span aria-hidden style={{ color: COLOURS[kind] }}>{ARROWS[kind]}</span>
-                    {t(`tabNames.${entry}`)}
-                  </span>
-                  <span className="mt-1 text-[22px] font-semibold tabular-nums text-foreground">{formatNumber(countOf(newest, kind))}</span>
-                  <span aria-hidden className="mt-2 h-0.5 rounded-full" style={{ backgroundColor: on ? COLOURS[kind] : "transparent" }} />
-                </Button>
+                  label={t(`tabNames.${entry}`)}
+                  mark={<span aria-hidden style={{ color: COLOURS[kind] }}>{ARROWS[kind]}</span>}
+                  value={formatNumber(countOf(newest, kind))}
+                />
               );
             })}
-          </div>
+          </FigureRow>
 
           <DataTable
             rows={moves.pageRows}
             rowKey={(row) => row._id}
             onRowClick={(row) => router.push(recordHref({ kind: "keyword", keyword: row.keyword }))}
             cardHeader={<TableBar footer={moves.footer} noun="searches" title={`${ARROWS[chosen]} ${t(`tabNames.${direction}`)}`} />}
+            filters={(
+              <Select chip={{ label: `${t("show")}: ${t(`tabNames.${direction}`)}` }} aria-label={t("show")} value={direction} onChange={(next) => setDirection(next as Direction)}>
+                {directions.map((entry) => <option key={entry} value={entry}>{t(`tabNames.${entry}`)}</option>)}
+              </Select>
+            )}
             empty={{ icon: <ArrowUpDown className="h-8 w-8 text-muted/30" />, label: t("moves.empty") }}
             footer={moves.footer}
             sort={order.tableSort}

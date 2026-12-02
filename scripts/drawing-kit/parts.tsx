@@ -7,16 +7,16 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ArrowUpRight, Globe, ListChecks, Pencil, Plus, Search, Target, TextSearch, Trash2 } from "lucide-react";
-import { CHART_ENGAGEMENT_NONE, CHART_ENGAGEMENT_RAMP, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
+import { CHART_ENGAGEMENT_NONE, CHART_ENGAGEMENT_RAMP, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { ToastProvider } from "@/src/context/ToastContext";
 import { UIProvider } from "@/src/context/UIContext";
 import Header from "@/src/ui/components/layout/Header";
 import { NavItem, SubNavItem } from "@/src/ui/components/layout/SidebarNavigation";
 import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
 import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
-import { IntentLabel, PageLinkCell, PositionCell, RecordLinkCell, TrendCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { IntentLabel, PageLinkCell, PositionCell, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
-import { SITE_SERIES_COLOURS, SitePieChart } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SitePieChart } from "@/src/ui/components/charts/SiteCharts";
 import { YearBars } from "@/src/app/(dashboard)/app/sites/_components/YearBars";
 import { YearChart, lastTwelveMonths } from "@/src/app/(dashboard)/app/sites/_components/YearChart";
 import { Button } from "@/src/ui/components/screens/Button";
@@ -39,6 +39,8 @@ import { SeesBubble } from "@/src/ui/components/screens/HakkenSees";
 import { SeesEye } from "@/src/ui/components/screens/HakkenSeesEye";
 import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
 import { Meter } from "@/src/ui/components/screens/Meter";
+import { Ring } from "@/src/ui/components/screens/Ring";
+import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
@@ -64,18 +66,17 @@ const noop = () => {};
 
 type Part = { id: string; name: string; source: string; use: string; render: () => ReactNode };
 
-type KeywordRow = { keyword: string; intent: string; volume: number; position: number | null; trend: number[]; page: string };
+type KeywordRow = { keyword: string; intent: string; volume: number; position: number | null; page: string };
 const ROWS: KeywordRow[] = [
-  { keyword: "web design agency", intent: "BUYING", volume: 3600, position: 18, trend: [2900, 3300, 3600, 3600, 3300, 2900, 2900, 3300, 3600, 4400, 3600, 3600], page: "/custom-web-design-agency/" },
-  { keyword: "how much does a web design agency charge", intent: "RESEARCHING", volume: 320, position: null, trend: [260, 280, 300, 320, 340, 320, 300, 320, 340, 360, 320, 320], page: "" },
-  { keyword: "web design agency surrey", intent: "BUYING", volume: 210, position: 2, trend: [170, 190, 210, 210, 230, 210, 190, 210, 230, 250, 210, 210], page: "/web-design-surrey/" },
+  { keyword: "web design agency", intent: "BUYING", volume: 3600, position: 18, page: "/custom-web-design-agency/" },
+  { keyword: "how much does a web design agency charge", intent: "RESEARCHING", volume: 320, position: null, page: "" },
+  { keyword: "web design agency surrey", intent: "BUYING", volume: 210, position: 2, page: "/web-design-surrey/" },
 ];
 const COLUMNS: DataTableColumn<KeywordRow>[] = [
   { key: "keyword", header: "Keyword", sortable: true, cell: (row) => <RecordLinkCell href="#">{row.keyword}</RecordLinkCell> },
   { key: "intent", header: "Intent", sortable: true, cell: (row) => <IntentLabel intent={row.intent} /> },
   { key: "position", header: "Position", sortable: true, align: "right", cell: (row) => <PositionCell position={row.position} /> },
   { key: "volume", header: "Volume", sortable: true, align: "right", cell: (row) => <span className="font-mono text-[12px] tabular-nums">{row.volume.toLocaleString("en-GB")}</span> },
-  { key: "trend", header: "Trend", cell: (row) => <TrendCell trend={row.trend} label="Searches a month over the last year" /> },
   { key: "page", header: "Page", cell: (row) => (row.page ? <PageLinkCell href="#" page={row.page} /> : <NoFigure />) },
   { key: "actions", header: "", cell: () => <RowIconButton label="Take it off this list" onClick={noop}><Trash2 className="h-4 w-4" /></RowIconButton> },
 ];
@@ -268,7 +269,7 @@ const PARTS: Part[] = [
   {
     id: "pie-chart",
     name: "Pie — shares at a glance",
-    source: "src/app/(dashboard)/app/sites/_components/SiteCharts.tsx (SitePieChart)",
+    source: "src/ui/components/charts/SiteCharts.tsx (SitePieChart)",
     use: "A ring of shares and, beside it, each slice's name, figure and share. Slices in the series colours; every other in the comparator grey.",
     render: () => (
       <SitePieChart
@@ -475,6 +476,59 @@ const PARTS: Part[] = [
         <Meter value={0.57} then={0.15} />
       </div>
     ),
+  },
+  {
+    id: "meter-parts",
+    name: "Meter in parts — a whole split side by side",
+    source: "src/ui/components/screens/Meter.tsx (parts)",
+    use: "A whole split into its parts, each in its own colour with a hair between them, a part with no colour left as the track. Thin under a figure (Position bands' page one), tall on its own in a chart card with its hover (the Overview's branded and other searches).",
+    render: () => (
+      <div className="flex flex-col gap-5">
+        <Meter size="md" parts={[{ key: "top", share: 0.2, colour: CHART_SERIES_ORANGE }, { key: "rest", share: 0.8, colour: CHART_SERIES_BLUE }]} />
+        <Meter size="lg" parts={[{ key: "branded", share: 0.35, colour: CHART_SERIES_ORANGE }, { key: "buying", share: 0.3, colour: CHART_SERIES_BLUE }, { key: "researching", share: 0.2, colour: CHART_SERIES_VIOLET }, { key: "outside", share: 0.15 }]} />
+      </div>
+    ),
+  },
+  {
+    id: "ring",
+    name: "Ring — a score out of a whole",
+    source: "src/ui/components/screens/Ring.tsx",
+    use: "Under the figure that says the number, filled clockwise from the top in a palette colour: the Overview's Website strength and Home page strength, out of 1,000.",
+    render: () => (
+      <div className="flex gap-8">
+        <Figure framed={false} label="Website strength" value="300" detail="of 1,000" foot={<Ring value={0.3} colour={CHART_SERIES_VIOLET} label="Website strength: 300 of 1,000" />} />
+        <Figure framed={false} label="Home page strength" value="411" detail="of 1,000" foot={<Ring value={0.411} colour={CHART_SERIES_TEAL} label="Home page strength: 411 of 1,000" />} />
+      </div>
+    ),
+  },
+  {
+    id: "from-to-grid",
+    name: "FromToGrid — what moved where",
+    source: "src/ui/components/screens/FromToGrid.tsx",
+    use: "Where things were down the side, where they went along the top; each count a square at full strength in its move's colour, opening its records; what stayed a plain number; the key names each colour in words. Position bands' moves.",
+    render: () => {
+      const bands = ["1–3", "4–10", "11–20"];
+      const moves: Record<string, number> = { "Not ranking.1–3": 2, "Not ranking.4–10": 30, "1–3.4–10": 5, "4–10.1–3": 4, "11–20.4–10": 5, "4–10.11–20": 0 };
+      const stayed: Record<string, number> = { "1–3": 47, "4–10": 162, "11–20": 114 };
+      return (
+        <FromToGrid
+          rows={["Not ranking", ...bands].map((band) => ({ key: band, label: `from ${band}` }))}
+          columns={bands.map((band) => ({ key: band, label: `to ${band}` }))}
+          cell={(from, to) => {
+            if (from === to) return { count: stayed[to], text: String(stayed[to]), label: `${stayed[to]} searches stayed in ${to}` };
+            const count = moves[`${from}.${to}`] ?? 0;
+            const colour = from === "Not ranking" ? CHART_SERIES_BLUE : bands.indexOf(from) > bands.indexOf(to) ? CHART_SERIES_TEAL : CHART_SERIES_AMBER;
+            return { count, text: String(count), colour, href: "#", label: `${count} searches from ${from} to ${to}` };
+          }}
+          legend={[
+            { key: "up", label: "Moved up a band", colour: CHART_SERIES_TEAL },
+            { key: "down", label: "Moved down a band", colour: CHART_SERIES_AMBER },
+            { key: "new", label: "Newly ranking", colour: CHART_SERIES_BLUE },
+            { key: "stayed", label: "Stayed" },
+          ]}
+        />
+      );
+    },
   },
   {
     id: "change-bars",

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SiteChartCard } from "./SiteChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "./SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart, rivalColour } from "@/src/ui/components/charts/SiteCharts";
 import { monthRow } from "./datedRows";
 import { formatMonthName, toCsv } from "./siteFormat";
 
@@ -101,6 +101,12 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
     rows = months.map((month) => monthRow(month, Object.fromEntries(websites.map((website) => [website.key, tracked.value(website.key, month, measure)])), { part: month === thisMonth }));
     drawn = rows.some((row) => websites.some((website) => row[website.key] !== null && row[website.key] !== undefined));
     headers = ["month", ...websites.map((website) => website.name)];
+    // Every website's line solid, as Generative Search draws a company and its rivals: a dashed line is an earlier period
+    // everywhere in the app (Search Console, Google Analytics), and thin dashed rivals drew these charts faint beside
+    // theirs (Anthony, 2 December 2026: "the brightness needs to be similar"). Yours is always the orange one, named
+    // "(you)", wherever it comes in the list; the others take the rivals' colours, each keeping its own when ticked off.
+    const others = tracked.websites.filter((website) => !website.isYou);
+    const colourOfWebsite = (website: YearWebsite) => website.isYou ? SITE_SERIES_COLOURS[0] : rivalColour(others.indexOf(website));
     chart = (
       <SiteLineChart
         data={rows}
@@ -109,8 +115,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
         series={websites.map((website) => ({
           key: website.key,
           name: website.isYou ? t("you", { host }) : website.name,
-          colour: SITE_SERIES_COLOURS[tracked.websites.indexOf(website) % SITE_SERIES_COLOURS.length],
-          dashed: !website.isYou,
+          colour: colourOfWebsite(website),
         }))}
       />
     );

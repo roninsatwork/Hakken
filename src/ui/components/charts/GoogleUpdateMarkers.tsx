@@ -17,8 +17,8 @@ import {
 import { api } from "@/convex/_generated/api";
 import { LAYER } from "@/src/ui/lib/layers";
 import { GoogleMark } from "./GoogleMark";
-import { chartDates } from "./datedRows";
-import { formatDay } from "./siteFormat";
+import { chartDates } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { formatDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 
 /**
  * Google's updates on every Sites chart that runs over dates (docs/plans/

@@ -1,6 +1,6 @@
 "use client";
 
-import { SiteTreemap, type SiteTreemapItem } from "@/src/app/(dashboard)/app/sites/_components/SiteTreemap";
+import { SiteTreemap, type SiteTreemapItem } from "@/src/ui/components/charts/SiteTreemap";
 import { formatNumber } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 

@@ -16,7 +16,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 
 import { keywordColumn, ShownHeading } from "../../_components/SearchConsoleTables";
-import { SITE_SERIES_COLOURS } from "../../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { datedRow } from "../../../sites/_components/datedRows";
 import { TableBar } from "@/src/ui/components/screens/TableBar";

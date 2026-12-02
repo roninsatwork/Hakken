@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChartReadoutTable, type ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
-import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { SearchConsoleChartCard } from "@/src/app/(dashboard)/app/search-console/_components/SearchConsoleChartCard";
 import { CompactList } from "./CompactList";
 import { Select } from "./Select";

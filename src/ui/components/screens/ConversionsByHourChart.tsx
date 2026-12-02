@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { ChartCard } from "./ChartCard";
 import { Checkbox } from "./Checkbox";
-import { SiteLineChart, type SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { CHART_COMPARATOR_GREY, CHART_PRIMARY_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_PALETTE } from "@/src/ui/components/charts/chartPalette";
 

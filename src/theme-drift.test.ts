@@ -29,7 +29,7 @@ const EXCLUDED_PATH_PARTS = [
   // The wiki map's starfield: Anthony chose the upstream framework's look for it, 2026-11-21
   // (wiki-sonae-catch-up-plan-2026-11-21.md, S3). Canvas dots take one colour each, never a theme token.
   "/ui/components/dots/dotsPalette.ts",
-  "/app/sites/_components/GoogleMark.tsx",
+  "/ui/components/charts/GoogleMark.tsx",
   "/e2e/",
   "/test/",
 ];

@@ -32,6 +32,8 @@ import { useMemo, useState, type ReactNode } from "react";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
 import { CHART_ACTIVE_BAR, CHART_CROSSHAIR, CHART_CURSOR, ChartReadoutTooltip, ChartTooltip, type ChartTooltipEntry } from "@/src/ui/components/charts/ChartTooltip";
 import {
+  CHART_EARLIER_LINE_WIDTH,
+  CHART_LINE_WIDTH,
   CHART_SERIES_AMBER,
   CHART_SERIES_BLUE,
   CHART_SERIES_ORANGE,
@@ -39,9 +41,10 @@ import {
   CHART_SERIES_SLATE,
   CHART_SERIES_TEAL,
   CHART_SERIES_VIOLET,
+  CHART_STRENGTH,
 } from "@/src/ui/components/charts/chartPalette";
 import { GoogleUpdateFrame, GoogleUpdateMarkers, googleKeyEntry, googleLegend, useGoogleUpdates, type GoogleUpdates } from "./GoogleUpdateMarkers";
-import { formatCompact, formatLogMark, formatMonthName, formatNumber, formatShortMonth } from "./siteFormat";
+import { formatCompact, formatLogMark, formatMonthName, formatNumber, formatShortMonth } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 
 /**
  * The Sites screens' charts: lines over time, stacked bands, and bars — drawn
@@ -71,6 +74,18 @@ export const SITE_SERIES_COLOURS = [
   CHART_SERIES_SLATE,
   CHART_SERIES_ROSE,
 ] as const;
+
+/**
+ * The colours of the websites or businesses drawn beside yours, in order. Yours is always orange
+ * (`SITE_SERIES_COLOURS[0]`) and every line is solid, so amber is left out: next to orange it read as a second you, as
+ * chilliapple did on Generative Search's Mentions (2 December 2026). The keyword page's list, shared.
+ */
+export const RIVAL_COLOURS = [CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_TEAL, CHART_SERIES_SLATE, CHART_SERIES_ROSE] as const;
+
+/** The colour of the rival at this place among the rivals, each keeping its own when others are ticked off. */
+export function rivalColour(at: number): string {
+  return RIVAL_COLOURS[at % RIVAL_COLOURS.length];
+}
 
 export type SiteSeries = {
   key: string;
@@ -164,7 +179,8 @@ const AXIS_PROPS = {
 /**
  * Which line is shaded, and which way. One line alone fills the area under it, its colour fading to nothing at the axis
  * (Anthony, 2026-10-29, every line chart, from Ahrefs' organic traffic); two or more lines stay bare, a comparison line
- * included. On a position scale 1 sits at the top, so the shading fills below the line, towards the bottom of Google,
+ * included. The wash is light (`CHART_STRENGTH.wash`, as the Dashboard's small lines), so the line itself carries the
+ * colour: at 45% it turned a lone orange line's chart brown (Anthony, 2 December 2026). On a position scale 1 sits at the top, so the shading fills below the line, towards the bottom of Google,
  * never the space above it (Anthony picked Way 3 of the keyword page, 27 November 2026, drawn this way).
  */
 export function lineShading(series: readonly SiteSeries[], reversed: boolean): { filled: SiteSeries | null; down: boolean } {
@@ -271,8 +287,8 @@ export function SiteLineChart({
             {filled ? (
               <defs>
                 <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={filled.colour} stopOpacity={0.45} />
-                  <stop offset="100%" stopColor={filled.colour} stopOpacity={0} />
+                  <stop offset="0%" stopColor={filled.colour} stopOpacity={CHART_STRENGTH.wash} />
+                  <stop offset="100%" stopColor={filled.colour} stopOpacity={CHART_STRENGTH.washEnd} />
                 </linearGradient>
               </defs>
             ) : null}
@@ -325,7 +341,7 @@ export function SiteLineChart({
                 dataKey={entry.key}
                 name={entry.name}
                 stroke={entry.colour}
-                strokeWidth={entry.dashed ? 1.5 : 2.25}
+                strokeWidth={entry.dashed ? CHART_EARLIER_LINE_WIDTH : CHART_LINE_WIDTH}
                 strokeDasharray={entry.dashed ? "5 4" : undefined}
                 dot={entry.marks || breakGaps || data.some(isPart) ? (props: Record<string, unknown>) => <PartDot {...props} solid={data.length < 3 || (breakGaps && alone(entry.key, props.index))} marks={entry.marks} /> : data.length < (pointDots ? 3 : 2)}
                 connectNulls={!breakGaps}
@@ -370,8 +386,9 @@ export function SiteStackedAreaChart({
                 name={entry.name}
                 stackId="stack"
                 stroke={entry.colour}
+                strokeWidth={CHART_LINE_WIDTH}
                 fill={entry.colour}
-                fillOpacity={0.35}
+                fillOpacity={CHART_STRENGTH.band}
                 isAnimationActive={false}
               />
             ))}
@@ -756,7 +773,7 @@ function BarLineChart({ data, series, line, xKey, height, scale, google, formatV
             {series.map((entry) => (
               <Bar key={entry.key} yAxisId="bars" dataKey={entry.key} name={entry.name} fill={entry.colour} radius={3} activeBar={CHART_ACTIVE_BAR} isAnimationActive={false} />
             ))}
-            <Line yAxisId="line" type="monotone" dataKey={line.key} name={line.name} stroke={line.colour} strokeWidth={2.25} dot={false} connectNulls isAnimationActive={false} />
+            <Line yAxisId="line" type="monotone" dataKey={line.key} name={line.name} stroke={line.colour} strokeWidth={CHART_LINE_WIDTH} dot={false} connectNulls isAnimationActive={false} />
             <GoogleUpdateMarkers google={google} />
           </ComposedChart>
         </ResponsiveContainer>

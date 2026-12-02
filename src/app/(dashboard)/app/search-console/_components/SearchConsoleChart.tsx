@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
-import { SITE_SERIES_COLOURS, SiteLineChart } from "../../sites/_components/SiteCharts";
+import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { shiftDay } from "../../sites/_components/siteRange";

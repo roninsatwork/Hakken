@@ -7,8 +7,8 @@ import { PageMap, type PageMapBox } from "@/src/ui/components/screens/PageMap";
 import { ChangeBars, type ChangeBar } from "@/src/ui/components/screens/ChangeBars";
 import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
 import { KindBars, type KindBarsRow } from "@/src/app/(dashboard)/app/_components/KindBars";
-import { SiteTreemap, type SiteTreemapItem } from "@/src/app/(dashboard)/app/sites/_components/SiteTreemap";
-import { SiteScatterChart, type SiteScatterGroup } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import { SiteTreemap, type SiteTreemapItem } from "@/src/ui/components/charts/SiteTreemap";
+import { SiteScatterChart, type SiteScatterGroup } from "@/src/ui/components/charts/SiteCharts";
 import {
   CHART_SERIES_ORANGE as ORANGE, CHART_SERIES_BLUE as BLUE, CHART_SERIES_TEAL as TEAL, CHART_SERIES_VIOLET as VIOLET,
   CHART_SERIES_AMBER as AMBER, CHART_COMPARATOR_GREY as GREY, CHART_SERIES_SLATE as SLATE,

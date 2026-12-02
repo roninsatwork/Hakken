@@ -23,7 +23,7 @@ import { useSiteSort } from "../../../_components/useSiteSort";
 import { ListHeldLine } from "../../../_components/SiteCoverage";
 import { YearChart } from "../../../_components/YearChart";
 import { YearBars } from "../../../_components/YearBars";
-import { SITE_SERIES_COLOURS } from "../../../_components/SiteCharts";
+import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { useYearSeries, type YearSeriesPoint } from "../../../_components/useYearSeries";
 
 type Status = "LIVE" | "LOST";

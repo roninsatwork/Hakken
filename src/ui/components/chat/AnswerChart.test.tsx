@@ -1,6 +1,6 @@
 import { renderWithProviders, screen } from "@/src/test/renderWithProviders";
 import { describe, expect, it, vi } from "vitest";
-import type { SiteSeries } from "@/src/app/(dashboard)/app/sites/_components/SiteCharts";
+import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import type { AnswerChart as Chart } from "@/convex/utils/assistantCharts";
 import { AnswerChart } from "./AnswerChart";
 
@@ -12,8 +12,8 @@ import { AnswerChart } from "./AnswerChart";
  */
 
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
-vi.mock("@/src/app/(dashboard)/app/sites/_components/SiteCharts", async (original) => ({
-  ...(await original<typeof import("@/src/app/(dashboard)/app/sites/_components/SiteCharts")>()),
+vi.mock("@/src/ui/components/charts/SiteCharts", async (original) => ({
+  ...(await original<typeof import("@/src/ui/components/charts/SiteCharts")>()),
   SiteLineChart: ({ data, series, sharedScale }: { data: Array<Record<string, unknown>>; series: SiteSeries[]; sharedScale?: boolean }) => (
     <ul data-testid="lines" data-shared={String(Boolean(sharedScale))}>
       {series.map((line) => (
