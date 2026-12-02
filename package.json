@@ -139,7 +139,7 @@
     "mammoth": {
       "argparse": "^2.0.1"
     },
-    "ws": "^8.20.1",
+    "ws": "^8.23.1",
     "eslint-plugin-react-hooks": "7.0.1",
     "readdir-glob": {
       "minimatch": "^11.0.9"
