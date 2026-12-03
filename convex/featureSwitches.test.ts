@@ -268,10 +268,11 @@ describe("a switched-off section is refused on the server (phase 2)", () => {
     const t = harness();
     const seeded = await seed(t, ["searchConsole"]);
     const asMember = t.withIdentity({ subject: seeded.memberId });
-    // Search Console's connection line shows on Visibility's keyword research too.
-    await expect(asMember.query(api.searchConsoleConnect.searchConsoleStatus, { siteId: seeded.holdId })).resolves.toBeDefined();
-    await t.run(async (ctx) => { await writeFeaturesOff(ctx, seeded.companyId, ["searchConsole", "visibility"]); });
-    await expect(asMember.query(api.searchConsoleConnect.searchConsoleStatus, { siteId: seeded.holdId })).rejects.toThrow(OFF);
+    // Search Console's country choices show on Google Analytics' screens too. (Its connection line, the example here until
+    // 3 December 2026, left Visibility when Keyword research's old keyword page went.)
+    await expect(asMember.query(api.searchConsoleCountries.searchConsoleCountryChoices, { siteId: seeded.holdId })).resolves.toBeDefined();
+    await t.run(async (ctx) => { await writeFeaturesOff(ctx, seeded.companyId, ["searchConsole", "googleAnalytics"]); });
+    await expect(asMember.query(api.searchConsoleCountries.searchConsoleCountryChoices, { siteId: seeded.holdId })).rejects.toThrow(OFF);
   });
 
   test("a platform administrator working in the company still reads it, as with every switch", async () => {

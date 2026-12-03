@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { hostOf, overviewTask, readGoogleResults, readKeywordOverviews, readSearchHistories, serpTask } from "./keywordResearchCalls";
+import { RESEARCH_CALLS, SERP_REQUEST_TIMEOUT_MS, hiddenAddresses, hostOf, overviewTask, readGoogleResults, readKeywordOverviews, readSearchHistories, serpTask } from "./keywordResearchCalls";
 import { searchPlaceOf } from "./utils/researchCountries";
 
 /** DataForSEO's answers as they arrive, cut to the fields read (shapes from their docs and the sandbox). */
@@ -20,7 +20,12 @@ const OVERVIEW = [{
 describe("Keyword research's calls", () => {
   test("ask for English, in the country chosen, deep enough to say 'not in the top 100'", () => {
     expect(overviewTask(["web design agency"], 2826)).toEqual({ keywords: ["web design agency"], location_code: 2826, language_code: "en", include_serp_info: true });
-    expect(serpTask("web design agency", 2840)).toEqual({ keyword: "web design agency", location_code: 2840, language_code: "en", depth: 100 });
+    expect(serpTask("web design agency", 2840)).toEqual({ keyword: "web design agency", location_code: 2840, language_code: "en", depth: 100, resolve_goto_urls: true });
+  });
+
+  test("wait for Google's results past the 260 seconds asking for real addresses can take", () => {
+    expect(RESEARCH_CALLS.serp.timeoutMs).toBe(SERP_REQUEST_TIMEOUT_MS);
+    expect(SERP_REQUEST_TIMEOUT_MS).toBeGreaterThan(260_000);
   });
 
   test("ask Google from the city a keyword names, else the whole country", () => {
@@ -63,6 +68,16 @@ describe("Keyword research's calls", () => {
       { position: 1, url: "https://a.test/one", domain: "a.test", title: "One" },
       { position: 2, url: "https://www.b.test/two", domain: "b.test", title: "Two" },
     ]);
+  });
+
+  test("count the results whose address Google hid behind a redirect link", () => {
+    const read = readGoogleResults([{ items: [
+      { type: "organic", rank_group: 1, url: "https://google.com/goto?url=CAESXgHEIkXX&gsessionid=abc", domain: "google.com", title: "One" },
+      { type: "organic", rank_group: 2, url: "https://ronins.co.uk/ai-agency/", domain: "ronins.co.uk", title: "Two" },
+      { type: "organic", rank_group: 3, url: "https://www.google.co.uk/goto?url=CAES", domain: "google.co.uk", title: "Three" },
+    ] }]);
+    expect(hiddenAddresses(read)).toBe(2);
+    expect(hiddenAddresses(read.slice(1, 2))).toBe(0);
   });
 
   test("compare hosts without www or case", () => {

@@ -1,0 +1,24 @@
+# Visibility → Keyword research → a keyword's Matching terms — the approved look (board "Ideas2" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: web design agency
+  page-header: ‹the record's name›
+select: Keyword research
+figures
+  figure: Matching terms
+  figure: Search volume
+  figure: Easy to reach
+  figure: You rank for
+table: Tick every idea on this page | Keyword | Volume | KD | Intent | Position | Page
+  table-bar
+    filter: Tick ideas to add them
+    download: Download CSV
+  table-controls
+    search: Find an idea…
+    filter: Search intent
+    filter: KD
+    filter: You
+  checkbox: Tick every idea on this page
+  table-footer
+    select: Rows per page

@@ -120,6 +120,9 @@ describe("check:drawing", () => {
     expect(check(filter(`<option value="every">All websites</option>`))).toHaveLength(1);
     expect(check(filter(`<option value="2026-11-02">2 November 2026</option>`))).toEqual([]);
     expect(check(`<!-- copied-from-app -->${filter(`<option value="">Every kind</option>`)}`)).toEqual([]);
+    // Usage's month menu: "This month" with no value, then the months before. A picker of dates, not a filter.
+    const months = `<div data-part="filter" data-part-label="This month"><select aria-label="Month"><option value="">This month</option><option value="2026-11">November 2026</option><option value="2026-10">October 2026</option></select></div>`;
+    expect(check(months)).toEqual([]);
   });
 
   it("refuses a switch on a chart, a table or a form, and leaves a copy of today's page alone", () => {

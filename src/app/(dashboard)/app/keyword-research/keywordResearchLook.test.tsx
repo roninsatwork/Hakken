@@ -7,19 +7,25 @@ import { expectApprovedLook } from "@/src/test/lookOutline";
 import { ANSWERS, CONSOLE_SERIES, CONSOLE_STATUS, GAP, IDEAS, LIST, LISTS, LOOKUPS, OVERVIEW, RESULTS, SETUP, STARTS, answerResearch } from "@/src/test/keywordResearchFixtures";
 import KeywordResearchPage from "./page";
 import LookupLayout from "./[lookupId]/layout";
-import LookupOverviewPage from "./[lookupId]/page";
+import KeywordPage from "./[lookupId]/page";
 import LookupResultsPage from "./[lookupId]/results/page";
+import ResultPage from "./[lookupId]/results/[position]/page";
 import ResearchListPage from "./lists/[listId]/page";
 import LookupIdeasPage from "./[lookupId]/ideas/page";
 import LookupAnswersPage from "./[lookupId]/ai/page";
+import AnswerPage from "./[lookupId]/ai/[engine]/page";
 import CompetitorStartPage from "./competitor/[rivalSiteId]/page";
+import PastLookupsPage from "./past/page";
+import CompetitorsPage from "./competitors/page";
+import ResearchListsPage from "./lists/page";
 
 /**
- * Keyword research holds to the looks Anthony approved on the "Keyword
- * research" canvas, 2026-10-04 (docs/plans/active/keyword-research-plan.md;
- * design-drift-plan D4): each screen, rendered with sample rows
- * in English, reads as the outline saved beside its board in
- * docs/plans/assets/keyword-research/look/.
+ * Keyword research holds to the looks Anthony approved (design-drift-plan D4): each screen, rendered with sample rows
+ * in English, reads as the outline saved beside its board. Every page keeps a board of "Keyword research, four pages
+ * three ways", 2026-12-03 (docs/plans/active/keyword-research-four-pages-plan-2026-12-03.md,
+ * docs/plans/assets/keyword-research-four-pages/look/): the four pages in the menu, a keyword's own page, and Google's
+ * results, a page for each kind of idea and What the AI says with their click-throughs, built from the options chosen
+ * on 3 December 2026 ("just build it").
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/app/keyword-research", params: {} as Record<string, string>, search: "" }));
@@ -35,7 +41,7 @@ vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLi
 vi.mock("@/src/ui/components/layout/Header", () => ({ default: () => null }));
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
 
-const PLAN = "keyword-research";
+const FOUR_PAGES = "keyword-research-four-pages";
 
 function answer() {
   answerResearch(
@@ -77,64 +83,105 @@ afterEach(() => {
 });
 
 describe("Keyword research's approved looks", () => {
-  it("Main", async () => {
+  it("LookUp2", async () => {
     at("/app/keyword-research");
     const { container } = render(<KeywordResearchPage />);
     await screen.findByText("brand identity prism");
-    await expectApprovedLook(container, PLAN, "Main", "Visibility → Keyword research");
+    await expectApprovedLook(container, FOUR_PAGES, "LookUp2", "Visibility → Keyword research → Look up");
   });
 
-  it("Overview", async () => {
+  it("Past2", async () => {
+    at("/app/keyword-research/past");
+    const { container } = render(<PastLookupsPage />);
+    await screen.findByText("website redesign cost");
+    await expectApprovedLook(container, FOUR_PAGES, "Past2", "Visibility → Keyword research → Past lookups");
+  });
+
+  it("Tracked2", async () => {
+    at("/app/keyword-research/competitors");
+    const { container } = render(<CompetitorsPage />);
+    await screen.findByText("pixelfield.co.uk");
+    await expectApprovedLook(container, FOUR_PAGES, "Tracked2", "Visibility → Keyword research → Competitors");
+  });
+
+  it("Lists2", async () => {
+    at("/app/keyword-research/lists");
+    const { container } = render(<ResearchListsPage />);
+    await screen.findByText("AI services");
+    await expectApprovedLook(container, FOUR_PAGES, "Lists2", "Visibility → Keyword research → Research lists");
+  });
+
+  it("Keyword", async () => {
     at("/app/keyword-research/lookup_1", { lookupId: "lookup_1" });
     let container!: HTMLElement;
     await act(async () => {
-      ({ container } = render(<LookupLayout><LookupOverviewPage /></LookupLayout>));
+      ({ container } = render(<LookupLayout><KeywordPage /></LookupLayout>));
     });
-    await screen.findByText("Improve your page");
-    await expectApprovedLook(container, PLAN, "Overview", "Visibility → Keyword research → a keyword's Overview");
+    await screen.findByText("Google's top five");
+    await expectApprovedLook(container, FOUR_PAGES, "Keyword", "Visibility → Keyword research → a keyword's own page");
   });
 
-  it("Results", async () => {
+  it("Results2", async () => {
     at("/app/keyword-research/lookup_1/results", { lookupId: "lookup_1" });
     let container!: HTMLElement;
     await act(async () => {
       ({ container } = render(<LookupLayout><LookupResultsPage /></LookupLayout>));
     });
-    await screen.findByText("MadeByShape: Web Design Agency");
-    await expectApprovedLook(container, PLAN, "Results", "Visibility → Keyword research → a keyword's Google's results");
+    await screen.findByText("madebyshape.co.uk/");
+    await expectApprovedLook(container, FOUR_PAGES, "Results2", "Visibility → Keyword research → a keyword's Google's results");
   });
 
-  it("Ideas", async () => {
+  it("ResultPage", async () => {
+    at("/app/keyword-research/lookup_1/results/3", { lookupId: "lookup_1", position: "3" });
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = render(<LookupLayout><ResultPage /></LookupLayout>));
+    });
+    await screen.findByText("Web Design Agency London | Plug & Play");
+    await expectApprovedLook(container, FOUR_PAGES, "ResultPage", "Visibility → Keyword research → a result's own page");
+  });
+
+  it("Ideas2", async () => {
     at("/app/keyword-research/lookup_1/ideas", { lookupId: "lookup_1" }, "kind=terms");
     let container!: HTMLElement;
     await act(async () => {
       ({ container } = render(<LookupLayout><LookupIdeasPage /></LookupLayout>));
     });
     await screen.findAllByText("web design agency near me");
-    await expectApprovedLook(container, PLAN, "Ideas", "Visibility → Keyword research → a keyword's Keyword ideas");
+    await expectApprovedLook(container, FOUR_PAGES, "Ideas2", "Visibility → Keyword research → a keyword's Matching terms");
   });
 
-  it("Ai", async () => {
+  it("Ai1", async () => {
     at("/app/keyword-research/lookup_1/ai", { lookupId: "lookup_1" });
     let container!: HTMLElement;
     await act(async () => {
       ({ container } = render(<LookupLayout><LookupAnswersPage /></LookupLayout>));
     });
     await screen.findByText("“Which web design agency should I use in the UK?”");
-    await expectApprovedLook(container, PLAN, "Ai", "Visibility → Keyword research → a keyword's What the AI says");
+    await expectApprovedLook(container, FOUR_PAGES, "Ai1", "Visibility → Keyword research → a keyword's What the AI says");
   });
 
-  it("StartFrom", async () => {
+  it("AiAnswer", async () => {
+    at(`/app/keyword-research/lookup_1/ai/${ANSWERS.engines[1].engine}`, { lookupId: "lookup_1", engine: ANSWERS.engines[1].engine });
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = render(<LookupLayout><AnswerPage /></LookupLayout>));
+    });
+    await screen.findByText(/Some agencies to consider/);
+    await expectApprovedLook(container, FOUR_PAGES, "AiAnswer", "Visibility → Keyword research → an AI platform's answer");
+  });
+
+  it("TrackedSite", async () => {
     at("/app/keyword-research/competitor/rival_1", { rivalSiteId: "rival_1" }, "site=site_1");
     const { container } = render(<CompetitorStartPage />);
     await screen.findByText("how much does a website cost uk");
-    await expectApprovedLook(container, PLAN, "StartFrom", "Visibility → Keyword research → Start from a competitor");
+    await expectApprovedLook(container, FOUR_PAGES, "TrackedSite", "Visibility → Keyword research → a competitor");
   });
 
   it("List", async () => {
     at("/app/keyword-research/lists/list_1", { listId: "list_1" });
     const { container } = render(<ResearchListPage />);
     await screen.findByText("web design agency near me");
-    await expectApprovedLook(container, PLAN, "List", "Visibility → Keyword research → a research list");
+    await expectApprovedLook(container, FOUR_PAGES, "List", "Visibility → Keyword research → a research list");
   });
 });

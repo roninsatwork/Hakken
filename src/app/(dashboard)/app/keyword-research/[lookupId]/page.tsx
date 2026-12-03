@@ -1,233 +1,245 @@
 "use client";
 
+import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, ListChecks, TextSearch } from "lucide-react";
+import { useMutation } from "convex/react";
+import { ArrowRight, Plus, TextSearch } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/src/ui/components/screens/Button";
-import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { lookupSees } from "@/convex/utils/sees/research";
+import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { Meter } from "@/src/ui/components/screens/Meter";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { CUT_COLUMN, PositionCell } from "../../sites/_components/SiteCells";
-import { SiteViewSwitch } from "../../sites/_components/SiteViewSwitch";
-import { formatNumber, formatVisits } from "../../sites/_components/siteFormat";
-import { useSitePager } from "../../sites/_components/useSitePagedTable";
-import { useSiteParam } from "../../sites/_components/useSiteParam";
-import { useSiteSortedList, type SiteSortColumns } from "../../sites/_components/useSiteSort";
+import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { Select } from "@/src/ui/components/screens/Select";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { formatDate } from "@/src/lib/dates";
+import { ExternalUrlCell } from "../../sites/_components/SiteCells";
+import { monthRow } from "../../sites/_components/datedRows";
+import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
+import { newListHref } from "../_components/KeywordActions";
 import { LookupState } from "../_components/LookupState";
-import { AnswersCard, ForWebsiteSection, IdeasCardWaiting, MonthsChart, SearchesByCountry, TopFive } from "../_components/OverviewParts";
-import { DifficultyCell, FigureCell, IntentWord, ResearchSection, useCountryName, usePlaceIn } from "../_components/ResearchCells";
-import { KeywordOpener, useOpenKeyword } from "../_components/KeywordActions";
-import { IDEA_KEYS, IDEA_KINDS, difficultyWord, ideaKindOf, isIntent, type IdeaKey } from "../_components/researchWords";
-import { ideasHref, lookupHref, useLookupIdeas, useLookupOverview, type LookupIdeas, type LookupOverview } from "../_components/useLookup";
+import { ResearchFrame } from "../_components/ResearchFrame";
 import { ResearchSees } from "../_components/ResearchSees";
-import { lookupSees } from "@/convex/utils/sees/research";
+import { OneLine, useCountryName } from "../_components/ResearchCells";
+import { IDEA_KINDS, difficultyWord, isIntent, readableAddress } from "../_components/researchWords";
+import { PAST_LOOKUPS_HREF, ideasHref, lookupHref, useLookupOverview, type LookupOverview } from "../_components/useLookup";
+
+/** The chart's months: the newest 12 the lookup holds, as drawn. */
+const MONTHS_SHOWN = 12;
+/** Google's results the page lists: the first five, as drawn. */
+const TOP_SHOWN = 5;
+/** "A new list" in the list picker: its own page, with the keyword carried over. */
+const NEW_LIST = "new";
 
 /**
- * A keyword's overview (board 2 of the approved drawings, docs/plans/active/
- * keyword-research-plan.md): how many search for it, how hard the top ten
- * is, the visits the top result gets and what searchers want; what it means
- * for the website it is measured against; its last 24 months; its searches
- * by country; the first of its keyword ideas; Google's top five; and what
- * the AI says. While the Keyword research agent buys it the page says so and
- * fills in by itself; a lookup that failed says why, with Look up again.
+ * A keyword's own page (board "Keyword" of keyword-research-four-pages-plan-2026-12-03.md, Option 2 of Past lookups;
+ * Anthony, 2 December 2026: "this with a click through detail page", "that can add to a list"). In Keyword research's
+ * frame, Past lookups lit: four boxes (search volume, keyword difficulty, search intent and where the website was on
+ * Google), Add to a list, the search volume of its last 12 months, and Google's top five.
  *
- * Opening the overview never buys the ideas or the AI's answers: each card
- * shows them once they are held, and until then says what they cost and
- * opens their own screen, which buys them.
+ * Google's results in full, the three kinds of idea and What the AI says each open from a quiet link at the foot of the
+ * page, and wear its header with the way back here. Opening this page buys nothing.
  */
-export default function LookupOverviewPage() {
-  const t = useTranslations("keywordResearch.overview");
+export default function KeywordPage() {
+  const t = useTranslations("keywordResearch.keyword");
   const tk = useTranslations("keywordResearch");
+  const countryName = useCountryName();
   const lookup = useLookupOverview();
   // The lookup's layout draws the loading and not-found states.
   if (!lookup) return null;
 
-  const host = lookup.forWebsite?.host ?? null;
-  const figures = lookup.overview;
-
+  const country = countryName(lookup.locationCode, lookup.country);
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        icon={<TextSearch className="h-6 w-6 text-brand" />}
-        title={t("title")}
-        description={host ? t("description", { host }) : t("descriptionNoWebsite")}
-      />
+    <ResearchFrame
+      current="past"
+      header={
+        <DetailHeader
+          back={{ label: tk("lookup.back"), href: PAST_LOOKUPS_HREF }}
+          icon={<TextSearch className="h-6 w-6 text-brand" />}
+          title={lookup.keyword}
+          description={t("description")}
+          pills={
+            <>
+              <TagLabel>{country}</TagLabel>
+              {lookup.state === "WAITING" ? (
+                <StatusLabel tone="info" icon="working">{tk("lookup.waiting")}</StatusLabel>
+              ) : lookup.state === "FAILED" ? (
+                <StatusLabel tone="danger">{tk("lookup.failed")}</StatusLabel>
+              ) : (
+                <TagLabel>{t("lookedUpOn", { day: formatDate(lookup.openedAt, { options: { day: "numeric", month: "long" } }) })}</TagLabel>
+              )}
+            </>
+          }
+        />
+      }
+    >
       <ResearchSees screen="overview" seen={lookupSees(lookup)} />
       {lookup.sample ? <Notice>{tk("sample")}</Notice> : null}
       <LookupState lookup={lookup} />
-      {figures ? (
-        <>
-          <OverviewFigures lookup={lookup} figures={figures} />
-          {lookup.forWebsite ? <ForWebsiteSection lookup={lookup} forWebsite={lookup.forWebsite} figures={figures} /> : null}
-          <OverviewCharts lookup={lookup} figures={figures} />
-          <IdeasPreview lookup={lookup} />
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <TopFive lookup={lookup} />
-            <AnswersCard lookup={lookup} />
-          </div>
-        </>
-      ) : lookup.state === "WAITING" ? (
-        <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
-      ) : null}
-    </div>
+      {lookup.overview ? <KeywordFigures lookup={lookup} figures={lookup.overview} /> : null}
+      {lookup.canLookUp ? <AddToList lookup={lookup} /> : null}
+      {lookup.overview ? <MonthsBars lookup={lookup} months={lookup.overview.monthly} /> : null}
+      {lookup.top ? <TopFive lookup={lookup} /> : null}
+      <MoreOnKeyword lookup={lookup} />
+    </ResearchFrame>
   );
 }
 
 type Figures = NonNullable<LookupOverview["overview"]>;
 
-/** The four figures across the top: searches a month, difficulty, the visits the top result gets, and intent. */
-function OverviewFigures({ lookup, figures }: { lookup: LookupOverview; figures: Figures }) {
-  const t = useTranslations("keywordResearch.overview");
+/** The four boxes: search volume, keyword difficulty, search intent, and where the website was on Google. */
+function KeywordFigures({ lookup, figures }: { lookup: LookupOverview; figures: Figures }) {
+  const t = useTranslations("keywordResearch.keyword");
   const tk = useTranslations("keywordResearch");
   const ts = useTranslations("sites.keywordRecord.about.searchIntents");
-  const countryName = useCountryName();
-  const top = lookup.topResult;
+  const forWebsite = lookup.forWebsite;
+  const day = lookup.serpBoughtAt ? formatDate(lookup.serpBoughtAt, { options: { day: "numeric", month: "long" } }) : null;
+  const positionDetail = !forWebsite
+    ? t("positionNoWebsite")
+    : forWebsite.position !== null && day
+      ? t("positionDetail", { host: forWebsite.host, day })
+      : forWebsite.notInTop100
+        ? t("positionNotInTop100")
+        : undefined;
   return (
     <FigureRow>
       <Figure
         label={t("volume")}
         value={figures.volume === null ? <NoFigure /> : formatNumber(figures.volume)}
-        // The country only: no cost per click (Anthony, 2026-11-03, on every guessed money figure: "Yes, all of it").
-        detail={<span className="text-secondary">{t("volumeDetail", { country: countryName(lookup.locationCode, lookup.country) })}</span>}
+        detail={<OneLine>{t("volumeDetail")}</OneLine>}
       />
       <Figure
-        label={t("difficulty")}
-        value={figures.difficulty === null ? <NoFigure /> : (
-          <>
-            {figures.difficulty} <span className="text-[13px] font-normal text-secondary">{tk(`difficulty.${difficultyWord(figures.difficulty)}`)}</span>
-          </>
-        )}
-        detail={
-          <div className="mt-1 flex flex-col gap-2">
-            <Meter value={figures.difficulty === null ? null : figures.difficulty / 100} size="md" />
-            {figures.topTenLinkingSites !== null ? (
-              <span className="text-secondary">{t("difficultyDetail", { count: formatNumber(figures.topTenLinkingSites) })}</span>
-            ) : null}
-          </div>
-        }
-      />
-      <Figure
-        label={t("topVisits")}
-        href={lookupHref(lookup.lookupId, "results")}
-        value={top ? formatVisits(top.visits) : <NoFigure />}
-        detail={top ? (
-          <span className="text-secondary">
-            {top.keywords === null ? t("topVisitsDomain", { domain: top.domain }) : t("topVisitsDetail", { keywords: formatNumber(top.keywords), domain: top.domain })}
-          </span>
-        ) : undefined}
+        label={t("kd")}
+        value={figures.difficulty === null ? <NoFigure /> : formatNumber(figures.difficulty)}
+        detail={figures.difficulty === null ? undefined : <OneLine>{tk(`difficulty.${difficultyWord(figures.difficulty)}`)}</OneLine>}
       />
       <Figure
         label={t("intent")}
         value={isIntent(figures.intent) ? tk(`intents.${figures.intent}`) : <NoFigure />}
-        detail={isIntent(figures.intent) ? <span className="text-secondary">{ts(figures.intent)}</span> : undefined}
+        detail={isIntent(figures.intent) ? <OneLine>{ts(figures.intent)}</OneLine> : undefined}
+      />
+      <Figure
+        label={t("position")}
+        value={forWebsite?.position == null ? <NoFigure /> : formatNumber(forWebsite.position)}
+        detail={positionDetail ? <OneLine>{positionDetail}</OneLine> : undefined}
       />
     </FigureRow>
   );
 }
 
-/** The 24 months beside the searches by country, as drawn: the chart the wider. */
-function OverviewCharts({ lookup, figures }: { lookup: LookupOverview; figures: Figures }) {
-  const placeIn = usePlaceIn();
+/** Add to a list (board "Keyword"): pick one of the company's lists, or a new one, and add the keyword to it. */
+function AddToList({ lookup }: { lookup: LookupOverview }) {
+  const t = useTranslations("keywordResearch.keyword");
+  const tl = useTranslations("keywordResearch.lookup");
+  const router = useRouter();
+  const addToList = useMutation(api.keywordResearch.addToResearchList);
+  const { run, isBusy } = useAdminAction({ scope: "keyword-research-keyword" });
+  const [chosen, setChosen] = useState<string>(lookup.lists[0]?.listId ?? NEW_LIST);
+  const [addedTo, setAddedTo] = useState<string | null>(null);
+  const add = async () => {
+    if (chosen === NEW_LIST) {
+      router.push(newListHref(lookup));
+      return;
+    }
+    const list = lookup.lists.find((entry) => entry.listId === chosen);
+    const outcome = await run(() => addToList({ listId: chosen as Id<"researchLists">, items: [{ keyword: lookup.keyword, locationCode: lookup.locationCode }] }), { fallbackMessage: tl("addFailed") });
+    if (outcome.ok && list) setAddedTo(list.name);
+  };
+  const chosenName = chosen === NEW_LIST ? t("newList") : lookup.lists.find((entry) => entry.listId === chosen)?.name ?? "";
   return (
-    <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-      <MonthsChart lookup={lookup} figures={figures} place={placeIn(lookup.locationCode, lookup.country)} />
-      <SearchesByCountry lookup={lookup} />
-    </div>
+    <SettingsCard title={t("addToList")}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select
+          aria-label={t("list")}
+          value={chosen}
+          onChange={(next) => {
+            setChosen(next);
+            setAddedTo(null);
+          }}
+          chip={{ label: t("list"), choice: chosenName, changed: false }}
+        >
+          {lookup.lists.map((list) => <option key={list.listId} value={list.listId}>{list.name}</option>)}
+          <option value={NEW_LIST}>{t("newList")}</option>
+        </Select>
+        <PagePrimaryAction icon={<Plus className="h-4 w-4" />} disabled={isBusy()} onClick={() => void add()}>{t("add")}</PagePrimaryAction>
+        {addedTo ? <StatusLabel tone="success">{tl("addedTo", { list: addedTo })}</StatusLabel> : null}
+      </div>
+      <p className="text-[12px] text-muted">{t("addNote")}</p>
+    </SettingsCard>
   );
 }
 
-/** The Overview shows the first eight ideas of a kind, as drawn; the rest are on Keyword ideas. */
-const IDEAS_SHOWN = 8;
-
-type Idea = LookupIdeas["rows"][number];
-
-const IDEA_SORTS: SiteSortColumns<Idea, "keyword" | "intent" | "volume" | "difficulty" | "position"> = {
-  keyword: { value: (row) => row.keyword, first: "asc" },
-  intent: { value: (row) => row.intent, first: "asc" },
-  volume: { value: (row) => row.volume, first: "desc" },
-  difficulty: { value: (row) => row.difficulty, first: "asc" },
-  position: { value: (row) => row.position, first: "asc" },
-};
-const ideaKeyword = (row: Idea) => row.keyword;
-
-/**
- * Keyword ideas on the Overview (board 2): the first eight of each kind, the
- * most searched first, once the ideas are held — and until then a line on
- * what they cost and the way to Keyword ideas, which buys them.
- */
-function IdeasPreview({ lookup }: { lookup: LookupOverview }) {
-  const t = useTranslations("keywordResearch.overview");
-  const ti = useTranslations("keywordResearch.ideas");
-  const tc = useTranslations("keywordResearch.columns");
-  const router = useRouter();
-  const [key, setKey] = useSiteParam<IdeaKey>("idea", "terms", IDEA_KEYS);
-  const kind = ideaKindOf(key);
-  const ideas = useLookupIdeas(kind);
-  const first = ideas?.rows.slice(0, IDEAS_SHOWN);
-  const { rows: sorted, tableSort } = useSiteSortedList(first, IDEA_SORTS, { opening: "volume", name: ideaKeyword, table: "ideas" });
-  const pager = useSitePager(sorted, { table: "ideas" });
-  const opener = useOpenKeyword({ locationCode: lookup.locationCode, siteId: lookup.forWebsite?.siteId ?? null });
-  const counts = ideas?.counts ?? null;
-  const held = counts !== null && IDEA_KINDS.some((entry) => counts[entry.kind] !== null);
-  const total = counts?.[kind] ?? 0;
-
-  if (!held) return <IdeasCardWaiting lookup={lookup} waiting={ideas?.state === "WAITING"} />;
-
+/** Search volume each month: a bar a month for the newest 12 months the lookup holds, every month whole. */
+function MonthsBars({ lookup, months }: { lookup: LookupOverview; months: Figures["monthly"] }) {
+  const t = useTranslations("keywordResearch.keyword");
+  const shown = months.slice(-MONTHS_SHOWN);
+  const rows = shown.map((point) => monthRow(point.month, { volume: point.volume }));
+  const first = shown[0]?.month;
+  const last = shown[shown.length - 1]?.month;
   return (
-    <ResearchSection title={t("ideasTitle")} description={t("ideasHint")}>
-      <SiteViewSwitch
-        label={ti("kindLabel")}
-        value={key}
-        onChange={setKey}
-        options={IDEA_KINDS.map((entry) => ({
-          value: entry.key,
-          label: counts[entry.kind] !== null ? ti("kindWithCount", { kind: ti(`kinds.${entry.key}.title`), count: formatNumber(counts[entry.kind]) }) : ti(`kinds.${entry.key}.title`),
-        }))}
-      />
-      <DataTable
-        rows={pager.pageRows}
-        rowKey={ideaKeyword}
-        onRowClick={lookup.canLookUp ? (row) => void opener.open(row.keyword) : undefined}
-        cardHeader={
-          <TableBar
-            title={ti(`kinds.${key}.title`)}
-            noun="ideas"
-            footer={{ isLoading: ideas === undefined, totalCount: total }}
-            actions={
-              total > 0 ? (
-                <Button variant="quiet" onClick={() => router.push(ideasHref(lookup.lookupId, key))} className="inline-flex items-center gap-1.5">
-                  {t("seeAllIdeas", { count: formatNumber(total) })}
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Button>
-              ) : undefined
-            }
-          />
-        }
-        empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: t("ideasKindNotYet") }}
-        footer={{
-          ...pager.footer,
-          note: ti(`kinds.${key}.hint`, { keyword: lookup.keyword }),
-          labels: { showing: (start: number, end: number) => t("ideasShowing", { start, end, total: formatNumber(total) }) },
-        }}
-        sort={tableSort}
+    <ChartCard
+      title={t("monthsTitle")}
+      hint={first && last ? t("monthsHint", { from: formatMonth(first), to: formatMonth(last) }) : undefined}
+      exportName={`${lookup.keyword.replace(/\s+/g, "-")}-search-volume`}
+      csv={() => toCsv([t("month"), t("volume")], shown.map((point) => [point.month, point.volume]))}
+      enoughData={rows.length > 0}
+    >
+      <SiteBarChart data={rows} height={240} series={[{ key: "volume", name: t("volume"), colour: CHART_SERIES_ORANGE }]} />
+    </ChartCard>
+  );
+}
+
+/** Google's top five: the pages Google showed first, each opening the page itself. */
+function TopFive({ lookup }: { lookup: LookupOverview }) {
+  const t = useTranslations("keywordResearch.keyword");
+  const tc = useTranslations("keywordResearch.columns");
+  const day = lookup.serpBoughtAt ? formatDate(lookup.serpBoughtAt, { options: { day: "numeric", month: "long" } }) : null;
+  return (
+    <ChartCard title={t("topFive")} hint={day ? t("topFiveHint", { day }) : undefined}>
+      <CompactList
+        rows={(lookup.top ?? []).slice(0, TOP_SHOWN)}
+        rowKey={(row) => `${row.position}-${row.url}`}
+        empty={t("noResults")}
         columns={[
-          { key: "keyword", header: tc("keyword"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <KeywordOpener keyword={row.keyword} canLookUp={lookup.canLookUp} opener={opener} /> },
-          { key: "intent", header: tc("intent"), sortable: true, cell: (row) => <IntentWord intent={row.intent} /> },
-          { key: "volume", header: tc("volume"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
-          { key: "difficulty", header: tc("difficulty"), align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.difficulty} /> },
-          {
-            key: "position",
-            header: tc("position"),
-            align: "right",
-            sortable: true,
-            cell: (row) => (row.position === null ? <NoFigure /> : <PositionCell position={row.position} />),
-          },
+          { key: "position", header: tc("position"), className: "w-[200px]", cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{row.position}</span> },
+          { key: "page", header: tc("page"), className: "max-w-0", cell: (row) => <ExternalUrlCell url={row.url} label={readableAddress(row.url)} cut /> },
         ]}
       />
-    </ResearchSection>
+    </ChartCard>
+  );
+}
+
+/**
+ * The keyword's other pages (Anthony, 3 December 2026: "just build it", of the boards drawn three ways): Google's results in
+ * full, a page for each kind of idea and What the AI says, as quiet links at the foot of the page.
+ */
+function MoreOnKeyword({ lookup }: { lookup: LookupOverview }) {
+  const t = useTranslations("keywordResearch.keyword");
+  const tl = useTranslations("keywordResearch.lookup");
+  const links = [
+    { href: lookupHref(lookup.lookupId, "results"), label: tl("results") },
+    ...IDEA_KINDS.map(({ key }) => ({ href: ideasHref(lookup.lookupId, key), label: tl(`ideaKinds.${key}`) })),
+    { href: lookupHref(lookup.lookupId, "ai"), label: tl("ai") },
+  ];
+  return (
+    <nav aria-label={t("more")} className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
+      <span className="text-muted">{t("more")}</span>
+      {links.map((link) => (
+        <Link key={link.href} href={link.href} className="inline-flex items-center gap-1.5 text-secondary hover:text-foreground">
+          {link.label}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      ))}
+    </nav>
   );
 }

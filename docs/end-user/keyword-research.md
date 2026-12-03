@@ -37,6 +37,32 @@ credits are available in your deployment. The broader product vision remains
 in [PRODUCT.md](../../PRODUCT.md); keyword metrics and sample AI answers do
 not establish a complete asset profit-and-loss or causal business result.
 
+## The four pages
+
+Since 3 December 2026 Keyword research is four pages, with a menu beside each:
+
+- **Look up** (`/app/keyword-research`) takes one line of keywords split by
+  commas, a country and your website as chips, and says what a keyword costs.
+  Your last five lookups sit under it.
+- **Past lookups** (`/app/keyword-research/past`) counts what was looked up,
+  then lists every lookup, newest first. Country and search intent narrow it.
+  Each row opens the keyword's own page: its search volume, keyword
+  difficulty, search intent and your website's position, then Add to a list,
+  the search volume of the last 12 months and Google's top five. Links under
+  it open Google's results, the three kinds of keyword idea and What the AI
+  says. Opening the keyword's own page buys nothing. Each of those pages
+  shows the keyword's country, search volume and KD under its title, and
+  goes back to the keyword's page. A row on Google's results opens that
+  result's own page, and a row on What the AI says opens that platform's
+  whole answer. Neither of those two pages buys anything.
+- **Competitors** (`/app/keyword-research/competitors`) lists the website's
+  competitors with their content gap, organic keywords and the visits its gap
+  brings it. Each row opens
+  the competitor's own page, where keywords can be ticked and added to a list.
+  These figures come from what Visibility already holds, so nothing is bought.
+- **Research lists** (`/app/keyword-research/lists`) counts and lists your
+  lists, with rename and delete on each row. Each opens the list's own page.
+
 ## Prepare a lookup
 
 Choose the country and, where useful, one of your company's owned websites
@@ -67,10 +93,13 @@ fresh results already exist, Hakken can reuse them rather than buying them
 again. The freshness period is configured by limits and can differ from what
 you regard as a suitable reporting window.
 
-**Look up again** deliberately requests fresh data even when an earlier
-observation is recent. Additional parts, including detailed Google results,
-Ideas and What the AI says, can also start purchases when first opened or
-when their data needs refresh. Read the displayed cost/context before
+**Look up again** shows when a lookup failed, and buys it again. Since
+3 December 2026 a finished lookup has no Look up again button. Google's
+results, each kind of keyword idea and What the AI says buy their figures
+when they open. Opening one again is free while its figures are newer than
+the days a lookup is kept (30 to start). The note at the foot of each page
+says both.
+**Ask again** on What the AI says buys new answers. Read the displayed cost/context before
 opening a new part. Visiting a detail page should not be treated as a
 universal free read of a static database.
 
@@ -111,22 +140,31 @@ company's objectives.
 
 ## Google results, ideas and AI answers
 
-The Google result view can show the top results and where the selected
-website or its competitors appeared within the top hundred observation.
-Additional detail about leading pages includes strength, linking websites,
-estimated visits and other searches associated with them. “Not in the top
+**Google's results** opens with four boxes: your position, how many
+competitors are in the top 10, the strongest page and the top 10's traffic.
+The table lists the ten pages Google showed first, with Position, Page rank
+(out of 1,000), Ref. domains, Traffic and Keywords. Who and Classification
+narrow it. Where you are sits under it, with your position and your
+competitors' in Google's top 100. A page's own screen adds its title on
+Google, its top keyword and its address. “Not in the top
 hundred” is a bounded observation, not a claim that no page from the website
 could ever appear for any searcher.
 
-Ideas combines terms matching the topic, question searches and terms leading
-pages also rank for. The number retained is limited by company settings.
+**Keyword ideas** is a page for each kind: Matching terms, Questions and
+Also rank for. Four boxes count the ideas, their search volume, the ones
+that are easy to reach (KD under 30) and the ones you rank for. Search
+intent, KD and You narrow the table. The number retained is limited by company settings.
 A suggested phrase is a research candidate, not an automatic addition to a
 tracking list and not evidence that your company should publish an article
 for every term. Select a coherent shortlist rather than treating a long
 ideas table as a ready-made content plan.
 
-**What the AI says** uses a question behind the keyword and asks supported
-assistants, alongside Google's AI Overview search information where returned.
+**What the AI says** asks four AI platforms a prompt behind the keyword,
+alongside Google's AI Overview search information where returned. Four
+boxes count the AI mentions of you, the platforms that name a competitor,
+the brands named and the AI citations. The table has a row per platform,
+then Named most and Fan-out queries. A platform's own page shows its answer
+word for word, the brands it names in order and the pages it cites.
 The question is a different input from the original short search phrase.
 Review it when interpreting which businesses an answer names. A named brand
 or citation in one observed answer is not a stable recommendation rate,
@@ -146,8 +184,9 @@ members can use the same company list within their permissions; it is not a
 personal private note or a global list for all Hakken customers.
 
 Lists have bounded capacity, and the backend validates names, membership and
-items rather than trusting an edited address. You can rename a list, remove
-terms or delete the list through the available controls. Removing a research
+items rather than trusting an edited address. You can rename or delete a list
+from its row or its own page. To remove terms, tick them on the list's page and
+press **Take off**. A tracked term shows a tick after its name. Removing a research
 list entry is different from erasing the shared purchased observation or
 removing an already tracked search from a website.
 

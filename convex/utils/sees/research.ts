@@ -90,12 +90,17 @@ export function resultsSees(results: { rows: ReadonlyArray<{ position: number; u
 }
 
 /** Keyword research → What the AI says: answers naming the website, the rival named most, and its pages cited. */
-export function answersSees(answers: { figures: { answered: number; nameYou: number; nameARival: number; rivalMost: string | null; pagesCited: number; pagesCitedYours: number } | null; host: string | null }): Seen {
+export function answersSees(answers: {
+  figures: { answered: number; nameYou: number; nameARival: number; rivalMost: string | null; pagesCited: number; pagesCitedYours: number } | null;
+  host: string | null;
+  mostNamed: ReadonlyArray<{ host: string; count: number }>;
+}): Seen {
   const figures = answers.figures;
   if (!figures || figures.answered === 0) return seen([{ code: "none" }]);
   const says: Array<Maybe<SeenPhrase>> = [
     answers.host ? { code: "named", a: figures.nameYou, b: figures.answered } : { code: "answered", a: figures.answered },
-    figures.rivalMost ? { code: "rivalMost", text: figures.rivalMost, a: figures.nameARival } : null,
+    // How many platforms name that competitor, never how many name any competitor (nameARival).
+    figures.rivalMost ? { code: "rivalMost", text: figures.rivalMost, a: answers.mostNamed.find((row) => row.host === figures.rivalMost)?.count ?? 0 } : null,
     answers.host ? { code: "cited", a: figures.pagesCitedYours, b: figures.pagesCited } : null,
   ];
   return seen(says);
@@ -110,6 +115,25 @@ export function researchListSees(list: { siteId: string | null; rows: ReadonlyAr
     notRanked[0] ? { code: "notRanked", a: notRanked.length, text: notRanked[0].keyword } : { code: "allRanked" },
   ];
   const steps: Array<Maybe<SeenStep>> = [notRanked[0] && list.siteId ? { code: "seeSearch", text: notRanked[0].keyword, link: "seeSearch", to: searchOn(list.siteId, notRanked[0].keyword) } : null];
+  return seen(says, steps);
+}
+
+/**
+ * Keyword research → Research lists (keyword-research-four-pages-plan-2026-12-03.md): the list with the most keywords
+ * not tracked yet, and the lists that can't be tracked. Only a list with a website can be tracked. How many lists and
+ * keywords there are is left to the boxes under it.
+ */
+export function researchListsSees(lists: ReadonlyArray<{ listId: string; name: string; keywords: number; tracked: number; host: string | null }>, canTrack = true): Seen {
+  if (lists.length === 0) return seen([{ code: "none" }]);
+  const untracked = (row: { keywords: number; tracked: number }) => row.keywords - row.tracked;
+  const waiting = lists.filter((row) => row.host !== null && untracked(row) > 0).sort((left, right) => untracked(right) - untracked(left))[0] ?? null;
+  const noWebsite = lists.filter((row) => row.host === null).length;
+  const says: Array<Maybe<SeenPhrase>> = [
+    waiting ? { code: "untracked", text: waiting.name, a: untracked(waiting) } : noWebsite === 0 ? { code: "allTracked" } : null,
+    noWebsite > 0 ? { code: "noWebsite", a: noWebsite } : null,
+  ];
+  // Its step is to tick and track, so an account that can't change anything is given none.
+  const steps: Array<Maybe<SeenStep>> = [waiting && canTrack ? { code: "openList", text: waiting.name, link: "openList", to: { url: `/app/keyword-research/lists/${waiting.listId}` } } : null];
   return seen(says, steps);
 }
 

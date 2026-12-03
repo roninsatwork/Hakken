@@ -174,24 +174,24 @@ async function sectionMonths(ctx: Reader, companyId: Id<"companies">, month: str
 
 // ---------------------------------------------------------------- what is booked
 
-const scheduledShape = v.object({
-  kind: creditKindValidator,
-  website: v.union(websiteShape, v.null()),
-  everyDays: v.number(),
-  nextAt: v.number(),
-  each: v.number(),
-  toMonthEnd: v.number(),
-  nextMonth: v.number(),
-  setUpBy: v.union(v.string(), v.null()),
+/** A scheduled check, as the forecast books it. */
+type Scheduled = {
+  kind: CreditKind;
+  website: Infer<typeof websiteShape> | null;
+  everyDays: number;
+  nextAt: number;
+  each: number;
+  toMonthEnd: number;
+  nextMonth: number;
+  setUpBy: string | null;
   /** A Hakken task's own row: its title, and the task (hakken-tasks-plan.md, across all of it). */
-  title: v.optional(v.string()),
-  taskId: v.optional(v.id("hakkenTasks")),
-});
-type Scheduled = Infer<typeof scheduledShape>;
+  title?: string;
+  taskId?: Id<"hakkenTasks">;
+};
 
 /** Hakken tasks' work, booked from the tasks themselves rather than from how their charges ran: one row each. */
 const TASK_KINDS = new Set<CreditKind>(["taskAlerts", "taskReports", "taskResearch"]);
-/** The company's tasks read for Coming up: far more than the 25 a person may have on. */
+/** The company's tasks read for the forecast: far more than the 25 a person may have on. */
 const TASKS_READ = 300;
 
 /** How many runs every so often fall from one moment until another. */
@@ -248,9 +248,11 @@ const BOOKING_READ_LIMIT = 900;
  * run: each scheduled check (a kind of work on a website) runs as often as
  * its recent runs were apart — or as often as the company's collection is
  * scheduled, after only one — and charges what its last run charged. A check
- * that has not run for two of its turns is taken as stopped.
+ * that has not run for two of its turns is taken as stopped. The Overview's
+ * forecast reads it. Coming up, the page that listed each check, was removed
+ * on 2 December 2026; the tests read this directly.
  */
-async function scheduledChecks(ctx: Reader, companyId: Id<"companies">, now: number): Promise<Scheduled[]> {
+export async function scheduledChecks(ctx: Reader, companyId: Id<"companies">, now: number): Promise<Scheduled[]> {
   const { endsAt } = creditMonthOf(now);
   const nextEndsAt = creditMonthOf(endsAt).endsAt;
   // The newest first: a busy company's last 45 days may be more than are read,
@@ -390,6 +392,42 @@ export const usageSummary = tenantQuery({
     const companyId = ctx.companyId;
     if (!companyId) return null;
     return await readUsageSummary(ctx, companyId, args.month, Date.now());
+  },
+});
+
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+/** The most days Usage's chart asks for at once: its longest dates are the last 12 months. */
+const MOST_CHART_DAYS = 400;
+
+/**
+ * Usage → Overview's chart, which has its own dates (usage-chart-dates-plan-2026-12-02.md): the company's credits each
+ * UK day from one day to another, both kept, from the daily rollups; and the credits still being counted now, which the
+ * chart adds to today when its days hold today.
+ */
+export const usageDays = tenantQuery({
+  args: { from: v.string(), to: v.string() },
+  returns: v.union(v.object({
+    days: v.array(v.object({ day: v.string(), credits: v.number() })),
+    counting: v.number(),
+    today: v.string(),
+  }), v.null()),
+  handler: async (ctx, args) => {
+    const companyId = ctx.companyId;
+    if (!companyId) return null;
+    if (!DAY_PATTERN.test(args.from) || !DAY_PATTERN.test(args.to) || args.from > args.to) {
+      throw appError("INVALID_INPUT", "Days are written YYYY-MM-DD, the first no later than the last.");
+    }
+    const span = Math.round((Date.parse(`${args.to}T00:00:00Z`) - Date.parse(`${args.from}T00:00:00Z`)) / DAY_MS) + 1;
+    if (span > MOST_CHART_DAYS) throw appError("INVALID_INPUT", `The chart reads ${MOST_CHART_DAYS} days at most.`);
+    const today = creditDayOf(Date.now());
+    const rows = await ctx.db
+      .query("creditDayTotals")
+      .withIndex("by_company_day", (q) => q.eq("companyId", companyId).gte("day", args.from).lte("day", args.to))
+      .take(MOST_CHART_DAYS);
+    const counting = args.from <= today && today <= args.to
+      ? (await runsBeingCounted(ctx, companyId)).reduce((sum, run) => sum + run.credits, 0)
+      : 0;
+    return { days: rows.map((row) => ({ day: row.day, credits: row.credits })), counting, today };
   },
 });
 
@@ -537,37 +575,6 @@ export async function readUsageSummary(ctx: Reader, companyId: Id<"companies">, 
   };
 
 }
-
-// ---------------------------------------------------------------- what is booked
-
-/** Usage → Coming up: every scheduled check, when it next runs, and what it will use this month and next. */
-export const usageComingUp = tenantQuery({
-  args: {},
-  returns: v.union(v.object({
-    month: v.string(),
-    endsAt: v.number(),
-    nextMonth: v.string(),
-    planLeft: v.number(),
-    nextMonthCredits: v.number(),
-    checks: v.array(scheduledShape),
-  }), v.null()),
-  handler: async (ctx) => {
-    const companyId = ctx.companyId;
-    if (!companyId) return null;
-    const now = Date.now();
-    const month = creditMonthOf(now);
-    const planBatch = await ctx.db.query("creditBatches").withIndex("by_company_month", (q) => q.eq("companyId", companyId).eq("month", month.month)).first();
-    const nextMonthCredits = await monthlyPlanCredits(ctx, companyId);
-    return {
-      month: month.month,
-      endsAt: month.endsAt,
-      nextMonth: creditMonthOf(month.endsAt).month,
-      planLeft: planBatch ? (planBatch.state === "open" ? planBatch.left : 0) : nextMonthCredits,
-      nextMonthCredits,
-      checks: await scheduledChecks(ctx, companyId, now),
-    };
-  },
-});
 
 // ---------------------------------------------------------------- the statement
 

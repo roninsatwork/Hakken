@@ -20,7 +20,8 @@ import { findSeoLocation } from "./utils/seoLocations";
 import { researchProblemOf } from "./utils/researchProblems";
 import { websiteIconUrl } from "./websiteIcons";
 import { creditResearchRun } from "./creditHooks";
-import { CREDITS_RAN_OUT, creditsRanOut } from "./creditLedger";
+import { CREDITS_RAN_OUT, creditsRanOut, readCreditPrice } from "./creditLedger";
+import { creditsForUnits } from "./creditKinds";
 
 /**
  * Keyword research, the company's side (docs/plans/active/keyword-research-
@@ -157,13 +158,15 @@ export const researchSetup = moduleQuery({
   handler: async (ctx) => {
     const companyId = ctx.companyId;
     if (!companyId) return null;
-    const [websites, limits, agent] = await Promise.all([ownWebsites(ctx, companyId), readFanOutLimits(ctx, companyId), researchAgent(ctx)]);
+    const [websites, limits, agent, price] = await Promise.all([ownWebsites(ctx, companyId), readFanOutLimits(ctx, companyId), researchAgent(ctx), readCreditPrice(ctx, "keywordResearch")]);
     return {
       canLookUp: !isOversightRole(ctx.user.role),
       countries: RESEARCH_COUNTRIES.map((country) => ({ code: country.code, label: country.label })),
       websites: websites.map(({ siteId, host, homeCountry }) => ({ siteId, host, homeCountry })),
       limits: { keywordsPerLookup: limits.researchKeywordsPerLookup, ideasPerKind: limits.researchIdeasPerKind, reuseDays: limits.researchReuseDays },
       costs: researchCosts(limits),
+      /** What a keyword not already held costs the company in credits, as Look up says (keyword-research-four-pages-plan-2026-12-03.md). */
+      creditsPerKeyword: creditsForUnits(price, 1),
       agent: agent ? { active: agent.isActive !== false } : null,
     };
   },
@@ -293,26 +296,30 @@ export const pastLookups = moduleQuery({
   module: MENU_FEATURES.visibility,
   args: {},
   returns: pastLookupsShape,
-  handler: async (ctx) => {
-    const companyId = ctx.companyId;
-    if (!companyId) return [];
-    const [lookups, websites] = await Promise.all([
-      ctx.db.query("keywordLookups").withIndex("by_company_opened", (q) => q.eq("companyId", companyId)).order("desc").take(LOOKUPS_READ),
-      ownWebsites(ctx, companyId),
-    ]);
-    const hostOfSite = new Map(websites.map((website) => [website.siteId, hostOf(website.host)]));
-    return await Promise.all(lookups.map(async (lookup) => ({
-      lookupId: lookup._id,
-      keyword: lookup.text,
-      locationCode: lookup.locationCode,
-      country: findResearchCountry(lookup.locationCode)?.label ?? "",
-      host: lookup.companyWebsiteId ? hostOfSite.get(lookup.companyWebsiteId) ?? null : null,
-      state: lookup.overview,
-      openedAt: lookup.openedAt,
-      ...(await figuresOf(ctx, lookup, lookup.companyWebsiteId ? hostOfSite.get(lookup.companyWebsiteId) ?? null : null)),
-    })));
-  },
+  handler: async (ctx) => (ctx.companyId ? await readPastLookups(ctx, ctx.companyId) : []),
 });
+
+/**
+ * Past lookups' rows, for the page and for Ask Hakken's read of it (keyword-research-ask-hakken-plan-2026-12-03.md):
+ * one read, so the two never differ.
+ */
+export async function readPastLookups(ctx: Reader, companyId: Id<"companies">) {
+  const [lookups, websites] = await Promise.all([
+    ctx.db.query("keywordLookups").withIndex("by_company_opened", (q) => q.eq("companyId", companyId)).order("desc").take(LOOKUPS_READ),
+    ownWebsites(ctx, companyId),
+  ]);
+  const hostOfSite = new Map(websites.map((website) => [website.siteId, hostOf(website.host)]));
+  return await Promise.all(lookups.map(async (lookup) => ({
+    lookupId: lookup._id,
+    keyword: lookup.text,
+    locationCode: lookup.locationCode,
+    country: findResearchCountry(lookup.locationCode)?.label ?? "",
+    host: lookup.companyWebsiteId ? hostOfSite.get(lookup.companyWebsiteId) ?? null : null,
+    state: lookup.overview,
+    openedAt: lookup.openedAt,
+    ...(await figuresOf(ctx, lookup, lookup.companyWebsiteId ? hostOfSite.get(lookup.companyWebsiteId) ?? null : null)),
+  })));
+}
 
 /**
  * "For acme-agency.test" (plan, "How it is built"): one of four answers, worked
@@ -344,103 +351,107 @@ export const lookupOverview = moduleQuery({
   args: { lookupId: v.id("keywordLookups") },
   returns: lookupOverviewShape,
   handler: async (ctx, args) => {
-    const companyId = ctx.companyId;
-    const lookup = await ctx.db.get(args.lookupId);
-    if (!companyId || !lookup || lookup.companyId !== companyId) return null;
-    const [overview, serp, websites, holds] = await Promise.all([
-      newestKeyword(ctx, lookup.keyword, lookup.locationCode),
-      newestSerp(ctx, lookup.keyword, lookup.locationCode),
-      ownWebsites(ctx, companyId),
-      companyHolds(ctx, companyId),
-    ]);
-    const website = lookup.companyWebsiteId ? websites.find((row) => row.siteId === lookup.companyWebsiteId) ?? null : null;
-    const host = website ? hostOf(website.host) : null;
-    const position = host && serp ? serp.results.find((result) => result.domain === host) ?? null : null;
-
-    let forWebsite = null;
-    if (website && host) {
-      const [ranked, strength] = await Promise.all([
-        watchedIn(website, lookup.locationCode)
-          ? ctx.db.query("siteKeywordRanks").withIndex("by_site_keyword", (q) => q.eq("websiteId", website.websiteId).eq("locationCode", website.place ?? lookup.locationCode).eq("keyword", lookup.keyword)).first()
-          : null,
-        strengthOfWebsite(ctx, website.websiteId, website.place ?? lookup.locationCode),
-      ]);
-      const rivals = holds.filter((row) => row.summary.relationship === "TRACKED" && row.summary.ofSiteId === website.siteId);
-      forWebsite = {
-        siteId: website.siteId,
-        host: website.host,
-        position: position?.position ?? null,
-        url: position?.url ?? null,
-        notInTop100: Boolean(serp && !position),
-        visits: ranked?.traffic ?? null,
-        checkedDay: ranked?.day ?? null,
-        strength,
-        tracked: Boolean(await holdSearch(ctx, website.siteId, lookup.keyword)),
-        verdict: verdictOf(position?.position ?? null, Boolean(serp && !position), strength, overview?.topTenDomainStrength ?? null),
-        competitors: await Promise.all(rivals.map(async (row) => {
-          const rival = hostOf(row.website.displayHost);
-          return {
-            host: row.website.displayHost,
-            iconUrl: await websiteIconUrl(ctx, row.website._id),
-            position: serp?.results.find((result) => result.domain === rival)?.position ?? null,
-          };
-        })),
-      };
-    }
-
-    const countryRows = await Promise.all(RESEARCH_COUNTRIES.map(async (country) => {
-      const asked: "HOME" | "WAITING" | "READY" | "FAILED" | null =
-        country.code === lookup.locationCode ? "HOME" : lookup.countries?.find((row) => row.locationCode === country.code)?.state ?? null;
-      const held = asked ? await newestKeyword(ctx, lookup.keyword, country.code) : null;
-      return { code: country.code, label: country.label, state: asked, volume: held?.searchVolume ?? null };
-    }));
-
-    const lists = await ctx.db.query("researchLists").withIndex("by_company_updated", (q) => q.eq("companyId", companyId)).order("desc").take(LISTS_READ);
-    const costs = researchCosts(await readFanOutLimits(ctx, companyId));
-    return {
-      lookupId: lookup._id,
-      keyword: lookup.text,
-      locationCode: lookup.locationCode,
-      country: findResearchCountry(lookup.locationCode)?.label ?? "",
-      state: lookup.overview,
-      problem: researchProblemOf(lookup.problem),
-      openedAt: lookup.openedAt,
-      boughtAt: overview?.boughtAt ?? null,
-      costUsd: lookup.spentUsd ?? null,
-      buying: lookup.overview === "WAITING" && (await partIsBuying(ctx, lookup._id, "OVERVIEW")),
-      costs: {
-        ...costs,
-        // Opening Keyword ideas buys the top ten in full too, for "also rank for", unless Google's results already have it.
-        ideas: costs.ideas + (lookup.results === "READY" ? 0 : costs.results),
-      },
-      sample: Boolean(overview?.sandbox || serp?.sandbox),
-      overview: overview
-        ? {
-            volume: overview.searchVolume,
-            cpc: overview.cpc,
-            competitionLevel: overview.competitionLevel,
-            difficulty: overview.difficulty,
-            intent: overview.intent,
-            monthly: overview.monthly,
-            serpKinds: overview.serpKinds,
-            resultsCount: overview.resultsCount,
-            topTenLinkingSites: overview.topTenLinkingSites,
-            topTenStrength: overview.topTenDomainStrength ?? null,
-          }
-        : null,
-      top: serp ? topPages(serp).slice(0, 5) : null,
-      topResult: serp ? topPages(serp)[0] ?? null : null,
-      resultsCount: serp ? Math.min(serp.results.length, 10) : null,
-      results: lookup.results ?? null,
-      serpBoughtAt: serp?.boughtAt ?? null,
-      serpFrom: serp?.from ? findSeoLocation(serp.from)?.city ?? null : null,
-      forWebsite,
-      countries: countryRows,
-      lists: lists.map((list) => ({ listId: list._id, name: list.name })),
-      canLookUp: !isOversightRole(ctx.user.role),
-    };
+    const read = ctx.companyId ? await readLookupOverview(ctx, ctx.companyId, args.lookupId) : null;
+    return read && { ...read, canLookUp: !isOversightRole(ctx.user.role) };
   },
 });
+
+/** A lookup's Overview, for the page and for Ask Hakken's read of it: one read, so the two never differ. Null for another company's. */
+export async function readLookupOverview(ctx: QueryCtx, companyId: Id<"companies">, lookupId: Id<"keywordLookups">) {
+  const lookup = await ctx.db.get(lookupId);
+  if (!lookup || lookup.companyId !== companyId) return null;
+  const [overview, serp, websites, holds] = await Promise.all([
+    newestKeyword(ctx, lookup.keyword, lookup.locationCode),
+    newestSerp(ctx, lookup.keyword, lookup.locationCode),
+    ownWebsites(ctx, companyId),
+    companyHolds(ctx, companyId),
+  ]);
+  const website = lookup.companyWebsiteId ? websites.find((row) => row.siteId === lookup.companyWebsiteId) ?? null : null;
+  const host = website ? hostOf(website.host) : null;
+  const position = host && serp ? serp.results.find((result) => result.domain === host) ?? null : null;
+
+  let forWebsite = null;
+  if (website && host) {
+    const [ranked, strength] = await Promise.all([
+      watchedIn(website, lookup.locationCode)
+        ? ctx.db.query("siteKeywordRanks").withIndex("by_site_keyword", (q) => q.eq("websiteId", website.websiteId).eq("locationCode", website.place ?? lookup.locationCode).eq("keyword", lookup.keyword)).first()
+        : null,
+      strengthOfWebsite(ctx, website.websiteId, website.place ?? lookup.locationCode),
+    ]);
+    const rivals = holds.filter((row) => row.summary.relationship === "TRACKED" && row.summary.ofSiteId === website.siteId);
+    forWebsite = {
+      siteId: website.siteId,
+      host: website.host,
+      position: position?.position ?? null,
+      url: position?.url ?? null,
+      notInTop100: Boolean(serp && !position),
+      visits: ranked?.traffic ?? null,
+      checkedDay: ranked?.day ?? null,
+      strength,
+      tracked: Boolean(await holdSearch(ctx, website.siteId, lookup.keyword)),
+      verdict: verdictOf(position?.position ?? null, Boolean(serp && !position), strength, overview?.topTenDomainStrength ?? null),
+      competitors: await Promise.all(rivals.map(async (row) => {
+        const rival = hostOf(row.website.displayHost);
+        return {
+          host: row.website.displayHost,
+          iconUrl: await websiteIconUrl(ctx, row.website._id),
+          position: serp?.results.find((result) => result.domain === rival)?.position ?? null,
+        };
+      })),
+    };
+  }
+
+  const countryRows = await Promise.all(RESEARCH_COUNTRIES.map(async (country) => {
+    const asked: "HOME" | "WAITING" | "READY" | "FAILED" | null =
+      country.code === lookup.locationCode ? "HOME" : lookup.countries?.find((row) => row.locationCode === country.code)?.state ?? null;
+    const held = asked ? await newestKeyword(ctx, lookup.keyword, country.code) : null;
+    return { code: country.code, label: country.label, state: asked, volume: held?.searchVolume ?? null };
+  }));
+
+  const lists = await ctx.db.query("researchLists").withIndex("by_company_updated", (q) => q.eq("companyId", companyId)).order("desc").take(LISTS_READ);
+  const costs = researchCosts(await readFanOutLimits(ctx, companyId));
+  return {
+    lookupId: lookup._id,
+    keyword: lookup.text,
+    locationCode: lookup.locationCode,
+    country: findResearchCountry(lookup.locationCode)?.label ?? "",
+    state: lookup.overview,
+    problem: researchProblemOf(lookup.problem),
+    openedAt: lookup.openedAt,
+    boughtAt: overview?.boughtAt ?? null,
+    costUsd: lookup.spentUsd ?? null,
+    buying: lookup.overview === "WAITING" && (await partIsBuying(ctx, lookup._id, "OVERVIEW")),
+    costs: {
+      ...costs,
+      // Opening Keyword ideas buys the top ten in full too, for "also rank for", unless Google's results already have it.
+      ideas: costs.ideas + (lookup.results === "READY" ? 0 : costs.results),
+    },
+    sample: Boolean(overview?.sandbox || serp?.sandbox),
+    overview: overview
+      ? {
+          volume: overview.searchVolume,
+          cpc: overview.cpc,
+          competitionLevel: overview.competitionLevel,
+          difficulty: overview.difficulty,
+          intent: overview.intent,
+          monthly: overview.monthly,
+          serpKinds: overview.serpKinds,
+          resultsCount: overview.resultsCount,
+          topTenLinkingSites: overview.topTenLinkingSites,
+          topTenStrength: overview.topTenDomainStrength ?? null,
+        }
+      : null,
+    top: serp ? topPages(serp).slice(0, 5) : null,
+    topResult: serp ? topPages(serp)[0] ?? null : null,
+    resultsCount: serp ? Math.min(serp.results.length, 10) : null,
+    results: lookup.results ?? null,
+    serpBoughtAt: serp?.boughtAt ?? null,
+    serpFrom: serp?.from ? findSeoLocation(serp.from)?.city ?? null : null,
+    forWebsite,
+    countries: countryRows,
+    lists: lists.map((list) => ({ listId: list._id, name: list.name })),
+  };
+}
 
 /** A page's kind from its address — Home page, Service, Article… — or null where the address doesn't say. */
 function kindOf(url: string) {
@@ -502,70 +513,78 @@ export const lookupResults = moduleQuery({
   module: MENU_FEATURES.visibility,
   args: { lookupId: v.id("keywordLookups") },
   returns: lookupResultsShape,
-  handler: async (ctx, args) => {
-    const companyId = ctx.companyId;
-    const lookup = await ctx.db.get(args.lookupId);
-    if (!companyId || !lookup || lookup.companyId !== companyId) return null;
-    const [serp, websites, holds] = await Promise.all([newestSerp(ctx, lookup.keyword, lookup.locationCode), ownWebsites(ctx, companyId), companyHolds(ctx, companyId)]);
-    const website = lookup.companyWebsiteId ? websites.find((row) => row.siteId === lookup.companyWebsiteId) ?? null : null;
-    const host = website ? hostOf(website.host) : null;
-    const rivalWebsites = website
-      ? holds.filter((row) => row.summary.relationship === "TRACKED" && row.summary.ofSiteId === website.siteId).map((row) => row.website)
-      : [];
-    const rivals = rivalWebsites.map((row) => hostOf(row.displayHost));
-    const whoOf = (domain: string) => (domain === host ? ("YOU" as const) : rivals.includes(domain) ? ("RIVAL" as const) : null);
-    const beyond = serp && host && website
-      ? await Promise.all([
-          { domain: host, websiteId: website.websiteId },
-          ...rivalWebsites.map((row) => ({ domain: hostOf(row.displayHost), websiteId: row._id })),
-        ].map(async ({ domain, websiteId }) => {
-          const found = serp.results.find((result) => result.domain === domain);
-          return { domain, who: whoOf(domain), iconUrl: await websiteIconUrl(ctx, websiteId), position: found?.position ?? null, url: found?.url ?? null };
-        }))
-      : [];
-    return {
-      lookupId: lookup._id,
-      keyword: lookup.text,
-      country: findResearchCountry(lookup.locationCode)?.label ?? "",
-      state: lookup.results ?? null,
-      problem: researchProblemOf(lookup.problem),
-      checkedAt: serp?.boughtAt ?? null,
-      /** The city Google was asked from, when the keyword names one. */
-      from: serp?.from ? findSeoLocation(serp.from)?.city ?? null : null,
-      detailsAt: serp?.detailsBoughtAt ?? null,
-      sample: Boolean(serp?.sandbox),
-      rows: serp ? topPages(serp).map((page) => ({ ...page, who: whoOf(page.domain) })) : [],
-      beyond,
-    };
-  },
+  handler: async (ctx, args) => (ctx.companyId ? await readLookupResults(ctx, ctx.companyId, args.lookupId) : null),
 });
+
+/** A lookup's Google's results, for the page and for Ask Hakken's read of it. Null for another company's. */
+export async function readLookupResults(ctx: QueryCtx, companyId: Id<"companies">, lookupId: Id<"keywordLookups">) {
+  const lookup = await ctx.db.get(lookupId);
+  if (!lookup || lookup.companyId !== companyId) return null;
+  const [serp, websites, holds] = await Promise.all([newestSerp(ctx, lookup.keyword, lookup.locationCode), ownWebsites(ctx, companyId), companyHolds(ctx, companyId)]);
+  const website = lookup.companyWebsiteId ? websites.find((row) => row.siteId === lookup.companyWebsiteId) ?? null : null;
+  const host = website ? hostOf(website.host) : null;
+  const rivalWebsites = website
+    ? holds.filter((row) => row.summary.relationship === "TRACKED" && row.summary.ofSiteId === website.siteId).map((row) => row.website)
+    : [];
+  const rivals = rivalWebsites.map((row) => hostOf(row.displayHost));
+  const whoOf = (domain: string) => (domain === host ? ("YOU" as const) : rivals.includes(domain) ? ("RIVAL" as const) : null);
+  const beyond = serp && host && website
+    ? await Promise.all([
+        { domain: host, websiteId: website.websiteId },
+        ...rivalWebsites.map((row) => ({ domain: hostOf(row.displayHost), websiteId: row._id })),
+      ].map(async ({ domain, websiteId }) => {
+        const found = serp.results.find((result) => result.domain === domain);
+        return { domain, who: whoOf(domain), iconUrl: await websiteIconUrl(ctx, websiteId), position: found?.position ?? null, url: found?.url ?? null };
+      }))
+    : [];
+  return {
+    lookupId: lookup._id,
+    keyword: lookup.text,
+    country: findResearchCountry(lookup.locationCode)?.label ?? "",
+    state: lookup.results ?? null,
+    problem: researchProblemOf(lookup.problem),
+    checkedAt: serp?.boughtAt ?? null,
+    /** The city Google was asked from, when the keyword names one. */
+    from: serp?.from ? findSeoLocation(serp.from)?.city ?? null : null,
+    detailsAt: serp?.detailsBoughtAt ?? null,
+    sample: Boolean(serp?.sandbox),
+    rows: serp ? topPages(serp).map((page) => ({ ...page, who: whoOf(page.domain) })) : [],
+    beyond,
+  };
+}
 
 /** Research lists (board 1's second table): each list, its keywords and their searches added together. */
 export const researchLists = moduleQuery({
   module: MENU_FEATURES.visibility,
   args: {},
   returns: researchListsShape,
-  handler: async (ctx) => {
-    const companyId = ctx.companyId;
-    if (!companyId) return [];
-    const [lists, websites] = await Promise.all([
-      ctx.db.query("researchLists").withIndex("by_company_updated", (q) => q.eq("companyId", companyId)).order("desc").take(LISTS_READ),
-      ownWebsites(ctx, companyId),
-    ]);
-    return await Promise.all(lists.map(async (list) => {
-      const keywords = await ctx.db.query("researchListKeywords").withIndex("by_list_added", (q) => q.eq("listId", list._id)).take(LIST_KEYWORDS_READ);
-      const volumes = await Promise.all(keywords.map(async (row) => (await newestKeyword(ctx, row.keyword, row.locationCode))?.searchVolume ?? 0));
-      return {
-        listId: list._id,
-        name: list.name,
-        keywords: keywords.length,
-        volume: volumes.reduce((sum, volume) => sum + volume, 0),
-        host: list.companyWebsiteId ? websites.find((row) => row.siteId === list.companyWebsiteId)?.host ?? null : null,
-        updatedAt: list.updatedAt,
-      };
-    }));
-  },
+  handler: async (ctx) => (ctx.companyId ? await readResearchLists(ctx, ctx.companyId) : []),
 });
+
+/** Research lists' rows, for the page and for Ask Hakken's read of it. */
+export async function readResearchLists(ctx: Reader, companyId: Id<"companies">) {
+  const [lists, websites] = await Promise.all([
+    ctx.db.query("researchLists").withIndex("by_company_updated", (q) => q.eq("companyId", companyId)).order("desc").take(LISTS_READ),
+    ownWebsites(ctx, companyId),
+  ]);
+  return await Promise.all(lists.map(async (list) => {
+    const keywords = await ctx.db.query("researchListKeywords").withIndex("by_list_added", (q) => q.eq("listId", list._id)).take(LIST_KEYWORDS_READ);
+    const volumes = await Promise.all(keywords.map(async (row) => (await newestKeyword(ctx, row.keyword, row.locationCode))?.searchVolume ?? 0));
+    // Tracked as the list's own page counts it: the website already tracks the keyword, wherever it was added from.
+    const tracked = list.companyWebsiteId
+      ? (await Promise.all(keywords.map(async (row) => Boolean(await holdSearch(ctx, list.companyWebsiteId!, row.keyword))))).filter(Boolean).length
+      : 0;
+    return {
+      listId: list._id,
+      name: list.name,
+      keywords: keywords.length,
+      volume: volumes.reduce((sum, volume) => sum + volume, 0),
+      tracked,
+      host: list.companyWebsiteId ? websites.find((row) => row.siteId === list.companyWebsiteId)?.host ?? null : null,
+      updatedAt: list.updatedAt,
+    };
+  }));
+}
 
 /** A research list (board 7): its keywords with their figures, whether each is worth it, and whether it is tracked. */
 export const researchList = moduleQuery({
@@ -573,46 +592,50 @@ export const researchList = moduleQuery({
   args: { listId: v.id("researchLists") },
   returns: researchListShape,
   handler: async (ctx, args) => {
-    const companyId = ctx.companyId;
-    const list = await ctx.db.get(args.listId);
-    if (!companyId || !list || list.companyId !== companyId) return null;
-    const [keywords, websites, creator] = await Promise.all([
-      ctx.db.query("researchListKeywords").withIndex("by_list_added", (q) => q.eq("listId", list._id)).take(LIST_KEYWORDS_READ),
-      ownWebsites(ctx, companyId),
-      list.createdBy ? ctx.db.get(list.createdBy) : Promise.resolve(null),
-    ]);
-    const website = list.companyWebsiteId ? websites.find((row) => row.siteId === list.companyWebsiteId) ?? null : null;
-    const host = website ? hostOf(website.host) : null;
-    const strength = website ? await strengthOfWebsite(ctx, website.websiteId, website.place ?? keywords[0]?.locationCode ?? 2826) : null;
-    const rows = await Promise.all(keywords.map(async (row) => {
-      const [overview, serp] = await Promise.all([newestKeyword(ctx, row.keyword, row.locationCode), newestSerp(ctx, row.keyword, row.locationCode)]);
-      const result = host && serp ? serp.results.find((entry) => entry.domain === host) ?? null : null;
-      return {
-        keyword: row.keyword,
-        text: row.text,
-        locationCode: row.locationCode,
-        volume: overview?.searchVolume ?? null,
-        difficulty: overview?.difficulty ?? null,
-        intent: overview?.intent ?? null,
-        position: result?.position ?? null,
-        url: result?.url ?? null,
-        verdict: website ? verdictOf(result?.position ?? null, Boolean(serp && !result), strength, overview?.topTenDomainStrength ?? null) : null,
-        tracked: website ? Boolean(await holdSearch(ctx, website.siteId, row.keyword)) : false,
-        addedAt: row.addedAt,
-      };
-    }));
-    return {
-      listId: list._id,
-      name: list.name,
-      siteId: website?.siteId ?? null,
-      host: website?.host ?? null,
-      createdBy: creator?.name ?? creator?.email ?? null,
-      createdAt: list.createdAt,
-      rows,
-      canChange: !isOversightRole(ctx.user.role),
-    };
+    const read = ctx.companyId ? await readResearchList(ctx, ctx.companyId, args.listId) : null;
+    return read && { ...read, canChange: !isOversightRole(ctx.user.role) };
   },
 });
+
+/** A research list's own page, for the page and for Ask Hakken's read of it. Null for another company's. */
+export async function readResearchList(ctx: QueryCtx, companyId: Id<"companies">, listId: Id<"researchLists">) {
+  const list = await ctx.db.get(listId);
+  if (!list || list.companyId !== companyId) return null;
+  const [keywords, websites, creator] = await Promise.all([
+    ctx.db.query("researchListKeywords").withIndex("by_list_added", (q) => q.eq("listId", list._id)).take(LIST_KEYWORDS_READ),
+    ownWebsites(ctx, companyId),
+    list.createdBy ? ctx.db.get(list.createdBy) : Promise.resolve(null),
+  ]);
+  const website = list.companyWebsiteId ? websites.find((row) => row.siteId === list.companyWebsiteId) ?? null : null;
+  const host = website ? hostOf(website.host) : null;
+  const strength = website ? await strengthOfWebsite(ctx, website.websiteId, website.place ?? keywords[0]?.locationCode ?? 2826) : null;
+  const rows = await Promise.all(keywords.map(async (row) => {
+    const [overview, serp] = await Promise.all([newestKeyword(ctx, row.keyword, row.locationCode), newestSerp(ctx, row.keyword, row.locationCode)]);
+    const result = host && serp ? serp.results.find((entry) => entry.domain === host) ?? null : null;
+    return {
+      keyword: row.keyword,
+      text: row.text,
+      locationCode: row.locationCode,
+      volume: overview?.searchVolume ?? null,
+      difficulty: overview?.difficulty ?? null,
+      intent: overview?.intent ?? null,
+      position: result?.position ?? null,
+      url: result?.url ?? null,
+      verdict: website ? verdictOf(result?.position ?? null, Boolean(serp && !result), strength, overview?.topTenDomainStrength ?? null) : null,
+      tracked: website ? Boolean(await holdSearch(ctx, website.siteId, row.keyword)) : false,
+      addedAt: row.addedAt,
+    };
+  }));
+  return {
+    listId: list._id,
+    name: list.name,
+    siteId: website?.siteId ?? null,
+    host: website?.host ?? null,
+    createdBy: creator?.name ?? creator?.email ?? null,
+    createdAt: list.createdAt,
+    rows,
+  };
+}
 
 function readListName(name: string): string {
   const trimmed = name.trim().replace(/\s+/g, " ");

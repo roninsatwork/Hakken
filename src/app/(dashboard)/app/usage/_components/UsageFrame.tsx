@@ -16,13 +16,13 @@ import { useUsageMonth, useUsageWords } from "./usageWords";
  */
 
 /** A menu item's id: one of Usage's own pages, a section or a website. */
-export type UsageMenuId = "overview" | "comingUp" | "statement" | "credits" | `section:${string}` | `website:${string}`;
+export type UsageMenuId = "overview" | "statement" | "credits" | `section:${string}` | `website:${string}`;
 
 export const NOT_TIED = "none";
 
 export function UsageFrame({ header, month = true, current, children }: {
   header: ReactNode;
-  /** The month menu: every page but Coming up, which is always now and next month. */
+  /** The month menu: off on a page that isn't about one month, a charge and Credits. */
   month?: boolean;
   current: UsageMenuId;
   children: ReactNode;
@@ -52,7 +52,6 @@ function UsageMenu({ current }: { current: UsageMenuId }) {
   const summary = useQuery(api.creditUsage.usageSummary, { month });
   const usage: SectionMenuItem[] = [
     { id: "overview", label: words.t("menu.overview"), href: withMonth("/app/usage") },
-    { id: "comingUp", label: words.t("menu.comingUp"), href: "/app/usage/coming-up" },
     { id: "statement", label: words.t("menu.statement"), href: withMonth("/app/usage/statement") },
     // The company's monthly pack, asking for another and each pack's credits (plans-and-credit-packs-plan-2026-12-02.md).
     { id: "credits", label: words.t("menu.credits"), href: "/app/usage/credits" },

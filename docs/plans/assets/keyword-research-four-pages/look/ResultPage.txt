@@ -1,0 +1,14 @@
+# Visibility → Keyword research → a result's own page — the approved look (board "ResultPage" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Google's results
+  page-header: ‹the record's name›
+select: Keyword research
+figures
+  figure: Page rank
+  figure: Referring domains
+  figure: Organic traffic
+  figure: Organic keywords
+settings-card: About this page
+  facts

@@ -34,6 +34,13 @@ export function difficultyWord(value: number): DifficultyWord {
   return "veryHard";
 }
 
+/**
+ * A page's strength as Page rank, out of 1,000 as Visibility shows it (keyword-research-four-pages-plan-2026-12-03.md, "Page
+ * rank's scale"). Keyword research keeps it out of 100, the supplier's rank divided by ten (`strengthOf`), so it reads ten
+ * times that.
+ */
+export const pageRankOf = (strength: number | null): number | null => (strength === null ? null : strength * 10);
+
 /** What searchers want, as DataForSEO judges it. */
 export const INTENTS = ["commercial", "informational", "navigational", "transactional"] as const;
 export type Intent = (typeof INTENTS)[number];

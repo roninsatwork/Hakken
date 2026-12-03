@@ -1,6 +1,8 @@
 import { v } from "convex/values";
-import { internalAction, internalMutation } from "./_generated/server";
+import { internalAction, internalMutation, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { hiddenSerpAddresses, hiddenSerpAddressesSaid } from "./dataForSeoParsers";
 import { judgeNewKeywords } from "./seoJudgments";
 import { getErrorMessage } from "./utils/lang";
 
@@ -15,6 +17,26 @@ import { getErrorMessage } from "./utils/lang";
 
 /** How a filing failure is written on its request, and recognised again. */
 export const PARSE_FAILED = "Parse failed:";
+
+/**
+ * A Google results page with any address Google hid behind a redirect link
+ * is not filed, for everyone tracking the search or for one website: the
+ * hidden one could be the tracked site's, and filing would record it as "not
+ * in the top 100". The earlier rankings stand, and the request says why.
+ * True when the page was refused.
+ */
+export async function refusedHiddenSerp(ctx: ActionCtx, pullId: Id<"seoDataPulls">, resultJson: string): Promise<boolean> {
+  let found: { hidden: number; of: number };
+  try {
+    found = hiddenSerpAddresses(JSON.parse(resultJson));
+  } catch {
+    // Unreadable: the filing itself says so.
+    return false;
+  }
+  if (found.hidden === 0) return false;
+  await ctx.runMutation(internal.seoCollectionParse.recordParseFailure, { pullId, error: hiddenSerpAddressesSaid(found) });
+  return true;
+}
 
 /** A filing begins: counted, and whatever the last try said cleared, so this one's outcome is its own. */
 export const startFiling = internalMutation({

@@ -593,6 +593,52 @@ export function parseDomainCompetitors(result: unknown): Array<{
   return found;
 }
 
+/**
+ * Google's wrapped result link. Google now sends a click on a result through
+ * `https://google.com/goto?url=<token>`, and the token cannot be turned back
+ * into the page's address. DataForSEO swaps in the real address when asked
+ * (`resolve_goto_urls`: off by default on a live call, on by default in the
+ * normal-priority queue), and hands back the wrapped link when it cannot —
+ * its update of 2026-11-16, "Skip Google's Redirects".
+ *
+ * A result behind one has no address, so it cannot say whose page it is: a
+ * results page holding any is never saved or filed, and the older one stays
+ * (Anthony, 2026-12-03).
+ */
+export function isGoogleRedirect(url: string | null | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url.includes("://") ? url : `https://${url}`);
+    return /^(www\.)?google\.[a-z.]+$/i.test(parsed.hostname) && parsed.pathname === "/goto";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * How many of a results page's ordinary results Google hid behind a redirect
+ * link (`isGoogleRedirect`), of how many. A page with any is not filed: a
+ * hidden address could be the tracked website's own, and filing the page
+ * would record it as "checked, not in the top 100" (2026-12-03).
+ */
+export function hiddenSerpAddresses(result: unknown): { hidden: number; of: number } {
+  const item = firstItem(result);
+  let hidden = 0;
+  let of = 0;
+  for (const row of asArray(item?.items)) {
+    const record = asRecord(row);
+    if (asString(record?.type) !== "organic") continue;
+    of += 1;
+    if (isGoogleRedirect(asString(record?.url))) hidden += 1;
+  }
+  return { hidden, of };
+}
+
+/** What a page with hidden addresses says on its request, in place of being filed. */
+export function hiddenSerpAddressesSaid(found: { hidden: number; of: number }): string {
+  return `Google hid ${found.hidden} of ${found.of} page addresses. Nothing was filed, so earlier rankings stay.`;
+}
+
 /** The parser for an operation id, or null when nothing knows how to read it. */
 /**
  * Every site on one Google results page, at its best position.

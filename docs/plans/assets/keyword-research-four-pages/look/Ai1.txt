@@ -1,0 +1,21 @@
+# Visibility → Keyword research → a keyword's What the AI says — the approved look (board "Ai1" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: web design agency
+  page-header: ‹the record's name›
+select: Keyword research
+chart-card: The prompt
+figures
+  figure: AI mentions
+  figure: Name a competitor
+  figure: Brands named
+  figure: AI citations
+table: AI platform | You | Named | Citations
+  table-bar
+  table-footer
+    select: Rows per page
+chart-card: Named most
+compact-list: Brand | Who | Named by
+chart-card: Fan-out queries
+compact-list: Fan-out query | Times seen | Your page

@@ -1,55 +1,58 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { answersSees } from "@/convex/utils/sees/research";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { formatDate } from "@/src/lib/dates";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { Button } from "@/src/ui/components/screens/Button";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { formatNumber } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
-import { AnswerCards, QuestionCard } from "../../_components/AnswerParts";
-import { ResearchAnswer } from "../../_components/ResearchAnswer";
+import { FanOut, NamedMost, PromptCard, useJoined } from "../../_components/AnswerParts";
+import { KeywordPills, headerDay, keywordBack } from "../../_components/KeywordPills";
+import { ResearchFrame } from "../../_components/ResearchFrame";
 import { LookupState } from "../../_components/LookupState";
-import { useLookupAnswers, useLookupId, useLookupOverview, type LookupAnswers } from "../../_components/useLookup";
-import { useProblemWords } from "../../_components/ResearchCells";
+import { OneLine, useProblemWords } from "../../_components/ResearchCells";
 import { ResearchSees } from "../../_components/ResearchSees";
-import { answersSees } from "@/convex/utils/sees/research";
+import { answerHref, useLookupAnswers, useLookupId, useLookupOverview, type LookupAnswers } from "../../_components/useLookup";
 
 type Engine = LookupAnswers["engines"][number];
 
-/** The assistants A to Z, as it opens; the most pages cited first. */
-const SORTS: SiteSortColumns<Engine, "engine" | "cited"> = {
+/** The AI platforms A to Z, as it opens; the most pages cited first. */
+const SORTS: SiteSortColumns<Engine, "engine" | "citations"> = {
   engine: { value: (row) => row.engine, first: "asc" },
-  cited: { value: (row) => row.cited.length, first: "desc" },
+  citations: { value: (row) => row.cited.length, first: "desc" },
 };
 const engineOf = (row: Engine) => row.engine;
 
 /**
- * What the AI says (board 4 of the approved drawings, docs/plans/active/
- * keyword-research-plan.md): the question behind the search asked of four AI
- * assistants who each names and
- * whether the website is one — each row opening to its answer word for word
- * (Anthony, 2026-10-05) — the businesses named most, and the searches
- * Google's AI Overview ran to answer it. Opening the screen asks the first
- * time (`openAnswers`, about 20 cents); Ask again asks afresh.
+ * What the AI says (board Ai1 of keyword-research-four-pages-plan-2026-12-03.md; Anthony, 3 December 2026: "just build
+ * it"): in the keyword's header, with Ask again, the prompt the four AI platforms were asked, four boxes (how many name
+ * the website, how many name a competitor, the brands named and the AI citations), a row for each platform opening its
+ * answer word for word, then the brands named most and the fan-out queries Google's AI Overview ran. Opening the page
+ * asks the first time (`openAnswers`); Ask again asks afresh.
  */
 export default function LookupAnswersPage() {
   const t = useTranslations("keywordResearch.ai");
   const tk = useTranslations("keywordResearch");
+  const tp = useTranslations("keywordResearch.page");
   const problemWords = useProblemWords();
   const engineLabel = useEngineLabel();
+  const router = useRouter();
   const lookupId = useLookupId();
   const lookup = useLookupOverview();
   const answers = useLookupAnswers();
@@ -71,9 +74,8 @@ export default function LookupAnswersPage() {
   if (!lookup) return null;
 
   const host = answers?.host ?? lookup.forWebsite?.host ?? null;
-  const figures = answers?.figures ?? null;
   const canAsk = answers?.canAsk === true && lookup.canLookUp;
-  const askAgain = canAsk ? (
+  const askAgain = canAsk && setup ? (
     <Button
       variant="quiet"
       disabled={isBusy() || answers?.state === "WAITING"}
@@ -81,18 +83,29 @@ export default function LookupAnswersPage() {
       className="inline-flex items-center gap-1.5"
     >
       <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-      {t("askAgain")}
+      {t("askAgain", { credits: setup.creditsPerKeyword })}
     </Button>
   ) : undefined;
-  const namingYou = (answers?.engines ?? []).filter((engine) => engine.yourPlace !== null);
+  const youLabel = (row: Engine) => (!row.answered
+    ? <StatusLabel tone="neutral">{t("noAnswer")}</StatusLabel>
+    : row.yourPlace !== null
+      ? <StatusLabel tone="success">{t("namesYouAt", { place: row.yourPlace, count: row.named.length })}</StatusLabel>
+      : <StatusLabel tone="neutral">{t("doesNotNameYou")}</StatusLabel>);
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        icon={<Sparkles className="h-6 w-6 text-brand" />}
-        title={t("title")}
-        description={host ? t("description", { host }) : t("descriptionNoWebsite")}
-      />
+    <ResearchFrame
+      current="past"
+      header={
+        <DetailHeader
+          back={keywordBack(lookup)}
+          icon={<Sparkles className="h-6 w-6 text-brand" />}
+          title={t("title")}
+          description={host ? t("description", { keyword: lookup.keyword }) : t("descriptionNoWebsite", { keyword: lookup.keyword })}
+          pills={<><KeywordPills lookup={lookup} />{answers?.askedAt ? <TagLabel>{tp("askedOn", { day: headerDay(answers.askedAt) })}</TagLabel> : null}</>}
+          action={answers?.state === "FAILED" ? undefined : askAgain}
+        />
+      }
+    >
       <ResearchSees screen="ai" seen={answers ? answersSees(answers) : answers} />
       {answers?.sample ? <Notice>{tk("sample")}</Notice> : null}
       {lookup.state !== "READY" ? <LookupState lookup={lookup} /> : null}
@@ -100,89 +113,96 @@ export default function LookupAnswersPage() {
         <Notice>{t("waiting")}</Notice>
       ) : answers?.state === "FAILED" ? (
         <Notice tone="warning" action={askAgain}>{problemWords(answers.problem, t("failed"))}</Notice>
-      ) : answers?.askedAt && setup ? (
-        <Notice action={askAgain}>
-          {t("asked", { day: formatDate(answers.askedAt), cents: lookup.costs.answers, days: setup.limits.reuseDays })}
-        </Notice>
-      ) : answers && lookup.state === "READY" ? (
-        <Notice>{lookup.canLookUp ? t("notAskedYet", { cents: lookup.costs.answers }) : t("notAskedReadOnly")}</Notice>
+      ) : answers && !answers.askedAt && lookup.state === "READY" && !lookup.canLookUp ? (
+        <Notice>{t("notAskedReadOnly")}</Notice>
       ) : null}
 
-      {answers?.question ? <QuestionCard question={answers.question} /> : null}
-
-      {figures ? (
-        <FigureRow>
-          <Figure
-            label={t("nameYou")}
-            value={t("ofAnswered", { count: figures.nameYou, answered: figures.answered })}
-            detail={
-              <span className="text-secondary">
-                {namingYou.length > 0
-                  ? namingYou.map((engine) => t("place", { engine: engineLabel(engine.engine), place: engine.yourPlace ?? 0, count: engine.named.length })).join(" · ")
-                  : host ? t("noneNameYou") : t("noWebsite")}
-              </span>
-            }
-          />
-          <Figure
-            label={t("nameARival")}
-            value={t("ofAnswered", { count: figures.nameARival, answered: figures.answered })}
-            detail={<span className="text-secondary">{figures.rivalMost ? t("rivalMost", { host: figures.rivalMost }) : t("noRival")}</span>}
-          />
-          <Figure label={t("businessesNamed")} value={formatNumber(figures.businessesNamed)} detail={<span className="text-secondary">{t("acrossAnswers", { count: figures.answered })}</span>} />
-          <Figure
-            label={t("pagesCited")}
-            value={formatNumber(figures.pagesCited)}
-            detail={<span className="text-secondary">{figures.pagesCitedYours > 0 ? t("citedYours", { count: figures.pagesCitedYours }) : t("citedNoneYours")}</span>}
-          />
-        </FigureRow>
-      ) : null}
+      {answers?.question ? <PromptCard question={answers.question} /> : null}
+      {answers?.figures ? <AnswerFigures answers={answers} figures={answers.figures} /> : null}
 
       {answers && answers.engines.length > 0 ? (
         <>
           <DataTable
             rows={paged.pageRows}
             rowKey={engineOf}
-            cardHeader={<TableBar footer={paged.footer} noun="assistants" />}
+            onRowClick={(row) => router.push(answerHref(lookupId, row.engine))}
+            cardHeader={<TableBar footer={paged.footer} noun="answers" />}
             empty={{ icon: <Sparkles className="h-8 w-8 text-muted/30" />, label: t("noAnswers") }}
-            footer={{ ...paged.footer, note: t("citedNote") }}
+            footer={{ ...paged.footer, note: setup && lookup.canLookUp ? tp("costNote", { credits: setup.creditsPerKeyword, days: setup.limits.reuseDays }) : undefined }}
             sort={tableSort}
-            // Each answer word for word, opened under its assistant: the website's names and its competitors' picked out.
-            rowDetail={{
-              label: (row) => t("answerTitle", { engine: engineLabel(row.engine) }),
-              content: (row) => (row.answered && row.answer.trim().length > 0
-                ? <ResearchAnswer answer={row.answer} cited={row.cited} names={answers.yourNames} others={answers.rivalNames} />
-                : null),
-            }}
             columns={[
-              { key: "engine", header: t("assistant"), sortable: true, cell: (row) => <span className="text-[13px] font-medium text-foreground">{engineLabel(row.engine)}</span> },
               {
-                key: "you",
-                header: t("you"),
-                cell: (row) => (!row.answered
-                  ? <StatusLabel tone="neutral">{t("noAnswer")}</StatusLabel>
-                  : row.yourPlace !== null
-                    ? <StatusLabel tone="success">{t("namesYou")}</StatusLabel>
-                    : <StatusLabel tone="neutral">{t("doesNotNameYou")}</StatusLabel>),
+                key: "engine",
+                header: t("platform"),
+                sortable: true,
+                className: `${CUT_COLUMN.first} min-w-[160px]`,
+                cell: (row) => <RecordLinkCell href={answerHref(lookupId, row.engine)} cut>{engineLabel(row.engine)}</RecordLinkCell>,
               },
+              { key: "you", header: <span title={host ? t("youHover", { host }) : undefined}>{t("you")}</span>, cell: youLabel },
               {
                 key: "named",
-                header: t("namedInOrder"),
-                className: "w-[40%]",
-                cell: (row) => (row.named.length > 0
-                  ? <span className="break-words text-[12.5px] leading-relaxed text-secondary">{row.named.map((entry) => entry.host).join(", ")}</span>
-                  : <NoFigure />),
+                header: <span title={t("namedHover")}>{t("named")}</span>,
+                className: CUT_COLUMN.second,
+                cell: (row) => {
+                  const named = row.named.map((entry) => entry.host).join(", ");
+                  return named ? <span title={named} className="block truncate text-[13px] text-secondary">{named}</span> : <NoFigure />;
+                },
               },
               {
-                key: "rivals",
-                header: t("yourCompetitors"),
-                cell: (row) => (row.rivalsNamed.length > 0 ? <span className="break-words text-[12.5px] text-foreground">{row.rivalsNamed.join(", ")}</span> : <NoFigure />),
+                key: "citations",
+                header: <span title={t("citationsHover")}>{t("citations")}</span>,
+                align: "right",
+                sortable: true,
+                cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{formatNumber(row.cited.length)}</span>,
               },
-              { key: "cited", header: t("cited"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{formatNumber(row.cited.length)}</span> },
             ]}
           />
-          <AnswerCards answers={answers} />
+          <NamedMost answers={answers} />
+          <FanOut answers={answers} />
         </>
       ) : null}
-    </div>
+    </ResearchFrame>
+  );
+}
+
+/** The four boxes: AI mentions, the platforms that name a competitor, the brands named and the AI citations. */
+function AnswerFigures({ answers, figures }: { answers: LookupAnswers; figures: NonNullable<LookupAnswers["figures"]> }) {
+  const t = useTranslations("keywordResearch.ai");
+  const engineLabel = useEngineLabel();
+  const joined = useJoined();
+  const answered = answers.engines.filter((engine) => engine.answered);
+  const first = answered.find((engine) => engine.yourPlace !== null);
+  const namingRival = answered.filter((engine) => engine.rivalsNamed.length > 0).map((engine) => engineLabel(engine.engine));
+  return (
+    <FigureRow>
+      <Figure
+        label={t("aiMentions")}
+        value={answers.host ? t("ofAnswered", { count: figures.nameYou, answered: figures.answered }) : <NoFigure />}
+        detail={
+          <OneLine>
+            {!answers.host
+              ? t("noWebsite")
+              : first
+                ? t("place", { engine: engineLabel(first.engine), place: first.yourPlace ?? 0, count: first.named.length })
+                : t("noneNameYou")}
+          </OneLine>
+        }
+      />
+      <Figure
+        label={t("nameARival")}
+        value={answers.host ? t("ofAnswered", { count: figures.nameARival, answered: figures.answered }) : <NoFigure />}
+        detail={<OneLine>{!answers.host ? t("noWebsite") : namingRival.length > 0 ? joined(namingRival) : t("noRival")}</OneLine>}
+      />
+      <Figure
+        label={t("brandsNamed")}
+        value={formatNumber(figures.businessesNamed)}
+        detail={<OneLine>{t("acrossAnswers", { count: figures.answered })}</OneLine>}
+      />
+      <Figure
+        label={t("aiCitations")}
+        value={formatNumber(figures.pagesCited)}
+        detail={answers.host ? <OneLine>{figures.pagesCitedYours > 0 ? t("citedYours", { count: figures.pagesCitedYours }) : t("citedNoneYours")}</OneLine> : undefined}
+      />
+    </FigureRow>
   );
 }

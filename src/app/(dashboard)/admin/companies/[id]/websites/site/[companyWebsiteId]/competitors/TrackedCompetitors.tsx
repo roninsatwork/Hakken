@@ -163,15 +163,6 @@ export function TrackedCompetitors({
             cell: (row) => <StatusLabel tone={RIVAL_TONE[row.verdict]}>{t(`verdicts.${row.verdict}`)}</StatusLabel>,
           },
           {
-            key: "beats",
-            header: t("beatsColumn"),
-            cell: (row) => (
-              <span className="text-[12px] text-secondary">
-                {row.comparedOn === 0 ? t("notYet") : t("beatsOf", { beats: row.beatsYouOn, of: row.comparedOn })}
-              </span>
-            ),
-          },
-          {
             key: "answers",
             header: t("answersColumn"),
             cell: (row) => (

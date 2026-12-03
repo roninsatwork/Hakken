@@ -1,0 +1,710 @@
+// A keyword's other three pages, three ways each, drawn for Anthony (3 December 2026: "Draw them 3 ways each"): Google's
+// results, Keyword ideas and What the AI says. Each opens from the keyword's own page ("shopify web design", board
+// Keyword), in Keyword research's frame with Past lookups lit. Every figure today's pages show is kept. A table holds the
+// name and five more columns at most, and the rest goes to a row's own page. Each box has one line under its figure.
+// Labels use the SEO terms agreed on 30 November. Built from the app's own parts.
+import { useMemo, useState, type ReactNode } from "react";
+import { ExternalLink, Lightbulb, Plus, RefreshCw, Search, Sparkles, TextSearch } from "lucide-react";
+import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { ListTable } from "@/src/ui/components/screens/ListTable";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Select } from "@/src/ui/components/screens/Select";
+import { BarsCard } from "@/src/ui/components/screens/BarsCard";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { Button } from "@/src/ui/components/screens/Button";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { FactsList } from "@/src/ui/components/screens/FactsList";
+import { DownloadButton } from "@/src/ui/components/screens/DownloadButton";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { NoFigure } from "@/src/ui/components/screens/NoFigure";
+import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
+import { SiteMark, MarkedHost } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { DifficultyCell, FigureCell, IntentWord, ResearchPositionCell } from "@/src/app/(dashboard)/app/keyword-research/_components/ResearchCells";
+import { HOST, ICONS } from "./data";
+import { Frame, PAST } from "./main";
+
+const noop = () => {};
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const mono = (text: string, strong = false) => <span className={`font-mono text-[12px] tabular-nums ${strong ? "text-foreground" : "text-secondary"}`}>{text}</span>;
+const hover = (word: string, full: string) => <span title={full} className="whitespace-nowrap">{word}</span>;
+const footer = (count: number, note?: string) => ({ mode: "paged" as const, page: 1, totalPages: Math.max(1, Math.ceil(count / 25)), totalCount: count, pageSize: 25, isLoading: false, onPageChange: noop, numbered: true, ...(note ? { note } : {}) });
+type Order<Key> = { key: Key; direction: "asc" | "desc" };
+const sorted = <Row, Key extends keyof Row>(rows: Row[], order: Order<Key>) => [...rows].sort((left, right) => {
+  const a = left[order.key];
+  const b = right[order.key];
+  if (a === null) return b === null ? 0 : 1;
+  if (b === null) return -1;
+  const by = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+  return order.direction === "asc" ? by : -by;
+});
+const flip = <Key extends string>(set: (next: (was: Order<Key>) => Order<Key>) => void, upFirst: readonly string[]) => (key: string) =>
+  set((was) => (was.key === key ? { key: key as Key, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as Key, direction: upFirst.includes(key) ? "asc" : "desc" }));
+
+const KEYWORD = "shopify web design";
+/** The keyword's own search volume and KD, as Past lookups holds them (data.ts). Anthony, 3 December 2026: "search volume
+ * and keyword difficulty is really key", so every page about the keyword carries both in its header. */
+const KEYWORD_VOLUME = 1300;
+const KEYWORD_KD = 41;
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+const DAY = "21 October";
+const COMPETITORS = ["chilliapple.co.uk", "lightflows.co.uk", "pixelfield.co.uk", "plugandplaydesign.co.uk"];
+const isCompetitor = (host: string) => COMPETITORS.includes(host);
+/** A host with its small mark: yours square, the rest round, as the app's lists of websites draw them. */
+const site = (host: string, children?: ReactNode) => <MarkedHost host={host} owned={host === HOST} iconUrl={ICONS[host] ?? null}>{children}</MarkedHost>;
+
+/** The header every page of the keyword wears: the way back to the keyword, the page's name and when it was bought. */
+function KeywordFrame({ title, description, icon, pills, action, children }: { title: string; description: string; icon: ReactNode; pills?: ReactNode; action?: ReactNode; children: ReactNode }) {
+  return (
+    <Frame
+      page="past"
+      {...PAST}
+      header={
+        <DetailHeader
+          back={{ label: KEYWORD, href: "Keyword.dc.html" }}
+          icon={icon}
+          title={title}
+          description={description}
+          pills={
+            <>
+              <TagLabel>United Kingdom</TagLabel>
+              <span className="inline-flex items-center" title="Search volume, how many times a month people search for it">
+                <TagLabel>{`${fmt(KEYWORD_VOLUME)} searches a month`}</TagLabel>
+              </span>
+              <span className="inline-flex items-center" title="Keyword difficulty, how hard it is to reach Google's top ten, out of 100">
+                <TagLabel>{`KD ${KEYWORD_KD}`}</TagLabel>
+              </span>
+              {pills}
+            </>
+          }
+          action={action}
+        />
+      }
+    >
+      {children}
+    </Frame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Google's results.
+
+type Who = "you" | "competitor" | "other";
+type Result = { position: number; host: string; path: string; title: string; type: string; rank: number; domains: number; traffic: number; keywords: number; top: string };
+const whoOf = (host: string): Who => (host === HOST ? "you" : isCompetitor(host) ? "competitor" : "other");
+const RESULTS: Result[] = [
+  { position: 1, host: "shopify.com", path: "/uk/partners/design", title: "Hire a Shopify web designer", type: "Service", rank: 910, domains: 4210, traffic: 1850, keywords: 2300, top: "shopify designer" },
+  { position: 2, host: "pixelfield.co.uk", path: "/shopify", title: "Shopify Web Design Agency UK", type: "Service", rank: 410, domains: 89, traffic: 210, keywords: 140, top: "shopify agency uk" },
+  { position: 3, host: "chilliapple.co.uk", path: "/shopify-development", title: "Shopify Development Company", type: "Service", rank: 140, domains: 8, traffic: 160, keywords: 96, top: "shopify developers uk" },
+  { position: 4, host: "plugandplaydesign.co.uk", path: "/shopify-websites", title: "Shopify Websites That Sell", type: "Service", rank: 220, domains: 31, traffic: 120, keywords: 74, top: "shopify web design" },
+  { position: 5, host: "lightflows.co.uk", path: "/shopify", title: "Shopify Agency | Lightflows", type: "Service", rank: 180, domains: 12, traffic: 95, keywords: 61, top: "shopify agency leeds" },
+  { position: 6, host: "wearebrave.co.uk", path: "/shopify-web-design", title: "Shopify Web Design Services", type: "Service", rank: 250, domains: 40, traffic: 88, keywords: 55, top: "shopify web design uk" },
+  { position: 7, host: "clutch.co", path: "/uk/web-designers/shopify", title: "Top Shopify Designers in the UK", type: "Other", rank: 620, domains: 950, traffic: 70, keywords: 410, top: "best shopify agencies uk" },
+  { position: 8, host: "designrush.com", path: "/agency/shopify-website-design/uk", title: "Best Shopify Design Agencies", type: "Other", rank: 480, domains: 300, traffic: 52, keywords: 230, top: "shopify design agency" },
+  { position: 9, host: "velstar.co.uk", path: "/shopify-web-design", title: "Shopify Web Design | Velstar", type: "Service", rank: 200, domains: 26, traffic: 44, keywords: 38, top: "shopify plus agency" },
+  { position: 10, host: "charle.co.uk", path: "/", title: "Charle | Shopify Plus Agency", type: "Home page", rank: 240, domains: 35, traffic: 40, keywords: 41, top: "shopify plus agency uk" },
+];
+const WHERE = [
+  { host: HOST, position: 23, path: "/services/shopify-web-design" },
+  { host: "pixelfield.co.uk", position: 2, path: "/shopify" },
+  { host: "chilliapple.co.uk", position: 3, path: "/shopify-development" },
+  { host: "plugandplaydesign.co.uk", position: 4, path: "/shopify-websites" },
+  { host: "lightflows.co.uk", position: 5, path: "/shopify" },
+];
+const WHO_CHOICES = [{ key: "you", label: "You" }, { key: "competitor", label: "Your competitors" }, { key: "other", label: "Other websites" }];
+const TYPES = ["Service", "Home page", "Other"];
+const RESULTS_WORDS = {
+  title: "Google's results",
+  description: `The ten pages Google showed first for “${KEYWORD}”, with how strong each one is and the visits it gets.`,
+};
+const RESULTS_BOUGHT = "This page cost 5 credits the first time it opened.";
+type ResultKey = "position" | "rank" | "domains" | "traffic" | "keywords";
+
+function ResultsTable() {
+  const [search, setSearch] = useState("");
+  const [who, setWho] = useState<string[]>(WHO_CHOICES.map((choice) => choice.key));
+  const [types, setTypes] = useState<string[]>(TYPES);
+  const [order, setOrder] = useState<Order<ResultKey>>({ key: "position", direction: "asc" });
+  const rows = useMemo(() => sorted(RESULTS.filter((row) => `${row.host}${row.path}`.includes(search.toLowerCase()) && who.includes(whoOf(row.host)) && types.includes(row.type)), order), [search, who, types, order]);
+  return (
+    <ListTable<Result>
+      noun="pages"
+      rows={rows}
+      rowKey={(row) => String(row.position)}
+      onRowClick={noop}
+      search={{ value: search, onChange: setSearch, placeholder: "Find a page…" }}
+      filters={
+        <>
+          <TickSelect label="Who" everyWord="Every website" choices={WHO_CHOICES} ticked={who} onChange={setWho} />
+          <TickSelect label="Classification" everyWord="Every classification" choices={TYPES.map((key) => ({ key, label: key }))} ticked={types} onChange={setTypes} />
+        </>
+      }
+      actions={<DownloadButton label="Download CSV" onClick={noop} />}
+      sort={{ key: order.key, direction: order.direction, onSort: flip(setOrder, ["position"]) }}
+      empty={{ icon: <Search className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+      footer={footer(rows.length, RESULTS_BOUGHT)}
+      columns={[
+        { key: "page", header: "Page", className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => site(row.host, <RecordLinkCell href="ResultPage.dc.html" cut>{`${row.host}${row.path}`}</RecordLinkCell>) },
+        { key: "position", header: hover("Position", "Where the page was on Google"), sortable: true, align: "right", className: "w-[96px]", cell: (row) => mono(fmt(row.position), true) },
+        { key: "rank", header: hover("Page rank", "Page rank, how strong the page is, out of 1,000"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.rank} /> },
+        { key: "domains", header: hover("Ref. domains", "Referring domains, the websites that link to the page"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.domains} /> },
+        { key: "traffic", header: hover("Traffic", "Organic traffic, roughly the visits a month Google sends the page"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.traffic} /> },
+        { key: "keywords", header: hover("Keywords", "Organic keywords, how many searches the page ranks for"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.keywords} /> },
+      ]}
+    />
+  );
+}
+
+/** Where ronins.co.uk and its competitors were in Google's top 100. */
+function WhereYouAre() {
+  return (
+    <ChartCard title="Where you and your competitors are" hint="Your position and theirs in Google's top 100.">
+      <CompactList<(typeof WHERE)[number]>
+        rows={WHERE}
+        rowKey={(row) => row.host}
+        columns={[
+          { key: "host", header: "Website", cell: (row) => site(row.host, <span className="truncate">{row.host === HOST ? `You (${HOST})` : row.host}</span>) },
+          { key: "position", header: "Position", className: "w-[120px]", cell: (row) => mono(fmt(row.position), true) },
+          { key: "page", header: "Page", cell: (row) => <span className="block truncate text-[13px] text-info" title={`${row.host}${row.path}`}>{row.path}</span> },
+        ]}
+      />
+    </ChartCard>
+  );
+}
+
+const RESULTS_ICON = <Search className="h-6 w-6 text-brand" />;
+const RESULTS_PILLS = <TagLabel>{`Bought on ${DAY}`}</TagLabel>;
+
+function Results1() {
+  return (
+    <KeywordFrame {...RESULTS_WORDS} icon={RESULTS_ICON} pills={RESULTS_PILLS}>
+      <ResultsTable />
+      <WhereYouAre />
+    </KeywordFrame>
+  );
+}
+
+function Results2() {
+  const traffic = RESULTS.reduce((sum, row) => sum + row.traffic, 0);
+  const inTopTen = RESULTS.filter((row) => isCompetitor(row.host)).length;
+  return (
+    <KeywordFrame {...RESULTS_WORDS} icon={RESULTS_ICON} pills={RESULTS_PILLS}>
+      <FigureRow columns={4}>
+        <Figure label="Your position" value="23" detail="On page three of Google" />
+        <Figure label="Competitors in the top 10" value={fmt(inTopTen)} detail={`All ${inTopTen} of yours`} />
+        <Figure label="Highest page rank" value={fmt(Math.max(...RESULTS.map((row) => row.rank)))} detail="shopify.com" />
+        <Figure label="Top 10 traffic" value={fmt(traffic)} detail="Visits a month, added up" />
+      </FigureRow>
+      <ResultsTable />
+      <WhereYouAre />
+    </KeywordFrame>
+  );
+}
+
+function Results3() {
+  const label = "Organic traffic";
+  return (
+    <KeywordFrame {...RESULTS_WORDS} icon={RESULTS_ICON} pills={RESULTS_PILLS}>
+      <BarsCard
+        title="Organic traffic to the top 10 pages"
+        hint="Estimated visits a month from Google to each page."
+        exportName="shopify-web-design-top-ten"
+        host={HOST}
+        waiting={null}
+        controls={[]}
+        rows={RESULTS.map((row) => ({ label: `${row.position}. ${row.host}`, heading: `${row.host}${row.path}`, traffic: row.traffic, rank: row.rank, domains: row.domains, keywords: row.keywords }))}
+        series={[{ key: "traffic", name: label, colour: CHART_SERIES_ORANGE }]}
+        figure={label}
+        labels={() => null}
+        readout={({ row }) => ({
+          heading: String(row.heading),
+          columns: [{ key: "figure", label: "", tone: "band" }],
+          rows: [
+            { key: "traffic", name: "Organic traffic", colour: CHART_SERIES_ORANGE, cells: { figure: { text: fmt(Number(row.traffic)) } } },
+            { key: "rank", name: "Page rank", cells: { figure: { text: fmt(Number(row.rank)) } } },
+            { key: "domains", name: "Referring domains", cells: { figure: { text: fmt(Number(row.domains)) } } },
+            { key: "keywords", name: "Organic keywords", cells: { figure: { text: fmt(Number(row.keywords)) } } },
+          ],
+        })}
+        anything
+        empty="Nothing to show yet."
+      />
+      <ResultsTable />
+      <WhereYouAre />
+    </KeywordFrame>
+  );
+}
+
+/** A result's own page, opened from its row: what the table can't hold, its classification, title and top keyword. */
+function ResultPage() {
+  const row = RESULTS[1];
+  return (
+    <Frame
+      page="past"
+      {...PAST}
+      header={
+        <DetailHeader
+          back={{ label: "Google's results", href: "Results1.dc.html" }}
+          icon={<SiteMark host={row.host} iconUrl={ICONS[row.host] ?? null} owned={false} />}
+          title={`${row.host}${row.path}`}
+          description={`Google showed it ${ORDINALS[row.position - 1]} for “${KEYWORD}”.`}
+          pills={<><TagLabel>Your competitor</TagLabel><TagLabel>{row.type}</TagLabel></>}
+          action={<Button variant="quiet" onClick={noop} className="inline-flex items-center gap-1.5"><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />Open the page</Button>}
+        />
+      }
+    >
+      <FigureRow columns={4}>
+        <Figure label="Page rank" value={fmt(row.rank)} detail="Out of 1,000" />
+        <Figure label="Referring domains" value={fmt(row.domains)} detail="Websites that link to it" />
+        <Figure label="Organic traffic" value={fmt(row.traffic)} detail="Visits a month from Google" />
+        <Figure label="Organic keywords" value={fmt(row.keywords)} detail="Searches it ranks for" />
+      </FigureRow>
+      <SettingsCard title="About this page">
+        <FactsList
+          facts={[
+            { label: "Title on Google", value: row.title },
+            { label: "Classification", value: row.type },
+            { label: "Top keyword", value: row.top },
+            { label: "Who", value: "Your competitor" },
+            { label: "Position", value: `${row.position} on ${DAY}` },
+            { label: "Address", value: <span className="text-info">{`https://${row.host}${row.path}`}</span> },
+          ]}
+        />
+      </SettingsCard>
+    </Frame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Keyword ideas.
+
+type Kind = "terms" | "questions" | "also";
+type Idea = { keyword: string; kind: Kind; volume: number; kd: number; intent: string; position: number | null; page: string | null };
+const KIND_NAMES: Record<Kind, string> = { terms: "Matching terms", questions: "Questions", also: "Also rank for" };
+const KIND_LINES: Record<Kind, string> = {
+  terms: `Searches with every word of “${KEYWORD}” in them.`,
+  questions: "The searches people type as a question. Good for an article or an FAQ.",
+  also: "What the pages in Google's top ten also rank for. These usually come with this keyword.",
+};
+const idea = (kind: Kind, keyword: string, volume: number, kd: number, intent: string, position: number | null = null, page: string | null = null): Idea => ({ keyword, kind, volume, kd, intent, position, page });
+const IDEAS: Idea[] = [
+  idea("terms", "shopify web designer", 880, 41, "commercial"),
+  idea("terms", "shopify web design examples", 720, 8, "informational"),
+  idea("terms", "shopify web design agency", 590, 38, "commercial", 31, "/services/shopify-web-design"),
+  idea("terms", "shopify web design uk", 480, 29, "commercial"),
+  idea("terms", "shopify web design templates", 390, 14, "informational"),
+  idea("terms", "shopify web design cost", 320, 12, "informational", 9, "/blog/shopify-costs"),
+  idea("terms", "shopify web design london", 260, 33, "commercial"),
+  idea("terms", "shopify web design company", 210, 35, "commercial", 44, "/services/shopify-web-design"),
+  idea("terms", "shopify web design services", 170, 30, "commercial"),
+  idea("terms", "custom shopify web design", 140, 22, "commercial"),
+  idea("terms", "best shopify web design", 110, 26, "commercial"),
+  idea("terms", "shopify plus web design", 90, 40, "commercial"),
+  idea("questions", "how to design a shopify website", 480, 21, "informational"),
+  idea("questions", "how much does shopify web design cost", 170, 9, "informational", 6, "/blog/shopify-costs"),
+  idea("questions", "is shopify good for web design", 90, 18, "informational"),
+  idea("questions", "can i design my own shopify store", 70, 15, "informational"),
+  idea("questions", "what is shopify web design", 50, 10, "informational"),
+  idea("questions", "who designs shopify themes", 40, 12, "informational"),
+  idea("also", "ecommerce web design", 2400, 56, "commercial"),
+  idea("also", "shopify agency", 1300, 45, "commercial"),
+  idea("also", "shopify partners", 880, 61, "navigational"),
+  idea("also", "shopify developers uk", 720, 39, "commercial", 28, "/services/shopify-web-design"),
+  idea("also", "shopify experts", 590, 52, "commercial"),
+  idea("also", "shopify plus agency", 480, 48, "commercial"),
+  idea("also", "shopify agency london", 390, 35, "commercial", 19, "/services/shopify-web-design"),
+  idea("also", "shopify store design", 320, 24, "commercial"),
+  idea("also", "shopify theme customisation", 260, 19, "commercial"),
+  idea("also", "shopify migration agency", 210, 27, "commercial"),
+];
+const INTENTS = [{ key: "commercial", label: "Commercial" }, { key: "informational", label: "Informational" }, { key: "navigational", label: "Navigational" }, { key: "transactional", label: "Transactional" }];
+const BANDS = [{ key: "easy", label: "Easy, under 30" }, { key: "medium", label: "Medium, 30 to 49" }, { key: "hard", label: "Hard, 50 and over" }];
+const bandOf = (kd: number) => (kd < 30 ? "easy" : kd < 50 ? "medium" : "hard");
+const YOU_CHOICES = [{ key: "ranks", label: "You rank for it" }, { key: "not", label: "You don't rank for it" }];
+const KINDS: Kind[] = ["terms", "questions", "also"];
+const IDEAS_BOUGHT = "This page cost 5 credits the first time it opened. Click a keyword to look it up. Each new keyword costs 5 credits.";
+type IdeaKey = "keyword" | "volume" | "kd" | "position";
+
+/** The ideas table, with ticks to add ideas to a list. `kindMenu` puts a Show menu in the table's box (Option 1); `kindTicks` a Kind tick list (Option 3). */
+function IdeasTable({ kinds, kindMenu, kindTicks }: { kinds: Kind[]; kindMenu?: boolean; kindTicks?: boolean }) {
+  const [shown, setShown] = useState<Kind>(kinds[0]);
+  const [ticked, setTicked] = useState<string[]>(kinds);
+  const [search, setSearch] = useState("");
+  const [intents, setIntents] = useState<string[]>(INTENTS.map((choice) => choice.key));
+  const [bands, setBands] = useState<string[]>(BANDS.map((choice) => choice.key));
+  const [you, setYou] = useState<string[]>(YOU_CHOICES.map((choice) => choice.key));
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [order, setOrder] = useState<Order<IdeaKey>>({ key: "volume", direction: "desc" });
+  const inKinds = kindMenu ? [shown] : kindTicks ? ticked : kinds;
+  const rows = useMemo(() => sorted(IDEAS.filter((row) => inKinds.includes(row.kind) && row.keyword.includes(search.toLowerCase()) && intents.includes(row.intent) && bands.includes(bandOf(row.kd)) && you.includes(row.position === null ? "not" : "ranks")), order), [inKinds, search, intents, bands, you, order]);
+  const pick = (keyword: string, on: boolean) => setPicked((was) => {
+    const next = new Set(was);
+    if (on) next.add(keyword); else next.delete(keyword);
+    return next;
+  });
+  return (
+    <ListTable<Idea>
+      noun="keywords"
+      rows={rows}
+      rowKey={(row) => `${row.kind}-${row.keyword}`}
+      onRowClick={noop}
+      search={{ value: search, onChange: setSearch, placeholder: "Find an idea…" }}
+      filters={
+        <>
+          {kindMenu ? (
+            <Select value={shown} onChange={(next) => setShown(next as Kind)} aria-label="Show" chip={{ label: "Show", choice: KIND_NAMES[shown], changed: false }}>
+              {kinds.map((kind) => <option key={kind} value={kind}>{KIND_NAMES[kind]}</option>)}
+            </Select>
+          ) : null}
+          {kindTicks ? <TickSelect label="Kind of idea" everyWord="Every kind" choices={KINDS.map((key) => ({ key, label: KIND_NAMES[key] }))} ticked={ticked} onChange={setTicked} /> : null}
+          <TickSelect label="Search intent" everyWord="Every intent" choices={INTENTS} ticked={intents} onChange={setIntents} />
+          <TickSelect label="KD" everyWord="Any KD" choices={BANDS} ticked={bands} onChange={setBands} />
+          <TickSelect label="You" everyWord="Every idea" choices={YOU_CHOICES} ticked={you} onChange={setYou} />
+        </>
+      }
+      actions={
+        <>
+          <Button variant="quiet" onClick={noop} disabled={picked.size === 0} className="inline-flex items-center gap-1.5">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            {picked.size === 0 ? "Add to a list" : `Add ${picked.size} to a list`}
+          </Button>
+          <DownloadButton label="Download CSV" onClick={noop} />
+        </>
+      }
+      sort={{ key: order.key, direction: order.direction, onSort: flip(setOrder, ["keyword", "kd", "position"]) }}
+      empty={{ icon: <Lightbulb className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+      footer={footer(rows.length, IDEAS_BOUGHT)}
+      columns={[
+        { key: "tick", header: "", hiddenHeader: "Add to a list", className: "w-11", cell: (row) => <Checkbox label={`Tick ${row.keyword}`} labelHidden checked={picked.has(row.keyword)} onChange={(on: boolean) => pick(row.keyword, on)} /> },
+        { key: "keyword", header: "Keyword", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="#" cut>{row.keyword}</RecordLinkCell> },
+        { key: "volume", header: hover("Volume", "Search volume, searches a month"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
+        { key: "kd", header: hover("KD", "Keyword difficulty, how hard it is to reach Google's top ten"), align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.kd} /> },
+        { key: "intent", header: hover("Intent", "Search intent, why people search for it"), cell: (row) => <IntentWord intent={row.intent} /> },
+        { key: "position", header: hover("Position", `Where ${HOST} was on Google on ${DAY}`), align: "right", sortable: true, cell: (row) => <ResearchPositionCell position={row.position} notInTop100={row.position === null} /> },
+        { key: "page", header: hover("Page", `The page of ${HOST} Google showed for it`), className: CUT_COLUMN.second, cell: (row) => (row.page ? <span className="block truncate text-[13px] text-info" title={`${HOST}${row.page}`}>{row.page}</span> : <NoFigure />) },
+      ]}
+    />
+  );
+}
+
+const IDEAS_ICON = <Lightbulb className="h-6 w-6 text-brand" />;
+const IDEAS_PILLS = <TagLabel>{`Bought on ${DAY}`}</TagLabel>;
+
+function Ideas1() {
+  return (
+    <KeywordFrame title="Keyword ideas" description={`Other searches like “${KEYWORD}”. Tick the ones you want and add them to a list.`} icon={IDEAS_ICON} pills={IDEAS_PILLS}>
+      <IdeasTable kinds={KINDS} kindMenu />
+    </KeywordFrame>
+  );
+}
+
+/** Option 2: a page for each kind of idea. Drawn for Matching terms; Questions and Also rank for are the same page with their own ideas. */
+function Ideas2() {
+  const rows = IDEAS.filter((row) => row.kind === "terms");
+  const volume = rows.reduce((sum, row) => sum + row.volume, 0);
+  return (
+    <KeywordFrame title={KIND_NAMES.terms} description={KIND_LINES.terms} icon={IDEAS_ICON} pills={IDEAS_PILLS}>
+      <FigureRow columns={4}>
+        <Figure label="Matching terms" value={fmt(rows.length)} detail={`Out of ${fmt(IDEAS.length)} keyword ideas`} />
+        <Figure label="Search volume" value={fmt(volume)} detail="A month, added up" />
+        <Figure label="Easy to reach" value={fmt(rows.filter((row) => row.kd < 30).length)} detail="Keyword difficulty under 30" />
+        <Figure label="You rank for" value={fmt(rows.filter((row) => row.position !== null).length)} detail="In Google's top 100" />
+      </FigureRow>
+      <IdeasTable kinds={["terms"]} />
+    </KeywordFrame>
+  );
+}
+
+function Ideas3() {
+  const easy = [...IDEAS].filter((row) => row.kd < 30).sort((a, b) => b.volume - a.volume).slice(0, 8);
+  const label = "Search volume";
+  return (
+    <KeywordFrame title="Keyword ideas" description={`Other searches like “${KEYWORD}”. Tick the ones you want and add them to a list.`} icon={IDEAS_ICON} pills={IDEAS_PILLS}>
+      <BarsCard
+        title="Easy ideas most people search for"
+        hint="KD under 30, of every kind of idea."
+        exportName="shopify-web-design-easy-ideas"
+        host={HOST}
+        waiting={null}
+        controls={[]}
+        rows={easy.map((row) => ({ label: row.keyword, heading: row.keyword, searches: row.volume, kd: row.kd, kind: KIND_NAMES[row.kind] }))}
+        series={[{ key: "searches", name: label, colour: CHART_SERIES_ORANGE }]}
+        figure={label}
+        labels={() => null}
+        readout={({ row }) => ({
+          heading: String(row.heading),
+          columns: [{ key: "figure", label: "", tone: "band" }],
+          rows: [
+            { key: "searches", name: label, colour: CHART_SERIES_ORANGE, cells: { figure: { text: fmt(Number(row.searches)) } } },
+            { key: "kd", name: "Keyword difficulty", cells: { figure: { text: String(row.kd) } } },
+            { key: "kind", name: "Kind of idea", cells: { figure: { text: String(row.kind) } } },
+          ],
+        })}
+        anything
+        empty="No easy ideas yet."
+      />
+      <IdeasTable kinds={KINDS} kindTicks />
+    </KeywordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What the AI says.
+
+type Platform = { name: string; named: string[]; citations: number; excerpt: string };
+const PROMPT = "Which agency should I use for Shopify web design in the UK?";
+const PLATFORMS: Platform[] = [
+  { name: "ChatGPT", named: ["pixelfield.co.uk", "wemakewebsites.com", "eastsideco.com", "plugandplaydesign.co.uk"], citations: 6, excerpt: "Pixelfield and We Make Websites are two of the best known Shopify agencies in the UK. Eastside Co works with larger stores." },
+  { name: "Perplexity", named: ["eastsideco.com", HOST, "pixelfield.co.uk", "wemakewebsites.com", "velstar.co.uk", "charle.co.uk", "blubolt.com"], citations: 9, excerpt: "Ronins builds Shopify stores for smaller brands. It lists its prices on its website, which helps if you have a set budget." },
+  { name: "Gemini", named: ["wemakewebsites.com", "eastsideco.com", "charle.co.uk"], citations: 4, excerpt: "We Make Websites, Eastside Co and Charle are all Shopify Plus partners with UK offices." },
+  { name: "Claude", named: ["eastsideco.com", "wemakewebsites.com"], citations: 3, excerpt: "Start with Shopify's own list of partners. Eastside Co and We Make Websites are both on it." },
+];
+const placeOf = (platform: Platform) => platform.named.indexOf(HOST) + 1;
+const ordinal = (value: number) => `${value}${value === 1 ? "st" : value === 2 ? "nd" : value === 3 ? "rd" : "th"}`;
+const NAMED_MOST = (() => {
+  const counts = new Map<string, number>();
+  for (const platform of PLATFORMS) for (const host of platform.named) counts.set(host, (counts.get(host) ?? 0) + 1);
+  return [...counts].map(([host, count]) => ({ host, count })).sort((a, b) => b.count - a.count || a.host.localeCompare(b.host));
+})();
+const FAN_OUT = [
+  { query: "best shopify agencies uk", times: 3, page: null },
+  { query: "shopify web design cost uk", times: 2, page: "/blog/shopify-costs" },
+  { query: "shopify plus agency london", times: 1, page: null },
+  { query: "how to choose a shopify agency", times: 1, page: null },
+  { query: "shopify vs woocommerce for small business", times: 1, page: "/blog/shopify-vs-woocommerce" },
+];
+const AI_WORDS = {
+  title: "What the AI says",
+  description: `Who four AI platforms name when asked about “${KEYWORD}”, and if they name you.`,
+};
+const AI_ICON = <Sparkles className="h-6 w-6 text-brand" />;
+const AI_PILLS = <TagLabel>{`Asked on ${DAY}`}</TagLabel>;
+const ASK_AGAIN = <Button variant="quiet" onClick={noop} className="inline-flex items-center gap-1.5"><RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />Ask again for 5 credits</Button>;
+const AI_ASKED = "This page cost 5 credits the first time it opened.";
+const whoWord = (host: string) => (host === HOST ? "You" : isCompetitor(host) ? "Your competitor" : "");
+
+function Prompt() {
+  return (
+    <ChartCard title="The prompt" hint="Written from the keyword, in the words a person would use.">
+      <p className="text-[18px] font-medium text-foreground">{`“${PROMPT}”`}</p>
+    </ChartCard>
+  );
+}
+
+function AiBoxes() {
+  const nameYou = PLATFORMS.filter((platform) => placeOf(platform) > 0);
+  const nameRival = PLATFORMS.filter((platform) => platform.named.some(isCompetitor));
+  const first = nameYou[0];
+  return (
+    <FigureRow columns={4}>
+      <Figure label="AI mentions" value={`${nameYou.length} of ${PLATFORMS.length}`} detail={first ? `${first.name}, ${ordinal(placeOf(first))} of ${first.named.length}` : "None of them"} />
+      <Figure label="Competitor mentions" value={`${nameRival.length} of ${PLATFORMS.length}`} detail={nameRival.map((platform) => platform.name).join(" and ")} />
+      <Figure label="Brands named" value={fmt(NAMED_MOST.length)} detail={`Across the ${PLATFORMS.length} answers`} />
+      <Figure label="AI citations" value={fmt(PLATFORMS.reduce((sum, platform) => sum + platform.citations, 0))} detail="1 is your page" />
+    </FigureRow>
+  );
+}
+
+/** The four AI platforms, one row each, opening that platform's answer. */
+function PlatformsTable() {
+  return (
+    <ListTable<Platform>
+      noun="answers"
+      rows={PLATFORMS}
+      rowKey={(row) => row.name}
+      onRowClick={noop}
+      footer={footer(PLATFORMS.length, AI_ASKED)}
+      columns={[
+        { key: "platform", header: "AI platform", className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="AiAnswer.dc.html" cut>{row.name}</RecordLinkCell> },
+        { key: "you", header: hover("You", `AI mentions, whether the answer names ${HOST}`), cell: (row) => (placeOf(row) > 0 ? <StatusLabel tone="success">{`Names you, ${ordinal(placeOf(row))} of ${row.named.length}`}</StatusLabel> : <StatusLabel tone="neutral">Doesn't name you</StatusLabel>) },
+        { key: "named", header: hover("Named", "Brands named, in the order the answer gives them"), className: CUT_COLUMN.second, cell: (row) => <span className="block truncate text-[13px] text-secondary" title={row.named.join(", ")}>{row.named.join(", ")}</span> },
+        { key: "citations", header: hover("Citations", "AI citations, the pages the answer links to as its sources"), align: "right", cell: (row) => mono(fmt(row.citations), true) },
+      ]}
+    />
+  );
+}
+
+function NamedMost() {
+  return (
+    <ChartCard title="Named most" hint={`How many of the ${PLATFORMS.length} AI platforms name each brand.`}>
+      <CompactList<(typeof NAMED_MOST)[number]>
+        rows={NAMED_MOST}
+        rowKey={(row) => row.host}
+        columns={[
+          { key: "brand", header: "Brand", cell: (row) => site(row.host) },
+          { key: "who", header: "Who", className: "w-[200px]", cell: (row) => <span className="text-[13px] text-secondary">{whoWord(row.host)}</span> },
+          { key: "count", header: "Named by", className: "w-[120px]", cell: (row) => mono(`${row.count} of ${PLATFORMS.length}`, true) },
+        ]}
+      />
+    </ChartCard>
+  );
+}
+
+function FanOut() {
+  const missing = FAN_OUT.filter((row) => row.page === null).length;
+  return (
+    <ChartCard title="Fan-out queries" hint={`The searches Google's AI Overview ran to write its answer. ${missing} have no page of yours.`}>
+      <CompactList<(typeof FAN_OUT)[number]>
+        rows={FAN_OUT}
+        rowKey={(row) => row.query}
+        columns={[
+          { key: "query", header: "Fan-out query", cell: (row) => <span className="block truncate text-[13px] text-foreground">{row.query}</span> },
+          { key: "times", header: "Times seen", className: "w-[120px]", cell: (row) => mono(fmt(row.times), true) },
+          { key: "page", header: "Your page", cell: (row) => (row.page ? <span className="block truncate text-[13px] text-info" title={`${HOST}${row.page}`}>{row.page}</span> : <StatusLabel tone="warning">Missing topic</StatusLabel>) },
+        ]}
+      />
+    </ChartCard>
+  );
+}
+
+function Ai1() {
+  return (
+    <KeywordFrame {...AI_WORDS} icon={AI_ICON} pills={AI_PILLS} action={ASK_AGAIN}>
+      <Prompt />
+      <AiBoxes />
+      <PlatformsTable />
+      <NamedMost />
+      <FanOut />
+    </KeywordFrame>
+  );
+}
+
+/** Option 2: each platform's answer as a card, with the start of what it said. */
+function Ai2() {
+  return (
+    <KeywordFrame {...AI_WORDS} icon={AI_ICON} pills={AI_PILLS} action={ASK_AGAIN}>
+      <Prompt />
+      <AiBoxes />
+      {PLATFORMS.map((platform) => (
+        <section key={platform.name} data-part="settings-card" className="flex flex-col gap-3 rounded-[16px] border border-border-dim bg-card/40 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 data-part-title="true" className="text-[14px] font-medium text-foreground">{platform.name}</h2>
+            {placeOf(platform) > 0 ? <StatusLabel tone="success">{`Names you, ${ordinal(placeOf(platform))} of ${platform.named.length}`}</StatusLabel> : <StatusLabel tone="neutral">Doesn't name you</StatusLabel>}
+          </div>
+          <p className="max-w-3xl text-[13px] text-secondary">{`“${platform.excerpt}”`}</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {platform.named.map((host) => <span key={host} className="text-[13px]">{site(host)}</span>)}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-[12px] text-muted">
+            <span>{`${platform.named.length} brands named. ${platform.citations} citations.`}</span>
+            <RecordLinkCell href="AiAnswer.dc.html">Read the whole answer</RecordLinkCell>
+          </div>
+        </section>
+      ))}
+      <p className="text-[12px] text-muted">{AI_ASKED}</p>
+      <NamedMost />
+      <FanOut />
+    </KeywordFrame>
+  );
+}
+
+function Ai3() {
+  const label = "AI platforms";
+  return (
+    <KeywordFrame {...AI_WORDS} icon={AI_ICON} pills={AI_PILLS} action={ASK_AGAIN}>
+      <Prompt />
+      <AiBoxes />
+      <BarsCard
+        title="Named most"
+        hint={`How many of the ${PLATFORMS.length} AI platforms name each brand.`}
+        exportName="shopify-web-design-named-most"
+        host={HOST}
+        waiting={null}
+        controls={[]}
+        rows={NAMED_MOST.map((row) => ({ label: row.host, heading: row.host, count: row.count, who: whoWord(row.host) }))}
+        series={[{ key: "count", name: label, colour: CHART_SERIES_ORANGE }]}
+        figure={label}
+        labels={() => null}
+        readout={({ row }) => ({
+          heading: String(row.heading),
+          columns: [{ key: "figure", label: "", tone: "band" }],
+          rows: [
+            { key: "count", name: "Named by", colour: CHART_SERIES_ORANGE, cells: { figure: { text: `${row.count} of ${PLATFORMS.length}` } } },
+            ...(row.who ? [{ key: "who", name: "Who", cells: { figure: { text: String(row.who) } } }] : []),
+          ],
+        })}
+        anything
+        empty="No brand is named yet."
+      />
+      <PlatformsTable />
+      <FanOut />
+    </KeywordFrame>
+  );
+}
+
+/** A platform's answer, opened from its row or card: the answer in full and the pages it cites. */
+const SOURCES = [
+  { url: "eastsideco.com/shopify-agency", yours: false },
+  { url: `${HOST}/services/shopify-web-design`, yours: true },
+  { url: "pixelfield.co.uk/shopify", yours: false },
+  { url: "wemakewebsites.com/work", yours: false },
+  { url: "velstar.co.uk/shopify-web-design", yours: false },
+  { url: "charle.co.uk", yours: false },
+  { url: "blubolt.com/shopify", yours: false },
+  { url: "clutch.co/uk/web-designers/shopify", yours: false },
+  { url: "designrush.com/agency/shopify-website-design/uk", yours: false },
+];
+/** How many of the brands named are your competitors, in words that agree with the number. */
+const COUNT_WORDS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven"];
+const theirs = (count: number) => (count === 1 ? "One of them is your competitor." : `${COUNT_WORDS[count] ?? count} of them are your competitors.`);
+
+function AiAnswer() {
+  const platform = PLATFORMS[1];
+  return (
+    <Frame
+      page="past"
+      {...PAST}
+      header={
+        <DetailHeader
+          back={{ label: "What the AI says", href: "Ai1.dc.html" }}
+          icon={AI_ICON}
+          title={`${platform.name}'s answer`}
+          description={`What ${platform.name} said when asked “${PROMPT}”`}
+          pills={<><StatusLabel tone="success">{`Names you, ${ordinal(placeOf(platform))} of ${platform.named.length}`}</StatusLabel><TagLabel>{`Asked on ${DAY}`}</TagLabel></>}
+        />
+      }
+    >
+      <SettingsCard title="The answer">
+        <div className="flex max-w-3xl flex-col gap-3 text-[14px] leading-relaxed text-foreground/90">
+          <p>Eastside Co is the biggest Shopify agency in the UK. It works with large stores and is a Shopify Plus partner.</p>
+          <p>Ronins builds Shopify stores for smaller brands. It lists its prices on its website, which helps if you have a set budget.</p>
+          <p>Pixelfield and We Make Websites both have strong design teams. Velstar, Charle and Blubolt are also worth a look.</p>
+        </div>
+      </SettingsCard>
+      <ChartCard title="Brands named" hint={`The ${platform.named.length} brands the answer names, in order. ${theirs(platform.named.filter(isCompetitor).length)}`}>
+        <CompactList<{ place: number; host: string }>
+          rows={platform.named.map((host, index) => ({ place: index + 1, host }))}
+          rowKey={(row) => row.host}
+          columns={[
+            { key: "place", header: "Place", className: "w-[96px]", cell: (row) => mono(fmt(row.place), true) },
+            { key: "brand", header: "Brand", cell: (row) => site(row.host, <span className="truncate">{row.host}</span>) },
+            { key: "who", header: "Who", className: "w-[200px]", cell: (row) => <span className="text-[13px] text-secondary">{whoWord(row.host)}</span> },
+          ]}
+        />
+      </ChartCard>
+      <ChartCard title="AI citations" hint={`The ${SOURCES.length} pages the answer links to as its sources. 1 is yours.`}>
+        <CompactList<(typeof SOURCES)[number]>
+          rows={SOURCES}
+          rowKey={(row) => row.url}
+          columns={[
+            { key: "page", header: "Page", cell: (row) => site(row.url.split("/")[0], <span className="block truncate text-[13px] text-info" title={row.url}>{row.url}</span>) },
+            { key: "who", header: "Who", className: "w-[200px]", cell: (row) => <span className="text-[13px] text-secondary">{row.yours ? "You" : whoWord(row.url.split("/")[0])}</span> },
+          ]}
+        />
+      </ChartCard>
+    </Frame>
+  );
+}
+
+void TextSearch;
+void PagePrimaryAction;
+
+export const MORE_BOARDS = {
+  results1: Results1, results2: Results2, results3: Results3, result: ResultPage,
+  ideas1: Ideas1, ideas2: Ideas2, ideas3: Ideas3,
+  ai1: Ai1, ai2: Ai2, ai3: Ai3, aiAnswer: AiAnswer,
+} as const;

@@ -8,8 +8,9 @@ import { listHold, myRivals } from "./siteAccess";
 import { holdQuestions } from "./holdLists";
 import { citedPagesOf, QUESTIONS_FOR_CITED_PAGES } from "./siteFigures";
 import { contentGapOf, type GapRow } from "./siteContentGap";
-import { tenantAction } from "./tenantFunctions";
+import { moduleAction } from "./tenantFunctions";
 import { appError } from "./utils/appError";
+import { MENU_FEATURES } from "./utils/coreModules";
 import { answerStance, siteExportKindValidator, type SiteExportKind } from "./utils/siteShapes";
 import { compareSortValues, ipSortKey, type SortValue } from "./utils/sortOrder";
 import { sortDirectionArg } from "./siteListPages";
@@ -192,9 +193,12 @@ type ExportLine = { line: string; group: string; order: number | string | null; 
  * from the table's own index, then put in the order the table is in on
  * screen, and returned for the page to save. A table longer than one file
  * holds is cut as it always was, then ordered. Only a hold of the caller's
- * company — the same rule as every Sites read.
+ * company — the same rule as every Sites read. Only the sections' pages
+ * download with it since Usage's Coming up was removed (2 December 2026), so
+ * it is refused while all of them are switched off.
  */
-export const exportSiteTable = tenantAction({
+export const exportSiteTable = moduleAction({
+  module: [MENU_FEATURES.insights, MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch, MENU_FEATURES.searchConsole, MENU_FEATURES.bingWebmaster, MENU_FEATURES.googleAnalytics, MENU_FEATURES.clarity],
   args: { siteId: v.id("companyWebsites"), kind: exportKindValidator, sort: v.optional(v.string()), direction: sortDirectionArg },
   returns: v.object({ fileName: v.string(), csv: v.string(), rows: v.number(), complete: v.boolean() }),
   handler: async (ctx, args): Promise<{ fileName: string; csv: string; rows: number; complete: boolean }> => {

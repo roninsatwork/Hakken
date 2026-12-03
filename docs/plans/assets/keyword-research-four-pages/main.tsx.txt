@@ -1,0 +1,746 @@
+// Keyword research in four pages, three options each, drawn for Anthony (2 December 2026: "Its awful and the page is
+// doing too much, we need to make the UX better and move this into multiple screens", then "can you draw me 3 options
+// of each page on a canvas"). Today's page does four jobs: Look up, Start from a competitor, Past lookups and Research
+// lists. Each becomes a page of its own, with a menu beside it as Usage has. Every figure today's page shows is kept,
+// moved to a filter or the row's own page where a lean table can't hold it. Every line is rewritten in the house style,
+// and competitors are tracked websites. Built from the app's own parts.
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ArrowUpRight, ExternalLink, Globe, Lightbulb, ListChecks, Pencil, Plus, RefreshCw, Search, Sparkles, TextSearch, Trash2 } from "lucide-react";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { FactsList } from "@/src/ui/components/screens/FactsList";
+import { DownloadButton } from "@/src/ui/components/screens/DownloadButton";
+import { MORE_BOARDS } from "./more";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { SettingsCard, FieldLabel, FieldHint } from "@/src/ui/components/screens/SettingsCard";
+import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { ListTable } from "@/src/ui/components/screens/ListTable";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { BarsCard } from "@/src/ui/components/screens/BarsCard";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { Button } from "@/src/ui/components/screens/Button";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteMark, MarkedHost } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { CUT_COLUMN, ExternalUrlCell, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { DifficultyCell, FigureCell, IntentWord, ResearchPositionCell, VerdictLabel } from "@/src/app/(dashboard)/app/keyword-research/_components/ResearchCells";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { GAP, HOST, ICONS, LISTS, LIST_KEYWORDS, LOOKUPS, TRACKED, type GapRow, type List, type ListKeyword, type Lookup, type TrackedSite, type Verdict } from "./data";
+
+const noop = () => {};
+// Ronins Agency's menu has every section on, but not the framework's Tasks, Calls and Reception.
+const HIDDEN_MODULES = new Set<string>(["tasks", "calls", "reception"]);
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const numericDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(2, 4)}`;
+const mono = (text: string, strong = false) => <span className={`font-mono text-[12px] tabular-nums ${strong ? "text-foreground" : "text-secondary"}`}>{text}</span>;
+const footer = (count: number) => ({ mode: "paged" as const, page: 1, totalPages: 1, totalCount: count, pageSize: 25, isLoading: false, onPageChange: noop });
+const hover = (word: string, full: string) => <span title={full}>{word}</span>;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu with Visibility open, the top bar, the page's title and Keyword research's own menu.
+
+type PageId = "lookUp" | "past" | "tracked" | "lists";
+const FIRST_BOARD: Record<PageId, string> = { lookUp: "Main.dc.html", past: "Past1.dc.html", tracked: "Tracked1.dc.html", lists: "Lists1.dc.html" };
+
+export function Frame({ page, title, description, action, header, children }: { page: PageId; title: string; description: string; action?: ReactNode; header?: ReactNode; children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="Sites" setActiveItem={noop} openSections={{ sites: true }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => !HIDDEN_MODULES.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <Header />
+              <div className="flex flex-col gap-6 pb-8">
+                {header ?? <PageHeader divider icon={<TextSearch className="h-6 w-6 text-brand" />} title={title} description={description} action={action} />}
+                <div className="grid grid-cols-1 gap-8 xl:grid-cols-[240px_minmax(0,1fr)]">
+                  <aside className="xl:sticky xl:top-4 xl:self-start">
+                    <SectionMenu
+                      label="Keyword research"
+                      currentId={page}
+                      openAtFirst={["research"]}
+                      groups={[{
+                        id: "research",
+                        label: "Keyword research",
+                        items: [
+                          { id: "lookUp", label: "Look up", href: FIRST_BOARD.lookUp },
+                          { id: "past", label: "Past lookups", href: FIRST_BOARD.past, count: fmt(LOOKUPS.length) },
+                          { id: "tracked", label: "Competitors", href: FIRST_BOARD.tracked, count: fmt(TRACKED.length) },
+                          { id: "lists", label: "Research lists", href: FIRST_BOARD.lists, count: fmt(LISTS.length) },
+                        ],
+                      }]}
+                    />
+                  </aside>
+                  <section className="flex min-w-0 flex-col gap-6">{children}</section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Look up.
+
+const LOOK_UP = { title: "Look up", description: "How many people search for a keyword each month, and how hard it is to reach Google's top ten." };
+const COST = "Each new keyword costs 5 credits. Looking one up again within 30 days is free.";
+
+function CountryAndWebsite() {
+  return (
+    <>
+      <div className="flex flex-col gap-1.5">
+        <FieldLabel htmlFor="kr-country">Country</FieldLabel>
+        <Select id="kr-country" value="2826" onChange={noop} className="w-full">
+          <option value="2826">United Kingdom</option>
+          <option value="2372">Ireland</option>
+          <option value="2840">United States</option>
+        </Select>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <FieldLabel htmlFor="kr-site">Your website</FieldLabel>
+        <Select id="kr-site" value={HOST} onChange={noop} className="w-full">
+          <option value={HOST}>{HOST}</option>
+        </Select>
+      </div>
+    </>
+  );
+}
+
+/** Option 1: today's box, on a page of its own. */
+function LookUp1() {
+  const [text, setText] = useState("");
+  return (
+    <Frame page="lookUp" {...LOOK_UP}>
+      <SettingsCard title="Keywords to look up">
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
+          <TextAreaField label="Keywords" placeholder="web design agency" value={text} onChange={(event) => setText(event.target.value)} className="min-h-[88px]" hint="Up to 10, one on each line." />
+          <CountryAndWebsite />
+          <PagePrimaryAction icon={<Search className="h-4 w-4" />} className="h-[38px]">Look up</PagePrimaryAction>
+        </div>
+        <FieldHint>{COST}</FieldHint>
+      </SettingsCard>
+    </Frame>
+  );
+}
+
+/** Option 2: one search line, then the last few lookups to go back to. */
+function LookUp2() {
+  const [text, setText] = useState("");
+  const recent = LOOKUPS.slice(0, 5);
+  return (
+    <Frame page="lookUp" {...LOOK_UP}>
+      <SettingsCard title="Keyword to look up">
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Keyword" labelHidden placeholder="web design agency" value={text} onChange={(event) => setText(event.target.value)} wrapperClassName="flex-1" />
+          <PagePrimaryAction icon={<Search className="h-4 w-4" />} className="h-[38px]">Look up</PagePrimaryAction>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select value="2826" onChange={noop} chip={{ label: "Country", choice: "United Kingdom" }} aria-label="Country">
+            <option value="2826">United Kingdom</option>
+            <option value="2372">Ireland</option>
+          </Select>
+          <Select value={HOST} onChange={noop} chip={{ label: "Your website", choice: HOST }} aria-label="Your website">
+            <option value={HOST}>{HOST}</option>
+          </Select>
+        </div>
+        <FieldHint>{COST}</FieldHint>
+      </SettingsCard>
+      <ChartCard title="Your last lookups" hint="Click one to see it again for free.">
+        <CompactList<Lookup>
+          rows={recent}
+          rowKey={(row) => row.id}
+          rowLink={{ href: () => "#", label: (row) => row.keyword }}
+          columns={[
+            { key: "keyword", header: "Keyword", cell: (row) => <span className="text-[13px] text-foreground">{row.keyword}</span> },
+            { key: "volume", header: hover("Volume", "Search volume, searches a month"), align: "right", cell: (row) => <FigureCell value={row.volume} /> },
+            { key: "day", header: "Looked up", align: "right", cell: (row) => mono(numericDay(row.day)) },
+          ]}
+        />
+      </ChartCard>
+      <a href="Past1.dc.html" className="inline-flex items-center gap-1.5 text-[13px] text-secondary hover:text-foreground">
+        See every lookup on Past lookups
+        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </a>
+    </Frame>
+  );
+}
+
+/** Option 3: the box, and what the keywords typed will cost before Look up is pressed. */
+function LookUp3() {
+  // Three keywords typed in, two of them looked up in the last 30 days.
+  const [text, setText] = useState("flutter app developer\nreact native agency\nreact native developer uk");
+  const typed = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  // Free only when looked up in the last 30 days: on 2 December 2026, from 2 November.
+  const held = typed.filter((keyword) => LOOKUPS.some((row) => row.keyword === keyword && row.day >= "2026-11-02")).length;
+  const fresh = typed.length - held;
+  return (
+    <Frame page="lookUp" {...LOOK_UP}>
+      <SettingsCard title="Keywords to look up">
+        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
+          <TextAreaField label="Keywords" placeholder="web design agency" value={text} onChange={(event) => setText(event.target.value)} className="min-h-[88px]" hint="Up to 10, one on each line." />
+          <CountryAndWebsite />
+        </div>
+      </SettingsCard>
+      <FigureRow columns={3}>
+        <Figure label="Keywords" value={fmt(typed.length)} detail="Up to 10 at once" />
+        <Figure label="Free to see again" value={fmt(held)} detail="Looked up in the last 30 days" />
+        <Figure emphasis label="Cost" value={`${fresh * 5} credits`} detail={`For ${fresh} new ${fresh === 1 ? "keyword" : "keywords"}`} />
+      </FigureRow>
+      <div className="flex justify-end">
+        <PagePrimaryAction icon={<Search className="h-4 w-4" />}>Look up</PagePrimaryAction>
+      </div>
+    </Frame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Past lookups.
+
+export const PAST = { title: "Past lookups", description: "Every keyword your team looked up, newest first. Click one to see it again for free." };
+const COUNTRIES = ["United Kingdom", "Ireland"];
+const INTENTS = ["commercial", "informational", "navigational", "transactional"];
+const INTENT_NAMES: Record<string, string> = { commercial: "Commercial", informational: "Informational", navigational: "Navigational", transactional: "Transactional" };
+type LookupKey = "keyword" | "volume" | "difficulty" | "position" | "day";
+
+/** The lean table: the keyword and four more, Country and Intent as tick lists, each row opening the lookup. */
+function PastTable() {
+  const [search, setSearch] = useState("");
+  const [countries, setCountries] = useState<string[]>(COUNTRIES);
+  const [intents, setIntents] = useState<string[]>(INTENTS);
+  const [order, setOrder] = useState<{ key: LookupKey; direction: "asc" | "desc" }>({ key: "day", direction: "desc" });
+  const rows = useMemo(() => {
+    const found = LOOKUPS.filter((row) => row.keyword.includes(search.toLowerCase()) && countries.includes(row.country) && (row.intent === null || intents.includes(row.intent)));
+    const value = (row: Lookup) => (order.key === "keyword" ? row.keyword : order.key === "day" ? row.day : row[order.key]);
+    return [...found].sort((left, right) => {
+      const a = value(left);
+      const b = value(right);
+      if (a === null) return b === null ? 0 : 1;
+      if (b === null) return -1;
+      const by = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+      return order.direction === "asc" ? by : -by;
+    });
+  }, [search, countries, intents, order]);
+  return (
+    <ListTable<Lookup>
+      noun="keywords"
+      rows={rows}
+      rowKey={(row) => row.id}
+      onRowClick={noop}
+      search={{ value: search, onChange: setSearch, placeholder: "Find a keyword…" }}
+      filters={
+        <>
+          <TickSelect label="Country" everyWord="Every country" choices={COUNTRIES.map((key) => ({ key, label: key }))} ticked={countries} onChange={setCountries} />
+          <TickSelect label="Search intent" everyWord="Every intent" choices={INTENTS.map((key) => ({ key, label: INTENT_NAMES[key] }))} ticked={intents} onChange={setIntents} />
+        </>
+      }
+      sort={{ key: order.key, direction: order.direction, onSort: (key) => setOrder((was) => (was.key === key ? { key: key as LookupKey, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as LookupKey, direction: key === "keyword" || key === "difficulty" || key === "position" ? "asc" : "desc" })) }}
+      empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+      footer={{ ...footer(rows.length), note: `Position is where ${HOST} was on Google on the day it was looked up.` }}
+      columns={[
+        { key: "keyword", header: "Keyword", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="Keyword.dc.html" cut>{row.keyword}</RecordLinkCell> },
+        { key: "volume", header: hover("Volume", "Search volume, searches a month"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
+        { key: "difficulty", header: hover("KD", "Keyword difficulty, how hard it is to reach Google's top ten"), align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.difficulty} /> },
+        { key: "position", header: hover("Position", `Where ${HOST} was on Google the day it was looked up`), align: "right", sortable: true, cell: (row) => <ResearchPositionCell position={row.position} notInTop100={row.notInTop100} /> },
+        { key: "day", header: "Looked up", align: "right", sortable: true, cell: (row) => mono(numericDay(row.day)) },
+      ]}
+    />
+  );
+}
+
+function Past1() {
+  return <Frame page="past" {...PAST}><PastTable /></Frame>;
+}
+
+function Past2() {
+  const inTopTen = LOOKUPS.filter((row) => row.position !== null && row.position <= 10).length;
+  const notIn = LOOKUPS.filter((row) => row.notInTop100).length;
+  const easy = LOOKUPS.filter((row) => row.difficulty !== null && row.difficulty < 30).length;
+  return (
+    <Frame page="past" {...PAST}>
+      <FigureRow columns={4}>
+        <Figure label="Keywords looked up" value={fmt(LOOKUPS.length)} detail={`Since ${dayWords(LOOKUPS.at(-1)!.day)}`} />
+        <Figure label="Top 10" value={fmt(inTopTen)} detail="On page one of Google" />
+        <Figure label="Not in the top 100" value={fmt(notIn)} detail="You're past position 100, or not on Google at all" />
+        <Figure label="Easy to reach" value={fmt(easy)} detail="Difficulty under 30 out of 100" />
+      </FigureRow>
+      <PastTable />
+    </Frame>
+  );
+}
+
+function Past3() {
+  const top = [...LOOKUPS].filter((row) => row.volume !== null).sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)).slice(0, 10);
+  const label = "Search volume";
+  return (
+    <Frame page="past" {...PAST}>
+      <BarsCard
+        title={label}
+        hint="The ten keywords you looked up that most people search for."
+        exportName="past-lookups-searches"
+        host={HOST}
+        waiting={null}
+        controls={[]}
+        rows={top.map((row) => ({ label: row.keyword, searches: row.volume ?? 0 }))}
+        series={[{ key: "searches", name: label, colour: CHART_SERIES_ORANGE }]}
+        figure={label}
+        labels={() => null}
+        readout={({ row }) => ({
+          heading: String(row.label),
+          columns: [{ key: "figure", label, tone: "band" }],
+          rows: [{ key: "searches", name: label, colour: CHART_SERIES_ORANGE, cells: { figure: { text: fmt(Number(row.searches)) } } }],
+        })}
+        anything
+        empty="Nothing looked up yet."
+      />
+      <PastTable />
+    </Frame>
+  );
+}
+
+
+/** Past lookups' click-through: a keyword's own page, with the way back, its figures and a way to add it to a list. */
+const KEYWORD = LOOKUPS.find((row) => row.keyword === "shopify web design")!;
+const MONTHS = ["2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
+const SEARCHES = [1100, 1000, 1300, 1400, 1300, 1200, 1300, 1100, 1000, 1300, 1600, 1300];
+const TOP_FIVE = [
+  { position: 1, page: "www.shopify.com/uk/partners/design" },
+  { position: 2, page: "pixelfield.co.uk/shopify" },
+  { position: 3, page: "chilliapple.co.uk/shopify-development" },
+  { position: 4, page: "plugandplaydesign.co.uk/shopify-websites" },
+  { position: 5, page: "lightflows.co.uk/shopify" },
+];
+function Keyword() {
+  const [list, setList] = useState("a");
+  const label = "Search volume";
+  const month = (value: string) => new Date(`${value}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  return (
+    <Frame
+      page="past"
+      {...PAST}
+      header={
+        <DetailHeader
+          back={{ label: "Past lookups", href: "Past2.dc.html" }}
+          icon={<TextSearch className="h-6 w-6 text-brand" />}
+          title={KEYWORD.keyword}
+          description="How many people search for this keyword, how hard it is to reach Google's top ten and which pages Google showed."
+          pills={<><TagLabel>{KEYWORD.country}</TagLabel><TagLabel>{`Looked up on ${dayWords(KEYWORD.day)}`}</TagLabel></>}
+        />
+      }
+    >
+      <FigureRow columns={4}>
+        <Figure label="Search volume" value={fmt(KEYWORD.volume ?? 0)} detail="Searches a month, on average" />
+        <Figure label="Keyword difficulty" value={fmt(KEYWORD.difficulty ?? 0)} detail="Medium" />
+        <Figure label="Search intent" value={INTENT_NAMES[KEYWORD.intent ?? "commercial"]} named detail="People comparing before they buy" />
+        <Figure label="Position" value={fmt(KEYWORD.position ?? 0)} detail={`Where ${HOST} was on Google on ${dayWords(KEYWORD.day)}`} />
+      </FigureRow>
+      <SettingsCard title="Add to a list">
+        <div className="flex flex-wrap items-end gap-3">
+          <Select value={list} onChange={setList} aria-label="List" chip={{ label: "List", choice: LISTS.find((one) => one.id === list)?.name ?? "A new list" }}>
+            {LISTS.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+            <option value="new">A new list</option>
+          </Select>
+          <PagePrimaryAction icon={<Plus className="h-4 w-4" />}>Add</PagePrimaryAction>
+        </div>
+        <FieldHint>Adding this keyword to a list doesn&apos;t track it.</FieldHint>
+      </SettingsCard>
+      <BarsCard
+        title="Search volume each month"
+        hint="From November 2025 to October 2026."
+        exportName="keyword-searches"
+        host={HOST}
+        waiting={null}
+        controls={[]}
+        rows={MONTHS.map((value, index) => ({ label: new Date(`${value}-01T12:00:00Z`).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }), heading: month(value), searches: SEARCHES[index] }))}
+        series={[{ key: "searches", name: label, colour: CHART_SERIES_ORANGE }]}
+        figure={label}
+        upright
+        labels={() => null}
+        readout={({ row }) => ({
+          heading: String(row.heading),
+          columns: [{ key: "figure", label, tone: "band" }],
+          rows: [{ key: "searches", name: label, colour: CHART_SERIES_ORANGE, cells: { figure: { text: fmt(Number(row.searches)) } } }],
+        })}
+        anything
+        empty="Nothing to show yet."
+      />
+      <ChartCard title="Google's top five" hint={`The pages Google showed first on ${dayWords(KEYWORD.day)}.`}>
+        <CompactList<{ position: number; page: string }>
+          rows={TOP_FIVE}
+          rowKey={(row) => row.page}
+          columns={[
+            { key: "position", header: "Position", cell: (row) => mono(fmt(row.position), true) },
+            { key: "page", header: "Page", cell: (row) => <span className="block truncate text-[13px] text-info" title={row.page}>{row.page}</span> },
+          ]}
+        />
+      </ChartCard>
+    </Frame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tracked websites.
+
+const TRACKED_PAGE = { title: "Competitors", description: `Keywords your competitors rank for and ${HOST} doesn't. They're free to see.` };
+const MISSING = "Keywords it ranks for and you don't";
+
+function Tracked1() {
+  return (
+    <Frame page="tracked" {...TRACKED_PAGE}>
+      <FigureRow columns={4}>
+        {TRACKED.map((site) => (
+          <Figure
+            key={site.host}
+            label={site.host}
+            mark={<SiteMark host={site.host} iconUrl={ICONS[site.host]} owned={false} small />}
+            href="Tracked3.dc.html"
+            value={fmt(site.gap)}
+            detail={<span className="text-secondary">keywords it ranks for and you don&apos;t</span>}
+          />
+        ))}
+      </FigureRow>
+    </Frame>
+  );
+}
+
+type SiteKey = "host" | "gap" | "ranksFor" | "above" | "visits";
+function Tracked2() {
+  const [search, setSearch] = useState("");
+  const [order, setOrder] = useState<{ key: SiteKey; direction: "asc" | "desc" }>({ key: "gap", direction: "desc" });
+  const rows = [...TRACKED].filter((site) => site.host.includes(search.toLowerCase())).sort((left, right) => {
+    const by = order.key === "host" ? left.host.localeCompare(right.host) : left[order.key] - right[order.key];
+    return order.direction === "asc" ? by : -by;
+  });
+  return (
+    <Frame page="tracked" {...TRACKED_PAGE}>
+      <ListTable<TrackedSite>
+        noun="websites"
+        rows={rows}
+        rowKey={(row) => row.host}
+        onRowClick={noop}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a competitor…" }}
+        sort={{ key: order.key, direction: order.direction, onSort: (key) => setOrder((was) => (was.key === key ? { key: key as SiteKey, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as SiteKey, direction: key === "host" ? "asc" : "desc" })) }}
+        empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+        footer={footer(rows.length)}
+        columns={[
+          { key: "host", header: "Competitor", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="TrackedSite.dc.html" hover={row.host}><MarkedHost host={row.host} owned={false} iconUrl={ICONS[row.host]} /></RecordLinkCell> },
+          { key: "gap", header: hover("Gap", "Content gap, keywords it ranks for and you don't"), align: "right", sortable: true, cell: (row) => mono(fmt(row.gap), true) },
+          { key: "ranksFor", header: hover("Keywords", "Organic keywords, every keyword it ranks for on Google"), align: "right", sortable: true, cell: (row) => mono(fmt(row.ranksFor)) },
+          { key: "above", header: hover("Above you", "Keywords you both rank for where it's above you on Google"), align: "right", sortable: true, cell: (row) => mono(fmt(row.above)) },
+          { key: "visits", header: hover("Traffic", "Organic traffic, estimated visits a month from the keywords you don't rank for"), align: "right", sortable: true, cell: (row) => mono(fmt(row.visits)) },
+        ]}
+      />
+    </Frame>
+  );
+}
+
+type GapKey = "keyword" | "position" | "volume" | "difficulty" | "visits";
+/** A tracked website's four boxes and the searches it ranks for and you don't: Option 3 under its picker, Option 2's click-through under its own header. */
+function GapContent({ host }: { host: string }) {
+  const [search, setSearch] = useState("");
+  const [order, setOrder] = useState<{ key: GapKey; direction: "asc" | "desc" }>({ key: "volume", direction: "desc" });
+  const site = TRACKED.find((one) => one.host === host)!;
+  const rows = [...GAP].filter((row) => row.keyword.includes(search.toLowerCase())).sort((left, right) => {
+    const by = order.key === "keyword" ? left.keyword.localeCompare(right.keyword) : left[order.key] - right[order.key];
+    return order.direction === "asc" ? by : -by;
+  });
+  return (
+    <>
+      <FigureRow columns={4}>
+        <Figure label="Content gap" value={fmt(site.gap)} detail={MISSING} />
+        <Figure label="Organic keywords" value={fmt(site.ranksFor)} detail="In the United Kingdom" />
+        <Figure label="Above you" value={fmt(site.above)} detail="Keywords where it's above you on Google" />
+        <Figure label="Organic traffic" value={fmt(site.visits)} detail="Estimated visits a month from the keywords you don't rank for" />
+      </FigureRow>
+      <ListTable<GapRow>
+        noun="keywords"
+        rows={rows}
+        rowKey={(row) => row.keyword}
+        onRowClick={noop}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a keyword…" }}
+        sort={{ key: order.key, direction: order.direction, onSort: (key) => setOrder((was) => (was.key === key ? { key: key as GapKey, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as GapKey, direction: key === "keyword" || key === "position" || key === "difficulty" ? "asc" : "desc" })) }}
+        empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+        footer={{ mode: "paged", page: 1, totalPages: Math.ceil(site.gap / 25), totalCount: site.gap, pageSize: 25, isLoading: false, onPageChange: noop, note: "Click a keyword to look it up. It costs 5 credits." }}
+        columns={[
+          { key: "keyword", header: "Keyword", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="#" cut>{row.keyword}</RecordLinkCell> },
+          { key: "position", header: hover("Position", `Where ${host} is on Google`), align: "right", sortable: true, cell: (row) => mono(fmt(row.position), true) },
+          { key: "volume", header: hover("Volume", "Search volume, searches a month"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
+          { key: "difficulty", header: hover("KD", "Keyword difficulty, how hard it is to reach Google's top ten"), align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.difficulty} /> },
+          { key: "visits", header: hover("Traffic", `Organic traffic, estimated visits a month this keyword brings ${host}`), align: "right", sortable: true, cell: (row) => mono(fmt(row.visits)) },
+        ]}
+      />
+    </>
+  );
+}
+
+function Tracked3() {
+  const [host, setHost] = useState<string>("chilliapple.co.uk");
+  return (
+    <Frame page="tracked" {...TRACKED_PAGE}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={host} onChange={setHost} chip={{ label: "Competitor", choice: host }} aria-label="Competitor">
+          {TRACKED.map((one) => <option key={one.host} value={one.host}>{one.host}</option>)}
+        </Select>
+      </div>
+      <GapContent host={host} />
+    </Frame>
+  );
+}
+
+/** Option 2's click-through: a tracked website's own page, opened from its row, with the way back. */
+function TrackedSite() {
+  const host = "chilliapple.co.uk";
+  return (
+    <Frame
+      page="tracked"
+      {...TRACKED_PAGE}
+      header={
+        <DetailHeader
+          back={{ label: "Competitors", href: "Tracked2.dc.html" }}
+          icon={<SiteMark host={host} iconUrl={ICONS[host]} owned={false} />}
+          title={host}
+          description={`Where ${host} is ahead of you on Google.`}
+        />
+      }
+    >
+      <GapContent host={host} />
+    </Frame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Research lists.
+
+const LISTS_PAGE = { title: "Research lists", description: "Keywords you keep together while you decide. A list doesn't change what you track." };
+const NEW_LIST = <PagePrimaryAction icon={<Plus className="h-4 w-4" />}>New list</PagePrimaryAction>;
+type ListKey = "name" | "keywords" | "volume" | "day";
+
+function ListsTable() {
+  const [search, setSearch] = useState("");
+  const [order, setOrder] = useState<{ key: ListKey; direction: "asc" | "desc" }>({ key: "day", direction: "desc" });
+  const rows = [...LISTS].filter((list) => list.name.toLowerCase().includes(search.toLowerCase())).sort((left, right) => {
+    const by = order.key === "name" ? left.name.localeCompare(right.name) : order.key === "day" ? left.day.localeCompare(right.day) : left[order.key] - right[order.key];
+    return order.direction === "asc" ? by : -by;
+  });
+  return (
+    <ListTable<List>
+      noun="lists"
+      rows={rows}
+      rowKey={(row) => row.id}
+      onRowClick={noop}
+      search={{ value: search, onChange: setSearch, placeholder: "Find a list…" }}
+      sort={{ key: order.key, direction: order.direction, onSort: (key) => setOrder((was) => (was.key === key ? { key: key as ListKey, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as ListKey, direction: key === "name" ? "asc" : "desc" })) }}
+      empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: "No lists yet. Add a keyword to one from its lookup, or press New list." }}
+      footer={{ ...footer(rows.length), note: "Volume is the searches a month for every keyword in the list, added up." }}
+      columns={[
+        { key: "name", header: "List", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="List.dc.html" cut>{row.name}</RecordLinkCell> },
+        { key: "keywords", header: "Keywords", align: "right", sortable: true, cell: (row) => <FigureCell value={row.keywords} /> },
+        { key: "volume", header: hover("Volume", "Search volume, every keyword added up"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
+        { key: "host", header: "Website", cell: (row) => <span className="text-[13px] text-secondary">{row.host ?? "No website"}</span> },
+        { key: "day", header: "Changed", align: "right", sortable: true, cell: (row) => mono(numericDay(row.day)) },
+        {
+          key: "actions",
+          hiddenHeader: "Rename or delete",
+          align: "right",
+          cell: () => (
+            <RowActions alwaysVisible>
+              <RowIconButton label="Rename" onClick={noop}><Pencil className="h-4 w-4" /></RowIconButton>
+              <RowIconButton label="Delete" onClick={noop}><Trash2 className="h-4 w-4" /></RowIconButton>
+            </RowActions>
+          ),
+        },
+      ]}
+    />
+  );
+}
+
+function Lists1() {
+  return <Frame page="lists" {...LISTS_PAGE} action={NEW_LIST}><ListsTable /></Frame>;
+}
+
+function Lists2() {
+  const keywords = LISTS.reduce((sum, list) => sum + list.keywords, 0);
+  const volume = LISTS.reduce((sum, list) => sum + list.volume, 0);
+  const tracked = LISTS.reduce((sum, list) => sum + list.tracked, 0);
+  return (
+    <Frame page="lists" {...LISTS_PAGE} action={NEW_LIST}>
+      <FigureRow columns={4}>
+        <Figure label="Lists" value={fmt(LISTS.length)} detail="Kept by your team" />
+        <Figure label="Keywords in lists" value={fmt(keywords)} detail="Across every list" />
+        <Figure label="Search volume" value={fmt(volume)} detail="Every keyword added up" />
+        <Figure label="Tracked keywords" value={fmt(tracked)} detail="Keywords in your lists you already track" />
+      </FigureRow>
+      <ListsTable />
+    </Frame>
+  );
+}
+
+type ListKeywordKey = "keyword" | "volume" | "difficulty" | "position";
+/** A list's four boxes and its keywords, as today's list page has them made lean: Option 3 under its picker, Option 2's
+ * click-through under its own header. Worth it and Tracked are tick lists; a keyword not tracked yet can be ticked and
+ * tracked, and its search intent is on its own page. */
+const VERDICT_CHOICES: Array<{ key: Verdict; label: string }> = [
+  { key: "WINNING", label: "Already winning" },
+  { key: "IMPROVE", label: "Improve your page" },
+  { key: "NEW_PAGE", label: "Worth a new page" },
+  { key: "TOO_HARD", label: "Too hard for now" },
+];
+const TRACKED_CHOICES = [{ key: "tracked", label: "Tracked" }, { key: "not", label: "Not tracked" }];
+const pathOf = (url: string) => new URL(url).pathname;
+function ListContent({ listId, canTrack = false }: { listId: string; canTrack?: boolean }) {
+  const [search, setSearch] = useState("");
+  const [worth, setWorth] = useState<string[]>(VERDICT_CHOICES.map((choice) => choice.key));
+  const [trackedShown, setTrackedShown] = useState<string[]>(TRACKED_CHOICES.map((choice) => choice.key));
+  const [ticked, setTicked] = useState<Set<string>>(new Set());
+  const [order, setOrder] = useState<{ key: ListKeywordKey; direction: "asc" | "desc" }>({ key: "volume", direction: "desc" });
+  const list = LISTS.find((one) => one.id === listId)!;
+  const rows = [...LIST_KEYWORDS]
+    .filter((row) => row.keyword.includes(search.toLowerCase()) && worth.includes(row.verdict) && trackedShown.includes(row.tracked ? "tracked" : "not"))
+    .sort((left, right) => {
+      const a = order.key === "keyword" ? left.keyword : left[order.key];
+      const b = order.key === "keyword" ? right.keyword : right[order.key];
+      if (a === null) return b === null ? 0 : 1;
+      if (b === null) return -1;
+      const by = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b));
+      return order.direction === "asc" ? by : -by;
+    });
+  const count = (verdict: Verdict) => LIST_KEYWORDS.filter((row) => row.verdict === verdict).length;
+  const open = rows.filter((row) => !row.tracked);
+  const tick = (row: ListKeyword, next: boolean) => setTicked((was) => { const out = new Set(was); if (next) out.add(row.keyword); else out.delete(row.keyword); return out; });
+  return (
+    <>
+      <FigureRow columns={4}>
+        <Figure label="Keywords" value={fmt(list.keywords)} detail={`${fmt(LIST_KEYWORDS.filter((row) => row.tracked).length)} already tracked`} />
+        <Figure label="Search volume" value={fmt(list.volume)} detail="Every keyword added up" />
+        <Figure label="Worth a new page" value={fmt(count("NEW_PAGE"))} detail="No page of yours ranks" />
+        <Figure label="Improve your page" value={fmt(count("IMPROVE"))} detail="Your page ranks below the top 3" />
+      </FigureRow>
+      <ListTable<ListKeyword>
+        noun="keywords"
+        rows={rows}
+        rowKey={(row) => row.keyword}
+        onRowClick={noop}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a keyword…" }}
+        filters={
+          <>
+            <TickSelect label="Worth it" everyWord="Every answer" choices={VERDICT_CHOICES} ticked={worth} onChange={setWorth} />
+            <TickSelect label="Tracked" everyWord="Every keyword" choices={TRACKED_CHOICES} ticked={trackedShown} onChange={setTrackedShown} />
+          </>
+        }
+        actions={canTrack ? (
+          <Button variant="quiet" onClick={noop} disabled={ticked.size === 0} className="inline-flex items-center gap-1.5">
+            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            {ticked.size === 0 ? "Tick keywords to track them" : `Track ${ticked.size} for ${list.host ?? HOST}`}
+          </Button>
+        ) : undefined}
+        sort={{ key: order.key, direction: order.direction, onSort: (key) => setOrder((was) => (was.key === key ? { key: key as ListKeywordKey, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as ListKeywordKey, direction: key === "keyword" || key === "difficulty" || key === "position" ? "asc" : "desc" })) }}
+        empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: "Nothing matches that." }}
+        footer={footer(list.keywords)}
+        columns={[
+          ...(canTrack ? [{
+            key: "tick",
+            header: "",
+            hiddenHeader: "Track",
+            className: "w-11",
+            cell: (row: ListKeyword) => <Checkbox label={row.tracked ? `${row.keyword} is already tracked` : `Track ${row.keyword}`} labelHidden title={row.tracked ? "Already tracked" : undefined} checked={!row.tracked && ticked.has(row.keyword)} disabled={row.tracked} onChange={(next: boolean) => tick(row, next)} />,
+          }] : []),
+          { key: "keyword", header: "Keyword", sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell href="Keyword.dc.html" cut>{row.keyword}</RecordLinkCell> },
+          { key: "volume", header: hover("Volume", "Search volume, searches a month"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
+          { key: "difficulty", header: hover("KD", "Keyword difficulty, how hard it is to reach Google's top ten"), align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.difficulty} /> },
+          { key: "position", header: hover("Position", `Where ${list.host ?? HOST} was on Google when it was last looked up`), align: "right", sortable: true, cell: (row) => <ResearchPositionCell position={row.position} notInTop100={row.notInTop100} /> },
+          { key: "page", header: hover("Page", `The page of ${list.host ?? HOST} that Google showed for this keyword`), className: CUT_COLUMN.second, cell: (row) => (row.url ? <ExternalUrlCell url={row.url} label={pathOf(row.url)} cut /> : <span className="text-[12px] text-muted">No page ranks</span>) },
+          { key: "verdict", header: hover("Worth it", `What to do next for this keyword, from how ${list.host ?? HOST} compares with Google's top ten`), cell: (row) => <VerdictLabel verdict={row.verdict} /> },
+        ]}
+      />
+    </>
+  );
+}
+
+function Lists3() {
+  const [listId, setListId] = useState("a");
+  const list = LISTS.find((one) => one.id === listId)!;
+  return (
+    <Frame page="lists" {...LISTS_PAGE} action={NEW_LIST}>
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={listId} onChange={setListId} chip={{ label: "List", choice: list.name }} aria-label="List">
+          {LISTS.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+        </Select>
+      </div>
+      <ListContent listId={listId} />
+    </Frame>
+  );
+}
+
+/** Option 2's click-through: a list's own page, opened from its row, with the way back, Rename and Delete. */
+function ListPage() {
+  const list = LISTS[0];
+  return (
+    <Frame
+      page="lists"
+      {...LISTS_PAGE}
+      header={
+        <DetailHeader
+          back={{ label: "Research lists", href: "Lists2.dc.html" }}
+          icon={<ListChecks className="h-6 w-6 text-brand" />}
+          title={list.name}
+          description={`The keywords in this list and where ${HOST} was on Google. Press Track to copy a keyword to your tracked keywords.`}
+          pills={<><TagLabel>{list.host ?? "No website"}</TagLabel><TagLabel>{`List changed on ${dayWords(list.day)}`}</TagLabel></>}
+          action={
+            <div className="flex items-center gap-2">
+              <Button variant="quiet" onClick={noop} className="inline-flex items-center gap-1.5"><Pencil className="h-3.5 w-3.5" aria-hidden="true" />Rename</Button>
+              <Button variant="quiet" onClick={noop} className="inline-flex items-center gap-1.5"><Trash2 className="h-3.5 w-3.5" aria-hidden="true" />Delete</Button>
+            </div>
+          }
+        />
+      }
+    >
+      <ListContent listId={list.id} canTrack />
+    </Frame>
+  );
+}
+
+void IntentWord;
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const BOARDS = {
+  lookUp1: LookUp1, lookUp2: LookUp2, lookUp3: LookUp3,
+  past1: Past1, past2: Past2, past3: Past3, keyword: Keyword,
+  tracked1: Tracked1, tracked2: Tracked2, tracked3: Tracked3, trackedSite: TrackedSite,
+  lists1: Lists1, lists2: Lists2, lists3: Lists3, list: ListPage,
+  ...MORE_BOARDS,
+} as const;
+type Board = keyof typeof BOARDS;
+
+function mount(element: HTMLElement, view: Board = "lookUp1") {
+  const Board = BOARDS[view];
+  const root = createRoot(element);
+  root.render(<Board />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenKeywordBoards?: { mount: typeof mount } } }
+window.HakkenKeywordBoards = { mount };

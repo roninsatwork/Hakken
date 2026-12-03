@@ -143,3 +143,7 @@ Built on dev on 23 November 2026, the same day as the plan. Nothing is committed
 - The three old wide Usage tables came off `scripts/table-columns-allowlist.json`. Four removed lines came off `scripts/word-style-allowlist.json`.
 
 **Checked.** Every page in Anthony's Chrome at 1,330 and 3,200 wide, on This month and October. The tables fit, and the chart keeps its 220-pixel height at 3,200. The looks are saved in `docs/plans/assets/usage-for-clients/look/` and held by `usageLook.test.tsx`. The backend is held by `convex/creditUsageClients.test.ts`.
+
+## Changes since
+
+**2 December 2026: Coming up removed.** Anthony said the page didn't do anything valuable, and asked for it to go. Its page, a check's own page, its menu item, the Overview's link to it, its words, its read (`usageComingUp`) and its two saved looks (`look/ComingUp.txt`, `look/Check.txt`) are gone. The boards stay in `docs/plans/assets/usage-for-clients/` as they were drawn. Scheduled checks still run and charge as before. The Overview's forecast still books them through `scheduledChecks` in `convex/creditUsage.ts`, whose tests now read it directly. How often a check runs is still set in each website's settings. Rows 6 and 7, and the Coming up lines under "Built", say what was there until then.

@@ -127,7 +127,7 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [creditCorrections.ts](../../convex/creditCorrections.ts) | `raisePlanCredits` (internalMutation); `recountCollectionCredits` (internalMutation); `recountAnswers` (internalMutation); `recountRequests` (internalMutation); `recountCharges` (internalMutation) |
 | [creditLedger.ts](../../convex/creditLedger.ts) | `sweepCreditLedger` (internalMutation) |
 | [creditPricesAdmin.ts](../../convex/creditPricesAdmin.ts) | `creditPriceReport` (superAdminQuery); `saveCreditPrices` (superAdminMutation) |
-| [creditUsage.ts](../../convex/creditUsage.ts) | `usageSummary` (tenantQuery); `usageComingUp` (tenantQuery); `usageStatement` (tenantQuery); `usageStatementTotals` (tenantQuery) |
+| [creditUsage.ts](../../convex/creditUsage.ts) | `usageSummary` (tenantQuery); `usageStatement` (tenantQuery); `usageStatementTotals` (tenantQuery) |
 | [dataMigrations.ts](../../convex/dataMigrations.ts) | `run` (internalMutation); `processBatch` (internalMutation); `getStatus` (superAdminQuery); `listStatus` (superAdminQuery) |
 | [decisionRuns.ts](../../convex/decisionRuns.ts) | `ensureDecisionAgentInternal` (internalMutation); `resolveModesInternal` (internalQuery); `listRegisteredInternal` (internalQuery); `recordRunsInternal` (internalMutation) |
 | [decisions.ts](../../convex/decisions.ts) | `listForPlatform` (superAdminQuery); `listForCompany` (adminQuery); `setPlatformMode` (superAdminMutation); `setCompanyMode` (adminMutation); `detailForPlatform` (superAdminQuery); `detailForCompany` (adminQuery); `listForRun` (adminQuery); `summaryForAgent` (adminQuery) |

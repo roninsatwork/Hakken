@@ -36,6 +36,7 @@ export const SETUP = {
   ],
   limits: { keywordsPerLookup: 10, ideasPerKind: 100, reuseDays: 30 },
   costs: COSTS,
+  creditsPerKeyword: 2,
   agent: { active: true },
 };
 
@@ -62,8 +63,8 @@ export const LOOKUPS = [
 ];
 
 export const LISTS = [
-  { listId: LIST_ID, name: "Web design – London", keywords: 3, volume: 5410, host: "acme-agency.test", updatedAt: Date.UTC(2026, 9, 1) },
-  { listId: "list_2", name: "AI services", keywords: 12, volume: 9100, host: null, updatedAt: Date.UTC(2026, 8, 30) },
+  { listId: LIST_ID, name: "Web design – London", keywords: 3, volume: 5410, tracked: 1, host: "acme-agency.test", updatedAt: Date.UTC(2026, 9, 1) },
+  { listId: "list_2", name: "AI services", keywords: 12, volume: 9100, tracked: 0, host: null, updatedAt: Date.UTC(2026, 8, 30) },
 ];
 
 const MONTHS = Array.from({ length: 24 }, (_, index) => {
@@ -289,6 +290,7 @@ export const ANSWERS = {
   ],
   yourNames: ["Acme Agency"],
   rivalNames: ["Plug and Play Design", "Pixelfield"],
+  rivalHosts: ["plugandplaydesign.co.uk", "pixelfield.co.uk"],
   canAsk: true,
 };
 
@@ -296,8 +298,8 @@ export const ANSWERS = {
 export const STARTS = {
   preparing: false,
   rivals: [
-    { rivalSiteId: "rival_1", host: "plugandplaydesign.co.uk", gap: 2310 as number | null },
-    { rivalSiteId: "rival_2", host: "pixelfield.co.uk", gap: 1105 as number | null },
+    { rivalSiteId: "rival_1", host: "plugandplaydesign.co.uk", gap: 2310 as number | null, ranksFor: 4120 as number | null, gapTraffic: 8650 as number | null },
+    { rivalSiteId: "rival_2", host: "pixelfield.co.uk", gap: 1105 as number | null, ranksFor: 1890 as number | null, gapTraffic: 2140 as number | null },
   ],
 };
 
@@ -306,10 +308,12 @@ export const GAP = {
   rivalHost: "plugandplaydesign.co.uk",
   locationCode: 2826,
   preparing: false,
+  ranksFor: 4120,
+  visits: 12800,
   rows: [
-    { keyword: "web design agency london", position: 6, volume: 1600, difficulty: 58, intent: "BUYING" },
-    { keyword: "how much does a website cost uk", position: 12, volume: 2400, difficulty: 46, intent: "RESEARCHING" },
-    { keyword: "web design guildford", position: 1, volume: 260, difficulty: 21, intent: "BUYING" },
+    { keyword: "web design agency london", position: 6, volume: 1600, difficulty: 58, intent: "BUYING", traffic: 96 },
+    { keyword: "how much does a website cost uk", position: 12, volume: 2400, difficulty: 46, intent: "RESEARCHING", traffic: 41.6 },
+    { keyword: "web design guildford", position: 1, volume: 260, difficulty: 21, intent: "BUYING", traffic: 81 },
   ],
 };
 

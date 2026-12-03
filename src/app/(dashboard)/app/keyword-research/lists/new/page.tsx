@@ -8,7 +8,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import Header from "@/src/ui/components/layout/Header";
 import { ListForm } from "../../_components/ListForm";
-import { KEYWORD_RESEARCH_HREF, listHref, lookupHref } from "../../_components/useLookup";
+import { LISTS_HREF, listHref, lookupHref } from "../../_components/useLookup";
 
 /**
  * New list (keyword-research-plan.md, board 7): a research list's name and
@@ -48,7 +48,7 @@ export default function NewResearchListPage() {
 
   return (
     <ListForm
-      back={lookup && !back ? { label: keywords[0] || t("backToLookup"), href: lookupHref(lookup) } : back ?? { label: t("back"), href: KEYWORD_RESEARCH_HREF }}
+      back={lookup && !back ? { label: keywords[0] || t("backToLookup"), href: lookupHref(lookup) } : back ?? { label: t("back"), href: LISTS_HREF }}
       title={t("newTitle")}
       description={
         items.length === 1 ? t("newWithKeyword", { keyword: items[0].keyword })

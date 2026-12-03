@@ -42,7 +42,7 @@ export const googleHasDays = internalQuery({
  * seven months. Every Search Console screen says so when the dates begin well before the first day held.
  */
 export const searchConsoleFirstDayHeld = moduleQuery({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole],
+  module: MENU_FEATURES.searchConsole,
   args: { siteId: v.id("companyWebsites"), from: v.string(), to: v.string() },
   returns: v.union(v.null(), v.object({ day: v.string(), days: v.number() })),
   handler: async (ctx, args) => {

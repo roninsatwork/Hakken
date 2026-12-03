@@ -58,7 +58,7 @@ describe("the New list page", () => {
     const { mutation } = open();
 
     expectStandardFormScreen();
-    expect(screen.getByRole("link", { name: "keywordResearch.listForm.back" })).toHaveAttribute("href", "/app/keyword-research");
+    expect(screen.getByRole("link", { name: "keywordResearch.listForm.back" })).toHaveAttribute("href", "/app/keyword-research/lists");
     expect(screen.getByLabelText("keywordResearch.listForm.measuredAgainst")).toHaveValue("site_1");
 
     fireEvent.change(screen.getByLabelText("keywordResearch.listForm.name"), { target: { value: "  AI services " } });
@@ -111,7 +111,7 @@ describe("the New list page", () => {
     nav.search = "keyword=a&country=2826&back=https%3A%2F%2Fexample.com";
     open();
 
-    expect(screen.getByRole("link", { name: "keywordResearch.listForm.back" })).toHaveAttribute("href", "/app/keyword-research");
+    expect(screen.getByRole("link", { name: "keywordResearch.listForm.back" })).toHaveAttribute("href", "/app/keyword-research/lists");
   });
 
   it("tells a read-only account it cannot make lists, in place of the form", () => {

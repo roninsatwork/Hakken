@@ -8,7 +8,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { PositionCell } from "../../sites/_components/SiteCells";
 import { formatNumber } from "../../sites/_components/siteFormat";
-import { COUNTRY_KEYS, VERDICT_TONES, difficultyWord, isIntent, type Verdict } from "./researchWords";
+import { COUNTRY_KEYS, VERDICT_TONES, isIntent, type Verdict } from "./researchWords";
 import type { ResearchProblem } from "@/convex/utils/researchProblems";
 
 /**
@@ -18,16 +18,13 @@ import type { ResearchProblem } from "@/convex/utils/researchProblems";
  * the kit's labels and Sites' own cells.
  */
 
-/** A difficulty: its number, then its word, quietly — "64 Hard". */
+/**
+ * A difficulty: its number alone, "64". No word beside it (Anthony, 3 December 2026: "for keyword difficulty we dont
+ * need the descriptions just the numbers").
+ */
 export function DifficultyCell({ value }: { value: number | null }) {
-  const t = useTranslations("keywordResearch.difficulty");
   if (value === null) return <NoFigure />;
-  return (
-    <span className="whitespace-nowrap">
-      <span className="font-mono text-[12px] tabular-nums text-foreground">{value}</span>{" "}
-      <span className="text-[11px] text-muted">{t(difficultyWord(value))}</span>
-    </span>
-  );
+  return <span className="whitespace-nowrap font-mono text-[12px] tabular-nums text-foreground">{value}</span>;
 }
 
 /** What searchers want, as plain words: a kind, so the kit's `TagLabel`, as drawn. */
@@ -38,13 +35,11 @@ export function IntentWord({ intent }: { intent: string | null }) {
 }
 
 /**
- * Where the website stands on Google for a keyword: its place, "Not in the
- * top 100" when Google's top 100 was read and it is not there, and a dash
- * when nothing was measured.
+ * Where the website stands on Google for a keyword: its place, or a dash when it isn't in the top 100 or nothing was
+ * measured (Anthony, 3 December 2026: "we dont need not in top 100 either we can just use a -").
  */
-export function ResearchPositionCell({ position, notInTop100 }: { position: number | null; notInTop100: boolean }) {
-  if (position !== null || notInTop100) return <PositionCell position={position} />;
-  return <NoFigure />;
+export function ResearchPositionCell({ position }: { position: number | null }) {
+  return position === null ? <NoFigure /> : <PositionCell position={position} />;
 }
 
 /** One of the four answers, or "Not judged yet" where the figures it needs are missing. */
@@ -52,6 +47,14 @@ export function VerdictLabel({ verdict, size }: { verdict: Verdict | null; size?
   const t = useTranslations("keywordResearch.verdicts");
   if (!verdict) return <StatusLabel tone="neutral" size={size}>{t("NONE")}</StatusLabel>;
   return <StatusLabel tone={VERDICT_TONES[verdict]} size={size}>{t(verdict)}</StatusLabel>;
+}
+
+/**
+ * A box's line under its figure on every Keyword research page: one line, never two (Anthony, 3 December 2026: "i only want 1
+ * line in the hero boxes, nver 2"). A line too long for a narrow box is cut, and reads whole on hover.
+ */
+export function OneLine({ children }: { children: string }) {
+  return <span className="block truncate text-secondary" title={children}>{children}</span>;
 }
 
 /** A plain number in a table, in the figures' type. */

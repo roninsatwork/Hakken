@@ -1,0 +1,23 @@
+# Visibility → Keyword research → a keyword's Google's results — the approved look (board "Results2" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: web design agency
+  page-header: ‹the record's name›
+select: Keyword research
+figures
+  figure: Your position
+  figure: Competitors in the top #
+  figure: Highest page rank
+  figure: Top # traffic
+table: Page | Position | Page rank | Ref. domains | Traffic | Keywords
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a page…
+    filter: Who
+    filter: Classification
+  table-footer
+    select: Rows per page
+chart-card: Where you and your competitors are
+compact-list: Website | Position | Page

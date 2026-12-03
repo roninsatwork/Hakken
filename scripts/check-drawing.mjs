@@ -156,6 +156,10 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
   if (!/<!--\s*copied-from-app/.test(html)) {
     for (const chip of html.matchAll(/<div\b[^>]*data-part="filter"[^>]*data-part-label="([^"]*)"[^>]*>[\s\S]*?<select\b[^>]*>([\s\S]*?)<\/select>/g)) {
       const first = chip[2].match(/<option\b([^>]*)>([^<]*)<\/option>/);
+      // A picker of dates shows one at a time and stays a Select (AGENTS.md, "Filters are tick lists"): Usage's month
+      // menu opens on "This month", with no value, and every other choice is a month (2 December 2026).
+      const values = [...chip[2].matchAll(/<option\b[^>]*\bvalue="([^"]*)"/g)].map((option) => option[1]);
+      if (values.length > 1 && values.slice(1).every((value) => /^\d{4}-\d{2}(-\d{2})?$/.test(value))) continue;
       if (first && (/value=""/.test(first[1]) || /^(All|Every|Any)\b/.test(first[2].trim()))) {
         problems.push(`the "${chip[1]}" filter picks one choice. A filter is a tick list: TickSelect, every choice ticked to start, as Mentions' Show`);
       }

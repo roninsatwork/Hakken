@@ -21,7 +21,7 @@ Credits currently record usage without refusing work solely because the credit b
 
 ## Overview And Navigation
 
-The Usage overview provides a month selector, figures for allocation and use, a day-by-day chart, work-type breakdowns, websites and the checks behind their totals. Related routes are By work at `/app/usage/work`, By website at `/app/usage/websites`, Statement at `/app/usage/statement` and Coming up at `/app/usage/coming-up`. The detailed views let you move from a broad company total to a particular type of work, website or statement line.
+The Usage overview provides a month selector, figures for allocation and use, a day-by-day chart, work-type breakdowns, websites and the checks behind their totals. Related routes are By work at `/app/usage/work`, By website at `/app/usage/websites` and Statement at `/app/usage/statement`. The detailed views let you move from a broad company total to a particular type of work, website or statement line.
 
 The current overview includes work still being counted in its displayed use, website/check totals and remaining plan figure. That work has not necessarily been settled as a final statement charge. Look for the accompanying counting wording before comparing a running collection with its finished result. A collection can accumulate answers over several steps, and some of its supplier costs can arrive after its initial record was created.
 

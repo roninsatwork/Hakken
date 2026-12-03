@@ -23,6 +23,7 @@ export const researchSetupShape = v.union(v.null(), v.object({
   websites: v.array(v.object({ siteId: v.id("companyWebsites"), host: v.string(), homeCountry: v.number() })),
   limits: v.object({ keywordsPerLookup: v.number(), ideasPerKind: v.number(), reuseDays: v.number() }),
   costs,
+  creditsPerKeyword: v.number(),
   agent: v.union(v.null(), v.object({ active: v.boolean() })),
 }));
 
@@ -143,6 +144,8 @@ export const researchListsShape = v.array(v.object({
   name: v.string(),
   keywords: v.number(),
   volume: v.number(),
+  /** Its keywords the website already tracks, for Research lists' Tracked keywords box (keyword-research-four-pages-plan-2026-12-03.md). */
+  tracked: v.number(),
   host: str,
   updatedAt: v.number(),
 }));
@@ -221,13 +224,24 @@ export const lookupAnswersShape = v.union(v.null(), v.object({
   /** The website's own names and its competitors', to pick out in the answers word for word. */
   yourNames: v.array(v.string()),
   rivalNames: v.array(v.string()),
+  /** The competitors' hosts, as a cited page's host is kept: whose each AI citation is, on a platform's answer page. */
+  rivalHosts: v.array(v.string()),
   canAsk: v.boolean(),
 }));
 
 export const competitorStartsShape = v.object({
   preparing: v.boolean(),
   /** Each with its icon (`websiteIcons.ts`), or null to draw its letter. */
-  rivals: v.array(v.object({ rivalSiteId: v.id("companyWebsites"), host: v.string(), iconUrl: v.union(v.string(), v.null()), gap: num })),
+  rivals: v.array(v.object({
+    rivalSiteId: v.id("companyWebsites"),
+    host: v.string(),
+    iconUrl: v.union(v.string(), v.null()),
+    gap: num,
+    /** Its organic keywords, from its newest day that says (keyword-research-four-pages-plan-2026-12-03.md, Competitors). */
+    ranksFor: num,
+    /** Gap traffic: the visits a month its gap keywords bring it, estimated. */
+    gapTraffic: num,
+  })),
 });
 
 export const competitorGapShape = v.union(v.null(), v.object({

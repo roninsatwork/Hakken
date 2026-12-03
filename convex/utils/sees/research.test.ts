@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { expectWords } from "@/src/test/seenWords";
-import { answersSees, competitorStartSees, ideasSees, lookupSees, researchListSees, researchStartSees, resultsSees } from "./research";
+import { answersSees, competitorStartSees, ideasSees, lookupSees, researchListSees, researchListsSees, researchStartSees, resultsSees } from "./research";
 
 /** What Hakken sees on Keyword research's screens (discovery-detail-and-hakken-sees-plan.md §6). */
 const words = (screen: string, box: Parameters<typeof expectWords>[1]) => expectWords(screen, box, "keywordResearch.seen");
@@ -89,15 +89,17 @@ describe("Google's results", () => {
 
 describe("What the AI says", () => {
   const figures = { answered: 4, nameYou: 1, nameARival: 3, rivalMost: "brightside.co.uk", pagesCited: 20, pagesCitedYours: 2 };
+  // Three platforms name a competitor, but only two of them name brightside.co.uk.
+  const mostNamed = [{ host: "brightside.co.uk", count: 2 }, { host: "pixelfield.co.uk", count: 1 }];
 
-  test("answers naming the website, the rival named most, and pages cited", () => {
-    const box = answersSees({ figures, host: "ronins.co.uk" });
-    expect(box).toEqual({ says: [{ code: "named", a: 1, b: 4 }, { code: "rivalMost", text: "brightside.co.uk", a: 3 }, { code: "cited", a: 2, b: 20 }], steps: [] });
+  test("answers naming the website, the rival named most with its own count, and pages cited", () => {
+    const box = answersSees({ figures, host: "ronins.co.uk", mostNamed });
+    expect(box).toEqual({ says: [{ code: "named", a: 1, b: 4 }, { code: "rivalMost", text: "brightside.co.uk", a: 2 }, { code: "cited", a: 2, b: 20 }], steps: [] });
     words("ai", box);
-    const noSite = answersSees({ figures: { ...figures, rivalMost: null }, host: null });
+    const noSite = answersSees({ figures: { ...figures, rivalMost: null }, host: null, mostNamed });
     expect(noSite.says).toEqual([{ code: "answered", a: 4 }]);
     words("ai", noSite);
-    expect(answersSees({ figures: null, host: null }).says).toEqual([{ code: "none" }]);
+    expect(answersSees({ figures: null, host: null, mostNamed: [] }).says).toEqual([{ code: "none" }]);
   });
 });
 
@@ -115,6 +117,34 @@ describe("A list", () => {
     expect(ranked).toEqual({ says: [{ code: "tracked", a: 0, b: 1 }, { code: "allRanked" }], steps: [] });
     words("list", ranked);
     expect(researchListSees({ siteId: null, rows: [] }).says).toEqual([{ code: "empty" }]);
+  });
+});
+
+describe("Research lists", () => {
+  const list = (listId: string, name: string, keywords: number, tracked: number, host: string | null = "ronins.co.uk") => ({ listId, name, keywords, tracked, host });
+
+  test("the list with the most keywords not tracked yet, and the lists that can't be tracked", () => {
+    // A list with no website can't be tracked, however many keywords it holds.
+    const box = researchListsSees([list("l1", "Surrey", 12, 10), list("l2", "London", 20, 4), list("l3", "Ideas", 40, 0, null)]);
+    expect(box).toEqual({
+      says: [{ code: "untracked", text: "London", a: 16 }, { code: "noWebsite", a: 1 }],
+      steps: [{ code: "openList", text: "London", link: "openList", to: { url: "/app/keyword-research/lists/l2" } }],
+    });
+    words("lists", box);
+    // A read-only account can't tick or track, so it is given no step.
+    expect(researchListsSees([list("l2", "London", 20, 4)], false).steps).toEqual([]);
+  });
+
+  test("says every keyword is tracked only when every list has a website", () => {
+    const all = researchListsSees([list("l1", "Surrey", 12, 12)]);
+    expect(all).toEqual({ says: [{ code: "allTracked" }], steps: [] });
+    words("lists", all);
+    const some = researchListsSees([list("l1", "Surrey", 12, 12), list("l2", "Ideas", 3, 0, null), list("l3", "More", 3, 0, null)]);
+    expect(some).toEqual({ says: [{ code: "noWebsite", a: 2 }], steps: [] });
+    words("lists", some);
+    const none = researchListsSees([]);
+    expect(none.says).toEqual([{ code: "none" }]);
+    words("lists", none);
   });
 });
 

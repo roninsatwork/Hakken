@@ -72,7 +72,7 @@ async function connectionOfHold(ctx: { db: QueryCtx["db"] }, companyWebsiteId: I
  * it carries is the only thing that leaves the server.
  */
 export const beginSearchConsoleConnect = moduleMutation({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole],
+  module: MENU_FEATURES.searchConsole,
   guard: "admin",
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({ authorizeUrl: v.string() }),
@@ -417,7 +417,7 @@ const orNull = <T extends ReturnType<typeof v.string>>(validator: T) => v.union(
  * missing one, as the Sites header gives.
  */
 export const searchConsoleStatus = moduleQuery({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole],
+  module: MENU_FEATURES.searchConsole,
   args: { siteId: v.id("companyWebsites") },
   returns: v.union(v.null(), v.object({
     configured: v.boolean(),

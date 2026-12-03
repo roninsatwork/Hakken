@@ -1,9 +1,10 @@
 import { v } from "convex/values";
 import { competitorGapShape, competitorStartsShape } from "./keywordResearchShapes";
 import type { QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
-import { myRivals, requireMySite, type MyRival } from "./siteAccess";
+import { myRivals, requireMySite, type MyRival, type SiteReader } from "./siteAccess";
 import { contentGapOf } from "./siteContentGap";
 import { websiteIconUrl } from "./websiteIcons";
 import type { Site } from "./websiteSiteRows";
@@ -39,51 +40,66 @@ async function gapsByRival(ctx: QueryCtx, site: Site, rivals: MyRival[]): Promis
   return byRival;
 }
 
+/** How many keywords a website ranks for in all, from its newest day that says. */
+async function organicKeywordsOf(ctx: QueryCtx, websiteId: Id<"websites">, place: number): Promise<number | null> {
+  const days = await ctx.db.query("siteDaySummaries").withIndex("by_site_day", (q) => q.eq("websiteId", websiteId).eq("locationCode", place)).order("desc").take(30);
+  const day = days.find((entry) => entry.rankedKeywordsTotal !== undefined || entry.keywords !== undefined);
+  return day ? day.rankedKeywordsTotal ?? day.keywords ?? null : null;
+}
+
 /** Board 1: each competitor of the website, and how many searches it ranks for that the website doesn't. */
 export const competitorStarts = moduleQuery({
   module: MENU_FEATURES.visibility,
   args: { siteId: v.id("companyWebsites") },
   returns: competitorStartsShape,
-  handler: async (ctx, args) => {
-    const site = await requireMySite(ctx, args.siteId);
-    const rivals = await myRivals(ctx, site);
-    const gaps = await gapsByRival(ctx, site, rivals);
-    return {
-      preparing: gaps === null,
-      rivals: await Promise.all(rivals.map(async (rival) => ({
+  handler: async (ctx, args) => await readCompetitorStarts(ctx, args.siteId),
+});
+
+/** Board 1's rows, for the page and for Ask Hakken's read of it: one read, so the two never differ. */
+export async function readCompetitorStarts(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebsites">) {
+  const site = await requireMySite(ctx, siteId);
+  const rivals = await myRivals(ctx, site);
+  const gaps = await gapsByRival(ctx, site, rivals);
+  return {
+    preparing: gaps === null,
+    rivals: await Promise.all(rivals.map(async (rival) => {
+      const rows = gaps?.get(rival.website._id) ?? null;
+      return {
         rivalSiteId: rival.hold._id,
         host: rival.website.displayHost,
         iconUrl: await websiteIconUrl(ctx, rival.website._id),
-        gap: gaps?.get(rival.website._id)?.length ?? null,
-      }))),
-    };
-  },
-});
+        gap: rows?.length ?? null,
+        ranksFor: await organicKeywordsOf(ctx, rival.website._id, site.place),
+        gapTraffic: rows ? rows.reduce((sum, row) => sum + (row.traffic ?? 0), 0) : null,
+      };
+    })),
+  };
+}
 
 /** Board 6: one competitor's gap, the most searched first. */
 export const competitorGap = moduleQuery({
   module: MENU_FEATURES.visibility,
   args: { siteId: v.id("companyWebsites"), rivalSiteId: v.id("companyWebsites") },
   returns: competitorGapShape,
-  handler: async (ctx, args) => {
-    const site = await requireMySite(ctx, args.siteId);
-    const rivals = await myRivals(ctx, site);
-    const rival = rivals.find((entry) => entry.hold._id === args.rivalSiteId);
-    if (!rival) return null;
-    const gaps = await gapsByRival(ctx, site, rivals);
-    const rows = (gaps?.get(rival.website._id) ?? []).sort((left, right) => (right.volume ?? -1) - (left.volume ?? -1));
-    // How many searches it ranks for in all, from its newest day that says.
-    const days = await ctx.db.query("siteDaySummaries").withIndex("by_site_day", (q) => q.eq("websiteId", rival.website._id).eq("locationCode", site.place)).order("desc").take(30);
-    const day = days.find((entry) => entry.rankedKeywordsTotal !== undefined || entry.keywords !== undefined);
-    return {
-      host: site.website.displayHost,
-      rivalHost: rival.website.displayHost,
-      locationCode: site.place,
-      preparing: gaps === null,
-      ranksFor: day ? day.rankedKeywordsTotal ?? day.keywords ?? null : null,
-      /** The visits a month these searches bring the competitor, as DataForSEO estimates them. */
-      visits: gaps === null ? null : rows.reduce((sum, row) => sum + (row.traffic ?? 0), 0),
-      rows,
-    };
-  },
+  handler: async (ctx, args) => await readCompetitorGap(ctx, args.siteId, args.rivalSiteId),
 });
+
+/** Board 6's competitor, for the page and for Ask Hakken's read of it. Null for a website that isn't one of its competitors. */
+export async function readCompetitorGap(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebsites">, rivalSiteId: Id<"companyWebsites">) {
+  const site = await requireMySite(ctx, siteId);
+  const rivals = await myRivals(ctx, site);
+  const rival = rivals.find((entry) => entry.hold._id === rivalSiteId);
+  if (!rival) return null;
+  const gaps = await gapsByRival(ctx, site, rivals);
+  const rows = (gaps?.get(rival.website._id) ?? []).sort((left, right) => (right.volume ?? -1) - (left.volume ?? -1));
+  return {
+    host: site.website.displayHost,
+    rivalHost: rival.website.displayHost,
+    locationCode: site.place,
+    preparing: gaps === null,
+    ranksFor: await organicKeywordsOf(ctx, rival.website._id, site.place),
+    /** The visits a month these searches bring the competitor, as DataForSEO estimates them. */
+    visits: gaps === null ? null : rows.reduce((sum, row) => sum + (row.traffic ?? 0), 0),
+    rows,
+  };
+}

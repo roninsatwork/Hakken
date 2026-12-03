@@ -147,11 +147,9 @@ export default function SiteRivalPage() {
   const yoursLine = (value: number | null | undefined) =>
     value === null || value === undefined ? undefined : <span className="text-muted">{t("figures.yours", { value: formatNumber(value) })}</span>;
   const averageLine = (value: number | null) => (value === null ? undefined : <span className="text-muted">{t("month.average", { value: formatNumber(value) })}</span>);
-  // How far ahead or behind, on the keywords it is compared on, and the day it was last checked.
-  const about = [
-    ...(compared && compared.comparedOn > 0 ? [t("tracked", { beats: compared.beatsYouOn, compared: compared.comparedOn })] : []),
-    ...(compared?.lastSeenDay ? [t("lastChecked", { day: formatDay(compared.lastSeenDay) })] : []),
-  ].join(" · ");
+  // The day it was last checked. How many of your keywords it ranks above you on is not shown: the keywords and their
+  // positions are in the table below (Anthony, 2026-12-03: "a duplicate, we can see that in positions").
+  const about = compared?.lastSeenDay ? t("lastChecked", { day: formatDay(compared.lastSeenDay) }) : "";
   const head = (key: string) => <span className="whitespace-nowrap" title={t(`columns.${key}Hint`)}>{t(`columns.${key}`)}</span>;
   const number = (value: number | null | undefined, strong = false) => <span className={`font-mono text-[12px] ${strong ? "text-foreground" : "text-secondary"}`}>{formatNumber(value ?? null)}</span>;
   const viewSwitch = <SiteViewSwitch label={t("show")} options={VIEWS.map((entry) => ({ value: entry, label: t(`views.${entry}`) }))} value={view} onChange={setView} />;

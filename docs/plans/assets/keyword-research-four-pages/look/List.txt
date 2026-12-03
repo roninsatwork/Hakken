@@ -1,0 +1,24 @@
+# Visibility → Keyword research → a research list — the approved look (board "List" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Research lists
+  page-header: ‹the record's name›
+select: Keyword research
+notice (info)
+figures
+  figure: Keywords
+  figure: Search volume
+  figure: Worth a new page
+  figure: Improve your page
+table: Tick every keyword | Keyword | Volume | KD | Position | Page | Worth it
+  table-bar
+    primary-action: Tick keywords to track them
+    download: Download CSV
+  table-controls
+    search: Find a keyword…
+    filter: Worth it
+    filter: Tracked
+  checkbox: Tick every keyword
+  table-footer
+    select: Rows per page

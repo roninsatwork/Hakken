@@ -75,3 +75,7 @@ six things, written twice after its own check). Both used "competitor", never "r
 The full gate passed on 1 December 2026, with the removal of Organic and Suggested competitors in the same tree:
 `verify:env`, `lint:all`, `check` (1,240 files, 10,644 tests), `test:coverage`, `coverage:check`, the smoke tests and the
 build in a copy of the folder. `git diff --check` found two files ending in a blank line, fixed and clean after.
+
+## Change, 3 December 2026
+
+The header no longer says how many of your tracked keywords the competitor ranks above you on. Anthony: "Remove it, don't want it in the app, is a duplicate, we can see that in positions." The table's It ranks above you view, which lists those keywords with both positions, stays, and so does the Ahead or Behind label beside the name. The same count also came off Keyword research and Admin's tracked competitors list.

@@ -1,4 +1,5 @@
 import { asArray, asNumber, asRecord, asString, type UnknownRecord } from "./utils/unknownShapes";
+import { isGoogleRedirect } from "./dataForSeoParsers";
 
 /**
  * What Keyword research buys from DataForSEO, and how each answer is read
@@ -24,12 +25,22 @@ export const SERP_DEPTH = 100;
 /** A month older than this many is not kept: the overview's chart is the last 24 months. */
 export const MONTHS_KEPT = 24;
 
+/**
+ * How long Google's results are waited for. Asking for the real page
+ * addresses adds at least 40 seconds, and DataForSEO says such a call never
+ * runs past 260 (its update of 2026-11-16): waited for less, it would be
+ * paid for and not heard.
+ */
+export const SERP_REQUEST_TIMEOUT_MS = 270_000;
+
 export type ResearchCall = {
   id: string;
   path: string;
   family: string;
   /** What the run's timeline calls it. */
   name: string;
+  /** How long it is waited for, when not the usual live call's time. */
+  timeoutMs?: number;
 };
 
 export const RESEARCH_CALLS = {
@@ -50,6 +61,7 @@ export const RESEARCH_CALLS = {
     path: "/v3/serp/google/organic/live/advanced",
     family: "SERP",
     name: "Google's top 100",
+    timeoutMs: SERP_REQUEST_TIMEOUT_MS,
   },
   /** The top ten's visits and keywords, one call for all ten, bought with the lookup: the overview's top five show the visits. */
   traffic: {
@@ -109,8 +121,12 @@ export function historyTask(keywords: readonly string[], locationCode: number): 
   return { keywords: [...keywords], location_code: locationCode, language_code: LANGUAGE_CODE };
 }
 
+/**
+ * Google's top 100, with each page's real address: on a live call DataForSEO
+ * hands back Google's redirect links unless asked (`isGoogleRedirect`).
+ */
 export function serpTask(keyword: string, locationCode: number): UnknownRecord {
-  return { keyword, location_code: locationCode, language_code: LANGUAGE_CODE, depth: SERP_DEPTH };
+  return { keyword, location_code: locationCode, language_code: LANGUAGE_CODE, depth: SERP_DEPTH, resolve_goto_urls: true };
 }
 
 export type KeywordOverview = {
@@ -217,6 +233,11 @@ export function readGoogleResults(result: unknown): SerpResult[] {
       return [{ position, url, domain: hostOf(asString(item.domain) ?? url), title: asString(item.title) ?? "" }];
     })
     .sort((left, right) => left.position - right.position);
+}
+
+/** How many of the results Google hid behind a redirect link: any, and none of them is saved. */
+export function hiddenAddresses(results: readonly SerpResult[]): number {
+  return results.filter((result) => isGoogleRedirect(result.url)).length;
 }
 
 export function trafficTask(urls: readonly string[], locationCode: number): UnknownRecord {

@@ -1,0 +1,21 @@
+# Visibility → Keyword research → a competitor — the approved look (board "TrackedSite" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Competitors
+  page-header: ‹the record's name›
+select: Keyword research
+figures
+  figure: Content gap
+  figure: Organic keywords
+  figure: Gap traffic
+table: Tick every keyword on this page | Keyword | Position | Volume | KD | Traffic
+  table-bar
+    filter: Tick keywords to add them
+    download: Download CSV
+  table-controls
+    search: Find a keyword…
+    filter: Search intent
+  checkbox: Tick every keyword on this page
+  table-footer
+    select: Rows per page

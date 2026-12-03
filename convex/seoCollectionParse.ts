@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { PARSE_FAILED } from "./seoFiling";
+import { PARSE_FAILED, refusedHiddenSerp } from "./seoFiling";
 import { answerText, readPullAnswer } from "./seoPullAnswers";
 
 import { internalAction, internalMutation, internalQuery, type ActionCtx, type MutationCtx } from "./_generated/server";
@@ -227,6 +227,9 @@ async function fileSeoResult(ctx: ActionCtx, args: { pullId: Id<"seoDataPulls"> 
     }
     return null;
   }
+
+  // A results page with an address Google hid is not filed: the earlier rankings stand (`refusedHiddenSerp`).
+  if (pull.operationId === SEO_KEYWORD_CHECK_OPERATION && (await refusedHiddenSerp(ctx, args.pullId, pull.resultJson))) return null;
 
   // Discovery is about one website and returns many others, so it is filed
   // as suggestions against the company's hold rather than as metrics.

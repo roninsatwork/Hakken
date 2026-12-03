@@ -932,7 +932,7 @@ export const exportSearchConsoleList = moduleAction({
  * asked of Google when its screen opens: nothing is kept per search or page per day.
  */
 export const searchConsoleKeySeries = moduleAction({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole],
+  module: MENU_FEATURES.searchConsole,
   args: {
     siteId: v.id("companyWebsites"),
     searchType: searchTypeValidator,

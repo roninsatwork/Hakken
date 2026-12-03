@@ -1,0 +1,12 @@
+# Visibility → Keyword research → an AI platform's answer — the approved look (board "AiAnswer" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: What the AI says
+  page-header: ‹the record's name›
+select: Keyword research
+settings-card: The answer
+chart-card: Brands named
+compact-list: Place | Brand | Who
+chart-card: AI citations
+compact-list: Place | Page | Who

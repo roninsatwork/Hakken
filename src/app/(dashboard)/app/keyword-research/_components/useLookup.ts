@@ -29,6 +29,10 @@ export function useLookupOverview() {
 export const lookupHref = (lookupId: string, segment = "") => `/app/keyword-research/${lookupId}${segment ? `/${segment}` : ""}`;
 export const listHref = (listId: string) => `/app/keyword-research/lists/${listId}`;
 export const KEYWORD_RESEARCH_HREF = "/app/keyword-research";
+/** Keyword research's other pages (keyword-research-four-pages-plan-2026-12-03.md): Look up is the section's own address. */
+export const PAST_LOOKUPS_HREF = "/app/keyword-research/past";
+export const COMPETITORS_HREF = "/app/keyword-research/competitors";
+export const LISTS_HREF = "/app/keyword-research/lists";
 
 /** One kind of the open lookup's keyword ideas, and how many of each kind there are (`lookupIdeas`). */
 export function useLookupIdeas(kind: "TERMS" | "QUESTIONS" | "ALSO_RANK") {
@@ -47,3 +51,9 @@ export type LookupAnswers = NonNullable<FunctionReturnType<typeof api.keywordRes
 
 /** A lookup's Keyword ideas of one kind: `?kind=terms`. */
 export const ideasHref = (lookupId: string, key: string) => `${lookupHref(lookupId, "ideas")}?kind=${key}`;
+
+/** A result's own page, by the place Google showed it in the top ten: `/results/2`. */
+export const resultHref = (lookupId: string, position: number) => `${lookupHref(lookupId, "results")}/${position}`;
+
+/** An AI platform's answer, by the platform's name as the server keeps it: `/ai/perplexity`. */
+export const answerHref = (lookupId: string, engine: string) => `${lookupHref(lookupId, "ai")}/${encodeURIComponent(engine)}`;

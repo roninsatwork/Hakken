@@ -56,6 +56,11 @@ between 0.6 and 3.8 cents each, 7.4 cents together.
 | Another country picked | Labs keyword overview for that country | 1 cent |
 | Start from a competitor | Nothing: Content gap's copy, from what Websites holds | free |
 
+Google's top 100 is asked with DataForSEO's `resolve_goto_urls`, so each
+result carries its real address rather than a Google redirect link; results
+still holding one are not saved (2026-12-03,
+`keyword-research-goto-links-plan-2026-10-31.md`).
+
 So a keyword looked up and opened on every screen costs about 48 cents at
 100 ideas of each kind and 25 AI Overview searches; one only looked up, about
 5. Corrected 2026-10-04 against DataForSEO's published prices: Ideas had

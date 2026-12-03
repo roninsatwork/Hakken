@@ -319,14 +319,19 @@ Reviewed file inventory: 419 `page.tsx` files. This is a file count, not a count
 | `/app/insights/this-week` | [src/app/(dashboard)/app/insights/this-week/page.tsx](../../src/app/(dashboard)/app/insights/this-week/page.tsx) |
 | `/app/insights/track-record` | [src/app/(dashboard)/app/insights/track-record/page.tsx](../../src/app/(dashboard)/app/insights/track-record/page.tsx) |
 | `/app/insights/your-month` | [src/app/(dashboard)/app/insights/your-month/page.tsx](../../src/app/(dashboard)/app/insights/your-month/page.tsx) |
+| `/app/keyword-research/[lookupId]/ai/[engine]` | [src/app/(dashboard)/app/keyword-research/[lookupId]/ai/[engine]/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/ai/[engine]/page.tsx) |
 | `/app/keyword-research/[lookupId]/ai` | [src/app/(dashboard)/app/keyword-research/[lookupId]/ai/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/ai/page.tsx) |
 | `/app/keyword-research/[lookupId]/ideas` | [src/app/(dashboard)/app/keyword-research/[lookupId]/ideas/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/ideas/page.tsx) |
 | `/app/keyword-research/[lookupId]` | [src/app/(dashboard)/app/keyword-research/[lookupId]/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/page.tsx) |
+| `/app/keyword-research/[lookupId]/results/[position]` | [src/app/(dashboard)/app/keyword-research/[lookupId]/results/[position]/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/results/[position]/page.tsx) |
 | `/app/keyword-research/[lookupId]/results` | [src/app/(dashboard)/app/keyword-research/[lookupId]/results/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/results/page.tsx) |
 | `/app/keyword-research/competitor/[rivalSiteId]` | [src/app/(dashboard)/app/keyword-research/competitor/[rivalSiteId]/page.tsx](../../src/app/(dashboard)/app/keyword-research/competitor/[rivalSiteId]/page.tsx) |
+| `/app/keyword-research/competitors` | [src/app/(dashboard)/app/keyword-research/competitors/page.tsx](../../src/app/(dashboard)/app/keyword-research/competitors/page.tsx) |
 | `/app/keyword-research/lists/[listId]` | [src/app/(dashboard)/app/keyword-research/lists/[listId]/page.tsx](../../src/app/(dashboard)/app/keyword-research/lists/[listId]/page.tsx) |
 | `/app/keyword-research/lists/[listId]/rename` | [src/app/(dashboard)/app/keyword-research/lists/[listId]/rename/page.tsx](../../src/app/(dashboard)/app/keyword-research/lists/[listId]/rename/page.tsx) |
 | `/app/keyword-research/lists/new` | [src/app/(dashboard)/app/keyword-research/lists/new/page.tsx](../../src/app/(dashboard)/app/keyword-research/lists/new/page.tsx) |
+| `/app/keyword-research/lists` | [src/app/(dashboard)/app/keyword-research/lists/page.tsx](../../src/app/(dashboard)/app/keyword-research/lists/page.tsx) |
+| `/app/keyword-research/past` | [src/app/(dashboard)/app/keyword-research/past/page.tsx](../../src/app/(dashboard)/app/keyword-research/past/page.tsx) |
 | `/app/keyword-research` | [src/app/(dashboard)/app/keyword-research/page.tsx](../../src/app/(dashboard)/app/keyword-research/page.tsx) |
 | `/app/knowledge/[articleId]` | [src/app/(dashboard)/app/knowledge/[articleId]/page.tsx](../../src/app/(dashboard)/app/knowledge/[articleId]/page.tsx) |
 | `/app/knowledge` | [src/app/(dashboard)/app/knowledge/page.tsx](../../src/app/(dashboard)/app/knowledge/page.tsx) |
@@ -435,7 +440,6 @@ Reviewed file inventory: 419 `page.tsx` files. This is a file count, not a count
 | `/app/sites/[siteId]/your-pages` | [src/app/(dashboard)/app/sites/[siteId]/your-pages/page.tsx](../../src/app/(dashboard)/app/sites/[siteId]/your-pages/page.tsx) |
 | `/app/sites` | [src/app/(dashboard)/app/sites/page.tsx](../../src/app/(dashboard)/app/sites/page.tsx) |
 | `/app/tasks` | [src/app/(dashboard)/app/tasks/page.tsx](../../src/app/(dashboard)/app/tasks/page.tsx) |
-| `/app/usage/coming-up` | [src/app/(dashboard)/app/usage/coming-up/page.tsx](../../src/app/(dashboard)/app/usage/coming-up/page.tsx) |
 | `/app/usage` | [src/app/(dashboard)/app/usage/page.tsx](../../src/app/(dashboard)/app/usage/page.tsx) |
 | `/app/usage/statement` | [src/app/(dashboard)/app/usage/statement/page.tsx](../../src/app/(dashboard)/app/usage/statement/page.tsx) |
 | `/app/usage/websites` | [src/app/(dashboard)/app/usage/websites/page.tsx](../../src/app/(dashboard)/app/usage/websites/page.tsx) |

@@ -57,7 +57,7 @@ async function behindOf(ctx: { db: QueryCtx["db"] }, holdId: Doc<"companyWebsite
 
 /** What the screen says: whether its figures are behind, to which day, and how far along adding them up is. */
 export const searchConsoleCatchUp = moduleQuery({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole],
+  module: MENU_FEATURES.searchConsole,
   args: datesArgs,
   returns: v.object({
     behind: v.boolean(),
@@ -81,7 +81,7 @@ export const searchConsoleCatchUp = moduleQuery({
 
 /** Ask for the lists on screen to be caught up, once: nothing when they are not behind or already being added up. */
 export const requestSearchConsoleCatchUp = moduleMutation({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole],
+  module: MENU_FEATURES.searchConsole,
   args: datesArgs,
   returns: v.boolean(),
   handler: async (ctx, args) => {

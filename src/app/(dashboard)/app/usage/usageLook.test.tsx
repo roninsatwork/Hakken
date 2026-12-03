@@ -6,12 +6,11 @@ import type { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 
 import { expectApprovedLook } from "@/src/test/lookOutline";
+import { useScreenDay } from "@/src/test/realTime";
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import UsageOverviewPage from "./page";
 import UsageByWorkPage from "./work/page";
 import UsageByWebsitePage from "./websites/page";
-import UsageComingUpPage from "./coming-up/page";
-import UsageCheckPage from "./coming-up/check/page";
 import UsageStatementPage from "./statement/page";
 import UsageChargePage from "./charge/[chargeId]/page";
 
@@ -36,6 +35,8 @@ vi.mock("@/src/ui/components/layout/Header", () => ({ default: () => null }));
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
 
 const PLAN = "usage-for-clients";
+/** The Overview's look since its chart got its own dates (usage-chart-dates-plan-2026-12-02.md, Way 2). */
+const CHART_PLAN = "usage-chart-dates";
 const DAY = 86_400_000;
 const OCT = Date.UTC(2026, 9, 1);
 const own = { websiteId: "web_own" as Id<"websites">, host: "ronins.co.uk", relationship: "owned" as const, iconUrl: null };
@@ -132,17 +133,11 @@ const LINES = [
   line("c6", OCT + 19 * DAY, { kind: "assistant", section: "assistant", user: "Anthony Basker", how: "byHand", units: 1, out: 1, balance: 977, detail: "Pages losing most clicks" }),
 ];
 
-const COMING_UP: NonNullable<FunctionReturnType<typeof api.creditUsage.usageComingUp>> = {
-  month: "2026-10",
-  endsAt: Date.UTC(2026, 10, 1),
-  nextMonth: "2026-11",
-  planLeft: 457,
-  nextMonthCredits: 1000,
-  checks: [
-    { kind: "rankings", website: own, everyDays: 1, nextAt: OCT + 20 * DAY + 6 * 3_600_000, each: 4, toMonthEnd: 44, nextMonth: 120, setUpBy: "Anthony Basker" },
-    { kind: "rankings", website: rival, everyDays: 7, nextAt: OCT + 25 * DAY + 6 * 3_600_000, each: 4, toMonthEnd: 4, nextMonth: 20, setUpBy: "Priya Shah" },
-    { kind: "aiAnswers", website: own, everyDays: 7, nextAt: OCT + 25 * DAY + 7 * 3_600_000, each: 100, toMonthEnd: 100, nextMonth: 500, setUpBy: "Anthony Basker" },
-  ],
+/** The chart's days: October's, as the summary's, and one in September. */
+const DAYS: NonNullable<FunctionReturnType<typeof api.creditUsage.usageDays>> = {
+  days: [{ day: "2026-09-15", credits: 30 }, ...SUMMARY.byDay.slice(0, 20).map((credits, index) => ({ day: `2026-10-${String(index + 1).padStart(2, "0")}`, credits })).filter((row) => row.credits > 0)],
+  counting: 0,
+  today: "2026-10-20",
 };
 
 function at(pathname: string, search = "", params: Record<string, string> = {}) {
@@ -162,19 +157,24 @@ function answers(extra: Record<string, unknown> = {}) {
   vi.mocked(useQuery).mockImplementation(answerQueries({
     "creditUsage:usageSummary": SUMMARY,
     "creditUsage:usageStatementTotals": TOTALS,
-    "creditUsage:usageComingUp": COMING_UP,
     "creditUsage:usageCharge": LINES[3],
+    "creditUsage:usageDays": DAYS,
     ...extra,
   }));
 }
 
 beforeEach(() => {
+  // The figures end on 20 October 2026, so the chart's This month is October.
+  useScreenDay("2026-10-20");
   vi.mocked(useQuery).mockReset();
   nav.push.mockReset();
   answers();
   pagesOf(LINES);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 /** The rows of the page's table, its heading row left out. */
 const bodyRows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
@@ -184,7 +184,7 @@ describe("Usage's approved looks", () => {
     at("/app/usage");
     const { container } = render(<UsageOverviewPage />);
     await screen.findByText("Credits by website");
-    await expectApprovedLook(container, PLAN, "Way2", "Usage → Overview");
+    await expectApprovedLook(container, CHART_PLAN, "Way2", "Usage → Overview");
   });
 
   it("By work", async () => {
@@ -207,13 +207,6 @@ describe("Usage's approved looks", () => {
     await expectApprovedLook(container, PLAN, "ByWebsite", "Usage → By website");
   });
 
-  it("Coming up", async () => {
-    at("/app/usage/coming-up");
-    const { container } = render(<UsageComingUpPage />);
-    await screen.findByText("Scheduled checks");
-    await expectApprovedLook(container, PLAN, "ComingUp", "Usage → Coming up");
-  });
-
   it("Statement", async () => {
     at("/app/usage/statement");
     const { container } = render(<UsageStatementPage />);
@@ -227,13 +220,6 @@ describe("Usage's approved looks", () => {
     await screen.findByText("Paid from");
     await expectApprovedLook(container, PLAN, "Charge", "Usage → a charge");
   });
-
-  it("A scheduled check", async () => {
-    at("/app/usage/coming-up/check", "key=rankings%3Aweb_kota");
-    const { container } = render(<UsageCheckPage />);
-    await screen.findByText("Set up by");
-    await expectApprovedLook(container, PLAN, "Check", "Usage → a scheduled check");
-  });
 });
 
 describe("Usage's pages", () => {
@@ -242,10 +228,32 @@ describe("Usage's pages", () => {
     render(<UsageOverviewPage />);
     await screen.findByText("Credits by website");
     const menu = screen.getByRole("navigation", { name: "Usage" });
-    for (const name of ["Overview", "Coming up", "Statement", "Visibility", "Keyword research", "Search Console", "Ask Hakken", "ronins.co.uk", "Not tied to a website", "kota.co.uk"]) {
+    for (const name of ["Overview", "Statement", "Visibility", "Keyword research", "Search Console", "Ask Hakken", "ronins.co.uk", "Not tied to a website", "kota.co.uk"]) {
       expect(within(menu).getAllByText(name).length).toBeGreaterThan(0);
     }
+    // Coming up was removed on 2 December 2026 (usage-for-clients-plan-2026-11-23.md, "Changes since").
+    expect(within(menu).queryByText("Coming up")).toBeNull();
     expect(within(menu).getByRole("link", { name: /Search Console/ }).getAttribute("href")).toBe("/app/usage/work?section=searchConsole");
+  });
+
+  it("the chart has its own Dates menu: a month a bar a day, 3 months a bar a week, 12 a bar a month, the month menu left alone", async () => {
+    at("/app/usage");
+    render(<UsageOverviewPage />);
+    expect(await screen.findByText("Credits each day")).toBeTruthy();
+    expect(screen.getByText("How many credits you used each day in October.")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "Dates" }), { target: { value: "last3Months" } });
+    expect(nav.replace).toHaveBeenLastCalledWith("/app/usage?chart=last3Months");
+    cleanup();
+    // A month chosen above moves the boxes and the table, never the chart.
+    at("/app/usage", "month=2026-09&chart=last3Months");
+    render(<UsageOverviewPage />);
+    expect(await screen.findByText("Credits each week")).toBeTruthy();
+    expect(screen.getByText("How many credits you used each week in the last 3 months.")).toBeTruthy();
+    cleanup();
+    at("/app/usage", "chart=last12Months");
+    render(<UsageOverviewPage />);
+    expect(await screen.findByText("Credits each month")).toBeTruthy();
+    expect(screen.getByText("How many credits you used each month in the last 12 months.")).toBeTruthy();
   });
 
   it("the Overview's boxes: used against the month before, what's left and next month's credits", async () => {
@@ -364,20 +372,6 @@ describe("Usage's pages", () => {
     expect(await screen.findByText("Charge not found")).toBeTruthy();
     // The back row comes first, before Usage's menu, which has its own Statement.
     expect(screen.getAllByRole("link", { name: /Statement/ })[0].getAttribute("href")).toBe("/app/usage/statement");
-  });
-
-  it("Coming up's rows open each check's own page, which says who set it up and what a run uses", async () => {
-    at("/app/usage/coming-up");
-    render(<UsageComingUpPage />);
-    await screen.findByText("Scheduled checks");
-    fireEvent.click(bodyRows()[1]);
-    expect(nav.push).toHaveBeenLastCalledWith("/app/usage/coming-up/check?key=rankings%3Aweb_kota");
-    cleanup();
-    at("/app/usage/coming-up/check", "key=rankings%3Aweb_kota");
-    render(<UsageCheckPage />);
-    await screen.findByText("Set up by");
-    expect(screen.getByText("Priya Shah")).toBeTruthy();
-    expect(screen.getByText("Every week")).toBeTruthy();
   });
 });
 

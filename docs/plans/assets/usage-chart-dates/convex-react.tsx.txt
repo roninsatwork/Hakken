@@ -1,0 +1,55 @@
+// The board's database: who is signed in, and Usage's menu for the dates or month the address holds, worked out from
+// the board's credits (data.ts) as `creditUsage.usageSummary` would answer it.
+import { getFunctionName } from "convex/server";
+import { parseSitePeriod } from "@/src/app/(dashboard)/app/sites/_components/siteRange";
+import { HOSTS, ICONS, NONE, TODAY, byWebsite, bySection } from "./data";
+
+function spanOfAddress(): { from: string; to: string } {
+  const params = new URLSearchParams(window.__HK_SEARCH ?? "");
+  if (params.get("period")) {
+    const range = parseSitePeriod(params, new Date(), "thisMonth");
+    return { from: range.from, to: range.to };
+  }
+  const month = params.get("month") ?? TODAY.slice(0, 7);
+  const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  return { from: `${month}-01`, to: last < TODAY ? last : TODAY };
+}
+
+function summary() {
+  const { from, to } = spanOfAddress();
+  const sites = byWebsite(from, to);
+  const websites = [
+    ...HOSTS.filter((host) => (sites[host] ?? 0) > 0).map((host) => ({
+      website: { websiteId: host, host, relationship: host === "ronins.co.uk" ? "owned" : "tracked", iconUrl: ICONS[host] },
+      credits: sites[host] ?? 0,
+      counting: 0,
+    })),
+    ...((sites[NONE] ?? 0) > 0 ? [{ website: null, credits: sites[NONE] ?? 0, counting: 0 }] : []),
+  ].sort((a, b) => b.credits - a.credits);
+  return { sections: bySection(from, to).map((row) => ({ ...row, counting: 0 })), websites };
+}
+
+const FIXTURES: Record<string, () => unknown> = {
+  "users:getMe": () => ({ _id: "user", name: "Anthony Basker", email: "anthony@example.com", role: "ADMIN", image: null, companyId: "company" }),
+  "notifications:countMineUnread": () => 0,
+  "creditUsage:usageSummary": summary,
+};
+
+// One answer per question and address, kept, so a part that watches its answer sees the same one each render.
+const answers = new Map<string, unknown>();
+export const useQuery = (ref: unknown, args?: unknown) => {
+  if (args === "skip") return undefined;
+  try {
+    const name = getFunctionName(ref as never);
+    const answer = FIXTURES[name];
+    if (!answer) return undefined;
+    const key = `${name}:${JSON.stringify(args ?? {})}:${window.__HK_SEARCH ?? ""}`;
+    if (!answers.has(key)) answers.set(key, answer());
+    return answers.get(key);
+  } catch { return undefined; }
+};
+export const useMutation = () => async () => undefined;
+export const useAction = () => async () => undefined;
+export const useConvex = () => ({});
+export const useConvexAuth = () => ({ isAuthenticated: true, isLoading: false });
+export const usePaginatedQuery = () => ({ results: [], status: "Exhausted", loadMore() {}, isLoading: false });

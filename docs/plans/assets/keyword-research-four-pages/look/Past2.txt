@@ -1,0 +1,19 @@
+# Visibility → Keyword research → Past lookups — the approved look (board "Past2" of docs/plans/assets/keyword-research-four-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Past lookups
+select: Keyword research
+figures
+  figure: Keywords looked up
+  figure: Top #
+  figure: Not in the top #
+  figure: Easy to reach
+table: Keyword | Volume | KD | Position | Looked up
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a keyword…
+    filter: Country
+    filter: Search intent
+  table-footer
+    select: Rows per page

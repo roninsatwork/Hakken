@@ -1,0 +1,20 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-02T20:30:00Z" },
+  "title": "Usage Overview, dates two ways",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1435, "title": "Way 1 · One Dates menu for the whole page", "is_interactive": true },
+    "Way2.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 1424, "title": "Way 2 · The chart has its own dates", "is_interactive": true }
+  },
+  "order": ["Main.dc.html", "Way2.dc.html"],
+  "notes": {
+    "title": { "x": 0, "y": -700, "text": "Usage Overview, with dates", "kind": "title1", "maxW": 2960 },
+    "way1": { "x": 0, "y": -440, "w": 640, "size": "m", "text": "Way 1. The Dates menu takes the place of the month menu, as on Search Console. The menu beside it sets the bars to Daily, Weekly or Monthly. The whole page follows the dates, except Left now and Next month." },
+    "bars": { "x": 720, "y": -440, "w": 640, "size": "m", "text": "Each chart picks its bars from the dates. A month or less gets a bar a day. Last 3 or 6 months get a bar a week. Last 12 months get a bar a month. In the drawing both charts open on Last 3 months, so you see a bar a week. In the app they'd open on This month, as the page does today." },
+    "way2": { "x": 1520, "y": -440, "w": 640, "size": "m", "text": "Way 2. The month menu stays. The boxes and the table follow it, as they do today. The chart has its own Dates menu, so it can show the last 12 months while the boxes show December." },
+    "data": { "x": 2240, "y": -440, "w": 640, "size": "m", "text": "December and November show your real credits. The months before are made up for the drawing. Press Play, then hover a bar for its dates and credits." }
+  },
+  "designSystems": []
+}

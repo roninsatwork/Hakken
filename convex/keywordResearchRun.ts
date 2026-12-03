@@ -12,7 +12,9 @@ import { readFanOutLimits } from "./fanOutLimits";
 import {
   OVERVIEW_KEYWORDS_PER_CALL,
   RESEARCH_CALLS,
+  SERP_REQUEST_TIMEOUT_MS,
   TOP_PAGES,
+  hiddenAddresses,
   historyTask,
   ideasTask,
   overviewTask,
@@ -466,7 +468,12 @@ export const fileAnswers = internalMutation({
  * it is not. A part asked for again since, by a newer run, is that run's.
  */
 export const settleLookups = internalMutation({
-  args: { runId: v.id("agentRuns"), problem: v.optional(problemValidator) },
+  args: {
+    runId: v.id("agentRuns"),
+    problem: v.optional(problemValidator),
+    /** Places whose Google results came back with addresses hidden: not saved, so their overview and results say why. */
+    hidden: v.optional(v.array(placeValidator)),
+  },
   returns: v.object({ ready: v.number(), failed: v.number() }),
   handler: async (ctx, args) => {
     const run = await ctx.db.get(args.runId);
@@ -477,6 +484,7 @@ export const settleLookups = internalMutation({
     const base = freshnessOf(limits?.researchReuseDays ?? 30);
     const ideasPerKind = limits?.researchIdeasPerKind ?? 100;
     const problem: ResearchProblem = args.problem ?? "NO_ANSWER";
+    const hidden = new Set((args.hidden ?? []).map(keyOf));
     let ready = 0;
     let failed = 0;
     // Each keyword settled here, and whether anything came back for it: what the lookup is charged for.
@@ -505,7 +513,7 @@ export const settleLookups = internalMutation({
       if (held) ready += 1;
       else {
         failed += 1;
-        patch.problem = problem;
+        patch.problem = (job.part === "OVERVIEW" || job.part === "RESULTS") && hidden.has(keyOf(place)) ? "ADDRESSES_HIDDEN" : problem;
       }
       settled.push({ keyword: job.keyword, ready: held });
       await ctx.db.patch(lookup._id, patch);
@@ -528,6 +536,10 @@ type Buyer = {
   calls: number;
   /** When this part of the run stops starting calls, and carries on in a fresh one: well inside Convex's ten minutes. */
   deadline: number;
+  /** When this part of the run started: no call is begun that could still be running at `PART_LIMIT_MS`. */
+  startedAt: number;
+  /** Places whose Google results came back with addresses hidden, across every part: not saved, and not bought again this run. */
+  hidden: Place[];
 };
 
 class SpendLimitReached extends Error {}
@@ -535,6 +547,8 @@ class TimeToCarryOn extends Error {}
 
 /** How long one part of a run starts calls for; a call already sent may take up to two minutes more. */
 const RUN_PART_MS = 6 * 60 * 1000;
+/** No call is started in a part that could still be running this long after the part began: Convex stops an action at ten minutes. */
+const PART_LIMIT_MS = 9 * 60 * 1000;
 /** Keywords bought at the same time: the same calls, a few at once, so a long Look up is not ten at a time slower. */
 const AT_ONCE = 5;
 /** How many times a run may carry on before it stops and says so. */
@@ -560,7 +574,7 @@ async function buy(buyer: Buyer, call: ResearchCall, task: Record<string, unknow
   let result: unknown = null;
   let error: string | undefined;
   try {
-    const outcome = readDataForSeoOutcome(await postDataForSeoTasks(call.path, [sent], buyer.credentials, { timeoutMs: LIVE_REQUEST_TIMEOUT_MS }));
+    const outcome = readDataForSeoOutcome(await postDataForSeoTasks(call.path, [sent], buyer.credentials, { timeoutMs: call.timeoutMs ?? LIVE_REQUEST_TIMEOUT_MS }));
     // The sandbox says what the call would cost, but charges nothing.
     costUsd = buyer.credentials.sandbox ? 0 : outcome.costUsd;
     result = outcome.result ?? null;
@@ -599,10 +613,14 @@ async function bothOf<A, B>(first: Promise<A>, second: Promise<B>): Promise<[A, 
   return [one.value, two.value];
 }
 
-/** Each place bought a few at once, stopping to carry on in a fresh part of the run once this part's time is up. */
-async function eachPlace(buyer: Buyer, places: Place[], buyOne: (place: Place) => Promise<void>): Promise<void> {
+/**
+ * Each place bought a few at once, stopping to carry on in a fresh part of
+ * the run once this part's time is up — or sooner, when what one place buys
+ * could take `longestMs` and still be running when Convex stops the part.
+ */
+async function eachPlace(buyer: Buyer, places: Place[], buyOne: (place: Place) => Promise<void>, longestMs = LIVE_REQUEST_TIMEOUT_MS): Promise<void> {
   for (let at = 0; at < places.length; at += AT_ONCE) {
-    if (Date.now() > buyer.deadline) throw new TimeToCarryOn();
+    if (Date.now() > buyer.deadline || Date.now() + longestMs > buyer.startedAt + PART_LIMIT_MS) throw new TimeToCarryOn();
     await allOf(places.slice(at, at + AT_ONCE).map(buyOne));
   }
 }
@@ -648,6 +666,20 @@ async function buyOverviews(buyer: Buyer, places: Place[], withHistory: boolean)
 async function buyResults(buyer: Buyer, place: Place) {
   const from = searchPlaceOf(place.keyword, place.locationCode);
   const results = readGoogleResults(await buy(buyer, RESEARCH_CALLS.serp, serpTask(place.keyword, from), [place]));
+  // A redirect link in place of an address cannot say whose page it is, so
+  // results holding any are not saved, and the older results stay.
+  const hidden = hiddenAddresses(results);
+  if (hidden > 0) {
+    buyer.hidden.push(place);
+    await buyer.ctx.runMutation(internal.roleRuns.logRunLine, {
+      runId: buyer.runId,
+      ...(buyer.companyId ? { companyId: buyer.companyId } : {}),
+      heading: `Google's results, ${place.keyword}`,
+      detail: `Google hid ${hidden} of ${results.length} page addresses. Nothing was saved, so the older results stay.`,
+      failed: true,
+    });
+    return;
+  }
   const top = results.slice(0, TOP_PAGES);
   const traffic = top.length > 0
     ? readPageTraffic(await buy(buyer, RESEARCH_CALLS.traffic, trafficTask(top.map((result) => result.url), place.locationCode), [place]))
@@ -766,7 +798,7 @@ async function buyAnswers(buyer: Buyer, place: Place, overviewSearches: number) 
   }
 }
 
-type Carrying = { part: number; calls: number };
+type Carrying = { part: number; calls: number; hidden: Place[] };
 
 /**
  * One part of a run: buy what its jobs wait for, then settle them. Returns
@@ -776,9 +808,15 @@ type Carrying = { part: number; calls: number };
  */
 async function research(ctx: ActionCtx, runId: Id<"agentRuns">, workflowExecutionId: Id<"workflowExecutions"> | undefined, carrying: Carrying): Promise<string | null> {
   const work = await ctx.runQuery(internal.keywordResearchRun.readWork, { runId });
-  const toBuy = work.overviews.length + work.countries.length + work.serps.length + work.details.length + work.ideas.length + work.answers.length;
+  // Google's results that came back with addresses hidden are not bought
+  // again this run, nor their top ten in full: the same would come back.
+  const hidden = [...carrying.hidden];
+  const shown = (place: Place) => !hidden.some((held) => keyOf(held) === keyOf(place));
+  const serps = work.serps.filter(shown);
+  const toBuy = work.overviews.length + work.countries.length + serps.length + work.details.filter(shown).length + work.ideas.length + work.answers.length;
+  const saidHidden = hidden.length > 0 ? { hidden } : {};
   if (toBuy === 0) {
-    const settled = await ctx.runMutation(internal.keywordResearchRun.settleLookups, { runId });
+    const settled = await ctx.runMutation(internal.keywordResearchRun.settleLookups, { runId, ...saidHidden });
     if (carrying.part > 0) return await summaryOf(ctx, runId, settled, carrying.calls, work.sandbox, null);
     return `Nothing to buy: what the ${work.lookups.length === 1 ? "lookup" : `${work.lookups.length} lookups`} needed was already held.`;
   }
@@ -787,14 +825,14 @@ async function research(ctx: ActionCtx, runId: Id<"agentRuns">, workflowExecutio
   try {
     credentials = readDataForSeoCredentials();
   } catch (error) {
-    await ctx.runMutation(internal.keywordResearchRun.settleLookups, { runId, problem: "NOT_CONNECTED" });
+    await ctx.runMutation(internal.keywordResearchRun.settleLookups, { runId, problem: "NOT_CONNECTED", ...saidHidden });
     return `Nothing was bought. DataForSEO is not connected: ${getErrorMessage(error)}`;
   }
   const keywords = (count: number) => `${count} ${count === 1 ? "keyword" : "keywords"}`;
   const said = [
     work.overviews.length > 0 ? `${work.overviews.length} ${work.overviews.length === 1 ? "overview" : "overviews"}` : null,
     work.countries.length > 0 ? `${keywords(work.countries.length)} in another country` : null,
-    work.serps.length > 0 ? `Google's results for ${keywords(work.serps.length)}` : null,
+    serps.length > 0 ? `Google's results for ${keywords(serps.length)}` : null,
     work.details.length > 0 ? `the top ten in full for ${keywords(work.details.length)}` : null,
     work.ideas.length > 0 ? `ideas for ${keywords(work.ideas.length)}` : null,
     work.answers.length > 0 ? `what the AI says about ${keywords(work.answers.length)}` : null,
@@ -813,13 +851,16 @@ async function research(ctx: ActionCtx, runId: Id<"agentRuns">, workflowExecutio
     ctx, runId, companyId: work.companyId, credentials, maxCostUsd: work.maxCostUsd, lookupsByPlace,
     calls: carrying.calls,
     deadline: Date.now() + RUN_PART_MS,
+    startedAt: Date.now(),
+    hidden,
   };
   let stopped: { problem: ResearchProblem; said: string } | null = null;
   try {
     await buyOverviews(buyer, work.overviews, true);
     await buyOverviews(buyer, work.countries, false);
-    await eachPlace(buyer, work.serps, (place) => buyResults(buyer, place));
-    await eachPlace(buyer, work.details, (place) => buyDetails(buyer, place, work.ideasPerKind));
+    // A place's Google results, then its top ten's visits, one after the other.
+    await eachPlace(buyer, serps, (place) => buyResults(buyer, place), SERP_REQUEST_TIMEOUT_MS + LIVE_REQUEST_TIMEOUT_MS);
+    await eachPlace(buyer, work.details.filter(shown), (place) => buyDetails(buyer, place, work.ideasPerKind));
     await eachPlace(buyer, work.ideas, (place) => buyIdeas(buyer, place, work.ideasPerKind));
     for (const place of work.answers) {
       if (Date.now() > buyer.deadline) throw new TimeToCarryOn();
@@ -839,6 +880,7 @@ async function research(ctx: ActionCtx, runId: Id<"agentRuns">, workflowExecutio
         ...(workflowExecutionId ? { workflowExecutionId } : {}),
         part: carrying.part + 1,
         calls: buyer.calls,
+        ...(hidden.length > 0 ? { hidden } : {}),
       });
       return null;
     }
@@ -847,7 +889,7 @@ async function research(ctx: ActionCtx, runId: Id<"agentRuns">, workflowExecutio
     else throw error;
   }
 
-  const settled = await ctx.runMutation(internal.keywordResearchRun.settleLookups, { runId, ...(stopped ? { problem: stopped.problem } : {}) });
+  const settled = await ctx.runMutation(internal.keywordResearchRun.settleLookups, { runId, ...(stopped ? { problem: stopped.problem } : {}), ...(hidden.length > 0 ? { hidden } : {}) });
   return await summaryOf(ctx, runId, settled, buyer.calls, credentials.sandbox, stopped?.said ?? null);
 }
 
@@ -871,12 +913,14 @@ export const runKeywordResearchNow = internalAction({
     part: v.optional(v.number()),
     /** Calls sent by the parts before. */
     calls: v.optional(v.number()),
+    /** Places the parts before got Google's results for with addresses hidden. */
+    hidden: v.optional(v.array(placeValidator)),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     await ctx.runMutation(internal.roleRuns.markRunStarted, { runId: args.runId });
     try {
-      const summary = await research(ctx, args.runId, args.workflowExecutionId, { part: args.part ?? 0, calls: args.calls ?? 0 });
+      const summary = await research(ctx, args.runId, args.workflowExecutionId, { part: args.part ?? 0, calls: args.calls ?? 0, hidden: args.hidden ?? [] });
       if (summary !== null) {
         await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId: args.runId, workflowExecutionId: args.workflowExecutionId, status: "SUCCESS", summary });
       }

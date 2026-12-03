@@ -10,7 +10,7 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Button } from "@/src/ui/components/screens/Button";
 import { Select } from "@/src/ui/components/screens/Select";
 import { cn } from "@/src/ui/lib/utils";
-import { lookupHref } from "./useLookup";
+import { lookupHref, type LookupOverview } from "./useLookup";
 
 /**
  * What a row of keywords offers on Keyword ideas and Start from a competitor
@@ -67,6 +67,13 @@ export function KeywordOpener({ keyword, canLookUp, opener, wrap = false }: {
       {keyword}
     </Button>
   );
+}
+
+/** The page that makes a research list, carrying a lookup's keyword, country and website to it: the keyword page's Add to a list. */
+export function newListHref(lookup: LookupOverview): string {
+  const query = new URLSearchParams({ keyword: lookup.keyword, country: String(lookup.locationCode), lookup: lookup.lookupId });
+  if (lookup.forWebsite) query.set("site", lookup.forWebsite.siteId);
+  return `/app/keyword-research/lists/new?${query.toString()}`;
 }
 
 /** "A new list…": the New list page, with the ticked keywords carried over and a way back here. */

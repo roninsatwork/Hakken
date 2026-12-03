@@ -76,7 +76,7 @@ function factsOf(line: StatementLine, words: UsageWords, user: string, how: stri
     { label: words.t("statement.columns.time"), value: mono(words.time(line.at)) },
     ...(line.section ? [{ label: words.t("charge.section"), value: words.section(line.section) }] : []),
     ...(page ? [{ label: words.t("byWork.page"), value: page }] : []),
-    ...(line.kind ? [{ label: words.t("comingUp.columns.website"), value: <UsageWebsiteName website={line.website} words={words} /> }] : []),
+    ...(line.kind ? [{ label: words.t("websites.columns.website"), value: <UsageWebsiteName website={line.website} words={words} /> }] : []),
     ...(line.app ? [{ label: words.t("charge.app"), value: words.t(`charge.apps.${line.app}`) }] : []),
     { label: words.t("statement.columns.user"), value: user },
     { label: words.t("charge.how"), value: how },

@@ -1,0 +1,94 @@
+// Ronins Agency's credits, a day at a time. December 2026 and November 2026 are as dev holds them on 2 December 2026
+// (416 used so far: 160 on the 1st and 256 on the 2nd; 440 in November). The months before are made up for the drawing,
+// in the same shape: each website's monthly checks on the 1st and 2nd, the tracked websites' halves on the 1st and 15th,
+// and presses of the eye on other days.
+import { ukDay } from "@/convex/utils/calendarPeriods";
+
+export const TODAY = ukDay();
+export const NONE = "none";
+export type Host = "ronins.co.uk" | "pixelfield.co.uk" | "chilliapple.co.uk" | "plugandplaydesign.co.uk" | "lightflows.co.uk";
+export const HOSTS: Host[] = ["ronins.co.uk", "pixelfield.co.uk", "chilliapple.co.uk", "plugandplaydesign.co.uk", "lightflows.co.uk"];
+export const ICONS: Record<Host, string> = {
+  "ronins.co.uk": "/_blob/dd26d82042182fea4dd4bad29a406344",
+  "chilliapple.co.uk": "/_blob/d2f314a6eebf7167467a9c7fc382c652",
+  "lightflows.co.uk": "/_blob/35181889c3599e27b1765de5a30a4d96",
+  "pixelfield.co.uk": "/_blob/8589ccc9d4b263ce152476e1677059ec",
+  "plugandplaydesign.co.uk": "/_blob/fa68255bf433dd0f8af9e4083dfc5561",
+};
+
+const RONINS: Record<string, number> = {
+  "2025-12": 182, "2026-01": 194, "2026-02": 206, "2026-03": 228, "2026-04": 241, "2026-05": 262,
+  "2026-06": 274, "2026-07": 292, "2026-08": 301, "2026-09": 330, "2026-10": 358, "2026-11": 386,
+};
+const TRACKED: Record<Exclude<Host, "ronins.co.uk">, { from: string; each: number }> = {
+  "pixelfield.co.uk": { from: "2026-03", each: 14 },
+  "chilliapple.co.uk": { from: "2026-03", each: 12 },
+  "plugandplaydesign.co.uk": { from: "2026-07", each: 12 },
+  "lightflows.co.uk": { from: "2026-07", each: 10 },
+};
+/** Work tied to no website (keyword research, Ask Hakken), a month at a time. */
+const UNTIED: Record<string, number> = { "2026-05": 5, "2026-08": 10, "2026-10": 4, "2026-11": 6 };
+
+type Day = Partial<Record<Host | typeof NONE, number>>;
+export const DAYS: Record<string, Day> = {};
+const add = (day: string, key: Host | typeof NONE, credits: number) => {
+  if (credits <= 0 || day > TODAY) return;
+  const held = (DAYS[day] ??= {});
+  held[key] = (held[key] ?? 0) + credits;
+};
+const dayOf = (month: string, n: number) => `${month}-${String(n).padStart(2, "0")}`;
+const daysIn = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+
+// The same made-up days on every load: a small sum the boards can't tell from random.
+let seed = 7;
+const next = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+
+for (const [month, ronins] of Object.entries(RONINS)) {
+  const first = Math.round(ronins * 0.35);
+  const second = Math.round(ronins * 0.5);
+  add(dayOf(month, 1), "ronins.co.uk", first);
+  add(dayOf(month, 2), "ronins.co.uk", second);
+  let left = ronins - first - second;
+  while (left > 0) {
+    const press = Math.min(left, [2, 2, 4, 4, 6, 8][Math.floor(next() * 6)]);
+    add(dayOf(month, 3 + Math.floor(next() * (daysIn(month) - 2))), "ronins.co.uk", press);
+    left -= press;
+  }
+  for (const [host, tracked] of Object.entries(TRACKED) as Array<[Host, { from: string; each: number }]>) {
+    if (month < tracked.from) continue;
+    add(dayOf(month, 1), host, tracked.each / 2);
+    add(dayOf(month, 15), host, tracked.each / 2);
+  }
+  if (UNTIED[month]) add(dayOf(month, 10 + Math.floor(next() * 10)), NONE, UNTIED[month]);
+}
+// December 2026 so far, as dev holds it.
+add("2026-12-01", "ronins.co.uk", 136);
+for (const [host, tracked] of Object.entries(TRACKED) as Array<[Host, { each: number }]>) add("2026-12-01", host, tracked.each / 2);
+add("2026-12-02", "ronins.co.uk", 256);
+
+/** Every credit used from one day to another, both kept. */
+export function usedBetween(from: string, to: string): number {
+  return Object.entries(DAYS).reduce((sum, [day, held]) => (day >= from && day <= to ? sum + Object.values(held).reduce((a, b) => a + (b ?? 0), 0) : sum), 0);
+}
+/** Each website's credits from one day to another, and work tied to none. */
+export function byWebsite(from: string, to: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [day, held] of Object.entries(DAYS)) {
+    if (day < from || day > to) continue;
+    for (const [key, credits] of Object.entries(held)) out[key] = (out[key] ?? 0) + (credits ?? 0);
+  }
+  return out;
+}
+/** The two sections the company's work went on, as Usage's menu splits them: rankings and links on Visibility, AI on Generative Search. */
+export function bySection(from: string, to: string): Array<{ section: string; credits: number }> {
+  const sites = byWebsite(from, to);
+  const ronins = sites["ronins.co.uk"] ?? 0;
+  const tracked = HOSTS.slice(1).reduce((sum, host) => sum + (sites[host] ?? 0), 0);
+  const visibility = tracked + Math.round(ronins * (182 / 392));
+  const rows = [
+    { section: "generativeSearch", credits: ronins + tracked - visibility },
+    { section: "visibility", credits: visibility },
+    { section: "assistant", credits: sites[NONE] ?? 0 },
+  ];
+  return rows.filter((row) => row.credits > 0).sort((a, b) => b.credits - a.credits);
+}

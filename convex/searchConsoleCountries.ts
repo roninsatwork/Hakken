@@ -144,7 +144,7 @@ export async function countryScope(
  * as every read.
  */
 export const searchConsoleCountryChoices = moduleQuery({
-  module: [MENU_FEATURES.visibility, MENU_FEATURES.searchConsole, MENU_FEATURES.googleAnalytics],
+  module: [MENU_FEATURES.searchConsole, MENU_FEATURES.googleAnalytics],
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({ main: v.string(), ready: v.array(v.string()) }),
   handler: async (ctx, args) => {

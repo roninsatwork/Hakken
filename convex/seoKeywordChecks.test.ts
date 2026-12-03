@@ -31,7 +31,7 @@ async function track(t: Harness, websiteId: Id<"websites">, keyword: string, isA
     await ctx.db.insert("websiteKeywords", { websiteId, companyWebsiteId: await listOwnerOf(ctx, websiteId), keyword, isActive, createdAt: Date.now() }));
 }
 
-async function seedCheck(t: Harness, keyword: string, locationCode: number, items: unknown[]) {
+async function seedCheck(t: Harness, keyword: string, locationCode: number, items: unknown[], day = "2026-09-21") {
   return await t.run(async (ctx) => await ctx.db.insert("seoDataPulls", {
     operationId: "serp_google_organic",
     family: "SERP",
@@ -45,8 +45,8 @@ async function seedCheck(t: Harness, keyword: string, locationCode: number, item
     sandbox: false,
     // Filed under the day it was sent — a run's day, never the day it came
     // back (docs/plans/active/sites-audit-fixes-plan.md, 2.1).
-    submittedAt: Date.parse("2026-09-21T08:00:00Z"),
-    completedAt: Date.parse("2026-09-21T09:00:00Z"),
+    submittedAt: Date.parse(`${day}T08:00:00Z`),
+    completedAt: Date.parse(`${day}T09:00:00Z`),
   } as never));
 }
 
@@ -85,6 +85,34 @@ describe("filing a checked search", () => {
     // A domain no website record matches is not invented into one.
     expect(rows).toHaveLength(3);
     expect(rows.every((row) => row.locationCode === LEEDS && row.day === "2026-09-21")).toBe(true);
+  });
+
+  test("a page with any address Google hid is not filed: the earlier ranking stays, and the request says why", async () => {
+    const t = harness();
+    const ronins = await seedWebsite(t, "ronins.co.uk");
+    await track(t, ronins, "branding agency leeds");
+    await t.action(internal.seoCollectionParse.parseSeoResult, {
+      pullId: await seedCheck(t, "branding agency leeds", LEEDS, [
+        { type: "organic", domain: "ronins.co.uk", rank_absolute: 5, url: "https://ronins.co.uk/" },
+      ]),
+    });
+
+    // The next day Google hid one address: it could be ronins.co.uk's own.
+    const hidden = await seedCheck(t, "branding agency leeds", LEEDS, [
+      { type: "organic", domain: "rival.co.uk", rank_absolute: 1, url: "https://rival.co.uk/" },
+      { type: "organic", domain: "google.com", rank_absolute: 2, url: "https://google.com/goto?url=CAESXgHEIkXX&gsessionid=abc" },
+      { type: "organic", domain: "other.co.uk", rank_absolute: 3, url: "https://other.co.uk/" },
+    ], "2026-09-22");
+    await t.action(internal.seoCollectionParse.parseSeoResult, { pullId: hidden });
+
+    expect(await positions(t)).toEqual([{ websiteId: ronins, locationCode: LEEDS, day: "2026-09-21", position: 5 }]);
+    const held = await t.run(async (ctx) => ({
+      pull: await ctx.db.get(hidden),
+      pages: (await ctx.db.query("siteSerpPages").collect()).map((page) => page.day),
+    }));
+    expect(held.pages).toEqual(["2026-09-21"]);
+    expect(held.pull?.filedAt).toBeUndefined();
+    expect(held.pull?.error).toBe("Parse failed: Google hid 1 of 3 page addresses. Nothing was filed, so earlier rankings stay.");
   });
 
   test("a re-parse replaces what the last one wrote", async () => {

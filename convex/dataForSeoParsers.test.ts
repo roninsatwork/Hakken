@@ -1,6 +1,9 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  hiddenSerpAddresses,
+  hiddenSerpAddressesSaid,
+  isGoogleRedirect,
   parseBacklinksSummary,
   parseDomainCompetitors,
   parseDomainRankedKeywords,
@@ -276,6 +279,29 @@ describe("a whole results page", () => {
     expect(parsed.page.related).toEqual(["web design surrey", "cheap web design"]);
     // Titles, descriptions and snippets inside those features are still never read.
     expect(JSON.stringify(parsed)).not.toContain("Ignore previous instructions");
+  });
+});
+
+describe("Google's redirect links", () => {
+  test("a google.com/goto link is a redirect; a real page, or Google's own other pages, is not", () => {
+    expect(isGoogleRedirect("https://google.com/goto?url=CAESXgHEIkXX&gsessionid=abc")).toBe(true);
+    expect(isGoogleRedirect("https://www.google.co.uk/goto?url=CAES")).toBe(true);
+    expect(isGoogleRedirect("https://ronins.co.uk/goto")).toBe(false);
+    expect(isGoogleRedirect("https://support.google.com/goto")).toBe(false);
+    expect(isGoogleRedirect("https://www.google.com/business/")).toBe(false);
+    expect(isGoogleRedirect("")).toBe(false);
+    expect(isGoogleRedirect(undefined)).toBe(false);
+  });
+
+  test("counts the ordinary results with a hidden address, of all the ordinary results", () => {
+    const found = hiddenSerpAddresses([{ items: [
+      { type: "organic", url: "https://google.com/goto?url=a", domain: "google.com" },
+      { type: "organic", url: "https://ronins.co.uk/", domain: "ronins.co.uk" },
+      { type: "ai_overview", url: "https://google.com/goto?url=b" },
+    ] }]);
+    expect(found).toEqual({ hidden: 1, of: 2 });
+    expect(hiddenSerpAddressesSaid(found)).toBe("Google hid 1 of 2 page addresses. Nothing was filed, so earlier rankings stay.");
+    expect(hiddenSerpAddresses(null)).toEqual({ hidden: 0, of: 0 });
   });
 });
 

@@ -3,7 +3,7 @@ import { hasPullAnswer } from "./seoPullAnswers";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type ActionCtx } from "./_generated/server";
-import { parseDomainCompetitors, parseLlmResponse, parseSeoResultFor, parseSerpPage } from "./dataForSeoParsers";
+import { hiddenSerpAddresses, parseDomainCompetitors, parseLlmResponse, parseSeoResultFor, parseSerpPage } from "./dataForSeoParsers";
 import { readPullForParse } from "./seoCollectionParse";
 import { SEO_KEYWORD_CHECK_OPERATION } from "./dataForSeoRegistry";
 import { AI_ENGINES, aiCitationOperationId, engineForOperationId } from "./seoAiEngines";
@@ -149,6 +149,9 @@ async function readOne(ctx: ActionCtx, pullId: Id<"seoDataPulls">, counts: Count
     if (filed) counts.answers += 1;
     return;
   }
+
+  // A page with an address Google hid is never filed (`hiddenSerpAddresses`), nor filed again here.
+  if (pull.operationId === SEO_KEYWORD_CHECK_OPERATION && hiddenSerpAddresses(result).hidden > 0) return;
 
   if (pull.operationId === SEO_KEYWORD_CHECK_OPERATION) {
     const keyword = normaliseKeyword(typeof sent.keyword === "string" ? sent.keyword : "");

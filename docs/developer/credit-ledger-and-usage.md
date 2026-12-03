@@ -19,7 +19,7 @@ The credit system records company usage, batch balances, adjustment lines and su
 
 ## Routes And Authorization
 
-Customer routes are `/app/usage`, `/app/usage/work`, `/app/usage/websites`, `/app/usage/statement` and `/app/usage/coming-up`. They compose shared screen/table parts, month selection, localized usage words and CSV downloads. Customer APIs use `tenantQuery` and derive `ctx.companyId`; a missing active company yields null or an empty page as appropriate. Query arguments do not grant selection of another company.
+Customer routes are `/app/usage`, `/app/usage/work`, `/app/usage/websites` and `/app/usage/statement`. They compose shared screen/table parts, month selection, localized usage words and CSV downloads. Customer APIs use `tenantQuery` and derive `ctx.companyId`; a missing active company yields null or an empty page as appropriate. Query arguments do not grant selection of another company.
 
 The platform price screen is `/admin/settings/credit-prices`. `creditPriceReport` uses `superAdminQuery`, admitting SUPER_ADMIN and READ_ONLY under the current shared role wrapper. `saveCreditPrices` uses `superAdminMutation`, which permits SUPER_ADMIN writes. Source comments saying real-cost data is super-admin-only are narrower than that wrapper's actual oversight-read policy. Customer projection validators omit supplier cost and reused-value dollar fields; do not pass raw credit rows to a company screen.
 

@@ -1,0 +1,98 @@
+// Ronins Agency's Keyword research, for the drawing. Real on dev on 2 December 2026: the first three lookups (4 October)
+// and each tracked website's count of searches it ranks for that ronins.co.uk doesn't. The rest is made up in the same
+// shape, so every page has enough rows to judge it by.
+
+export const HOST = "ronins.co.uk";
+export type Tracked = "chilliapple.co.uk" | "lightflows.co.uk" | "pixelfield.co.uk" | "plugandplaydesign.co.uk";
+export const ICONS: Record<string, string> = {
+  "ronins.co.uk": "/_blob/564a651078ae44b2298b09ef9ca91e18",
+  "chilliapple.co.uk": "/_blob/06b915e2fb100c97740dc4ddf1123d95",
+  "lightflows.co.uk": "/_blob/f1d51dba1135ff9b86f166c48c184cc8",
+  "pixelfield.co.uk": "/_blob/bbcb3a467087cc6f0ee2702e11a35f9a",
+  "plugandplaydesign.co.uk": "/_blob/2de6fc937ad72de2f8ffd4caf35b88d9",
+};
+
+export type Lookup = {
+  id: string; keyword: string; country: string; volume: number | null; difficulty: number | null;
+  intent: string | null; position: number | null; notInTop100: boolean; day: string;
+};
+const row = (id: number, keyword: string, country: string, volume: number | null, difficulty: number | null, intent: string | null, position: number | null, day: string): Lookup =>
+  ({ id: `l${id}`, keyword, country, volume, difficulty, intent, position, notInTop100: position === null && volume !== null || keyword.includes("lodnon"), day });
+
+export const LOOKUPS: Lookup[] = [
+  row(1, "web app development london", "United Kingdom", 260, 28, "commercial", null, "2026-11-28"),
+  row(2, "mobile app design agency", "United Kingdom", 320, 33, "commercial", 19, "2026-11-28"),
+  row(3, "seo friendly web design", "United Kingdom", 140, 16, "informational", 2, "2026-11-24"),
+  row(4, "wordpress developer manchester", "United Kingdom", 390, 20, "commercial", 9, "2026-11-24"),
+  row(5, "branding agency leeds", "United Kingdom", 170, 14, "commercial", null, "2026-11-19"),
+  row(6, "ux agency london", "United Kingdom", 260, 35, "commercial", 17, "2026-11-19"),
+  row(7, "how much does an app cost", "Ireland", 210, 11, "informational", null, "2026-11-12"),
+  row(8, "website redesign cost", "United Kingdom", 590, 12, "informational", 8, "2026-11-12"),
+  row(9, "react native agency", "United Kingdom", 210, 19, "commercial", 31, "2026-11-05"),
+  row(10, "flutter app developer", "United Kingdom", 390, 22, "commercial", null, "2026-11-05"),
+  row(11, "app development company uk", "United Kingdom", 720, 38, "commercial", 12, "2026-10-29"),
+  row(12, "ecommerce website design uk", "United Kingdom", 880, 45, "commercial", null, "2026-10-29"),
+  row(13, "shopify web design", "United Kingdom", 1300, 41, "commercial", 23, "2026-10-21"),
+  row(14, "web design bradford", "United Kingdom", 320, 18, "commercial", 4, "2026-10-21"),
+  row(15, "web design agency london", "United Kingdom", 1900, 62, "commercial", null, "2026-10-14"),
+  row(16, "mobile app developer london", "United Kingdom", 480, 31, "commercial", 27, "2026-10-04"),
+  row(17, "mobile app developer lodnon", "United Kingdom", null, null, null, null, "2026-10-04"),
+  row(18, "app developer london", "United Kingdom", 90, 30, "commercial", null, "2026-10-04"),
+];
+
+export type TrackedSite = { host: Tracked; gap: number; ranksFor: number; above: number; visits: number };
+export const TRACKED: TrackedSite[] = [
+  { host: "chilliapple.co.uk", gap: 563, ranksFor: 2140, above: 41, visits: 3900 },
+  { host: "lightflows.co.uk", gap: 496, ranksFor: 1610, above: 28, visits: 2200 },
+  { host: "pixelfield.co.uk", gap: 657, ranksFor: 2480, above: 63, visits: 5100 },
+  { host: "plugandplaydesign.co.uk", gap: 706, ranksFor: 2310, above: 55, visits: 4300 },
+];
+
+export type GapRow = { keyword: string; position: number; volume: number; difficulty: number; visits: number };
+/** chilliapple.co.uk's searches that ronins.co.uk isn't in the top 100 for, the most searched first. */
+export const GAP: GapRow[] = [
+  { keyword: "app developers uk", position: 6, volume: 2400, difficulty: 44, visits: 180 },
+  { keyword: "mobile app development company", position: 9, volume: 1900, difficulty: 52, visits: 95 },
+  { keyword: "app development agency", position: 4, volume: 1300, difficulty: 39, visits: 160 },
+  { keyword: "iphone app developers", position: 12, volume: 880, difficulty: 35, visits: 30 },
+  { keyword: "android app development uk", position: 8, volume: 720, difficulty: 33, visits: 48 },
+  { keyword: "app design company", position: 15, volume: 590, difficulty: 29, visits: 14 },
+  { keyword: "bespoke app development", position: 3, volume: 480, difficulty: 21, visits: 70 },
+  { keyword: "app developers manchester", position: 11, volume: 390, difficulty: 24, visits: 12 },
+  { keyword: "cross platform app development", position: 18, volume: 320, difficulty: 27, visits: 6 },
+  { keyword: "enterprise app development uk", position: 7, volume: 260, difficulty: 31, visits: 20 },
+  ...[
+    "app developers leeds", "ios app development company", "app prototype design", "mvp app development", "app development cost uk",
+    "app maintenance services", "healthcare app developers", "fintech app development uk", "app developers birmingham", "ux design for apps",
+    "progressive web app agency", "app store optimisation agency", "kotlin app developers", "app redesign agency", "wearable app development",
+  ].map((keyword, index) => ({ keyword, position: 5 + ((index * 7) % 40), volume: 240 - index * 10, difficulty: 18 + ((index * 5) % 30), visits: Math.max(1, 14 - index) })),
+];
+
+export type List = { id: string; name: string; keywords: number; volume: number; host: string | null; day: string; tracked: number };
+export const LISTS: List[] = [
+  { id: "a", name: "App developer pages", keywords: 14, volume: 3240, host: HOST, day: "2026-11-26", tracked: 3 },
+  { id: "b", name: "London services", keywords: 9, volume: 2810, host: HOST, day: "2026-11-18", tracked: 2 },
+  { id: "c", name: "Shopify ideas", keywords: 7, volume: 1950, host: HOST, day: "2026-11-06", tracked: 0 },
+  { id: "d", name: "Blog topics", keywords: 22, volume: 4120, host: null, day: "2026-10-21", tracked: 1 },
+];
+
+export type Verdict = "WINNING" | "IMPROVE" | "NEW_PAGE" | "TOO_HARD";
+export type ListKeyword = { keyword: string; volume: number | null; difficulty: number | null; position: number | null; notInTop100: boolean; tracked: boolean; url: string | null; verdict: Verdict };
+const SERVICES = "https://ronins.co.uk/services/app-development";
+/** The App developer pages list's keywords, each with the page of ronins.co.uk that ranks for it and whether it's worth it, as today's list page shows them. */
+export const LIST_KEYWORDS: ListKeyword[] = [
+  { keyword: "app developers uk", volume: 2400, difficulty: 44, position: null, notInTop100: true, tracked: true, url: null, verdict: "NEW_PAGE" },
+  { keyword: "app development agency", volume: 1300, difficulty: 72, position: null, notInTop100: true, tracked: false, url: null, verdict: "TOO_HARD" },
+  { keyword: "app development company uk", volume: 720, difficulty: 38, position: 12, notInTop100: false, tracked: true, url: SERVICES, verdict: "IMPROVE" },
+  { keyword: "app developers near me", volume: 590, difficulty: 37, position: 38, notInTop100: false, tracked: false, url: SERVICES, verdict: "IMPROVE" },
+  { keyword: "mobile app developer london", volume: 480, difficulty: 31, position: 27, notInTop100: false, tracked: true, url: SERVICES, verdict: "IMPROVE" },
+  { keyword: "bespoke app development", volume: 480, difficulty: 21, position: 3, notInTop100: false, tracked: false, url: "https://ronins.co.uk/services/bespoke-apps", verdict: "WINNING" },
+  { keyword: "flutter app developer", volume: 390, difficulty: 22, position: null, notInTop100: true, tracked: false, url: null, verdict: "NEW_PAGE" },
+  { keyword: "android app developers uk", volume: 320, difficulty: 29, position: 44, notInTop100: false, tracked: false, url: SERVICES, verdict: "IMPROVE" },
+  { keyword: "app design agency london", volume: 260, difficulty: 34, position: 21, notInTop100: false, tracked: false, url: "https://ronins.co.uk/services/app-design", verdict: "IMPROVE" },
+  { keyword: "react native agency", volume: 210, difficulty: 19, position: 31, notInTop100: false, tracked: false, url: "https://ronins.co.uk/blog/react-native", verdict: "IMPROVE" },
+  { keyword: "hire app developer", volume: 210, difficulty: 23, position: null, notInTop100: true, tracked: false, url: null, verdict: "NEW_PAGE" },
+  { keyword: "ios app developer london", volume: 170, difficulty: 26, position: null, notInTop100: true, tracked: false, url: null, verdict: "NEW_PAGE" },
+  { keyword: "startup app development", volume: 140, difficulty: 18, position: null, notInTop100: true, tracked: false, url: null, verdict: "NEW_PAGE" },
+  { keyword: "app developer london", volume: 90, difficulty: 30, position: null, notInTop100: true, tracked: false, url: null, verdict: "NEW_PAGE" },
+];

@@ -9,26 +9,27 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
-import Header from "@/src/ui/components/layout/Header";
 import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { BackRow, DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { CUT_COLUMN, IntentText } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN } from "../../../sites/_components/SiteCells";
+import { SiteMark } from "../../../sites/_components/SiteMark";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { formatNumber } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
+import { useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
-import { CompetitorPicker, useCompetitorStarts, usePreparedGap } from "../../_components/CompetitorStarts";
+import { useCompetitorStarts, usePreparedGap } from "../../_components/CompetitorStarts";
 import { AddTickedToList, KeywordOpener, useOpenKeyword } from "../../_components/KeywordActions";
 import { DifficultyCell, FigureCell } from "../../_components/ResearchCells";
-import { KEYWORD_RESEARCH_HREF } from "../../_components/useLookup";
+import { COMPETITORS_HREF } from "../../_components/useLookup";
+import { ResearchFrame } from "../../_components/ResearchFrame";
 import { ResearchSees } from "../../_components/ResearchSees";
 import { competitorStartSees } from "@/convex/utils/sees/research";
 
@@ -36,21 +37,21 @@ type Gap = NonNullable<FunctionReturnType<typeof api.keywordResearchCompetitors.
 type Row = Gap["rows"][number];
 
 /** The most searched first, as it opens; a keyword A to Z; its best position; the easiest. */
-const SORTS: SiteSortColumns<Row, "keyword" | "theirs" | "yours" | "volume" | "difficulty" | "intent"> = {
+const SORTS: SiteSortColumns<Row, "keyword" | "theirs" | "volume" | "difficulty" | "traffic"> = {
   keyword: { value: (row) => row.keyword, first: "asc" },
   theirs: { value: (row) => row.position, first: "asc" },
-  // Always blank: a gap is a search the website does not rank for at all.
-  yours: { value: () => null, first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
   difficulty: { value: (row) => row.difficulty, first: "asc" },
-  intent: { value: (row) => row.intent, first: "asc" },
+  traffic: { value: (row) => row.traffic, first: "desc" },
 };
 const keywordOf = (row: Row) => row.keyword;
-/** Sites' own words for what a search is for: the rank intents Content gap carries. */
-const INTENT_CHOICES = ["", "BUYING", "RESEARCHING", "BRANDED", "IRRELEVANT", "OTHER"] as const;
+/** Sites' own words for what a search is for: the rank intents Content gap carries, each a tick in Search intent. */
+const INTENT_CHOICES = ["BUYING", "RESEARCHING", "BRANDED", "IRRELEVANT", "OTHER"] as const;
+const intentOf = (row: Row) => ((INTENT_CHOICES as readonly string[]).includes(row.intent) ? row.intent : "OTHER");
 
 /**
- * Start from a competitor (board 6 of the approved drawings,
+ * A competitor's own page (board TrackedSite of keyword-research-four-pages-plan-2026-12-03.md, opened from
+ * Competitors), first drawn as Start from a competitor (board 6 of the approved drawings,
  * docs/plans/active/keyword-research-plan.md): the searches a competitor
  * ranks for on Google that the website doesn't rank for at all, the most
  * searched first — Content gap, from what Websites already holds, so there is
@@ -72,13 +73,9 @@ export default function CompetitorStartPage() {
   const rivalSiteId = params.rivalSiteId as Id<"companyWebsites">;
   const starts = useCompetitorStarts(siteId);
   const gap = useQuery(api.keywordResearchCompetitors.competitorGap, siteId ? { siteId, rivalSiteId } : "skip");
-  // Where it is above you: Websites' own comparison of the two on the company's tracked searches.
-  const compared = useQuery(api.siteCompetitors.listRivals, siteId ? { siteId } : "skip");
-  const rivalWebsite = starts?.rivals.find((entry) => entry.rivalSiteId === rivalSiteId)?.host;
-  const aboveYou = compared?.find((entry) => entry.host === rivalWebsite)?.beatsYouOn ?? null;
   usePreparedGap(siteId, gap?.preparing === true);
   const [text, setText, settled] = useSiteSearch();
-  const [intent, setIntent] = useSiteParam<(typeof INTENT_CHOICES)[number]>("intent", "", INTENT_CHOICES);
+  const [unticked, setUnticked] = useState<string[]>([]);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [done, setDone] = useState<string | null>(null);
   const canLookUp = setup?.canLookUp === true;
@@ -87,19 +84,15 @@ export default function CompetitorStartPage() {
   const opener = useOpenKeyword(place);
 
   const matches = wordStartMatcher(settled.toLowerCase());
-  const found = gap === undefined || gap?.preparing ? undefined : (gap?.rows ?? []).filter((row) => (!matches || matches(row.keyword)) && (!intent || row.intent === intent));
+  const found = gap === undefined || gap?.preparing ? undefined : (gap?.rows ?? []).filter((row) => (!matches || matches(row.keyword)) && !unticked.includes(intentOf(row)));
   const { rows: sorted, tableSort } = useSiteSortedList(found, SORTS, { opening: "volume", name: keywordOf });
   const paged = useSitePager(sorted);
 
   if (setup !== undefined && (!siteId || gap === null)) {
     return (
-      <>
-        <Header />
-        <div className="flex flex-col gap-6 pb-8">
-          <BackRow label={t("back")} href={KEYWORD_RESEARCH_HREF} />
-          <HakkenEmptyState icon={TextSearch} title={t("notFoundTitle")} description={t("notFoundBody")} />
-        </div>
-      </>
+      <ResearchFrame current="competitors" header={<BackRow label={t("back")} href={COMPETITORS_HREF} />}>
+        <HakkenEmptyState icon={TextSearch} title={t("notFoundTitle")} description={t("notFoundBody")} />
+      </ResearchFrame>
     );
   }
 
@@ -129,44 +122,39 @@ export default function CompetitorStartPage() {
           cell: (row: Row) => <Checkbox label={t("tick", { keyword: row.keyword })} labelHidden checked={ticked.has(row.keyword)} onChange={(next) => tick([row.keyword], next)} />,
         }]
       : []),
-    { key: "keyword", header: tc("keyword"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <KeywordOpener keyword={row.keyword} canLookUp={canLookUp} opener={opener} /> },
-    { key: "theirs", header: t("itsPosition"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.position} /> },
-    { key: "yours", header: t("yours"), align: "right", sortable: true, cell: () => <NoFigure /> },
-    { key: "volume", header: tc("volume"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
-    { key: "difficulty", header: tc("difficulty"), align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.difficulty} /> },
-    { key: "intent", header: tc("intent"), sortable: true, cell: (row) => <IntentText intent={row.intent} /> },
+    { key: "keyword", header: tc("keyword"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <KeywordOpener keyword={row.keyword} canLookUp={canLookUp} opener={opener} /> },
+    { key: "theirs", header: <span title={t("positionHover", { rival: rivalHost })}>{tc("position")}</span>, align: "right", sortable: true, cell: (row) => <FigureCell value={row.position} /> },
+    { key: "volume", header: <span title={tc("volumeHover")}>{tc("volume")}</span>, align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
+    { key: "difficulty", header: <span title={tc("kdHover")}>{tc("kd")}</span>, align: "right", sortable: true, cell: (row) => <DifficultyCell value={row.difficulty} /> },
+    { key: "traffic", header: <span title={t("trafficHover", { rival: rivalHost })}>{tc("traffic")}</span>, align: "right", sortable: true, cell: (row) => <FigureCell value={row.traffic === null ? null : Math.round(row.traffic)} /> },
   ];
 
+  const rivalIcon = starts?.rivals.find((rival) => rival.rivalSiteId === rivalSiteId)?.iconUrl ?? null;
   return (
-    <>
-      <Header />
-      <div className="flex flex-col gap-6 pb-8">
+    <ResearchFrame
+      current="competitors"
+      header={
         <DetailHeader
-          back={{ label: t("back"), href: KEYWORD_RESEARCH_HREF }}
-          icon={<TextSearch className="h-6 w-6 text-brand" />}
-          title={t("title")}
-          description={rivalHost && host ? t("pageDescription", { rival: rivalHost, host }) : undefined}
-          pills={<StatusLabel tone="success">{t("noCost")}</StatusLabel>}
-          action={siteId && starts && starts.rivals.length > 0 ? <CompetitorPicker siteId={siteId} rivalSiteId={rivalSiteId} rivals={starts.rivals} /> : undefined}
+          back={{ label: t("back"), href: COMPETITORS_HREF }}
+          icon={rivalHost ? <SiteMark host={rivalHost} iconUrl={rivalIcon} owned={false} /> : <TextSearch className="h-6 w-6 text-brand" />}
+          title={rivalHost || t("title")}
+          description={rivalHost ? t("pageDescription", { rival: rivalHost }) : undefined}
         />
+      }
+    >
         <ResearchSees screen="competitor" seen={gap ? competitorStartSees(gap, siteId) : gap} />
 
         <FigureRow>
           <Figure
-            label={t("ranksFor")}
-            value={gap?.ranksFor == null ? <NoFigure /> : formatNumber(gap.ranksFor)}
-            detail={<span className="text-secondary">{t("ranksForDetail", { country: setup?.countries.find((entry) => entry.code === website?.homeCountry)?.label ?? "" })}</span>}
-          />
-          <Figure
             label={t("thatYouDont")}
             value={found === undefined ? <NoFigure /> : formatNumber(gap?.rows.length ?? 0)}
-            detail={<span className="text-secondary">{t("listedBelow")}</span>}
+            detail={<span className="text-secondary">{t("gapDetail")}</span>}
             emphasis
           />
           <Figure
-            label={t("aboveYou")}
-            value={aboveYou === null ? <NoFigure /> : formatNumber(aboveYou)}
-            detail={<span className="text-secondary">{t("aboveYouDetail")}</span>}
+            label={t("ranksFor")}
+            value={gap?.ranksFor == null ? <NoFigure /> : formatNumber(gap.ranksFor)}
+            detail={<span className="text-secondary">{t("ranksForDetail", { country: setup?.countries.find((entry) => entry.code === website?.homeCountry)?.label ?? "" })}</span>}
           />
           <Figure
             label={t("visits")}
@@ -181,10 +169,13 @@ export default function CompetitorStartPage() {
           rowClassName={(row) => (ticked.has(row.keyword) ? "bg-brand/5" : "")}
           search={{ value: text, onChange: setText, placeholder: tk("past.search") }}
           filters={
-            <Select chip={{ label: tk("past.intent"), choice: intent ? ti(intent) : null }} value={intent} onChange={(value) => setIntent(value as (typeof INTENT_CHOICES)[number])}>
-              <option value="">{tk("past.everyIntent")}</option>
-              {INTENT_CHOICES.filter(Boolean).map((option) => <option key={option} value={option}>{ti(option)}</option>)}
-            </Select>
+            <TickSelect
+              label={tk("past.intent")}
+              everyWord={tk("past.everyIntent")}
+              choices={INTENT_CHOICES.map((option) => ({ key: option, label: ti(option) }))}
+              ticked={INTENT_CHOICES.filter((option) => !unticked.includes(option))}
+              onChange={(next) => setUnticked(INTENT_CHOICES.filter((option) => !next.includes(option)))}
+            />
           }
           cardHeader={
             <TableBar
@@ -210,22 +201,22 @@ export default function CompetitorStartPage() {
                     rows={sorted}
                     columns={[
                       { header: tc("keyword"), value: (row) => row.keyword },
-                      { header: t("itsPosition"), value: (row) => row.position },
+                      { header: tc("position"), value: (row) => row.position },
                       { header: tc("volume"), value: (row) => row.volume },
                       { header: tc("difficulty"), value: (row) => row.difficulty },
-                      { header: tc("intent"), value: (row) => ti(INTENT_CHOICES.includes(row.intent as never) ? row.intent : "OTHER") },
+                      { header: tc("intent"), value: (row) => ti(intentOf(row)) },
+                      { header: tc("traffic"), value: (row) => row.traffic },
                     ]}
                   />
                 </>
               }
             />
           }
-          empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: settled || intent ? tk("past.noMatch") : t("empty", { rival: rivalHost, host }) }}
-          footer={{ ...paged.footer, note: t("note", { host }) }}
+          empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: settled || unticked.length > 0 ? tk("past.noMatch") : t("empty", { rival: rivalHost, host }) }}
+          footer={{ ...paged.footer, note: setup && canLookUp ? t("note", { credits: setup.creditsPerKeyword }) : undefined }}
           sort={tableSort}
           columns={columns}
         />
-      </div>
-    </>
+    </ResearchFrame>
   );
 }

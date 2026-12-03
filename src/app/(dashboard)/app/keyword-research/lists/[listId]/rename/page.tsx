@@ -11,7 +11,7 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import Header from "@/src/ui/components/layout/Header";
 import { BackRow } from "@/src/ui/components/screens/PageHeader";
 import { ListForm } from "../../../_components/ListForm";
-import { KEYWORD_RESEARCH_HREF, listHref } from "../../../_components/useLookup";
+import { LISTS_HREF, listHref } from "../../../_components/useLookup";
 
 /**
  * Rename a research list: the list's pencil, on Research lists and on the
@@ -41,7 +41,7 @@ export default function RenameResearchListPage() {
       <>
         <Header />
         <div className="flex flex-col gap-6 pb-8">
-          <BackRow label={tl("back")} href={KEYWORD_RESEARCH_HREF} />
+          <BackRow label={tl("back")} href={LISTS_HREF} />
           <HakkenEmptyState icon={ListChecks} title={tl("notFoundTitle")} description={tl("notFoundBody")} />
         </div>
       </>

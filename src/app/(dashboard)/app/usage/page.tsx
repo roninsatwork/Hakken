@@ -7,8 +7,6 @@ import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Gauge, Globe } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
-import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { formatExactGBP } from "@/src/lib/currency";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
@@ -18,13 +16,15 @@ import { matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pa
 import { CUT_COLUMN, RecordLinkCell } from "../sites/_components/SiteCells";
 import { MarkedHost } from "../sites/_components/SiteMark";
 import { useSiteSortedList, type SiteSortColumns } from "../sites/_components/useSiteSort";
+import { CreditsChart } from "./_components/CreditsChart";
 import { NOT_TIED, UsageFrame } from "./_components/UsageFrame";
 import { useUsageMonth, useUsageWords, type UsageWords } from "./_components/usageWords";
 
 /**
  * Usage → Overview, the first screen (docs/plans/active/usage-for-clients-plan-2026-11-23.md, row 1, Way 2 on the
- * "Usage for your clients" canvas): what the month used, what's left and next month's credits; the credits each day;
- * and each website's credits beside the month before. Client words, nothing an admin reads: "customers are not that
+ * "Usage for your clients" canvas): what the month used, what's left and next month's credits; the credits each day,
+ * week or month, the chart's dates its own (usage-chart-dates-plan-2026-12-02.md); and each website's credits beside
+ * the month before. Client words, nothing an admin reads: "customers are not that
  * sophisticated so it has to be super simple to use and understand" (Anthony, 2026-11-23).
  */
 
@@ -49,11 +49,10 @@ export default function UsageOverviewPage() {
           {summary && summary.owed > 0 && !summary.packs ? <Notice tone="warning">{words.t("owed", { owed: words.number(summary.owed) })}</Notice> : null}
           {summary?.packs ? <PacksNotice packs={summary.packs} words={words} /> : null}
           <Boxes summary={summary} words={words} />
-          <EachDay summary={summary} words={words} />
+          <CreditsChart words={words} />
           <WebsitesTable summary={summary} words={words} withMonth={withMonth} />
           <div className="flex flex-wrap items-center gap-6">
             <SeeLink href={withMonth("/app/usage/statement")}>{words.t("overview.seeStatement")}</SeeLink>
-            <SeeLink href="/app/usage/coming-up">{words.t("overview.seeComingUp")}</SeeLink>
           </div>
         </>
       )}
@@ -167,41 +166,6 @@ function PacksNotice({ packs, words }: { packs: NonNullable<Summary["packs"]>; w
   const low = packs.monthlyPack ? packs.leftNow < packs.monthlyPack.credits * LOW_SHARE : false;
   if (!low) return null;
   return <Notice tone="warning" action={seePacks}>{words.t("overview.low", { date: words.dayMonth(packs.nextPackAt) })}</Notice>;
-}
-
-/** The credits used each day of the month, as bars, the day named in full on hover. */
-function EachDay({ summary, words }: { summary: Summary | undefined; words: UsageWords }) {
-  const counting = summary?.counting ?? 0;
-  const today = summary?.today ?? null;
-  const rows = summary?.byDay.map((credits, index) => {
-    const at = summary.startsAt + index * 86_400_000 + 12 * 3_600_000;
-    return { label: String(index + 1), day: words.weekday(at), credits: credits + (today !== null && index === today - 1 ? counting : 0) };
-  }) ?? [];
-  const credits = words.t("websites.columns.credits");
-  return (
-    <BarsCard
-      title={words.t("overview.eachDay")}
-      hint={words.t("overview.eachDayHint", { month: summary ? words.monthName(summary.month) : "" })}
-      exportName="usage-each-day"
-      host="usage"
-      waiting={summary === undefined ? undefined : null}
-      controls={[]}
-      rows={rows}
-      series={[{ key: "credits", name: credits, colour: CHART_SERIES_ORANGE }]}
-      figure={credits}
-      csvHeading={words.t("overview.day")}
-      upright
-      // Hover, not labels (chart standards): the day in full, "Thursday 5 November".
-      labels={() => null}
-      readout={({ row }) => ({
-        heading: String(row.day),
-        columns: [{ key: "figure", label: credits, tone: "band" }],
-        rows: [{ key: "credits", name: credits, colour: CHART_SERIES_ORANGE, cells: { figure: { text: words.number(Number(row.credits)) } } }],
-      })}
-      anything={rows.some((row) => row.credits !== 0)}
-      empty={words.t("nothingYet")}
-    />
-  );
 }
 
 type WebsiteSortKey = "name" | "credits" | "before";

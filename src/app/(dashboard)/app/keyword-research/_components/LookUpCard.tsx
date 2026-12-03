@@ -9,19 +9,19 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { TextAreaField } from "@/src/ui/components/screens/Field";
+import { Field } from "@/src/ui/components/screens/Field";
 import { PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
-import { FieldHint, FieldLabel, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { FieldHint, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { useCountryName } from "./ResearchCells";
 import { lookupHref } from "./useLookup";
 
 export type ResearchSetup = NonNullable<FunctionReturnType<typeof api.keywordResearch.researchSetup>>;
 
-/** The keywords typed, one a line, each once however it was typed. */
+/** The keywords typed, split by commas or lines, each once however it was typed. */
 export function typedKeywords(text: string): string[] {
   const seen = new Map<string, string>();
-  for (const line of text.split("\n")) {
+  for (const line of text.split(/[\n,]/)) {
     const words = line.trim().replace(/\s+/g, " ");
     if (words && !seen.has(words.toLowerCase())) seen.set(words.toLowerCase(), words);
   }
@@ -29,7 +29,8 @@ export function typedKeywords(text: string): string[] {
 }
 
 /**
- * Look up (board 1): one keyword or several, one a line, up to the company's
+ * Look up (board LookUp2 of keyword-research-four-pages-plan-2026-12-03.md): one search line, several keywords split
+ * by commas, up to the company's
  * limit; the country, opening on the chosen website's own; the website it is
  * measured against, or none. Look up writes the lookups and starts the
  * Keyword research agent, then opens the first lookup, which fills in as the
@@ -64,54 +65,55 @@ export function LookUpCard({ setup, siteId, onSiteId }: {
     if (outcome.ok && outcome.data.lookupIds[0]) router.push(lookupHref(outcome.data.lookupIds[0]));
   };
 
+  const countryLabel = (code: number) => {
+    const option = setup.countries.find((entry) => entry.code === code);
+    const name = option ? countryName(option.code, option.label) : "";
+    return code === home ? t("home", { country: name }) : name;
+  };
+  const host = setup.websites.find((website) => website.siteId === siteId)?.host ?? t("noWebsite");
+
   return (
-    <SettingsCard title={t("title")}>
-      <p className="max-w-2xl text-[12px] leading-relaxed text-secondary">{t("intro", { limit, days: setup.limits.reuseDays })}</p>
+    <SettingsCard title={t("lineTitle")}>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_220px_220px_auto]">
-          <TextAreaField
+        <div className="flex flex-wrap items-end gap-3">
+          <Field
             label={t("keywords")}
+            labelHidden
             placeholder={t("placeholder")}
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="min-h-[88px]"
+            wrapperClassName="flex-1"
             required
             error={tooMany ? t("tooMany", { count: keywords.length, limit }) : undefined}
           />
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor="kr-country">{t("country")}</FieldLabel>
-            <Select id="kr-country" value={country} onChange={(value) => setCountry(Number(value))} className="w-full">
-              {setup.countries.map((option) => (
-                <option key={option.code} value={option.code}>
-                  {option.code === home ? t("home", { country: countryName(option.code, option.label) }) : countryName(option.code, option.label)}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor="kr-site">{t("measuredAgainst")}</FieldLabel>
-            <Select
-              id="kr-site"
-              value={siteId}
-              onChange={(value) => {
-                onSiteId(value);
-                // A website's own country is where its keywords are looked up first.
-                const next = homeOf(value);
-                if (next !== null) setCountry(next);
-              }}
-              className="w-full"
-            >
-              {setup.websites.map((website) => (
-                <option key={website.siteId} value={website.siteId}>{website.host}</option>
-              ))}
-              <option value="">{t("noWebsite")}</option>
-            </Select>
-          </div>
           <PagePrimaryAction type="submit" icon={<Search className="h-4 w-4" />} disabled={tooMany || isBusy()} className="h-[38px]">
             {isBusy() ? t("looking") : t("button")}
           </PagePrimaryAction>
         </div>
-        <FieldHint>{t("cost", { cents: setup.costs.lookUp })}</FieldHint>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select value={String(country)} onChange={(value) => setCountry(Number(value))} chip={{ label: t("country"), choice: countryLabel(country) }} aria-label={t("country")}>
+            {setup.countries.map((option) => (
+              <option key={option.code} value={option.code}>{countryLabel(option.code)}</option>
+            ))}
+          </Select>
+          <Select
+            value={siteId}
+            onChange={(value) => {
+              onSiteId(value);
+              // A website's own country is where its keywords are looked up first.
+              const next = homeOf(value);
+              if (next !== null) setCountry(next);
+            }}
+            chip={{ label: t("yourWebsite"), choice: host }}
+            aria-label={t("yourWebsite")}
+          >
+            {setup.websites.map((website) => (
+              <option key={website.siteId} value={website.siteId}>{website.host}</option>
+            ))}
+            <option value="">{t("noWebsite")}</option>
+          </Select>
+        </div>
+        <FieldHint>{t("costCredits", { credits: setup.creditsPerKeyword, days: setup.limits.reuseDays })}</FieldHint>
       </form>
     </SettingsCard>
   );

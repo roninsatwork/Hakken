@@ -84,10 +84,14 @@ export function readOut(message) {
   return out.replace(/#/g, "5").replace(/<\/?[A-Za-z0-9]+>/g, "");
 }
 
-/** The lines of words a drawing shows: not its styles, scripts, pictures or the options inside a closed menu. */
+/**
+ * The lines of words a drawing shows: not its styles, scripts, pictures, the options inside a closed menu or what a
+ * person typed in a box (a `textarea`, as an input's typed value is never read either; 2 December 2026, three
+ * keywords typed one a line read as one long sentence).
+ */
 export function drawingLines(html) {
   return html
-    .replace(/<(head|helmet|style|script|svg|select)\b[\s\S]*?<\/\1>/g, "\n")
+    .replace(/<(head|helmet|style|script|svg|select|textarea)\b[\s\S]*?<\/\1>/g, "\n")
     .replace(/<!--[\s\S]*?-->/g, "\n")
     .split(/<[^>]+>/)
     .map((piece) => piece.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/\s+/g, " ").trim())

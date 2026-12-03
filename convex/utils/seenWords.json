@@ -629,7 +629,8 @@
         "keywordIdeas": "Keyword ideas",
         "googleResults": "Google's results",
         "seeSearch": "See the search",
-        "visitPage": "Open the page"
+        "visitPage": "Open the page",
+        "openList": "Open the list"
       },
       "start": {
         "start": "Look up a search to see how often it is searched, how hard it is, and who ranks for it.",
@@ -669,10 +670,10 @@
         "seeTop": "See the page that ranks first on {text}."
       },
       "ai": {
-        "none": "The AI assistants have not been asked yet.",
-        "answered": "{count, plural, one {# assistant answered} other {# assistants answered}}.",
-        "named": "{count, plural, =0 {None of the {b} assistants that answered names your website.} other {# of the {b} assistants that answered name your website.}}",
-        "rivalMost": "{text} is the competitor named most: by {count, plural, one {# assistant} other {# assistants}}.",
+        "none": "No AI platform has answered yet.",
+        "answered": "{count, plural, one {# AI platform answered} other {# AI platforms answered}}.",
+        "named": "{count, plural, =0 {No AI platform names your website.} one {# AI platform names your website.} other {# AI platforms name your website.}}",
+        "rivalMost": "{text} is the competitor named most. {count, plural, one {# AI platform names it.} other {# AI platforms name it.}}",
         "cited": "{count, plural, =0 {None of the {b} pages they cite is yours.} other {They cite # of your pages, of {b} cited in all.}}"
       },
       "list": {
@@ -681,6 +682,13 @@
         "notRanked": "Your website does not rank for {count, plural, one {# of them} other {# of them}}, “{text}” the most searched.",
         "allRanked": "Your website ranks for every one of them.",
         "seeSearch": "See where you stand for “{text}”."
+      },
+      "lists": {
+        "none": "You have no research lists yet.",
+        "untracked": "Your list “{text}” has {count, plural, one {# keyword} other {# keywords}} you don't track yet.",
+        "allTracked": "You track every keyword on your lists.",
+        "noWebsite": "{count, plural, one {One of your lists has no website, so you can't track keywords from it.} other {# of your lists have no website, so you can't track keywords from them.}}",
+        "openList": "Open “{text}” and tick the keywords you want to track."
       },
       "competitor": {
         "preparing": "{text}'s searches are being compared with yours: the page fills in by itself.",
@@ -1993,7 +2001,8 @@
         "keywordIdeas": "Idee di parole chiave",
         "googleResults": "Risultati di Google",
         "seeSearch": "Vedi la ricerca",
-        "visitPage": "Apri la pagina"
+        "visitPage": "Apri la pagina",
+        "openList": "Apri la lista"
       },
       "start": {
         "start": "Cerca una parola chiave per vedere quanto viene cercata, quanto è difficile e chi è posizionato.",
@@ -2033,10 +2042,10 @@
         "seeTop": "Guarda la pagina prima su {text}."
       },
       "ai": {
-        "none": "Gli assistenti IA non sono ancora stati interpellati.",
-        "answered": "{count, plural, one {# assistente ha risposto} other {# assistenti hanno risposto}}.",
-        "named": "{count, plural, =0 {Nessuno dei {b} assistenti che hanno risposto nomina il tuo sito.} other {# dei {b} assistenti che hanno risposto nominano il tuo sito.}}",
-        "rivalMost": "{text} è il concorrente più nominato: da {count, plural, one {# assistente} other {# assistenti}}.",
+        "none": "Nessuna piattaforma AI ha ancora risposto.",
+        "answered": "{count, plural, one {# piattaforma AI ha risposto} other {# piattaforme AI hanno risposto}}.",
+        "named": "{count, plural, =0 {Nessuna piattaforma AI nomina il tuo sito.} one {# piattaforma AI nomina il tuo sito.} other {# piattaforme AI nominano il tuo sito.}}",
+        "rivalMost": "{text} è il concorrente più nominato. {count, plural, one {Lo nomina # piattaforma AI.} other {Lo nominano # piattaforme AI.}}",
         "cited": "{count, plural, =0 {Nessuna delle {b} pagine che citano è tua.} other {Citano # delle tue pagine, su {b} citate in tutto.}}"
       },
       "list": {
@@ -2045,6 +2054,13 @@
         "notRanked": "Il tuo sito non è posizionato per {count, plural, one {# di esse} other {# di esse}}, “{text}” la più cercata.",
         "allRanked": "Il tuo sito è posizionato per tutte.",
         "seeSearch": "Guarda dove sei per “{text}”."
+      },
+      "lists": {
+        "none": "Non hai ancora liste di ricerca.",
+        "untracked": "La tua lista “{text}” ha {count, plural, one {# parola chiave} other {# parole chiave}} che non monitori ancora.",
+        "allTracked": "Monitori ogni parola chiave delle tue liste.",
+        "noWebsite": "{count, plural, one {Una delle tue liste non ha un sito, quindi non puoi monitorare parole chiave da lì.} other {# delle tue liste non hanno un sito, quindi non puoi monitorare parole chiave da lì.}}",
+        "openList": "Apri “{text}” e spunta le parole chiave che vuoi monitorare."
       },
       "competitor": {
         "preparing": "Le ricerche di {text} sono in confronto con le tue: la pagina si completa da sola.",

@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { scheduledChecks } from "./creditUsage";
 
 /**
  * What Hakken tasks cost (docs/plans/active/hakken-tasks-plan.md, across all
@@ -62,21 +63,21 @@ describe("what Hakken tasks cost", () => {
     expect(await chargesOf(t, "taskAlerts")).toEqual([]);
   });
 
-  test("Coming up books every task that is on, by its title, and none that is paused", async () => {
+  test("the booking takes every task that is on, by its title, and none that is paused", async () => {
     const t = harness();
     const seeded = await seed(t);
     const on: Id<"hakkenTasks"> = await anAlert(t, seeded);
     const paused: Id<"hakkenTasks"> = await anAlert(t, seeded);
     await t.withIdentity({ subject: seeded.owner }).mutation(api.hakkenTasks.pauseMine, { taskId: paused });
 
-    const data = await t.withIdentity({ subject: seeded.owner }).query(api.creditUsage.usageComingUp, {});
+    const checks = await t.run((ctx) => scheduledChecks(ctx, seeded.companyId, Date.now()));
 
-    expect(data?.checks).toHaveLength(1);
-    expect(data?.checks[0]).toMatchObject({
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toMatchObject({
       kind: "taskAlerts", taskId: on, title: "Tell me if ronins.test gets fewer than 10 visitors a day", everyDays: 1, each: 1,
       setUpBy: "Anthony Basker", website: { host: "ronins.test", relationship: "owned" },
     });
-    expect(data!.checks[0].nextMonth).toBeGreaterThanOrEqual(28);
+    expect(checks[0].nextMonth).toBeGreaterThanOrEqual(28);
   });
 
   test("an offer says its price before the yes", async () => {

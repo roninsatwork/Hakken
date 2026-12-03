@@ -4,6 +4,8 @@ import { api } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
 import { addToCreditRun, chargeCreditsNow, openCreditRun } from "./creditLedger";
+import { scheduledChecks } from "./creditUsage";
+import { creditDayOf } from "./creditKinds";
 
 /**
  * What the Usage screens read (docs/plans/active/usage-credits-plan.md,
@@ -40,6 +42,11 @@ async function seed(t: ReturnType<typeof convexTest>) {
     await chargeCreditsNow(ctx, { companyId: acme, kind: "assistant", runKey: "message:one", how: "byHand", userId: anthony }, 1, { realCostUsd: 0.02 }, now - 1000);
     return { anthony, outsider, own, competitor };
   });
+}
+
+/** What the first company's schedules will charge, as the Overview's forecast books it. */
+async function bookedChecks(t: ReturnType<typeof convexTest>) {
+  return await t.run(async (raw) => scheduledChecks(asCtx(raw), (await raw.db.query("companies").first())!._id, Date.now()));
 }
 
 describe("usage screens' reads", () => {
@@ -152,18 +159,17 @@ describe("usage screens' reads", () => {
     expect(totals).toMatchObject({ counting: 7, closing: 9974, used: 26 });
   });
 
-  test("coming up: each scheduled check's next run and what it will use", async () => {
+  test("the booking: each scheduled check's next run and what it will use", async () => {
     const t = convexTest(schema, modules);
-    const { anthony, own } = await seed(t);
-    const data = await t.withIdentity({ subject: anthony }).query(api.creditUsage.usageComingUp, {});
-    if (!data) throw new Error("expected what is booked");
-    expect(data.checks).toHaveLength(2);
-    const check = data.checks.find((row) => row.website?.websiteId === own);
+    const { own } = await seed(t);
+    const checks = await bookedChecks(t);
+    expect(checks).toHaveLength(2);
+    const check = checks.find((row) => row.website?.websiteId === own);
     expect(check).toMatchObject({ kind: "rankings", everyDays: 1, each: 4, setUpBy: "Anthony Basker" });
     expect(check!.nextAt).toBeGreaterThan(Date.now());
   });
 
-  test("coming up books each check at its newest run, however long its history", async () => {
+  test("the booking takes each check at its newest run, however long its history", async () => {
     // Read newest first and taken from the end, a check with more than two
     // turns of history was booked from its oldest run, and dropped as stopped.
     const t = convexTest(schema, modules);
@@ -175,11 +181,10 @@ describe("usage screens' reads", () => {
         }, 500, { realCostUsd: 0.07 }, Date.now() - daysAgo * DAY - 60_000);
       }
     });
-    const data = await t.withIdentity({ subject: anthony }).query(api.creditUsage.usageComingUp, {});
-    expect(data?.checks.find((row) => row.website?.websiteId === own)).toMatchObject({ kind: "rankings", everyDays: 1, each: 4 });
+    expect((await bookedChecks(t)).find((row) => row.website?.websiteId === own)).toMatchObject({ kind: "rankings", everyDays: 1, each: 4 });
   });
 
-  test("coming up books a competitor at what is still bought for it: never its audit, and of its links the totals and linking websites", async () => {
+  test("the booking takes a competitor at what is still bought for it: never its audit, and of its links the totals and linking websites", async () => {
     // Finish-off plan, items 6, 6b and 15: a competitor's last run, bought
     // before 2026-10-05, had its crawl and every link list.
     const t = convexTest(schema, modules);
@@ -210,8 +215,7 @@ describe("usage screens' reads", () => {
         }, units, { realCostUsd: 1 }, startedAt + 2 * 60 * 60_000);
       }
     });
-    const data = await t.withIdentity({ subject: anthony }).query(api.creditUsage.usageComingUp, {});
-    const ofCompetitor = data?.checks.filter((row) => row.website?.websiteId === competitor) ?? [];
+    const ofCompetitor = (await bookedChecks(t)).filter((row) => row.website?.websiteId === competitor);
     expect(ofCompetitor.map((row) => row.kind).sort()).toEqual(["backlinks", "rankings"]);
     // 2,001 links' worth was 21 credits; the totals and linking websites, 1,001 of them, are 11.
     expect(ofCompetitor.find((row) => row.kind === "backlinks")).toMatchObject({ each: 11 });
@@ -227,7 +231,53 @@ describe("usage screens' reads", () => {
     const statement = await asRival.query(api.creditUsage.usageStatement, { paginationOpts: { cursor: null, numItems: 50 } });
     expect(statement.page).toEqual([]);
     expect(await asRival.query(api.creditUsage.usageStatementTotals, {})).toMatchObject({ opening: 0, closing: 0, used: 0 });
-    expect((await asRival.query(api.creditUsage.usageComingUp, {}))?.checks).toEqual([]);
+    const today = creditDayOf(Date.now());
+    expect(await asRival.query(api.creditUsage.usageDays, { from: `${today.slice(0, 7)}-01`, to: today })).toMatchObject({ days: [], counting: 0 });
+  });
+
+  // Usage → Overview's chart has its own dates (usage-chart-dates-plan-2026-12-02.md).
+  test("the chart reads each day's credits from one day to another, the same as the month's", async () => {
+    const t = convexTest(schema, modules);
+    const { anthony } = await seed(t);
+    const asAnthony = t.withIdentity({ subject: anthony });
+    const today = creditDayOf(Date.now());
+    const yesterday = creditDayOf(Date.now() - DAY);
+    const twoDaysAgo = creditDayOf(Date.now() - 2 * DAY);
+    const summary = await asAnthony.query(api.creditUsage.usageSummary, {});
+    const month = await asAnthony.query(api.creditUsage.usageDays, { from: `${today.slice(0, 7)}-01`, to: today });
+    expect(month?.days.map((row) => row.day)).toEqual([twoDaysAgo, yesterday, today]);
+    expect(month?.days.reduce((sum, row) => sum + row.credits, 0)).toBe(summary?.used);
+    expect(month).toMatchObject({ counting: 0, today });
+    // Both days are kept, and nothing outside them is read.
+    expect((await asAnthony.query(api.creditUsage.usageDays, { from: twoDaysAgo, to: yesterday }))?.days.map((row) => row.day)).toEqual([twoDaysAgo, yesterday]);
+  });
+
+  test("the chart adds what's still being counted only when its days hold today", async () => {
+    const t = convexTest(schema, modules);
+    const { anthony, own } = await seed(t);
+    await t.run(async (raw) => {
+      const ctx = asCtx(raw);
+      const companyId = (await ctx.db.get(anthony))!.companyId!;
+      // A site audit under way: 340 pages counted so far, at 1 credit a 50, so 7 credits, not taken yet.
+      const run = await openCreditRun(ctx, { companyId, kind: "siteAudit", runKey: "cycle:running", how: "scheduled", websiteId: own, userId: anthony }, Date.now() - 5_000);
+      await addToCreditRun(ctx, run, { units: 340, lines: 1 });
+    });
+    const asAnthony = t.withIdentity({ subject: anthony });
+    const today = creditDayOf(Date.now());
+    const yesterday = creditDayOf(Date.now() - DAY);
+    expect((await asAnthony.query(api.creditUsage.usageDays, { from: yesterday, to: today }))?.counting).toBe(7);
+    expect((await asAnthony.query(api.creditUsage.usageDays, { from: yesterday, to: yesterday }))?.counting).toBe(0);
+  });
+
+  test("the chart's days written wrongly, backwards or more than 400 of them are refused", async () => {
+    const t = convexTest(schema, modules);
+    const { anthony } = await seed(t);
+    const asAnthony = t.withIdentity({ subject: anthony });
+    await expect(asAnthony.query(api.creditUsage.usageDays, { from: "1 November", to: "2026-11-30" })).rejects.toThrow();
+    await expect(asAnthony.query(api.creditUsage.usageDays, { from: "2026-11-30", to: "2026-11-01" })).rejects.toThrow();
+    await expect(asAnthony.query(api.creditUsage.usageDays, { from: "2025-01-01", to: "2026-12-31" })).rejects.toThrow();
+    // The last 12 months fit.
+    await expect(asAnthony.query(api.creditUsage.usageDays, { from: "2025-12-03", to: "2026-12-02" })).resolves.toMatchObject({ counting: 0 });
   });
 
   test("a month written wrongly, or not yet begun, is refused", async () => {

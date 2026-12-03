@@ -2,6 +2,9 @@
 
 **Status: a plan. Nothing is built.** It waits on Anthony's "start".
 
+**2026-12-03: built another way, with Anthony's yes.** See "Built 2026-12-03"
+at the end. The converter steps below were not built.
+
 ## Why
 
 On 2026-10-31 Anthony forwarded an email from DataForSEO and asked "how does
@@ -159,3 +162,56 @@ today when DataForSEO has none.
 Add a line to `keyword-research-plan.md` under "What each lookup buys, and
 what it costs", naming the free converter call. Record what was built and checked in this
 plan, with the date.
+
+## Built 2026-12-03
+
+**What happened.** On 2026-11-16 DataForSEO added a request option,
+`resolve_goto_urls`, that swaps each Google link for the real address
+("Skip Google's Redirects", dataforseo.com/update/get-final-destination-urls-with-serp-api).
+It is **off by default on a live call**, on by default in the normal-priority
+standard queue, and off at high priority. Look up never asked for it, so from
+then on every link came back as a Google link. The first look-ups after that,
+on 2026-12-03, saved 63 of 63, 99 of 99 and 59 of 59 Google links
+("ai agency", "mobile app developer london", "ai agency london").
+
+That answers step 1's open question: on a row left as a Google link,
+`domain` is `google.com`. Nothing else in the row holds the real address.
+
+**The nightly collection was not hit.** It uses the normal-priority queue,
+where the option is on. The 15 pages filed on 2026-12-02 hold no Google links.
+
+**Anthony's decision (2026-12-03).** Ask for the real addresses. Results that
+still hold any Google link are never saved, in Look up or the nightly check,
+so the older results and rankings stay. This replaces step 4 above: a row is
+not kept with blank figures, because a hidden address could be the company's
+own, and the screen would then say "not in the top 100".
+
+**What was built.**
+
+- `serpTask` sends `resolve_goto_urls: true`. Google's results are waited for
+  up to 270 seconds (`SERP_REQUEST_TIMEOUT_MS`): asking adds at least 40, and
+  DataForSEO says a call never runs past 260. A look-up may take about 40
+  seconds longer. A part of a run starts Google's results only with room to
+  finish them and the top ten's visits inside 9 minutes (`PART_LIMIT_MS`).
+- `isGoogleRedirect` and `hiddenSerpAddresses` (`convex/dataForSeoParsers.ts`)
+  spot the links.
+- Look up (`buyResults`): results with any Google link are not saved, and the
+  top ten's visits are not bought. The run's timeline gets a failed line,
+  "Google hid 59 of 59 page addresses. Nothing was saved, so the older results
+  stay." The lookup's overview fails with the new reason `ADDRESSES_HIDDEN`,
+  worded "Google hid some page addresses, so Google's newest results weren't
+  saved. Look it up again later." (Fresh readers' fixes, 2026-12-03: the search figures are
+  still saved, often only some addresses are hidden, and "its" read as the lookup's own results.) The same keyword is not bought again later in the same run.
+- Nightly check (`refusedHiddenSerp` in `convex/seoFiling.ts`, called by
+  `seoCollectionParse`): a page with any Google link is not filed. No "checked, not found" rows, no results page. The request is marked
+  "Answered, but could not be filed", with the reason, on the run's Needs
+  attention list. Filing it again (`siteBackfillRaw`) skips it too.
+- Tests: `keywordResearchCalls.test.ts`, `dataForSeoParsers.test.ts`,
+  `seoKeywordChecks.test.ts`, `keywordResearchHiddenAddresses.test.ts`.
+
+**Cleared on dev.** The three broken `researchSerps` rows of 2026-12-03 were
+deleted with Anthony's yes. "mobile app developer london" shows its
+2026-10-04 results again; the other two need looking up again.
+
+**Not checked yet.** One real look-up with the option on (about 3 cents)
+waits on Anthony's go. DataForSEO gives no price for the option.

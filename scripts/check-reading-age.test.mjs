@@ -81,8 +81,8 @@ describe("a drawing's words", () => {
   const kitCss = selectorFor("text-foreground");
   const check = (html) => checkDrawing(html, { kitCss, colours: new Set() });
 
-  test("reads what's on the board, not its styles, scripts or a closed menu", () => {
-    const lines = drawingLines(`<head><title>${HARD}</title></head><style>a{}</style><p class="text-foreground">Fish &amp; chips</p><select><option>${HARD}</option></select><script>${HARD}</script><svg><text>${HARD}</text></svg>`);
+  test("reads what's on the board, not its styles, scripts, a closed menu or what someone typed in a box", () => {
+    const lines = drawingLines(`<head><title>${HARD}</title></head><style>a{}</style><p class="text-foreground">Fish &amp; chips</p><select><option>${HARD}</option></select><script>${HARD}</script><svg><text>${HARD}</text></svg><textarea placeholder="web design agency">${HARD}</textarea>`);
     expect(lines).toEqual(["Fish & chips"]);
   });
 

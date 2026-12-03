@@ -1,0 +1,379 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-02T21:30:00Z"
+  },
+  "title": "Keyword research, four pages three ways",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Look up · Option 1 · The box on its own",
+      "is_interactive": true
+    },
+    "LookUp2.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Look up · Option 2 · One search line",
+      "is_interactive": true
+    },
+    "LookUp3.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1000,
+      "title": "Look up · Option 3 · See the cost first",
+      "is_interactive": true
+    },
+    "Past1.dc.html": {
+      "x": 0,
+      "y": 1420,
+      "w": 1440,
+      "h": 1380,
+      "title": "Past lookups · Option 1 · A lean table",
+      "is_interactive": true
+    },
+    "Past2.dc.html": {
+      "x": 1520,
+      "y": 1420,
+      "w": 1440,
+      "h": 1536,
+      "title": "Past lookups · Option 2 · Four boxes, then the table",
+      "is_interactive": true
+    },
+    "Past3.dc.html": {
+      "x": 3040,
+      "y": 1420,
+      "w": 1440,
+      "h": 1959,
+      "title": "Past lookups · Option 3 · A chart, then the table",
+      "is_interactive": true
+    },
+    "Tracked1.dc.html": {
+      "x": 0,
+      "y": 3799,
+      "w": 1440,
+      "h": 1000,
+      "title": "Competitors · Option 1 · A box for each",
+      "is_interactive": true
+    },
+    "Tracked2.dc.html": {
+      "x": 1520,
+      "y": 3799,
+      "w": 1440,
+      "h": 1000,
+      "title": "Competitors · Option 2 · A table",
+      "is_interactive": true
+    },
+    "Tracked3.dc.html": {
+      "x": 3040,
+      "y": 3799,
+      "w": 1440,
+      "h": 1958,
+      "title": "Competitors · Option 3 · Pick a website",
+      "is_interactive": true
+    },
+    "Lists1.dc.html": {
+      "x": 0,
+      "y": 6177,
+      "w": 1440,
+      "h": 1000,
+      "title": "Research lists · Option 1 · A lean table",
+      "is_interactive": true
+    },
+    "Lists2.dc.html": {
+      "x": 1520,
+      "y": 6177,
+      "w": 1440,
+      "h": 1000,
+      "title": "Research lists · Option 2 · Four boxes, then the table",
+      "is_interactive": true
+    },
+    "Lists3.dc.html": {
+      "x": 3040,
+      "y": 6177,
+      "w": 1440,
+      "h": 1402,
+      "title": "Research lists · Option 3 · Pick a list",
+      "is_interactive": true
+    },
+    "TrackedSite.dc.html": {
+      "x": 4560,
+      "y": 3799,
+      "w": 1440,
+      "h": 1928,
+      "title": "Competitors · Option 2 · A website's own page",
+      "is_interactive": true
+    },
+    "Keyword.dc.html": {
+      "x": 4560,
+      "y": 1420,
+      "w": 1440,
+      "h": 1384,
+      "title": "Past lookups · Option 2 · A keyword's own page",
+      "is_interactive": true
+    },
+    "List.dc.html": {
+      "x": 4560,
+      "y": 6177,
+      "w": 1440,
+      "h": 1410,
+      "title": "Research lists · Option 2 · A list's own page",
+      "is_interactive": true
+    },
+    "Results1.dc.html": {
+      "x": 0,
+      "y": 8007,
+      "w": 1440,
+      "h": 1436,
+      "title": "Google's results · Option 1 · A lean table",
+      "is_interactive": true
+    },
+    "Results2.dc.html": {
+      "x": 1520,
+      "y": 8007,
+      "w": 1440,
+      "h": 1574,
+      "title": "Google's results · Option 2 · Four boxes, then the table",
+      "is_interactive": true
+    },
+    "Results3.dc.html": {
+      "x": 3040,
+      "y": 8007,
+      "w": 1440,
+      "h": 2015,
+      "title": "Google's results · Option 3 · A chart, then the table",
+      "is_interactive": true
+    },
+    "ResultPage.dc.html": {
+      "x": 4560,
+      "y": 8007,
+      "w": 1440,
+      "h": 1000,
+      "title": "Google's results · A result's own page",
+      "is_interactive": true
+    },
+    "Ideas1.dc.html": {
+      "x": 0,
+      "y": 10442,
+      "w": 1440,
+      "h": 1210,
+      "title": "Keyword ideas · Option 1 · One table with a Show menu",
+      "is_interactive": true
+    },
+    "Ideas2.dc.html": {
+      "x": 1520,
+      "y": 10442,
+      "w": 1440,
+      "h": 1298,
+      "title": "Keyword ideas · Option 2 · A page for each kind",
+      "is_interactive": true
+    },
+    "Ideas3.dc.html": {
+      "x": 3040,
+      "y": 10442,
+      "w": 1440,
+      "h": 2493,
+      "title": "Keyword ideas · Option 3 · A chart of easy ideas, then every idea",
+      "is_interactive": true
+    },
+    "Ai1.dc.html": {
+      "x": 0,
+      "y": 13355,
+      "w": 1440,
+      "h": 1857,
+      "title": "What the AI says · Option 1 · Four boxes, then a table",
+      "is_interactive": true
+    },
+    "Ai2.dc.html": {
+      "x": 1520,
+      "y": 13355,
+      "w": 1440,
+      "h": 2314,
+      "title": "What the AI says · Option 2 · Answer by answer",
+      "is_interactive": true
+    },
+    "Ai3.dc.html": {
+      "x": 3040,
+      "y": 13355,
+      "w": 1440,
+      "h": 1847,
+      "title": "What the AI says · Option 3 · A chart of who's named",
+      "is_interactive": true
+    },
+    "AiAnswer.dc.html": {
+      "x": 4560,
+      "y": 13355,
+      "w": 1440,
+      "h": 1508,
+      "title": "What the AI says · A platform's answer",
+      "is_interactive": true
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "LookUp2.dc.html",
+    "LookUp3.dc.html",
+    "Past1.dc.html",
+    "Past2.dc.html",
+    "Past3.dc.html",
+    "Keyword.dc.html",
+    "Tracked1.dc.html",
+    "Tracked2.dc.html",
+    "Tracked3.dc.html",
+    "TrackedSite.dc.html",
+    "Lists1.dc.html",
+    "Lists2.dc.html",
+    "Lists3.dc.html",
+    "List.dc.html",
+    "Results1.dc.html",
+    "Results2.dc.html",
+    "Results3.dc.html",
+    "ResultPage.dc.html",
+    "Ideas1.dc.html",
+    "Ideas2.dc.html",
+    "Ideas3.dc.html",
+    "Ai1.dc.html",
+    "Ai2.dc.html",
+    "Ai3.dc.html",
+    "AiAnswer.dc.html"
+  ],
+  "notes": {
+    "title": {
+      "x": 0,
+      "y": -1100,
+      "text": "Keyword research, in four pages",
+      "kind": "title1",
+      "maxW": 4480
+    },
+    "today": {
+      "x": 0,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "Today's page does four jobs. Each job now gets its own page, with a menu at the side like Usage. Each page has three options. Pick one for each page."
+    },
+    "kept": {
+      "x": 720,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "Every figure on today's page is kept on these four pages. In Past lookups, Country and Search intent become tick lists. Each keyword's own page still shows both."
+    },
+    "words": {
+      "x": 1440,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "Every line is rewritten in the house style. Labels use the SEO terms agreed on 30 November."
+    },
+    "data": {
+      "x": 2160,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "The three lookups from 4 October are real, and so is each competitor's Content gap figure. The rest is made up for the drawing."
+    },
+    "rowLookUp": {
+      "x": 0,
+      "y": -300,
+      "text": "Look up",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowPast": {
+      "x": 0,
+      "y": 1120,
+      "text": "Past lookups",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowTracked": {
+      "x": 0,
+      "y": 3499,
+      "text": "Competitors",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowLists": {
+      "x": 0,
+      "y": 5877,
+      "text": "Research lists",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowResults": {
+      "x": 0,
+      "y": 7707,
+      "text": "Google's results",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowResultsNote": {
+      "x": 6080,
+      "y": 8007,
+      "w": 640,
+      "size": "m",
+      "text": "Google's results page keeps every figure it shows today. Strength is now Page rank. It's out of 1,000 instead of 100, the same as on Visibility. Linking websites is now Referring domains. The Which results buttons are now a tick list called Who. Kind is now Classification, and you pick it from a tick list too. Click a result to see everything about it. Its own page shows its Classification, Top keyword and Title on Google."
+    },
+    "rowIdeas": {
+      "x": 0,
+      "y": 10142,
+      "text": "Keyword ideas",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowIdeasNote": {
+      "x": 4560,
+      "y": 10442,
+      "w": 640,
+      "size": "m",
+      "text": "Today you pick the kind of idea with three buttons. They're gone, because we don't use switches. In Option 1 you pick the kind from a Show menu. Option 2 gives each kind its own page. Option 3 has a tick list for the kinds you want. Terms match is now Matching terms, and Difficulty is now KD."
+    },
+    "rowAi": {
+      "x": 0,
+      "y": 13055,
+      "text": "What the AI says",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "rowAiNote": {
+      "x": 6080,
+      "y": 13355,
+      "w": 640,
+      "size": "m",
+      "text": "The What the AI says page keeps every figure it shows today. The question asked is now The prompt. Name you is now AI mentions, and Name a competitor is now Competitor mentions. Assistant is now AI platform. Businesses named is now Brands named, and Pages cited is now AI citations. What Google's AI Overview searched is now Fan-out queries. Each platform's answer has its own page, with the whole answer, the brands it names and its AI citations."
+    },
+    "more": {
+      "x": 2880,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "The three rows at the bottom are a keyword's other pages. They're Google's results, Keyword ideas and What the AI says. Each has three options. In the app, a keyword's own page links to all three."
+    },
+    "buying": {
+      "x": 3600,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "Today these three pages buy their figures the first time they open, for 5 credits each. Should a button buy them instead, so opening a page costs nothing?"
+    },
+    "keyFigures": {
+      "x": 4320,
+      "y": -860,
+      "w": 640,
+      "size": "m",
+      "text": "At the top of a keyword's other three pages, Search volume and KD now sit beside the country."
+    }
+  },
+  "designSystems": []
+}

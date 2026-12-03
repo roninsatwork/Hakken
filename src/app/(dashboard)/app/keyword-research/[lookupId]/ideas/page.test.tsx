@@ -46,12 +46,19 @@ async function open(ideas: Partial<typeof IDEAS> = {}, overview: Partial<typeof 
 }
 
 const bodyRows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
+/** The box a label heads. */
+const box = (label: string) => screen.getByText(label, { selector: "[data-part='figure'] *" }).closest("[data-part='figure']") as HTMLElement;
+/** Ticks a choice off in a tick list, by the list's label and the choice's. */
+const untick = (list: string, choice: string) => {
+  fireEvent.click(screen.getByRole("button", { name: new RegExp(list) }));
+  fireEvent.click(screen.getByRole("checkbox", { name: choice }));
+};
 const rowOf = (keyword: string) => bodyRows().find((row) => row.textContent?.includes(keyword)) as HTMLElement;
 
 /**
- * Keyword ideas (board 5 of keyword-research-plan.md): terms match,
- * questions and what the top pages also rank for, in the lookup's menu; tick
- * to add to a list, open one to look it up.
+ * Keyword ideas (board Ideas2 of keyword-research-four-pages-plan-2026-12-03.md): a page for each kind, Matching terms,
+ * Questions and Also rank for, in the keyword's header; four boxes, then the ideas. Tick to add to a list, open one to
+ * look it up.
  */
 describe("a lookup's Keyword ideas", () => {
   beforeEach(() => {
@@ -69,24 +76,52 @@ describe("a lookup's Keyword ideas", () => {
     vi.useRealTimers();
   });
 
-  it("lists the ideas of the kind in the address, the most searched first, with where the website stands", async () => {
+  it("is a page for the kind in the address, in the keyword's header, with no switch between kinds", async () => {
     nav.search = "kind=questions";
     await open();
 
-    const menu = screen.getByRole("navigation", { name: "keywordResearch.lookup.menu" });
-    expect(within(menu).getByRole("link", { name: /keywordResearch\.lookup\.ideaKinds\.questions/ })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("heading", { level: 1, name: /keywordResearch\.ideas\.kinds\.questions\.title/ })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "keywordResearch.ideas.kindWithCount keywordResearch.ideas.kinds.questions.title 86" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("heading", { level: 1, name: "keywordResearch.ideas.kinds.questions.title" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "web design agency" })).toHaveAttribute("href", "/app/keyword-research/lookup_1");
+    expect(screen.getByText("keywordResearch.page.volume 3600")).toBeInTheDocument();
+    expect(screen.getByText("keywordResearch.page.kd 64")).toBeInTheDocument();
+    expect(screen.getByText(/keywordResearch\.page\.checkedOn/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /keywordResearch\.past\.title/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByRole("navigation", { name: "keywordResearch.lookup.menu" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  });
 
+  it("puts four one-line boxes first: how many ideas, their search volume, the easy ones and the ones you rank for", async () => {
+    await open();
+
+    // Four ideas of this kind, out of the four of each of the three kinds the fixtures hold.
+    expect(box("keywordResearch.ideas.kinds.terms.title")).toHaveTextContent("4");
+    expect(box("keywordResearch.ideas.kinds.terms.title")).toHaveTextContent("keywordResearch.ideas.countDetail 12");
+    expect(box("keywordResearch.ideas.volume")).toHaveTextContent("4,920");
+    expect(box("keywordResearch.ideas.easy")).toHaveTextContent("2");
+    expect(box("keywordResearch.ideas.ranks")).toHaveTextContent("3");
+  });
+
+  it("lists the ideas the most searched first, a keyword and five figures a row, with where the website stands", async () => {
+    await open();
+
+    const headings = within(screen.getByRole("table")).getAllByRole("columnheader").map((cell) => cell.textContent).slice(1);
+    expect(headings).toEqual([
+      "keywordResearch.columns.keyword",
+      "keywordResearch.columns.volume",
+      "keywordResearch.columns.kd",
+      "keywordResearch.columns.intent",
+      "keywordResearch.columns.position",
+      "keywordResearch.ideas.page",
+    ]);
     const rows = bodyRows();
     expect(rows[0]).toHaveTextContent("web design agency near me");
     expect(rows[0]).toHaveTextContent("2,900");
     // No cost per click (Anthony, 2026-11-03, on every guessed money figure: "Yes, all of it").
     expect(rows[0]).not.toHaveTextContent("$7.10");
     expect(screen.queryByRole("columnheader", { name: "keywordResearch.columns.cpc" })).not.toBeInTheDocument();
-    expect(rows[0]).toHaveTextContent("keywordResearch.ideas.noPage");
     expect(rowOf("web design agency london")).toHaveTextContent("/web-design-london/");
-    expect(screen.getByText("ui.tableBar.ideas 4")).toBeInTheDocument();
+    expect(screen.getByText("ui.tableBar.keywords 4")).toBeInTheDocument();
+    expect(screen.getByText("keywordResearch.ideas.note 2 30")).toBeInTheDocument();
   });
 
   it("buys what is missing once, as it opens", async () => {
@@ -96,9 +131,14 @@ describe("a lookup's Keyword ideas", () => {
     expect(mutation("openIdeas")).toHaveBeenCalledWith({ lookupId: "lookup_1" });
   });
 
-  it("narrows to the ideas the website ranks for, and by difficulty, kept in the address", async () => {
-    nav.search = "you=ranks&kd=easy";
+  it("narrows to the ideas the website ranks for, and by KD, with tick lists inside the table's box", async () => {
     await open();
+
+    untick("keywordResearch.ideas.you", "keywordResearch.ideas.yous.not");
+    fireEvent.keyDown(document, { key: "Escape" });
+    untick("keywordResearch.ideas.kd", "keywordResearch.ideas.bands.medium");
+    fireEvent.keyDown(document, { key: "Escape" });
+    untick("keywordResearch.ideas.kd", "keywordResearch.ideas.bands.hard");
 
     expect(bodyRows().map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["how to choose a web design agency", "web design agency surrey"]);
   });

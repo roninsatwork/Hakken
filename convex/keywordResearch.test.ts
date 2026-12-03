@@ -661,6 +661,8 @@ describe("research lists", () => {
     expect(list?.rows.map((row) => row.keyword)).toEqual(["web design agency", "logo design"]);
 
     expect(await as.mutation(api.keywordResearch.trackFromResearchList, { listId, keywords: ["web design agency"] })).toEqual({ tracked: 1 });
+    // Research lists counts the list's keywords the website now tracks (keyword-research-four-pages-plan-2026-12-03.md).
+    expect(await as.query(api.keywordResearch.researchLists, {})).toEqual([expect.objectContaining({ listId, keywords: 2, tracked: 1 })]);
     await as.mutation(api.keywordResearch.removeFromResearchList, { listId, items: [{ keyword: "web design agency", locationCode: UK }] });
     list = await as.query(api.keywordResearch.researchList, { listId });
     expect(list?.rows.map((row) => row.keyword)).toEqual(["logo design"]);
@@ -699,7 +701,8 @@ describe("start from a competitor", () => {
 
     expect(await as.query(api.keywordResearchCompetitors.competitorStarts, { siteId })).toEqual({
       preparing: false,
-      rivals: [{ rivalSiteId: rival, host: "lightflows.co.uk", iconUrl: null, gap: 2 }],
+      // Its gap traffic is what its two gap keywords bring it, 120 and 40; it has no day saying its organic keywords yet.
+      rivals: [{ rivalSiteId: rival, host: "lightflows.co.uk", iconUrl: null, gap: 2, ranksFor: null, gapTraffic: 160 }],
     });
     const gap = await as.query(api.keywordResearchCompetitors.competitorGap, { siteId, rivalSiteId: rival });
     expect(gap?.rows.map((row) => [row.keyword, row.position, row.volume])).toEqual([["brand agency", 9, 900], ["web agency surrey", 4, 300]]);

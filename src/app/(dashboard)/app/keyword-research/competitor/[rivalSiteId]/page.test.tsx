@@ -44,10 +44,10 @@ function open(gap: Partial<typeof GAP> | null = {}, setup: Partial<typeof SETUP>
 const bodyRows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
 
 /**
- * Start from a competitor (board 6 of keyword-research-plan.md): what a
- * competitor ranks for that the website doesn't, from what Websites holds.
+ * A competitor's own page (board TrackedSite of keyword-research-four-pages-plan-2026-12-03.md): what a competitor
+ * ranks for that the website doesn't, from what Visibility holds, opened from Competitors.
  */
-describe("Start from a competitor", () => {
+describe("a competitor's page", () => {
   beforeEach(() => {
     // A fixed day, the one after the fixtures' newest: the screens' calendar periods count from today (AGENTS.md, "A test whose rows carry fixed days runs on a fixed day").
     useScreenDay("2026-10-02");
@@ -62,12 +62,18 @@ describe("Start from a competitor", () => {
     vi.useRealTimers();
   });
 
-  it("lists the competitor's searches the website doesn't rank for, the most searched first, at no cost", () => {
+  it("lists the competitor's keywords the website doesn't rank for, the most searched first, under three boxes", () => {
     open();
 
-    expect(screen.getByText("keywordResearch.start.pageDescription plugandplaydesign.co.uk acme-agency.test")).toBeInTheDocument();
-    expect(screen.getByText("keywordResearch.start.noCost")).toBeInTheDocument();
-    expect(screen.getByLabelText("keywordResearch.start.competitor")).toHaveValue("rival_1");
+    expect(screen.getByRole("heading", { name: "plugandplaydesign.co.uk" })).toBeInTheDocument();
+    expect(screen.getByText("keywordResearch.start.pageDescription plugandplaydesign.co.uk")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /keywordResearch\.start\.back/ })).toHaveAttribute("href", "/app/keyword-research/competitors");
+
+    // Its content gap, its organic keywords and the visits the gap brings it. No count of keywords it's above you on.
+    expect(screen.getByText("keywordResearch.start.thatYouDont").parentElement).toHaveTextContent("3");
+    expect(screen.getByText("keywordResearch.start.ranksFor").parentElement).toHaveTextContent("4,120");
+    expect(screen.queryByText("keywordResearch.start.aboveYou")).not.toBeInTheDocument();
+    expect(screen.getByText("keywordResearch.start.visits").parentElement).toHaveTextContent("12,800");
 
     const rows = bodyRows();
     expect(rows.map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual([
@@ -75,17 +81,19 @@ describe("Start from a competitor", () => {
       "web design agency london",
       "web design guildford",
     ]);
-    expect(rows[0]).toHaveTextContent("12");
-    expect(rows[0]).toHaveTextContent("sites.common.intents.RESEARCHING");
-    expect(screen.getByText("keywordResearch.start.note acme-agency.test")).toBeInTheDocument();
+    // Its position, the volume, the difficulty and the visits it brings, the visits whole.
+    for (const figure of ["12", "2,400", "46", "42"]) expect(rows[0]).toHaveTextContent(figure);
+    expect(screen.getByText("keywordResearch.start.note 2")).toBeInTheDocument();
     expect(screen.getByText("ui.tableBar.keywords 3")).toBeInTheDocument();
   });
 
-  it("opens another competitor on its own address", () => {
+  it("narrows to a search intent with a tick list", () => {
     open();
 
-    fireEvent.change(screen.getByLabelText("keywordResearch.start.competitor"), { target: { value: "rival_2" } });
-    expect(nav.push).toHaveBeenCalledWith("/app/keyword-research/competitor/rival_2?site=site_1");
+    fireEvent.click(screen.getByRole("button", { name: /^keywordResearch\.past\.intent/ }));
+    fireEvent.click(within(screen.getByRole("group", { name: "keywordResearch.past.intent" })).getByLabelText("sites.common.intents.RESEARCHING"));
+
+    expect(bodyRows().map((row) => within(row).getAllByRole("cell")[1].textContent)).toEqual(["web design agency london", "web design guildford"]);
   });
 
   it("asks Websites to prepare the gap while it is not there, and waits", () => {
@@ -128,5 +136,7 @@ describe("Start from a competitor", () => {
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("keywordResearch.add.label")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "web design guildford" })).not.toBeInTheDocument();
+    // Nothing to click, so no note about clicking.
+    expect(screen.queryByText(/^keywordResearch\.start\.note/)).not.toBeInTheDocument();
   });
 });

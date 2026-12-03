@@ -7,8 +7,9 @@ import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import { ExternalUrlCell, PositionCell } from "../../sites/_components/SiteCells";
+import { ExternalUrlCell } from "../../sites/_components/SiteCells";
 import { MarkedHost } from "../../sites/_components/SiteMark";
+import { ResearchPositionCell } from "./ResearchCells";
 import { readableAddress } from "./researchWords";
 
 type Beyond = NonNullable<FunctionReturnType<typeof api.keywordResearch.lookupResults>>["beyond"];
@@ -49,7 +50,7 @@ export function WhereYouAre({ beyond }: { beyond: Beyond }) {
               </MarkedHost>
             ),
           },
-          { key: "position", header: tc("position"), align: "right", cell: (row) => <PositionCell position={row.position} /> },
+          { key: "position", header: tc("position"), align: "right", cell: (row) => <ResearchPositionCell position={row.position} /> },
           {
             key: "page",
             header: tc("page"),

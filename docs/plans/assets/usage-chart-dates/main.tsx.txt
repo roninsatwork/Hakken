@@ -1,0 +1,348 @@
+// Usage's Overview with dates, drawn two ways for Anthony (2 December 2026, of "Credits each day": "i need a date range
+// selector on it and its only showing current month"). Way 1: the app's Dates menu takes the month menu's place and the
+// whole page follows it. Way 2: the month menu stays for the boxes and the table, and the chart has its own Dates menu.
+// The chart draws a bar a day, a week or a month by the dates' length, as every Sites chart does (`stepOf`). The rest of
+// the page is today's. Built from the app's own parts; Ronins Agency's credits (data.ts).
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ArrowUpRight, Gauge, Globe } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { BarsCard } from "@/src/ui/components/screens/BarsCard";
+import { ListTable } from "@/src/ui/components/screens/ListTable";
+import type { ExplorerControl } from "@/src/ui/components/screens/ChartExplorer";
+import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { MarkedHost } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { parseSitePeriod } from "@/src/app/(dashboard)/app/sites/_components/siteRange";
+import { UsageFrame } from "@/src/app/(dashboard)/app/usage/_components/UsageFrame";
+import { MonthPicker } from "@/src/app/(dashboard)/app/usage/_components/UsageParts";
+import { useUsageWords, type UsageWords } from "@/src/app/(dashboard)/app/usage/_components/usageWords";
+import { HOSTS, ICONS, NONE, TODAY, byWebsite, usedBetween, type Host } from "./data";
+
+const noop = () => {};
+// Ronins Agency's menu has every section on, but not the framework's Tasks, Calls and Reception.
+const HIDDEN_MODULES = new Set<string>(["tasks", "calls", "reception"]);
+const DAY_MS = 86_400_000;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Days and months.
+
+type Step = "day" | "week" | "month";
+type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months" | "custom";
+type Span = { from: string; to: string };
+
+const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
+const shift = (day: string, by: number) => new Date(at(day) + by * DAY_MS).toISOString().slice(0, 10);
+const monthEnd = (month: string) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
+const addMonths = (month: string, by: number) => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + by, 1)).toISOString().slice(0, 7);
+const THIS_MONTH = TODAY.slice(0, 7);
+const shortDay = (day: string) => new Date(at(day)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const longDay = (day: string) => new Date(at(day)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const shortMonth = (month: string) => {
+  const name = new Date(at(`${month}-01`)).toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" });
+  return month.slice(0, 4) === TODAY.slice(0, 4) ? name : `${name} ${month.slice(2, 4)}`;
+};
+
+/** A bar a day, week (from Monday) or month, from the first day to the last, each with its credits. */
+type Bar = { label: string; heading: string; credits: number };
+function barsOf(span: Span, step: Step, words: UsageWords): Bar[] {
+  const bars: Bar[] = [];
+  if (step === "day") {
+    const oneMonth = span.from.slice(0, 7) === span.to.slice(0, 7);
+    for (let day = span.from; day <= span.to; day = shift(day, 1)) {
+      bars.push({ label: oneMonth ? String(Number(day.slice(8, 10))) : shortDay(day), heading: words.weekday(at(day)), credits: usedBetween(day, day) });
+    }
+    return bars;
+  }
+  if (step === "week") {
+    const monday = (day: string) => shift(day, -((new Date(at(day)).getUTCDay() + 6) % 7));
+    for (let start = monday(span.from); start <= span.to; start = shift(start, 7)) {
+      const first = start < span.from ? span.from : start;
+      const last = shift(start, 6) > span.to ? span.to : shift(start, 6);
+      bars.push({ label: shortDay(start), heading: `Week starting ${longDay(start)}`, credits: usedBetween(first, last) });
+    }
+    return bars;
+  }
+  for (let month = span.from.slice(0, 7); month <= span.to.slice(0, 7); month = addMonths(month, 1)) {
+    const first = `${month}-01` < span.from ? span.from : `${month}-01`;
+    const last = monthEnd(month) > span.to ? span.to : monthEnd(month);
+    bars.push({ label: shortMonth(month), heading: words.month(month), credits: usedBetween(first, last) });
+  }
+  return bars;
+}
+
+/** What the dates chosen are called in a sentence, and the dates before them: "December" and "November", or "the last 3 months" and "the 3 months before". */
+type Named = { span: Span; before: Span; step: Step; when: string; beforeWords: string; beforeHeading: string; beforeHover: string | null };
+function useNamed(period: Period, range: { from: string; to: string; step: Step; before: Span }): Named {
+  const words = useUsageWords();
+  const periods = useTranslations("common.periods");
+  if (period === "thisMonth" || period === "lastMonth") {
+    // A month is named, and set beside the whole month before it, as Usage does today.
+    const month = range.from.slice(0, 7);
+    const previous = addMonths(month, -1);
+    return {
+      // This month's chart keeps the days still to come, as today's does.
+      span: { from: `${month}-01`, to: monthEnd(month) },
+      before: { from: `${previous}-01`, to: monthEnd(previous) },
+      step: range.step,
+      when: words.monthName(month),
+      beforeWords: words.monthName(previous),
+      beforeHeading: words.monthName(previous),
+      beforeHover: null,
+    };
+  }
+  const before = periods(`before.${period}`);
+  return {
+    span: { from: range.from, to: range.to },
+    before: range.before,
+    step: range.step,
+    when: periods(`inline.${period}`),
+    beforeWords: before,
+    beforeHeading: "Before",
+    beforeHover: `${before.charAt(0).toUpperCase()}${before.slice(1)}`,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The parts the two ways share: the app's frame, the boxes, the chart and the table.
+
+function Frame({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="Usage" setActiveItem={noop} openSections={{}} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => !HIDDEN_MODULES.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">{children}</div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+function SeeLink({ children }: { children: string }) {
+  return (
+    <a href="#" className="inline-flex items-center gap-1.5 text-[13px] text-secondary hover:text-foreground">
+      {children}
+      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+    </a>
+  );
+}
+
+const LEFT_NOW = 9584;
+const NEXT_MONTH = 10000;
+
+/** Used in the dates, beside the dates before; what's left now; next month's credits. */
+function Boxes({ named, words }: { named: Named; words: UsageWords }) {
+  const used = usedBetween(named.span.from, named.span.to);
+  const before = usedBetween(named.before.from, named.before.to);
+  return (
+    <FigureRow columns={3}>
+      <Figure
+        label={words.t("overview.used", { month: named.when })}
+        value={words.number(used)}
+        detail={words.t("overview.usedBefore", { credits: words.number(before), month: named.beforeWords })}
+      />
+      <Figure emphasis label={words.t("overview.leftNow")} value={words.number(LEFT_NOW)} detail={words.t("overview.leftEnds", { date: "31 December" })} />
+      <Figure label={words.t("overview.nextMonth")} value={words.number(NEXT_MONTH)} detail={words.t("overview.nextComes", { date: "1 January" })} />
+    </FigureRow>
+  );
+}
+
+/** A month gone by, on Way 2's month menu: what ended unused and what came in, as today. */
+function PastBoxes({ month, words }: { month: string; words: UsageWords }) {
+  const previous = addMonths(month, -1);
+  const used = usedBetween(`${month}-01`, monthEnd(month));
+  return (
+    <FigureRow columns={3}>
+      <Figure label={words.t("overview.used", { month: words.monthName(month) })} value={words.number(used)} detail={words.t("overview.usedBefore", { credits: words.number(usedBetween(`${previous}-01`, monthEnd(previous))), month: words.monthName(previous) })} />
+      <Figure emphasis label={words.t("figures.endedUnused")} value={words.number(NEXT_MONTH - used)} detail={words.t("figures.endedOn", { date: longDay(monthEnd(month)) })} />
+      <Figure label={words.t("overview.cameIn")} value={words.number(NEXT_MONTH)} detail={words.t("overview.cameInOn", { month: words.monthName(month), date: longDay(`${month}-01`) })} />
+    </FigureRow>
+  );
+}
+
+const TITLE: Record<Step, string> = { day: "Credits each day", week: "Credits each week", month: "Credits each month" };
+const EACH: Record<Step, string> = { day: "day", week: "week", month: "month" };
+
+/** The credits used in the dates, a bar a day, week or month, each named in full on hover. */
+function EachBar({ named, words, controls = [] }: { named: Named; words: UsageWords; controls?: readonly ExplorerControl[] }) {
+  const rows = useMemo(() => barsOf(named.span, named.step, words), [named.span.from, named.span.to, named.step]); // eslint-disable-line react-hooks/exhaustive-deps
+  const credits = words.t("websites.columns.credits");
+  return (
+    <BarsCard
+      title={TITLE[named.step]}
+      hint={`How many credits you used each ${EACH[named.step]} in ${named.when}.`}
+      exportName="usage-each-day"
+      host="usage"
+      waiting={null}
+      controls={controls}
+      rows={rows}
+      series={[{ key: "credits", name: credits, colour: CHART_SERIES_ORANGE }]}
+      figure={credits}
+      csvHeading={words.t("overview.day")}
+      upright
+      labels={() => null}
+      readout={({ row }) => ({
+        heading: String(row.heading),
+        columns: [{ key: "figure", label: credits, tone: "band" }],
+        rows: [{ key: "credits", name: credits, colour: CHART_SERIES_ORANGE, cells: { figure: { text: words.number(Number(row.credits)) } } }],
+      })}
+      anything={rows.some((row) => row.credits !== 0)}
+      empty={words.t("nothingYet")}
+    />
+  );
+}
+
+type SiteRow = { key: string; host: Host | null; credits: number; before: number };
+type SortKey = "name" | "credits" | "before";
+
+/** Each website the dates' credits went on, and work tied to none, beside the dates before. Each opens its charges. */
+function WebsitesTable({ named, words }: { named: Named; words: UsageWords }) {
+  const [search, setSearch] = useState("");
+  const [order, setOrder] = useState<{ key: SortKey; direction: "asc" | "desc" }>({ key: "credits", direction: "desc" });
+  const now = byWebsite(named.span.from, named.span.to);
+  const then = byWebsite(named.before.from, named.before.to);
+  const all: SiteRow[] = [
+    ...HOSTS.filter((host) => (now[host] ?? 0) > 0).map((host) => ({ key: host, host, credits: now[host] ?? 0, before: then[host] ?? 0 })),
+    ...((now[NONE] ?? 0) > 0 ? [{ key: NONE, host: null, credits: now[NONE] ?? 0, before: then[NONE] ?? 0 }] : []),
+  ];
+  const nameOf = (row: SiteRow) => row.host ?? words.t("websites.none");
+  const found = all.filter((row) => !search || nameOf(row).toLowerCase().includes(search.toLowerCase()));
+  // By its headings, over the whole list; work tied to no website last whatever the order.
+  const rows = [...found].sort((left, right) => {
+    if (!left.host !== !right.host) return left.host ? -1 : 1;
+    const by = order.key === "name" ? nameOf(left).localeCompare(nameOf(right)) : left[order.key] - right[order.key];
+    return order.direction === "asc" ? by : -by;
+  });
+  return (
+    <ListTable<SiteRow>
+      noun="websites"
+      title={words.t("websites.title")}
+      description={words.t("overview.websitesHint")}
+      rows={rows}
+      rowKey={(row) => row.key}
+      onRowClick={noop}
+      search={{ value: search, onChange: setSearch, placeholder: words.t("websites.search") }}
+      sort={{ key: order.key, direction: order.direction, onSort: (key) => setOrder((was) => (was.key === key ? { key: key as SortKey, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as SortKey, direction: key === "name" ? "asc" : "desc" })) }}
+      empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: search ? words.t("websites.noMatch") : words.t("websites.empty") }}
+      footer={{ mode: "paged", page: 1, totalPages: 1, totalCount: rows.length, pageSize: 25, isLoading: false, onPageChange: noop }}
+      columns={[
+        {
+          key: "name",
+          header: words.t("websites.columns.website"),
+          sortable: true,
+          className: `${CUT_COLUMN.first} min-w-[160px]`,
+          cell: (row) => (
+            <RecordLinkCell href="#" hover={nameOf(row)}>
+              {row.host ? <MarkedHost host={row.host} owned={row.host === "ronins.co.uk"} iconUrl={ICONS[row.host]} /> : <span className="block truncate text-secondary">{nameOf(row)}</span>}
+            </RecordLinkCell>
+          ),
+        },
+        { key: "credits", header: words.t("websites.columns.credits"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{words.number(row.credits)}</span> },
+        {
+          key: "before",
+          header: named.beforeHover ? <span title={named.beforeHover}>{named.beforeHeading}</span> : named.beforeHeading,
+          align: "right",
+          sortable: true,
+          cell: (row) => <span className="font-mono text-[12px] tabular-nums text-secondary">{words.number(row.before)}</span>,
+        },
+      ]}
+    />
+  );
+}
+
+const Header = ({ words }: { words: UsageWords }) => <PageHeader divider icon={<Gauge className="h-6 w-6 text-brand" />} title={words.t("title")} description={words.t("description")} />;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1: the app's Dates menu, in the month menu's place, and everything follows it.
+
+function Way1() {
+  const words = useUsageWords();
+  const params = useSearchParams();
+  const range = parseSitePeriod(params, new Date(), "thisMonth");
+  const named = useNamed(range.period as Period, { from: range.from, to: range.to, step: range.step, before: range.before });
+  return (
+    <UsageFrame current="overview" month={false} header={<><Header words={words} /><div className="flex flex-wrap items-center gap-3"><SiteDateRange custom /></div></>}>
+      <Boxes named={named} words={words} />
+      <EachBar named={named} words={words} />
+      <WebsitesTable named={named} words={words} />
+      <div className="flex flex-wrap items-center gap-6"><SeeLink>{words.t("overview.seeStatement")}</SeeLink></div>
+    </UsageFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: the month menu stays for the boxes and the table; the chart has its own Dates menu.
+
+const CHART_PERIODS = ["thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+type ChartPeriod = (typeof CHART_PERIODS)[number];
+
+function Way2() {
+  const words = useUsageWords();
+  const periods = useTranslations("common.periods");
+  const params = useSearchParams();
+  const chosen = params.get("month");
+  const month = chosen && /^\d{4}-\d{2}$/.test(chosen) ? chosen : THIS_MONTH;
+  const monthRange = parseSitePeriod(new URLSearchParams(month === THIS_MONTH ? "period=thisMonth" : ""), new Date(), "thisMonth");
+  const pageNamed = useNamed("thisMonth", { from: `${month}-01`, to: monthEnd(month), step: "day", before: monthRange.before });
+  const [chart, setChart] = useState<ChartPeriod>("last3Months");
+  const chartRange = parseSitePeriod(new URLSearchParams(`period=${chart}`), new Date(), "thisMonth");
+  const chartNamed = useNamed(chart, { from: chartRange.from, to: chartRange.to, step: chartRange.step, before: chartRange.before });
+  const controls: ExplorerControl[] = [{
+    kind: "select",
+    key: "dates",
+    label: periods("label"),
+    value: chart,
+    options: CHART_PERIODS.map((value) => ({ value, label: periods(value) })),
+    onChange: (value) => setChart(value as ChartPeriod),
+  }];
+  return (
+    <UsageFrame current="overview" header={<Header words={words} />}>
+      {month === THIS_MONTH ? <Boxes named={pageNamed} words={words} /> : <PastBoxes month={month} words={words} />}
+      <EachBar named={chartNamed} words={words} controls={controls} />
+      <WebsitesTable named={pageNamed} words={words} />
+      <div className="flex flex-wrap items-center gap-6"><SeeLink>{words.t("overview.seeStatement")}</SeeLink></div>
+    </UsageFrame>
+  );
+}
+void MonthPicker;
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+type Board = "way1" | "way2";
+/** Each board opens on the last 3 months, so the drawing shows what's new; the page itself would still open on this month. */
+const OPENING: Record<Board, string> = { way1: "period=last3Months", way2: "" };
+
+function mount(element: HTMLElement, view: Board = "way1") {
+  window.__HK_SEARCH = OPENING[view];
+  const root = createRoot(element);
+  root.render(
+    <Frame>
+      <OpeningPeriodContext.Provider value="thisMonth">{view === "way1" ? <Way1 /> : <Way2 />}</OpeningPeriodContext.Provider>
+    </Frame>,
+  );
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenUsageDates?: { mount: typeof mount } } }
+window.HakkenUsageDates = { mount };
