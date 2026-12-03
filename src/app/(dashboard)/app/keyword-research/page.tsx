@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { ArrowUpRight, TextSearch } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { lookUpEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { researchStartSees } from "@/convex/utils/sees/research";
 import { formatDate } from "@/src/lib/dates";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
@@ -15,7 +16,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { LookUpCard } from "./_components/LookUpCard";
 import { ResearchFrame } from "./_components/ResearchFrame";
 import { FigureCell } from "./_components/ResearchCells";
-import { ResearchSees } from "./_components/ResearchSees";
+import { ResearchSees, useResearchNames } from "./_components/ResearchSees";
 import { PAST_LOOKUPS_HREF, lookupHref } from "./_components/useLookup";
 
 type Lookup = FunctionReturnType<typeof api.keywordResearch.pastLookups>[number];
@@ -39,13 +40,14 @@ export default function KeywordResearchPage() {
   const [chosenSite, setSiteId] = useState<string | null>(null);
   const siteId = chosenSite ?? setup?.websites[0]?.siteId ?? "";
   const recent = lookups?.slice(0, RECENT) ?? [];
+  const names = useResearchNames();
 
   return (
     <ResearchFrame
       current="lookUp"
       header={<PageHeader divider icon={<TextSearch className="h-6 w-6 text-brand" />} title={t("lookUp.title")} description={t("lookUp.description")} />}
     >
-      <ResearchSees screen="start" seen={lookups && lists && researchStartSees(lookups, lists)} />
+      <ResearchSees screen="start" seen={lookups && lists && researchStartSees(lookups, lists)} eye="lookUp" data={lookups && lists ? lookUpEye(lookups, lists, names) : undefined} />
       {setup && setup.canLookUp ? <LookUpCard setup={setup} siteId={siteId} onSiteId={setSiteId} /> : null}
       {recent.length > 0 ? (
         <>

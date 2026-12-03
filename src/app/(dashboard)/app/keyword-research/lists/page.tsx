@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { listsEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { researchListsSees } from "@/convex/utils/sees/research";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDate } from "@/src/lib/dates";
@@ -76,7 +77,7 @@ export default function ResearchListsPage() {
         />
       }
     >
-      <ResearchSees screen="lists" seen={lists && researchListsSees(lists, canChange)} />
+      <ResearchSees screen="lists" seen={lists && researchListsSees(lists, canChange)} eye="lists" data={lists ? listsEye(lists, rows ?? lists) : undefined} />
       <FigureRow columns={4}>
         <Figure label={t("lists.figures.lists")} value={lists ? formatNumber(all.length) : "…"} detail={t("lists.figures.listsDetail")} />
         <Figure label={t("lists.figures.keywords")} value={sum((row) => row.keywords)} detail={t("lists.figures.keywordsDetail")} />

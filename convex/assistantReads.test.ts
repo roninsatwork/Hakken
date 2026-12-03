@@ -215,6 +215,8 @@ describe("the Assistant's company figures", () => {
       "assistant.googleAnalytics.live",
       // Insights' findings, as written (insights-analyst-plan.md I14, phase 16).
       "assistant.insights.read",
+      // Keyword research's pages, from what they have saved (keyword-research-ask-hakken-plan-2026-12-03.md).
+      "assistant.keywordResearch",
       // A chart from the page the conversation started on, redrawn (ask-hakken-every-chart-page-plan-2026-11-03.md).
       "assistant.pageChart",
       "assistant.searchConsole",

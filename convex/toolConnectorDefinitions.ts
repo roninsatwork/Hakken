@@ -949,6 +949,36 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
       },
     ],
   },
+  {
+    // Keyword research's seven pages, for the Assistant, in their own connector (keyword-research-ask-hakken-plan-2026-12-03.md).
+    key: "assistant-keyword-research",
+    name: "Assistant keyword research",
+    description:
+      "Lets the Assistant read Keyword research's pages, from the same reads the pages use: the keywords looked up, a keyword's own page, competitors' content gaps and research lists. Only what is saved: it never looks a keyword up, and never says what anything cost.",
+    category: "KNOWLEDGE",
+    authMode: "NONE",
+    tenantAvailability: "GLOBAL",
+    requiredScopes: ["company:read"],
+    requiredSecretRefs: [],
+    toolDefinitions: [
+      {
+        name: "Read keyword research",
+        description:
+          "One of Keyword research's pages, as the company sees it. lookUp: how many keywords were looked up and lists made, and the newest five lookups. past: every keyword looked up, each with its search volume, keyword difficulty (KD, 0 to 100), search intent and the website's position on Google. keyword: one keyword's page (give key: its words, or the lookup's id from the page's address), with its search volume, KD, search intent, its last 12 months, Google's top results, where the website and each tracked competitor sit in Google's top 100, the keyword ideas held and who AI assistants name for it. competitors: each competitor of a website, its organic keywords, its content gap (keywords it ranks for that the website doesn't) and gap traffic. competitor: one competitor's content gap, keyword by keyword. lists: every research list. list: one list (give key: its name), each keyword with its figures and whether it's worth going after. It reads only what has already been looked up and never looks a keyword up or buys anything. Search volumes and estimated visitors are our data supplier's estimates, not Google Analytics' or Search Console's counts. Never give money, and give the link returned.",
+        handlerMapping: "assistant.keywordResearch",
+        modelName: "read_keyword_research",
+        requiredRole: "ADMIN",
+        sideEffectLevel: "READ",
+        confirmationRequired: false,
+        inputSchema: JSON.stringify({ type: "object", required: ["screen"], properties: {
+            screen: { type: "string", enum: ["lookUp", "past", "keyword", "competitors", "competitor", "lists", "list"], description: "Which page to read." },
+            key: { type: "string", description: "For keyword: the keyword's words, such as web design london, or the lookup's id from the page's address. For list: the list's name or id." },
+            website: { type: "string", description: "For competitors and competitor: one of the company's own websites, such as example.co.uk. Leave it out for its first." },
+            competitor: { type: "string", description: "For competitor: the competitor's address, such as rival.co.uk. Leave it out for the one with the biggest content gap." },
+        } }),
+      },
+    ],
+  },
 ];
 
 export function getBuiltInToolConnector(key: string) {

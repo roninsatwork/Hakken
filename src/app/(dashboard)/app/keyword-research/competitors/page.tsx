@@ -6,6 +6,7 @@ import type { FunctionReturnType } from "convex/server";
 import { Globe, TextSearch } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { competitorsEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { competitorStartSees } from "@/convex/utils/sees/research";
 import type { Id } from "@/convex/_generated/dataModel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -82,7 +83,13 @@ export default function CompetitorsPage() {
         />
       }
     >
-      <ResearchSees screen="competitor" seen={biggestGap ? competitorStartSees(biggestGap, siteId) : null} />
+      <ResearchSees
+        screen="competitor"
+        seen={biggestGap ? competitorStartSees(biggestGap, siteId) : null}
+        eye="competitors"
+        data={starts ? competitorsEye({ preparing: starts.preparing, rivals: rows ?? starts.rivals }, website?.host ?? null) : undefined}
+        siteId={siteId}
+      />
       <DataTable
         rows={page.pageRows}
         rowKey={(row) => row.rivalSiteId}

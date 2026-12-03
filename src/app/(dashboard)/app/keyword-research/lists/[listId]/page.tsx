@@ -34,7 +34,8 @@ import { DifficultyCell, FigureCell, ResearchPositionCell, VerdictLabel } from "
 import { ResearchFrame } from "../../_components/ResearchFrame";
 import { VERDICTS, isIntent, keywordKey, pathOf, verdictRank, type Verdict } from "../../_components/researchWords";
 import { LISTS_HREF, listHref, lookupHref } from "../../_components/useLookup";
-import { ResearchSees } from "../../_components/ResearchSees";
+import { ResearchSees, useResearchNames } from "../../_components/ResearchSees";
+import { listEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { researchListSees } from "@/convex/utils/sees/research";
 
 type List = NonNullable<FunctionReturnType<typeof api.keywordResearch.researchList>>;
@@ -70,6 +71,7 @@ export default function ResearchListPage() {
   const listId = params.listId as Id<"researchLists">;
   const list = useQuery(api.keywordResearch.researchList, { listId });
   const lookups = useQuery(api.keywordResearch.pastLookups, {});
+  const names = useResearchNames();
   const track = useMutation(api.keywordResearch.trackFromResearchList);
   const remove = useMutation(api.keywordResearch.removeFromResearchList);
   const deleteList = useMutation(api.keywordResearch.deleteResearchList);
@@ -219,7 +221,7 @@ export default function ResearchListPage() {
         />
       }
     >
-      <ResearchSees screen="list" seen={researchListSees(list)} />
+      <ResearchSees screen="list" seen={researchListSees(list)} eye="list" data={listEye(list, names, sorted ?? list.rows)} siteId={list.siteId} />
 
       <Notice>{host ? t("notice", { host }) : t("noticeNoWebsite")}</Notice>
 

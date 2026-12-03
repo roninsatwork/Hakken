@@ -102,6 +102,7 @@ import type * as assistantBingReads from "../assistantBingReads.js";
 import type * as assistantChannelReads from "../assistantChannelReads.js";
 import type * as assistantChartHandlers from "../assistantChartHandlers.js";
 import type * as assistantGroupChartReads from "../assistantGroupChartReads.js";
+import type * as assistantKeywordResearchReads from "../assistantKeywordResearchReads.js";
 import type * as assistantKnowledge from "../assistantKnowledge.js";
 import type * as assistantOverviewReads from "../assistantOverviewReads.js";
 import type * as assistantPageChartHandlers from "../assistantPageChartHandlers.js";
@@ -967,6 +968,7 @@ import type * as utils_sees_eyeData_googleAnalyticsProducts from "../utils/sees/
 import type * as utils_sees_eyeData_googleAnalyticsServices from "../utils/sees/eyeData/googleAnalyticsServices.js";
 import type * as utils_sees_eyeData_googleAnalyticsShared from "../utils/sees/eyeData/googleAnalyticsShared.js";
 import type * as utils_sees_eyeData_googleAnalyticsVisits from "../utils/sees/eyeData/googleAnalyticsVisits.js";
+import type * as utils_sees_eyeData_keywordResearch from "../utils/sees/eyeData/keywordResearch.js";
 import type * as utils_sees_eyeData_searchConsoleChanges from "../utils/sees/eyeData/searchConsoleChanges.js";
 import type * as utils_sees_eyeData_searchConsoleDemand from "../utils/sees/eyeData/searchConsoleDemand.js";
 import type * as utils_sees_eyeData_searchConsoleIndexing from "../utils/sees/eyeData/searchConsoleIndexing.js";
@@ -1004,6 +1006,7 @@ import type * as utils_sees_own_insights from "../utils/sees/own/insights.js";
 import type * as utils_sees_own_insightsMonths from "../utils/sees/own/insightsMonths.js";
 import type * as utils_sees_own_insightsShared from "../utils/sees/own/insightsShared.js";
 import type * as utils_sees_own_insightsWeek from "../utils/sees/own/insightsWeek.js";
+import type * as utils_sees_own_keywordResearch from "../utils/sees/own/keywordResearch.js";
 import type * as utils_sees_own_searchConsole from "../utils/sees/own/searchConsole.js";
 import type * as utils_sees_own_searchConsoleBands from "../utils/sees/own/searchConsoleBands.js";
 import type * as utils_sees_own_searchConsoleCannibalisation from "../utils/sees/own/searchConsoleCannibalisation.js";
@@ -1034,6 +1037,7 @@ import type * as utils_sees_screenEntries_dashboard from "../utils/sees/screenEn
 import type * as utils_sees_screenEntries_generativeSearch from "../utils/sees/screenEntries/generativeSearch.js";
 import type * as utils_sees_screenEntries_googleAnalytics from "../utils/sees/screenEntries/googleAnalytics.js";
 import type * as utils_sees_screenEntries_insights from "../utils/sees/screenEntries/insights.js";
+import type * as utils_sees_screenEntries_keywordResearch from "../utils/sees/screenEntries/keywordResearch.js";
 import type * as utils_sees_screenEntries_never from "../utils/sees/screenEntries/never.js";
 import type * as utils_sees_screenEntries_searchConsole from "../utils/sees/screenEntries/searchConsole.js";
 import type * as utils_sees_screenEntries_visibility from "../utils/sees/screenEntries/visibility.js";
@@ -1274,6 +1278,7 @@ declare const fullApi: ApiFromModules<{
   assistantChannelReads: typeof assistantChannelReads;
   assistantChartHandlers: typeof assistantChartHandlers;
   assistantGroupChartReads: typeof assistantGroupChartReads;
+  assistantKeywordResearchReads: typeof assistantKeywordResearchReads;
   assistantKnowledge: typeof assistantKnowledge;
   assistantOverviewReads: typeof assistantOverviewReads;
   assistantPageChartHandlers: typeof assistantPageChartHandlers;
@@ -2139,6 +2144,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/eyeData/googleAnalyticsServices": typeof utils_sees_eyeData_googleAnalyticsServices;
   "utils/sees/eyeData/googleAnalyticsShared": typeof utils_sees_eyeData_googleAnalyticsShared;
   "utils/sees/eyeData/googleAnalyticsVisits": typeof utils_sees_eyeData_googleAnalyticsVisits;
+  "utils/sees/eyeData/keywordResearch": typeof utils_sees_eyeData_keywordResearch;
   "utils/sees/eyeData/searchConsoleChanges": typeof utils_sees_eyeData_searchConsoleChanges;
   "utils/sees/eyeData/searchConsoleDemand": typeof utils_sees_eyeData_searchConsoleDemand;
   "utils/sees/eyeData/searchConsoleIndexing": typeof utils_sees_eyeData_searchConsoleIndexing;
@@ -2176,6 +2182,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/own/insightsMonths": typeof utils_sees_own_insightsMonths;
   "utils/sees/own/insightsShared": typeof utils_sees_own_insightsShared;
   "utils/sees/own/insightsWeek": typeof utils_sees_own_insightsWeek;
+  "utils/sees/own/keywordResearch": typeof utils_sees_own_keywordResearch;
   "utils/sees/own/searchConsole": typeof utils_sees_own_searchConsole;
   "utils/sees/own/searchConsoleBands": typeof utils_sees_own_searchConsoleBands;
   "utils/sees/own/searchConsoleCannibalisation": typeof utils_sees_own_searchConsoleCannibalisation;
@@ -2206,6 +2213,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/screenEntries/generativeSearch": typeof utils_sees_screenEntries_generativeSearch;
   "utils/sees/screenEntries/googleAnalytics": typeof utils_sees_screenEntries_googleAnalytics;
   "utils/sees/screenEntries/insights": typeof utils_sees_screenEntries_insights;
+  "utils/sees/screenEntries/keywordResearch": typeof utils_sees_screenEntries_keywordResearch;
   "utils/sees/screenEntries/never": typeof utils_sees_screenEntries_never;
   "utils/sees/screenEntries/searchConsole": typeof utils_sees_screenEntries_searchConsole;
   "utils/sees/screenEntries/visibility": typeof utils_sees_screenEntries_visibility;

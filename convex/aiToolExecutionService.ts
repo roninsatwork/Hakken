@@ -73,6 +73,8 @@ const MEMBER_READABLE_HANDLERS: ReadonlySet<string> = new Set([
   "assistant.insights.read",
   // The company's credits, as the member can already read them on Usage (usage-for-clients-plan-2026-11-23.md).
   "assistant.usage.read",
+  // Keyword research's pages, as the member can already open them, from what they have saved (keyword-research-ask-hakken-plan-2026-12-03.md).
+  "assistant.keywordResearch",
   // A chart under an answer, drawn from the Search Console figures a member can already open (hakken-tasks-plan.md, 2.1).
   "assistant.chart",
   // A chart from the page the conversation started on, redrawn from that page's own figures (ask-hakken-every-chart-page-plan-2026-11-03.md).

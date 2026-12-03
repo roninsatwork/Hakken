@@ -30,7 +30,8 @@ import { AddTickedToList, KeywordOpener, useOpenKeyword } from "../../_component
 import { DifficultyCell, FigureCell } from "../../_components/ResearchCells";
 import { COMPETITORS_HREF } from "../../_components/useLookup";
 import { ResearchFrame } from "../../_components/ResearchFrame";
-import { ResearchSees } from "../../_components/ResearchSees";
+import { ResearchSees, useResearchNames } from "../../_components/ResearchSees";
+import { competitorEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { competitorStartSees } from "@/convex/utils/sees/research";
 
 type Gap = NonNullable<FunctionReturnType<typeof api.keywordResearchCompetitors.competitorGap>>;
@@ -63,6 +64,7 @@ export default function CompetitorStartPage() {
   const tk = useTranslations("keywordResearch");
   const tc = useTranslations("keywordResearch.columns");
   const ti = useTranslations("sites.common.intents");
+  const names = useResearchNames();
   const pathname = usePathname();
   const params = useParams<{ rivalSiteId: string }>();
   const search = useSearchParams();
@@ -142,7 +144,7 @@ export default function CompetitorStartPage() {
         />
       }
     >
-        <ResearchSees screen="competitor" seen={gap ? competitorStartSees(gap, siteId) : gap} />
+        <ResearchSees screen="competitor" seen={gap ? competitorStartSees(gap, siteId) : gap} eye="competitor" data={gap ? competitorEye(gap, names, sorted) : undefined} siteId={siteId} />
 
         <FigureRow>
           <Figure

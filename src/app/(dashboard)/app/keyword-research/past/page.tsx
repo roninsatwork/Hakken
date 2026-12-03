@@ -14,6 +14,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { pastEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { researchStartSees } from "@/convex/utils/sees/research";
 import { CUT_COLUMN, RecordLinkCell } from "../../sites/_components/SiteCells";
 import { ListDownload } from "../../sites/_components/SiteDownloads";
@@ -23,7 +24,7 @@ import { useSiteSearch } from "../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../sites/_components/useSiteSort";
 import { ResearchFrame } from "../_components/ResearchFrame";
 import { DifficultyCell, FigureCell, ResearchPositionCell, useCountryName } from "../_components/ResearchCells";
-import { ResearchSees } from "../_components/ResearchSees";
+import { ResearchSees, useResearchNames } from "../_components/ResearchSees";
 import { INTENTS, isIntent } from "../_components/researchWords";
 import { lookupHref } from "../_components/useLookup";
 
@@ -82,13 +83,14 @@ export default function PastLookupsPage() {
   const all = lookups ?? [];
   const oldest = all.length > 0 ? Math.min(...all.map((row) => row.openedAt)) : null;
   const figure = (value: number) => (lookups ? formatNumber(value) : "…");
+  const names = useResearchNames();
 
   return (
     <ResearchFrame
       current="past"
       header={<PageHeader divider icon={<TextSearch className="h-6 w-6 text-brand" />} title={t("past.title")} description={t("past.description")} />}
     >
-      <ResearchSees screen="start" seen={lookups && lists && researchStartSees(lookups, lists)} />
+      <ResearchSees screen="start" seen={lookups && lists && researchStartSees(lookups, lists)} eye="past" data={lookups ? pastEye(lookups, names, rows ?? lookups) : undefined} />
       <FigureRow columns={4}>
         <Figure label={t("past.figures.lookedUp")} value={figure(all.length)} detail={oldest ? t("past.figures.since", { day: formatDate(oldest, { options: { day: "numeric", month: "long" } }) }) : null} />
         <Figure label={t("past.figures.top10")} value={figure(all.filter((row) => row.position !== null && row.position <= TOP_TEN).length)} detail={t("past.figures.top10Detail")} />

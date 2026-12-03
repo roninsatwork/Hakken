@@ -15,6 +15,8 @@ const TOOL_FEATURES: Readonly<Record<string, MenuFeature>> = {
   "assistant.insights.read": MENU_FEATURES.insights,
   "assistant.site.overview": MENU_FEATURES.visibility,
   "assistant.ai.mentions": MENU_FEATURES.visibility,
+  // Keyword research sits in Visibility's menu and is switched with it, as its pages are.
+  "assistant.keywordResearch": MENU_FEATURES.visibility,
   "assistant.tasks.propose": MENU_FEATURES.hakkenTasks,
   "assistant.tasks.proposeReport": MENU_FEATURES.hakkenTasks,
   "assistant.tasks.proposeChartReport": MENU_FEATURES.hakkenTasks,

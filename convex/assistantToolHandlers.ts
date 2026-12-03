@@ -8,6 +8,7 @@ import { SEARCH_CONSOLE_SCREENS } from "./utils/searchConsoleAskScreens";
 import { VISIBILITY_SCREENS } from "./utils/visibilityAskScreens";
 import { OPENING_PERIOD, isCalendarPeriod, type CalendarPeriod } from "./utils/calendarPeriods";
 import { CREDIT_SECTIONS, type CreditSection } from "./creditKinds";
+import { RESEARCH_SCREENS } from "./utils/sees/eyeData/keywordResearch";
 
 /**
  * The Assistant's company-figure reads, as tool handlers
@@ -206,6 +207,25 @@ export const ASSISTANT_FIGURE_HANDLERS: Record<string, (input: ToolHandlerExecut
   "assistant.tasks.open": async (input) => {
     if (!input.companyId) return NO_COMPANY_FIGURES;
     return await input.ctx.runQuery(internal.assistantReads.openTasksInternal, { companyId: input.companyId });
+  },
+  /**
+   * Keyword research's seven pages, through the pages' own reads (keyword-research-ask-hakken-plan-2026-12-03.md): only
+   * what is saved, never a lookup bought, never money.
+   */
+  "assistant.keywordResearch": async (input) => {
+    if (!input.companyId) return NO_COMPANY_FIGURES;
+    const screen = stringArg(input.args, "screen");
+    if (!(RESEARCH_SCREENS as readonly string[]).includes(screen)) return { ok: false, problem: `screen must be one of: ${RESEARCH_SCREENS.join(", ")}.` };
+    const key = optionalStringArg(input.args, "key");
+    const website = optionalStringArg(input.args, "website");
+    const competitor = optionalStringArg(input.args, "competitor");
+    return await input.ctx.runQuery(internal.assistantKeywordResearchReads.keywordResearchScreenInternal, {
+      companyId: input.companyId,
+      screen: screen as (typeof RESEARCH_SCREENS)[number],
+      ...(key ? { key } : {}),
+      ...(website ? { website } : {}),
+      ...(competitor ? { competitor } : {}),
+    });
   },
   /** The company's credits, as its Usage pages show them (usage-for-clients-plan-2026-11-23.md). */
   "assistant.usage.read": async (input) => {

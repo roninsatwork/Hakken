@@ -7,6 +7,7 @@ import { DASHBOARD_SCREENS } from "./screenEntries/dashboard";
 import { GENERATIVE_SEARCH_SCREENS } from "./screenEntries/generativeSearch";
 import { GOOGLE_ANALYTICS_SCREENS } from "./screenEntries/googleAnalytics";
 import { INSIGHTS_SCREENS } from "./screenEntries/insights";
+import { KEYWORD_RESEARCH_SCREENS } from "./screenEntries/keywordResearch";
 import { SEARCH_CONSOLE_SCREENS } from "./screenEntries/searchConsole";
 import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
 
@@ -80,6 +81,7 @@ export const SEES_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about
   ...BING_SCREENS,
   ...CLARITY_SCREENS,
   ...VISIBILITY_SCREENS,
+  ...KEYWORD_RESEARCH_SCREENS,
   ...GENERATIVE_SEARCH_SCREENS,
   ...INSIGHTS_SCREENS,
   ...DASHBOARD_SCREENS,

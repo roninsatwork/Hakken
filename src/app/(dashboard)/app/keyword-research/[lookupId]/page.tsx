@@ -8,6 +8,7 @@ import { ArrowRight, Plus, TextSearch } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { keywordEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { lookupSees } from "@/convex/utils/sees/research";
 import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
@@ -29,7 +30,7 @@ import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFo
 import { newListHref } from "../_components/KeywordActions";
 import { LookupState } from "../_components/LookupState";
 import { ResearchFrame } from "../_components/ResearchFrame";
-import { ResearchSees } from "../_components/ResearchSees";
+import { ResearchSees, useResearchNames } from "../_components/ResearchSees";
 import { OneLine, useCountryName } from "../_components/ResearchCells";
 import { IDEA_KINDS, difficultyWord, isIntent, readableAddress } from "../_components/researchWords";
 import { PAST_LOOKUPS_HREF, ideasHref, lookupHref, useLookupOverview, type LookupOverview } from "../_components/useLookup";
@@ -54,6 +55,7 @@ export default function KeywordPage() {
   const t = useTranslations("keywordResearch.keyword");
   const tk = useTranslations("keywordResearch");
   const countryName = useCountryName();
+  const names = useResearchNames();
   const lookup = useLookupOverview();
   // The lookup's layout draws the loading and not-found states.
   if (!lookup) return null;
@@ -83,7 +85,7 @@ export default function KeywordPage() {
         />
       }
     >
-      <ResearchSees screen="overview" seen={lookupSees(lookup)} />
+      <ResearchSees screen="overview" seen={lookupSees(lookup)} eye="keyword" data={keywordEye(lookup, names)} siteId={lookup.forWebsite?.siteId} />
       {lookup.sample ? <Notice>{tk("sample")}</Notice> : null}
       <LookupState lookup={lookup} />
       {lookup.overview ? <KeywordFigures lookup={lookup} figures={lookup.overview} /> : null}
