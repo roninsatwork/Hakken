@@ -47,6 +47,9 @@ const seesFactValidator = v.object({
 });
 
 export const insightsTables = {
+  // The Insights section was taken out on 4 December 2026 (insights-removal-2026-12-04.md). Its tables stay, with their
+  // rows, for the new one; those nothing reads now keep no index, as an index is written on every change and paid for.
+  // The new section adds back the ones it reads.
   /**
    * One finding: a story the team found in a website's sources, what it is
    * worth, what to do, and how we'll know — its words with the figures filled
@@ -95,10 +98,7 @@ export const insightsTables = {
     /** Why the Editor sent it back, or what it changed. */
     editorNote: v.optional(v.string()),
     createdAt: v.number(),
-  })
-    .index("by_hold_week", ["companyWebsiteId", "week"])
-    // A website's next checks, for the Executive summary's "what Hakken does next".
-    .index("by_hold_check", ["companyWebsiteId", "status", "checkOn"]),
+  }),
 
   /**
    * A website's week: the run's verdict in one sentence, what was read and
@@ -120,10 +120,7 @@ export const insightsTables = {
     /** The executive summary's scorecard and charts, worked out in the run and kept with the week (§8). */
     summary: v.optional(weekSummaryValidator),
     createdAt: v.number(),
-  })
-    .index("by_hold_week", ["companyWebsiteId", "week"])
-    .index("by_company_week", ["companyId", "week"])
-    .index("by_created", ["createdAt"]),
+  }),
 
   /**
    * The change log (I25): each change Hakken sees on a website — a page
@@ -148,9 +145,7 @@ export const insightsTables = {
     after: v.number(),
     result: changeResultValidator,
     createdAt: v.number(),
-  })
-    .index("by_hold_kind_from", ["companyWebsiteId", "kind", "from"])
-    .index("by_company_created", ["companyId", "createdAt"]),
+  }),
 
   /**
    * How findings turned out, counted (§2.7, I7): kept after the findings
@@ -164,7 +159,7 @@ export const insightsTables = {
     wrong: v.number(),
     unclear: v.number(),
     updatedAt: v.number(),
-  }).index("by_company_specialist", ["companyId", "specialist"]),
+  }),
 
   /**
    * Learnings across every company (I30), from totals only: each kind of
@@ -221,10 +216,7 @@ export const insightsTables = {
     decidedAt: v.optional(v.number()),
     decidedBy: v.optional(v.id("users")),
     createdAt: v.number(),
-  })
-    .index("by_hold_area_created", ["companyWebsiteId", "area", "createdAt"])
-    .index("by_hold_kind_target", ["companyWebsiteId", "kind", "target"])
-    .index("by_created", ["createdAt"]),
+  }),
 
   /**
    * A website's buyer-question panel (I28, phase 12): built by the AI
@@ -265,9 +257,7 @@ export const insightsTables = {
     baseline: v.optional(v.object({ visits: v.number(), enquiries: v.number(), from: v.string(), to: v.string() })),
     result: v.optional(v.object({ visits: v.number(), enquiries: v.number(), from: v.string(), to: v.string() })),
     createdAt: v.number(),
-  })
-    .index("by_hold_key", ["companyWebsiteId", "key"])
-    .index("by_hold_status", ["companyWebsiteId", "status"]),
+  }),
 
   /**
    * The daily quick check (§2, phase 2): fixed rules, no AI, so what breaks is
@@ -288,7 +278,7 @@ export const insightsTables = {
     held: v.number(),
     grew: v.number(),
     updatedAt: v.number(),
-  }).index("by_kind", ["kind"]),
+  }),
 
   /**
    * The research's history (utils/insightHistory.ts; Anthony, 2026-10-12, "go
@@ -308,7 +298,7 @@ export const insightsTables = {
     /** Google cut the list it answered: the rows past what Hakken reads are left out. */
     cut: v.optional(v.boolean()),
     fetchedAt: v.number(),
-  }).index("by_hold_kind_month", ["companyWebsiteId", "kind", "month"]),
+  }),
 
   /**
    * Each Insights screen's "What Hakken sees" box as its specialist wrote it
@@ -330,7 +320,7 @@ export const insightsTables = {
     page: v.union(v.string(), v.null()),
     certainty: v.optional(v.string()),
     pickedAt: v.number(),
-  }).index("by_hold_search", ["companyWebsiteId", "search"]),
+  }),
 
   insightScreenBoxes: defineTable({
     companyId: v.id("companies"),
@@ -344,7 +334,7 @@ export const insightsTables = {
     /** The period it was written for, on a screen with a period picker (`view.chosen.id`). */
     period: v.optional(v.string()),
     createdAt: v.number(),
-  }).index("by_hold_screen", ["companyWebsiteId", "screen"]),
+  }),
 
   /**
    * Keyword cannibalisation (docs/plans/active/insights-intelligence-plan.md
@@ -363,7 +353,7 @@ export const insightsTables = {
     /** The finding the run wrote for the group, when it wrote one. */
     findingId: v.optional(v.id("insightFindings")),
     createdAt: v.number(),
-  }).index("by_hold_rank", ["companyWebsiteId", "rank"]),
+  }),
 
   /**
    * Page decisions (docs/plans/active/insights-intelligence-plan.md phase 4):
@@ -380,7 +370,7 @@ export const insightsTables = {
     /** Every page decided, the ones not kept included. */
     pages: v.optional(v.number()),
     createdAt: v.number(),
-  }).index("by_hold_part", ["companyWebsiteId", "part"]),
+  }),
 
   /**
    * The reports Hakken writes, frozen as written (§4.1, §4.2, I6): the weekly
@@ -402,9 +392,7 @@ export const insightsTables = {
     body: reportBodyValidator,
     runId: v.optional(v.id("agentRuns")),
     createdAt: v.number(),
-  })
-    .index("by_company_created", ["companyId", "createdAt"])
-    .index("by_hold_kind_period", ["companyWebsiteId", "kind", "period"]),
+  }),
 
   /**
    * What Hakken sees, written by the Insights team when the eye is pressed
@@ -521,7 +509,7 @@ export const insightsTables = {
     approvedBy: v.optional(v.id("users")),
     /** Why it couldn't be made: one of `FAILED_WHYS`, which the screen words in the reader's language. */
     failedWhy: v.optional(v.string()),
-  }).index("by_hold_status", ["companyWebsiteId", "status", "startedAt"]),
+  }),
 
   /** A review's facts, then its words as each writing step saves them: one part a document. */
   structureReviewParts: defineTable({
@@ -534,6 +522,6 @@ export const insightsTables = {
     sections: v.optional(v.array(sectionWordsValidator)),
     pages: v.optional(v.array(pageWordsValidator)),
     plan: v.optional(planWordsValidator),
-  }).index("by_review_kind_part", ["reviewId", "kind", "part"]),
+  }),
 };
 

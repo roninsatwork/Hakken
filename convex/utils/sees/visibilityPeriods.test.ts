@@ -94,7 +94,7 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
 
     test(`${period}: pages with nothing to compare say nothing untrue`, () => {
       const quiet: Array<[string, unknown]> = [
-        ["visibility.audit", auditSeen(UNDATED.audit, own, null, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" })],
+        ["visibility.audit", auditSeen(UNDATED.audit, own, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" })],
         ["visibility.radarOverview", radarSeen(UNDATED.radar, { rivalsNotYou: "Questions naming rivals and not you" })],
       ];
       for (const [screen, data] of quiet) expect(said(screen, data), screen).toEqual([]);
@@ -295,7 +295,7 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
       const pages: Array<[string, unknown, RegExp, number]> = [
         ["visibility.overview", overviewSeen(own, UNDATED.extras, engine, { middle: "The rival in the middle of your group", shared: "searches you share" }), /^morehandles\.co\.uk: (estimated visitors from Google|searches ranked for)/, enough],
         ["visibility.competitors", sideBySideSeen(NEWEST as never, COMPARED as never, lines as never, MOVES_LATELY as never, { middle: "The rival in the middle of your group", youAbove: "Searches where you rank above it" }), /^morehandles\.co\.uk: estimated visitors from Google/, enough],
-        ["visibility.audit", auditSeen(AUDIT as never, own, null, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" }), /^morehandles\.co\.uk: broken pages/, enough],
+        ["visibility.audit", auditSeen(AUDIT as never, own, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" }), /^morehandles\.co\.uk: broken pages/, enough],
         ["visibility.aiMentions", aiMentionsSeen((UNDATED.aiMentions as never[]), own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" }), /^(ChatGPT|Perplexity|Gemini|Claude): /, begun(period) ? 2 : 3],
         // Generative Search's Mentions hands its eye the same figures (generative-search-mentions-plan-2026-11-24.md, G6).
         ["generativeSearch.mentions", aiMentionsSeen((UNDATED.aiMentions as never[]), own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" }), /^(ChatGPT|Perplexity|Gemini|Claude): /, begun(period) ? 2 : 3],

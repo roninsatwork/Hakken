@@ -11,6 +11,8 @@ status: Current
 ---
 # Insights Strategy And Planning
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** Insights strategy and planning
 > **Reviewed:** 26 October 2026, 12:05:32 GMT (Europe/London)
 > **Source path:** `docs/end-user/insights-strategy-and-planning.md` · **Status:** Current

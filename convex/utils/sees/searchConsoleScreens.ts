@@ -112,11 +112,8 @@ export function lowCtrSees(list: ListFigures): Seen {
 /** Pages competing. */
 export function competingSees(list: ListFigures): Seen {
   if (list.rows === 0) return seen([{ code: "noneCompeting" }]);
-  return seen(
-    [{ code: "competing", a: list.rows, b: list.pagesInvolved ?? 0 }, { code: "splitsClicks" }],
-    // Which page owns each keyword is Keyword cannibalisation's specialist's to say (insights-one-voice-plan.md phase 5): one voice.
-    [{ code: "pickOne", link: "seeCannibalisation", to: { url: "/app/insights/cannibalisation" } }],
-  );
+  // Its step to Insights' Keyword cannibalisation went with the section on 4 December 2026 (insights-removal-2026-12-04.md).
+  return seen([{ code: "competing", a: list.rows, b: list.pagesInvolved ?? 0 }, { code: "splitsClicks" }]);
 }
 
 /** Brand and non-brand. */

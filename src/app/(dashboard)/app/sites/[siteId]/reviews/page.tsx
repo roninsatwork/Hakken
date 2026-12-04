@@ -14,7 +14,6 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { useSiteDrafts } from "../../_components/useSiteDrafts";
 import { CUT_COLUMN, RecordLinkCell } from "../../_components/SiteCells";
 import { formatDay, formatNumber } from "../../_components/siteFormat";
 import { ListDownload } from "../../_components/SiteDownloads";
@@ -55,7 +54,6 @@ export default function ReviewsPage() {
   const router = useRouter();
   const recordHref = useSiteRecordHref(siteId);
   const officeName = useOfficeName();
-  const drafts = useSiteDrafts(siteId, "REVIEWS", site?.host ?? "site");
   const officeId = useOfficeId();
   const data = useQuery(api.siteReviews.yourReviews, { siteId, ...(officeId ? { officeId } : {}) });
   // The competitors' months are a read of their own, so Reviews reads no more than its budget (reviews-redo-plan-2026-12-01.md).
@@ -122,23 +120,6 @@ export default function ReviewsPage() {
         action={data ? <OfficeSwitch offices={data.offices} open={officeId ?? null} allOffices /> : undefined}
       />
       <SiteSees screen="reviews" seen={data?.seen} data={seen} />
-      {/* Hakken's drafted fixes (insights-analyst-plan.md I23, I39): approved and copied, or dismissed, on each draft's own page. */}
-      {drafts.shown ? (
-        <>
-          <DataTable
-            rows={drafts.pager.pageRows}
-            rowKey={(row) => row.draftId}
-            onRowClick={(row) => router.push(drafts.href(row.draftId))}
-            search={drafts.search}
-            filters={drafts.filters}
-            cardHeader={<TableBar footer={drafts.pager.footer} noun="results" title={drafts.title} actions={drafts.download} />}
-            empty={drafts.empty}
-            footer={drafts.pager.footer}
-            columns={drafts.columns}
-          />
-          {drafts.link}
-        </>
-      ) : null}
       {data && data.listings.length === 0 ? <LocalSetupNotice siteId={siteId} reason="noOffice" /> : null}
 
       {figures && theirs ? (

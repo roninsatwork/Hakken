@@ -13,7 +13,6 @@ import { v } from "convex/values";
  */
 
 export const DECIDERS = ["AGENT", "RULE"] as const;
-export type Decider = (typeof DECIDERS)[number];
 export const deciderValidator = v.union(...DECIDERS.map((decider) => v.literal(decider)));
 
 /** The fields a judgement is kept with — optional, so one kept before the standard reads as the rule's. */
@@ -25,26 +24,3 @@ export const decidedFields = {
   /** The rule's reading the decision was made on (`readingOf`). */
   signature: v.optional(v.string()),
 };
-export type Decided = { decidedBy?: Decider; decidedWeek?: string; why?: string; signature?: string };
-
-/**
- * An agent's reason as kept, whole: trimmed, never cut (Anthony, 13 October
- * 2026, on a 300-character cap nobody asked for: "who asked for a cap").
- * Nothing when it gave none.
- */
-export function whyText(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-/** A short, stable reading of what the rule saw: the same parts, the same reading. */
-export function readingOf(parts: ReadonlyArray<string | number | boolean | null | undefined>): string {
-  const text = parts.map((part) => (part === null || part === undefined ? "" : String(part))).join("|");
-  let hash = 5381;
-  for (let at = 0; at < text.length; at += 1) hash = ((hash * 33) ^ text.charCodeAt(at)) >>> 0;
-  return `${parts.length}.${hash.toString(36)}`;
-}
-
-/** Whether last week's decision stands: its agent decided it on the reading the rule makes again now. */
-export function stillDecided(now: Pick<Decided, "signature">, before: Decided | undefined | null): boolean {
-  return Boolean(before && before.decidedBy === "AGENT" && now.signature && before.signature === now.signature);
-}

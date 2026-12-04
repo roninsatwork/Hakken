@@ -1,7 +1,5 @@
 import { v } from "convex/values";
 import type { InsightsRole } from "./agentRoles";
-import { fillFacts, type Fact } from "./insightFacts";
-import { typedNumbers } from "./insightEditor";
 
 /**
  * Each Insights screen's "What Hakken sees" box, written by its discipline's
@@ -19,11 +17,6 @@ import { typedNumbers } from "./insightEditor";
 export const BOX_SCREENS = ["ENQUIRIES", "AI_SEARCH", "LEADERBOARDS", "MEASUREMENT", "OPPORTUNITIES", "STRATEGY", "FUNNEL", "TRACK_RECORD", "PAGE_DECISIONS"] as const;
 export type BoxScreen = (typeof BOX_SCREENS)[number];
 export const boxScreenValidator = v.union(...BOX_SCREENS.map((screen) => v.literal(screen)));
-
-/** Sentences a box keeps at most. */
-const MOST_SAYS = 3;
-/** Figures a specialist is given for its boxes at most. */
-export const MOST_BOX_FACTS = 220;
 
 type BoxSpec = {
   role: InsightsRole;
@@ -106,59 +99,9 @@ export const BOX_FORMAT = [
   "A screen may come with `about`: what it lists, in words, to say what matters most from; its figures are still only the facts given.",
 ].join("\n");
 
-/** The facts a screen's box is written from: its discipline's, at most `MOST_BOX_FACTS`. */
-export function factsForBox(screen: BoxScreen, facts: readonly Fact[]): Fact[] {
-  return facts.filter((fact) => BOXES[screen].facts.some((start) => fact.key.startsWith(start))).slice(0, MOST_BOX_FACTS);
-}
-
-/**
- * A specialist's boxes, each sentence filled from its facts — kept only when
- * every figure it names is held and none is typed — for the screens it was
- * asked about; a box with no sentence left isn't kept.
- */
-export function boxesFrom(answer: unknown, screens: readonly BoxScreen[], facts: ReadonlyMap<string, Fact>): Array<{ screen: BoxScreen; says: string[] }> {
-  const raw = (answer && typeof answer === "object" ? answer : {}) as { boxes?: unknown };
-  const out = new Map<BoxScreen, string[]>();
-  for (const entry of Array.isArray(raw.boxes) ? raw.boxes : []) {
-    const { screen, says } = (entry ?? {}) as { screen?: unknown; says?: unknown };
-    if (typeof screen !== "string" || !(screens as readonly string[]).includes(screen) || out.has(screen as BoxScreen)) continue;
-    const kept = (Array.isArray(says) ? says : []).flatMap((line) => {
-      if (typeof line !== "string" || !line.trim() || typedNumbers(line).length > 0) return [];
-      const filled = fillFacts(line.trim(), facts);
-      return filled.missing.length > 0 ? [] : [filled.text];
-    }).slice(0, MOST_SAYS);
-    if (kept.length > 0) out.set(screen as BoxScreen, kept);
-  }
-  return [...out].map(([screen, says]) => ({ screen, says }));
-}
-
-/** The screens written at one point of the week: after the save, or after Page decisions (`afterDecisions`). */
-export function boxScreensAt(afterDecisions: boolean): BoxScreen[] {
-  return BOX_SCREENS.filter((screen) => Boolean(BOXES[screen].afterDecisions) === afterDecisions);
-}
-
 /** The screens each specialist writes: one request each. */
 export function screensByRole(screens: readonly BoxScreen[] = BOX_SCREENS): Map<InsightsRole, BoxScreen[]> {
   const out = new Map<InsightsRole, BoxScreen[]>();
   for (const screen of screens) out.set(BOXES[screen].role, [...(out.get(BOXES[screen].role) ?? []), screen]);
   return out;
-}
-
-/** Each specialist's name as Ask Hakken says it. */
-const WRITERS: Partial<Record<InsightsRole, string>> = {
-  INSIGHTS_CONVERSION: "the Conversion specialist", INSIGHTS_AI_VISIBILITY: "the AI visibility specialist", INSIGHTS_MARKET: "the Market specialist",
-  INSIGHTS_MEASUREMENT: "the Measurement specialist", INSIGHTS_SEARCH: "the Search and content specialist", INSIGHTS_HEAD_OF_STRATEGY: "the Head of Strategy",
-  INSIGHTS_PAGE_DECISIONS: "the Page decisions specialist",
-};
-
-/** The boxes for Ask Hakken: what each screen says, as its specialist wrote it this week. */
-export function boxesForAssistant(boxes: ReadonlyArray<{ screen: BoxScreen; says: string[]; role: string; week: string }>) {
-  return {
-    rule: "What each Insights screen's summary box says, as its specialist wrote it. Give it as written when asked what a screen says; add detail from the screen when asked, never different advice.",
-    screens: boxes.map((box) => ({
-      screen: BOXES[box.screen].link,
-      says: box.says.join(" "),
-      written_by: `${WRITERS[box.role as InsightsRole] ?? "its specialist"}, in the week of ${box.week}`,
-    })),
-  };
 }

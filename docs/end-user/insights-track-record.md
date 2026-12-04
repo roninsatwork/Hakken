@@ -11,6 +11,8 @@ status: Current
 ---
 # Insights Track Record
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** Insights Track record
 > **Reviewed:** 26 October 2026, 14:10:32 GMT (Europe/London)
 > **Source path:** `docs/end-user/insights-track-record.md` · **Status:** Current

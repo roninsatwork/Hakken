@@ -52,8 +52,9 @@ const FORMS = new Set([
   // One review's own page: it holds one review and no chart, so it carries no box (Anthony, 1 December 2026, of the
   // Reviews plan's question 4: "ok"; reviews-redo-plan-2026-12-01.md).
   "src/app/(dashboard)/app/sites/[siteId]/reviews/review/page.tsx",
-  // Visibility's websites list, and a draft the team wrote: neither is one website's figures (the same decision).
+  // Visibility's websites list: not one website's figures (the same decision).
   "src/app/(dashboard)/app/sites/page.tsx",
+  // A fix the Insights team drafted: it only forwards an old link to Local now (insights-removal-2026-12-04.md).
   "src/app/(dashboard)/app/sites/[siteId]/drafts/[draftId]/page.tsx",
   // A keyword's and a page's countries: the record's own tab, under the record's box.
   "src/app/(dashboard)/app/search-console/[siteId]/keywords/keyword/countries/page.tsx",

@@ -85,7 +85,8 @@ export const INSIGHTS_ROLES = [
   "INSIGHTS_BEHAVIOUR",
   "INSIGHTS_EDITOR",
   "INSIGHTS_REPORT_WRITER",
-  // The site structure review, written on request rather than in the weekly run (site-structure-review-plan-2026-11-26.md).
+  // The site structure review's writer (site-structure-review-plan-2026-11-26.md). The review went with the Insights
+  // section on 4 December 2026 (insights-removal-2026-12-04.md); the agent stays, as the team's agents do.
   "INSIGHTS_STRUCTURE",
 ] as const;
 

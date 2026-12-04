@@ -198,7 +198,7 @@ type ExportLine = { line: string; group: string; order: number | string | null; 
  * it is refused while all of them are switched off.
  */
 export const exportSiteTable = moduleAction({
-  module: [MENU_FEATURES.insights, MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch, MENU_FEATURES.searchConsole, MENU_FEATURES.bingWebmaster, MENU_FEATURES.googleAnalytics, MENU_FEATURES.clarity],
+  module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch, MENU_FEATURES.searchConsole, MENU_FEATURES.bingWebmaster, MENU_FEATURES.googleAnalytics, MENU_FEATURES.clarity],
   args: { siteId: v.id("companyWebsites"), kind: exportKindValidator, sort: v.optional(v.string()), direction: sortDirectionArg },
   returns: v.object({ fileName: v.string(), csv: v.string(), rows: v.number(), complete: v.boolean() }),
   handler: async (ctx, args): Promise<{ fileName: string; csv: string; rows: number; complete: boolean }> => {

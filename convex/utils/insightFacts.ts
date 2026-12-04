@@ -32,14 +32,6 @@ export const factValidator = v.object({
 });
 export type Fact = Infer<typeof factValidator>;
 
-/** A period kept ready-made, and the spans compared with it. */
-export type FactWhich = "now" | "before" | "year";
-
-/** A fact's key: its parts joined by dots, each part's own dots and spaces kept as written (pages, searches, rivals). */
-export function factKey(...parts: Array<string | number>): string {
-  return parts.map((part) => String(part)).join(".");
-}
-
 /** The facts by key. */
 export function factsByKey(facts: readonly Fact[]): Map<string, Fact> {
   return new Map(facts.map((fact) => [fact.key, fact]));
@@ -50,25 +42,6 @@ export function shiftDay(day: string, days: number): string {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
-}
-
-/** How many days a span holds, both ends counted. */
-export function spanDays(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
-}
-
-/**
- * The three spans of a period ending on `newest`: the period, the same number
- * of days just before, and the same days a year before — 52 weeks back, so
- * each day falls on the same weekday, as Google Analytics' own are.
- */
-export function spansOf(newest: string, days: number): Record<FactWhich, { from: string; to: string }> {
-  const from = shiftDay(newest, -(days - 1));
-  return {
-    now: { from, to: newest },
-    before: { from: shiftDay(from, -days), to: shiftDay(from, -1) },
-    year: { from: shiftDay(from, -364), to: shiftDay(newest, -364) },
-  };
 }
 
 const COUNT = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
@@ -118,14 +91,4 @@ export function fillFacts(text: string, facts: ReadonlyMap<string, Fact>): { tex
     return formatFact(fact);
   });
   return { text: filled, missing };
-}
-
-/** A share as a percent fact's value: 0.073 → 7.3. Null when there is nothing to divide by. */
-export function percentOf(part: number, whole: number): number | null {
-  return whole > 0 ? Math.round((part / whole) * 1000) / 10 : null;
-}
-
-/** How much a figure moved, as a percent of where it was; null from nothing. */
-export function changeOf(now: number, before: number): number | null {
-  return before > 0 ? Math.round(((now - before) / before) * 1000) / 10 : null;
 }

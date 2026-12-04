@@ -18,7 +18,6 @@ import type { DataTableColumn } from "@/src/ui/components/screens/DataTable";
 const MENU_ROWS: readonly { id: string; feature: SwitchedFeature | null; name: string; description: string }[] = [
   { id: "dashboard", feature: null, name: "dashboard", description: "dashboard" },
   { id: "askPlatform", feature: null, name: "askPlatform", description: "askPlatform" },
-  { id: "insights", feature: MENU_FEATURES.insights, name: "insights", description: "insights" },
   { id: "visibility", feature: MENU_FEATURES.visibility, name: "sites", description: "visibility" },
   { id: "generativeSearch", feature: MENU_FEATURES.generativeSearch, name: "generativeSearch", description: "generativeSearch" },
   { id: "searchConsole", feature: MENU_FEATURES.searchConsole, name: "searchConsole", description: "searchConsole" },

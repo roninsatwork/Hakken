@@ -46,11 +46,11 @@ const STILL_TO_DO = new Set([
   // pages ("visibility.yourPages") left on 22 November 2026 with their own rules (own/visibilityBandsAndPages.ts).
   // A page's own screen ("visibility.pageRecord") left on 27 November 2026 with Way 3 (visibility-top-pages-and-page-detail-plan-2026-11-27.md).
   // Paid keywords ("visibility.paidKeywords") left on 30 November 2026 with Paid search (paid-search-removal-2026-11-30.md).
-  // Insights' screens outside the plan's twenty.
-  "insights.trackRecord", "insights.experiments", "insights.findingsSection", "insights.strategyService",
+  // Insights' four ("insights.trackRecord", "insights.experiments", "insights.findingsSection", "insights.strategyService")
+  // left on 4 December 2026 with the section (insights-removal-2026-12-04.md).
 ]);
 /** The list's size: lower it as pages leave, never raise it. */
-const STILL_TO_DO_MOST = 11;
+const STILL_TO_DO_MOST = 7;
 
 /**
  * Pages that show no one website's own figures, and so carry no eye (Anthony, 2026-11-03: "We dont need the eye on non

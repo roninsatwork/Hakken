@@ -136,7 +136,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
     case "visibility.aiShare": return shareSeen(UNDATED.share, engine);
     case "visibility.reviews": return reviewsSeen(REVIEWS_ANSWER as never, THEIRS_ANSWER as never, { business: REVIEWS_ANSWER.offices[0].name });
     case "visibility.reviewsRivals": return reviewsRivalsSeen(RIVALS_ANSWER as never, (source) => ({ GOOGLE: "Google", TRUSTPILOT: "Trustpilot", TRIPADVISOR: "Tripadvisor" } as Record<string, string>)[source]);
-    case "visibility.audit": return auditSeen(UNDATED.audit, own, null, check, { host: HOST, errors: "Pages with errors" });
+    case "visibility.audit": return auditSeen(UNDATED.audit, own, check, { host: HOST, errors: "Pages with errors" });
   }
   throw new Error(`No screen data written for ${screen}.`);
 }

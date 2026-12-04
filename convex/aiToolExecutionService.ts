@@ -69,8 +69,6 @@ const MEMBER_READABLE_HANDLERS: ReadonlySet<string> = new Set([
   "assistant.tasks.open",
   // What Hakken sees on a website's screens, as the member can already read them there (search-console-volatility-plan.md §8, HS7).
   "assistant.advice.read",
-  // Insights' findings, as the member can already read them in Insights (insights-analyst-plan.md I14).
-  "assistant.insights.read",
   // The company's credits, as the member can already read them on Usage (usage-for-clients-plan-2026-11-23.md).
   "assistant.usage.read",
   // Keyword research's pages, as the member can already open them, from what they have saved (keyword-research-ask-hakken-plan-2026-12-03.md).

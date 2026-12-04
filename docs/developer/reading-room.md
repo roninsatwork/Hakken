@@ -19,9 +19,9 @@ status: Current
 ## Route and data boundaries
 
 Reading room groups `src/app/(dashboard)/app/news/`, `knowledge/`,
-`helpful-content/` and `who-to-follow/`. It is distinct from
-`/app/insights`, the company's analysis section, and company Wiki/knowledge
-uploads. The reader shell remains under `_learn`; internal names and route
+`helpful-content/` and `who-to-follow/`. It is distinct from company
+Wiki/knowledge uploads, and from the Insights analysis section, which was
+taken out on 4 December 2026 to be started again. The reader shell remains under `_learn`; internal names and route
 segments do not all follow the latest navigation wording.
 
 Core modules include `convex/news.ts`, `knowledgeArticles.ts`,

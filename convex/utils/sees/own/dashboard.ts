@@ -1,4 +1,4 @@
-import { changeOf, wholeFrom } from "./insightsShared";
+import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
 
 /**

@@ -271,7 +271,7 @@ export async function clearOldDays(ctx: MutationCtx, holdId: Id<"companyWebsites
  * The checks a step made, kept: each page's row replaced, Google's counts for each reason moved with it, pages no
  * longer on the website's list gone, and the day's asks noted. A page Google gave no answer for keeps its last answer,
  * moved to the back of the queue. Dropped if the connection changed while the step ran: two properties' answers are
- * never mixed. Says the day's asks so far, whoever made them (`countOtherAsks`), or null when dropped.
+ * never mixed. Says the day's asks so far, as saved, or null when dropped.
  */
 export const saveChecks = internalMutation({
   args: {
@@ -311,25 +311,6 @@ export const saveChecks = internalMutation({
     return today.asked + args.asked;
   },
 });
-
-/**
- * Asks of Google's URL inspection made for the website outside these checks, counted on Google's day as theirs are, so
- * the day's limit keeps a fifth of Google's 2,000 in hand whoever asked (review fixes, 18 November 2026): the weekly
- * money-page checks (`moneyPageChecks.ts`) ask the same inspection for the same property, up to 12 pages. Today's row is
- * made from the newest before it, as the checks' own first save makes it. A website whose checks have never begun has
- * no row to count on, and none is made: a row of nothing would read on Indexing as every page checked. Those asks are
- * at most 12 a week, well inside the 400 kept in hand.
- */
-export async function countOtherAsks(ctx: MutationCtx, holdId: Id<"companyWebsites">, day: string, asked: number, failed: number, now = Date.now()): Promise<boolean> {
-  if (asked <= 0) return false;
-  if (!(await dayRowOf(ctx, holdId, day))) {
-    const begun = await ctx.db.query("pageIndexDays").withIndex("by_hold_day", (q) => q.eq("companyWebsiteId", holdId).lt("day", day)).first();
-    if (!begun) return false;
-  }
-  const today = await dayRowFor(ctx, holdId, day, null, now);
-  await ctx.db.patch(today._id, { asked: today.asked + asked, failed: today.failed + failed, updatedAt: now });
-  return true;
-}
 
 /**
  * The checks saved before 18 November 2026 brought in line once with the website's own sitemap: each check's "in the
@@ -526,7 +507,7 @@ export async function checkPagesStepHandler(ctx: ActionCtx, args: StepArgs): Pro
       if (!stopped && errors === round.length) stopped = "BUSY";
     }
     checked += made;
-    // The day's asks as saved, whoever made them (`countOtherAsks`): the limit holds against the money-page checks too.
+    // The day's asks as saved: the limit holds against every ask already counted on the day's row.
     const kept = await save(rows, goneNow, made, failed, stopped);
     if (stopped || kept === null) break;
     asked = Math.max(asked + made, kept);

@@ -105,7 +105,7 @@ export default function SiteAuditPage() {
   // What the eye reads (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10): the newest crawl's boxes and its
   // problems by their names on screen, and the newest visit against the one before it in the last 12 months.
   const te = useTranslations("sites.audit.eye");
-  const seen = useMemo(() => (audit && year ? auditSeen(audit, auditYearLine(site?.host ?? "", year), null, label, { host: site?.host ?? "", errors: te("errors") }) : undefined), [audit, year, site?.host, label, te]);
+  const seen = useMemo(() => (audit && year ? auditSeen(audit, auditYearLine(site?.host ?? "", year), label, { host: site?.host ?? "", errors: te("errors") }) : undefined), [audit, year, site?.host, label, te]);
 
   if (competitor) {
     return (

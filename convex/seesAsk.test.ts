@@ -491,11 +491,12 @@ describe("the eye on every page (sees-every-page-plan-2026-10-31.md, phase 1)", 
     expect(await t.run(async (ctx) => (await ctx.db.query("seesAnswers").collect()).length)).toBe(0);
   });
 
-  test("a page whose words are already the team's writes nothing new when pressed", async () => {
+  test("a page that keeps its own words writes nothing new when pressed", async () => {
     const t = harness();
     const { siteId, userId } = await seed(t);
     const user = t.withIdentity({ subject: userId });
-    await expect(user.mutation(api.seesAsk.askSees, { ...keywordsPage(siteId), screen: "insights.strategy", path: "/app/insights/strategy" })).rejects.toThrow("the team's own");
+    // Keyword research's pages keep their own words (screenEntries/keywordResearch.ts); Insights' did until 4 December 2026.
+    await expect(user.mutation(api.seesAsk.askSees, { ...keywordsPage(siteId), screen: "visibility.researchPast", path: "/app/keyword-research/past" })).rejects.toThrow("the team's own");
     await expect(user.mutation(api.seesAsk.askSees, { ...keywordsPage(siteId), screen: "somewhere.else" })).rejects.toThrow("no eye");
   });
 
@@ -504,7 +505,7 @@ describe("the eye on every page (sees-every-page-plan-2026-10-31.md, phase 1)", 
     const t = harness();
     const { companyId, siteId, userId } = await seed(t);
     await t.run(async (ctx) => {
-      await writeFeaturesOff(ctx, companyId, [MENU_FEATURES.googleAnalytics, MENU_FEATURES.searchConsole, MENU_FEATURES.insights]);
+      await writeFeaturesOff(ctx, companyId, [MENU_FEATURES.googleAnalytics, MENU_FEATURES.searchConsole]);
       await ctx.db.insert("agents", { name: "INSIGHTS_ANALYST", systemKey: "INSIGHTS_ANALYST", modelId: "test", thinkingMode: false, isActive: true, createdAt: 1, updatedAt: 1 });
     });
     const user = t.withIdentity({ subject: userId });

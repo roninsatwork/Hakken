@@ -218,7 +218,7 @@ export const listMySites = moduleQuery({
  * the same website header (generative-search-mentions-plan-2026-11-24.md, G1).
  */
 export const getMySite = moduleQuery({
-  module: [MENU_FEATURES.insights, MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch],
+  module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch],
   args: { siteId: v.id("companyWebsites") },
   returns: v.union(v.null(), v.object({
     ...holdSummaryValidator.fields,

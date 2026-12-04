@@ -110,8 +110,8 @@ const COUNTS: Record<string, Measure> = {
   brandClicks: { words: "clicks on searches for the brand", kind: "count" },
   /** Visits on an average day of a part of the week: Visits' weekends against weekdays (pageOwnFindings.ts). */
   visitsADay: { words: "visits a day", kind: "count" },
-  // Insights' own (own/insights.ts, ask-hakken-every-chart-page-plan-2026-11-03.md section 9): its screens count
-  // enquiries, and its scorecard and leagues name figures no other section keeps. Last, so no other table's main figure changes.
+  // First named for Insights' pages (ask-hakken-every-chart-page-plan-2026-11-03.md section 9), which went on 4 December
+  // 2026; kept, as any page's figures may use the same names. Last, so no other table's main figure changes.
   enquiries: { words: "enquiries", kind: "count" },
   visitors: { words: "visitors", kind: "count" },
   googleVisits: { words: "visits from Google", kind: "count" },
@@ -310,7 +310,7 @@ const SCORES: Record<string, Measure> = {
   pageRank: { words: "page rank", kind: "score" },
   difficulty: { words: "how hard it is to rank for", kind: "score", lessIsBetter: true },
   volatility: { words: "how much the results moved", kind: "score" },
-  // Insights' (own/insights.ts): how many it takes for one enquiry, a visit counted for each Google click, a league's strength.
+  // First named for Insights' pages (gone 4 December 2026): how many it takes for one enquiry, a visit for each Google click, a strength.
   visitsPerEnquiry: { words: "visits for one enquiry", kind: "score", lessIsBetter: true },
   // The client Dashboard's own (own/dashboard.ts), by its boxes' names: the visits it took for one sale (Bought), or for one
   // event where there's no shop (Events), as the redone Overview says "100 sales" and "events for every 100 visits".
@@ -373,7 +373,7 @@ const PERCENTS: Record<string, Measure> = {
   boughtRatePercent: { words: "visitors who bought", kind: "percent", weighBy: "visits" },
   scrolledToBottomRatePercent: { words: "scrolled to the bottom", kind: "percent", weighBy: "visits" },
   cameBackRatePercent: { words: "came back later", kind: "percent", weighBy: "visits" },
-  // Insights' (own/insights.ts): its enquiries as a share of visits, of the whole and of the market.
+  // First named for Insights' pages (gone 4 December 2026): enquiries as a share of visits, of the whole and of the market.
   enquiryRatePercent: { words: "enquiry rate", kind: "percent", weighBy: "visits" },
   enquiriesSharePercent: { words: "share of enquiries", kind: "percent", ofWhole: true },
   visitsSharePercent: { words: "share of visits", kind: "percent", ofWhole: true },

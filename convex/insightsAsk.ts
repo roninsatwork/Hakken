@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { ActionCtx } from "./_generated/server";
+import { internalQuery, type ActionCtx } from "./_generated/server";
 import { generateTextWithResolvedModel } from "./aiProviderRegistry";
 import { failureSummary } from "./roleRuns";
 import type { TeamMember } from "./insightsTeam";
@@ -78,13 +78,30 @@ export async function modelFor(ctx: ActionCtx, args: AskRun, member: TeamMember 
   });
 }
 
+/**
+ * A run's full successful answer to the same question, rather than a truncated log preview, reused only inside its own
+ * company's run; and how often it failed. Moved here from the weekly run's steps when the Insights section was taken
+ * out (insights-removal-2026-12-04.md): the eye's writers still ask through `ask`.
+ */
+export const modelAnswer = internalQuery({
+  args: { runId: v.id("agentRuns"), companyId: v.id("companies"), requestKey: v.string() },
+  returns: v.object({ answer: v.union(v.string(), v.null()), failures: v.number() }),
+  handler: async (ctx, args) => {
+    const run = await ctx.db.get(args.runId);
+    if (!run || run.companyId !== args.companyId) throw appError("UPSTREAM_FAILURE", "This model answer belongs to another company or run.");
+    if (run.status !== "RUNNING" && run.status !== "QUEUED") throw appError("CONFLICT", "This run has stopped; no model is asked again.");
+    const rows = await ctx.db.query("agentLogs").withIndex("by_run_request", (q) => q.eq("runId", args.runId).eq("requestKey", args.requestKey)).order("desc").take(3);
+    return { answer: rows.find((row) => row.outcome === "SUCCESS" && row.companyId === args.companyId)?.completeResponse ?? null, failures: rows.filter((row) => row.outcome === "FAILED").length };
+  },
+});
+
 /** Ask the model, record the call and its cost on the run, and give back its JSON (or null). */
 export async function ask(ctx: ActionCtx, args: AskRun, member: TeamMember | undefined, what: string, system: string, prompt: string, limitMs: number = ASK_LIMIT_MS, accepts?: (answer: unknown) => boolean, cachedOnly = false, thinkingLevel?: "MINIMAL" | "LOW" | "MEDIUM" | "HIGH", maxOutputTokens?: number): Promise<unknown> {
   const model = await modelFor(ctx, args, member);
   // The system brief and resolved configuration are part of the identity: changed instructions never reuse an old answer.
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(stableStringify({ what, system, prompt, model, temperature: 0.2, ...(thinkingLevel ? { thinkingLevel } : {}), ...(maxOutputTokens ? { maxOutputTokens } : {}) })));
   const requestKey = Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
-  const held = await ctx.runQuery(internal.insightsRunSteps.modelAnswer, { runId: args.runId, companyId: args.companyId, requestKey });
+  const held = await ctx.runQuery(internal.insightsAsk.modelAnswer, { runId: args.runId, companyId: args.companyId, requestKey });
   if (held.answer !== null) {
     const answer = readJson(held.answer);
     if (!accepts || accepts(answer)) return answer;

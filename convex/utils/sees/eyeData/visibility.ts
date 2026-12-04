@@ -288,7 +288,7 @@ export function auditYearLine(host: string, visits: ReadonlyArray<{ day: string;
   return { host, isYou: true, points, before: null };
 }
 
-export function auditSeen(audit: Audit, line: Line | undefined, moneyPages: unknown, label: (check: string) => string, names: Words) {
+export function auditSeen(audit: Audit, line: Line | undefined, label: (check: string) => string, names: Words) {
   return {
     crawl: {
       day: audit.day, pagesCrawled: audit.pagesCrawled, pagesFound: audit.pagesFound, onPageScore: audit.onPageScore, turnedAway: audit.turnedAway ? 1 : 0,
@@ -296,7 +296,6 @@ export function auditSeen(audit: Audit, line: Line | undefined, moneyPages: unkn
       names: { errors: names.errors ?? "" },
     },
     crawls: checksFor(line, { brokenPages: (point) => point.brokenPages, onPageScore: (point) => point.onPageScore, crawledPages: (point) => point.crawledPages }, { host: names.host ?? "" }),
-    ...(moneyPages ? { moneyPages } : {}),
   };
 }
 

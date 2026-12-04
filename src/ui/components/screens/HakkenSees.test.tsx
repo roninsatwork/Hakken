@@ -428,7 +428,6 @@ describe("HakkenSees and its eye", () => {
     it("names the page by its address, for what the chat is told", () => {
       expect(standInScreen("searchConsole", "/app/search-console/site_1/pages-competing", "site_1")).toBe("searchConsole.pagesCompeting");
       expect(standInScreen("googleAnalytics", "/app/analytics/site_1", "site_1")).toBe("googleAnalytics.overview");
-      expect(standInScreen("insights", "/app/insights/page-reviews/page")).toBe("insights.pageReviewsPage");
     });
   });
 

@@ -21,24 +21,6 @@ export const INSIGHT_SPECIALISTS = [
 ] as const;
 export type InsightSpecialist = (typeof INSIGHT_SPECIALISTS)[number];
 
-/** The specialists who look at a website side by side, before the Head of Strategy. */
-export const SIDE_BY_SIDE: readonly Exclude<InsightSpecialist, "strategy">[] = [
-  "market", "technical", "search", "local", "links", "aiVisibility", "conversion", "measurement",
-];
-
-/** Each specialist's role, whose agent gives its step a model, instructions and spend limit. */
-export const SPECIALIST_ROLE: Record<InsightSpecialist, InsightsRole> = {
-  market: "INSIGHTS_MARKET",
-  technical: "INSIGHTS_TECHNICAL",
-  search: "INSIGHTS_SEARCH",
-  local: "INSIGHTS_LOCAL",
-  links: "INSIGHTS_LINKS",
-  aiVisibility: "INSIGHTS_AI_VISIBILITY",
-  conversion: "INSIGHTS_CONVERSION",
-  measurement: "INSIGHTS_MEASUREMENT",
-  strategy: "INSIGHTS_HEAD_OF_STRATEGY",
-};
-
 /** The specialist's discipline, in the words its brief uses. */
 export const DISCIPLINE: Record<InsightSpecialist, string> = {
   market: "the market: the website against its rivals, their moves over time, and its share of the market",
@@ -50,24 +32,6 @@ export const DISCIPLINE: Record<InsightSpecialist, string> = {
   conversion: "conversion (CRO): the money pages, how many visitors and Google clicks it takes for one enquiry, and why that changed",
   measurement: "measurement: whether the figures can be trusted — tracking, what counts as a conversion, and comparing like with like",
   strategy: "strategy: the whole picture across every source",
-};
-
-/**
- * The facts each specialist is handed, by their keys' start: its own
- * discipline's, and what it needs beside them to test an explanation (the
- * Conversion specialist reads Search Console's pages to tell a page that lost
- * its visitors from one that lost its enquiries).
- */
-export const READS: Record<InsightSpecialist, readonly string[]> = {
-  market: ["seo.", "ai.", "sc.clicks.", "ga.channel.Organic Search."],
-  technical: ["crawl.", "sc.page.", "sc.clicks.", "sc.position."],
-  search: ["sc.", "ga.landingSearch.", "ga.channel.Organic Search.", "seo."],
-  local: ["local.", "ga.channel.", "seo."],
-  links: ["seo.", "ga.channel.Referral."],
-  aiVisibility: ["ai.", "ga.channel.AI assistants.", "ga.firstChannel.", "ga.channel.Organic Search.", "seo."],
-  conversion: ["ga.", "sc.page.", "sc.clicks."],
-  measurement: ["ga.counted.", "ga.event.", "ga.channel.", "ga.visits.", "ga.conversions.", "sc.clicks", "sc.clicksWorld."],
-  strategy: [],
 };
 
 /**
@@ -189,26 +153,6 @@ export const TEAM_AGENTS: Record<InsightsRole, { name: string; description: stri
   INSIGHTS_REPORT_WRITER: { name: "Insights: Report Writer", description: "Writes the weekly brief, the monthly report and the quarterly board report from the week's findings." },
   INSIGHTS_STRUCTURE: { name: "Insights: Site structure reviewer", description: "Writes the site structure review: how the website's pages are laid out, which share keywords on Google and what to change, page by page, with a plan in order." },
 };
-
-/**
- * The Head of Strategy's schedule: every morning, once the collectors have
- * run, it reads each client whose own Insights schedule has come due
- * (`DEFAULT_CLIENT_SCHEDULE` unless set on the company's Schedules page).
- * Shown and changed on the Schedules screen.
- */
-export const TEAM_SCHEDULE = {
-  name: "Insights: the team's run",
-  intervalStr: JSON.stringify({ version: 2, kind: "recurring", cadence: "daily", timeLocal: "07:00", timezone: "Europe/London" }),
-} as const;
-
-/** The schedule as first made, weekly: moved to daily where nobody has changed it. */
-export const FIRST_TEAM_SCHEDULE = JSON.stringify({ version: 2, kind: "recurring", cadence: "weekly", dayOfWeek: 1, timeLocal: "07:00", timezone: "Europe/London" });
-
-/** A client's Insights schedule until one is set: every Monday at 07:00 (I5's weekly rhythm). */
-export const DEFAULT_CLIENT_SCHEDULE = FIRST_TEAM_SCHEDULE;
-
-/** Due a little early still counts: the team's own run lands a few minutes either side of the hour. */
-export const DUE_SLACK_MS = 2 * 60 * 60 * 1000;
 
 /** The Head of Strategy's spend limit for one website's run, as first made: changed in Admin → Agents (I18). */
 export const LEAD_LIMIT_USD = 2;

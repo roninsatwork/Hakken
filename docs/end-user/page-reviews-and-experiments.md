@@ -11,6 +11,8 @@ status: Current
 ---
 # Page Reviews, Funnel And Experiments
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** page reviews, funnel and experiments
 > **Reviewed:** 26 October 2026, 12:12:21 GMT (Europe/London)
 > **Source path:** `docs/end-user/page-reviews-and-experiments.md` · **Status:** Current

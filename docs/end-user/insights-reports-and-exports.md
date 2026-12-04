@@ -11,6 +11,8 @@ status: Current
 ---
 # Insights Reports And Exports
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** Insights reports and exports
 > **Reviewed:** 26 October 2026, 15:13:08 GMT (Europe/London)
 > **Source path:** `docs/end-user/insights-reports-and-exports.md` · **Status:** Current

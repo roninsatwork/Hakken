@@ -818,6 +818,16 @@ running against the Sonae deployment.
 
 ## Change Log
 
+* **2026-12-04 (Insights)** **The Insights section taken out, to start again.** After walking
+  through all 25 pages Anthony said "i hate the entire section" and "i want to delete the insights section and
+  start again". What Insights is for stays as he put it: join every data source so AI finds what nobody looked
+  for. The menu item, every page under `/app/insights` (old addresses forward to the Dashboard), Admin →
+  Insights, the weekly run, the daily check, the site structure review, Fixes for you on Local and Reviews, and
+  Ask Hakken's Insights read all went. ChatGPT mentions and the buyer panel are no longer bought, as nothing
+  else read them. The eye on every page stays, with its writers, its saved words and the Insights team's
+  agents. The saved findings and reports stay in the database. Record:
+  `docs/plans/active/insights-removal-2026-12-04.md`.
+
 * **2026-11-26 (Search Console)** **Every period added up straight after
   each night's fetch.** Anthony saw "Showing figures to 19 Nov 2026" on
   every screen and said "the over night collection is important as this

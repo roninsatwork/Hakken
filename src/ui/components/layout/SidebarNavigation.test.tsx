@@ -428,11 +428,13 @@ describe("Visibility's menu", () => {
     expect(websites.className).not.toContain(NAV_ACTIVE_TEXT);
   });
 
-  it("keeps the approved order: Insights straight under Ask Hakken, Visibility after it, Hakken tasks after Reading room (menu-names-plan.md)", () => {
+  it("keeps the approved order: Visibility straight under Ask Hakken, Hakken tasks after Reading room (menu-names-plan.md)", () => {
     vi.mocked(usePathname).mockReturnValue("/app");
     render(<SidebarNavigation />);
 
-    const order: (string | RegExp)[] = ["Dashboard", /^Ask /, "insights", "sites", "searchConsole", "googleAnalytics", "learn", "hakkenTasks", "usage"];
+    // Insights sat between Ask Hakken and Visibility until it was taken out on 4 December 2026 (insights-removal-2026-12-04.md).
+    expect(screen.queryByText("insights")).not.toBeInTheDocument();
+    const order: (string | RegExp)[] = ["Dashboard", /^Ask /, "sites", "searchConsole", "googleAnalytics", "learn", "hakkenTasks", "usage"];
     const items = order.map((label) => screen.getAllByText(label)[0]);
     items.slice(1).forEach((item, index) => {
       expect(items[index].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING, `${order[index]} before ${order[index + 1]}`).toBeTruthy();
@@ -471,7 +473,7 @@ describe("menu features switched off", () => {
 
     expect(screen.queryByText("bingWebmaster")).not.toBeInTheDocument();
     expect(screen.queryByText("clarity")).not.toBeInTheDocument();
-    for (const label of ["searchConsole", "googleAnalytics", "insights", "sites", "hakkenTasks", "learn", "usage"]) {
+    for (const label of ["searchConsole", "googleAnalytics", "sites", "hakkenTasks", "learn", "usage"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
@@ -482,7 +484,7 @@ describe("menu features switched off", () => {
     vi.mocked(usePathname).mockReturnValue("/app");
     render(<SidebarNavigation />);
 
-    for (const label of ["insights", "sites", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "hakkenTasks"]) {
+    for (const label of ["sites", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "hakkenTasks"]) {
       expect(screen.queryByText(label)).not.toBeInTheDocument();
     }
     expect(screen.getByText("usage")).toBeInTheDocument();

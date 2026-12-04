@@ -73,10 +73,10 @@ function stepFunction(chain: StepChain) {
       return internal.searchConsoleSettle.settlePart;
     case "SC_CHECKS":
       return internal.searchConsolePageChecks.checkPagesStep;
+    // Taken out with the Insights section on 4 December 2026: a step on either closes its chains (insightsRetired.ts).
     case "INSIGHTS":
-      return internal.insightsRunWorker.continueRun;
     case "STRUCTURE":
-      return internal.structureReviewRun.continueReview;
+      return internal.insightsRetired.retiredStep;
   }
 }
 

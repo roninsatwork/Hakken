@@ -11,6 +11,8 @@ status: Current
 ---
 # AI Search Growth And Buyer Questions
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** AI-search growth and buyer-question panels
 > **Reviewed:** 26 October 2026, 12:25:52 GMT (Europe/London)
 > **Source path:** `docs/end-user/ai-search-growth-and-buyer-questions.md` · **Status:** Current

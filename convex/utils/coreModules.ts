@@ -37,7 +37,8 @@ export const CORE_MODULES = {
  * checks read them as they read any module.
  */
 export const MENU_FEATURES = {
-  insights: "insights",
+  // Insights was first, until the section was taken out on 4 December 2026, to be started again
+  // (insights-removal-2026-12-04.md). A saved "off" list still naming it is read without it.
   visibility: "visibility",
   // What AI assistants say about a company's websites, a section of its own since 24 November 2026
   // (docs/plans/active/generative-search-mentions-plan-2026-11-24.md). It reads what Visibility's collection saved.

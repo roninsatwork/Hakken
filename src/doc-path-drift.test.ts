@@ -55,6 +55,38 @@ describe('developer docs name files that exist', () => {
       'convex/sitePaid.ts',
       'paid-search-reports.md says Paid search came off on 30 November 2026 and the file is gone.',
     ],
+    [
+      'src/app/(dashboard)/app/insights/ai-search/page.tsx',
+      'the Insights section was taken out on 4 December 2026, and the guide naming it says so under its title.',
+    ],
+    [
+      'src/app/(dashboard)/app/insights/cannibalisation/page.tsx',
+      'the same.',
+    ],
+    [
+      'src/app/(dashboard)/app/insights/leaderboards/page.tsx',
+      'the same.',
+    ],
+    [
+      'src/app/(dashboard)/app/insights/page-plan/page.tsx',
+      'the same.',
+    ],
+    [
+      'convex/insightsReads.ts',
+      'the same.',
+    ],
+    [
+      'convex/insightsTrackRecord.test.ts',
+      'the same.',
+    ],
+    [
+      'convex/utils/insightClock.test.ts',
+      'the same.',
+    ],
+    [
+      'convex/utils/insightTrack.test.ts',
+      'the same.',
+    ],
   ]);
 
   const docFiles = walkFiles(DOCS_DIR, new Set(['.md'])).map((filePath) =>

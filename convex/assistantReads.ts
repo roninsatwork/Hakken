@@ -10,13 +10,6 @@ import { readList } from "./searchConsoleLists";
 import { calendarPeriodValidator, periodSpan, ukDay } from "./utils/calendarPeriods";
 import { readWebsiteHost } from "./websiteIdentity";
 import { isTrackedHold } from "./utils/websitePairing";
-import { competingForAssistant } from "./utils/insightCompeting";
-import { summaryOf } from "./utils/insightCompetingAgent";
-import { checkForAssistant } from "./utils/insightClock";
-import { pageDecisionsForAssistant } from "./utils/insightPageAgent";
-import { servicesForAssistant } from "./utils/insightStrategy";
-import { boxesForAssistant } from "./utils/insightBoxes";
-import { boxesOf } from "./insightBoxes";
 import { generativeMentionsPath } from "./utils/generativeSearchPaths";
 
 /**
@@ -80,75 +73,6 @@ export const adviceInternal = internalQuery({
       rule: "This is the advice the screens give. Give it as written, with the way to its screen; add detail when asked, never different advice.",
       advice: advice.map((entry) => ({ screen: entry.screen, page: entry.path, worked_out: entry.day, says: entry.says, do_first: entry.steps.map((step) => step.words) })),
       ...(advice.length === 0 ? { none: "No screen of this website has been opened in the last fortnight, so there is no advice saved yet." } : {}),
-    };
-  },
-});
-
-/** Findings Ask Hakken reads at most: the week's, and the newest unresolved before it. */
-const INSIGHT_FINDINGS_READ = 60;
-/** Earlier weeks' findings read, and kept at most: the newest still open. */
-const EARLIER_READ = 120;
-const EARLIER_KEPT = 20;
-/** Groups of competing pages Ask Hakken reads at most, the biggest first. */
-const COMPETING_READ = 20;
-/** Parts of Page decisions read: every part kept (`MOST_PARTS` in insightDecisions.ts). */
-const PAGE_DECISION_PARTS = 16;
-
-/**
- * Insights for Ask Hakken (docs/plans/active/insights-analyst-plan.md I14,
- * phase 16): the newest week's verdict and findings for one of the company's
- * own websites, each with its first step and how we'll know, worded exactly
- * as saved — so Ask Hakken gives the same advice as the screens and reports,
- * adds detail when asked and never contradicts them.
- */
-export const insightsInternal = internalQuery({
-  args: { ...companyArg, website: v.string() },
-  handler: async (ctx, args) => {
-    const found = await holdFor(ctx, args.companyId, args.website);
-    if ("problem" in found) return { ok: false, problem: found.problem };
-    const holdId = found.held.hold._id;
-    const week = await ctx.db.query("insightWeeks").withIndex("by_hold_week", (q) => q.eq("companyWebsiteId", holdId)).order("desc").first();
-    if (!week) return { ok: true, website: found.held.summary.host, none: "Insights hasn't read this website yet: its first week's findings come with the team's next run." };
-    const findings = (await ctx.db.query("insightFindings").withIndex("by_hold_week", (q) => q.eq("companyWebsiteId", holdId).eq("week", week.week)).take(INSIGHT_FINDINGS_READ))
-      .filter((finding) => finding.status === "PUBLISHED")
-      .sort((a, b) => a.rank - b.rank);
-    // Earlier weeks' findings still open — published, not yet checked — as the Findings screens still show them (phase 5).
-    const earlier = (await ctx.db.query("insightFindings").withIndex("by_hold_week", (q) => q.eq("companyWebsiteId", holdId).lt("week", week.week)).order("desc").take(EARLIER_READ))
-      .filter((finding) => finding.status === "PUBLISHED" && !finding.outcome)
-      .slice(0, EARLIER_KEPT);
-    const report = await ctx.db.query("insightReports").withIndex("by_hold_kind_period", (q) => q.eq("companyWebsiteId", holdId).eq("kind", "MONTHLY")).order("desc").first().catch(() => null);
-    return {
-      ok: true,
-      website: found.held.summary.host,
-      rule: "These are Insights' findings, as the team wrote and the Editor checked them. Give them as written, with the way to each; add detail when asked, never different advice, and never a figure that isn't here.",
-      week: week.week,
-      verdict: week.verdict,
-      findings: findings.map((finding) => ({
-        headline: finding.headline,
-        story: finding.story,
-        do_first: finding.action,
-        how_we_will_know: finding.howWeKnow,
-        check_on: finding.checkOn ?? null,
-        how_it_is_checked: checkForAssistant(finding.clock, finding.progress, finding.checkOn),
-        sure: finding.sure,
-        link: `/app/insights/findings/${finding._id}`,
-      })),
-      earlierStillOpen: earlier.map((finding) => ({
-        week: finding.week, headline: finding.headline, do_first: finding.action, check_on: finding.checkOn ?? null,
-        how_it_is_checked: checkForAssistant(finding.clock, finding.progress, finding.checkOn),
-        ...(finding.actedAt ? { acted_on: new Date(finding.actedAt).toISOString().slice(0, 10) } : {}),
-        link: `/app/insights/findings/${finding._id}`,
-      })),
-      ...(report?.body ? { month: { title: report.title, headline: report.body.headline, link: `/app/insights/reports/${report._id}` } } : {}),
-      // Every group of competing pages as the Keyword cannibalisation specialist decided it, not only the ones written up (12 Oct 2026).
-      cannibalisation: competingForAssistant((await ctx.db.query("insightCompetingGroups").withIndex("by_hold_rank", (q) => q.eq("companyWebsiteId", holdId)).take(COMPETING_READ)).map((row) => ({ ...row.group, summary: summaryOf(row.group, row) }))),
-      // What each screen's box says, as its specialist wrote it (insights-one-voice-plan.md phase 4).
-      screens: boxesForAssistant(await boxesOf(ctx, holdId)),
-      // Strategy's call for each service, as the week keeps it (insights-one-voice-plan.md phase 3).
-      strategy: servicesForAssistant(week.summary?.services ?? []),
-      // Every page's verdict to act on, as Page decisions keeps it (insights-one-voice-plan.md phase 2).
-      pageDecisions: pageDecisionsForAssistant((await ctx.db.query("insightPageDecisions").withIndex("by_hold_part", (q) => q.eq("companyWebsiteId", holdId)).take(PAGE_DECISION_PARTS)).flatMap((row) => row.decisions)),
-      links: { summary: "/app/insights/summary", thisWeek: "/app/insights/this-week", strategy: "/app/insights/strategy", pagePlan: "/app/insights/page-plan" },
     };
   },
 });

@@ -562,7 +562,7 @@ describe("collecting a website's Google Analytics", () => {
     expect(google.calls.slice(asked).filter((call) => call.url.endsWith(":runFunnelReport")).length).toBe(2);
   });
 
-  test("a website counted the old way is collected again, whole, by Google's own counts, once; Insights' old months go", async () => {
+  test("a website counted the old way is collected again, whole, by Google's own counts, once", async () => {
     // conversions-back-in-time-plan.md BT1, BT4, BT6: a website collected before is redone, whole, and marked. Its first
     // collection here is already counted Google's way and has its finished periods, so it asks the periods still going
     // alone: the redone collection is this test's subject, and the first one's every period took it past five seconds.
@@ -591,12 +591,11 @@ describe("collecting a website's Google Analytics", () => {
     expect(eventAsks.length).toBeGreaterThan(0);
     expect(eventAsks.some((ask) => ask.metrics.some((metric) => metric.name === "keyEvents"))).toBe(false);
 
-    // As every website was before 2026-10-13: counted the old way, with Insights' months held.
+    // As every website was before 2026-10-13: counted the old way. Insights' months held then are left as they are,
+    // as the section that asked for them went on 4 December 2026 (insights-removal-2026-12-04.md).
     vi.setSystemTime(FIRST + HOUR);
     await t.run(async (ctx) => {
       await ctx.db.patch(connectionId, { countedWith: undefined });
-      await ctx.db.insert("insightHistory", { companyWebsiteId: siteId, kind: "GA_PAGES", month: "2026-08", from: "2026-08-01", to: "2026-08-31", rows: [], fetchedAt: 1 });
-      await ctx.db.insert("insightHistory", { companyWebsiteId: siteId, kind: "GA_SOURCES", month: "2026-08", from: "2026-08-01", to: "2026-08-31", rows: [], fetchedAt: 1 });
     });
     const asked = google.calls.length;
     const daily = () => t.run(async (ctx) => await ctx.db.insert("agentRuns", {
@@ -618,9 +617,6 @@ describe("collecting a website's Google Analytics", () => {
     const redone = (await connectionOf(t, connectionId))!;
     expect(redone.countedWith).toBe("EVENT_COUNT");
     expect(redone.weeklyPeriodsAt).toEqual(aboutMs(FIRST + HOUR));
-    // Insights' month kept month by month goes, to be asked again; one asked whole each run stays.
-    const kinds = await t.run(async (ctx) => (await ctx.db.query("insightHistory").collect()).map((record) => record.kind));
-    expect(kinds).toEqual(["GA_SOURCES"]);
 
     // Once only: the next morning's run is the usual few days, not the whole again. Its own run is planned and
     // not carried out: what a run of those days asks of Google is the daily run's test, above, and a third whole

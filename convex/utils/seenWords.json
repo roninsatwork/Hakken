@@ -1248,8 +1248,6 @@
         "seeLowCtr": "See Low click rate",
         "keywordResearch": "Open Keyword research",
         "connect": "Connect it",
-        "seeStrategy": "See the strategy",
-        "seeCannibalisation": "See Keyword cannibalisation",
         "openSearchConsole": "Open Search Console",
         "seeReasonPages": "See the pages"
       },
@@ -1283,8 +1281,7 @@
       "competing": {
         "noneCompeting": "No keyword has two of your pages competing for it.",
         "competing": "{count, plural, one {One keyword has} other {# keywords have}} two or more of your pages competing for it, across {b} pages.",
-        "splitsClicks": "Google shares the impressions between them, so neither page does as well as one would.",
-        "pickOne": "The Keyword cannibalisation specialist gives each keyword one page, and says what to do with each of the others."
+        "splitsClicks": "Google shares the impressions between them, so neither page does as well as one would."
       },
       "brand": {
         "noBrandClicks": "There are no clicks to split into brand and non-brand in these dates.",
@@ -2620,8 +2617,6 @@
         "seeLowCtr": "Vedi Tasso di clic basso",
         "keywordResearch": "Apri Ricerca parole chiave",
         "connect": "Collegalo",
-        "seeStrategy": "Vedi la strategia",
-        "seeCannibalisation": "Vedi la cannibalizzazione delle parole chiave",
         "openSearchConsole": "Apri Search Console",
         "seeReasonPages": "Vedi le pagine"
       },
@@ -2655,8 +2650,7 @@
       "competing": {
         "noneCompeting": "Nessuna parola chiave ha due tue pagine in concorrenza.",
         "competing": "{count, plural, one {Una parola chiave ha} other {# parole chiave hanno}} due o più tue pagine in concorrenza, su {b} pagine.",
-        "splitsClicks": "Google divide le impressioni tra loro, così nessuna pagina rende quanto ne renderebbe una sola.",
-        "pickOne": "Lo specialista di cannibalizzazione delle parole chiave dà a ogni parola chiave una pagina, e dice cosa fare con ciascuna delle altre."
+        "splitsClicks": "Google divide le impressioni tra loro, così nessuna pagina rende quanto ne renderebbe una sola."
       },
       "brand": {
         "noBrandClicks": "Non ci sono clic da dividere tra brand e non brand in queste date.",

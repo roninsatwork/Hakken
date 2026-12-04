@@ -12,7 +12,6 @@ const TOOL_FEATURES: Readonly<Record<string, MenuFeature>> = {
   "assistant.googleAnalytics": MENU_FEATURES.googleAnalytics,
   "assistant.googleAnalytics.live": MENU_FEATURES.googleAnalytics,
   "assistant.bingWebmaster": MENU_FEATURES.bingWebmaster,
-  "assistant.insights.read": MENU_FEATURES.insights,
   "assistant.site.overview": MENU_FEATURES.visibility,
   "assistant.ai.mentions": MENU_FEATURES.visibility,
   // Keyword research sits in Visibility's menu and is switched with it, as its pages are.

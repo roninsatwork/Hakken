@@ -19,7 +19,7 @@ export type CollectionParts = Record<CollectionPart, boolean>;
 
 /**
  * The section each kind of data follows: what shows it. AI demand's page and its buying were retired on 24 November 2026
- * (3fe17627), so it follows nothing and is never bought.
+ * (3fe17627), and Insights' panel and ChatGPT mentions on 4 December 2026, so they follow nothing and are never bought.
  */
 export const PART_FEATURE: Readonly<Record<CollectionPart, MenuFeature | null>> = {
   // Visibility's Local, Reviews and Mentions pages.
@@ -31,9 +31,10 @@ export const PART_FEATURE: Readonly<Record<CollectionPart, MenuFeature | null>> 
   webMentions: MENU_FEATURES.visibility,
   // The assistants' apps: Generative Search's cards, map and pages read, and Google AI Mode's answers.
   aiApps: MENU_FEATURES.generativeSearch,
-  // Insights' buyer-question panel and its AI search's ChatGPT mentions.
-  buyerPanel: MENU_FEATURES.insights,
-  chatGptMentions: MENU_FEATURES.insights,
+  // Insights' buyer-question panel and its AI search's ChatGPT mentions: only Insights showed them, and they went with
+  // the section on 4 December 2026, so they follow nothing and are never bought (insights-removal-2026-12-04.md).
+  buyerPanel: null,
+  chatGptMentions: null,
   aiDemand: null,
 };
 

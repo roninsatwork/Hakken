@@ -31,6 +31,8 @@ const LATEST: KeepRule = { keep: "LATEST" };
 const cleared = (after: string, by: string): KeepRule => ({ keep: "CLEARED", after, by });
 const thinned = (how: string, by: string): KeepRule => ({ keep: "THINNED", how, by });
 const forever = (why: string): KeepRule => ({ keep: "FOREVER", why });
+/** What the Insights section saved before it was taken out on 4 December 2026 (insights-removal-2026-12-04.md). */
+const INSIGHTS_KEPT = "what the Insights section saved before it was taken out, kept for the new one";
 
 /** Deleted with its owner, which a job clears: the owner's rule is the row's. */
 const withRun = cleared("180 days, with its run", "purges/agentRunHistory");
@@ -376,20 +378,22 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   // ── What Hakken advised (search-console-volatility-plan.md §8, HS5) ───────
   hakkenAdvice: cleared("90 days", "hakkenAdvice/noteAdvice"),
 
-  // ── Insights (insights-analyst-plan.md §8, I7): findings and weeks kept two years, cleared as each new week is saved ──
-  insightFindings: cleared("2 years", "insightsTeam/saveWeek"),
-  insightWeeks: cleared("2 years", "insightsTeam/saveWeek"),
-  insightReports: cleared("2 years", "insightsTeam/saveReport"),
-  insightChanges: cleared("2 years", "insightsTeam/saveChanges"),
-  insightDrafts: cleared("2 years", "insightsDrafts/saveDrafts"),
+  // ── Insights (insights-analyst-plan.md §8, I7). The section was taken out on 4 December 2026, to be started again,
+  // and what it saved is kept as it stands for the new one (insights-removal-2026-12-04.md, point 5): nothing writes
+  // to these tables or clears them now. ──
+  insightFindings: forever(INSIGHTS_KEPT),
+  insightWeeks: forever(INSIGHTS_KEPT),
+  insightReports: forever(INSIGHTS_KEPT),
+  insightChanges: forever(INSIGHTS_KEPT),
+  insightDrafts: forever(INSIGHTS_KEPT),
   insightMeasurements: LATEST,
-  insightHistory: cleared("16 months", "insightHistory/saveHistory"),
-  insightCompetingGroups: cleared("the newest week", "insightCompeting/saveGroups"),
-  insightPageDecisions: cleared("the newest run", "insightDecisions/saveDecisions"),
-  // Each site structure review as made and approved: one made on request, never on a timer (site-structure-review-plan-2026-11-26.md).
+  insightHistory: forever(INSIGHTS_KEPT),
+  insightCompetingGroups: forever(INSIGHTS_KEPT),
+  insightPageDecisions: forever(INSIGHTS_KEPT),
+  // Each site structure review as made and approved (site-structure-review-plan-2026-11-26.md), kept the same way.
   structureReviews: forever("each site structure review, as made and approved"),
   structureReviewParts: forever("each site structure review's facts and words"),
-  insightScreenBoxes: cleared("the newest week", "insightBoxes/saveBoxes"),
+  insightScreenBoxes: forever(INSIGHTS_KEPT),
   // The eye's bubble, written by the Insights team: one row per website, page, dates, country and device, replaced on
   // the next press after its three hours (sees-conversion-specialist-plan-2026-10-30.md S3, S9).
   seesAnswers: cleared("the next press after 3 hours, in place", "seesAsk/askSees"),

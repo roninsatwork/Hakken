@@ -151,7 +151,7 @@ Notes:
 
 | Variable | What it is for |
 | --- | --- |
-| `FIRECRAWL_API_KEY` | Firecrawl, used to read web pages for agents, the Library and the money page checks, and to import websites into knowledge (`convex/webScrapeActions.ts`, `convex/knowledgeActions.ts`, `convex/moneyPageChecks.ts`). Every call uses Firecrawl's v2 (v1 stops on 2026-12-10) and passes `maxAge: 0`, so each page is read fresh rather than from Firecrawl's two-day copy. `convex/webScrapeActions.test.ts` fails a v1 call. |
+| `FIRECRAWL_API_KEY` | Firecrawl, used to read web pages for agents and the Library, and to import websites into knowledge (`convex/webScrapeActions.ts`, `convex/knowledgeActions.ts`). Insights' money page checks used it too, until the section was taken out on 4 December 2026. Every call uses Firecrawl's v2 (v1 stops on 2026-12-10) and passes `maxAge: 0`, so each page is read fresh rather than from Firecrawl's two-day copy. `convex/webScrapeActions.test.ts` fails a v1 call. |
 | `APIFY_API_TOKEN` | Runs Apify actors for larger data-collection jobs (`convex/apify.ts`). |
 | `APIFY_WEBHOOK_SECRET` | Shared secret Apify must echo back (in the `X-Apify-Secret` header) when it calls the `/apify-webhook` endpoint to report a finished run. Without the matching header the callback is refused, so results cannot be spoofed. |
 
@@ -310,7 +310,6 @@ Use the feature sections above and the owning guide to decide where a value belo
 | `OPENAI_KEY` | [convex/openaiAgentProvider.ts](../../convex/openaiAgentProvider.ts) |
 | `OPENROUTER_API_KEY` | [convex/openrouterAgentProvider.ts](../../convex/openrouterAgentProvider.ts) |
 | `OPEN_AI_API_KEY` | [convex/aiVoiceSession.ts](../../convex/aiVoiceSession.ts) |
-| `PAGESPEED_API_KEY` | [convex/moneyPageChecks.ts](../../convex/moneyPageChecks.ts) |
 | `PATH` | [scripts/product-setup.test.mjs](../../scripts/product-setup.test.mjs) |
 | `PLATFORM_ALERT_EMAIL` | [convex/platformAlerts.ts](../../convex/platformAlerts.ts) |
 | `PLATFORM_ALERT_EMAILS` | [convex/platformAlerts.ts](../../convex/platformAlerts.ts) |

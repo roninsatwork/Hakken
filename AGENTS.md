@@ -59,10 +59,16 @@ Three things to hold onto:
   Webmaster, Google Analytics and Microsoft Clarity. Insights reads their saved
   data and never fetches anything itself; when something is missing, it goes
   back to the relevant section, whose collector gets it. Never add a fetch to
-  Insights. Where today's code departs from this is recorded in
-  `docs/plans/active/insights-data-sources-audit-2026-10-29.md`; the plan to
-  correct it (recorded, not approved to build) is
-  `docs/plans/active/insights-sections-only-plan-2026-10-29.md`.
+  Insights. The rule holds for the new section.
+- **The Insights section was taken out on 4 December 2026, to start again**
+  (Anthony: "i want to delete the insights section and start again"). Its
+  pages, runs, Admin screens and Ask Hakken read are gone; old addresses
+  forward to the Dashboard. What it's for stays: join every source so AI finds
+  what nobody looked for (`docs/plans/active/insights-removal-2026-12-04.md`).
+  The eye on every page stays, and so do its writers (`insightsAsk.ts`,
+  `insightsToolAsk.ts`, `insightsTools.ts`, `insightsTeam.ts`), the Insights
+  team's agents and every table in `insightsSchema.ts`. The 29 October audit
+  and sections-only plan describe the code that went.
 
 ## Billing Framework Handoff
 

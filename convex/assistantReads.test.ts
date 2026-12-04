@@ -213,8 +213,6 @@ describe("the Assistant's company figures", () => {
       // Every Google Analytics screen, and Live, from their own connector (google-analytics-plan.md §18.6.8).
       "assistant.googleAnalytics",
       "assistant.googleAnalytics.live",
-      // Insights' findings, as written (insights-analyst-plan.md I14, phase 16).
-      "assistant.insights.read",
       // Keyword research's pages, from what they have saved (keyword-research-ask-hakken-plan-2026-12-03.md).
       "assistant.keywordResearch",
       // A chart from the page the conversation started on, redrawn (ask-hakken-every-chart-page-plan-2026-11-03.md).
@@ -235,6 +233,27 @@ describe("the Assistant's company figures", () => {
       "assistant.usage.read",
       "assistant.websites",
     ]);
+  });
+
+  test("a tool from a connector the Assistant no longer carries comes off it on its next use (insights-removal-2026-12-04.md)", async () => {
+    const t = harness();
+    const companyId = await company(t, "Asker Ltd");
+    const userId = await admin(t, companyId);
+    const agentId = await t.mutation(internal.hakkenAssistant.ensureAssistantInternal, { installedBy: userId });
+    // Installed before the Insights section went: a connector of its own, its one tool bound to the Assistant.
+    const retiredTool = await t.run(async (ctx) => {
+      const { _id: _connectorId, _creationTime: _connectorTime, ...connector } = (await ctx.db.query("toolConnectors").first())!;
+      const connectorId = await ctx.db.insert("toolConnectors", { ...connector, key: "assistant-insights", name: "Assistant insights" });
+      const { _id: _toolId, _creationTime: _toolTime, ...tool } = (await ctx.db.query("aiTools").first())!;
+      const toolId = await ctx.db.insert("aiTools", { ...tool, connectorId, handlerMapping: "assistant.insights.read" });
+      await ctx.db.insert("agentTools", { agentId, toolId, assignedAt: Date.now() });
+      return toolId;
+    });
+
+    await t.mutation(internal.hakkenAssistant.ensureAssistantInternal, { installedBy: userId });
+    const bound = await t.run(async (ctx) => (await ctx.db.query("agentTools").withIndex("by_agent", (q) => q.eq("agentId", agentId)).collect()).map((row) => row.toolId));
+    expect(bound).not.toContain(retiredTool);
+    expect(bound.length).toBeGreaterThan(10);
   });
 
   test("a tool whose definition changed since it was installed is written again on the next answer (2026-10-31)", async () => {

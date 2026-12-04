@@ -19,7 +19,7 @@ This is a source-file route reference for Hakken, generated from the current `sr
 
 The URL column removes Next.js route-group folders such as `(dashboard)` and `(system)`. Bracketed path segments are dynamic parameters. A page file can redirect, require a role, depend on a feature flag, show an unavailable state or call a narrowly authorized backend; file existence does not prove that every account can use it. Source links preserve the actual repository folder path so maintainers can inspect that behavior before editing documentation.
 
-The authenticated workspace includes Sites, Insights, Google Analytics, Search Console, Bing, Clarity, keyword research, content/news, Assistant, tasks, calls, reception, governance, usage, profile and team/billing settings. Platform routes include company/user management, website oversight, AI configuration, agents, workflows, content, health, connections and system settings. Exact implemented paths appear below rather than inferred future feature names.
+The authenticated workspace includes Sites, Google Analytics, Search Console, Bing, Clarity, keyword research, content/news, Assistant, tasks, calls, reception, governance, usage, profile and team/billing settings. Platform routes include company/user management, website oversight, AI configuration, agents, workflows, content, health, connections and system settings. Exact implemented paths appear below rather than inferred future feature names.
 
 The normal admin shell admits super-admin/platform-reader roles and limits auditors to Governance. Company administrators manage frontend workspace/team and company billing; their authority is not equivalent to general platform console access. Individual backend queries can have narrower or broader read policies, so always verify the owning function as well as the route layout. Client navigation hiding, including diagnostic Arcade visibility, is not a security control.
 
@@ -199,9 +199,7 @@ Reviewed file inventory: 419 `page.tsx` files. This is a file count, not a count
 | `/admin/governance/policies` | [src/app/(dashboard)/admin/governance/policies/page.tsx](../../src/app/(dashboard)/admin/governance/policies/page.tsx) |
 | `/admin/governance/register` | [src/app/(dashboard)/admin/governance/register/page.tsx](../../src/app/(dashboard)/admin/governance/register/page.tsx) |
 | `/admin/health` | [src/app/(dashboard)/admin/health/page.tsx](../../src/app/(dashboard)/admin/health/page.tsx) |
-| `/admin/insights/[weekId]` | [src/app/(dashboard)/admin/insights/[weekId]/page.tsx](../../src/app/(dashboard)/admin/insights/[weekId]/page.tsx) |
-| `/admin/insights` | [src/app/(dashboard)/admin/insights/page.tsx](../../src/app/(dashboard)/admin/insights/page.tsx) |
-| `/admin/insights/patterns` | [src/app/(dashboard)/admin/insights/patterns/page.tsx](../../src/app/(dashboard)/admin/insights/patterns/page.tsx) |
+| `/admin/insights/[[...rest]]` | [src/app/(dashboard)/admin/insights/[[...rest]]/page.tsx](../../src/app/(dashboard)/admin/insights/[[...rest]]/page.tsx): forwards to `/admin/agents`, as Admin → Insights was taken out on 4 December 2026 |
 | `/admin` | [src/app/(dashboard)/admin/page.tsx](../../src/app/(dashboard)/admin/page.tsx) |
 | `/admin/settings/classification/[typeKey]` | [src/app/(dashboard)/admin/settings/(system)/classification/[typeKey]/page.tsx](../../src/app/(dashboard)/admin/settings/(system)/classification/[typeKey]/page.tsx) |
 | `/admin/settings/classification/new` | [src/app/(dashboard)/admin/settings/(system)/classification/new/page.tsx](../../src/app/(dashboard)/admin/settings/(system)/classification/new/page.tsx) |
@@ -292,33 +290,7 @@ Reviewed file inventory: 419 `page.tsx` files. This is a file count, not a count
 | `/app/hakken-tasks` | [src/app/(dashboard)/app/hakken-tasks/page.tsx](../../src/app/(dashboard)/app/hakken-tasks/page.tsx) |
 | `/app/helpful-content/[articleId]` | [src/app/(dashboard)/app/helpful-content/[articleId]/page.tsx](../../src/app/(dashboard)/app/helpful-content/[articleId]/page.tsx) |
 | `/app/helpful-content` | [src/app/(dashboard)/app/helpful-content/page.tsx](../../src/app/(dashboard)/app/helpful-content/page.tsx) |
-| `/app/insights/ai-search` | [src/app/(dashboard)/app/insights/ai-search/page.tsx](../../src/app/(dashboard)/app/insights/ai-search/page.tsx) |
-| `/app/insights/cannibalisation/group` | [src/app/(dashboard)/app/insights/cannibalisation/group/page.tsx](../../src/app/(dashboard)/app/insights/cannibalisation/group/page.tsx) |
-| `/app/insights/cannibalisation` | [src/app/(dashboard)/app/insights/cannibalisation/page.tsx](../../src/app/(dashboard)/app/insights/cannibalisation/page.tsx) |
-| `/app/insights/enquiries` | [src/app/(dashboard)/app/insights/enquiries/page.tsx](../../src/app/(dashboard)/app/insights/enquiries/page.tsx) |
-| `/app/insights/enquiries/source` | [src/app/(dashboard)/app/insights/enquiries/source/page.tsx](../../src/app/(dashboard)/app/insights/enquiries/source/page.tsx) |
-| `/app/insights/experiments` | [src/app/(dashboard)/app/insights/experiments/page.tsx](../../src/app/(dashboard)/app/insights/experiments/page.tsx) |
-| `/app/insights/findings/[findingId]` | [src/app/(dashboard)/app/insights/findings/[findingId]/page.tsx](../../src/app/(dashboard)/app/insights/findings/[findingId]/page.tsx) |
-| `/app/insights/findings` | [src/app/(dashboard)/app/insights/findings/page.tsx](../../src/app/(dashboard)/app/insights/findings/page.tsx) |
-| `/app/insights/findings/sections/[section]` | [src/app/(dashboard)/app/insights/findings/sections/[section]/page.tsx](../../src/app/(dashboard)/app/insights/findings/sections/[section]/page.tsx) |
-| `/app/insights/funnel` | [src/app/(dashboard)/app/insights/funnel/page.tsx](../../src/app/(dashboard)/app/insights/funnel/page.tsx) |
-| `/app/insights/leaderboards/[league]` | [src/app/(dashboard)/app/insights/leaderboards/[league]/page.tsx](../../src/app/(dashboard)/app/insights/leaderboards/[league]/page.tsx) |
-| `/app/insights/leaderboards` | [src/app/(dashboard)/app/insights/leaderboards/page.tsx](../../src/app/(dashboard)/app/insights/leaderboards/page.tsx) |
-| `/app/insights/measurement` | [src/app/(dashboard)/app/insights/measurement/page.tsx](../../src/app/(dashboard)/app/insights/measurement/page.tsx) |
-| `/app/insights/opportunities` | [src/app/(dashboard)/app/insights/opportunities/page.tsx](../../src/app/(dashboard)/app/insights/opportunities/page.tsx) |
-| `/app/insights/page-plan` | [src/app/(dashboard)/app/insights/page-plan/page.tsx](../../src/app/(dashboard)/app/insights/page-plan/page.tsx) |
-| `/app/insights/page-reviews/page` | [src/app/(dashboard)/app/insights/page-reviews/page/page.tsx](../../src/app/(dashboard)/app/insights/page-reviews/page/page.tsx) |
-| `/app/insights/page-reviews` | [src/app/(dashboard)/app/insights/page-reviews/page.tsx](../../src/app/(dashboard)/app/insights/page-reviews/page.tsx) |
-| `/app/insights` | [src/app/(dashboard)/app/insights/page.tsx](../../src/app/(dashboard)/app/insights/page.tsx) |
-| `/app/insights/reports/[reportId]` | [src/app/(dashboard)/app/insights/reports/[reportId]/page.tsx](../../src/app/(dashboard)/app/insights/reports/[reportId]/page.tsx) |
-| `/app/insights/reports` | [src/app/(dashboard)/app/insights/reports/page.tsx](../../src/app/(dashboard)/app/insights/reports/page.tsx) |
-| `/app/insights/sources` | [src/app/(dashboard)/app/insights/sources/page.tsx](../../src/app/(dashboard)/app/insights/sources/page.tsx) |
-| `/app/insights/strategy` | [src/app/(dashboard)/app/insights/strategy/page.tsx](../../src/app/(dashboard)/app/insights/strategy/page.tsx) |
-| `/app/insights/strategy/service` | [src/app/(dashboard)/app/insights/strategy/service/page.tsx](../../src/app/(dashboard)/app/insights/strategy/service/page.tsx) |
-| `/app/insights/summary` | [src/app/(dashboard)/app/insights/summary/page.tsx](../../src/app/(dashboard)/app/insights/summary/page.tsx) |
-| `/app/insights/this-week` | [src/app/(dashboard)/app/insights/this-week/page.tsx](../../src/app/(dashboard)/app/insights/this-week/page.tsx) |
-| `/app/insights/track-record` | [src/app/(dashboard)/app/insights/track-record/page.tsx](../../src/app/(dashboard)/app/insights/track-record/page.tsx) |
-| `/app/insights/your-month` | [src/app/(dashboard)/app/insights/your-month/page.tsx](../../src/app/(dashboard)/app/insights/your-month/page.tsx) |
+| `/app/insights/[[...rest]]` | [src/app/(dashboard)/app/insights/[[...rest]]/page.tsx](../../src/app/(dashboard)/app/insights/[[...rest]]/page.tsx): forwards to `/app`, as the Insights section was taken out on 4 December 2026 |
 | `/app/keyword-research/[lookupId]/ai/[engine]` | [src/app/(dashboard)/app/keyword-research/[lookupId]/ai/[engine]/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/ai/[engine]/page.tsx) |
 | `/app/keyword-research/[lookupId]/ai` | [src/app/(dashboard)/app/keyword-research/[lookupId]/ai/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/ai/page.tsx) |
 | `/app/keyword-research/[lookupId]/ideas` | [src/app/(dashboard)/app/keyword-research/[lookupId]/ideas/page.tsx](../../src/app/(dashboard)/app/keyword-research/[lookupId]/ideas/page.tsx) |

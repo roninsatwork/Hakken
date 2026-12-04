@@ -11,6 +11,8 @@ status: Current
 ---
 # Insights Findings
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** end-user guide · **Feature area:** Insights findings and analysis foundation
 > **Reviewed:** 15 November 2026, 09:04:37 GMT (Europe/London)
 > **Source path:** `docs/end-user/insights-findings.md` · **Status:** Current

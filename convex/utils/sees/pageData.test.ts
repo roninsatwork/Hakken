@@ -26,9 +26,7 @@ describe("a page's own figures", () => {
     // A channel's conversions over its visits, and a campaign's visits against the span before (page-screen-redo-plan-2026-11-03.md).
     const channels = { rows: [{ name: "Paid Search", conversionRate: 1.827, change: 2, share: 0.4 }] };
     expect(pageDataFor(channels, "googleAnalytics.channelsPage")).toEqual({ rows: [{ name: "Paid Search", conversionRatePercent: 182.7, changePercent: 200, sharePercent: 40 }] });
-    // Insights keeps every rate as a percentage, under 1 as well (0.8%); Search Console's moves count places.
-    expect(pageDataFor({ rows: [{ page: "/a", rate: 3.4 }] }, "insights.pagePlan")).toEqual({ rows: [{ page: "/a", rate: 3.4 }] });
-    expect(pageDataFor({ rows: [{ page: "/a", rate: 0.8, share: 0.5 }] }, "insights.enquiries")).toEqual({ rows: [{ page: "/a", rate: 0.8, share: 0.5 }] });
+    // Search Console's moves count places.
     expect(pageDataFor({ rows: [{ key: "door handles", change: 16 }] }, "searchConsole.competing")).toEqual({ rows: [{ key: "door handles", change: 16 }] });
     // Read twice, as the eye and then the press read it, it stays as it was read once.
     const once = pageDataFor(channels, "googleAnalytics.channelsPage");
@@ -96,22 +94,13 @@ describe("every page's eye, described once", () => {
     expect(seesScreenFor("elsewhere.page")).toBeNull();
   });
 
-  test("Insights' weekly boxes write nothing new; every other page writes", () => {
+  test("Keyword research's pages write nothing new; every other page writes", () => {
+    expect(seesWrites("visibility.researchPast")).toBe(false);
+    expect(seesWrites("searchConsole.competing")).toBe(true);
+    // The Insights section went on 4 December 2026 (insights-removal-2026-12-04.md): a key of its writes nothing.
     expect(seesWrites("insights.strategy")).toBe(false);
-    expect(seesWrites("insights.cannibalisation")).toBe(true);
     expect(seesWrites("visibility.backlinksDomains")).toBe(true);
     expect(seesWrites("elsewhere.page")).toBe(false);
-  });
-
-  // The pages that already show Hakken's advice write a piece about that page only, building on the advice handed with
-  // their figures (ask-hakken-every-chart-page-plan-2026-11-03.md, decision 2; Anthony, 2026-11-03: "we make ask hakken
-  // look at every page and make it targeted towards the page it is on", then "replace whatever has gone before as it's
-  // clearly broken"). Before, their eye repeated the advice on the page as its own words.
-  test("Insights' pages that show Hakken's advice write, building on it", () => {
-    for (const key of ["insights.finding", "insights.report", "insights.yourMonth", "insights.thisWeek", "insights.findings"]) {
-      expect(seesWrites(key), key).toBe(true);
-      expect(seesScreenFor(key)?.parts?.[0], key).toMatch(/^the advice already on the page/);
-    }
   });
 });
 
@@ -157,7 +146,6 @@ describe("which pages are on the code-first brief", () => {
     expect(usesCodeFirstBrief("clarity.pages")).toBe(true);
     expect(usesCodeFirstBrief("visibility.competitors")).toBe(true);
     expect(usesCodeFirstBrief("searchConsole.performance")).toBe(true);
-    expect(usesCodeFirstBrief("insights.thisWeek")).toBe(true);
     expect(usesCodeFirstBrief("bing.performance")).toBe(true);
     expect(usesCodeFirstBrief("nowhere.atAll")).toBe(false);
   });

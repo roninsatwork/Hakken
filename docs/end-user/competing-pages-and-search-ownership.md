@@ -11,6 +11,8 @@ status: Current
 ---
 # Competing Pages And Search Ownership
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** competing pages and search ownership
 > **Reviewed:** 26 October 2026, 12:16:11 GMT (Europe/London)
 > **Source path:** `docs/end-user/competing-pages-and-search-ownership.md` · **Status:** Current

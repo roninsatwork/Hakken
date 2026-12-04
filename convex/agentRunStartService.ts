@@ -35,9 +35,9 @@ import { CLARITY_COLLECTOR } from "./utils/clarityCollectorAgent";
  * - The Search Console and Google Analytics Collectors start a run of their
  *   own for each connected website (`searchConsoleAgentRun.ts`,
  *   `googleAnalyticsAgentRun.ts`), with no model call.
- * - The Insights team's Head of Strategy starts a run of its own for each
- *   website the team reads (`insightsRun.ts`); a specialist's Run says it
- *   works inside that run.
+ * - The Insights team's agents have no run of their own since the section was
+ *   taken out on 4 December 2026 (`insightsRetired.ts`): a run ends at once
+ *   and says why.
  * - The Translator translates whatever is still missing (`contentTranslation.ts`).
  * - Auto Classify starts a run of its own for each website with page groups
  *   and pages to sort (`autoClassifyStart.ts`).
@@ -158,8 +158,9 @@ export async function startAgentRun(
     return "BING_WEBMASTER_JOB";
   }
 
+  // The Insights section was taken out on 4 December 2026 (insights-removal-2026-12-04.md): its agents' own runs end at once.
   if (isInsightsRole(agent.systemKey)) {
-    await ctx.scheduler.runAfter(0, internal.insightsRun.runInsightsTeamNow, { runId, workflowExecutionId, role: agent.systemKey });
+    await ctx.scheduler.runAfter(0, internal.insightsRetired.closeRetiredRun, { runId, workflowExecutionId });
     return "INSIGHTS_JOB";
   }
 

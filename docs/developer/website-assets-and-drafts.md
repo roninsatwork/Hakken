@@ -11,6 +11,8 @@ status: Current
 ---
 # Website Assets And Suggested Drafts
 
+> **Suggested drafts taken out on 4 December 2026.** The Insights run that wrote them went with the section (`docs/plans/active/insights-removal-2026-12-04.md`), and so did Fixes for you on Local and Reviews. A draft's own page forwards to Local. Your assets, below, is unchanged.
+
 > **Product:** Hakken · **Document type:** Developer guide · **Feature area:** website asset summaries and off-site drafts
 > **Reviewed:** 26 October 2026, 15:13:08 GMT (Europe/London)
 > **Source path:** `docs/developer/website-assets-and-drafts.md` · **Status:** Current

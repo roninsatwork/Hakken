@@ -6,7 +6,6 @@ import { CLARITY_SCREENS } from "./screenEntries/clarity";
 import { DASHBOARD_SCREENS } from "./screenEntries/dashboard";
 import { GENERATIVE_SEARCH_SCREENS } from "./screenEntries/generativeSearch";
 import { GOOGLE_ANALYTICS_SCREENS } from "./screenEntries/googleAnalytics";
-import { INSIGHTS_SCREENS } from "./screenEntries/insights";
 import { KEYWORD_RESEARCH_SCREENS } from "./screenEntries/keywordResearch";
 import { SEARCH_CONSOLE_SCREENS } from "./screenEntries/searchConsole";
 import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
@@ -16,12 +15,12 @@ import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
  * the eye and side bar to every page … so we can test and refine"). A page's key is its section and its screen
  * ("searchConsole.keywords"); its entry says who writes the words when the eye is pressed (Anthony, 2026-10-31: the
  * writers as proposed, a new specialist where none matches), what the page is for the writer, the parts it should
- * cover before it digs, what it must never talk about, and whether pressing writes anything at all (Insights' weekly
- * boxes are already the team's words). The writer, the Editor's checks and the panel read this list, so a page joins
+ * cover before it digs, what it must never talk about, and whether pressing writes anything at all (Keyword research's
+ * pages keep their own words). The writer, the Editor's checks and the panel read this list, so a page joins
  * the eye with a few lines here and its own figures handed over, never new code. No database here.
  */
 
-export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "insights", "dashboard"] as const;
+export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "dashboard"] as const;
 export type SeesSection = (typeof SEES_SECTIONS)[number];
 
 /**
@@ -37,7 +36,6 @@ export const SEES_SECTION_FEATURE: Record<SeesSection, MenuFeature | null> = {
   clarity: MENU_FEATURES.clarity,
   visibility: MENU_FEATURES.visibility,
   generativeSearch: MENU_FEATURES.generativeSearch,
-  insights: MENU_FEATURES.insights,
   dashboard: null,
 };
 
@@ -51,7 +49,7 @@ export type SeesScreen = {
   parts?: readonly string[];
   /** Subjects the page never speaks about, said in the brief (money on the Conversions screens). */
   never?: readonly string[];
-  /** False where pressing writes nothing: the page's words are already the team's (Insights' weekly boxes). */
+  /** False where pressing writes nothing: the page keeps its own words (Keyword research's pages). */
   writes?: boolean;
   /** The page's top-level figures the writer may name first, where they pass what it may name (`pageFacts`). */
   figuresFirst?: readonly string[];
@@ -65,7 +63,6 @@ const SECTION: Record<SeesSection, { writer: InsightsRole; source: FactSource; n
   clarity: { writer: "INSIGHTS_BEHAVIOUR", source: "analytics", name: "Microsoft Clarity" },
   visibility: { writer: "INSIGHTS_SEARCH", source: "market", name: "Visibility" },
   generativeSearch: { writer: "INSIGHTS_AI_VISIBILITY", source: "market", name: "Generative Search" },
-  insights: { writer: "INSIGHTS_ANALYST", source: "analytics", name: "Insights" },
   dashboard: { writer: "INSIGHTS_ANALYST", source: "analytics", name: "Dashboard" },
 };
 
@@ -83,7 +80,6 @@ export const SEES_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about
   ...VISIBILITY_SCREENS,
   ...KEYWORD_RESEARCH_SCREENS,
   ...GENERATIVE_SEARCH_SCREENS,
-  ...INSIGHTS_SCREENS,
   ...DASHBOARD_SCREENS,
 };
 
@@ -133,7 +129,7 @@ export const sourceOfSection = (section: SeesSection): FactSource => SECTION[sec
 /** A section's name, as its menu says it. */
 export const nameOfSection = (section: SeesSection): string => SECTION[section].name;
 
-/** Whether pressing the eye on this page writes new words: every page of a section, except the weekly boxes'. */
+/** Whether pressing the eye on this page writes new words: every page of a section, except those keeping their own. */
 export function seesWrites(key: string): boolean {
   return seesScreenFor(key)?.writes ?? false;
 }

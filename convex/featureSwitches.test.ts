@@ -101,9 +101,9 @@ describe("the switches", () => {
 
     await expect(
       t.withIdentity({ subject: seeded.superId }).mutation(api.featureSwitches.setFeaturesOffForEveryone, {
-        featuresOff: ["clarity", "notAFeature", "insights", "clarity"],
+        featuresOff: ["clarity", "notAFeature", "visibility", "clarity"],
       }),
-    ).resolves.toEqual(["insights", "clarity"]);
+    ).resolves.toEqual(["visibility", "clarity"]);
     const audit = await t.run(async (ctx) => await ctx.db.query("auditLogs").collect());
     expect(audit.map((row) => row.actionType)).toContain("UPDATE_FEATURES_OFF_FOR_EVERYONE");
   });
@@ -129,7 +129,7 @@ describe("the switches", () => {
   test("a list switched back on leaves no row, so no row means every section is on", async () => {
     const t = harness();
     const seeded = await seed(t, ["clarity"]);
-    await t.withIdentity({ subject: seeded.superId }).mutation(api.featureSwitches.setFeaturesOffForEveryone, { featuresOff: ["insights"] });
+    await t.withIdentity({ subject: seeded.superId }).mutation(api.featureSwitches.setFeaturesOffForEveryone, { featuresOff: ["visibility"] });
     expect(await t.run(async (ctx) => (await ctx.db.query("featureSwitches").collect()).length)).toBe(2);
     await t.withIdentity({ subject: seeded.superId }).mutation(api.companies.setCompanyModules, { id: seeded.companyId, enabledModules: [], featuresOff: [] });
     await t.withIdentity({ subject: seeded.superId }).mutation(api.featureSwitches.setFeaturesOffForEveryone, { featuresOff: [] });
@@ -137,8 +137,10 @@ describe("the switches", () => {
   });
 
   test("an off list keeps known keys once, in menu order, and the on list is what's left", () => {
-    expect(normalizeFeaturesOff(["clarity", " insights ", "nope", "clarity"])).toEqual(["insights", "clarity"]);
-    expect(menuFeaturesOn(["clarity"], ["insights"])).toEqual(["visibility", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "hakkenTasks"]);
+    expect(normalizeFeaturesOff(["clarity", " visibility ", "nope", "clarity"])).toEqual(["visibility", "clarity"]);
+    // Insights had a switch until the section was taken out (4 December 2026): a saved list still naming it reads without it.
+    expect(normalizeFeaturesOff(["insights", "clarity"])).toEqual(["clarity"]);
+    expect(menuFeaturesOn(["clarity"], ["visibility"])).toEqual(["generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "hakkenTasks"]);
     expect(menuFeaturesOn(undefined, undefined)).toEqual([...MENU_FEATURE_KEYS]);
   });
 });
@@ -179,16 +181,6 @@ describe("a switched-off section fetches nothing new for that company", () => {
     expect(await t.run(async (ctx) => await ctx.db.query("seoCollectionCycles").collect())).toEqual([]);
   });
 
-  test("Insights off: the team's run leaves the company's website out", async () => {
-    const t = harness();
-    const seeded = await seed(t, ["insights"]);
-    await connectEverySource(t, seeded);
-
-    const setup = await t.query(internal.insightsTeam.teamSetup, {});
-    expect(setup.websites).toEqual([]);
-    expect(setup.notDue.join(" ")).toContain("Insights switched off in Features");
-  });
-
   test("Hakken tasks off: a due alert moves on to its next time, with nothing judged", async () => {
     const t = harness();
     const seeded = await seed(t, ["hakkenTasks"]);
@@ -216,16 +208,16 @@ describe("a switched-off section fetches nothing new for that company", () => {
     const seeded = await seed(t, ["clarity"]);
     const answers = await t.run(async (ctx) => {
       const clarityOff = await featureOffCheck(ctx, "clarity");
-      const insightsOff = await featureOffCheck(ctx, "insights");
-      return { clarity: await clarityOff(seeded.companyId), insights: await insightsOff(seeded.companyId), none: await clarityOff(null) };
+      const analyticsOff = await featureOffCheck(ctx, "googleAnalytics");
+      return { clarity: await clarityOff(seeded.companyId), analytics: await analyticsOff(seeded.companyId), none: await clarityOff(null) };
     });
-    expect(answers).toEqual({ clarity: true, insights: false, none: false });
+    expect(answers).toEqual({ clarity: true, analytics: false, none: false });
   });
 });
 
 describe("Ask Hakken", () => {
   test("isn't offered a switched-off section's tools, and keeps the ones that read across sections", () => {
-    const on = ["insights", "googleAnalytics"];
+    const on = ["visibility", "googleAnalytics"];
     expect(toolOfferedWith("assistant.searchConsole", on)).toBe(false);
     expect(toolOfferedWith("assistant.googleAnalytics.live", on)).toBe(true);
     expect(toolOfferedWith("assistant.tasks.proposeReport", on)).toBe(false);

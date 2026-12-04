@@ -8,7 +8,7 @@ import { GOOGLE_VERTEX_PROVIDER_KEY } from "./aiModelService";
 import { answerTiming } from "./utils/answerTiming";
 import { resolvePlatformName } from "./settingsService";
 import { appError } from "./utils/appError";
-import { ASSISTANT_CONNECTOR_KEYS, HAKKEN_ASSISTANT } from "./utils/hakkenAssistant";
+import { ASSISTANT_CONNECTOR_KEYS, HAKKEN_ASSISTANT, RETIRED_ASSISTANT_CONNECTOR_KEYS } from "./utils/hakkenAssistant";
 
 /**
  * The assistant's agent (docs/plans/active/assistant-foundation-plan.md,
@@ -60,6 +60,7 @@ export const ensureAssistantInternal = internalMutation({
       await ctx.db.patch(existing._id, { ...definition, updatedAt: now });
     }
     for (const key of ASSISTANT_CONNECTOR_KEYS) await bindConnector(ctx, agentId, key, args.installedBy);
+    for (const key of RETIRED_ASSISTANT_CONNECTOR_KEYS) await unbindConnector(ctx, agentId, key);
     return agentId;
   },
 });
@@ -92,6 +93,21 @@ export async function bindConnector(ctx: MutationCtx, agentId: Id<"agents">, key
   );
   for (const tool of tools) {
     if (!bound.has(tool._id)) await ctx.db.insert("agentTools", { agentId, toolId: tool._id, assignedAt: Date.now() });
+  }
+}
+
+/**
+ * A connector the Assistant no longer carries: its tools come off the Assistant, so the model is never offered a tool
+ * whose read has gone. The install itself stays, as its tools' past calls point at it.
+ */
+export async function unbindConnector(ctx: MutationCtx, agentId: Id<"agents">, key: string) {
+  const connector = await findConnectorInstall(ctx, { key });
+  if (!connector) return;
+  const tools = new Set(
+    (await ctx.db.query("aiTools").withIndex("by_connector", (q) => q.eq("connectorId", connector._id)).take(20)).map((tool) => tool._id),
+  );
+  for (const row of await ctx.db.query("agentTools").withIndex("by_agent", (q) => q.eq("agentId", agentId)).take(200)) {
+    if (tools.has(row.toolId)) await ctx.db.delete(row._id);
   }
 }
 

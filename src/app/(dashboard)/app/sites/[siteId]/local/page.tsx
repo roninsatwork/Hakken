@@ -9,7 +9,6 @@ import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -19,7 +18,6 @@ import { CUT_COLUMN, RecordLinkCell } from "../../_components/SiteCells";
 import { VisitLink } from "../../_components/VisitLink";
 import { ListDownload } from "../../_components/SiteDownloads";
 import { YearChart } from "../../_components/YearChart";
-import { useSiteDrafts } from "../../_components/useSiteDrafts";
 import { useSiteId, useSite } from "../../_components/useSite";
 import { SiteSees } from "../../_components/SiteSees";
 import { profileSees } from "@/convex/utils/sees/eyeData/visibilityLocal";
@@ -42,7 +40,7 @@ type Also = {
   you: boolean;
 };
 
-const VIEWS = ["profile", "fixes", "also"] as const;
+const VIEWS = ["profile", "also"] as const;
 type View = (typeof VIEWS)[number];
 
 const DETAIL_SORTS: SiteSortColumns<DetailRow, "detail"> = { detail: { value: () => null, first: "asc" } };
@@ -60,8 +58,8 @@ const detailOrder = () => "";
  * Visibility → Local → Google Business Profile (docs/plans/active/local-redo-plan-2026-12-01.md; Business profile until
  * then): one office's profile as people see it on Google. Its four boxes, each beside the competitors tracked near it;
  * a 12-month chart of its rating, photos and local pack beside theirs; then one table, a Show drop-down picking Your
- * profile (each detail Google shows, checked against the competitors), Fixes for you (the drafts written for its
- * profiles, which used to head the page) or People also look at. Reviews and Review sentiment stay on the Reviews pages
+ * profile (each detail Google shows, checked against the competitors) or People also look at. Fixes for you went with
+ * the Insights section that wrote them (insights-removal-2026-12-04.md). Reviews and Review sentiment stay on the Reviews pages
  * (reviews-redo-plan-2026-12-01.md, decision 2).
  */
 export default function GoogleBusinessProfilePage() {
@@ -72,8 +70,6 @@ export default function GoogleBusinessProfilePage() {
   const recordHref = useSiteRecordHref(siteId);
   const listHref = useSiteListHref(siteId);
   const site = useSite();
-  const drafts = useSiteDrafts(siteId, "LOCAL", site?.host ?? "site");
-  const tDrafts = useTranslations("sites.drafts");
   const officeId = useOfficeId();
   const officeName = useOfficeName();
   const data = useQuery(api.siteLocalProfile.businessProfile, { siteId, ...(officeId ? { officeId } : {}) });
@@ -104,7 +100,7 @@ export default function GoogleBusinessProfilePage() {
   const head = (key: string) => <span className="whitespace-nowrap" title={t(`columns.${key}Hint`)}>{t(`columns.${key}`)}</span>;
   const views = (
     <Select chip={{ label: `${t("show")}: ${t(`views.${view}`)}` }} aria-label={t("show")} value={view} onChange={(next) => setView(next as View)}>
-      {VIEWS.filter((entry) => entry !== "fixes" || drafts.shown).map((entry) => <option key={entry} value={entry}>{t(`views.${entry}`)}</option>)}
+      {VIEWS.map((entry) => <option key={entry} value={entry}>{t(`views.${entry}`)}</option>)}
     </Select>
   );
   const searchBox = { value: search, onChange: setSearch, placeholder: t(`searchPlaceholder.${view}`) };
@@ -162,24 +158,7 @@ export default function GoogleBusinessProfilePage() {
             />
           ) : null}
 
-          {view === "fixes" && drafts.shown ? (
-            <>
-              <DataTable
-                rows={drafts.pager.pageRows}
-                rowKey={(row) => row.draftId}
-                onRowClick={(row) => router.push(drafts.href(row.draftId))}
-                search={drafts.search}
-                filters={<>{views}{drafts.filters}</>}
-                cardHeader={<TableBar footer={drafts.pager.footer} noun="results" actions={drafts.download} />}
-                empty={drafts.empty}
-                footer={drafts.pager.footer}
-                // One line a row: each fix's reason is on its own page.
-                columns={drafts.columns.filter((column) => column.key !== "why")}
-              />
-              {/* Until Google approves Hakken's Business Profile access, an approved fix is copied to paste (I31). */}
-              <Notice>{tDrafts("googleAccess")}</Notice>
-            </>
-          ) : view === "also" ? (
+          {view === "also" ? (
             <DataTable
               rows={alsoPager.pageRows}
               rowKey={(row) => row.key}

@@ -21,7 +21,7 @@ import { MOST_TABLE_COLUMNS as DRAWING_MOST } from "../scripts/check-drawing.mjs
  * scripts/table-columns-allowlist.json. It may shrink, never grow: lower this
  * with the list when a table is fixed, and never raise it.
  */
-const FROZEN_MOST = 44;
+const FROZEN_MOST = 34;
 
 type Row = { key: string };
 const column = (key: string): DataTableColumn<Row> => ({ key, header: key, cell: (row) => row.key });

@@ -1,5 +1,4 @@
 import type { Id } from "../_generated/dataModel";
-import { readSiteMoneyPages } from "../moneyPageChecks";
 import { pageKindChoicesOf } from "../pageKinds";
 import { type SiteReader, findMySite } from "../siteAccess";
 import { readOverviewGaps } from "../siteAiOverviewGaps";
@@ -124,7 +123,6 @@ export const VISIBILITY_EYE_READS: EyeReads = {
   "vis.reviewsSay": read(readWhatCustomersSay),
   "vis.audit": read(readSiteAudit),
   "vis.problemPages": read(readCrawlProblemPages),
-  "vis.moneyPages": read(readSiteMoneyPages),
   // Backlinks.
   "vis.linkTotals": read(readLinkListTotals),
   "vis.brokenBacklinks": read(readListBrokenBacklinks),
@@ -380,9 +378,9 @@ export const VISIBILITY_EYES: EyeBuilders = {
   "visibility.audit": async (run, { siteId, period }) => {
     const open = await site(run, siteId);
     if (!open || open.relationship === "TRACKED") return null;
-    const [audit, own, money] = await Promise.all([run("vis.audit", { siteId }), series(run, siteId, datesOf(period)), run("vis.moneyPages", { siteId })]);
+    const [audit, own] = await Promise.all([run("vis.audit", { siteId }), series(run, siteId, datesOf(period))]);
     if (!audit) return null;
-    return auditSeen(audit as Any, own?.[0], money, auditCheckNameFrom(englishWords("sites.audit")), { host: open.host, errors: englishWords("sites.audit.eye")("errors") });
+    return auditSeen(audit as Any, own?.[0], auditCheckNameFrom(englishWords("sites.audit")), { host: open.host, errors: englishWords("sites.audit.eye")("errors") });
   },
 
   /** An audit problem's pages (`audit/problem`): the check from the key. */

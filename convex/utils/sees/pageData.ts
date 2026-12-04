@@ -40,22 +40,17 @@ const DATED = /^\d{4}-(\d{2}(-\d{2})?|W\d{2})$/;
  * Whether a screen keeps every rate, share and change as a fraction, past 1 as well: Google Analytics' do, every one of
  * them (checked 2026-11-03: its `change` fields are all "against the span before, as a fraction"; a channel's
  * conversions over its visits read 1.83, 183%; a campaign's visits against the span before 2, +200%). Elsewhere a
- * figure past 1 may already be a percentage (Insights' page plan keeps its rates as 3.4) or a count of places (Search
- * Console's moves keep a `change` of 16): there only a fraction of 1 or less is turned round, as before.
+ * figure past 1 may already be a percentage or a count of places (Search Console's moves keep a `change` of 16): there
+ * only a fraction of 1 or less is turned round, as before.
  */
 const FRACTIONS_ALWAYS = /^googleAnalytics\./;
-/**
- * Screens that keep every rate and share as a percentage already, whatever its size: Insights' (its builder, 2026-11-03:
- * an enquiry rate of 0.8% reached the writer as 80%). Nothing on them is turned round.
- */
-const PERCENTS_ALWAYS = /^insights\./;
 
 /**
  * The page's answer cut to what it shows first: lists to their first rows, long words shortened, plumbing dropped, and
  * a rate kept as a fraction (0.034) turned into the percentage the page shows (3.4), so the writer reads it right.
  * `always`: the screen keeps its rates, shares and changes as fractions whatever their size (`FRACTIONS_ALWAYS`).
  */
-export function trimPageData(value: unknown, depth = 0, always: boolean | "never" = false): unknown {
+export function trimPageData(value: unknown, depth = 0, always = false): unknown {
   if (value === null || value === undefined) return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
   if (typeof value === "string") return value.length > MOST_TEXT ? `${value.slice(0, MOST_TEXT)}…` : value;
@@ -66,8 +61,8 @@ export function trimPageData(value: unknown, depth = 0, always: boolean | "never
     const out: Record<string, unknown> = {};
     for (const [name, inner] of Object.entries(value as Record<string, unknown>)) {
       if (PLUMBING.test(name) || inner === undefined || inner === null || name.startsWith("$")) continue;
-      const fraction = always !== "never" && (FRACTION.test(name) || (always === true && CHANGE.test(name)));
-      if (typeof inner === "number" && Number.isFinite(inner) && fraction && !/percent$/i.test(name) && (always === true || Math.abs(inner) <= 1)) {
+      const fraction = FRACTION.test(name) || (always && CHANGE.test(name));
+      if (typeof inner === "number" && Number.isFinite(inner) && fraction && !/percent$/i.test(name) && (always || Math.abs(inner) <= 1)) {
         out[`${name}Percent`] = Math.round(inner * 1000) / 10;
         continue;
       }
@@ -105,7 +100,7 @@ function keptRows<T>(list: readonly T[], rows: number, dated: number): T[] {
  * its screen's key, a Google Analytics screen's rates and shares past 1 are turned into percentages too.
  */
 export function pageDataFor(value: unknown, screen = ""): unknown {
-  let trimmed = trimPageData(value, 0, FRACTIONS_ALWAYS.test(screen) ? true : PERCENTS_ALWAYS.test(screen) ? "never" : false);
+  let trimmed = trimPageData(value, 0, FRACTIONS_ALWAYS.test(screen));
   for (let rows = MOST_ROWS; rows > 2 && JSON.stringify(trimmed ?? null).length > MOST_PAGE_DATA_CHARS; rows = Math.floor(rows / 2)) {
     // A dated list shrinks with the rest, keeping as many more rows as it started with: 400, 192, 96 newest.
     trimmed = cutLists(trimmed, rows, Math.round((rows * MOST_DATED_ROWS) / MOST_ROWS));
@@ -139,8 +134,6 @@ export const CODE_FIRST_SECTIONS: ReadonlySet<string> = new Set<string>([
   "generativeSearch",
   // 7 November, against their saved answers: Performance 6.7 cents to 5.1, Almost there 4.2 to 4.7, the same main points.
   "searchConsole",
-  // 7 November: This week 5.8 cents to 2.2, with a third finding the old words missed. Only its pages with rules of their own.
-  "insights",
   // 7 November, on its hand-written test figures, as no website on dev has Bing connected: Keywords 9.7 cents to 6.6, Performance
   // 3.6, the same main points. Its first real press, once a website connects Bing, is checked by hand.
   "bing",

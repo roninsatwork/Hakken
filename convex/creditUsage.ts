@@ -149,7 +149,7 @@ const SECTION_FEATURE: Partial<Record<CreditSection, SwitchedFeature>> = {
   bingWebmaster: MENU_FEATURES.bingWebmaster,
   googleAnalytics: MENU_FEATURES.googleAnalytics,
   clarity: MENU_FEATURES.clarity,
-  insights: MENU_FEATURES.insights,
+  // Insights' section has no switch since the section was taken out (4 December 2026): its past charges still show.
   hakkenTasks: MENU_FEATURES.hakkenTasks,
   mcp: OUTSIDE_MENU_FEATURES.chatApps,
 };

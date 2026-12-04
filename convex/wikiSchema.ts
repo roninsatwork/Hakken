@@ -331,6 +331,5 @@ export const wikiTables = {
     createdAt: v.number(),
     doneAt: v.optional(v.number()),
   })
-    .index("by_company_status", ["companyId", "status", "createdAt"])
-    .index("by_status", ["status", "createdAt"]),
+    .index("by_company_status", ["companyId", "status", "createdAt"]),
 };

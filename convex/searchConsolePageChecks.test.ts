@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "./_generated/api";
@@ -163,20 +161,6 @@ describe("Google's answer, as kept", () => {
     expect(countsMoved(counts, { reason: "Not found (404)", indexed: false }, { reason: "Submitted and indexed", indexed: true })).toEqual({ reasons: [], indexed: 4 });
     expect(countsMoved(counts, null, { reason: "Soft 404", indexed: false }).reasons).toEqual([{ reason: "Not found (404)", pages: 1 }, { reason: "Soft 404", pages: 1 }]);
     expect(countsMoved(counts, { reason: null, indexed: false, problem: "GOOGLE_ERROR" }, null)).toEqual(counts);
-  });
-});
-
-describe("the address the website really uses", () => {
-  test("the weekly money-page check asks it too: the www twin Google shows, a web-address property's own, else the website's", async () => {
-    const { t, siteId, connectionId } = await setup([{ page: "/", clicks: 10, shown: true }]);
-    const originOf = async () => (await t.query(internal.moneyPageChecks.checkTargets, { holdId: siteId }))?.origin;
-    expect(await originOf()).toBe(ORIGIN);
-    await t.run(async (ctx) => {
-      for (const entry of await ctx.db.query("searchConsoleSeen").withIndex("by_hold_country_type_kind_key", (q) => q.eq("companyWebsiteId", siteId)).take(10)) await ctx.db.delete(entry._id);
-    });
-    expect(await originOf()).toBe("https://acme-shop.test");
-    await t.run(async (ctx) => await ctx.db.patch(connectionId, { property: "https://shop.acme-shop.test/" }));
-    expect(await originOf()).toBe("https://shop.acme-shop.test");
   });
 });
 
@@ -384,44 +368,6 @@ describe("saved as they go (review fixes, 18 November 2026)", () => {
     expect(await checksOf(t, siteId)).toHaveLength(9);
     expect(await dayOf(t, siteId)).toMatchObject({ stopped: "ALLOWANCE", asked: 12, failed: 3 });
     expect((await chainOf(t, connectionId))?.closedAt).toBeDefined();
-  });
-});
-
-describe("every ask of the inspection counted, whoever asked (review fixes, 18 November 2026)", () => {
-  const inspected = (asked: number) => ({ day: DAY, asked, failed: 0 });
-
-  test("the money-page checks' asks count on the day's row, and the checks stop at the limit with them", async () => {
-    const { t, siteId } = await setup([{ page: "/1", clicks: 5 }, { page: "/2", clicks: 4 }, { page: "/3", clicks: 3 }, { page: "/4", clicks: 2 }]);
-    await t.run(async (ctx) => {
-      await ctx.db.insert("pageIndexDays", { companyWebsiteId: siteId, day: "2026-11-17", reasons: [{ reason: "Soft 404", pages: 1 }], indexed: 3, known: 4, asked: 40, failed: 0, updatedAt: 1 });
-      await ctx.db.insert("pageIndexDays", { companyWebsiteId: siteId, day: DAY, reasons: [], indexed: 0, known: 4, asked: DAILY_CHECKS - 12, failed: 0, updatedAt: 1 });
-    });
-    // The weekly money-page checks asked about ten pages this Google day.
-    await t.mutation(internal.moneyPageChecks.saveChecks, { holdId: siteId, rows: [], inspected: inspected(10) });
-    expect((await dayOf(t, siteId))?.asked).toBe(DAILY_CHECKS - 2);
-    const asked = fakeGoogle();
-    await runChecks(t, siteId);
-    expect(asked).toEqual([`${ORIGIN}/1`, `${ORIGIN}/2`]);
-    expect((await dayOf(t, siteId))?.asked).toBe(DAILY_CHECKS);
-  });
-
-  test("a day with no row yet is made from the day before, counts carried; a website never checked gets no row", async () => {
-    const { t, siteId } = await setup([{ page: "/", clicks: 1 }]);
-    await t.mutation(internal.moneyPageChecks.saveChecks, { holdId: siteId, rows: [], inspected: inspected(3) });
-    // No check has begun: no row of nothing, which Indexing would read as every page checked.
-    expect(await t.run(async (ctx) => await ctx.db.query("pageIndexDays").withIndex("by_hold_day", (q) => q.eq("companyWebsiteId", siteId)).take(5))).toEqual([]);
-    await t.run(async (ctx) => {
-      await ctx.db.insert("pageIndexDays", { companyWebsiteId: siteId, day: "2026-11-17", reasons: [{ reason: "Soft 404", pages: 1 }], indexed: 3, known: 4, asked: 40, failed: 0, updatedAt: 1 });
-    });
-    await t.mutation(internal.moneyPageChecks.saveChecks, { holdId: siteId, rows: [], inspected: { day: DAY, asked: 3, failed: 1 } });
-    expect(await dayOf(t, siteId)).toMatchObject({ reasons: [{ reason: "Soft 404", pages: 1 }], indexed: 3, known: 4, asked: 3, failed: 1 });
-  });
-
-  test("the money-page checks count every ask they make of the inspection, on Google's day", () => {
-    // Held in the source: the check's own asks are the ones counted, with the URL the collector asks.
-    const source = readFileSync(join(__dirname, "moneyPageChecks.ts"), "utf8");
-    expect(source).toMatch(/inspected\.asked \+= 1;\s*const answer = await callGoogle\(INSPECT_URL/);
-    expect(source).toMatch(/googleDay\(Date\.now\(\)\)/);
   });
 });
 

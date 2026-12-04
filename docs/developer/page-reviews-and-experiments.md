@@ -11,6 +11,8 @@ status: Current
 ---
 # Page Reviews, Funnel And Experiments
 
+> **Taken out on 4 December 2026.** Anthony had the whole Insights section removed, to start again (`docs/plans/active/insights-removal-2026-12-04.md`). This guide describes code that is gone; git keeps it. The saved tables in `convex/insightsSchema.ts` and the eye's writers stay.
+
 > **Product:** Hakken · **Document type:** Developer guide · **Feature area:** page reviews, funnel and experiments
 > **Reviewed:** 26 October 2026, 12:12:21 GMT (Europe/London)
 > **Source path:** `docs/developer/page-reviews-and-experiments.md` · **Status:** Current

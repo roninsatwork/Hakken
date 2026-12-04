@@ -37,6 +37,8 @@ Visibility reports cover organic keywords/pages, paid search, backlinks, AI answ
 
 ## Insights And Practical Follow-Through
 
+> **Taken out on 4 December 2026.** The Insights section has gone while it is started again, so the pages below no longer open. What Hakken sees on every page is unchanged.
+
 Insights Findings explains a recommendation, supporting facts, alternatives ruled out, an action, and a later check. [Insights findings](./insights-findings.md) covers that core journey. The advanced screens provide reports/exports, strategy/planning, measurement/enquiries, page reviews/experiments, competing-page decisions, page creation candidates, leaderboards, and AI growth/buyer questions. Each guide records current selection bounds rather than assuming every screen is exhaustive.
 
 A recommendation is not automatically a published website edit. Approved local/review/link drafts have a separate preparation and approval path. Task handoff creates work to review and perform; it does not prove a third-party change was accepted. Some experiment and attribution screens have important limits, including saved-period comparisons and shared campaign counts. Read the actual values and evidence notes before presenting a business outcome.

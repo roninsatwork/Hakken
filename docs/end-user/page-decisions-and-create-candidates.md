@@ -11,6 +11,8 @@ status: Current
 ---
 # Page Decisions And Create Candidates
 
+> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
+
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** page decisions and create candidates
 > **Reviewed:** 26 October 2026, 12:18:49 GMT (Europe/London)
 > **Source path:** `docs/end-user/page-decisions-and-create-candidates.md` · **Status:** Current

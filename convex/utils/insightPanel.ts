@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { v } from "convex/values";
 
 /**
  * The buyer-question panel (docs/plans/active/insights-analyst-plan.md I28,
@@ -19,29 +19,9 @@ export const panelQuestionValidator = v.object({
   volume: v.union(v.number(), v.null()),
   withName: v.boolean(),
 });
-export type PanelQuestion = Infer<typeof panelQuestionValidator>;
 
 /** Questions in a panel. */
 export const PANEL_SIZE = 40;
-/** A panel is built again after this many days, as searches and services change. */
-export const PANEL_REFRESH_DAYS = 90;
-
-/** The questions a model's answer holds, each checked: a real question, a known source, each once. */
-export function panelFrom(raw: unknown, name: string, sources: ReadonlyMap<string, number | null>): PanelQuestion[] {
-  const list = Array.isArray((raw as { questions?: unknown })?.questions) ? (raw as { questions: unknown[] }).questions : [];
-  const seen = new Set<string>();
-  const nameWords = name.toLowerCase();
-  return list.flatMap((entry): PanelQuestion[] => {
-    const question = entry as Record<string, unknown>;
-    const prompt = typeof question.prompt === "string" ? question.prompt.trim().replace(/\s+/g, " ") : "";
-    if (prompt.length < 12 || prompt.length > 300 || seen.has(prompt.toLowerCase())) return [];
-    seen.add(prompt.toLowerCase());
-    const builtFrom = typeof question.builtFrom === "string" ? question.builtFrom.trim().toLowerCase() : "";
-    const withName = Boolean(nameWords) && prompt.toLowerCase().includes(nameWords);
-    const kind: PanelQuestion["kind"] = question.kind === "GUIDE" ? "GUIDE" : withName || question.kind === "NAME" ? "NAME" : "SEARCH";
-    return [{ prompt, builtFrom: kind === "NAME" ? "your name" : builtFrom || "–", kind, volume: sources.get(builtFrom) ?? null, withName }];
-  }).slice(0, PANEL_SIZE);
-}
 
 /** How the panel's questions are written. */
 export const PANEL_RULES = [

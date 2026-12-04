@@ -11,6 +11,8 @@ status: Current
 ---
 # Insights Findings
 
+> **Taken out on 4 December 2026.** Anthony had the whole Insights section removed, to start again (`docs/plans/active/insights-removal-2026-12-04.md`). This guide describes code that is gone; git keeps it. The saved tables in `convex/insightsSchema.ts` and the eye's writers stay.
+
 > **Product:** Hakken · **Document type:** developer guide · **Feature area:** Insights findings and analysis foundation
 > **Reviewed:** 15 November 2026, 09:04:37 GMT (Europe/London)
 > **Source path:** `docs/developer/insights-findings.md` · **Status:** Current

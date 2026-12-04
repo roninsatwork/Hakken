@@ -18,7 +18,6 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDate } from "@/src/lib/dates";
 import { siteBase } from "../site/[companyWebsiteId]/siteView";
 import { CollectionCost } from "./CollectionCost";
-import { InsightsSchedule } from "./InsightsSchedule";
 
 /** A day in the reader's own format, short: "Wed 2 Dec". */
 const shortDay = (at: number) => formatDate(at, { options: { weekday: "short", day: "numeric", month: "short" } });
@@ -159,9 +158,6 @@ export default function CompanyDataCollectionPage() {
           />
         </div>
       </SettingsCard>
-
-      <InsightsSchedule companyId={companyId} />
-
 
       <CollectionCost companyId={companyId} />
     </div>

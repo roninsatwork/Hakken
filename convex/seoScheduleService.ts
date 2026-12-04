@@ -41,7 +41,7 @@ export function startsRuns(q: FilterBuilder<NamedTableInfo<DataModel, "schedules
  *
  * Narrower than the platform's own set on purpose. An hourly pull, or a list of
  * exact times, is money on a service billed per call and returns numbers that
- * have not moved — which is why `SeoScheduleFields` offers these four and the
+ * have not moved — which is why the SEO schedule forms offered only these four and the
  * generic workflow builder is not used for this job.
  */
 const SEO_CADENCES = new Set(["daily", "weekly", "fortnightly", "monthly"]);

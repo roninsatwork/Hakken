@@ -3,7 +3,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, FileText, Gauge, Globe, GraduationCap, SearchCheck, ChartColumn, Bot, Workflow, ShieldCheck, Settings, CreditCard, Wrench, ListChecks, ListTodo, MonitorSpeaker, Phone, Gamepad2, Lightbulb, MousePointerClick, ScanSearch, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Gauge, Globe, GraduationCap, SearchCheck, ChartColumn, Bot, Workflow, ShieldCheck, Settings, CreditCard, Wrench, ListChecks, ListTodo, MonitorSpeaker, Phone, Gamepad2, MousePointerClick, ScanSearch, Sparkles } from 'lucide-react';
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { CORE_MODULES, MENU_FEATURES } from "@/convex/utils/coreModules";
@@ -92,26 +92,6 @@ export function AdminNavTree({
       <SubNavItem label={t('allWebsites')} href="/admin/websites" isActive={pathname.startsWith('/admin/websites') && !pathname.startsWith('/admin/websites/collection') && !pathname.startsWith('/admin/websites/costs')} onClick={() => setActiveItem('Websites')} />
       <SubNavItem label={t('seoCollection')} href="/admin/websites/collection" isActive={pathname.startsWith('/admin/websites/collection')} onClick={() => setActiveItem('Websites')} />
       <SubNavItem label={t('seoCosts')} href="/admin/websites/costs" isActive={pathname.startsWith('/admin/websites/costs')} onClick={() => setActiveItem('Websites')} />
-    </NavItem>
-  )}
-
-  {/*
-    The Insights team's work (docs/plans/active/insights-analyst-plan.md §4.3):
-    each website's weekly run — what it read, found, sent back and cost — and
-    the patterns, where each fired and how it held up.
-  */}
-  {canSeeAdminSections && (
-    <NavItem
-      icon={Lightbulb}
-      label={t('insightsAdmin')}
-      isActive={activeItem === 'Insights Admin' || pathname.startsWith('/admin/insights')}
-      onClick={() => setActiveItem('Insights Admin')}
-      hasChildren
-      isOpen={openSections.insightsAdmin}
-      onToggle={() => toggleSection('insightsAdmin')}
-    >
-      <SubNavItem label={t('insightsRuns')} href="/admin/insights" isActive={pathname === '/admin/insights' || (pathname.startsWith('/admin/insights/') && !pathname.startsWith('/admin/insights/patterns'))} onClick={() => setActiveItem('Insights Admin')} />
-      <SubNavItem label={t('insightsPatterns')} href="/admin/insights/patterns" isActive={pathname.startsWith('/admin/insights/patterns')} onClick={() => setActiveItem('Insights Admin')} />
     </NavItem>
   )}
 
@@ -331,20 +311,6 @@ export function UserNavTree({
     isActive={activeItem === 'Assistant' || pathname.startsWith('/app/assistant')}
     onClick={() => setActiveItem('Assistant')}
   />
-
-  {/*
-    Insights, the AI analyst's findings, straight under Ask Hakken
-    (docs/plans/active/menu-names-plan.md, phase 7; insights-analyst-plan.md I1).
-  */}
-  {hasCapability(MENU_FEATURES.insights) && (
-  <NavItem
-    icon={Lightbulb}
-    label={t('insights')}
-    href="/app/insights"
-    isActive={activeItem === 'Insights' || pathname.startsWith('/app/insights')}
-    onClick={() => setActiveItem('Insights')}
-  />
-  )}
 
   {hasCapability(CORE_MODULES.tasks) && (
   <NavItem

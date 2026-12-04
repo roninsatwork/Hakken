@@ -35,7 +35,6 @@ const ROUTE_SECTIONS: Record<string, MenuFeature> = {
   analytics: "googleAnalytics",
   clarity: "clarity",
   "hakken-tasks": "hakkenTasks",
-  insights: "insights",
 };
 
 /** A section's own files, by name, for the functions no page shows yet. */
@@ -46,7 +45,6 @@ const FILE_SECTIONS: [RegExp, MenuFeature][] = [
   [/^clarity([A-Z]|$)/, "clarity"],
   [/^(site[A-Z]|keywordResearch)/, "visibility"],
   [/^generativeSearch([A-Z]|$)/, "generativeSearch"],
-  [/^insights?[A-Z]/, "insights"],
 ];
 
 /**

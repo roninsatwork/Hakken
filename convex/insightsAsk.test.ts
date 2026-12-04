@@ -40,7 +40,7 @@ describe("Insights answers on continuation", () => {
     expect(logs[0].responseContent).toHaveLength(8_000);
     expect(logs[0].completeResponse).toBe(JSON.stringify(answer));
     const otherId = await t.run(async (ctx) => await ctx.db.insert("companies", { name: "Other", createdAt: 1 }));
-    await expect(t.query(internal.insightsRunSteps.modelAnswer, { runId: run.runId, companyId: otherId, requestKey: logs[0].requestKey! })).rejects.toThrow("another company");
+    await expect(t.query(internal.insightsAsk.modelAnswer, { runId: run.runId, companyId: otherId, requestKey: logs[0].requestKey! })).rejects.toThrow("another company");
   });
 
   test("invalid review answers are recorded, retried once and then stop asking", async () => {

@@ -37,7 +37,6 @@ import {
 import { tickedAtFirst } from "./utils/analyticsEvents";
 import { conversionAddressesOf, countsConversions, hakkenCounts } from "./utils/analyticsAddresses";
 import { readEventsByAddress } from "./googleAnalyticsAddressReads";
-import { forgetCountedHistory } from "./insightHistoryForget";
 import { startFirstCollection } from "./googleAnalyticsAgentRun";
 import { tellSuperAdmins } from "./googleAnalyticsHealth";
 import { shiftDay } from "./searchConsoleDays";
@@ -555,12 +554,6 @@ export const saveWhatCounts = moduleMutation({
     const another = first && connection.dataProperty !== undefined && connection.dataProperty !== connection.property;
     // Another address counting on a connected website: its figures are collected again, whole (conversion-addresses-plan.md).
     const moved = !first && !sameHosts(conversionAddressesOf(connection.addressesRead), conversionAddressesOf(addressesRead));
-    // What counts changed: Insights' months counted the old way are asked again on its next run (BT3, BT6).
-    const countedBefore = new Set(connection.events.filter((event) => event.counted).map((event) => event.eventName));
-    const countedNow = new Set(connection.events.filter((held) => chosen.get(held.eventName)?.counted ?? held.counted).map((held) => held.eventName));
-    if (!first && (countedBefore.size !== countedNow.size || [...countedNow].some((name) => !countedBefore.has(name)))) {
-      await forgetCountedHistory(ctx, connection.companyWebsiteId);
-    }
     await ctx.db.patch(connection._id, {
       events: connection.events.map((held) => {
         const event = chosen.get(held.eventName);

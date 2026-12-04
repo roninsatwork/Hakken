@@ -11,6 +11,8 @@ status: Current
 ---
 # Insights Leaderboards
 
+> **Taken out on 4 December 2026.** Anthony had the whole Insights section removed, to start again (`docs/plans/active/insights-removal-2026-12-04.md`). This guide describes code that is gone; git keeps it. The saved tables in `convex/insightsSchema.ts` and the eye's writers stay.
+
 > **Product:** Hakken · **Document type:** Developer guide · **Feature area:** Insights leaderboards
 > **Reviewed:** 26 October 2026, 12:22:39 GMT (Europe/London)
 > **Source path:** `docs/developer/insights-leaderboards.md` · **Status:** Current

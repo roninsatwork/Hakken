@@ -23,8 +23,6 @@ type Reader = { db: QueryCtx["db"] };
 const QUESTIONS_READ = 60;
 /** A question's cited pages read for one website, at most. */
 const PAGES_PER_QUESTION = 30;
-/** A page's review reads this many of its questions, at most. */
-const QUESTIONS_FOR_A_PAGE = 8;
 /** Rows given at most. */
 const MOST_ROWS = 25;
 
@@ -77,35 +75,3 @@ export async function readRivalCitedPages(ctx: SiteReader, args: ObjectType<type
   const asked = await askedQuestions(ctx, listHold(site), site.place, QUESTIONS_READ);
   return (await citedFor(ctx, website._id, website.displayHost ?? website.host, asked)).slice(0, MOST_ROWS);
 }
-
-/** Words too common in a page's address to tell its subject. */
-const COMMON = new Set(["agency", "agencies", "company", "companies", "services", "service", "london", "surrey", "best", "near", "with", "from", "your", "what", "page"]);
-
-/**
- * The rivals' pages AI assistants cite for the same questions as one of the
- * website's pages: the questions its own page is cited for, or, where it is
- * cited for none, those carrying a word of its address.
- */
-export const pageRivalCitedPages = moduleQuery({
-  module: MENU_FEATURES.insights,
-  args: { siteId: v.id("companyWebsites"), page: v.string() },
-  returns: v.array(citedRow),
-  handler: async (ctx, args) => {
-    const site = await requireMySite(ctx, args.siteId);
-    const asked = await askedQuestions(ctx, listHold(site), site.place, QUESTIONS_READ);
-    const own = await ctx.db.query("siteCitedPages").withIndex("by_site_page", (q) => q.eq("websiteId", site.website._id).eq("page", args.page)).take(200);
-    const citedPrompts = new Set(own.map((row) => row.prompt));
-    const words = args.page.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 3 && !COMMON.has(word));
-    const matched = asked.filter((question) => citedPrompts.has(question.prompt));
-    const chosen = matched.length > 0 ? matched : asked.filter((question) => words.some((word) => question.prompt.toLowerCase().includes(word)));
-    const prompts = [...new Set(chosen.map((question) => question.prompt))].slice(0, QUESTIONS_FOR_A_PAGE);
-    const questions = chosen.filter((question) => prompts.includes(question.prompt));
-    if (questions.length === 0) return [];
-    const rows: CitedRow[] = [];
-    for (const rival of await loadRivalHolds(ctx, site)) {
-      const website = await ctx.db.get(rival.websiteId);
-      if (website) rows.push(...await citedFor(ctx, website._id, website.displayHost ?? website.host, questions));
-    }
-    return rows.sort((a, b) => b.times - a.times).slice(0, MOST_ROWS);
-  },
-});

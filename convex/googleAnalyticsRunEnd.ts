@@ -5,7 +5,6 @@ import type { Doc } from "./_generated/dataModel";
 import { closeRoleRun } from "./roleRuns";
 import { closeStep } from "./collectionSteps";
 import { fillAfterCollection } from "./googleAnalyticsFillAfter";
-import { forgetCountedHistory } from "./insightHistoryForget";
 import { COUNTED_WITH } from "./googleAnalyticsSchema";
 import { fetchedAfter, finishedDue } from "./googleAnalyticsJobs";
 import { countriesKeptReady } from "./searchConsoleCountries";
@@ -133,8 +132,6 @@ export async function closeConnection(ctx: MutationCtx, args: CloseArgs): Promis
   // collected before then was counted the old way, so the figures stay to be collected again, whole, by the next run.
   const run = args.runId ? await ctx.db.get(args.runId) : null;
   const movedSince = connection.addressesMovedAt !== undefined && (run?.startedAt ?? 0) < connection.addressesMovedAt;
-  // Insights' months counted the old way are asked again on its next run (BT6).
-  if (whole && args.recount) await forgetCountedHistory(ctx, connection.companyWebsiteId);
   // The finished periods this whole run asked are noted, so the next asks them again only once Google's figures
   // settle, and then not at all (calendar-periods-plan.md, phase 6). Worked out as the run planned them.
   // A website noted a shop during this run had its finished periods fetched without products: they stay to be asked.
