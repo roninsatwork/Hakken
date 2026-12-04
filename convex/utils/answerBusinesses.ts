@@ -30,12 +30,43 @@ export function nameKey(name: string): string {
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
-/** The bold names in an answer's words, in order: the linked ones where it links them, else every bold one. */
+/** Small words a business's name may keep in lower case, such as "World of Brass", "Phorm x Morph" or "Make it Clear". */
+const JOINING = new Set(["a", "an", "and", "at", "by", "de", "du", "for", "in", "it", "la", "le", "n", "of", "on", "or", "the", "to", "van", "via", "von", "with", "x"]);
+
+/** A bold phrase without markdown's escapes: "Why I'd recommend them\:" reads "Why I'd recommend them:". */
+function unescaped(phrase: string): string {
+  return phrase.replace(/\\(?=[^\p{L}\p{N}\s])/gu, "").replace(/[\s\\]+$/, "").trim();
+}
+
+/**
+ * A phrase worded as a sentence, not a name: a plain lower-case word after its first, as in "Why I'd recommend them", or
+ * a small word at its end, as in "Best for". A name capitalises its words, bar small ones such as "of". Only the part
+ * before a note is read, so "Vanilla Circus — near Woking" is a name, and so is one styled in lower case, "hedgehog lab".
+ */
+function readsAsSentence(phrase: string): boolean {
+  const words = phrase
+    .split(/\s+[-–—/]\s+|\s*\(/)[0]
+    .split(/\s+/)
+    .map((word) => word.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ""))
+    .filter((word) => word.length > 0);
+  if (words.length < 2 || !/^\p{Lu}/u.test(words[0])) return false;
+  return words.slice(1).some((word) => /^\p{Ll}[\p{Ll}'’-]*$/u.test(word) && !JOINING.has(word)) || JOINING.has(words[words.length - 1]);
+}
+
+/**
+ * The bold names in an answer's words, in order: the linked ones where it links them, else every bold one. A bold label
+ * ending in a colon is left out when the answer repeats it, as "Best for:" under each business, or words it as a
+ * sentence, as "Why I'd recommend them:". A name written "**Screwfix:**" stays.
+ */
 function boldNames(text: string): string[] {
   const linked = [...text.matchAll(/\*\*\[([^\]]{2,80})\]\([^)]*\)\*\*/g)].map((match) => match[1]);
-  const bold = linked.length > 0 ? linked : [...text.matchAll(/\*\*([^*[\]\n]{2,80})\*\*/g)].map((match) => match[1]);
+  const bold = (linked.length > 0 ? linked : [...text.matchAll(/\*\*([^*[\]\n]{2,80})\*\*/g)].map((match) => match[1])).map(unescaped);
+  const labels = new Map<string, number>();
+  for (const phrase of bold) if (phrase.endsWith(":")) labels.set(phrase.toLowerCase(), (labels.get(phrase.toLowerCase()) ?? 0) + 1);
+  const isLabel = (phrase: string) => phrase.endsWith(":") && ((labels.get(phrase.toLowerCase()) ?? 0) > 1 || readsAsSentence(phrase));
   return bold
-    .map((name) => name.replace(/[:.,]+$/, "").trim())
+    .filter((phrase) => !isLabel(phrase))
+    .map((phrase) => phrase.replace(/[:.,]+$/, "").trim())
     .filter((name) => name.length <= MOST_LETTERS && name.split(/\s+/).length <= MOST_WORDS && !HEADING.test(name) && !/^\d/.test(name));
 }
 
