@@ -168,11 +168,16 @@ approved the terms list the same day
 - **Labels use the standard SEO term.** Every label, heading, column, menu,
   filter and chart name that names an SEO thing uses the term Ahrefs, Semrush
   and Google use: Backlinks, Referring domains, Domain rank, Organic traffic,
-  Organic keywords, Search volume, SERP features, Local pack, Competitors.
+  Organic keywords, Search volume, SERP features, Local pack.
   The terms list says which term, for every Visibility screen.
+- **The websites a company tracks are "tracked websites"** (Anthony,
+  4 December 2026: "Its tracked websites not rivals or competitors"). Never
+  "rivals" and never "competitors" for them, on any screen. Sites it doesn't
+  track keep their SEO names, such as Organic competitors. A table heading
+  says "Tracked", with the full term on hover. Local and Reviews keep their
+  words for the businesses watched on Google's map until he says otherwise.
 - **One name for each thing, everywhere.** Never "Linking websites" on one
-  screen and "Referring domains" on the next, or "rivals" beside
-  "competitors".
+  screen and "Referring domains" on the next.
 - **Sentences stay plain.** As with Google's own terms, the term names the
   thing, and the sentence around it says what it means in everyday words, at a
   reading age of 14 at most.

@@ -81,7 +81,7 @@ describe("a chart the Assistant asks for", () => {
   test("says plainly what it cannot draw", async () => {
     const t = harness();
     const { companyId } = await seed(t);
-    expect((await draw(t, companyId, { website: "rival.test" })).problem).toMatch(/competitor/);
+    expect((await draw(t, companyId, { website: "rival.test" })).problem).toMatch(/tracked website/);
     expect((await draw(t, companyId, { website: "elsewhere.test" })).problem).toMatch(/not one of this company's websites/);
     expect((await draw(t, companyId, { website: "ronins.test", measure: "position" })).problem).toMatch(/visitors from Google/);
     expect((await draw(t, companyId, { website: "ronins.test", month: "September" })).problem).toMatch(/YYYY-MM/);

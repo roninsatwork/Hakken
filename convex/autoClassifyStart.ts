@@ -188,7 +188,7 @@ export async function beginSiteRun(ctx: MutationCtx, hold: Doc<"companyWebsites"
 async function ownedHold(ctx: Reader, companyWebsiteId: HoldId): Promise<Doc<"companyWebsites">> {
   const hold = await ctx.db.get(companyWebsiteId);
   if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
-  if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "A competitor has no page groups: only the company's own websites are sorted.");
+  if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "A tracked website has no page groups: only the company's own websites are sorted.");
   return hold;
 }
 

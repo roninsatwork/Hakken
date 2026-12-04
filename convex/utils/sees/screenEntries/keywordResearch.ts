@@ -35,10 +35,10 @@ export const KEYWORD_RESEARCH_SCREENS: Readonly<Record<string, Partial<SeesScree
     writes: false,
   },
   "visibility.researchKeyword": {
-    about: "one keyword's own page in Keyword research: how often it's searched, how hard it is to rank for, and where the website and its competitors sit on Google for it",
+    about: "one keyword's own page in Keyword research: how often it's searched, how hard it is to rank for, and where the website and its tracked websites sit on Google for it",
     parts: [
       "four boxes: search volume a month, keyword difficulty (KD, 0 to 100), search intent, and the website's position on Google",
-      "where the website and each of its competitors sit in Google's top 100 for it, held from the lookup",
+      "where the website and each of its tracked websites sit in Google's top 100 for it, held from the lookup",
       "add the keyword to a research list",
       "the search volume of its last 12 months",
       "Google's top five: the pages Google showed first",
@@ -47,18 +47,18 @@ export const KEYWORD_RESEARCH_SCREENS: Readonly<Record<string, Partial<SeesScree
     writes: false,
   },
   "visibility.researchCompetitors": {
-    about: "Keyword research's Competitors: each competitor of the website, and the keywords it ranks for that the website doesn't",
+    about: "Keyword research's Tracked websites (Competitors until 4 December 2026): each tracked website, and the keywords it ranks for that the website doesn't",
     parts: [
-      "the table: each competitor with its organic keywords, its content gap (keywords it ranks for on Google that the website doesn't rank for at all) and gap traffic (the estimated visitors a month those keywords bring it)",
+      "the table: each tracked website with its organic keywords, its content gap (keywords it ranks for on Google that the website doesn't rank for at all) and gap traffic (the estimated visitors a month those keywords bring it)",
     ],
     never: RESEARCH_NEVER,
     writes: false,
   },
   "visibility.researchCompetitor": {
-    about: "one competitor's content gap: the keywords it ranks for on Google that the website doesn't rank for at all, the most searched first",
+    about: "one tracked website's content gap: the keywords it ranks for on Google that the website doesn't rank for at all, the most searched first",
     parts: [
-      "three boxes: the competitor's organic keywords, its content gap and gap traffic",
-      "the table: each keyword with the competitor's position, search volume, keyword difficulty (KD), search intent and the estimated visitors it brings the competitor",
+      "three boxes: the tracked website's organic keywords, its content gap and gap traffic",
+      "the table: each keyword with the tracked website's position, search volume, keyword difficulty (KD), search intent and the estimated visitors it brings that website",
     ],
     never: RESEARCH_NEVER,
     writes: false,

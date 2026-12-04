@@ -130,7 +130,7 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     if (!always && !farApart(measure, mine, typical)) return null;
     const placed = 1 + rivals.filter((row) => isNumber(row[measure]) && (MEASURES[measure]?.lessIsBetter ? (row[measure] as number) < mine : (row[measure] as number) > mine)).length;
     const counted = 1 + rivals.filter((row) => isNumber(row[measure])).length;
-    return versus(list, named(you)!, measure, mine, typical, text(namesIn(data).rivals, "A typical rival"), score(mine, typical), [
+    return versus(list, named(you)!, measure, mine, typical, text(namesIn(data).rivals, "A typical tracked website"), score(mine, typical), [
       { key: "place", value: placed, unit: "count", label: `Your place among ${counted} websites on ${measureWords(measure)}, best first` },
     ]);
   }
@@ -280,10 +280,10 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
       const other = (best.placeOnGoogle as number) < mine ? best : ranking.find((row) => (row.placeOnGoogle as number) > mine) ?? best;
       if (other.placeOnGoogle !== mine) found.push(versus("best", named(you)!, "placeOnGoogle", mine, other.placeOnGoogle as number, named(other)!, found.length > 0 ? 1.1 : 1.5));
       const typical = middle(ranking.map((row) => row.placeOnGoogle as number));
-      if (typical !== null && ranking.length >= 3 && Math.abs(typical - mine) >= 3) found.push(versus("typical", named(you)!, "placeOnGoogle", mine, typical, text(names.rivals, "A typical rival"), 0.9));
+      if (typical !== null && ranking.length >= 3 && Math.abs(typical - mine) >= 3) found.push(versus("typical", named(you)!, "placeOnGoogle", mine, typical, text(names.rivals, "A typical tracked website"), 0.9));
     }
     // Rivals placed above you on it, of every rival you watch.
-    if (rivals.length >= 2) found.push(partOf("above", text(names.rivalsAbove, "Rivals ranking above you"), "rivalsWatched", above.length, rivals.length, 1.0 + Math.min(0.3, above.length / rivals.length)));
+    if (rivals.length >= 2) found.push(partOf("above", text(names.rivalsAbove, "Tracked websites ranking above you"), "rivalsWatched", above.length, rivals.length, 1.0 + Math.min(0.3, above.length / rivals.length)));
     // Rivals you watch who are not in the results for it at all.
     const missing = rivals.length - ranking.length;
     if (rivals.length >= 2 && missing > 0) found.push(partOf("missing", text(names.rivalsMissing, "Tracked websites with no place known"), "rivalsWatched", missing, rivals.length, 0.6));

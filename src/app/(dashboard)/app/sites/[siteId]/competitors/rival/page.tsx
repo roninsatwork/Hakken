@@ -113,7 +113,7 @@ export default function SiteRivalPage() {
   const [platformTicks, setPlatforms] = useSiteTicks("platform");
   const ticked = platformTicks ?? platforms;
   const citedShown = citedRows?.filter((row) => ticked.length === platforms.length || row.engines.some((engine) => ticked.includes(engine)));
-  const cited = useCitedPagesTable(citedShown, { fileName: `${site?.host ?? "site"}-${hold?.host ?? "rival"}-cited-pages`, withHost: false, table: "cited" });
+  const cited = useCitedPagesTable(citedShown, { fileName: `${site?.host ?? "site"}-${hold?.host ?? "tracked-website"}-cited-pages`, withHost: false, table: "cited" });
 
   // What it did last month, beside every competitor's average.
   const mine = moves?.find((row) => row.host === hold?.host) ?? null;
@@ -185,7 +185,7 @@ export default function SiteRivalPage() {
       <YearChart
         dated={false}
         title={t("chartTitle", { rival: hold?.host ?? "" })}
-        exportName={`${site?.host ?? "site"}-and-${hold?.host ?? "competitor"}`}
+        exportName={`${site?.host ?? "site"}-and-${hold?.host ?? "tracked-website"}`}
         host={site?.host ?? ""}
         months={year.months}
         measures={MEASURES.map((measure) => ({ key: measure, name: ts(`measures.${measure}`) }))}

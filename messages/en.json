@@ -58,9 +58,9 @@
       "keywords": "Keywords"
     },
     "visibility": {
-      "rivalsTitle": "You and your rivals on Google",
+      "rivalsTitle": "You and your tracked websites on Google",
       "rivalsHint": "Estimated traffic at each check. That's about how many visits Google sends in a month.",
-      "aiTitle": "How often AI assistants name you and your rivals",
+      "aiTitle": "How often AI assistants name you and your tracked websites",
       "aiHint": "How many times each assistant named each website at the last check.",
       "aiTotal": "{count, plural, =1 {1 time} other {{figure} times}} in all",
       "aiNamed": "Each square shows the times that assistant named that website.",
@@ -1112,7 +1112,7 @@
     },
     "companyWebsites": {
       "title": "Websites",
-      "subtitle": "Every website this company owns or watches: its own first, each followed by the competitors compared with it. Open one to see how it's doing.",
+      "subtitle": "Every website this company owns or tracks, its own first. Press the arrow beside one to show its tracked websites. Open a website to see how it's doing.",
       "addWebsite": "Add Website",
       "searchPlaceholder": "Search websites...",
       "empty": "No websites yet. Add this company's first one.",
@@ -1127,10 +1127,10 @@
       "sourceWebsite": "own schedule",
       "sourcePair": "with {host}",
       "actionsColumn": "Actions",
-      "competitors": "{count, plural, =0 {no competitors yet} one {1 competitor} other {# competitors}}",
+      "competitors": "{count, plural, =0 {no tracked websites yet} one {1 tracked website} other {# tracked websites}}",
       "notCollecting": "Not being checked",
       "addTitle": "Add Website",
-      "addSubtitle": "Paste the address of a website this company owns, or a competitor's website it wants to watch.",
+      "addSubtitle": "Paste the address of a website this company owns, or a website it wants to track.",
       "urlLabel": "Website address",
       "urlPlaceholder": "https://www.example.com",
       "savedAs": "Saved as {host}",
@@ -1138,13 +1138,13 @@
       "newWebsite": "New to the system.",
       "holdingLabel": "Whose website is it?",
       "holdingOwned": "Theirs",
-      "holdingTracked": "A competitor's",
+      "holdingTracked": "Someone else's",
       "holdingOwnedHint": "One of this company's own websites.",
-      "holdingTrackedHint": "A competitor's website. Pick which of their sites to compare it with.",
+      "holdingTrackedHint": "A website this company tracks.",
       "againstLabel": "Compare with",
       "againstNone": "None — watch it on its own",
       "noOwnedSites": "This company has no website of its own yet, so this one will be watched on its own.",
-      "addTracked": "Add Competitor",
+      "addTracked": "Add Tracked Website",
       "add": "Add Website",
       "removeTitle": "Remove Website",
       "removeWebsite": "Remove from this company",
@@ -1156,10 +1156,10 @@
         "removeFailed": "Could not remove this website. Try again."
       },
       "inherits": "Already collected: {weeks, plural, =0 {no history yet} one {1 week of history} other {# weeks of history}}.",
-      "competitorsColumn": "Competitors",
+      "competitorsColumn": "Tracked",
       "onTheirOwn": "On their own",
-      "showCompetitors": "Show the competitors of {host}",
-      "hideCompetitors": "Hide the competitors of {host}"
+      "showCompetitors": "Show the tracked websites for {host}",
+      "hideCompetitors": "Hide the tracked websites for {host}"
     },
     "companyWebsiteDetail": {
       "discovered": {
@@ -1190,14 +1190,14 @@
     "siteView": {
       "loading": "Loading website...",
       "notFound": "That website is no longer held by this company.",
-      "competitorsOwnedOnly": "This site is itself a competitor, so it has no competitors of its own here.",
+      "competitorsOwnedOnly": "This website is tracked, so it has no tracked websites of its own.",
       "overview": {
         "title": "To do",
         "lastChecked": "How {host} is doing, and what to do next. Last checked {when}.",
         "neverChecked": "How {host} is doing, and what to do next. Not checked yet.",
         "searches": "Tracked keywords",
         "questions": "Your prompts",
-        "rivals": "Competitors",
+        "rivals": "Tracked websites",
         "searchesEmpty": "None yet. Add the searches your customers type into Google.",
         "questionsEmpty": "None yet. Add the questions your customers ask ChatGPT and the others.",
         "rivalsEmpty": "None yet. Add the sites you compete with.",
@@ -1257,13 +1257,13 @@
         }
       },
       "competitors": {
-        "title": "Competitors",
+        "title": "Tracked websites",
         "subtitle": "The sites this company compares with {host}. Only this company sees this list.",
-        "addLabel": "Add a competitor's website",
-        "addPlaceholder": "competitor.co.uk",
+        "addLabel": "Add a website to track",
+        "addPlaceholder": "example.co.uk",
         "add": "Add",
-        "empty": "No competitors yet. Add one above, or pick from the suggestions below.",
-        "rivalColumn": "Competitor",
+        "empty": "No tracked websites yet. Add one above, or pick one below.",
+        "rivalColumn": "Website",
         "verdictColumn": "How they compare",
         "verdicts": {
           "TOO_NEW": "Too early to tell",
@@ -1278,7 +1278,7 @@
         "notYet": "Not yet",
         "actionsColumn": "Actions",
         "stop": "Remove",
-        "suggestedTitle": "Suggested competitors",
+        "suggestedTitle": "Websites you could track",
         "suggestedSubtitle": "Sites the AI answers keep mentioning, or that rank for the same searches as you.",
         "suggestedEmpty": "No suggestions yet. They appear after the next check.",
         "siteColumn": "Website",
@@ -1298,7 +1298,7 @@
         "empty": "Nothing to do right now.",
         "more": "{count, plural, one {# more waiting} other {# more waiting}}",
         "kinds": {
-          "RIVAL": "Competitor",
+          "RIVAL": "Website to track",
           "NAME": "Name",
           "SLIPPING_SEARCH": "Dropping",
           "DEAD_QUESTION": "Not working",
@@ -1308,7 +1308,7 @@
         "rival": {
           "title": "{host} was mentioned in {times} AI answers",
           "detail": "Last seen {day}. You're not comparing with it yet.",
-          "take": "Add as competitor",
+          "take": "Track it",
           "dismiss": "Not a competitor"
         },
         "name": {
@@ -1358,7 +1358,7 @@
       "profile": {
         "title": "Names and profile",
         "subtitle": "The names this business goes by, which AI answers are read for, and what the business is, which the AI judgments read.",
-        "subtitleCompetitor": "The names {host} goes by, which AI answers are read for: a mention under one of them counts for this competitor.",
+        "subtitleCompetitor": "The names {host} goes by. When an AI answer uses any of them, it counts as a mention of {host}.",
         "ownNotice": "This company's own: no other company watching {host} sees these names or this profile, and each sets its own.",
         "notFound": "This website is no longer held by this company.",
         "brands": {
@@ -1398,7 +1398,7 @@
       "schedulesPage": {
         "title": "Schedules",
         "subtitle": "What's collected for {host}, and when.",
-        "subtitleCompetitor": "What's collected for {host}, and when. It's a competitor {company} watches.",
+        "subtitleCompetitor": "What's collected for {host}, and when. It's a website {company} tracks.",
         "record": "Who else watches {host}: its shared website record",
         "sources": {
           "columns": {
@@ -1472,7 +1472,7 @@
           "next": "Next: {when}.",
           "nothingWhileOff": "Nothing is collected for {host} while {company}'s collection is switched off.",
           "notScheduled": "Nothing is scheduled for {host}.",
-          "competitorsFollow": "Its competitors are collected on the same day, so their figures compare.",
+          "competitorsFollow": "Its tracked websites are collected on the same day, so their figures compare.",
           "placeOnMarket": "Where it's watched from is set on its Market page",
           "saved": "Saved",
           "errors": {
@@ -1519,15 +1519,15 @@
           "trades": "Where it trades",
           "watch": "Where you watch from",
           "none": "None yet",
-          "notForCompetitor": "Not for a competitor",
+          "notForCompetitor": "Not for a tracked website",
           "asPair": "{place}, as {host}"
         }
       },
       "classification": {
         "loading": "Loading…",
         "description": "What each of {host}'s pages is, in its own words — its service lines, products and content hub. Once it has any, this website's charts and screens use them instead of the page types worked out automatically, and a page none catches shows as Unclassified. For this company only.",
-        "descriptionCompetitor": "{host} is a competitor. Only the company's own websites have their pages classified.",
-        "competitor": "A competitor has no classifications: only the company's own websites have their pages classified.",
+        "descriptionCompetitor": "{host} is a tracked website. Only the company's own websites have their pages classified.",
+        "competitor": "Nothing to classify for a tracked website.",
         "add": "Add classification",
         "addFullTip": "This website can have {limit, plural, one {# classification} other {# classifications}}. Raise \"Classifications per website\" on its Limits page to add more.",
         "view": "View",
@@ -1702,7 +1702,7 @@
     },
     "companyDataCollection": {
       "title": "Collection schedule",
-      "subtitle": "Rankings and AI answers are collected once a month, each website on its own day. A competitor watched against a website is collected on that website's day.",
+      "subtitle": "Rankings and AI answers are collected once a month, each website on its own day. A tracked website is collected on the same day as the website it's tracked against.",
       "settingsTitle": "Schedule",
       "collectionLabel": "Collect data for this company",
       "collectionDescription": "Off stops collecting rankings and AI answers for all this company's websites. You keep all the figures so far.",
@@ -1872,7 +1872,7 @@
             "share": "Share"
           },
           "owned": "Owned",
-          "competitor": "Competitor",
+          "competitor": "Tracked",
           "keeps": "{keywords} kw · {links} links",
           "shared": "Asked about several websites at once"
         },
@@ -1938,7 +1938,7 @@
           "caps": {
             "ceiling": "This run stopped planning at its ceiling of {ceiling} requests, so some websites were not collected. The next run starts with them.",
             "startedAfter": "This run began with the websites the last run did not reach at its ceiling, then went round to the rest.",
-            "competitors": "More competitors than a run collects: {hosts}. The first {count} added to each are collected; the rest are not."
+            "competitors": "{hosts} had more tracked websites than a run collects. Only the first {count} added to each were collected."
           }
         }
       },
@@ -1952,7 +1952,7 @@
     },
     "websites": {
       "title": "All Websites",
-      "subtitle": "Every website in the system, once each. Two clients watching the same competitor share one record and one set of data.",
+      "subtitle": "Every website in the system, once each. Two clients tracking the same website share one record and one set of data.",
       "addWebsite": "Add Website",
       "searchPlaceholder": "Search websites...",
       "empty": "No websites yet. Add one here, or from inside a company.",
@@ -1991,7 +1991,7 @@
       "companyColumn": "Company",
       "againstColumn": "Tracked against",
       "theirOwnSite": "Their own website",
-      "lostAsCompetitorOf": "competitor of {host}",
+      "lostAsCompetitorOf": "tracked against {host}",
       "lostAsTheirOwn": "their own website",
       "typeColumn": "Type",
       "cadenceColumn": "Schedule",
@@ -2014,7 +2014,7 @@
       "tabs": {
         "watchers": "Watched by"
       },
-      "factsMovedNotice": "Each company sets its own names, business profile and competitors for this website, on its own screen for it (Companies → the company → Websites → the website → Profile). Nothing here is shared between them.",
+      "factsMovedNotice": "Each company sets its own names, profile and tracked websites for this website. No other company sees them. Change them in Companies, on the company's Websites tab.",
       "notFoundDescription": "It may have been deleted, or the link is out of date.",
       "monthlyOnDay": "Monthly, day {day}"
     },
@@ -5705,7 +5705,7 @@
         "radar_mentions": "Read Brand radar",
         "radar_mentions_chatgpt": "Read ChatGPT mentions",
         "web_mentions": "Searched the web for its name",
-        "link_gap": "Read who links to two rivals",
+        "link_gap": "Read who links to two tracked websites",
         "ai_overview_fan_out": "What Google's AI Overviews searched",
         "google_maps_find": "Found a business on Google Maps",
         "local_market": "Businesses of its kind nearby",
@@ -5817,7 +5817,7 @@
         },
         "doing": {
           "sending": "{host} — {operation}",
-          "writing": "What to ask for each website and competitor",
+          "writing": "What to ask for each website",
           "waitingToSend": "The Collector starts within minutes",
           "out": "{count} out for {duration}: {operation} — {hosts}",
           "outNoHosts": "{count} out for {duration}: {operation}",
@@ -6057,7 +6057,7 @@
       "platformSubtitle": "How much is bought, kept and shown for every company, unless a company or a website is given its own number.",
       "companySubtitle": "How much is bought, kept and shown for {company}’s websites. Each limit uses the platform default unless you pick a number here.",
       "siteSubtitle": "How much is bought, kept and shown for {host}. Each limit uses its company’s setting unless you pick a number here.",
-      "siteSubtitleCompetitor": "How much is kept about {host}, a competitor. Each limit uses its company’s setting unless you pick a number here.",
+      "siteSubtitleCompetitor": "How much is kept about {host}, a tracked website. Each limit uses its company’s setting unless you pick a number here.",
       "notFound": "These limits could not be found.",
       "levels": {
         "thisPage": "This page",
@@ -6128,7 +6128,7 @@
         },
         "google": {
           "title": "Google data for each website",
-          "intro": "What the platform buys from Google, through DataForSEO, for each website: a company’s own sites and every competitor it watches. Higher numbers give fuller lists on the Visibility screens, and cost more.",
+          "intro": "What the platform buys from Google, through DataForSEO, for each website a company owns or tracks. Higher numbers give fuller lists on the Visibility screens, and cost more.",
           "footer": "Changes apply from each website’s next run, or its next weekly refresh."
         },
         "local": {
@@ -6138,7 +6138,7 @@
         },
         "radar": {
           "title": "Brand radar and web mentions",
-          "intro": "What Visibility's Brand radar and Web mentions read for each website: the questions where Google's AI answers name it each month, the pages across the web naming it each week, and as many for the rivals watched beside it. Bought only for companies with Brand radar or Web mentions switched on in their Collection schedule.",
+          "intro": "What Brand radar and Web mentions read for each website and its tracked websites. Brand radar is bought only for companies with Generative Search switched on. Web mentions needs Visibility switched on.",
           "footer": "Changes apply from each website's next monthly reading."
         },
         "ai": {
@@ -6304,9 +6304,9 @@
           "cost": "No cost. Longer ranges take longer to open."
         },
         "competitorsPerSite": {
-          "label": "Competitors collected per website",
-          "description": "How many of the competitors watched against a website are collected each run, the first added first. Past this, the run report names the website.",
-          "cost": "Each competitor collected is paid for like a website of its own."
+          "label": "Tracked websites collected per website",
+          "description": "How many tracked websites a run collects for each website, in the order they were added. If a website has more, the run report names it.",
+          "cost": "Each tracked website collected is paid for like a website of its own."
         },
         "consoleDays": {
           "label": "Days in a Search Console position",
@@ -6455,7 +6455,7 @@
         },
         "localRivalsPerOffice": {
           "label": "Rival profiles per office",
-          "description": "How many rivals' Google profiles are watched against each office, matched to the tracked competitors or added by hand.",
+          "description": "How many rivals' Google profiles are watched against each office, matched to the tracked websites or added by hand.",
           "cost": "Each rival's profile is read weekly, at about half a cent."
         },
         "localMapDepth": {
@@ -6485,17 +6485,17 @@
         },
         "radarQuestions": {
           "label": "Brand radar questions read a month",
-          "description": "How many of the questions where Google's AI answers name the website are read each month, and as many for each rival watched beside it.",
+          "description": "How many questions a month are read where Google's AI names the website. Each of its tracked websites gets the same number.",
           "cost": "About a tenth of a cent a question, each month."
         },
         "radarRivals": {
-          "label": "Rivals beside the website on Brand radar",
-          "description": "How many of the website's tracked competitors Brand radar reads beside it, the first tracked first.",
-          "cost": "Each rival is read as the website is: its questions each month."
+          "label": "Tracked websites on Brand radar",
+          "description": "How many tracked websites Brand radar reads beside the website, the first tracked first.",
+          "cost": "Each tracked website costs about the same as the website, on Brand radar each month and on Web mentions each week. Once a month, Web mentions also checks each pair of tracked websites, for about $0.03 a pair. It finds websites that link to both but not to the website."
         },
         "mentionsPerCheck": {
           "label": "Web mentions read a week, for each name",
-          "description": "How many pages naming the website are read each week for its address and its name, and as many for each rival watched beside it.",
+          "description": "How many pages naming the website are read each week, for its address and its main name. The tracked websites on Brand radar get the same number.",
           "cost": "About $0.03 a search, each week, and a small AI check for each new page."
         },
         "hakkenTasksPerPerson": {
@@ -6561,7 +6561,7 @@
         "websites": "All websites",
         "searches": "Tracked keywords",
         "questions": "Your prompts",
-        "competitors": "Competitors",
+        "competitors": "Tracked websites",
         "names": "Names and profiles",
         "market": "Market",
         "classification": "Page classification",
@@ -6575,7 +6575,7 @@
         "runs": "Runs and cost"
       },
       "choose": {
-        "competitors": "Each of this company's own websites has its own competitors. Choose one to see and change them — here, or at the top of the menu.",
+        "competitors": "Each of this company's own websites has its own tracked websites. Choose one to see and change them, here or at the top of the menu.",
         "names": "Each website has its own names, and each of this company's own sites its business. Choose one — here, or at the top of the menu.",
         "market": "Each website has its own market: where it trades, and where it's watched from. Choose one to change them — here, or at the top of the menu.",
         "classification": "Each of this company's own websites has its own page classifications: what each of its pages is, in the company's own words. Choose one to set them — here, or at the top of the menu.",
@@ -6588,8 +6588,8 @@
           "type": "Type"
         },
         "owned": "Owned",
-        "competitor": "Competitor",
-        "of": "of {host}",
+        "competitor": "Tracked",
+        "of": "for {host}",
         "onItsOwn": "on its own"
       }
     },
@@ -7216,7 +7216,7 @@
         "taskResearch": "Per {per, plural, =1 {question} other {# questions}} looked into",
         "sees": "Per {per, plural, =1 {press} other {# presses}} of the eye",
         "chatApps": "Per {per, plural, =1 {question} other {# questions}}",
-        "brandRadar": "Per {per, plural, =1 {reading} other {# readings}}. A reading is one website's month of Google's AI Overviews, yours or a rival's."
+        "brandRadar": "Per {per, plural, =1 {reading} other {# readings}}. A reading is one website's month of Google's AI Overviews, yours or a tracked website's."
       },
       "was": "was {credits} · not saved",
       "costFrom": "In {month}",
@@ -7470,24 +7470,24 @@
         "PAGES_WEB": "from {host}'s pages and a web search",
         "HOME": "from {host}'s home page",
         "WEB": "from a web search",
-        "RIVALS": "rivals rank for it: {hosts}",
-        "RIVALS_MORE": "rivals rank for it: {hosts} and {more} more",
+        "RIVALS": "tracked websites rank for it: {hosts}",
+        "RIVALS_MORE": "tracked websites rank for it: {hosts} and {more} more",
         "OWN_NAME": "its own name"
       },
       "writtenLine": "Written by {platformName} · {from}",
       "wroteThis": "{platformName} wrote this {from}. Change it any time.",
       "wroteThese": "{platformName} wrote these {from}. Change them any time.",
       "byAutoSetup": "by Auto Setup",
-      "startHere": "Auto Setup starts from a company's Websites tab: one press there sets up that company's websites and rivals.",
-      "pageSubtitle": "Writes {company}'s empty setup boxes from its own pages, its rivals' pages, the web and what the rivals rank for. It fills only empty boxes, never changes what a person wrote, and never switches collection on.",
-      "nothingEmpty": "Every setup box is filled, so there is nothing for Auto Setup to write. Press it again after adding a website or a rival.",
+      "startHere": "Auto Setup starts from a company's Websites tab. One press there sets up the company's own and tracked websites.",
+      "pageSubtitle": "Writes {company}'s empty setup boxes from its own pages, its tracked websites' pages, the web and what the tracked websites rank for. It fills only empty boxes, never changes what a person wrote, and never switches collection on.",
+      "nothingEmpty": "Every setup box is filled, so there is nothing for Auto Setup to write. Press it again after adding a website.",
       "run": "Run Auto Setup",
       "working": "Working: {done} of {total} done",
       "emptySummary": "{count, plural, one {# box is empty} other {# boxes are empty}}: {list}.",
       "emptyOwn": "{host}'s {parts}",
       "emptyCompany": "the company's description",
-      "emptyRivals": "{count, plural, one {a rival's names} other {# rivals' names}}",
-      "limits": "Each run reads up to {pages} pages of each of the company's websites and each rival's home page, makes up to {webSearches} web searches, and writes up to {searches} Google searches and {questions} AI questions a website. It stops at {runCap} a run and {dayCap} a day, set in Agents.",
+      "emptyRivals": "{count, plural, one {a tracked website's names} other {# tracked websites' names}}",
+      "limits": "Each run reads up to {pages} pages of each of the company's websites and each tracked website's home page, makes up to {webSearches} web searches, and writes up to {searches} Google searches and {questions} AI questions a website. It stops at {runCap} a run and {dayCap} a day, set in Agents.",
       "runningLine": "Auto Setup is working: {done} of {total} websites done. Each box below changes as it is written.",
       "now": "Now: {doing}.",
       "doing": {
@@ -7497,8 +7497,8 @@
         "WRITE_PROFILE": "writing {host}'s names, profile and home countries",
         "RANKINGS": "looking up {host}'s Google rankings ({at} of {of})",
         "WRITE_LISTS": "writing {host}'s Google searches and AI questions",
-        "READ_RIVALS": "reading {count, plural, one {a rival's home page} other {# rivals' home pages}}",
-        "NAME_RIVALS": "naming {count, plural, one {a rival} other {# rivals}}"
+        "READ_RIVALS": "reading {count, plural, one {a tracked website's home page} other {# tracked websites' home pages}}",
+        "NAME_RIVALS": "naming {count, plural, one {a tracked website} other {# tracked websites}}"
       },
       "doneLine": "Finished at {time} for {cost}.",
       "table": {
@@ -7517,8 +7517,8 @@
         "kind": {
           "COMPANY": "The company: its description and About",
           "OWN": "Its own website",
-          "RIVAL": "A rival",
-          "RIVAL_OF": "Rival of {host}"
+          "RIVAL": "A tracked website",
+          "RIVAL_OF": "Tracked against {host}"
         }
       },
       "box": {
@@ -7565,8 +7565,8 @@
       "descriptions": {
         "dashboard": "The first page people see when they sign in.",
         "askPlatform": "People ask about their websites and get answers.",
-        "visibility": "Where the company shows up on Google and in AI answers, next to its rivals.",
-        "generativeSearch": "What AI assistants say about the company's websites, next to its rivals.",
+        "visibility": "Where the company shows up on Google and in AI answers, next to its tracked websites.",
+        "generativeSearch": "What AI assistants say about the company's websites, next to its tracked websites.",
         "searchConsole": "Which keywords Google shows the company's websites for, and which get clicked.",
         "bingWebmaster": "Which keywords Bing shows the company's websites for, and which get clicked.",
         "googleAnalytics": "Who visits the company's websites, where they come from and what they do.",
@@ -7753,7 +7753,7 @@
             "hint": "The biggest changes this week"
           },
           "aiAnswers": {
-            "title": "Do AI answers mention us, or our competitors?",
+            "title": "Do AI answers mention us, or our tracked websites?",
             "hint": "ChatGPT, Gemini, Claude and Perplexity"
           },
           "watch": {
@@ -10113,7 +10113,7 @@
       },
       "seoSameBusiness": {
         "name": "Is this the business we already track?",
-        "description": "Reads whether an address an AI answer cited belongs to a rival already being watched under a different domain, so one company stops showing up as two.",
+        "description": "Checks if a page an AI answer cited belongs to a website a company owns or tracks, on another domain. Then one business doesn't show up as two.",
         "rule": "Without it, only an exact address match counts.",
         "answers": {
           "0": "Different businesses",
@@ -11273,7 +11273,7 @@
   },
   "sites": {
     "seesNames": {
-      "rivals": "A typical rival",
+      "rivals": "A typical tracked website",
       "rose": "Searches that rose",
       "fell": "Searches that fell",
       "brand": "Links with your business's name",
@@ -11285,8 +11285,8 @@
       "otherDays": "Other days, on average",
       "otherWeeks": "Other weeks, on average",
       "otherMonths": "Other months, on average",
-      "rivalsAbove": "Rivals ranking above you",
-      "rivalsMissing": "Rivals not in the results",
+      "rivalsAbove": "Tracked websites ranking above you",
+      "rivalsMissing": "Tracked websites not in the results",
       "itsSearches": "Its share of the searches",
       "quietPages": "Pages bringing almost no one",
       "wholeWebsite": "The whole website",
@@ -11308,13 +11308,13 @@
       "rivalsAverage": "Your competitors, on average",
       "reviewsAnswered": "Reviews you answered",
       "detailsToFix": "Details to fix",
-      "yourRivals": "Your rivals",
+      "yourRivals": "Your tracked websites",
       "yourOffices": "Your offices",
       "rivalsAhead": "Rivals with more reviews than all your offices",
       "moreReviewsNearby": "Businesses near you with more reviews",
       "namingYou": "Websites cited in answers naming you",
-      "neverBesideYou": "Websites cited beside your rivals but never beside you",
-      "besideRivals": "Beside your rivals",
+      "neverBesideYou": "Websites cited beside your tracked websites but never beside you",
+      "besideRivals": "Beside your tracked websites",
       "pagesNamingYou": "Its pages that name you",
       "shownOnGoogle": "Pages Google showed in the last 90 days",
       "neverShown": "Pages Google didn't show in the last 90 days",
@@ -11332,18 +11332,18 @@
       "thisBacklink": "This backlink",
       "linksAverage": "Other backlinks from the same referring domain, on average",
       "keywordsInCommon": "Your keywords it ranks for too",
-      "moreVisitsBeside": "You and your competitors with more visits from Google",
+      "moreVisitsBeside": "You and your tracked websites with more Google visits than this website",
       "localPackAverage": "The local pack, on average"
     },
     "list": {
       "title": "Websites",
-      "description": "Each website you own, with the competitors it is measured against. Open one to see all of its pages.",
+      "description": "Each website you own, with its tracked websites. Open one to see all of its pages.",
       "empty": "No websites yet. Ask us to add the ones you own and the ones you want to watch.",
       "noMatch": "No website matches that.",
       "searchPlaceholder": "Find a website…",
       "owned": "Owned",
-      "competitor": "Competitor",
-      "competitors": "Competitors",
+      "competitor": "Tracked",
+      "competitors": "Tracked websites",
       "ofEngines": "{named} of {asked}",
       "columns": {
         "website": "Website",
@@ -11356,12 +11356,12 @@
         "toDo": "To do",
         "checked": "Last checked",
         "added": "Added",
-        "of": "Competitor of",
-        "competitors": "Competitors"
+        "of": "Tracked beside",
+        "competitors": "Tracked"
       },
       "amongHeld": "among the {count} held",
       "alone": "On their own",
-      "competitorCount": "{count, plural, =1 {1 competitor} other {# competitors}}",
+      "competitorCount": "{count, plural, =1 {1 tracked website} other {# tracked websites}}",
       "cadence": {
         "daily": "Daily",
         "weekly": "Weekly",
@@ -11372,14 +11372,14 @@
       "aboutCheckedOnce": "{place} · Last checked {day}",
       "aboutFirst": "{place} · First check {when}",
       "aboutNotChecked": "{place} · Not checked yet",
-      "showCompetitors": "Show the competitors of {host}",
-      "hideCompetitors": "Hide the competitors of {host}"
+      "showCompetitors": "Show the tracked websites for {host}",
+      "hideCompetitors": "Hide the tracked websites for {host}"
     },
     "site": {
       "back": "Websites",
       "ownedFrom": "Your website · Watched from {place}",
-      "competitorOfFrom": "Competitor of {host} · Watched from {place}",
-      "competitorFrom": "Competitor · Watched from {place}",
+      "competitorOfFrom": "Tracked beside {host} · Watched from {place}",
+      "competitorFrom": "Tracked website · Watched from {place}",
       "lastChecked": "Last checked {when}",
       "lastCheckedDay": "Last checked {day}",
       "firstCheck": "First check {when}",
@@ -11426,7 +11426,7 @@
         "keywordsBands": "Position bands",
         "keywordsNewLost": "New and lost",
         "keywordsStructure": "Site structure",
-        "competitorsSideBySide": "Competitor comparison",
+        "competitorsSideBySide": "Tracked websites",
         "competitorsGap": "Content gap",
         "competitorsMap": "Competitor overview",
         "backlinksDomains": "Referring domains",
@@ -11708,7 +11708,7 @@
       "lines": "Compare",
       "views": {
         "you": "Your website only",
-        "tracked": "Competitors",
+        "tracked": "Tracked websites",
         "years": "Last year"
       },
       "show": "Show",
@@ -11726,7 +11726,8 @@
       "yearsCaption": "{year} against {lastYear} · Monthly",
       "business": {
         "views": {
-          "you": "Your profile only"
+          "you": "Your profile only",
+          "tracked": "Competitors"
         },
         "websites": "Businesses",
         "everyWebsite": "Every business"
@@ -11768,7 +11769,7 @@
     },
     "aiShare": {
       "title": "Share of voice",
-      "description": "How often do AI assistants name this website, against its competitors?",
+      "description": "How often do AI assistants name this website, against its tracked websites?",
       "note": "Counted against the websites you track only: an answer names many firms, and the ones counted are the ones we hold names for.",
       "columns": {
         "website": "Website",
@@ -11840,7 +11841,7 @@
     },
     "keywords": {
       "title": "Keywords",
-      "description": "Which searches bring this website visits? Every search it ranks for on Google. Open one for its history, its page and its competitors.",
+      "description": "Which searches bring this website visits? Every search it ranks for on Google. Open one for its history, its page and your tracked websites.",
       "searchPlaceholder": "Search keywords…",
       "bandFilter": "Position",
       "anyBand": "Any position",
@@ -11890,7 +11891,7 @@
       "moveOfEvery": "{held} of the {total} searches marked “{move}” across everything this website ranks for are held.",
       "newToHeld": "A search can also be new here because it moved into the searches held.",
       "notInListThatDay": "Not in that day’s list",
-      "competitorTop": "For a competitor, this list holds its top 1,000 searches, the ones bringing it most visits, refreshed once a month. Its totals are checked at every collection."
+      "competitorTop": "For a tracked website, this list holds its top 1,000 searches, the ones bringing it most visits, refreshed once a month. Its totals are checked at every collection."
     },
     "pages": {
       "title": "Pages",
@@ -12059,7 +12060,7 @@
         "title": "Google's results page",
         "checked": "Checked on {day}",
         "thisWebsite": "This website",
-        "competitor": "Competitor",
+        "competitor": "Tracked website",
         "showAll": "Show all {count}",
         "showTop": "Show the top ten",
         "questions": "What people also ask",
@@ -12182,9 +12183,9 @@
       "notInHeld": "This page ranks for none of the searches held at the newest check. It may still rank for searches outside them.",
       "chart": {
         "title": "Keywords in the top 10",
-        "hint": "How many of this page's keywords were in Google's top 10, month by month. A competitor's bar shows how many of the same keywords it had in the top 10.",
+        "hint": "How many of this page's keywords were in Google's top 10, month by month. A tracked website's bar shows how many of the same keywords it had in the top 10.",
         "thisPage": "This page",
-        "tracked": "Competitors"
+        "tracked": "Tracked websites"
       },
       "searches": {
         "title": "Organic keywords",
@@ -12319,15 +12320,15 @@
       "sourcesLinked": "The pages linked under the answer."
     },
     "rivalRecord": {
-      "description": "One of the competitors you track, beside {site}. Where it ranks above you, and what it did last month.",
+      "description": "One of the websites you track, beside {site}. Where it ranks above you, and what it did last month.",
       "eye": {
         "theyLead": "Keywords where {rival} ranks above you",
-        "competitorsAverage": "Your competitors on average"
+        "competitorsAverage": "Your tracked websites on average"
       },
-      "missingTitle": "No competitor chosen",
-      "missingBody": "Go back and click a competitor to see it here.",
-      "notFoundTitle": "Competitor not found",
-      "notFoundBody": "That website isn't a competitor you track for this website.",
+      "missingTitle": "No tracked website chosen",
+      "missingBody": "Go back and click a tracked website to see it here.",
+      "notFoundTitle": "Tracked website not found",
+      "notFoundBody": "You don't track that website for this one.",
       "openTheirs": "See everything about it",
       "figures": {
         "traffic": "Organic traffic",
@@ -12360,7 +12361,7 @@
         "new": "New keywords last month",
         "climbed": "Keywords that climbed last month",
         "fell": "Keywords that fell last month",
-        "average": "Your competitors average {value}",
+        "average": "Your tracked websites average {value}",
         "biggest": "Biggest new keyword",
         "biggestDetail": "Position {position} · {volume} searches a month"
       },
@@ -12567,15 +12568,15 @@
       "outsideAllVisits": "Between them, these folders have {searches} of the site's searches and, as estimated, all of its visits: the searches outside those held bring almost none."
     },
     "sideBySide": {
-      "title": "Competitor comparison",
+      "title": "Tracked websites",
       "eye": {
-        "middle": "The middle one of your competitors",
+        "middle": "The middle one of your tracked websites",
         "youAbove": "Keywords where you rank above it"
       },
-      "description": "Your website beside the competitors you track. Click a competitor to see the keywords where it ranks above you.",
+      "description": "Your website beside your tracked websites. Click one to see the keywords where it ranks above you.",
       "columns": {
         "website": "Website",
-        "competitor": "Competitor",
+        "competitor": "Website",
         "traffic": "Traffic",
         "trafficHint": "Organic traffic",
         "change": "Up or down",
@@ -12599,7 +12600,7 @@
         "GONE_QUIET": "No longer showing up",
         "NOT_CHECKED": "Not showing up yet"
       },
-      "chartTitle": "You and your competitors",
+      "chartTitle": "You and your tracked websites",
       "empty": "No websites to show yet.",
       "measures": {
         "estimatedTraffic": "Organic traffic",
@@ -12618,9 +12619,9 @@
         "UP": "Up",
         "DOWN": "Down"
       },
-      "findCompetitor": "Find a competitor…",
-      "movesEmpty": "You don't track any competitors yet.",
-      "notChecked": "Competitors are checked once a month. They were last checked on {day}."
+      "findCompetitor": "Find a tracked website…",
+      "movesEmpty": "You don't track any websites yet.",
+      "notChecked": "Tracked websites are checked once a month. They were last checked on {day}."
     },
     "organic": {
       "kinds": {
@@ -12633,10 +12634,10 @@
     },
     "gap": {
       "title": "Content gap",
-      "description": "Which searches do competitors rank for that this website does not? Most searched first: the gaps worth filling.",
-      "ceiling": "Read from the searches kept for each competitor, those bringing it the most visits. A search this website ranks for outside its own kept list can show here as a gap.",
+      "description": "Searches your tracked websites rank for and you don't. Most searched first.",
+      "ceiling": "Read from the searches kept for each tracked website, those bringing it the most visits. A search this website ranks for outside its own kept list can show here as a gap.",
       "searchPlaceholder": "Search keywords…",
-      "rivalsFilter": "Competitors ranking",
+      "rivalsFilter": "Tracked websites ranking",
       "anyRivals": "At least one",
       "atLeast": "At least {count}",
       "columns": {
@@ -12650,14 +12651,14 @@
       "hints": {
         "volume": "Searches a month",
         "kd": "How hard it is to reach Google's first page for this search, from 0 (easy) to 100 (hardest)",
-        "position": "Where this competitor ranks on Google for the search. – means it does not rank for it.",
-        "traffic": "Estimated visits a month this search brings the competitor. “<1” means less than one visit a month.",
+        "position": "Where this tracked website ranks on Google for the search. – means it does not rank for it.",
+        "traffic": "Estimated visits a month this search brings the tracked website. “<1” means less than one visit a month.",
         "competitor": "Open {host}'s pages"
       },
-      "empty": "No gap found yet. It fills in once this website and its competitors have been checked.",
+      "empty": "No gap found yet. It fills in once this website and its tracked websites have been checked.",
       "noMatch": "No keyword matches that.",
       "notices": {
-        "competitor": "Content gap is for your own websites: the searches your competitors rank for and you do not.",
+        "competitor": "Content gap is for your own websites only.",
         "competitorLink": "Open {host}'s content gap"
       }
     },
@@ -12820,12 +12821,12 @@
         "middle": "The website in the middle of your market",
         "more": "Websites in your market with more visitors than you"
       },
-      "description": "Your website beside your competitors and the other websites that rank for your keywords. Click a competitor to see how it compares with you.",
+      "description": "Your website beside your tracked websites and the other websites that rank for your keywords. Click a website to see how it compares with you.",
       "chartTitle": "Competitive map",
       "chartHint": "Each dot is a website. The further right, the more keywords it ranks for. The higher up, the more visits it gets from Google.",
       "roles": {
         "YOU": "Your website",
-        "RIVAL": "Your competitors",
+        "RIVAL": "Tracked websites",
         "FOUND": "Organic competitors"
       },
       "axes": {
@@ -12851,7 +12852,7 @@
       "noMatch": "No website matches that.",
       "role": {
         "YOU": "Your website",
-        "RIVAL": "Your competitor",
+        "RIVAL": "Tracked website",
         "FOUND": "Organic competitor"
       },
       "show": "Show",
@@ -12926,7 +12927,7 @@
       "noAnchor": "No words (an image or a bare address)",
       "empty": "No anchors collected yet.",
       "noMatch": "No anchor matches that.",
-      "competitor": "The words links use are collected for your own websites only. For a competitor, its link totals and the websites linking to it are kept, under Referring domains."
+      "competitor": "The words links use are collected for your own websites only. For a tracked website, its link totals and the websites linking to it are kept, under Referring domains."
     },
     "backlinksBroken": {
       "title": "Broken backlinks",
@@ -12946,7 +12947,7 @@
       },
       "empty": "No broken backlinks found. Good.",
       "noMatch": "No backlink matches that.",
-      "competitor": "Broken links are collected for your own websites only: they are links worth mending, and only your own can be mended. For a competitor, its link totals and the websites linking to it are kept.",
+      "competitor": "Broken backlinks are found for your own websites only, since only you can fix them.",
       "chartTitle": "Broken backlinks over time",
       "measure": "Broken backlinks"
     },
@@ -13097,7 +13098,7 @@
       "empty": "Not visited yet. The first site audit runs with the next collection.",
       "noIssues": "No problems found. Good.",
       "noMatch": "No problem matches that.",
-      "competitor": "Competitors aren't crawled. The site audit is for your own websites: each is crawled once a month, and what the crawl finds feeds its audit, its page list and its AI search checks. A competitor is compared on its traffic, keywords, links and AI answers instead.",
+      "competitor": "The site audit is for your own websites only. A tracked website is compared on its traffic, keywords, links and AI answers instead.",
       "turnedAway": {
         "BLOCKED": "Crawled {count, plural, =0 {no pages} =1 {1 page} other {# pages}}: the website probably blocked our crawler, so this audit is not complete.",
         "ROBOTS": "Crawled {count, plural, =0 {no pages} =1 {1 page} other {# pages}}: the website's robots.txt tells crawlers to stay out, so this audit is not complete.",
@@ -13127,12 +13128,12 @@
       "findLabel": "Find a website",
       "findPlaceholder": "Find a website…",
       "yourSites": "Websites",
-      "totals": "{sites, plural, =1 {1 website} other {# websites}} · {competitors, plural, =0 {no competitors} =1 {1 competitor} other {# competitors}}",
+      "totals": "{sites, plural, =1 {1 website} other {# websites}} · {competitors, plural, =0 {no tracked websites} =1 {1 tracked website} other {# tracked websites}}",
       "websites": "Websites",
       "alone": "On their own",
-      "competitors": "{count, plural, =0 {No competitors} =1 {1 competitor} other {# competitors}}",
-      "showCompetitors": "Show the competitors of {host}",
-      "hideCompetitors": "Hide the competitors of {host}",
+      "competitors": "{count, plural, =0 {No tracked websites} =1 {1 tracked website} other {# tracked websites}}",
+      "showCompetitors": "Show the tracked websites for {host}",
+      "hideCompetitors": "Hide the tracked websites for {host}",
       "more": "Show {count} more",
       "noMatch": "No website matches that.",
       "keepsPage": "Switching keeps you on {page}"
@@ -13781,7 +13782,7 @@
           "readDetail": "{count, plural, =1 {Times, across 1 question} other {Times, across # questions}}",
           "cited": "Then cited",
           "citedOf": "{count} of {of}",
-          "rivalsShare": "rivals' pages {share}%",
+          "rivalsShare": "tracked websites' pages {share}%",
           "least": "Read most, cited least",
           "leastDetail": "{read, plural, =1 {Read once} other {Read # times}}, {cited, plural, =0 {never cited} =1 {cited once} other {cited # times}}",
           "beats": "Beats you most often",
@@ -13793,7 +13794,7 @@
         "everyone": "Everyone's",
         "whoseFilters": {
           "YOURS": "Yours",
-          "RIVAL": "Rivals'",
+          "RIVAL": "Tracked websites'",
           "OTHER": "Others"
         },
         "whose": {
@@ -13851,9 +13852,9 @@
     "radar": {
       "title": "Brand radar",
       "eye": {
-        "rivalsNotYou": "Questions naming rivals and not you"
+        "rivalsNotYou": "Questions naming tracked websites and not you"
       },
-      "description": "How often AI answers name you and your rivals, across every question people ask, not only the ones you track.",
+      "description": "How often AI answers name you and your tracked websites. Every question people ask counts, not only the questions you track.",
       "where": "Google AI answers · {place}",
       "you": "{name} · you",
       "youShort": "You",
@@ -13871,13 +13872,13 @@
       "notice": "Read from Google's AI answers in your country: the AI Overview at the top of results. You do not choose the questions, so it shows where you appear that you would never have thought to ask. Your own tracked questions, under AI answers, cover ChatGPT, Gemini, Google AI Mode, Claude and Perplexity. {cost} each check, each website, once a month.",
       "noticeUnpriced": "Read from Google's AI answers in your country: the AI Overview at the top of results. You do not choose the questions, so it shows where you appear that you would never have thought to ask. Your own tracked questions, under AI answers, cover ChatGPT, Gemini, Google AI Mode, Claude and Perplexity. Read once a month.",
       "chartTitle": "Share of voice a month",
-      "chartHint": "Monthly figures, the last 12 months. Of all the AI answers naming you or a rival you watch, the share that name each business.",
+      "chartHint": "Monthly figures, the last 12 months. Of all the AI answers naming you or a tracked website, the share that name each business.",
       "chartMonth": "Month",
-      "rivalsTitle": "You against rivals",
+      "rivalsTitle": "You against your tracked websites",
       "rivalsDescription": "The last month. \"Asked a month\" adds up how often the questions behind each business's mentions are asked.",
-      "youAndRivals": "{count, plural, =0 {you alone} =1 {you and 1 rival} other {you and # rivals}}",
+      "youAndRivals": "{count, plural, =0 {you alone} =1 {you and 1 tracked website} other {you and # tracked websites}}",
       "rivalsEmpty": "Nothing read yet: Brand radar is read once a month, from the next check.",
-      "questionsTitle": "Questions where AI names you or a rival",
+      "questionsTitle": "Questions where AI names you or a tracked website",
       "questionsDescription": "Real questions people asked Google. Track one to ask it every check, on every assistant.",
       "questionsEmpty": "No question read yet: Brand radar is read once a month, from the next check.",
       "columns": {
@@ -13889,7 +13890,7 @@
         "pages": "Pages cited",
         "question": "Question",
         "you": "You",
-        "rivals": "Rivals named",
+        "rivals": "Tracked",
         "yourPage": "Your page cited",
         "actions": "Actions"
       },
@@ -13903,10 +13904,10 @@
         "description": "The websites Google's AI answers quote when they talk about your kind of work, and whether you are cited beside them.",
         "figures": {
           "cited": "Websites cited",
-          "citedDetail": "In answers naming you or a rival",
+          "citedDetail": "In answers naming you or a tracked website",
           "there": "You are on them",
           "thereDetail": "Cited in answers naming you",
-          "missing": "Rivals there, you are not",
+          "missing": "Tracked websites there, you are not",
           "missingDetail": "Places to get listed or mentioned",
           "own": "Your own site",
           "ownDetail": "{count, plural, =0 {Times cited, from none of your pages} =1 {Times cited, from 1 of your pages} other {Times cited, from # of your pages}}"
@@ -13919,12 +13920,12 @@
           "NEWS": "News",
           "FORUM": "Forums",
           "REVIEWS": "Review sites",
-          "RIVAL": "Rivals"
+          "RIVAL": "Tracked websites"
         },
         "thereFilter": "You there",
         "either": "Either",
         "thereFilters": {
-          "missing": "Rivals there, you are not",
+          "missing": "Tracked websites there, you are not",
           "there": "You are there"
         },
         "kinds": {
@@ -13935,19 +13936,19 @@
           "VIDEO": "Video",
           "REFERENCE": "Reference",
           "WEBSITE": "Website",
-          "RIVAL": "Rival",
+          "RIVAL": "Tracked website",
           "YOURS": "Yours"
         },
         "there": {
           "beside": "{count, plural, =1 {Beside you once} other {Beside you # times}}",
-          "missing": "{count, plural, =1 {Not beside you · 1 rival is} other {Not beside you · # rivals are}}"
+          "missing": "{count, plural, =1 {Not beside you · 1 tracked website is} other {Not beside you · # tracked websites are}}"
         },
         "columns": {
           "website": "Website",
           "kind": "Kind",
           "times": "Times cited",
           "you": "Beside you",
-          "rivals": "Beside rivals",
+          "rivals": "Tracked",
           "there": "You there",
           "page": "Page",
           "whose": "Whose",
@@ -13956,7 +13957,7 @@
         "noMatch": "No website matches.",
         "empty": "Nothing read yet: Brand radar is read once a month, from the next check.",
         "pagesTitle": "Pages AI cites most",
-        "pagesDescription": "The single pages quoted most often. A rival's guide cited again and again is a page worth answering with one of your own.",
+        "pagesDescription": "The single pages quoted most often. A tracked website's guide cited again and again is a page worth answering with one of your own.",
         "topPages": "the most cited",
         "pagesEmpty": "No page cited yet."
       }
@@ -14040,11 +14041,11 @@
       "noMatch": "No page matches.",
       "empty": "No page naming you found yet: the web is searched each week, from the next check.",
       "rivals": {
-        "title": "Web mentions against rivals",
+        "title": "Web mentions against tracked websites",
         "eye": {
-          "middle": "The rival in the middle"
+          "middle": "The tracked website in the middle"
         },
-        "description": "How often the web names you and the rivals you watch, and how it speaks about each.",
+        "description": "How often the web names you and your tracked websites, and how it speaks about each.",
         "figures": {
           "share": "Your share of mentions",
           "shareDetail": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {of} · {period}",
@@ -14057,7 +14058,7 @@
         },
         "chartTitle": "New mentions",
         "chartHint": "New pages naming each business, {byStep}.",
-        "youAndRivals": "{count, plural, =0 {you alone} =1 {you and 1 rival} other {you and # rivals}} · {period}",
+        "youAndRivals": "{count, plural, =0 {you alone} =1 {you and 1 tracked website} other {you and # tracked websites}} · {period}",
         "columns": {
           "business": "Business",
           "mentions": "Mentions",
@@ -14071,14 +14072,14 @@
       },
       "listed": {
         "title": "Where to get listed",
-        "description": "Directories, review sites and press that Google's AI answers trust in your field, or that link to your rivals, where rivals appear and you do not. Best first.",
+        "description": "Directories, review sites and press where your tracked websites appear and you don't. Google's AI quotes them, or they link to your tracked websites. Best first.",
         "figures": {
           "places": "Places to be",
-          "placesDetail": "Rivals are there, you are not",
+          "placesDetail": "Tracked websites are there, you are not",
           "quoted": "Quoted by AI",
           "quotedDetail": "Of them appear in AI answers about your work",
-          "links": "Link to {count} rivals or more",
-          "linksDetail": "From the rivals' backlinks",
+          "links": "Link to {count} tracked websites or more",
+          "linksDetail": "From the tracked websites' backlinks",
           "there": "Already there",
           "thereDetail": "Places you are quoted beside or named on"
         },
@@ -14100,20 +14101,20 @@
         "bestFirst": "best first",
         "why": {
           "quoted": "{count, plural, =1 {Quoted by AI once} other {Quoted by AI # times}}",
-          "links": "{count, plural, =1 {links to 1 rival} other {links to # rivals}}"
+          "links": "{count, plural, =1 {links to 1 tracked website} other {links to # tracked websites}}"
         },
-        "rivalsCount": "{count} rivals",
+        "rivalsCount": "{count} tracked websites",
         "columns": {
           "website": "Website",
           "kind": "Kind",
           "why": "Why it matters",
-          "rivals": "Rivals there",
+          "rivals": "Tracked",
           "strength": "Strength",
           "actions": "Actions"
         },
         "visit": "Visit",
         "noMatch": "No place matches.",
-        "empty": "No place found yet: from Brand radar's monthly reading and the rivals' links, from the next check."
+        "empty": "No places found yet. They'll show after the next check, from Brand radar and your tracked websites' links."
       }
     },
     "websiteRecord": {
@@ -14126,19 +14127,19 @@
       "visit": "Visit {host}",
       "labels": {
         "namesYou": "Names you",
-        "rivalsNotYou": "Links to {count, plural, one {# rival} other {# rivals}}, not you"
+        "rivalsNotYou": "Links to {count, plural, one {# tracked website} other {# tracked websites}}, not you"
       },
       "figures": {
-        "besideRivals": "Quoted beside your rivals",
+        "besideRivals": "Quoted beside your tracked websites",
         "besideRivalsDetail": "Times · beside you {you}",
-        "linksTo": "Rivals it links to",
+        "linksTo": "Tracked websites it links to",
         "linksToValue": "{count} of {of}",
         "linksToDetail": "Not to you",
         "linksToNone": "None, from their shared links",
         "questions": "Questions it answers",
         "questionsDetail": "Asked {asks} times a month",
         "strength": "Its strength",
-        "strengthDetail": "Out of 1,000, from your rivals' shared links"
+        "strengthDetail": "Out of 1,000, from your tracked websites' shared links"
       },
       "viewLabel": "What the list shows",
       "views": {
@@ -14148,7 +14149,7 @@
       },
       "searchPlaceholder": "Find in this list…",
       "noMatch": "Nothing matches that.",
-      "questionsEmpty": "Google's AI has not quoted it for any question about you or your rivals.",
+      "questionsEmpty": "Google's AI has not quoted it for any question about you or your tracked websites.",
       "pagesEmpty": "None of its pages has been quoted.",
       "whoEmpty": "No businesses watched yet.",
       "columns": {
@@ -14158,7 +14159,7 @@
         "page": "Its page quoted",
         "times": "Times quoted",
         "besideYou": "Beside you",
-        "besideRivals": "Beside rivals",
+        "besideRivals": "Tracked",
         "business": "Business",
         "on": "On it",
         "beside": "Quoted beside them"
@@ -14183,17 +14184,17 @@
         "notNamed": "Does not name you",
         "tracked": "Tracked"
       },
-      "notFound": "Brand radar no longer reads this question for you or your rivals.",
+      "notFound": "Brand radar no longer reads this question for you or your tracked websites.",
       "figures": {
         "asked": "Asked a month",
         "askedDetail": "Of Google's AI, in {place}",
         "named": "Businesses it names",
         "namedFirst": "{name} first",
-        "namedNone": "None of you or your rivals",
+        "namedNone": "None of you or your tracked websites",
         "pages": "Pages it quotes",
         "pagesYours": "Yours among them: {page}",
         "pagesNoneYours": "None of them yours",
-        "rivalPages": "Rivals' pages quoted",
+        "rivalPages": "Tracked websites' pages quoted",
         "rivalPagesNone": "None"
       },
       "viewLabel": "What the list shows",
@@ -14219,7 +14220,7 @@
       "missingBody": "Open a page from Read but not cited or Websites AI cites.",
       "description": {
         "YOURS": "Your page · {address}",
-        "RIVAL": "A rival's page · {address}",
+        "RIVAL": "A tracked website's page · {address}",
         "OTHER": "A page on {host} · {address}"
       },
       "descriptionLoading": "A page the AI answers read or quote",
@@ -14408,7 +14409,7 @@
         "movedSearches": "Searches that moved",
         "folderPages": "See the folder's pages",
         "seeProblem": "See the problem",
-        "seeRival": "See the competitor",
+        "seeRival": "See the tracked website",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
@@ -14418,27 +14419,27 @@
         "competitorReviews": "Competitor reviews"
       },
       "website": {
-        "notQuoted": "Google's AI has not quoted {text} in answers about you or your rivals.",
-        "onlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work, every time beside your rivals and never beside you.",
-        "mostlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work: {b} beside your rivals, {c} beside you.",
+        "notQuoted": "Google's AI has not quoted {text} in answers about you or your tracked websites.",
+        "onlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work. Each time it's beside your tracked websites, never beside you.",
+        "mostlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work. That's {b} beside your tracked websites and {c} beside you.",
         "besideYou": "Google's AI quotes {text} {a} times in answers about your kind of work, {c} of them beside you.",
-        "linksToRivals": "It links to {count, plural, one {one of your rivals} other {# of your rivals}} ({more}) and not to you.",
+        "linksToRivals": "It links to {count, plural, one {one of your tracked websites} other {# of your tracked websites}} ({more}) and not to you.",
         "namesYou": "{count, plural, one {One of its pages names you.} other {# of its pages name you.}}",
         "notOnIt": "Nothing on it names you yet.",
         "getListed": "Get listed on {text}.",
-        "getMentioned": "Get {text} to write about you: it is quoted beside your rivals.",
+        "getMentioned": "Get {text} to write about you. Google's AI quotes it beside your tracked websites.",
         "makeVideo": "Put a short video on {text} that answers the questions it is quoted for.",
         "joinForum": "Answer the questions people ask on {text}, as your business.",
         "answerQuestion": "Answer “{text}” on your own site."
       },
       "question": {
-        "notFound": "Brand radar no longer reads this question for you or your rivals.",
+        "notFound": "Brand radar no longer reads this question for you or your tracked websites.",
         "namesYou": "Google's AI answers this about {a} times a month and names you {b, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
         "namesOther": "Google's AI answers this about {a} times a month and names {text} first; it does not name you.",
-        "namesNone": "Google's AI answers this about {a} times a month without naming you or the rivals you watch.",
+        "namesNone": "Google's AI answers this about {a} times a month without naming you or your tracked websites.",
         "yourPage": "It quotes your page {text}.",
         "noPage": "None of your pages is quoted.",
-        "rivalPages": "{count, plural, one {It quotes one of your rivals' pages, {text}.} other {It quotes # of your rivals' pages, among them {text}.}}",
+        "rivalPages": "{count, plural, one {It quotes one of your tracked websites' pages, {text}.} other {It quotes # of your tracked websites' pages, among them {text}.}}",
         "answerOnPage": "Answer it in the first lines of a page on your site.",
         "getListedOn": "Get listed on {text}, which it quotes."
       },
@@ -14470,22 +14471,22 @@
       },
       "radarOverview": {
         "noReading": "Nothing read yet: Brand radar reads Google's AI answers once a month, from the next check.",
-        "behindLeader": "Google's AI names you in {a} answers this month: {b}% of the share of voice, against {c}% for {text}, the leader.",
-        "youLead": "Google's AI names you in {a} answers this month: {b}% of the share of voice, more than any rival you watch.",
+        "behindLeader": "Google's AI names you in {count, plural, one {# answer} other {# answers}} this month: {b}% of the share of voice, against {c}% for {text}, the leader.",
+        "youLead": "Google's AI names you in {count, plural, one {# answer} other {# answers}} this month. Your share of voice is {b}%. No tracked website has more.",
         "upMonth": "That is {a} more than the month before.",
         "downMonth": "That is {a} fewer than the month before.",
-        "missingQuestion": "Rivals are named for “{text}”, asked {a} times a month, and you are not.",
+        "missingQuestion": "Tracked websites are named for “{text}”, asked {a} times a month, and you are not.",
         "answerQuestion": "Answer “{text}” on your own site.",
         "seeLeader": "See which questions {text} is named for and you are not."
       },
       "radarSources": {
         "noReading": "Nothing read yet: Brand radar reads Google's AI answers once a month, from the next check.",
         "websitesQuoted": "Google's AI quotes {a} websites in these answers; {b} of them appear in answers that name you.",
-        "placesMissing": "{count, plural, one {# website} other {# websites}} quoted beside your rivals never appear beside you, {text} most often.",
+        "placesMissing": "{count, plural, one {# website} other {# websites}} quoted beside your tracked websites never appear beside you, {text} most often.",
         "ownPages": "Your own site is quoted {count, plural, one {once} other {# times}}.",
         "ownPagesNone": "None of these answers quotes a page of your own site.",
-        "getOnto": "Get onto {text}: Google's AI quotes it beside your rivals and never beside you.",
-        "workThrough": "Work through the other places your rivals are listed and you are not."
+        "getOnto": "Get onto {text}. Google's AI quotes it beside your tracked websites and never beside you.",
+        "workThrough": "Work through the other places your tracked websites are listed and you are not."
       },
       "overviewGaps": {
         "noChecks": "No search has been checked for an AI Overview yet.",
@@ -14507,8 +14508,8 @@
       },
       "aiShare": {
         "noAnswers": "No answers yet: your questions are put to the AI assistants at the next check.",
-        "noneNamed": "None of the answers names you or a competitor you track yet.",
-        "youLead": "You have {a}% of the mentions across the AI assistants, more than any competitor you track.",
+        "noneNamed": "None of the answers names you or a tracked website yet.",
+        "youLead": "You have {a}% of the mentions across the AI assistants, more than any of your tracked websites.",
         "behindLeader": "You have {a}% of the mentions across the AI assistants; {text} leads with {b}%.",
         "weakestEngine": "{engine} names you least: {a}% of its mentions.",
         "seeLeader": "See where {text} is named and you are not.",
@@ -14568,7 +14569,7 @@
         "nothingRead": "The ChatGPT app has not opened a page for your questions yet.",
         "noneRead": "The ChatGPT app read other websites for your questions, and none of your pages.",
         "seeCited": "See the pages of yours AI answers do link to.",
-        "winRate": "Your pages are quoted in {a}% of the answers that read them; rivals' pages in {b}%.",
+        "winRate": "Your pages are quoted in {a}% of the answers that read them. Your tracked websites' pages are quoted in {b}%.",
         "winRateAlone": "Your pages are quoted in {a}% of the answers that read them.",
         "readMost": "{text} was read {count, plural, one {once} other {# times}}, and quoted in {b} of those answers.",
         "beatsYou": "{text} is quoted instead most often: in {count, plural, one {# answer} other {# answers}} that read your page.",
@@ -14697,19 +14698,19 @@
         "askForLink": "Ask {text} to link to you where it names you."
       },
       "mentionsRivals": {
-        "none": "No page naming you or a rival you watch has been found yet.",
-        "lead": "You have {a}% of the pages naming you and the rivals you watch, more than any of them.",
-        "behind": "You have {a}% of the pages naming you and the rivals you watch; {text} leads with {b}%.",
+        "none": "No page naming you or a tracked website has been found yet.",
+        "lead": "You have {a}% of the pages naming you and your tracked websites, more than any of them.",
+        "behind": "You have {a}% of the pages naming you and your tracked websites. {text} leads with {b}%.",
         "upMonth": "{count, plural, one {That is # more page} other {That is # more pages}} than {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
         "downMonth": "{count, plural, one {That is # page fewer} other {That is # pages fewer}} than {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
         "seeLeader": "See where {text} is named and you are not.",
-        "getListed": "Get onto the websites that name your rivals and not you."
+        "getListed": "Get onto the websites that name your tracked websites and not you."
       },
       "mentionsListed": {
-        "none": "No place is known yet: they come from Google's AI answers and your rivals' links, from the next check.",
-        "everywhere": "You are already on all {a} places your rivals are on.",
-        "places": "Your rivals are on {a} of these {countB, plural, one {# place} other {# places}} and you are not.",
-        "mostRivals": "{text} has {a} of your rivals and not you.",
+        "none": "No places are known yet. They'll show after the next check, from Google's AI answers and your tracked websites' links.",
+        "everywhere": "You are already on all {a} places your tracked websites are on.",
+        "places": "Your tracked websites are on {a} of these {countB, plural, one {# place} other {# places}} and you are not.",
+        "mostRivals": "{text} has {a} of your tracked websites and not you.",
         "strongest": "{text} is the strongest of them.",
         "getOnto": "Get onto {text}."
       },
@@ -14725,11 +14726,11 @@
         "fixBroken": "Put back or redirect the pages those links point at."
       },
       "backlinksCompared": {
-        "none": "No backlinks read yet for you and your rivals.",
-        "lead": "{a} websites link to you: more than to any rival you watch.",
+        "none": "No backlinks read yet for you and your tracked websites.",
+        "lead": "{a} websites link to you, more than to any of your tracked websites.",
         "behind": "{a} websites link to you; {b} link to {text}, the leader.",
         "strongerRank": "{text} is the strongest website by its links: {a} against your {b}.",
-        "getListed": "Get onto the websites that link to or quote your rivals and not you.",
+        "getListed": "Get onto the websites that link to or quote your tracked websites and not you.",
         "seeLeader": "See where {text} is named and you are not."
       },
       "backlinksQuality": {
@@ -14899,17 +14900,17 @@
         "seeTopSearch": "See who ranks beside it for “{text}”."
       },
       "competitors": {
-        "noRivals": "You don't track any competitors yet.",
+        "noRivals": "You have no tracked websites yet.",
         "findRivals": "See every website that ranks for your keywords.",
-        "notCompared": "Your {a} competitors have not been compared with you on searches yet.",
-        "leadAll": "{count, plural, one {You lead the competitor you watch on the searches you share.} other {You lead all # competitors you watch on the searches you share.}}",
-        "leadOver": "You lead {a} of the {countB, plural, one {# competitor} other {# competitors}} you watch on the searches you share.",
+        "notCompared": "Your {a} tracked websites have not been compared with you on searches yet.",
+        "leadAll": "{count, plural, one {You lead your tracked website on the searches you share.} other {You lead all # of your tracked websites on the searches you share.}}",
+        "leadOver": "You lead {a} of your {countB, plural, one {# tracked website} other {# tracked websites}} on the searches you share.",
         "trailMost": "{text} beats you on {a} shared searches; you beat it on {b}.",
         "seeRival": "See the searches {text} beats you on.",
-        "seeGap": "See the searches your competitors rank for and you do not."
+        "seeGap": "See the searches your tracked websites rank for and you do not."
       },
       "competitorsRival": {
-        "noneShared": "You share no search with this competitor at the newest check.",
+        "noneShared": "You share no search with this tracked website at the newest check.",
         "shared": "You both rank for {a} searches; it is ahead on {b}.",
         "biggest": "The biggest: “{text}”, where it is {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} and you are {countB, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
         "aheadOnAll": "You are ahead on every search you share.",
@@ -14917,10 +14918,10 @@
         "seeGap": "See the searches it ranks for and you do not."
       },
       "competitorsGap": {
-        "none": "No gap: your competitors rank for no search you do not, or it has not been worked out yet.",
-        "gap": "Your competitors rank for {a} searches you do not.",
+        "none": "No content gap yet. Either you rank for everything your tracked websites do, or it isn't worked out yet.",
+        "gap": "Your tracked websites rank for {a} searches you do not.",
         "biggest": "The biggest: “{text}”, searched {a} times a month.",
-        "everyRival": "All {countB} of your competitors rank for {a} of them.",
+        "everyRival": "All {countB} of your tracked websites rank for {a} of them.",
         "seeSearch": "See who ranks for “{text}”, and plan a page for it."
       },
       "competitorsMap": {
@@ -14971,7 +14972,7 @@
       },
       "websites": {
         "none": "No website is held yet.",
-        "websites": "You hold {count, plural, one {# website} other {# websites}} of your own and watch {countB, plural, one {# competitor} other {# competitors}}.",
+        "websites": "You have {count, plural, one {# website} other {# websites}} of your own and {countB, plural, one {# tracked website} other {# tracked websites}}.",
         "mostDown": "{text} moved most at its newest check: down on {a} searches, up on {b}.",
         "mostUp": "{text} rose on the most searches: {a}.",
         "notChecked": "None has been checked yet.",
@@ -15001,7 +15002,7 @@
       "empty": "No page of theirs is cited for your questions yet.",
       "andMore": " and {count, plural, one {# more} other {# more}}",
       "rivalTitle": "{count, plural, one {# page} other {# pages}} · What they're building: their pages AI assistants cite",
-      "pageTitle": "{count, plural, one {# rival page} other {# rival pages}} · Rivals' pages AI assistants cite for the same questions",
+      "pageTitle": "{count, plural, one {# page} other {# pages}} · Tracked websites' pages AI assistants cite for the same questions",
       "columns": {
         "page": "Page",
         "citedBy": "Cited by",
@@ -15042,7 +15043,7 @@
       "goneTitle": "A backlink"
     },
     "organicCompetitor": {
-      "description": "A website that ranks for some of the same keywords as yours. How it compares with you and your competitors.",
+      "description": "A website that ranks for some of the same keywords as yours. How it compares with you and your tracked websites.",
       "missingTitle": "No website chosen",
       "missingBody": "Open a website from Competitor overview to see it here.",
       "notFound": "This website isn't in your market.",
@@ -15061,7 +15062,7 @@
         "yours": "Yours: {value}"
       },
       "chart": {
-        "title": "Against you and your competitors",
+        "title": "Against you and your tracked websites",
         "show": "Show",
         "by": {
           "traffic": "Organic traffic",
@@ -15087,8 +15088,8 @@
         "questionsHover": "The questions each assistant is asked",
         "namedYou": "Named you",
         "namedYouHover": "Answers that named you, from each assistant's newest answer",
-        "onlyRivals": "Only rivals",
-        "onlyRivalsHover": "Questions where only rivals were named"
+        "onlyRivals": "Tracked",
+        "onlyRivalsHover": "Questions where only tracked websites were named"
       }
     },
     "site": {
@@ -15342,10 +15343,10 @@
         "show": "Show",
         "every": "Every business",
         "kinds": {
-          "watched": "You and rivals",
+          "watched": "You and tracked websites",
           "new": "Businesses you don't watch"
         },
-        "notWatched": "Only you and your rivals have a share",
+        "notWatched": "Only you and your tracked websites have a share",
         "mapOff": "Not on the map",
         "columns": {
           "cards": "Cards",
@@ -15360,7 +15361,7 @@
     "business": {
       "back": "Businesses",
       "you": "Your website · {host}",
-      "rival": "A rival · {host}",
+      "rival": "A tracked website · {host}",
       "other": "A business you don't watch · {host}",
       "otherNoWebsite": "A business you don't watch",
       "open": "Open the website",
@@ -15371,7 +15372,7 @@
         "shareWhen": "Of all the times an assistant named a business {when}",
         "named": "Named",
         "namedDetail": "Times an AI answer named it {when}",
-        "notWatched": "Only you and your rivals have a share",
+        "notWatched": "Only you and your tracked websites have a share",
         "cards": "Cards",
         "rating": "Rating",
         "ratingDetail": "{count, plural, =0 {On Google} one {On Google, from # review} other {On Google, from # reviews}}",
@@ -15422,10 +15423,10 @@
       },
       "chart": {
         "title": "Who gets the links",
-        "hint": "There's a line for your pages, rivals' pages and other websites. Higher up got a bigger share of the links {when}. Tick pages in the table to draw only those.",
+        "hint": "There's a line for your pages, tracked websites' pages and other websites. Higher up got a bigger share of the links {when}. Tick pages in the table to draw only those.",
         "hintTicked": "{count, plural, one {The page you've ticked in the table, {when}. Higher up got more links.} =2 {The two pages you've ticked in the table, {when}. Higher up got more links.} =3 {The three pages you've ticked in the table, {when}. Higher up got more links.} =4 {The four pages you've ticked in the table, {when}. Higher up got more links.} =5 {The five pages you've ticked in the table, {when}. Higher up got more links.} other {The # pages you've ticked in the table, {when}. Higher up got more links.}}",
         "you": "Your pages",
-        "rivals": "Rivals' pages",
+        "rivals": "Tracked websites' pages",
         "others": "Other websites",
         "home": "Home page"
       },
@@ -15522,13 +15523,13 @@
         "place": "Your place",
         "placeValue": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
         "outOf": "Out of {count} businesses you watch",
-        "closest": "Closest rival",
+        "closest": "Closest tracked website",
         "closestShare": "{share} share",
         "namesMost": "Names you most",
         "namesMostShare": "{share} share"
       },
       "chart": {
-        "title": "Your share against your rivals",
+        "title": "Your share against your tracked websites",
         "hint": "Each line is a business. Higher up means a bigger share {when}."
       },
       "table": {
@@ -15546,22 +15547,22 @@
           "named": "Named",
           "namedHover": "Answers that named it"
         },
-        "empty": "No business to show yet. Ask us to add the rivals you want to watch.",
+        "empty": "No business to show yet. Ask us to add the websites you want to track.",
         "noMatch": "No business matches that."
       }
     },
     "mentions": {
       "title": "Mentions",
-      "description": "Where AI assistants name you, and where they name your rivals.",
+      "description": "Where AI assistants name you, and where they name your tracked websites.",
       "chart": {
-        "title": "How often AI assistants name you and your rivals",
+        "title": "How often AI assistants name you and your tracked websites",
         "hint": "Each line is a website. Higher up means more answers named it {when}. {counting}",
         "countAll": "Tick questions in the table to count only those.",
         "countSome": "{count, plural, one {Only the question you've ticked is counted.} other {Only the # questions you've ticked are counted.}}",
         "inMonth": "in {month}",
         "fromTo": "from {from} to {to}",
-        "rivals": "Rivals",
-        "everyRival": "Every rival",
+        "rivals": "Tracked websites",
+        "everyRival": "Every tracked website",
         "assistants": "Assistants",
         "everyAssistant": "Every assistant",
         "you": "You",
@@ -15575,17 +15576,17 @@
         "show": "Show",
         "allQuestions": "All questions",
         "kinds": {
-          "rivalsOnly": "Only rivals",
-          "none": "Not you or a rival",
-          "both": "You and rivals",
+          "rivalsOnly": "Only tracked websites",
+          "none": "Not you or a tracked website",
+          "both": "You and tracked websites",
           "youOnly": "Only you"
         },
         "columns": {
           "question": "Question",
           "you": "You",
           "youHover": "How many assistants named you",
-          "rivals": "Rivals",
-          "rivalsHover": "The rivals an assistant named"
+          "rivals": "Tracked",
+          "rivalsHover": "The tracked websites an assistant named"
         },
         "tickLabel": "Count “{question}” on the chart",
         "tickHeading": "On the chart",
@@ -15604,20 +15605,20 @@
       "notFoundDescription": "Go back to Mentions and pick one of your questions.",
       "cut": "Only each assistant's newest {most} answers are shown.",
       "chart": {
-        "title": "How often AI assistants named you and your rivals",
+        "title": "How often AI assistants named you and your tracked websites",
         "hint": "Each line is a website, at each check from {from} to {to}. Higher up means more assistants named it at that check. The chart uses only the assistants you've ticked in the Assistants menu.",
         "waiting": "{count, plural, one {{engines} hasn't been asked this question yet.} other {{engines} haven't been asked this question yet.}}"
       },
       "boxes": {
-        "rivalsOnly": "Named only your rivals",
+        "rivalsOnly": "Named only your tracked websites",
         "namedYou": "Named you",
-        "none": "Named neither you nor a rival",
+        "none": "Named neither you nor a tracked website",
         "outOf": "Out of {count} answers",
         "namedYouDetail": "Out of {count} answers, {only} named only you."
       },
       "table": {
         "title": "Each assistant's answer at each check",
-        "description": "The answers that named only your rivals come first. Press a row to read the answer and see who else it named.",
+        "description": "The answers that named only your tracked websites come first. Press a row to read the answer and see who else it named.",
         "every": "All answers",
         "open": "Read {engine}'s answer on {day}",
         "whoElse": "Who else {engine} named",
@@ -15662,7 +15663,7 @@
           "VIDEO": "Video",
           "REFERENCE": "Reference",
           "WEBSITE": "Website",
-          "RIVAL": "Rival",
+          "RIVAL": "Tracked website",
           "YOURS": "Yours"
         },
         "many": {
@@ -15673,13 +15674,13 @@
           "VIDEO": "Videos",
           "REFERENCE": "References",
           "WEBSITE": "Websites",
-          "RIVAL": "Rivals",
+          "RIVAL": "Tracked websites",
           "YOURS": "Yours"
         }
       },
       "overview": {
         "title": "Brand radar",
-        "description": "How often Google's AI Overviews name you and your rivals. You don't pick the questions. They're real ones people search on Google.",
+        "description": "How often Google's AI Overviews name you and your tracked websites. You don't pick the questions. They're real ones people search on Google.",
         "you": "You",
         "place": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
         "figures": {
@@ -15687,7 +15688,7 @@
           "namedDetail": "Times an AI Overview named you in {month}",
           "share": "Your share",
           "shareDetail": "You're {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of the {of} businesses you watch",
-          "rivalsOnly": "Named only your rivals",
+          "rivalsOnly": "Named only your tracked websites",
           "rivalsOnlyDetail": "Questions searched about {searched} times a month",
           "pages": "Your pages cited",
           "pagesDetail": "{count, plural, =0 {In none of the AI Overviews that named you} =1 {In 1 of the AI Overviews that named you} other {In # of the AI Overviews that named you}}"
@@ -15713,31 +15714,31 @@
           "searchedHover": "How many times a month people search it on Google, in {place}",
           "you": "You",
           "youHover": "Where the AI Overview named you",
-          "rivals": "Rivals",
-          "rivalsHover": "The rivals the AI Overview named",
+          "rivals": "Tracked",
+          "rivalsHover": "The tracked websites the AI Overview named",
           "track": "Track"
         }
       },
       "websites": {
         "title": "Websites AI cites",
-        "description": "The websites Google's AI Overviews cite when they name you or a rival.",
+        "description": "The websites Google's AI Overviews cite when they name you or a tracked website.",
         "figures": {
           "cited": "Websites cited",
           "citedDetail": "In {month}",
           "there": "You're there too",
           "thereDetail": "Cited beside you at least once",
-          "missing": "Rivals there, you aren't",
+          "missing": "Tracked websites there, you aren't",
           "missingDetail": "Never cited beside you",
           "yours": "Times your website was cited",
           "yoursDetail": "{pages, plural, =1 {From 1 of your pages, in {month}} other {From # of your pages, in {month}}}"
         },
         "chart": {
           "title": "The {count} websites AI cites most",
-          "hint": "The top half is the times each was cited beside you in {month}. The bottom half is the same beside your rivals.",
+          "hint": "The top half is the times each was cited beside you in {month}. The bottom half is the same beside your tracked websites.",
           "top": "Beside you",
-          "bottom": "Beside rivals",
+          "bottom": "Beside tracked websites",
           "besideYou": "Cited beside you",
-          "besideRivals": "Cited beside rivals"
+          "besideRivals": "Cited beside tracked websites"
         },
         "table": {
           "title": "Every website AI cites",
@@ -15746,7 +15747,7 @@
           "show": "Show",
           "allWebsites": "All websites",
           "there": {
-            "missing": "Rivals there, you aren't",
+            "missing": "Tracked websites there, you aren't",
             "there": "You're there too"
           },
           "everyKind": "Every kind",
@@ -15763,13 +15764,13 @@
           "citedHover": "Times an AI Overview cited it",
           "you": "You",
           "youHover": "Times it was cited beside you",
-          "rivals": "Rivals",
-          "rivalsHover": "How many of your {rivals} rivals it was cited beside",
+          "rivals": "Tracked",
+          "rivalsHover": "How many of your {rivals} tracked websites it was cited beside",
           "rivalsOf": "{count} of {rivals}"
         },
         "pages": {
           "title": "Pages AI cites most",
-          "description": "A rival's page cited again and again is worth answering with a page of your own.",
+          "description": "A tracked website's page cited again and again is worth answering with a page of your own.",
           "empty": "No page cited yet.",
           "page": "Page",
           "whose": "Whose",
@@ -15846,7 +15847,7 @@
           "first": "Named first",
           "firstNone": "No one you watch",
           "firstYou": "That's you",
-          "firstRival": "Your rival",
+          "firstRival": "Your tracked website",
           "you": "Named you",
           "youAt": "Yes, {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
           "youNo": "No",
@@ -15887,7 +15888,7 @@
           "cited": "Cited",
           "citedDetail": "In {month}",
           "besideYou": "Beside you",
-          "besideRivals": "{count, plural, =0 {Never beside rivals} =1 {Beside rivals once} other {Beside rivals # times}}",
+          "besideRivals": "{count, plural, =0 {Never beside tracked websites} =1 {Beside tracked websites once} other {Beside tracked websites # times}}",
           "questions": "Questions",
           "questionsDetail": "Searched {searched} times a month",
           "pages": "Its pages cited",
@@ -15901,7 +15902,7 @@
         },
         "table": {
           "title": "The questions it's cited for",
-          "description": "Questions where the AI Overview cites it, beside you or a rival.",
+          "description": "Questions where the AI Overview cites it, beside you or a tracked website.",
           "search": "Search questions…",
           "noMatch": "No question matches that."
         },
@@ -15922,7 +15923,7 @@
         "place": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
         "whose": {
           "yours": "Your page",
-          "rival": "A rival's page on {host}",
+          "rival": "A tracked website's page on {host}",
           "other": "A page on {host}"
         },
         "figures": {
@@ -15971,7 +15972,7 @@
           "citesYou": "{count, plural, =0 {The AI Overview at the top cites only you.} =1 {The AI Overview at the top cites you, beside 1 other website.} other {The AI Overview at the top cites you, beside # other websites.}}",
           "notIn": "You're not in Google's top 100, and the AI Overview at the top cites {count, plural, =1 {1 other website} other {# other websites}}.",
           "citesOthers": "You're {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on Google, but the AI Overview at the top cites {count, plural, =1 {1 other website} other {# other websites}}.",
-          "rival": "One of them is your rival {rival}.",
+          "rival": "One of them is your tracked website {rival}.",
           "checked": "Checked on {day}."
         },
         "figures": {
@@ -15986,9 +15987,9 @@
           "notEither": "Not on {day} either",
           "searched": "Searched a month",
           "searchedDetail": "From {place}",
-          "rival": "A rival it cites",
+          "rival": "A tracked website it cites",
           "noRival": "None",
-          "noRivalDetail": "It cites none of your rivals"
+          "noRivalDetail": "It cites none of your tracked websites"
         },
         "box": {
           "title": "The AI Overview, at the top of the page",
@@ -21255,7 +21256,7 @@
       "kd": "KD",
       "kdHover": "Keyword difficulty, how hard it is to reach Google's top ten",
       "positionHover": "Where your website was in Google the day it was looked up",
-      "competitor": "Competitor",
+      "competitor": "Website",
       "gap": "Gap",
       "gapHover": "Content gap, keywords it ranks for and you don't",
       "organicKeywordsHover": "Organic keywords, every keyword it ranks for in Google",
@@ -21305,9 +21306,9 @@
       }
     },
     "competitors": {
-      "title": "Competitors",
-      "description": "Your competitors, and the keywords each ranks for that {host} doesn't. This page costs no credits.",
-      "search": "Find a competitor…"
+      "title": "Tracked websites",
+      "description": "Your tracked websites, and the keywords each ranks for that {host} doesn't. This page costs no credits.",
+      "search": "Find a tracked website…"
     },
     "lists": {
       "title": "Research lists",
@@ -21401,10 +21402,10 @@
       "descriptionFrom": "The ten pages Google showed first in {city} for “{keyword}”, with how strong each one is and the visits it gets.",
       "yourPosition": "Your position",
       "positionPage": "On page {page} of Google",
-      "competitors": "Competitors in the top 10",
-      "competitorsAll": "{total, plural, =1 {Your only competitor} other {All # of your competitors}}",
-      "competitorsSome": "{total, plural, one {Out of your one competitor} other {Out of your # competitors}}",
-      "competitorsNone": "No competitors added yet",
+      "competitors": "Tracked websites in the top 10",
+      "competitorsAll": "{total, plural, =1 {Your only tracked website} other {All # of your tracked websites}}",
+      "competitorsSome": "{total, plural, one {Out of your one tracked website} other {Out of your # tracked websites}}",
+      "competitorsNone": "No tracked websites added yet",
       "highestRank": "Highest page rank",
       "topTraffic": "Top 10 traffic",
       "topTrafficDetail": "Visits a month, added up",
@@ -21412,7 +21413,7 @@
       "who": "Who",
       "everyWebsite": "Every website",
       "whoYou": "You",
-      "whoRivals": "Your competitors",
+      "whoRivals": "Your tracked websites",
       "whoOthers": "Other websites",
       "classification": "Classification",
       "everyClassification": "Every classification",
@@ -21429,12 +21430,12 @@
       "keywords": "Keywords",
       "keywordsHover": "Organic keywords, how many searches the page ranks for",
       "you": "You",
-      "rival": "Your competitor",
+      "rival": "Tracked website",
       "empty": "Google's results are not in yet.",
       "waiting": "Reading each page's strength and the websites linking to it. It takes a few seconds, and the table fills in by itself.",
       "failed": "Each page's strength could not be read.",
       "openFailed": "Each page's strength could not be asked for — try again",
-      "whereTitle": "Where you and your competitors are",
+      "whereTitle": "Where you and your tracked websites are",
       "whereHint": "Your position and theirs in Google's top 100."
     },
     "result": {
@@ -21519,7 +21520,7 @@
       "readOnly": "Your account can read Keyword research, not change it.",
       "newWithKeywords": "A research list keeps keywords together to decide on. The {count} keywords ticked go into it when you save.",
       "backToIdeas": "Keyword ideas",
-      "backToCompetitor": "Start from a competitor"
+      "backToCompetitor": "Start from a tracked website"
     },
     "add": {
       "label": "Add the ticked keywords to a list",
@@ -21602,7 +21603,7 @@
       "place": "{engine}, {place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {count}",
       "noneNameYou": "None of them",
       "noWebsite": "No website picked",
-      "nameARival": "Name a competitor",
+      "nameARival": "Name a tracked website",
       "noRival": "None of them",
       "joinAnd": "{first} and {last}",
       "brandsNamed": "Brands named",
@@ -21627,7 +21628,7 @@
       "brand": "Brand",
       "who": "Who",
       "whoYou": "You",
-      "whoRival": "Your competitor",
+      "whoRival": "Tracked website",
       "namedBy": "Named by",
       "fanOut": "Fan-out queries",
       "fanOutHint": "The searches Google's AI Overview ran to write its answer. {count, plural, =0 {You have a page for each one.} =1 {You have no page for 1 of them.} other {You have no page for # of them.}}",
@@ -21646,7 +21647,7 @@
       "noAnswer": "{engine} gave no answer this time.",
       "brands": "Brands named",
       "brandsHint": "{count, plural, =0 {The brands the answer names, in order.} =1 {The one brand the answer names.} other {The # brands the answer names, in order.}}",
-      "rivalsLine": "{count, plural, =0 {None of them is your competitor.} =1 {One of them is your competitor.} other {# of them are your competitors.}}",
+      "rivalsLine": "{count, plural, =0 {None of them is a tracked website.} =1 {One of them is a tracked website.} other {# of them are tracked websites.}}",
       "brandsEmpty": "The answer names no brand.",
       "place": "Place",
       "citationsHint": "{count, plural, =0 {The pages the answer links to as its sources.} =1 {The one page the answer links to as its source.} other {The # pages the answer links to as its sources.}}",
@@ -21657,11 +21658,11 @@
       "notFoundBody": "No AI platform by that name answered for this keyword."
     },
     "start": {
-      "title": "Competitor",
-      "noRivals": "You have no competitors for {host} yet.",
-      "back": "Competitors",
-      "notFoundTitle": "That competitor isn't here",
-      "notFoundBody": "The link may be wrong, or that website is no longer one of your competitors. See them all on Competitors.",
+      "title": "Tracked website",
+      "noRivals": "You have no tracked websites for {host} yet.",
+      "back": "Tracked websites",
+      "notFoundTitle": "That tracked website isn't here",
+      "notFoundBody": "The link may be wrong, or you no longer track that website. See them all on Tracked websites.",
       "pageDescription": "Where {rival} is ahead of you in Google.",
       "thatYouDont": "Content gap",
       "gapDetail": "Keywords it ranks for and you don't",
@@ -21729,14 +21730,14 @@
         "none": "Google's results have not been read yet.",
         "top": "{text} is first, with about {a} visits a month.",
         "youAt": "Your website is {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-        "rivals": "{count, plural, one {# competitor you watch is} other {# competitors you watch are}} on the page.",
+        "rivals": "{count, plural, one {# tracked website is} other {# tracked websites are}} on the page.",
         "seeTop": "See the page that ranks first on {text}."
       },
       "ai": {
         "none": "No AI platform has answered yet.",
         "answered": "{count, plural, one {# AI platform answered} other {# AI platforms answered}}.",
         "named": "{count, plural, =0 {No AI platform names your website.} one {# AI platform names your website.} other {# AI platforms name your website.}}",
-        "rivalMost": "{text} is the competitor named most. {count, plural, one {# AI platform names it.} other {# AI platforms name it.}}",
+        "rivalMost": "{text} is the tracked website named most. {count, plural, one {# AI platform names it.} other {# AI platforms name it.}}",
         "cited": "{count, plural, =0 {None of the {b} pages they cite is yours.} other {They cite # of your pages, of {b} cited in all.}}"
       },
       "list": {
@@ -22025,7 +22026,7 @@
       "eachMonthHint": "How many credits you used each month in {when}.",
       "weekStarting": "Week starting {day}",
       "day": "Day",
-      "websitesHint": "Your websites and the competitors you track. Click a website to see every charge for it.",
+      "websitesHint": "Your websites and your tracked websites. Click a website to see every charge for it.",
       "seeStatement": "See every charge",
       "moreCome": "{credits} more come on {date}",
       "monthlyPack": "Your monthly pack",
@@ -22092,8 +22093,8 @@
       "visibility_keywordRecord": "A keyword",
       "visibility_keywordsBandsMoved": "Keywords that moved",
       "visibility_pageRecord": "A page",
-      "visibility_competitors": "Competitors",
-      "visibility_competitorsRival": "A competitor",
+      "visibility_competitors": "Tracked websites",
+      "visibility_competitorsRival": "A tracked website",
       "visibility_aiShare": "Share of voice",
       "visibility_reviews": "Your reviews",
       "visibility_audit": "Site audit",
@@ -22157,8 +22158,8 @@
       "brandRadar": "{count, plural, =1 {# reading} other {# readings}}"
     },
     "about": {
-      "rankings": "Where your websites and the competitors you track rank on Google, checked on a schedule.",
-      "aiAnswers": "How often ChatGPT and Google's AI name you and the rivals you watch.",
+      "rankings": "Where your websites and your tracked websites rank on Google, checked on a schedule.",
+      "aiAnswers": "How often ChatGPT and Google's AI name you and your tracked websites.",
       "aiQuestions": "Every question someone on your team asked on Ask AI assistants.",
       "questionChecks": "Your tracked questions, asked again at every check.",
       "keywordResearch": "Every keyword someone on your team looked up.",
@@ -22170,7 +22171,7 @@
       "taskResearch": "Each time someone said yes to “find out why”.",
       "sees": "Each press of the eye that wrote new advice. Until the page's figures change, a press shows the same advice for up to a day, covered by your subscription.",
       "chatApps": "Each question ChatGPT or Claude asked about your websites and got an answer to.",
-      "brandRadar": "How often Google's AI Overviews name you and the rivals you watch, read once a month."
+      "brandRadar": "How often Google's AI Overviews name you and your tracked websites, read once a month."
     },
     "often": {
       "byHand": "When you ask",
@@ -22243,7 +22244,7 @@
     },
     "byWebsite": {
       "title": "Credits by website",
-      "description": "Pick a website to see every charge made for it: the ones you own, and the competitors you track.",
+      "description": "Pick one of your websites or tracked websites to see every charge made for it.",
       "search": "Find a task, keyword or person…",
       "notTied": "Keyword research and questions, which belong to no one website."
     },
@@ -22401,7 +22402,7 @@
         "findingsEnquiries": "Enquiries and pages",
         "findingsSearch": "Search and content",
         "findingsAi": "AI answers",
-        "findingsRivals": "Rivals, links and reviews",
+        "findingsRivals": "Tracked websites, links and reviews",
         "findingsTechnical": "Technical and measurement"
       }
     }

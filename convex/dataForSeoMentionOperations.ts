@@ -32,13 +32,13 @@ export const MENTION_OPERATIONS: readonly SeoOperation[] = [
   },
   {
     id: LINK_GAP_OPERATION,
-    question: "Which websites link to both of these rivals and not to this website?",
+    question: "Which websites link to both of these tracked websites and not to this website?",
     family: "Backlinks",
     mode: "LIVE",
     path: "/v3/backlinks/domain_intersection/live",
     costBand: "low",
     params: {
-      targets: { kind: "text", required: true, description: "The two rivals, as {\"1\": host, \"2\": host}." },
+      targets: { kind: "text", required: true, description: "The two tracked websites, as {\"1\": host, \"2\": host}." },
       exclude_targets: { kind: "text", required: false, description: "The website itself." },
       limit: { kind: "number", required: false, description: "How many linking websites to read.", default: LINK_GAP_ROWS },
     },

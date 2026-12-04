@@ -435,7 +435,7 @@ export const googleAnalyticsInternal = internalQuery({
     const host = found.held.summary.host;
     // Google gives a website's Analytics to its owner only: a competitor has none.
     if (isTrackedHold(hold)) {
-      return { ok: false, problem: `Google Analytics covers the company's own websites only, and ${host} is a competitor. Its rankings, linking websites and AI answers can still be read from its Sites overview.` };
+      return { ok: false, problem: `Google Analytics covers the company's own websites only, and ${host} is a tracked website. Its rankings, linking websites and AI answers can still be read from its Sites overview.` };
     }
     const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first();
     if (!connection?.newestDay) {
@@ -824,7 +824,7 @@ export const liveHoldInternal = internalQuery({
   handler: async (ctx, args) => {
     const found = await holdFor(ctx, args.companyId, args.website);
     if ("problem" in found) return { ok: false as const, problem: found.problem };
-    if (isTrackedHold(found.held.hold)) return { ok: false as const, problem: `Google Analytics covers the company's own websites only, and ${found.held.summary.host} is a competitor.` };
+    if (isTrackedHold(found.held.hold)) return { ok: false as const, problem: `Google Analytics covers the company's own websites only, and ${found.held.summary.host} is a tracked website.` };
     return { ok: true as const, siteId: found.held.hold._id, host: found.held.summary.host };
   },
 });

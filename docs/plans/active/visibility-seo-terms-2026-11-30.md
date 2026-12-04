@@ -229,3 +229,13 @@ Anthony, 1 December 2026: "We need to rename this Competitor Overview and make i
 Market map's page is **Competitor overview**, first under Competitors. **Competitive map** stays the name of its chart.
 The page's table and chart use Organic keywords, Organic traffic, Common keywords, Your competitors and Organic competitors
 (`docs/plans/active/competitor-overview-plan-2026-12-01.md`).
+
+## Tracked websites, not Competitors (4 December 2026)
+
+Anthony, 4 December 2026, on Generative Search's Rivals column: "Its tracked websites not rivals or competitors", then
+"Yes, change it" to changing it everywhere it means the websites you track. The **Competitors** row above no longer
+holds for them: the websites a company tracks are **tracked websites** on every screen, in English and Italian ("siti
+seguiti"), and in what the eye and Ask Hakken say. A table heading says "Tracked", with the full term on hover. Sites it
+doesn't track keep their SEO names: Organic competitors, SERP competitors, Local competitors and the rest of that table.
+The writing guide holds the rule. Local and Reviews keep their words for now: the businesses watched on Google's map
+there aren't all websites, so "tracked websites" would be wrong for some, and that waits for his word.

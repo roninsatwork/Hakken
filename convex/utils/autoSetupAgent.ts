@@ -12,10 +12,10 @@ export const AUTO_SETUP = {
   systemKey: "AUTO_SETUP",
   name: "Auto Setup",
   description:
-    "Writes what a company's websites need before they are collected: names, profiles, Google searches and AI questions, from the websites themselves, a web search and what the rivals rank for. Only the empty boxes, and only when someone presses Auto Setup.",
+    "Writes what a company's websites need before they are collected: names, profiles, Google searches and AI questions, from the websites themselves, a web search and what the tracked websites rank for. Only the empty boxes, and only when someone presses Auto Setup.",
   systemPrompt:
     "You set up a company's websites so the platform can collect them. Read the pages you are given, search the web where the pages do not say, and write plain, customer-worded names, profiles, searches and questions.",
-  standingObjective: "Fill a company's empty setup boxes for its own websites and its rivals, never changing what a person wrote.",
+  standingObjective: "Fill a company's empty setup boxes for its own websites and its tracked websites, never changing what a person wrote.",
 } as const;
 
 /** The spend a run may reach before it stops, when its agent has none of its own (AS1). */

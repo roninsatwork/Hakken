@@ -44,7 +44,7 @@ export const bingWebmasterInternal = internalQuery({
     const hold = found.held.hold;
     const host = found.held.summary.host;
     if (isTrackedHold(hold)) {
-      return { ok: false, problem: `Bing Webmaster covers the company's own websites only, and ${host} is a competitor. Its rankings and AI answers can still be read from its Sites overview.` };
+      return { ok: false, problem: `Bing Webmaster covers the company's own websites only, and ${host} is a tracked website. Its rankings and AI answers can still be read from its Sites overview.` };
     }
     const connection = await ctx.db.query("bingConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first();
     if (!connection?.newestDay) {

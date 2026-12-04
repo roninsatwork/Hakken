@@ -105,7 +105,7 @@ const HEADLINES: Record<string, RegExp> = {
   "visibility.business": /^Air Social: reviews 64, against 15 for ronins\.example\.$/,
   "visibility.question": /^ronins\.example holds 100% of the list's businesses the answer names\.$/,
   "visibility.radarSources": /^Websites cited in answers naming you holds 37\.8% of the list's websites\.$/,
-  "visibility.website": /^reddit\.com: times cited beside you 35, against 101 for Beside your rivals\.$/,
+  "visibility.website": /^reddit\.com: times cited beside you 35, against 101 for Beside your tracked websites\.$/,
 };
 
 describe("sixteen Visibility screens find their headline and four things on every period (Ronins, 22 November 2026)", () => {
@@ -143,7 +143,7 @@ describe("the screens' other shapes on Ronins' figures", () => {
 
   test("Sources names the place your rivals are quoted and you never are, never a rival's own site", () => {
     const lines = said("visibility.radarSources", screens()["visibility.radarSources"]);
-    expect(lines).toContain("techradar.com: times cited beside you 0, against 34 for Beside your rivals.");
+    expect(lines).toContain("techradar.com: times cited beside you 0, against 34 for Beside your tracked websites.");
     expect(lines.some((line) => /^plugandplaydesign\.co\.uk: times cited beside you 0/.test(line)), lines.join("\n")).toBe(false);
   });
 

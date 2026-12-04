@@ -61,7 +61,7 @@ describe("a website beside its competitors", () => {
   it("keeps each website's colour when another is ticked off", () => {
     render(
       <YearChart
-        title="Competitor comparison"
+        title="Tracked websites"
         exportName="competitors"
         host="ronins.co.uk"
         months={lastTwelveMonths("2026-11-28")}

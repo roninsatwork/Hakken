@@ -1,12 +1,12 @@
 # Visibility → Keyword research → Competitors — the approved look (board "Tracked2" of docs/plans/assets/keyword-research-four-pages/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
-page-header: Competitors
+page-header: Tracked websites
   filter: Your website
 select: Keyword research
-table: Competitor | Gap | Keywords | Traffic
+table: Website | Gap | Keywords | Traffic
   table-bar
   table-controls
-    search: Find a competitor…
+    search: Find a tracked website…
   table-footer
     select: Rows per page

@@ -89,7 +89,7 @@ export const ASSISTANT_CHART_HANDLERS: Record<string, (input: ToolHandlerExecuti
       if (!drawn.ok) return drawn;
       return {
         ok: true, website, measure, rival: drawn.chart.against ?? null, checks: drawn.figures, link: drawn.chart.link,
-        note: `The chart is drawn under your answer from these figures, with a link to the screen: the website's line, and the rival's beside it. Visibility checks each website about once a month, so each point is a check. Write ${CHART_MARK} on a line of its own where it belongs, after the sentences it illustrates; don't list the checks or describe the chart.`,
+        note: `The chart is drawn under your answer from these figures, with a link to the screen: the website's line, and the tracked website's beside it. Visibility checks each website about once a month, so each point is a check. Write ${CHART_MARK} on a line of its own where it belongs, after the sentences it illustrates; don't list the checks or describe the chart.`,
         chart: drawn.chart,
       };
     }

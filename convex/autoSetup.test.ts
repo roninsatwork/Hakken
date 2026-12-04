@@ -33,7 +33,7 @@ beforeEach(() => {
   }));
   streamTurn.mockReset().mockResolvedValue({ text: "People call it National Extension College or NEC.", toolCalls: [], inputTokens: 200, outputTokens: 40, cachedInputTokens: 0, outcome: "COMPLETE" });
   generate.mockReset().mockImplementation(async ({ systemInstruction }: { systemInstruction: string }) => ({
-    text: systemInstruction.startsWith("You name a business's rivals")
+    text: systemInstruction.startsWith("You name the websites a business tracks")
       ? JSON.stringify({ rivals: [{ website: "wolseyhalloxford.org.uk", names: ["Wolsey Hall Oxford"] }] })
       : JSON.stringify({
         names: [{ name: "National Extension College", kind: "NAME" }, { name: "NEC", kind: "NAME" }],

@@ -5,11 +5,11 @@ page-header: Websites AI cites
 figures
   figure: Websites cited
   figure: You're there too
-  figure: Rivals there, you aren't
+  figure: Tracked websites there, you aren't
   figure: Times your website was cited
 chart-card: The # websites AI cites most
 mirror-bars
-table: Website | Kind | Cited | You | Rivals
+table: Website | Kind | Cited | You | Tracked
   table-bar: Every website AI cites
   table-controls
     search: Search websites…

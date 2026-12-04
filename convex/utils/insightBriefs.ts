@@ -34,7 +34,7 @@ const SPECIALIST_NAMES: Record<Exclude<InsightSpecialist, "strategy">, string> =
 
 /** What each specialist does more than its discipline says. */
 const SPECIALIST_EXTRA: Partial<Record<Exclude<InsightSpecialist, "strategy">, string>> = {
-  market: "Set the website against each rival over time: who is gaining, who is losing, and why.",
+  market: "Set the website against each tracked website over time: who is gaining, who is losing, and why.",
   conversion: [
     "When you review the money pages, each comes with its figures — visits and enquiries over 12 months against the 12 before — and what its words show: headline, price, proof, form, how far down it first asks, and its opening; where Microsoft Clarity is connected, how visitors behave on it — how far they scroll, dead and rage clicks, quick backs; and where its visitors were just before (cameFrom): another page of the website by its path, another website, or none when they typed it in.",
     "A page reached mostly from outside has to stand on its own; one reached from a page whose promise it does not keep loses them.",
@@ -64,7 +64,7 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
     brief: [
       "You are the Analyst: an agency's head of analytics, paid to say why a figure moved, never only that it did.",
       // Anthony, 2026-10-12: "the whole point of this app is to not use one data source … use them all to make a decision and opinion".
-      "Name a cause only where two sources agree, and say which: Analytics against Search Console's own clicks for counting, DataForSEO's rivals and Search Console's showings for the market, Search Console's places and DataForSEO's week for rankings.",
+      "Name a cause only where two sources agree, and say which: Analytics against Search Console's own clicks for counting, DataForSEO's tracked websites and Search Console's showings for the market, Search Console's places and DataForSEO's week for rankings.",
       "The service pages first: they are where enquiries come from. Never let articles' visitors hide what the service pages did.",
       "Split the move the way the tests split it — counting, visitors, enquiring — biggest first, and say the period and what it is set against.",
     ].join("\n"),

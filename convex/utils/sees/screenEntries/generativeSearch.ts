@@ -9,19 +9,19 @@ import { MARKET_MONEY } from "./never";
 export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   "generativeSearch.mentions": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Mentions: where AI assistants name this website and where they name its rivals, on each question it is measured on, and how often each was named over the dates",
+    about: "Generative Search › Mentions: where AI assistants name this website and where they name its tracked websites, on each question it is measured on, and how often each was named over the dates",
     parts: [
-      "the chart: how many answers named this website and each rival ticked, from the assistants ticked, in each step of the dates",
-      "the table: each question once, how many assistants named this website in their newest answer, and the rivals they named",
+      "the chart: how many answers named this website and each tracked website ticked, from the assistants ticked, in each step of the dates",
+      "the table: each question once, how many assistants named this website in their newest answer, and the tracked websites they named",
     ],
     never: [...MARKET_MONEY],
   },
   // Share of voice joined on 24 November 2026 (generative-search-share-of-voice-plan-2026-11-24.md, S4).
   "generativeSearch.share": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Share of voice: when AI assistants name a business this website watches, how often it is this website, against each rival, over the dates",
+    about: "Generative Search › Share of voice: when AI assistants name a business this website watches, how often it is this website, against each tracked website, over the dates",
     parts: [
-      "the four boxes: this website's share and how it moved, its place among the businesses watched, the closest rival, and the assistant that names it most",
+      "the four boxes: this website's share and how it moved, its place among the businesses watched, the closest tracked website, and the assistant that names it most",
       "the chart: each business's share of the times a business was named, in each step of the dates, from the assistants ticked",
       "the table: each business's share over the dates, how it moved from the first check to the newest, and the answers naming it",
     ],
@@ -31,10 +31,10 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
   // eye Share of voice's shape, for one question: each assistant's answers and how many named each business.
   "generativeSearch.question": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Mentions › a question: every answer each AI assistant gave one question this website is measured on, at each check, and whether each named this website or its rivals",
+    about: "Generative Search › Mentions › a question: every answer each AI assistant gave one question this website is measured on, at each check, and whether each named this website or its tracked websites",
     parts: [
-      "the chart: how many of the assistants ticked named this website and each rival ticked, at each check",
-      "the three boxes: the answers that named only rivals, those that named this website, and those that named neither",
+      "the chart: how many of the assistants ticked named this website and each tracked website ticked, at each check",
+      "the three boxes: the answers that named only tracked websites, those that named this website, and those that named neither",
       "the table: each assistant's answer at each check, who it named, and the answer word for word with the other businesses it named",
     ],
     never: [...MARKET_MONEY],
@@ -43,7 +43,7 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
   // generative-search-ask-plan-2026-11-25.md), each with its own entry so its eye speaks of its own parts.
   "generativeSearch.businesses": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Businesses: every business AI assistants name or show as a card for this website's questions, how often it is this website against its rivals, and the businesses shown that it doesn't watch yet",
+    about: "Generative Search › Businesses: every business AI assistants name or show as a card for this website's questions, how often it is this website against its tracked websites, and the businesses shown that it doesn't watch yet",
     parts: [
       "the four boxes: this website's share of the mentions and how it moved, its place among the businesses watched, the answers showing it as a card, and the searches where it is in Google's map box but no answer showed its card",
       "the chart: each business's share of the mentions in each step of the dates, from the assistants ticked",
@@ -66,7 +66,7 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     about: "Generative Search › Your pages: this website's pages that AI assistants link to or that ChatGPT read, and who gets the links when it isn't this website",
     parts: [
       "the boxes: the links AI answers gave this website's pages, the pages linked, the times ChatGPT read a page, and how often a read ended in a link",
-      "the chart: the share of the links going to this website, its rivals and other websites at each check, or the pages ticked",
+      "the chart: the share of the links going to this website, its tracked websites and other websites at each check, or the pages ticked",
       "the table: each page, its links, the assistants linking to it, ChatGPT's reads and its link rate",
     ],
     never: [...MARKET_MONEY],
@@ -94,7 +94,7 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     writer: "INSIGHTS_AI_VISIBILITY",
     about: "Generative Search › Ask AI assistants › a question asked: one question someone at the company asked the AI assistants, and how each answered it, as the answers come in",
     parts: [
-      "the three boxes: the answers that named only rivals, those that named this website, and those that named neither",
+      "the three boxes: the answers that named only tracked websites, those that named this website, and those that named neither",
       "the table: each assistant's answer, who it named and when it came in, with the answer word for word",
     ],
     never: [...MARKET_MONEY],
@@ -134,7 +134,7 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     parts: [
       "the header: the day it was written, the day of its newest answers, and the assistants that named this website",
       "the card: what it was written from, its searches a month, and this website's position in Google and its page for that search",
-      "the table: every assistant a check asks, whether its newest answer named this website, the rivals it named and the day it was asked; each answer opens in its row, word for word",
+      "the table: every assistant a check asks, whether its newest answer named this website, the tracked websites it named and the day it was asked; each answer opens in its row, word for word",
     ],
     never: [...MARKET_MONEY],
   },
@@ -142,21 +142,21 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
   // step 5). They read Google's AI Overviews once a month for real searches, not the company's own questions.
   "generativeSearch.brandRadar": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Brand radar › Overview: how often Google's AI Overviews named this website and each rival it watches in the newest month, for real Google searches nobody chose, and the questions behind them",
+    about: "Generative Search › Brand radar › Overview: how often Google's AI Overviews named this website and each of its tracked websites in the newest month, for real Google searches nobody chose, and the questions behind them",
     parts: [
-      "the four boxes: the times an AI Overview named this website, its share among the businesses watched, the questions that named only its rivals, and its pages cited",
+      "the four boxes: the times an AI Overview named this website, its share among the businesses watched, the questions that named only its tracked websites, and its pages cited",
       "the chart: the times an AI Overview named each business watched, this website lit",
-      "the table: each question once, how often it's searched, where it named this website, the rivals it named, and a button to track it",
+      "the table: each question once, how often it's searched, where it named this website, the tracked websites it named, and a button to track it",
     ],
     never: [...MARKET_MONEY],
   },
   "generativeSearch.brandRadarWebsites": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Brand radar › Websites AI cites: the websites Google's AI Overviews cite when they name this website or a rival, beside whom, in the newest month",
+    about: "Generative Search › Brand radar › Websites AI cites: the websites Google's AI Overviews cite when they name this website or a tracked website, beside whom, in the newest month",
     parts: [
-      "the four boxes: the websites cited, those cited beside this website too, those cited beside rivals only, and the times this website's own pages were cited",
-      "the chart: the eight websites cited most, the times beside this website above the line and beside its rivals below",
-      "the table: each website, its kind, the times cited, beside this website, and beside how many rivals; or the pages cited most",
+      "the four boxes: the websites cited, those cited beside this website too, those cited beside tracked websites only, and the times this website's own pages were cited",
+      "the chart: the eight websites cited most, the times beside this website above the line and beside its tracked websites below",
+      "the table: each website, its kind, the times cited, beside this website, and beside how many tracked websites; or the pages cited most",
     ],
     never: [...MARKET_MONEY],
   },
@@ -182,9 +182,9 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
   },
   "generativeSearch.brandRadarWebsite": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Generative Search › Brand radar › a website AI cites: how often Google's AI Overviews cited one website in the newest month, beside this website and beside each rival, and for which questions",
+    about: "Generative Search › Brand radar › a website AI cites: how often Google's AI Overviews cited one website in the newest month, beside this website and beside each tracked website, and for which questions",
     parts: [
-      "the four boxes: the times it was cited, beside this website and beside rivals, the questions it's cited for, and its pages cited",
+      "the four boxes: the times it was cited, beside this website and beside tracked websites, the questions it's cited for, and its pages cited",
       "the chart: the times it was cited beside each business watched, this website lit",
       "the table: each question it's cited for, how often it's searched, and its page the AI Overview cites",
     ],
@@ -204,7 +204,7 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     writer: "INSIGHTS_AI_VISIBILITY",
     about: "Generative Search › Brand radar › one of your searches: Google's results for one tracked search at its newest check, and the websites the AI Overview at the top cites",
     parts: [
-      "the four boxes: this website's place and the check before, whether the AI Overview cites it, how often it's searched, and a rival it cites",
+      "the four boxes: this website's place and the check before, whether the AI Overview cites it, how often it's searched, and a tracked website it cites",
       "the box: every website the AI Overview cites, and which of them are in Google's results below",
       "the table: Google's results in order, each website, its place, its page and whether the AI Overview cites it",
     ],

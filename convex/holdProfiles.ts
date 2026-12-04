@@ -298,7 +298,7 @@ export const setHoldBusinessProfile = superAdminMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
-    if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "A competitor's business is not this company's to describe.");
+    if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "A tracked website's business is not this company's to describe.");
     const tidy = (value: string | null, most: number, tooLong: string) => {
       const read = (value ?? "").replace(/\s+/g, " ").trim();
       if (read.length > most) throw appError("INVALID_INPUT", tooLong);

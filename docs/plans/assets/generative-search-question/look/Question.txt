@@ -4,14 +4,14 @@
 detail-header
   back: Mentions
   page-header: ‹the record's name›
-chart-card: How often AI assistants named you and your rivals
-  filter: Rivals
+chart-card: How often AI assistants named you and your tracked websites
+  filter: Tracked websites
   filter: Assistants
 figures
-  figure: Named only your rivals
+  figure: Named only your tracked websites
   figure: Named you
-  figure: Named neither you nor a rival
-table: Checked | Assistant | Named | Rivals
+  figure: Named neither you nor a tracked website
+table: Checked | Assistant | Named | Tracked
   table-bar: Each assistant's answer at each check
   table-controls
     filter: Show

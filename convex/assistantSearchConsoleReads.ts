@@ -69,7 +69,7 @@ export const searchConsoleScreenInternal = internalQuery({
     const hold = found.held.hold;
     const host = found.held.summary.host;
     if (isTrackedHold(hold)) {
-      return { ok: false, problem: `Search Console covers the company's own websites only: Google gives those figures to a website's owner, and ${host} is a competitor. Its rankings can still be read from its Sites overview.` };
+      return { ok: false, problem: `Search Console covers the company's own websites only: Google gives those figures to a website's owner, and ${host} is a tracked website. Its rankings can still be read from its Sites overview.` };
     }
     const connection = await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first();
     if (!connection?.newestDay) return { ok: false, problem: `${host} has no Search Console figures yet: it is not connected, or its first collection has not finished.` };

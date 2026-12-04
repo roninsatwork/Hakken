@@ -194,7 +194,7 @@ export const setSearchConsoleCountries = superAdminMutation({
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
     if (isTrackedHold(hold)) {
-      throw appError("INVALID_INPUT", "Search Console is only connected to the company's own websites, so a competitor has no countries to keep ready.");
+      throw appError("INVALID_INPUT", "Search Console is only connected to the company's own websites, so a tracked website has no countries to keep ready.");
     }
 
     const countries: string[] = [];

@@ -30,7 +30,7 @@ function besideYouAndRivals(list: string, name: string, besideYou: number, besid
     ...one,
     facts: [
       { key: "value", value: besideYou, unit: "count", label: `${name}: ${measureWords("citedBesideYou")}` },
-      { key: "mean", value: besideRivals, unit: "count", label: `${name}: ${measureWords("quotes")} beside your rivals` },
+      { key: "mean", value: besideRivals, unit: "count", label: `${name}: ${measureWords("quotes")} beside your tracked websites` },
     ],
   };
 }
@@ -67,7 +67,7 @@ function questionFindings(data: Row): OwnFound[] {
     const kind = mostFirst(rowsOf(data.quotedKinds).filter((row) => row.yours !== 1), "quotedPages")[0];
     if (kind) found.push(partWithFacts("kind", named(kind)!, "quotedPages", kind.quotedPages as number, quoted, 1.2));
     const rivalPages = numberIn(question, "rivalPages") ?? 0;
-    if (rivalPages > 0 || yourPages > 0) found.push(partWithFacts("rivalPages", nameIn(data, "yourRivals", "Your rivals"), "quotedPages", rivalPages, quoted, rivalPages > yourPages ? 1.5 : 1));
+    if (rivalPages > 0 || yourPages > 0) found.push(partWithFacts("rivalPages", nameIn(data, "yourRivals", "Your tracked websites"), "quotedPages", rivalPages, quoted, rivalPages > yourPages ? 1.5 : 1));
   }
   return found;
 }
@@ -89,9 +89,9 @@ function sourcesFindings(data: Row): OwnFound[] {
   const namingYou = numberIn(sources, "namingYou");
   if (namingYou !== null) found.push(partWithFacts("namingYou", nameIn(data, "namingYou", "Websites quoted in answers that name you"), "websites", namingYou, websites, 2));
   const never = numberIn(sources, "neverBesideYou");
-  if (never !== null && never > 0) found.push(partWithFacts("never", nameIn(data, "neverBesideYou", "Websites quoted beside your rivals but never beside you"), "websites", never, websites, 1.5 + Math.min(0.3, never / websites / 2)));
+  if (never !== null && never > 0) found.push(partWithFacts("never", nameIn(data, "neverBesideYou", "Websites quoted beside your tracked websites but never beside you"), "websites", never, websites, 1.5 + Math.min(0.3, never / websites / 2)));
   const missing = mostFirst(rowsOf(data.missing), "besideRivals")[0];
-  if (missing) found.push(besideYouAndRivals("missingTop", named(missing)!, 0, missing.besideRivals as number, nameIn(data, "besideRivals", "Beside your rivals"), 1.4));
+  if (missing) found.push(besideYouAndRivals("missingTop", named(missing)!, 0, missing.besideRivals as number, nameIn(data, "besideRivals", "Beside your tracked websites"), 1.4));
   const quotes = numberIn(sources, "quotes");
   if (quotes !== null && quotes > 0) {
     const top = mostFirst(rowsOf(data.mostQuoted), "quotes")[0];
@@ -120,7 +120,7 @@ function sourceWebsiteFindings(data: Row): OwnFound[] {
   const besideYou = numberIn(source, "besideYou");
   const besideRivals = numberIn(source, "besideRivals");
   if (!name || besideYou === null || besideRivals === null) return [];
-  const found: OwnFound[] = [besideYouAndRivals("beside", name, besideYou, besideRivals, nameIn(data, "besideRivals", "Beside your rivals"), 2)];
+  const found: OwnFound[] = [besideYouAndRivals("beside", name, besideYou, besideRivals, nameIn(data, "besideRivals", "Beside your tracked websites"), 2)];
   const businesses = rowsOf(data.businesses).filter((row) => named(row) && isNumber(row.quotedBeside));
   const you = businesses.find((row) => row.you === 1);
   const rival = mostFirst(businesses.filter((row) => row.you !== 1), "quotedBeside")[0];
@@ -132,7 +132,7 @@ function sourceWebsiteFindings(data: Row): OwnFound[] {
   const page = mostFirst(rowsOf(data.quotedPages), "quotes")[0];
   if (page && quotes !== null && quotes > 0) {
     found.push(partWithFacts("page", named(page)!, "quotes", page.quotes as number, quotes, 1.2, {
-      extra: [...besideYouFact(page), ...(isNumber(page.besideRivals) ? [{ key: "besideRivals", value: page.besideRivals as number, unit: "count" as const, label: `${named(page)}: ${measureWords("quotes")} beside your rivals` }] : [])],
+      extra: [...besideYouFact(page), ...(isNumber(page.besideRivals) ? [{ key: "besideRivals", value: page.besideRivals as number, unit: "count" as const, label: `${named(page)}: ${measureWords("quotes")} beside your tracked websites` }] : [])],
     }));
   }
   const questions = rowsOf(data.questions).filter((row) => named(row) && isNumber(row.volume));

@@ -107,7 +107,7 @@ export async function groupsChartOf(
   const measure: AnalyticsChartMeasure = (ANALYTICS_CHART_MEASURES as readonly string[]).includes(ask.measure) ? ask.measure as AnalyticsChartMeasure : "visits";
   if (ask.by === "query") return { ok: false, problem: "Searches come from Search Console: ask with lookup search_console." };
   if (ask.by === "source" || ask.by === "browser") return { ok: false, problem: "Sources and browsers are Clarity's: ask with lookup clarity." };
-  if (ask.by === "website" || ask.by === "position") return { ok: false, problem: "The website against its competitors, and its positions, are Visibility's: ask with lookup visibility." };
+  if (ask.by === "website" || ask.by === "position") return { ok: false, problem: "The website against its tracked websites, and its positions, are Visibility's: ask with lookup visibility." };
 
   if (ask.by === "hour") {
     // The hours of each weekday, for one conversion: the one named, else a shop's purchase, else the busiest.
@@ -351,7 +351,7 @@ async function clarityChartOf(ctx: Reader, hold: Hold, ask: GroupsAsk): Promise<
  * reads them (`siteCompetitors.marketMap`), each measured in the website's own market; or its searches by position.
  */
 async function visibilityChartOf(ctx: Reader, companyId: Id<"companies">, hold: Hold, ask: GroupsAsk): Promise<Built> {
-  if (ask.by !== "website" && ask.by !== "position") return { ok: false, problem: "From Visibility a chart is by website (the website against its competitors) or position (its searches by Google position)." };
+  if (ask.by !== "website" && ask.by !== "position") return { ok: false, problem: "From Visibility a chart is by website (the website against its tracked websites) or position (its searches by Google position)." };
   const measure = (VISIBILITY_GROUP_MEASURES as readonly string[]).includes(ask.measure) ? ask.measure as VisibilityGroupMeasure : "estimatedVisitors";
   const site = await findMySite({ db: ctx.db, companyId }, hold._id);
   if (!site) return { ok: false, problem: "That website is not one this company holds." };
@@ -399,7 +399,7 @@ export const groupsChartInternal = internalQuery({
     const hold = found.held.hold;
     const host = found.held.summary.host;
     const sectionName = { analytics: "Google Analytics", searchConsole: "Search Console", bing: "Bing", clarity: "Clarity", visibility: "Visibility" }[args.source];
-    if (isTrackedHold(hold) && args.source !== "visibility") return { ok: false as const, problem: `${sectionName} covers the company's own websites only, and ${host} is a competitor. Its figures against the company's are in Visibility.` };
+    if (isTrackedHold(hold) && args.source !== "visibility") return { ok: false as const, problem: `${sectionName} covers the company's own websites only, and ${host} is a tracked website. Its figures against the company's are in Visibility.` };
     const built = await groupsChartOf(ctx, args.companyId, { _id: hold._id, host }, args);
     return built.ok ? { ok: true as const, siteId: hold._id, host, chart: built.chart } : { ok: false as const, problem: built.problem };
   },

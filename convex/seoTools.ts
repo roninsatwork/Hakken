@@ -260,7 +260,7 @@ export const requestSeoPull = internalMutation({
     const { websiteId, host, tracked } = await requireCompanyWebsite(ctx, args.companyId, args.host);
     // What a collection never buys for a competitor is not bought for one here either (`seoBuyingRules.ts`).
     if (tracked && !boughtForCompetitor(operation.id)) {
-      return { ok: false, reused: false, message: `${host} is one of this company's competitors, and ${operation.id} is bought for a company's own websites only.` };
+      return { ok: false, reused: false, message: `${host} is one of this company's tracked websites, and ${operation.id} is bought for a company's own websites only.` };
     }
     const params = seoSiteOperationParams(operation, host);
     const startedAt = Date.now();

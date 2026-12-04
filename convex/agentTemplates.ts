@@ -40,7 +40,7 @@ const AGENT_TEMPLATES: AgentTemplate[] = [
     agentName: "DataForSEO Agent",
     description:
       "Collects search data once a month for every website a company holds, each on its "
-      + "own day, and the competitors tracked against each.",
+      + "own day, and the tracked websites beside each.",
     systemPrompt:
       "You read the search data already collected for one company and report it plainly. "
       + "Each website is collected once a month, on its own day, by the platform: you never "

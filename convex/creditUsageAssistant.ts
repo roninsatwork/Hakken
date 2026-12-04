@@ -99,7 +99,7 @@ export const usageForAssistantInternal = internalQuery({
       })),
       byWebsite: summary.websites.map((row) => ({
         website: row.website?.host ?? "not tied to a website",
-        ...(row.website ? { relationship: row.website.relationship === "owned" ? "the company's own" : "a competitor it tracks" } : {}),
+        ...(row.website ? { relationship: row.website.relationship === "owned" ? "the company's own" : "a tracked website" } : {}),
         credits: row.credits + row.counting,
         monthBefore: row.previousCredits,
       })),

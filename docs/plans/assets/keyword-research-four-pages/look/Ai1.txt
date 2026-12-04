@@ -8,7 +8,7 @@ select: Keyword research
 chart-card: The prompt
 figures
   figure: AI mentions
-  figure: Name a competitor
+  figure: Name a tracked website
   figure: Brands named
   figure: AI citations
 table: AI platform | You | Named | Citations

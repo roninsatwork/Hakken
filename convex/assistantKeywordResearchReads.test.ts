@@ -146,8 +146,8 @@ describe("Ask Hakken reads Keyword research through the pages' own reads", () =>
     const answer = await read(t, ronins.companyId, { screen: "keyword", key: "seo london" });
     expect(answer.ok).toBe(true);
     expect(answer.figures).toMatchObject({
-      googleResults: { rows: [{ position: 1, name: "agency.example", strength: 52, traffic: 940 }, { position: 3, name: "lightflows.co.uk", who: "competitor" }, { position: 14, name: "ronins.co.uk", who: "you" }] },
-      whereYouAre: [{ name: "ronins.co.uk", who: "you", position: 14 }, { name: "lightflows.co.uk", who: "competitor", position: 3 }],
+      googleResults: { rows: [{ position: 1, name: "agency.example", strength: 52, traffic: 940 }, { position: 3, name: "lightflows.co.uk", who: "tracked website" }, { position: 14, name: "ronins.co.uk", who: "you" }] },
+      whereYouAre: [{ name: "ronins.co.uk", who: "you", position: 14 }, { name: "lightflows.co.uk", who: "tracked website", position: 3 }],
       ideas: { matchingTerms: { held: 2, rows: [{ name: "cheap seo london", volume: 500 }, { name: "best seo london" }] } },
       whatTheAiSays: { answered: 1, nameYou: 0, nameARival: 1, rivalMost: "lightflows.co.uk", assistants: [{ assistant: "chatgpt", competitorsNamed: ["lightflows.co.uk"], pagesCited: 1 }] },
     });

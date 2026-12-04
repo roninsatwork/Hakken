@@ -95,7 +95,7 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
     test(`${period}: pages with nothing to compare say nothing untrue`, () => {
       const quiet: Array<[string, unknown]> = [
         ["visibility.audit", auditSeen(UNDATED.audit, own, (check) => check, { host: "morehandles.co.uk", errors: "Pages with errors" })],
-        ["visibility.radarOverview", radarSeen(UNDATED.radar, { rivalsNotYou: "Questions naming rivals and not you" })],
+        ["visibility.radarOverview", radarSeen(UNDATED.radar, { rivalsNotYou: "Questions naming tracked websites and not you" })],
       ];
       for (const [screen, data] of quiet) expect(said(screen, data), screen).toEqual([]);
     });
@@ -119,7 +119,7 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
       return organicCompetitorSeen({
         website: { host, kind: found.kind, certainty: "FAIRLY_SURE", keywords: found.keywords, traffic: found.traffic, sharedKeywords: found.sharedKeywords!, averagePosition: null, day: found.day },
         beside: market.filter((row) => row.role !== "FOUND" || row.host === host),
-      }, { keywordsInCommon: "Your keywords it ranks for too", moreVisitsBeside: "You and your competitors with more visits from Google" });
+      }, { keywordsInCommon: "Your keywords it ranks for too", moreVisitsBeside: "You and your tracked websites with more visits from Google" });
     };
     const big = said("visibility.competitorsWebsite", page("screwfix.com"));
     expectClean(big);
@@ -333,7 +333,7 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
   test("the pages with no date menu: Market map, A rival, AI demand, Share of voice, Brand radar", () => {
     const pages: Array<[string, unknown, RegExp, number]> = [
       ["visibility.competitorsRival", rivalSeen("handles4u.co.uk", NEWEST as never, "AHEAD", 3112, "THEM", SHARED, linesOf(HELD.periods.last3Months.range) as never, [{ times: 6 }], { you: "morehandles.co.uk", theyLead: "Searches where handles4u.co.uk ranks above you" }), /^morehandles\.co\.uk: estimated visitors from Google/, 4],
-      ["visibility.radarOverview", radarSeen(RADAR, { rivalsNotYou: "Questions naming rivals and not you" }), /^handles4u\.co\.uk: times AI answers name it rose/, 4],
+      ["visibility.radarOverview", radarSeen(RADAR, { rivalsNotYou: "Questions naming tracked websites and not you" }), /^handles4u\.co\.uk: times AI answers name it rose/, 4],
     ];
     for (const [screen, data, headline, least] of pages) {
       const found = said(screen, data);

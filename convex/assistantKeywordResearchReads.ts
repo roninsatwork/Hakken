@@ -104,7 +104,7 @@ async function listFor(ctx: QueryCtx, companyId: Id<"companies">, key: string | 
 /** One of the company's own websites, by its address; its first, as the Competitors page opens on, where none is named. */
 async function websiteFor(ctx: QueryCtx, companyId: Id<"companies">, website: string | undefined): Promise<Found<{ siteId: Id<"companyWebsites">; host: string }>> {
   const own = await ownWebsites(ctx, companyId);
-  if (own.length === 0) return { ok: false, problem: "This company has no website of its own yet, so it has no competitors to read." };
+  if (own.length === 0) return { ok: false, problem: "This company has no website of its own yet, so it has no tracked websites to read." };
   if (!website) return { ok: true, value: own[0] };
   const found = own.find((row) => bareHost(row.host) === bareHost(website));
   return found ? { ok: true, value: found } : { ok: false, problem: `${website} is not one of this company's own websites. Its websites: ${own.map((row) => row.host).join(", ")}.` };
@@ -121,7 +121,7 @@ async function keywordExtras(ctx: QueryCtx, companyId: Id<"companies">, lookupId
     Promise.all(KINDS.map(async (kind) => [kind, await readLookupIdeas(ctx, companyId, lookupId, kind)] as const)),
     readLookupAnswers(ctx, companyId, lookupId),
   ]);
-  const who = (code: "YOU" | "RIVAL" | null) => (code === "YOU" ? "you" : code === "RIVAL" ? "competitor" : null);
+  const who = (code: "YOU" | "RIVAL" | null) => (code === "YOU" ? "you" : code === "RIVAL" ? "tracked website" : null);
   const ideaWords: Record<(typeof KINDS)[number], string> = { TERMS: "matchingTerms", QUESTIONS: "questions", ALSO_RANK: "alsoRankFor" };
   return {
     googleResults: results && results.rows.length > 0
@@ -197,9 +197,9 @@ async function screenFigures(ctx: QueryCtx, companyId: Id<"companies">, screen: 
       const rival = args.competitor
         ? starts.rivals.find((row) => bareHost(row.host) === bareHost(args.competitor!))
         : [...starts.rivals].sort((left, right) => (right.gap ?? -1) - (left.gap ?? -1))[0];
-      if (!rival) return { ok: false, problem: `${args.competitor ?? "That website"} is not one of ${site.value.host}'s competitors. Its competitors: ${rivals}.` };
+      if (!rival) return { ok: false, problem: `${args.competitor ?? "That website"} is not one of ${site.value.host}'s tracked websites. Its tracked websites: ${rivals}.` };
       const gap = await readCompetitorGap(readerOf(ctx, companyId), site.value.siteId, rival.rivalSiteId);
-      if (!gap) return { ok: false, problem: `${rival.host} is not one of ${site.value.host}'s competitors. Its competitors: ${rivals}.` };
+      if (!gap) return { ok: false, problem: `${rival.host} is not one of ${site.value.host}'s tracked websites. Its tracked websites: ${rivals}.` };
       return { ok: true, value: { figures: competitorEye(gap, names), link: `/app/keyword-research/competitor/${rival.rivalSiteId}?site=${site.value.siteId}` } };
     }
     case "lists":

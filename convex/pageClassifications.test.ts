@@ -241,10 +241,10 @@ describe("page classifications", () => {
     const { rivalId, superId } = await setUp(t);
     const s = asSuper(t, superId);
 
-    await expect(s.create(rivalId, "Content hub", [])).rejects.toThrow(/competitor/);
-    await expect(s.pages(rivalId)).rejects.toThrow(/competitor/);
-    await expect(s.as.query(api.pageClassifications.pageClassificationList, { companyWebsiteId: rivalId })).rejects.toThrow(/competitor/);
-    await expect(s.as.mutation(api.pageClassifications.removeClassificationFromPage, { companyWebsiteId: rivalId, page: "/" })).rejects.toThrow(/competitor/);
+    await expect(s.create(rivalId, "Content hub", [])).rejects.toThrow(/tracked website/);
+    await expect(s.pages(rivalId)).rejects.toThrow(/tracked website/);
+    await expect(s.as.query(api.pageClassifications.pageClassificationList, { companyWebsiteId: rivalId })).rejects.toThrow(/tracked website/);
+    await expect(s.as.mutation(api.pageClassifications.removeClassificationFromPage, { companyWebsiteId: rivalId, page: "/" })).rejects.toThrow(/tracked website/);
   });
 
   test("a company admin can neither read nor set them: super admin only", async () => {

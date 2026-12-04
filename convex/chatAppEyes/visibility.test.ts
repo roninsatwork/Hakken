@@ -122,7 +122,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
   const rival = "ironmongerydirect.co.uk";
   switch (screen) {
     case "visibility.overview": return overviewSeen(own, UNDATED.extras, engine, { middle: "A typical tracked website", shared: "searches you share" });
-    case "visibility.competitors": return sideBySideSeen(UNDATED.andRivals, UNDATED.rivals, held.seriesRivals as never, HELD.periods.lastMonth.rivalMoves as never, { middle: "The middle one of your competitors", youAbove: "Keywords where you rank above it" });
+    case "visibility.competitors": return sideBySideSeen(UNDATED.andRivals, UNDATED.rivals, held.seriesRivals as never, HELD.periods.lastMonth.rivalMoves as never, { middle: "The middle one of your tracked websites", youAbove: "Keywords where you rank above it" });
     case "visibility.competitorsMap": return marketSeen(marketMapRows(UNDATED.map as Array<{ role: string; kind: string | null }>, false) as never, { middle: "The website in the middle of your market", more: "Websites in your market with more visitors than you" });
     case "visibility.competitorsRival": {
       // What it did last month beside every competitor's average, as its page sets it.
@@ -130,7 +130,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
       const mine = moves.find((row) => row.host === rival);
       const average = (pick: (row: (typeof moves)[number]) => number) => Math.round(moves.reduce((sum, row) => sum + pick(row), 0) / moves.length);
       const lately = mine ? { newSearches: mine.newSearches, climbed: mine.climbed, fell: mine.fell, average: { newSearches: average((row) => row.newSearches), climbed: average((row) => row.climbed), fell: average((row) => row.fell) } } : undefined;
-      return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Keywords where ${rival} ranks above you`, competitorsAverage: "Your competitors on average" }, lately);
+      return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Keywords where ${rival} ranks above you`, competitorsAverage: "Your tracked websites on average" }, lately);
     }
     case "visibility.aiMentions": return aiMentionsSeen(UNDATED.aiMentions, own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" });
     case "visibility.aiShare": return shareSeen(UNDATED.share, engine);

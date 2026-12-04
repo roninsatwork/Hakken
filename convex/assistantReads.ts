@@ -87,7 +87,7 @@ export const websitesInternal = internalQuery({
     return {
       websites: holds.map((entry) => ({
         website: entry.summary.host,
-        kind: entry.summary.relationship === "OWNED" ? "the company's own" : `a competitor of ${entry.summary.ofHost ?? "the company"}`,
+        kind: entry.summary.relationship === "OWNED" ? "the company's own" : `a tracked website beside ${entry.summary.ofHost ?? "the company"}`,
         link: `/app/sites/${entry.summary.siteId}`,
       })),
     };
@@ -142,7 +142,7 @@ export const searchConsoleInternal = internalQuery({
     if (isTrackedHold(hold)) {
       return {
         ok: false,
-        problem: `Search Console covers the company's own websites only: Google gives those figures to a website's owner, and ${found.held.summary.host} is a competitor. Its rankings, linking websites and AI answers can still be read: from its Sites overview and its AI answers.`,
+        problem: `Search Console covers the company's own websites only: Google gives those figures to a website's owner, and ${found.held.summary.host} is a tracked website. Its rankings, linking websites and AI answers can still be read: from its Sites overview and its AI answers.`,
       };
     }
     const connection = await ctx.db

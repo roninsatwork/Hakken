@@ -94,7 +94,7 @@ function searchFindings(data: Row): OwnFound[] {
   if (!keyword || search.overview !== true || !cites) return [];
   const found: OwnFound[] = [];
   const ofCites = { of: `the websites the AI Overview cites for ${keyword}` };
-  found.push(partWithFacts("rivals", "Your rivals", "overviewCites", count(search, "rivalsCited") ?? 0, cites, 3, ofCites));
+  found.push(partWithFacts("rivals", "Your tracked websites", "overviewCites", count(search, "rivalsCited") ?? 0, cites, 3, ofCites));
   found.push(partWithFacts("inResults", "Cited websites in Google's top 10", "overviewCites", count(search, "citedInTopTen") ?? 0, cites, 2, ofCites));
   const fresh = count(search, "newSinceBefore");
   const day = text(search.checkedBefore);

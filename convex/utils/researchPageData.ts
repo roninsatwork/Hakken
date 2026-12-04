@@ -175,8 +175,8 @@ export function resultsPageData(results: LookupResults) {
     checked: dayOf(results.checkedAt),
     ...(results.from ? { askedFrom: results.from } : {}),
     ...sampled(results.sample),
-    googleTopTen: results.rows.map((row) => ({ ...resultRow(row), whose: row.who === "YOU" ? "yours" : row.who === "RIVAL" ? "a competitor's" : null })),
-    youAndYourCompetitors: results.beyond.map((row) => ({ website: row.domain, whose: row.who === "YOU" ? "yours" : "a competitor's", position: row.position, address: row.url })),
+    googleTopTen: results.rows.map((row) => ({ ...resultRow(row), whose: row.who === "YOU" ? "yours" : row.who === "RIVAL" ? "a tracked website's" : null })),
+    youAndYourCompetitors: results.beyond.map((row) => ({ website: row.domain, whose: row.who === "YOU" ? "yours" : "a tracked website's", position: row.position, address: row.url })),
   };
 }
 
@@ -211,7 +211,7 @@ export function aiAnswersPageData(answers: LookupAnswers) {
       yourPagesCited: engine.citedYours,
       answer: engine.answer,
     })),
-    mostNamed: answers.mostNamed.map((row) => ({ business: row.host, whose: row.who === "YOU" ? "yours" : row.who === "RIVAL" ? "a competitor" : null, answersNamingIt: row.count })),
+    mostNamed: answers.mostNamed.map((row) => ({ business: row.host, whose: row.who === "YOU" ? "yours" : row.who === "RIVAL" ? "a tracked website" : null, answersNamingIt: row.count })),
     aiOverviewSearches: answers.searches.map((row) => ({ search: row.query, timesSeen: row.times, yourPage: row.page })),
   };
 }

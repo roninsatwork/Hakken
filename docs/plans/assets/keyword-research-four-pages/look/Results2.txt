@@ -7,7 +7,7 @@ detail-header
 select: Keyword research
 figures
   figure: Your position
-  figure: Competitors in the top #
+  figure: Tracked websites in the top #
   figure: Highest page rank
   figure: Top # traffic
 table: Page | Position | Page rank | Ref. domains | Traffic | Keywords
@@ -19,5 +19,5 @@ table: Page | Position | Page rank | Ref. domains | Traffic | Keywords
     filter: Classification
   table-footer
     select: Rows per page
-chart-card: Where you and your competitors are
+chart-card: Where you and your tracked websites are
 compact-list: Website | Position | Page

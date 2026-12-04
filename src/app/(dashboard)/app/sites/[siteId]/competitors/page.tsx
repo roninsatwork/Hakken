@@ -156,7 +156,7 @@ export default function SiteSideBySidePage() {
       <YearChart
         dated={false}
         title={t("chartTitle")}
-        exportName={`${site?.host ?? "site"}-competitor-comparison`}
+        exportName={`${site?.host ?? "site"}-tracked-websites`}
         host={site?.host ?? ""}
         months={year.months}
         measures={MEASURES.map((measure) => ({ key: measure, name: t(`measures.${measure}`) }))}
@@ -176,7 +176,7 @@ export default function SiteSideBySidePage() {
           rowClickable={(row) => !row.isYou && rivalHref(row.host) !== null}
           search={{ value: search, onChange: setSearch, placeholder: tc("findWebsite") }}
           filters={filters}
-          cardHeader={<TableBar footer={standPager.footer} noun="websites" actions={<ListDownload fileName={`${site?.host ?? "site"}-competitor-comparison`} rows={stand.rows ?? []} columns={[{ header: t("columns.website"), value: (row) => row.host }, { header: t("columns.trafficHint"), value: (row) => row.estimatedTraffic }, { header: changeHint, value: (row) => row.change }, { header: t("columns.keywordsHint"), value: (row) => row.keywords }, { header: t("columns.domainsHint"), value: (row) => row.referringDomains }, { header: tc("lastChecked"), value: (row) => row.day }]} />} />}
+          cardHeader={<TableBar footer={standPager.footer} noun="websites" actions={<ListDownload fileName={`${site?.host ?? "site"}-tracked-websites`} rows={stand.rows ?? []} columns={[{ header: t("columns.website"), value: (row) => row.host }, { header: t("columns.trafficHint"), value: (row) => row.estimatedTraffic }, { header: changeHint, value: (row) => row.change }, { header: t("columns.keywordsHint"), value: (row) => row.keywords }, { header: t("columns.domainsHint"), value: (row) => row.referringDomains }, { header: tc("lastChecked"), value: (row) => row.day }]} />} />}
           empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: filtered ? tc("noWebsiteMatch") : t("empty") }}
           footer={standPager.footer}
           sort={stand.tableSort}
@@ -195,7 +195,7 @@ export default function SiteSideBySidePage() {
           onRowClick={(row) => router.push(recordHref({ kind: "rival", rivalId: row.siteId }))}
           search={{ value: search, onChange: setSearch, placeholder: t("findCompetitor") }}
           filters={filters}
-          cardHeader={<TableBar footer={movePager.footer} noun="websites" {...(lastCheck ? { description: t("notChecked", { day: formatDay(lastCheck) }) } : {})} actions={<ListDownload fileName={`${site?.host ?? "site"}-competitors-last-month`} rows={moved.rows ?? []} columns={[{ header: t("columns.competitor"), value: (row) => row.host }, { header: t("columns.newHint"), value: (row) => row.newSearches }, { header: t("columns.climbedHint"), value: (row) => row.climbed }, { header: t("columns.fellHint"), value: (row) => row.fell }, { header: changeHint, value: (row) => row.change }]} />} />}
+          cardHeader={<TableBar footer={movePager.footer} noun="websites" {...(lastCheck ? { description: t("notChecked", { day: formatDay(lastCheck) }) } : {})} actions={<ListDownload fileName={`${site?.host ?? "site"}-tracked-websites-last-month`} rows={moved.rows ?? []} columns={[{ header: t("columns.competitor"), value: (row) => row.host }, { header: t("columns.newHint"), value: (row) => row.newSearches }, { header: t("columns.climbedHint"), value: (row) => row.climbed }, { header: t("columns.fellHint"), value: (row) => row.fell }, { header: changeHint, value: (row) => row.change }]} />} />}
           empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: filtered ? tc("noWebsiteMatch") : t("movesEmpty") }}
           footer={movePager.footer}
           sort={moved.tableSort}

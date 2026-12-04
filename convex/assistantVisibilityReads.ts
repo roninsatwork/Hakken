@@ -70,7 +70,7 @@ async function screenFigures(ctx: SiteReader & QueryCtx, siteId: Id<"companyWebs
       const rival = named
         ? figures.find((row) => !row.isYou && row.host.replace(/^www\./, "").toLowerCase() === named)
         : [...figures].filter((row) => !row.isYou).sort((left, right) => (right.estimatedTraffic ?? -1) - (left.estimatedTraffic ?? -1))[0];
-      if (!rival) return { problem: `${rivalHost ?? "That website"} is not one of the rivals watched beside this website. Its rivals: ${figures.filter((row) => !row.isYou).map((row) => row.host).join(", ")}.` };
+      if (!rival) return { problem: `${rivalHost ?? "That website"} is not one of this website's tracked websites. Its tracked websites: ${figures.filter((row) => !row.isYou).map((row) => row.host).join(", ")}.` };
       const lines = (await series(true)).filter((line) => line.isYou || line.host === rival.host);
       return { rival: rival.host, figures: figures.filter((row) => row.isYou || row.host === rival.host), lines };
     }
@@ -205,7 +205,7 @@ export const visibilityLineInternal = internalQuery({
     const rival = named
       ? rivals.find((line) => line.host.replace(/^www\./, "").toLowerCase() === named)
       : [...rivals].sort((left, right) => (pointsOf(right).at(-1)?.value ?? -1) - (pointsOf(left).at(-1)?.value ?? -1))[0];
-    if (named && !rival) return { ok: false, problem: `${args.rival} is not one of the rivals drawn beside ${own.host}. Its rivals: ${rivals.map((line) => line.host).join(", ")}.` };
+    if (named && !rival) return { ok: false, problem: `${args.rival} is not one of the tracked websites drawn beside ${own.host}. Its tracked websites: ${rivals.map((line) => line.host).join(", ")}.` };
     const mine = pointsOf(own);
     if (mine.length === 0) return { ok: false, problem: `${own.host} has no check with that figure in those dates, nor before them: Visibility checks a website about once a month.` };
     const theirs = new Map((rival ? pointsOf(rival) : []).map((point) => [point.day, point.value]));

@@ -110,7 +110,7 @@ function askedFindings(data: Row): OwnFound[] {
   const names = isRow(asked.names) ? (asked.names as Row) : {};
   const you = text(asked.you, "You");
   found.push(partWithFacts("you", text(names.namedYou, "Named you"), "answersSoFar", count(asked.namedYou), count(asked.answers), 1.3, { of: "the answers so far" }));
-  if (count(asked.rivalsOnly) > 0) found.push(partWithFacts("rivalsOnly", text(names.rivalsOnly, "Named only your rivals"), "answersSoFar", count(asked.rivalsOnly), count(asked.answers), 1.2, { of: "the answers so far" }));
+  if (count(asked.rivalsOnly) > 0) found.push(partWithFacts("rivalsOnly", text(names.rivalsOnly, "Named only your tracked websites"), "answersSoFar", count(asked.rivalsOnly), count(asked.answers), 1.2, { of: "the answers so far" }));
   if (typeof asked.rival === "string") found.push(vsBeside("rival", you, "named", count(asked.namedYou), count(asked.rivalNamed), asked.rival, 1.0));
   return found;
 }

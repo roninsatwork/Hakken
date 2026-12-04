@@ -45,10 +45,10 @@ describe("Auto Setup's page", () => {
     showing({ readiness: "ON", agentId: "agent_1", rows: [company("EMPTY"), own("EMPTY"), rival("wolseyhalloxford.org.uk", "EMPTY"), rival("academy21.co.uk", "EMPTY")], limits: LIMITS, run: null });
     render(<AutoSetupScreen companyId={COMPANY} />);
 
-    expect(noticeText()).toContain("8 boxes are empty: nec.ac.uk's names, profile, Google searches, AI questions and home countries, the company's description and 2 rivals' names.");
+    expect(noticeText()).toContain("8 boxes are empty: nec.ac.uk's names, profile, Google searches, AI questions and home countries, the company's description and 2 tracked websites' names.");
     expect(noticeText()).toContain("It stops at $2.00 a run and $10.00 a day, set in Agents.");
     expect(within(rowOf("nec.ac.uk")).getAllByText("Empty")).toHaveLength(5);
-    expect(within(rowOf("wolseyhalloxford.org.uk")).getByText("Rival of nec.ac.uk")).toBeInTheDocument();
+    expect(within(rowOf("wolseyhalloxford.org.uk")).getByText("Tracked against nec.ac.uk")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Run Auto Setup" }));
     await waitFor(() => expect(start).toHaveBeenCalledWith({ companyId: COMPANY }));
@@ -89,7 +89,7 @@ describe("Auto Setup's page", () => {
     expect(saying({ what: "READ_PAGES", host: "nec.ac.uk", at: null, of: null })).toBe("Now: reading nec.ac.uk's pages.");
     expect(saying({ what: "SEARCH_ASKS", host: "nec.ac.uk", at: null, of: null })).toBe("Now: searching the web for what nec.ac.uk's customers ask.");
     expect(saying({ what: "WRITE_PROFILE", host: "nec.ac.uk", at: null, of: null })).toBe("Now: writing nec.ac.uk's names, profile and home countries.");
-    expect(saying({ what: "NAME_RIVALS", host: null, at: null, of: 8 })).toBe("Now: naming 8 rivals.");
+    expect(saying({ what: "NAME_RIVALS", host: null, at: null, of: 8 })).toBe("Now: naming 8 tracked websites.");
   });
 
   it("once done, says when, what it cost and what is left for a person, and opens its run", () => {

@@ -118,7 +118,7 @@ export const PERSONAL_DATA_RULES: readonly PersonalDataRule[] = [
     fields: ["decidedBy"],
     treatment: "DISSOCIATE",
     reason:
-      "The decision stands — an accepted competitor stays tracked and a "
+      "The decision stands — an accepted website stays tracked and a "
       + "dismissed one stays dismissed, because both are facts about the "
       + "company's estate. Only the link to the person who decided is cleared.",
   },

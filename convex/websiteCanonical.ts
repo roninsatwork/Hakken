@@ -86,7 +86,7 @@ async function requireListHold(
   const hold = await ctx.db.get(holdId);
   if (!hold) throw appError("NOT_FOUND", "That website is no longer one this company holds.");
   if (isTrackedHold(hold)) {
-    throw appError("INVALID_INPUT", "A competitor is measured on the searches and questions of the company's own website.");
+    throw appError("INVALID_INPUT", "A tracked website is measured on the searches and questions of the company's own website.");
   }
   return hold;
 }

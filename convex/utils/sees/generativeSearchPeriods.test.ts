@@ -185,7 +185,7 @@ describe("Generative Search's pages on More Handles' figures, every period", () 
       expect(lines, lines.join("\n")).toContain("/door-handles.html: 9 of the links to your pages, 37.5%.");
       expect(lines, lines.join("\n")).toContain("/door-handles.html: 7 of ChatGPT's reads of your pages that ended without a link, 38.9%.");
       if (newest) {
-        expect(lines, lines.join("\n")).toContain("morehandles.co.uk: of the links in AI answers 21.3%, against 27.5% for your rivals' pages.");
+        expect(lines, lines.join("\n")).toContain("morehandles.co.uk: of the links in AI answers 21.3%, against 27.5% for your tracked websites' pages.");
         expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
       } else {
         // No check in the dates: nothing is said of who got the links.
@@ -202,10 +202,10 @@ describe("Generative Search's pages on More Handles' figures, every period", () 
     });
 
     test(`${period}: a question asked finds yours against the rival named most, as a question's page does`, () => {
-      const lines = said("generativeSearch.asked", askedSeen(ASKED, WEBSITES, engine, { rivalsOnly: "Named only your rivals", namedYou: "Named you" }));
+      const lines = said("generativeSearch.asked", askedSeen(ASKED, WEBSITES, engine, { rivalsOnly: "Named only your tracked websites", namedYou: "Named you" }));
       expectClean(lines);
       expect(lines, lines.join("\n")).toContain("Named you: 3 of the answers so far, 50%.");
-      expect(lines, lines.join("\n")).toContain("Named only your rivals: 2 of the answers so far, 33.3%.");
+      expect(lines, lines.join("\n")).toContain("Named only your tracked websites: 2 of the answers so far, 33.3%.");
       expect(lines, lines.join("\n")).toContain("morehandles.co.uk: AI answers naming it 3, against 3 for handles4u.co.uk.");
     });
 

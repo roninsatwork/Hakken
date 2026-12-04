@@ -2,21 +2,23 @@ import type { SeesScreen } from "../screens";
 import { LINKS_KEYWORDS_NEVER, MARKET_MONEY, MARKET_NEVER } from "./never";
 
 /** The agreed SEO term (visibility-seo-terms-2026-11-30.md): a real press on 1 December 2026 still wrote "rival" twice. */
-const COMPETITOR_NOT_RIVAL = "the word rival: these pages say competitor, and an organic competitor for a website found ranking for the same keywords";
+const COMPETITOR_NOT_RIVAL = "the words rival and competitor for a website you track: these pages say tracked website, and organic competitor for a website found ranking for the same keywords";
+/** Local's and Reviews' own (4 December 2026): their businesses on Google's map keep the words they had until Anthony says otherwise. */
+const LOCAL_NOT_RIVAL = "the word rival: these pages say competitor, and an organic competitor for a website found ranking for the same keywords";
 
 /** Visibility's pages in the eye's screen list (`screens.ts`), by key. */
 export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   // Visibility's Overview (the second half's, section 10): its panels, chart and sections top to bottom.
   "visibility.overview": {
-    about: "Overview: the website on Google at a glance — its searches ranked for, estimated visitors, links and AI answers at the newest check in the dates, each against the check before them, and beside its rivals",
+    about: "Overview: the website on Google at a glance — its searches ranked for, estimated visitors, links and AI answers at the newest check in the dates, each against the check before them, and beside its tracked websites",
     parts: [
       "the Search panel: searches ranked for with those in the top 3, and visits a month",
       "the Backlink profile panel: website strength, home page strength, links and linking websites",
       "the AI answers panel: searches whose AI Overview names the website, and each assistant naming it",
-      "the performance chart: the figures ticked over the dates, the rivals on one figure, or this year against last",
+      "the performance chart: the figures ticked over the dates, the tracked websites on one figure, or this year against last",
       "organic positions: the searches in each band of Google's results",
       "pages by kind and by visits, and the searches by what they are for",
-      "the top competitors: their visitors and searches, and the searches and visits you share",
+      "the tracked websites: their visitors and searches, and the searches and visits you share",
     ],
     never: MARKET_NEVER,
   },
@@ -25,7 +27,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   // Summary, Compared with rivals, Link quality, Where links come from, Anchors, Referring IPs and New and lost links came
   // off on 30 November 2026 (backlinks-trim-2026-11-30.md).
   "visibility.keywords": {
-    about: "Keywords: every search the website ranks for on Google, with what rose and fell at the newest check, against the rivals you watch",
+    about: "Keywords: every search the website ranks for on Google, with what rose and fell at the newest check, against your tracked websites",
     parts: [
       "the chart: the website's searches by place on Google (top 3, 4 to 10, page two, further down) at each check in the dates",
       "the table: each search with its place, its move, monthly searches, estimated visitors and ranking page",
@@ -43,7 +45,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     never: LINKS_KEYWORDS_NEVER,
   },
   "visibility.keywordsBands": {
-    about: "Keywords › Position bands: the searches on Google's first page, in its top three, on page two and further down, against the rivals you watch",
+    about: "Keywords › Position bands: the searches on Google's first page, in its top three, on page two and further down, against your tracked websites",
     parts: [
       "three boxes: page one with its top three, page two, and further down",
       "the chart: page one, page two and further down at each check in the dates",
@@ -52,7 +54,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     never: LINKS_KEYWORDS_NEVER,
   },
   "visibility.keywordsNewLost": {
-    about: "Keywords › New and lost: the searches gained, up, down and lost at each check in the dates, against the rivals you watch",
+    about: "Keywords › New and lost: the searches gained, up, down and lost at each check in the dates, against your tracked websites",
     parts: [
       "the chart: searches new, up, down and lost at each check",
       "the newest check's moves, one list at a time",
@@ -95,17 +97,17 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   // with the section on 30 November 2026 (google-results-removal-2026-11-30.md).
   "visibility.competitors": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › Competitor comparison (Side by side until 1 December 2026): this website beside the competitors it tracks — their organic traffic, organic keywords, referring domains and Domain rank over the last 12 months, where each stands at its newest check, and what each competitor did last month",
+    about: "Competitors › Tracked websites (Competitor comparison until 4 December 2026, Side by side until 1 December 2026): this website beside its tracked websites — their organic traffic, organic keywords, referring domains and Domain rank over the last 12 months, where each stands at its newest check, and what each tracked website did last month",
     parts: [
-      "the chart: the last 12 months of this website and its competitors, by organic traffic, organic keywords, referring domains or Domain rank",
+      "the chart: the last 12 months of this website and its tracked websites, by organic traffic, organic keywords, referring domains or Domain rank",
       "the table, Where you stand: each website's organic traffic, up or down since the month before, organic keywords and referring domains",
-      "the table, Last month: each competitor's new keywords, keywords that climbed and fell, and its organic traffic up or down",
+      "the table, Last month: each tracked website's new keywords, keywords that climbed and fell, and its organic traffic up or down",
     ],
     never: [...MARKET_NEVER, "the dates chosen: this page has no dates menu, its chart is the last 12 months and its moves last month", COMPETITOR_NOT_RIVAL],
   },
   "visibility.competitorsMap": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › Competitor overview (Market map until 1 December 2026): every website in this one's market by its organic keywords and the organic traffic those bring — this website, the competitors it tracks, and the organic competitors found ranking for the same keywords",
+    about: "Competitors › Competitor overview (Market map until 1 December 2026): every website in this one's market by its organic keywords and the organic traffic those bring — this website, its tracked websites and the organic competitors found ranking for the same keywords",
     parts: [
       "the chart, the competitive map: each website a dot, its organic keywords against its organic traffic; its Show menu picks competitors only or every website",
       "the table: each website with who it is, its organic keywords, organic traffic and the keywords it has in common with you; an organic competitor opens its own page",
@@ -114,28 +116,28 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   },
   "visibility.competitorsWebsite": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › an organic competitor's own page: a website found ranking for some of the same keywords, its organic traffic and organic keywords beside this website's, the keywords you have in common, its average position on them, and a chart setting it beside you and your competitors",
+    about: "Competitors › an organic competitor's own page: a website found ranking for some of the same keywords, its organic traffic and organic keywords beside this website's, the keywords you have in common, its average position on them, and a chart setting it beside you and your tracked websites",
     parts: [
       "the line under the title: what kind of website it might be, and the day it was last checked",
       "the four boxes: its organic traffic and organic keywords with yours under each, the keywords in common, its average position on them",
-      "the chart: this website beside yours and your competitors, by organic traffic, organic keywords or keywords in common",
+      "the chart: this website beside yours and your tracked websites, by organic traffic, organic keywords or keywords in common",
     ],
     never: [
       ...MARKET_NEVER,
       "which keywords you have in common: only how many is kept",
       "how it moved: the page shows its newest check",
-      "Content gap for this website: Content gap lists only what the competitors you track rank for, and this website isn't one of them",
+      "Content gap for this website: Content gap lists only what your tracked websites rank for, and this website isn't one of them",
       COMPETITOR_NOT_RIVAL,
     ],
   },
   "visibility.competitorsRival": {
     writer: "INSIGHTS_MARKET",
-    about: "Competitors › a competitor's own page: its organic traffic, organic keywords, referring domains and Domain rank beside this website's, both over the last 12 months, what it did last month beside your competitors' average, the keywords you both rank for and who is ahead, and its pages AI answers cite",
+    about: "Competitors › a tracked website's own page: its organic traffic, organic keywords, referring domains and Domain rank beside this website's, both over the last 12 months, what it did last month beside your tracked websites' average, the keywords you both rank for and who is ahead, and its pages AI answers cite",
     parts: [
       "under its name: whether it ranks above or below you on your tracked keywords, on how many, and the day it was last checked",
       "the four boxes: its figures, with yours under each",
       "the chart: the last 12 months of it and you",
-      "last month: its new keywords, keywords that climbed and fell, each beside your competitors' average, and its biggest new keyword",
+      "last month: its new keywords, keywords that climbed and fell, each beside your tracked websites' average, and its biggest new keyword",
       "the table: the keywords you both rank for, where it is ahead, where you are, or all, with both positions; or its pages AI answers cite",
     ],
     never: [...MARKET_NEVER, "the dates chosen: this page has no dates menu, its chart is the last 12 months and its moves last month", COMPETITOR_NOT_RIVAL],
@@ -147,11 +149,11 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: the answers naming the website, per assistant, in each step of the dates",
       "the table: each question and assistant, named of asked, recommended, and its latest answer",
     ],
-    never: [...MARKET_MONEY, "rivals named in the answers: this page is about this website only; Share of voice sets it beside its rivals"],
+    never: [...MARKET_MONEY, "tracked websites named in the answers: this page is about this website only; Share of voice sets it beside its tracked websites"],
   },
   "visibility.aiShare": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "AI answers › Share of voice: how often each AI assistant names this website against the rivals it watches, at the newest answers",
+    about: "AI answers › Share of voice: how often each AI assistant names this website against its tracked websites, at the newest answers",
     parts: [
       "the note: counted against the websites tracked only",
       "the chart: each website's share of the times the group was named, on each assistant",
@@ -161,12 +163,12 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
   },
   "visibility.radarOverview": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Brand radar › Overview: how often Google's AI Overviews name this website beside the rivals watched with it, month by month over the last 12 months, and the real questions behind them",
+    about: "Brand radar › Overview: how often Google's AI Overviews name this website beside its tracked websites, month by month over the last 12 months, and the real questions behind them",
     parts: [
       "the four boxes: AI answers naming you against the month before, how often those questions are asked, your share of voice and place, and your pages cited",
       "the chart: each business's share of voice a month",
-      "you against rivals: each business's mentions, change, share, asks and pages cited",
-      "the questions: each with how often it is searched, your place, and the rivals named",
+      "you against your tracked websites: each business's mentions, change, share, asks and pages cited",
+      "the questions: each with how often it is searched, your place, and the tracked websites named",
     ],
     never: [...MARKET_MONEY, "the date menu: this page shows the last 12 months whatever dates are chosen"],
   },
@@ -178,7 +180,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: new reviews and all reviews each month, yours or beside the competitors",
       "the table: every review, newest first",
     ],
-    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months", LOCAL_NOT_RIVAL],
   },
   "visibility.reviewsSay": {
     writer: "INSIGHTS_LOCAL",
@@ -188,7 +190,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: the topics mentioned most, your reviews beside your competitors'",
       "the table: each topic's praise, complaints, competitors' mentions and your newest review naming it",
     ],
-    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "competitors' praise: their reviews' words aren't kept, so say they mention a topic, never that they praise it", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "competitors' praise: their reviews' words aren't kept, so say they mention a topic, never that they praise it", LOCAL_NOT_RIVAL],
   },
   "visibility.reviewsRivals": {
     writer: "INSIGHTS_LOCAL",
@@ -198,7 +200,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: each business's Google reviews at the end of each month over the last 12 months",
       "the table: each business's rating, reviews, new reviews, share replied to and newest review, or its reviews by stars",
     ],
-    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months whatever dates are chosen", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months whatever dates are chosen", LOCAL_NOT_RIVAL],
   },
   "visibility.audit": {
     writer: "INSIGHTS_TECHNICAL",
@@ -218,7 +220,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     writer: "INSIGHTS_LINKS",
     about: "Backlinks › Referring domains: every website linking here at the newest check, the strongest first, with two charts of the last 12 months above the list",
     parts: [
-      "the chart of referring domains, backlinks and domain rank, a point a month over the last 12 months, beside the competitors or last year",
+      "the chart of referring domains, backlinks and domain rank, a point a month over the last 12 months, beside the tracked websites or last year",
       "the chart of websites that started and stopped linking each month",
       "the table: each website with its domain rank, backlinks, spam score, when it first linked and its status",
     ],
@@ -239,7 +241,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     writer: "INSIGHTS_LINKS",
     about: "Backlinks › Broken backlinks: links from other websites that point at pages of this one that no longer work",
     parts: [
-      "the chart of broken backlinks a month over the last 12 months, counted since 23 September 2026, beside the competitors",
+      "the chart of broken backlinks a month over the last 12 months, counted since 23 September 2026, beside the tracked websites",
       "the table: each broken backlink with the page it's on, the page it points at, the error that page gives, its words and the linking website's domain rank",
     ],
     never: [...LINKS_KEYWORDS_NEVER, "the date menu: this page shows the newest list and the last 12 months whatever dates are chosen"],
@@ -261,7 +263,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: rating, photos and searches in the local pack, month by month over the last 12 months, the office beside the competitors tracked",
       "the table, by its Show menu: each detail Google holds on the profile and whether to put it right, the fixes written for it, or the businesses people also look at",
     ],
-    never: [...MARKET_MONEY, "what reviews talk about: that is on Reviews, not this page", "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "what reviews talk about: that is on Reviews, not this page", "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", LOCAL_NOT_RIVAL],
   },
   "visibility.localMaps": {
     writer: "INSIGHTS_LOCAL",
@@ -270,7 +272,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: the searches the office and each competitor tracked are in the local pack for, and their average local rank, month by month over the last 12 months",
       "the table: each search with its monthly searches, the office's local rank, how that moved since the check before, whether it's in the local pack, and its place on Google's results",
     ],
-    never: [...MARKET_MONEY, "who tops the map for each search: that is on each search's own page, which its row opens", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "who tops the map for each search: that is on each search's own page, which its row opens", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", LOCAL_NOT_RIVAL],
   },
   "visibility.localOffices": {
     writer: "INSIGHTS_LOCAL",
@@ -280,7 +282,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the offices table: each office with its rating, reviews, replies, photos, local pack searches and details to fix",
       "the searches table: each search with its monthly searches, each office's local rank and who tops the map",
     ],
-    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the newest check whatever dates are chosen", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the newest check whatever dates are chosen", LOCAL_NOT_RIVAL],
   },
   "visibility.localMapSearch": {
     writer: "INSIGHTS_LOCAL",
@@ -290,7 +292,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: the office's local rank and the local pack's, month by month over the last 12 months",
       "the table: each business with its local rank, how that moved since the check before, its rating and its reviews",
     ],
-    never: [...MARKET_MONEY, "why Google ranks a business where it does: say where it ranks, never guess why", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "why Google ranks a business where it does: say where it ranks, never guess why", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", LOCAL_NOT_RIVAL],
   },
   "visibility.localMarket": {
     writer: "INSIGHTS_LOCAL",
@@ -299,7 +301,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: posts and profile changes, month by month over the last 12 months, the office beside the competitors tracked",
       "the table: each business near the office with its distance, rating, reviews and the searches it's in the local pack for, and how many there are in all",
     ],
-    never: [...MARKET_MONEY, "what a post says: never quote or sum up a competitor's post", "why a competitor posted or changed its profile: say what happened, never guess why", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "what a post says: never quote or sum up a competitor's post", "why a competitor posted or changed its profile: say what happened, never guess why", "the date menu: this page shows the newest check and the last 12 months whatever dates are chosen", LOCAL_NOT_RIVAL],
   },
   "visibility.business": {
     writer: "INSIGHTS_LOCAL",
@@ -309,7 +311,7 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
       "the chart: its posts, reviews, rating and photos month by month over the last 12 months when it's tracked, or its local pack searches and average local rank when it isn't",
       "the table, by its Show menu: its reviews, its posts and profile changes, its local ranks beside yours, the AI answers naming it, or the pages mentioning it",
     ],
-    never: [...MARKET_MONEY, "what a post says: never quote or sum up its posts", "the people who wrote reviews: never name or quote a reviewer", COMPETITOR_NOT_RIVAL],
+    never: [...MARKET_MONEY, "what a post says: never quote or sum up its posts", "the people who wrote reviews: never name or quote a reviewer", LOCAL_NOT_RIVAL],
   },
   "visibility.question": {
     writer: "INSIGHTS_AI_VISIBILITY",
@@ -321,17 +323,17 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     writer: "INSIGHTS_AI_VISIBILITY",
     about: "Brand radar › Websites AI cites: the websites Google's AI answers quote when they talk about this kind of work, and whether this business is named beside them",
     parts: [
-      "the summary: websites quoted, those in answers naming you, and those beside your rivals and never beside you",
-      "the table: each website with its kind, the times it's quoted, and how often beside you and beside your rivals",
-      "your rivals' pages quoted most",
+      "the summary: websites quoted, those in answers naming you, and those beside your tracked websites and never beside you",
+      "the table: each website with its kind, the times it's quoted, and how often beside you and beside your tracked websites",
+      "your tracked websites' pages quoted most",
     ],
     never: [...MARKET_MONEY, "the date menu: Brand radar reads the answers once a month, and this page shows the newest month"],
   },
   "visibility.website": {
     writer: "INSIGHTS_AI_VISIBILITY",
-    about: "Brand radar › one website AI cites: how often Google's AI answers quote it beside this business and beside its rivals, its pages quoted and the questions it's quoted for",
+    about: "Brand radar › one website AI cites: how often Google's AI answers quote it beside this business and beside its tracked websites, its pages quoted and the questions it's quoted for",
     parts: [
-      "the figures: times quoted, beside you and beside your rivals, and its pages that name you",
+      "the figures: times quoted, beside you and beside your tracked websites, and its pages that name you",
       "the businesses quoted beside it",
       "its pages quoted, and the questions it's quoted for, with who each answer names",
     ],

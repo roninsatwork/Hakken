@@ -73,7 +73,9 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   reversed?: readonly string[];
 }) {
   const t = useTranslations("sites.yearChart");
-  const kind = (key: "views.you" | "websites" | "everyWebsite") => (businesses ? t(`business.${key}`) : t(key));
+  const kind = (key: "views.you" | "views.tracked" | "websites" | "everyWebsite") => (businesses ? t(`business.${key}`) : t(key));
+  // A choice's words: a business chart names its own (its tracked businesses aren't all websites).
+  const viewWord = (view: YearLines) => (view === "you" || view === "tracked" ? kind(`views.${view}`) : t(`views.${view}`));
   const [lines, setLines] = useState<YearLines>(openingLines);
   const [shown, setShown] = useState<string[]>([...opening]);
   const [picked, setPicked] = useState<string>(opening[0] ?? measures[0]?.key ?? "");
@@ -187,8 +189,8 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
       dates={lines === "years" ? t("yearsCaption", { year: Number(thisMonth.slice(0, 4)), lastYear: Number(thisMonth.slice(0, 4)) - 1 }) : t("caption")}
       controls={
         <div className="flex flex-wrap items-center gap-3">
-          <Select chip={{ label: `${t("lines")}: ${lines === "you" ? kind("views.you") : t(`views.${lines}`)}` }} aria-label={t("lines")} value={lines} onChange={(next) => choose(next as YearLines)}>
-            {views.map((view) => <option key={view} value={view}>{view === "you" ? kind("views.you") : t(`views.${view}`)}</option>)}
+          <Select chip={{ label: `${t("lines")}: ${viewWord(lines)}` }} aria-label={t("lines")} value={lines} onChange={(next) => choose(next as YearLines)}>
+            {views.map((view) => <option key={view} value={view}>{viewWord(view)}</option>)}
           </Select>
           {menus}
         </div>

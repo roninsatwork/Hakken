@@ -43,13 +43,13 @@ export const BOXES: Record<BoxScreen, BoxSpec> = {
   AI_SEARCH: {
     role: "INSIGHTS_AI_VISIBILITY",
     facts: ["ai.", "seo."],
-    wants: "AI search: how often AI assistants and Google's AI answers name, recommend and cite the business against its rivals, and how that moved.",
+    wants: "AI search: how often AI assistants and Google's AI answers name, recommend and cite the business against its tracked websites, and how that moved.",
     link: "/app/insights/ai-search",
   },
   LEADERBOARDS: {
     role: "INSIGHTS_MARKET",
     facts: ["seo."],
-    wants: "The leaderboards: where the business stands among its rivals on organic traffic, website strength, linking websites and searches in the top three, and who is gaining or losing.",
+    wants: "The leaderboards: where the business stands among its tracked websites on organic traffic, website strength, linking websites and searches in the top three, and who is gaining or losing.",
     link: "/app/insights/leaderboards",
   },
   MEASUREMENT: {
@@ -94,7 +94,7 @@ export const BOXES: Record<BoxScreen, BoxSpec> = {
 /** The shape of a box answer, fixed in code so the run can read it (shown read-only on each writer's Instructions page). */
 export const BOX_FORMAT = [
   "Some of the screens your discipline owns open with a summary box that a business owner reads first. Write it for each screen you are given, from the facts given.",
-  "Answer in JSON only: {\"boxes\": [{\"screen\": the screen as given, \"says\": [\"…\", \"…\"]}]} — two or three plain sentences a screen, what matters most first, against the business's own past or its rivals.",
+  "Answer in JSON only: {\"boxes\": [{\"screen\": the screen as given, \"says\": [\"…\", \"…\"]}]} — two or three plain sentences a screen, what matters most first, against the business's own past or its tracked websites.",
   "Name every figure by its key in double square brackets, like [[ga.conversions.90.now]], never type a number; a sentence naming a figure not given is left out.",
   "A screen may come with `about`: what it lists, in words, to say what matters most from; its figures are still only the facts given.",
 ].join("\n");

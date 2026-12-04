@@ -431,9 +431,9 @@ export const writeRivalNames = internalMutation({
     await writeRunLine(ctx, {
       runId: args.runId,
       companyId: args.companyId,
-      heading: "Wrote the rivals' names",
+      heading: "Wrote the tracked websites' names",
       detail: [
-        `Names for ${named} ${named === 1 ? "rival" : "rivals"}.`,
+        `Names for ${named} ${named === 1 ? "tracked website" : "tracked websites"}.`,
         kept > 0 ? `${kept} already had names a person wrote; they were kept as they are.` : "",
         missed > 0 ? `${missed} could not be named: their home page did not say. They stay empty for a person.` : "",
       ].filter(Boolean).join(" "),

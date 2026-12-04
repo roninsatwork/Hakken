@@ -7,7 +7,7 @@ detail-header
     primary-action: Ask this question
 settings-card: About this question
   facts
-table: Assistant | Named you | Rivals | Asked on
+table: Assistant | Named you | Tracked | Asked on
   table-bar: Who named you and who didn't
   table-footer
     select: Rows per page

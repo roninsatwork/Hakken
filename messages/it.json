@@ -58,9 +58,9 @@
       "keywords": "Parole chiave"
     },
     "visibility": {
-      "rivalsTitle": "Tu e i tuoi concorrenti su Google",
+      "rivalsTitle": "Tu e i tuoi siti seguiti su Google",
       "rivalsHint": "Traffico stimato a ogni controllo. Sono circa le visite che Google manda in un mese.",
-      "aiTitle": "Quanto spesso gli assistenti IA nominano te e i tuoi concorrenti",
+      "aiTitle": "Quanto spesso gli assistenti IA nominano te e i tuoi siti seguiti",
       "aiHint": "Quante volte ogni assistente ha nominato ogni sito all'ultimo controllo.",
       "aiTotal": "{count, plural, =1 {1 volta} other {{figure} volte}} in tutto",
       "aiNamed": "Ogni quadrato mostra quante volte quell'assistente ha nominato quel sito.",
@@ -1112,7 +1112,7 @@
     },
     "companyWebsites": {
       "title": "Siti web",
-      "subtitle": "Ogni sito che questa azienda possiede o segue: prima i suoi, ognuno seguito dai concorrenti confrontati con esso. Aprine uno per vedere come va.",
+      "subtitle": "Ogni sito che questa azienda possiede o segue, prima i suoi. Premi la freccia accanto a uno per mostrare i suoi siti seguiti. Apri un sito per vedere come va.",
       "addWebsite": "Aggiungi sito web",
       "searchPlaceholder": "Cerca siti web...",
       "empty": "Nessun sito web. Aggiungi il primo di questa azienda.",
@@ -1127,10 +1127,10 @@
       "sourceWebsite": "programma proprio",
       "sourcePair": "insieme a {host}",
       "actionsColumn": "Azioni",
-      "competitors": "{count, plural, =0 {ancora nessun concorrente} one {1 concorrente} other {# concorrenti}}",
+      "competitors": "{count, plural, =0 {ancora nessun sito seguito} one {1 sito seguito} other {# siti seguiti}}",
       "notCollecting": "Non viene controllato",
       "addTitle": "Aggiungi sito web",
-      "addSubtitle": "Incolla l'indirizzo di un sito che questa azienda possiede, o del sito di un concorrente che vuole osservare.",
+      "addSubtitle": "Incolla l'indirizzo di un sito che questa azienda possiede, o di un sito che vuole seguire.",
       "urlLabel": "Indirizzo del sito web",
       "urlPlaceholder": "https://www.example.com",
       "savedAs": "Salvato come {host}",
@@ -1138,13 +1138,13 @@
       "newWebsite": "Nuovo nel sistema.",
       "holdingLabel": "Di chi è il sito?",
       "holdingOwned": "Loro",
-      "holdingTracked": "Di un concorrente",
+      "holdingTracked": "Di qualcun altro",
       "holdingOwnedHint": "Uno dei siti di questa azienda.",
-      "holdingTrackedHint": "Il sito di un concorrente. Scegli con quale dei loro siti confrontarlo.",
+      "holdingTrackedHint": "Un sito che questa azienda segue.",
       "againstLabel": "Confronta con",
       "againstNone": "Nessuno — osservalo da solo",
       "noOwnedSites": "Questa azienda non ha ancora un sito proprio, quindi questo verrà osservato da solo.",
-      "addTracked": "Aggiungi concorrente",
+      "addTracked": "Aggiungi sito seguito",
       "add": "Aggiungi sito web",
       "removeTitle": "Rimuovi sito web",
       "removeWebsite": "Rimuovi da questa azienda",
@@ -1156,10 +1156,10 @@
         "removeFailed": "Impossibile rimuovere questo sito web. Riprova."
       },
       "inherits": "Già raccolto: {weeks, plural, =0 {ancora nessuno storico} one {1 settimana di storico} other {# settimane di storico}}.",
-      "competitorsColumn": "Concorrenti",
+      "competitorsColumn": "Seguiti",
       "onTheirOwn": "Non abbinati",
-      "showCompetitors": "Mostra i concorrenti di {host}",
-      "hideCompetitors": "Nascondi i concorrenti di {host}"
+      "showCompetitors": "Mostra i siti seguiti per {host}",
+      "hideCompetitors": "Nascondi i siti seguiti per {host}"
     },
     "companyWebsiteDetail": {
       "discovered": {
@@ -1190,14 +1190,14 @@
     "siteView": {
       "loading": "Caricamento sito...",
       "notFound": "Questo sito non appartiene più a questa azienda.",
-      "competitorsOwnedOnly": "Questo sito è a sua volta un concorrente, quindi qui non ha concorrenti propri.",
+      "competitorsOwnedOnly": "Questo sito è seguito, quindi non ha siti seguiti propri.",
       "overview": {
         "title": "Da fare",
         "lastChecked": "Come va {host}, e cosa fare dopo. Ultimo controllo {when}.",
         "neverChecked": "Come va {host}, e cosa fare dopo. Non ancora controllato.",
         "searches": "Parole chiave seguite",
         "questions": "I tuoi prompt",
-        "rivals": "Concorrenti",
+        "rivals": "Siti seguiti",
         "searchesEmpty": "Nessuna. Aggiungi le ricerche che i tuoi clienti fanno su Google.",
         "questionsEmpty": "Nessuna. Aggiungi le domande che i tuoi clienti fanno a ChatGPT e agli altri.",
         "rivalsEmpty": "Nessuno. Aggiungi i siti con cui competi.",
@@ -1257,13 +1257,13 @@
         }
       },
       "competitors": {
-        "title": "Concorrenti",
+        "title": "Siti seguiti",
         "subtitle": "I siti che questa azienda confronta con {host}. Solo questa azienda vede questo elenco.",
-        "addLabel": "Aggiungi il sito di un concorrente",
-        "addPlaceholder": "concorrente.it",
+        "addLabel": "Aggiungi un sito da seguire",
+        "addPlaceholder": "esempio.it",
         "add": "Aggiungi",
-        "empty": "Nessun concorrente. Aggiungine uno sopra, o scegli tra i suggerimenti qui sotto.",
-        "rivalColumn": "Concorrente",
+        "empty": "Nessun sito seguito. Aggiungine uno sopra, o scegline uno qui sotto.",
+        "rivalColumn": "Sito",
         "verdictColumn": "Come si confrontano",
         "verdicts": {
           "TOO_NEW": "Troppo presto per dirlo",
@@ -1278,7 +1278,7 @@
         "notYet": "Non ancora",
         "actionsColumn": "Azioni",
         "stop": "Rimuovi",
-        "suggestedTitle": "Concorrenti suggeriti",
+        "suggestedTitle": "Siti che potresti seguire",
         "suggestedSubtitle": "Siti che le risposte AI continuano a menzionare, o che si posizionano per le tue stesse ricerche.",
         "suggestedEmpty": "Nessun suggerimento. Compaiono dopo il prossimo controllo.",
         "siteColumn": "Sito",
@@ -1298,7 +1298,7 @@
         "empty": "Niente da fare per ora.",
         "more": "{count, plural, one {# altro in attesa} other {# altri in attesa}}",
         "kinds": {
-          "RIVAL": "Concorrente",
+          "RIVAL": "Sito da seguire",
           "NAME": "Nome",
           "SLIPPING_SEARCH": "In calo",
           "DEAD_QUESTION": "Non funziona",
@@ -1308,7 +1308,7 @@
         "rival": {
           "title": "{host} è stato menzionato in {times} risposte AI",
           "detail": "Visto l'ultima volta il {day}. Non lo stai ancora confrontando.",
-          "take": "Aggiungi come concorrente",
+          "take": "Seguilo",
           "dismiss": "Non è un concorrente"
         },
         "name": {
@@ -1358,7 +1358,7 @@
       "profile": {
         "title": "Nomi e profilo",
         "subtitle": "I nomi con cui è conosciuta questa attività, cercati nelle risposte delle IA, e cos'è l'attività, letto dalle valutazioni IA.",
-        "subtitleCompetitor": "I nomi con cui è conosciuto {host}, cercati nelle risposte delle IA: una menzione con uno di questi conta per questo concorrente.",
+        "subtitleCompetitor": "I nomi con cui è conosciuto {host}. Quando una risposta IA ne usa uno, conta come una menzione di {host}.",
         "ownNotice": "Solo di questa azienda: nessun'altra azienda che segue {host} vede questi nomi o questo profilo, e ciascuna imposta i propri.",
         "notFound": "Questo sito non è più tra quelli di questa azienda.",
         "brands": {
@@ -1398,7 +1398,7 @@
       "schedulesPage": {
         "title": "Programmi",
         "subtitle": "Cosa si raccoglie per {host}, e quando.",
-        "subtitleCompetitor": "Cosa si raccoglie per {host}, e quando. È un concorrente che {company} segue.",
+        "subtitleCompetitor": "Cosa si raccoglie per {host}, e quando. È un sito che {company} segue.",
         "record": "Chi altro segue {host}: la sua scheda condivisa",
         "sources": {
           "columns": {
@@ -1472,7 +1472,7 @@
           "next": "Prossima: {when}.",
           "nothingWhileOff": "Non si raccoglie nulla per {host} finché la raccolta di {company} è disattivata.",
           "notScheduled": "Nulla è programmato per {host}.",
-          "competitorsFollow": "I suoi concorrenti si raccolgono nello stesso giorno, così i dati si confrontano.",
+          "competitorsFollow": "I suoi siti seguiti si raccolgono nello stesso giorno, così i dati si confrontano.",
           "placeOnMarket": "Da dove viene osservato si imposta nella sua pagina Mercato",
           "saved": "Salvato",
           "errors": {
@@ -1519,15 +1519,15 @@
           "trades": "Dove vende",
           "watch": "Da dove osservi",
           "none": "Ancora nessuno",
-          "notForCompetitor": "Non per un concorrente",
+          "notForCompetitor": "Non per un sito seguito",
           "asPair": "{place}, come {host}"
         }
       },
       "classification": {
         "loading": "Caricamento…",
         "description": "Che cos'è ciascuna delle pagine di {host}, con parole sue — le sue linee di servizio, i prodotti e l'hub dei contenuti. Appena ce n'è una, i grafici e le schermate di questo sito le usano al posto dei tipi di pagina ricavati in automatico, e una pagina che nessuna cattura risulta Non classificata. Solo per questa azienda.",
-        "descriptionCompetitor": "{host} è un concorrente. Solo i siti propri dell'azienda hanno le pagine classificate.",
-        "competitor": "Un concorrente non ha classificazioni: solo i siti propri dell'azienda hanno le pagine classificate.",
+        "descriptionCompetitor": "{host} è un sito seguito. Solo i siti propri dell'azienda hanno le pagine classificate.",
+        "competitor": "Niente da classificare per un sito seguito.",
         "add": "Aggiungi classificazione",
         "addFullTip": "Questo sito può avere {limit, plural, one {# classificazione} other {# classificazioni}}. Alza \"Classificazioni per sito\" nella sua pagina Limiti per aggiungerne altre.",
         "view": "Vista",
@@ -1702,7 +1702,7 @@
     },
     "companyDataCollection": {
       "title": "Programma di raccolta",
-      "subtitle": "Posizionamenti e risposte AI si raccolgono una volta al mese, ogni sito nel suo giorno. Un concorrente confrontato con un sito si raccoglie nel giorno di quel sito.",
+      "subtitle": "Posizionamenti e risposte AI si raccolgono una volta al mese, ogni sito nel suo giorno. Un sito seguito si raccoglie nello stesso giorno del sito rispetto a cui è seguito.",
       "settingsTitle": "Pianificazione",
       "collectionLabel": "Raccogli dati per questa azienda",
       "collectionDescription": "Disattivata, si smette di raccogliere posizionamenti e risposte AI per tutti i siti di questa azienda. Conservi tutti i dati raccolti finora.",
@@ -1872,7 +1872,7 @@
             "share": "Quota"
           },
           "owned": "Proprio",
-          "competitor": "Concorrente",
+          "competitor": "Seguito",
           "keeps": "{keywords} pc · {links} link",
           "shared": "Chiesto su più siti insieme"
         },
@@ -1938,7 +1938,7 @@
           "caps": {
             "ceiling": "Questa esecuzione si è fermata al suo tetto di {ceiling} richieste, quindi alcuni siti non sono stati raccolti. La prossima esecuzione comincia da loro.",
             "startedAfter": "Questa esecuzione è partita dai siti che l’ultima non aveva raggiunto al suo tetto, poi è passata agli altri.",
-            "competitors": "Più concorrenti di quanti un’esecuzione ne raccolga: {hosts}. Si raccolgono i primi {count} aggiunti per ciascuno; gli altri no."
+            "competitors": "{hosts} aveva più siti seguiti di quanti un’esecuzione ne raccolga. Sono stati raccolti solo i primi {count} aggiunti per ciascuno."
           }
         }
       },
@@ -1952,7 +1952,7 @@
     },
     "websites": {
       "title": "Tutti i siti web",
-      "subtitle": "Ogni sito web nel sistema, una volta sola. Due clienti che monitorano lo stesso concorrente condividono un record e un unico set di dati.",
+      "subtitle": "Ogni sito web nel sistema, una volta sola. Due clienti che seguono lo stesso sito condividono un record e un unico set di dati.",
       "addWebsite": "Aggiungi sito web",
       "searchPlaceholder": "Cerca siti web...",
       "empty": "Nessun sito web. Aggiungine uno qui o da un'azienda.",
@@ -1991,7 +1991,7 @@
       "companyColumn": "Azienda",
       "againstColumn": "Monitorato per",
       "theirOwnSite": "Il loro sito web",
-      "lostAsCompetitorOf": "concorrente di {host}",
+      "lostAsCompetitorOf": "seguito rispetto a {host}",
       "lostAsTheirOwn": "il loro sito web",
       "typeColumn": "Tipo",
       "cadenceColumn": "Pianificazione",
@@ -2003,7 +2003,7 @@
       "deleteTitle": "Elimina sito web",
       "deleteConfirm": "Eliminare <highlight>{host}</highlight>?",
       "deleteWarningTitle": "Questo elimina il sito web e tutti i suoi dati SEO",
-      "deleteWarningBody": "Vengono eliminati i suoi nomi del brand, con le ricerche e le domande di ogni azienda per esso, e tutto ciò che è stato raccolto su di esso: posizionamenti, metriche del sito, menzioni nelle risposte AI, concorrenti trovati e le risposte DataForSEO archiviate. Viene anche rimosso da ogni azienda qui sotto, che lo possieda o lo segua come concorrente di uno dei suoi siti. Non si può annullare.",
+      "deleteWarningBody": "Vengono eliminati i suoi nomi del brand, con le ricerche e le domande di ogni azienda per esso, e tutto ciò che è stato raccolto su di esso: posizionamenti, metriche del sito, menzioni nelle risposte AI, concorrenti trovati e le risposte DataForSEO archiviate. Viene anche rimosso da ogni azienda qui sotto, che lo possieda o lo segua rispetto a uno dei suoi siti. Non si può annullare.",
       "affectedNone": "Nessuna azienda utilizza questo sito web.",
       "affectedTitle": "{count, plural, one {Usato in 1 punto, che lo perderà:} other {Usato in # punti, che lo perderanno:}}",
       "errors": {
@@ -2014,7 +2014,7 @@
       "tabs": {
         "watchers": "Osservato da"
       },
-      "factsMovedNotice": "Ogni azienda imposta i propri nomi, profilo dell'attività e concorrenti per questo sito, nella propria schermata del sito (Aziende → l'azienda → Siti → il sito → Profilo). Qui non c'è nulla di condiviso tra loro.",
+      "factsMovedNotice": "Ogni azienda imposta i propri nomi, profilo e siti seguiti per questo sito. Nessun'altra azienda li vede. Cambiali in Aziende, nella scheda Siti dell'azienda.",
       "notFoundDescription": "Potrebbe essere stato eliminato, oppure il link non è più valido.",
       "monthlyOnDay": "Mensile, giorno {day}"
     },
@@ -5705,7 +5705,7 @@
         "radar_mentions": "Letto il Radar del marchio",
         "radar_mentions_chatgpt": "Lette le menzioni in ChatGPT",
         "web_mentions": "Cercato il suo nome sul web",
-        "link_gap": "Letto chi collega due concorrenti",
+        "link_gap": "Letto chi collega due siti seguiti",
         "ai_overview_fan_out": "Cosa hanno cercato le AI Overview di Google",
         "google_maps_find": "Attività trovata su Google Maps",
         "local_market": "Attività dello stesso tipo nelle vicinanze",
@@ -5817,7 +5817,7 @@
         },
         "doing": {
           "sending": "{host} — {operation}",
-          "writing": "Cosa chiedere per ogni sito web e concorrente",
+          "writing": "Cosa chiedere per ogni sito web",
           "waitingToSend": "Il Collector parte entro pochi minuti",
           "out": "{count} in attesa da {duration}: {operation} — {hosts}",
           "outNoHosts": "{count} in attesa da {duration}: {operation}",
@@ -6057,7 +6057,7 @@
       "platformSubtitle": "Quanto viene acquistato, conservato e mostrato per ogni azienda, a meno che un’azienda o un sito non abbia un proprio numero.",
       "companySubtitle": "Quanto viene acquistato, conservato e mostrato per i siti di {company}. Ogni limite usa il valore predefinito della piattaforma, a meno che tu non scelga un numero qui.",
       "siteSubtitle": "Quanto viene acquistato, conservato e mostrato per {host}. Ogni limite usa l’impostazione della sua azienda, a meno che tu non scelga un numero qui.",
-      "siteSubtitleCompetitor": "Quanto viene conservato di {host}, un concorrente. Ogni limite usa l’impostazione della sua azienda, a meno che tu non scelga un numero qui.",
+      "siteSubtitleCompetitor": "Quanto viene conservato di {host}, un sito seguito. Ogni limite usa l’impostazione della sua azienda, a meno che tu non scelga un numero qui.",
       "notFound": "Impossibile trovare questi limiti.",
       "levels": {
         "thisPage": "Questa pagina",
@@ -6128,7 +6128,7 @@
         },
         "google": {
           "title": "Dati Google per ogni sito",
-          "intro": "Ciò che la piattaforma acquista da Google, tramite DataForSEO, per ogni sito: i siti dell’azienda e ogni concorrente che segue. Numeri più alti danno elenchi più completi nelle schermate di Visibilità, e costano di più.",
+          "intro": "Ciò che la piattaforma acquista da Google, tramite DataForSEO, per ogni sito che un'azienda possiede o segue. Numeri più alti danno elenchi più completi nelle schermate di Visibilità, e costano di più.",
           "footer": "Le modifiche valgono dalla prossima raccolta di ogni sito, o dal suo prossimo aggiornamento settimanale."
         },
         "local": {
@@ -6138,7 +6138,7 @@
         },
         "radar": {
           "title": "Radar del marchio e citazioni sul web",
-          "intro": "Cosa leggono il Radar del marchio e le Citazioni sul web di Visibilità per ogni sito: le domande in cui le risposte IA di Google lo nominano ogni mese, le pagine sul web che lo nominano ogni settimana, e altrettante per i concorrenti seguiti accanto. Acquistato solo per le aziende con il Radar del marchio o le Citazioni sul web attivi nella loro pianificazione della raccolta.",
+          "intro": "Cosa leggono il Radar del marchio e le Citazioni sul web per ogni sito e i suoi siti seguiti. Il Radar del marchio viene acquistato solo per le aziende con Generative Search attivo. Le Citazioni sul web richiedono Visibilità attiva.",
           "footer": "Le modifiche valgono dalla prossima lettura mensile di ogni sito."
         },
         "ai": {
@@ -6304,9 +6304,9 @@
           "cost": "Nessun costo. Gli intervalli più lunghi si aprono più lentamente."
         },
         "competitorsPerSite": {
-          "label": "Concorrenti raccolti per sito",
-          "description": "Quanti dei concorrenti seguiti rispetto a un sito vengono raccolti a ogni raccolta, prima i primi aggiunti. Oltre questo numero, il resoconto della raccolta nomina il sito.",
-          "cost": "Ogni concorrente raccolto si paga come un sito a sé."
+          "label": "Siti seguiti raccolti per sito",
+          "description": "Quanti siti seguiti un'esecuzione raccoglie per ogni sito, nell'ordine in cui sono stati aggiunti. Se un sito ne ha di più, il resoconto della raccolta lo nomina.",
+          "cost": "Ogni sito seguito raccolto si paga come un sito a sé."
         },
         "consoleDays": {
           "label": "Giorni di una posizione Search Console",
@@ -6455,7 +6455,7 @@
         },
         "localRivalsPerOffice": {
           "label": "Profili dei concorrenti per sede",
-          "description": "Quanti profili Google di concorrenti vengono seguiti per ogni sede, abbinati ai concorrenti seguiti o aggiunti a mano.",
+          "description": "Quanti profili Google di concorrenti vengono seguiti per ogni sede, abbinati ai siti seguiti o aggiunti a mano.",
           "cost": "Il profilo di ogni concorrente è letto ogni settimana, a circa mezzo centesimo."
         },
         "localMapDepth": {
@@ -6485,17 +6485,17 @@
         },
         "radarQuestions": {
           "label": "Domande Brand radar lette al mese",
-          "description": "Quante delle domande in cui le risposte IA di Google nominano il sito vengono lette ogni mese, e altrettante per ogni concorrente seguito accanto.",
+          "description": "Quante domande al mese vengono lette in cui l'IA di Google nomina il sito. Ognuno dei suoi siti seguiti ne ha lo stesso numero.",
           "cost": "Circa un decimo di centesimo a domanda, ogni mese."
         },
         "radarRivals": {
-          "label": "Concorrenti accanto al sito su Brand radar",
-          "description": "Quanti concorrenti monitorati del sito Brand radar legge accanto, a partire dal primo monitorato.",
-          "cost": "Ogni concorrente viene letto come il sito: le sue domande ogni mese."
+          "label": "Siti seguiti su Brand radar",
+          "description": "Quanti siti seguiti Brand radar legge accanto al sito, a partire dal primo seguito.",
+          "cost": "Ogni sito seguito costa circa quanto il sito, su Brand radar ogni mese e sulle Citazioni sul web ogni settimana. Una volta al mese, le Citazioni sul web controllano anche ogni coppia di siti seguiti, per circa $0,03 a coppia. Trovano i siti che rimandano a entrambi ma non al sito."
         },
         "mentionsPerCheck": {
           "label": "Citazioni sul web lette a settimana, per ogni nome",
-          "description": "Quante pagine che nominano il sito vengono lette ogni settimana per il suo indirizzo e il suo nome, e altrettante per ogni concorrente seguito accanto.",
+          "description": "Quante pagine che nominano il sito vengono lette ogni settimana, per il suo indirizzo e il suo nome principale. I siti seguiti sul Radar del marchio ne hanno lo stesso numero.",
           "cost": "Circa $0,03 a ricerca, ogni settimana, e un piccolo controllo IA per ogni nuova pagina."
         },
         "hakkenTasksPerPerson": {
@@ -6561,7 +6561,7 @@
         "websites": "Tutti i siti",
         "searches": "Parole chiave seguite",
         "questions": "I tuoi prompt",
-        "competitors": "Concorrenti",
+        "competitors": "Siti seguiti",
         "names": "Nomi e profili",
         "market": "Mercato",
         "classification": "Classificazione delle pagine",
@@ -6575,7 +6575,7 @@
         "runs": "Raccolte e costi"
       },
       "choose": {
-        "competitors": "Ogni sito proprio di questa azienda ha i suoi concorrenti. Scegline uno per vederli e cambiarli — qui, o in cima al menu.",
+        "competitors": "Ogni sito proprio di questa azienda ha i suoi siti seguiti. Scegline uno per vederli e cambiarli, qui o in cima al menu.",
         "names": "Ogni sito ha i suoi nomi, e ogni sito proprio di questa azienda la sua attività. Scegline uno — qui, o in cima al menu.",
         "market": "Ogni sito ha il suo mercato: dove vende, e da dove viene osservato. Scegline uno per cambiarli — qui, o in cima al menu.",
         "classification": "Ogni sito proprio di questa azienda ha le sue classificazioni delle pagine: che cos'è ciascuna delle sue pagine, con le parole dell'azienda. Scegline uno per impostarle — qui, o in cima al menu.",
@@ -6588,8 +6588,8 @@
           "type": "Tipo"
         },
         "owned": "Proprio",
-        "competitor": "Concorrente",
-        "of": "di {host}",
+        "competitor": "Seguito",
+        "of": "per {host}",
         "onItsOwn": "da solo"
       }
     },
@@ -7216,7 +7216,7 @@
         "taskResearch": "Per {per, plural, =1 {domanda approfondita} other {# domande approfondite}}",
         "sees": "Per {per, plural, =1 {clic} other {# clic}} sull'occhio",
         "chatApps": "Per {per, plural, =1 {domanda} other {# domande}}",
-        "brandRadar": "Ogni {per, plural, =1 {lettura} other {# letture}}. Una lettura è un mese di AI Overview di Google per un sito, il tuo o di un concorrente."
+        "brandRadar": "Ogni {per, plural, =1 {lettura} other {# letture}}. Una lettura è un mese di AI Overview di Google per un sito, il tuo o di un sito seguito."
       },
       "was": "era {credits} · non salvato",
       "costFrom": "Dati di {month}",
@@ -7470,24 +7470,24 @@
         "PAGES_WEB": "dalle pagine di {host} e da una ricerca sul web",
         "HOME": "dalla home page di {host}",
         "WEB": "da una ricerca sul web",
-        "RIVALS": "i concorrenti si posizionano per questa: {hosts}",
-        "RIVALS_MORE": "i concorrenti si posizionano per questa: {hosts} e altri {more}",
+        "RIVALS": "i siti seguiti si posizionano per questa: {hosts}",
+        "RIVALS_MORE": "i siti seguiti si posizionano per questa: {hosts} e altri {more}",
         "OWN_NAME": "il suo stesso nome"
       },
       "writtenLine": "Scritto da {platformName} · {from}",
       "wroteThis": "{platformName} ha scritto questo {from}. Puoi cambiarlo quando vuoi.",
       "wroteThese": "{platformName} ha scritto questi {from}. Puoi cambiarli quando vuoi.",
       "byAutoSetup": "da Configurazione automatica",
-      "startHere": "Configurazione automatica parte dalla scheda Siti web di un'azienda: una pressione lì configura i siti e i concorrenti di quell'azienda.",
-      "pageSubtitle": "Compila le caselle di configurazione vuote di {company} dalle sue pagine, dalle pagine dei concorrenti, dal web e da ciò per cui si posizionano i concorrenti. Riempie solo le caselle vuote, non cambia mai ciò che ha scritto una persona e non attiva mai la raccolta.",
-      "nothingEmpty": "Ogni casella di configurazione è compilata, quindi Configurazione automatica non ha nulla da scrivere. Premila di nuovo dopo aver aggiunto un sito o un concorrente.",
+      "startHere": "Configurazione automatica parte dalla scheda Siti web di un'azienda. Una pressione lì configura i siti propri e seguiti dell'azienda.",
+      "pageSubtitle": "Compila le caselle di configurazione vuote di {company} dalle sue pagine, dalle pagine dei siti seguiti, dal web e da ciò per cui si posizionano i siti seguiti. Riempie solo le caselle vuote, non cambia mai ciò che ha scritto una persona e non attiva mai la raccolta.",
+      "nothingEmpty": "Ogni casella di configurazione è compilata, quindi Configurazione automatica non ha nulla da scrivere. Premila di nuovo dopo aver aggiunto un sito.",
       "run": "Avvia Configurazione automatica",
       "working": "In corso: {done} di {total} fatti",
       "emptySummary": "{count, plural, one {# casella è vuota} other {# caselle sono vuote}}: {list}.",
       "emptyOwn": "{parts} di {host}",
       "emptyCompany": "la descrizione dell'azienda",
-      "emptyRivals": "{count, plural, one {i nomi di un concorrente} other {i nomi di # concorrenti}}",
-      "limits": "Ogni esecuzione legge fino a {pages} pagine di ciascun sito dell'azienda e la home page di ogni concorrente, fa fino a {webSearches} ricerche sul web e scrive fino a {searches} ricerche Google e {questions} domande per l'IA per sito. Si ferma a {runCap} per esecuzione e {dayCap} al giorno, impostati in Agenti.",
+      "emptyRivals": "{count, plural, one {i nomi di un sito seguito} other {i nomi di # siti seguiti}}",
+      "limits": "Ogni esecuzione legge fino a {pages} pagine di ciascun sito dell'azienda e la home page di ogni sito seguito, fa fino a {webSearches} ricerche sul web e scrive fino a {searches} ricerche Google e {questions} domande per l'IA per sito. Si ferma a {runCap} per esecuzione e {dayCap} al giorno, impostati in Agenti.",
       "runningLine": "Configurazione automatica è in corso: {done} di {total} siti fatti. Ogni casella qui sotto cambia appena viene scritta.",
       "now": "Ora: {doing}.",
       "doing": {
@@ -7497,8 +7497,8 @@
         "WRITE_PROFILE": "scrittura di nomi, profilo e paesi in cui opera {host}",
         "RANKINGS": "lettura dei posizionamenti Google di {host} ({at} di {of})",
         "WRITE_LISTS": "scrittura delle ricerche Google e delle domande per l'IA di {host}",
-        "READ_RIVALS": "lettura {count, plural, one {della home page di un concorrente} other {delle home page di # concorrenti}}",
-        "NAME_RIVALS": "scrittura dei nomi {count, plural, one {di un concorrente} other {di # concorrenti}}"
+        "READ_RIVALS": "lettura {count, plural, one {della home page di un sito seguito} other {delle home page di # siti seguiti}}",
+        "NAME_RIVALS": "scrittura dei nomi {count, plural, one {di un sito seguito} other {di # siti seguiti}}"
       },
       "doneLine": "Finita alle {time} per {cost}.",
       "table": {
@@ -7517,8 +7517,8 @@
         "kind": {
           "COMPANY": "L'azienda: descrizione e presentazione",
           "OWN": "Il suo sito",
-          "RIVAL": "Un concorrente",
-          "RIVAL_OF": "Concorrente di {host}"
+          "RIVAL": "Un sito seguito",
+          "RIVAL_OF": "Seguito rispetto a {host}"
         }
       },
       "box": {
@@ -7565,8 +7565,8 @@
       "descriptions": {
         "dashboard": "La prima pagina che le persone vedono quando accedono.",
         "askPlatform": "Le persone chiedono dei loro siti e ricevono risposte.",
-        "visibility": "Dove compare l'azienda su Google e nelle risposte dell'IA, accanto ai concorrenti.",
-        "generativeSearch": "Cosa dicono gli assistenti AI dei siti dell'azienda, accanto ai concorrenti.",
+        "visibility": "Dove compare l'azienda su Google e nelle risposte dell'IA, accanto ai siti seguiti.",
+        "generativeSearch": "Cosa dicono gli assistenti AI dei siti dell'azienda, accanto ai siti seguiti.",
         "searchConsole": "Per quali parole chiave Google mostra i siti dell'azienda, e quali vengono cliccate.",
         "bingWebmaster": "Per quali parole chiave Bing mostra i siti dell'azienda, e quali vengono cliccate.",
         "googleAnalytics": "Chi visita i siti dell'azienda, da dove arriva e cosa fa.",
@@ -7753,7 +7753,7 @@
             "hint": "I cambiamenti più grandi di questa settimana"
           },
           "aiAnswers": {
-            "title": "Le risposte dell'IA citano noi o i nostri concorrenti?",
+            "title": "Le risposte dell'IA citano noi o i siti che seguiamo?",
             "hint": "ChatGPT, Gemini, Claude e Perplexity"
           },
           "watch": {
@@ -10113,7 +10113,7 @@
       },
       "seoSameBusiness": {
         "name": "È l'attività che seguiamo già?",
-        "description": "Interpreta se un indirizzo citato da una risposta AI appartiene a un concorrente già seguito con un altro dominio, così una stessa azienda smette di comparire due volte.",
+        "description": "Controlla se una pagina citata da una risposta AI appartiene a un sito che un'azienda possiede o segue, su un altro dominio. Così un'attività non compare due volte.",
         "rule": "Senza, conta solo la corrispondenza esatta dell'indirizzo.",
         "answers": {
           "0": "Attività diverse",
@@ -11273,7 +11273,7 @@
   },
   "sites": {
     "seesNames": {
-      "rivals": "Un concorrente tipico",
+      "rivals": "Un sito seguito tipico",
       "rose": "Ricerche salite",
       "fell": "Ricerche scese",
       "brand": "Link con il nome della tua attività",
@@ -11285,8 +11285,8 @@
       "otherDays": "Gli altri giorni, in media",
       "otherWeeks": "Le altre settimane, in media",
       "otherMonths": "Gli altri mesi, in media",
-      "rivalsAbove": "Concorrenti sopra di te",
-      "rivalsMissing": "Concorrenti assenti dai risultati",
+      "rivalsAbove": "Siti seguiti sopra di te",
+      "rivalsMissing": "Siti seguiti assenti dai risultati",
       "itsSearches": "La sua quota delle ricerche",
       "quietPages": "Pagine che non portano quasi nessuno",
       "wholeWebsite": "Tutto il sito",
@@ -11308,13 +11308,13 @@
       "rivalsAverage": "I tuoi concorrenti, in media",
       "reviewsAnswered": "Recensioni a cui hai risposto",
       "detailsToFix": "Dettagli da sistemare",
-      "yourRivals": "I tuoi concorrenti",
+      "yourRivals": "I tuoi siti seguiti",
       "yourOffices": "Le tue sedi",
       "rivalsAhead": "Concorrenti con più recensioni di tutte le tue sedi",
       "moreReviewsNearby": "Attività vicine a te con più recensioni",
       "namingYou": "Siti citati nelle risposte che ti nominano",
-      "neverBesideYou": "Siti citati accanto ai tuoi concorrenti ma mai accanto a te",
-      "besideRivals": "Accanto ai tuoi concorrenti",
+      "neverBesideYou": "Siti citati accanto ai tuoi siti seguiti ma mai accanto a te",
+      "besideRivals": "Accanto ai tuoi siti seguiti",
       "pagesNamingYou": "Le sue pagine che ti nominano",
       "shownOnGoogle": "Pagine mostrate da Google negli ultimi 90 giorni",
       "neverShown": "Pagine che Google non ha mostrato negli ultimi 90 giorni",
@@ -11332,18 +11332,18 @@
       "thisBacklink": "Questo backlink",
       "linksAverage": "Altri backlink dallo stesso dominio di riferimento, in media",
       "keywordsInCommon": "Le tue parole chiave per cui si posiziona anche lui",
-      "moreVisitsBeside": "Tu e i tuoi concorrenti con più visite da Google",
+      "moreVisitsBeside": "Tu e i tuoi siti seguiti con più visite da Google di questo sito",
       "localPackAverage": "Il local pack, in media"
     },
     "list": {
       "title": "Siti web",
-      "description": "Ogni sito che possiedi, con i concorrenti con cui è confrontato. Aprine uno per vederne tutte le pagine.",
+      "description": "Ogni sito che possiedi, con i suoi siti seguiti. Aprine uno per vederne tutte le pagine.",
       "empty": "Nessun sito per ora. Chiedici di aggiungere quelli che possiedi e quelli che vuoi seguire.",
       "noMatch": "Nessun sito corrisponde.",
       "searchPlaceholder": "Trova un sito…",
       "owned": "Tuo",
-      "competitor": "Concorrente",
-      "competitors": "Concorrenti",
+      "competitor": "Seguito",
+      "competitors": "Siti seguiti",
       "ofEngines": "{named} su {asked}",
       "columns": {
         "website": "Sito",
@@ -11356,12 +11356,12 @@
         "toDo": "Da fare",
         "checked": "Ultimo controllo",
         "added": "Aggiunto",
-        "of": "Concorrente di",
-        "competitors": "Concorrenti"
+        "of": "Seguito accanto a",
+        "competitors": "Seguiti"
       },
       "amongHeld": "tra le {count} conservate",
       "alone": "Non abbinati",
-      "competitorCount": "{count, plural, =1 {1 concorrente} other {# concorrenti}}",
+      "competitorCount": "{count, plural, =1 {1 sito seguito} other {# siti seguiti}}",
       "cadence": {
         "daily": "Giornaliero",
         "weekly": "Settimanale",
@@ -11372,14 +11372,14 @@
       "aboutCheckedOnce": "{place} · Ultimo controllo {day}",
       "aboutFirst": "{place} · Primo controllo {when}",
       "aboutNotChecked": "{place} · Non ancora controllato",
-      "showCompetitors": "Mostra i concorrenti di {host}",
-      "hideCompetitors": "Nascondi i concorrenti di {host}"
+      "showCompetitors": "Mostra i siti seguiti per {host}",
+      "hideCompetitors": "Nascondi i siti seguiti per {host}"
     },
     "site": {
       "back": "Siti web",
       "ownedFrom": "Il tuo sito · Seguito da {place}",
-      "competitorOfFrom": "Concorrente di {host} · Seguito da {place}",
-      "competitorFrom": "Concorrente · Seguito da {place}",
+      "competitorOfFrom": "Seguito accanto a {host} · Seguito da {place}",
+      "competitorFrom": "Sito seguito · Seguito da {place}",
       "lastChecked": "Ultimo controllo {when}",
       "lastCheckedDay": "Ultimo controllo {day}",
       "firstCheck": "Primo controllo {when}",
@@ -11426,7 +11426,7 @@
         "keywordsBands": "Fasce di posizione",
         "keywordsNewLost": "Nuove e perse",
         "keywordsStructure": "Struttura del sito",
-        "competitorsSideBySide": "Confronto con i concorrenti",
+        "competitorsSideBySide": "Siti seguiti",
         "competitorsGap": "Divario di contenuti",
         "competitorsMap": "Panoramica dei concorrenti",
         "backlinksDomains": "Domini di riferimento",
@@ -11708,7 +11708,7 @@
       "lines": "Confronta",
       "views": {
         "you": "Solo il tuo sito",
-        "tracked": "Concorrenti",
+        "tracked": "Siti seguiti",
         "years": "L'anno scorso"
       },
       "show": "Mostra",
@@ -11726,7 +11726,8 @@
       "yearsCaption": "{year} rispetto al {lastYear} · Mensile",
       "business": {
         "views": {
-          "you": "Solo il tuo profilo"
+          "you": "Solo il tuo profilo",
+          "tracked": "Concorrenti"
         },
         "websites": "Attività",
         "everyWebsite": "Tutte le attività"
@@ -11768,7 +11769,7 @@
     },
     "aiShare": {
       "title": "Quota di voce",
-      "description": "Quanto spesso gli assistenti AI citano questo sito, rispetto ai suoi concorrenti?",
+      "description": "Quanto spesso gli assistenti AI citano questo sito, rispetto ai suoi siti seguiti?",
       "note": "Contata solo rispetto ai siti che segui: una risposta nomina molte aziende, e si contano quelle di cui conosciamo il nome.",
       "columns": {
         "website": "Sito",
@@ -11840,7 +11841,7 @@
     },
     "keywords": {
       "title": "Parole chiave",
-      "description": "Quali ricerche portano visite a questo sito? Ogni ricerca per cui si posiziona su Google. Aprine una per la sua storia, la sua pagina e i suoi concorrenti.",
+      "description": "Quali ricerche portano visite a questo sito? Ogni ricerca per cui si posiziona su Google. Aprine una per la sua storia, la sua pagina e i tuoi siti seguiti.",
       "searchPlaceholder": "Cerca parole chiave…",
       "bandFilter": "Posizione",
       "anyBand": "Qualsiasi posizione",
@@ -11890,7 +11891,7 @@
       "moveOfEvery": "Conserviamo {held} delle {total} ricerche segnate «{move}» tra tutte quelle per cui questo sito si posiziona.",
       "newToHeld": "Una ricerca può risultare nuova qui anche perché è entrata tra quelle conservate.",
       "notInListThatDay": "Non nell’elenco di quel giorno",
-      "competitorTop": "Per un concorrente questo elenco contiene le sue prime 1.000 ricerche, quelle che gli portano più visite, aggiornate una volta al mese. I suoi totali vengono controllati a ogni raccolta."
+      "competitorTop": "Per un sito seguito questo elenco contiene le sue prime 1.000 ricerche, quelle che gli portano più visite, aggiornate una volta al mese. I suoi totali vengono controllati a ogni raccolta."
     },
     "pages": {
       "title": "Pagine",
@@ -12059,7 +12060,7 @@
         "title": "La pagina dei risultati di Google",
         "checked": "Controllata il {day}",
         "thisWebsite": "Questo sito",
-        "competitor": "Concorrente",
+        "competitor": "Sito seguito",
         "showAll": "Mostra tutti i {count}",
         "showTop": "Mostra i primi dieci",
         "questions": "Le domande che le persone fanno",
@@ -12182,9 +12183,9 @@
       "notInHeld": "Questa pagina non si posiziona per nessuna delle ricerche conservate all’ultimo controllo. Potrebbe posizionarsi per ricerche fuori da queste.",
       "chart": {
         "title": "Parole chiave nella top 10",
-        "hint": "Quante parole chiave di questa pagina erano nella top 10 di Google, mese per mese. La barra di un concorrente mostra quante delle stesse parole chiave aveva nella top 10.",
+        "hint": "Quante parole chiave di questa pagina erano nella top 10 di Google, mese per mese. La barra di un sito seguito mostra quante delle stesse parole chiave aveva nella top 10.",
         "thisPage": "Questa pagina",
-        "tracked": "Concorrenti"
+        "tracked": "Siti seguiti"
       },
       "searches": {
         "title": "Parole chiave organiche",
@@ -12319,15 +12320,15 @@
       "sourcesLinked": "Le pagine collegate sotto la risposta."
     },
     "rivalRecord": {
-      "description": "Uno dei concorrenti che segui, accanto a {site}. Dove si posiziona sopra di te e cosa ha fatto il mese scorso.",
+      "description": "Uno dei siti che segui, accanto a {site}. Dove si posiziona sopra di te e cosa ha fatto il mese scorso.",
       "eye": {
         "theyLead": "Parole chiave dove {rival} si posiziona sopra di te",
-        "competitorsAverage": "I tuoi concorrenti in media"
+        "competitorsAverage": "I tuoi siti seguiti in media"
       },
-      "missingTitle": "Nessun concorrente scelto",
-      "missingBody": "Torna indietro e fai clic su un concorrente per vederlo qui.",
-      "notFoundTitle": "Concorrente non trovato",
-      "notFoundBody": "Quel sito non è un concorrente che segui per questo sito.",
+      "missingTitle": "Nessun sito seguito scelto",
+      "missingBody": "Torna indietro e fai clic su un sito seguito per vederlo qui.",
+      "notFoundTitle": "Sito seguito non trovato",
+      "notFoundBody": "Non segui quel sito per questo.",
       "openTheirs": "Vedi tutto su di lui",
       "figures": {
         "traffic": "Traffico organico",
@@ -12360,7 +12361,7 @@
         "new": "Nuove parole chiave il mese scorso",
         "climbed": "Parole chiave salite il mese scorso",
         "fell": "Parole chiave scese il mese scorso",
-        "average": "I tuoi concorrenti hanno in media {value}",
+        "average": "I tuoi siti seguiti hanno in media {value}",
         "biggest": "Nuova parola chiave più grande",
         "biggestDetail": "Posizione {position} · {volume} ricerche al mese"
       },
@@ -12567,15 +12568,15 @@
       "outsideAllVisits": "Insieme, queste cartelle hanno il {searches} delle ricerche del sito e, secondo le stime, tutte le sue visite: le ricerche fuori da quelle conservate ne portano quasi nessuna."
     },
     "sideBySide": {
-      "title": "Confronto con i concorrenti",
+      "title": "Siti seguiti",
       "eye": {
-        "middle": "Il concorrente a metà tra i tuoi",
+        "middle": "Il sito seguito a metà tra i tuoi",
         "youAbove": "Parole chiave dove ti posizioni sopra di lui"
       },
-      "description": "Il tuo sito accanto ai concorrenti che segui. Fai clic su un concorrente per vedere le parole chiave dove si posiziona sopra di te.",
+      "description": "Il tuo sito accanto ai tuoi siti seguiti. Fai clic su uno per vedere le parole chiave dove si posiziona sopra di te.",
       "columns": {
         "website": "Sito",
-        "competitor": "Concorrente",
+        "competitor": "Sito",
         "traffic": "Traffico",
         "trafficHint": "Traffico organico",
         "change": "Su o giù",
@@ -12599,7 +12600,7 @@
         "GONE_QUIET": "Non compare più",
         "NOT_CHECKED": "Non compare ancora"
       },
-      "chartTitle": "Tu e i tuoi concorrenti",
+      "chartTitle": "Tu e i tuoi siti seguiti",
       "empty": "Ancora nessun sito da mostrare.",
       "measures": {
         "estimatedTraffic": "Traffico organico",
@@ -12618,9 +12619,9 @@
         "UP": "Su",
         "DOWN": "Giù"
       },
-      "findCompetitor": "Cerca un concorrente…",
-      "movesEmpty": "Non segui ancora nessun concorrente.",
-      "notChecked": "I concorrenti sono controllati una volta al mese. L'ultimo controllo è stato il {day}."
+      "findCompetitor": "Cerca un sito seguito…",
+      "movesEmpty": "Non segui ancora nessun sito.",
+      "notChecked": "I siti seguiti sono controllati una volta al mese. L'ultimo controllo è stato il {day}."
     },
     "organic": {
       "kinds": {
@@ -12633,10 +12634,10 @@
     },
     "gap": {
       "title": "Divario di contenuti",
-      "description": "Per quali ricerche si posizionano i concorrenti e questo sito no? Prima le più cercate: le lacune da colmare.",
-      "ceiling": "Letto dalle ricerche conservate per ogni concorrente, quelle che gli portano più visite. Una ricerca per cui questo sito si posiziona fuori dal proprio elenco conservato può comparire qui come mancante.",
+      "description": "Le ricerche per cui i tuoi siti seguiti si posizionano e tu no. Prima le più cercate.",
+      "ceiling": "Letto dalle ricerche conservate per ogni sito seguito, quelle che gli portano più visite. Una ricerca per cui questo sito si posiziona fuori dal proprio elenco conservato può comparire qui come mancante.",
       "searchPlaceholder": "Cerca parole chiave…",
-      "rivalsFilter": "Concorrenti posizionati",
+      "rivalsFilter": "Siti seguiti posizionati",
       "anyRivals": "Almeno uno",
       "atLeast": "Almeno {count}",
       "columns": {
@@ -12650,14 +12651,14 @@
       "hints": {
         "volume": "Ricerche al mese",
         "kd": "Quanto è difficile arrivare nella prima pagina di Google per questa ricerca, da 0 (facile) a 100 (difficilissimo)",
-        "position": "Dove si posiziona questo concorrente su Google per la ricerca. – significa che non si posiziona.",
-        "traffic": "Visite al mese stimate che questa ricerca porta al concorrente. “<1” significa meno di una visita al mese.",
+        "position": "Dove si posiziona questo sito seguito su Google per la ricerca. – significa che non si posiziona.",
+        "traffic": "Visite al mese stimate che questa ricerca porta al sito seguito. “<1” significa meno di una visita al mese.",
         "competitor": "Apri le pagine di {host}"
       },
-      "empty": "Nessun divario trovato per ora. Si riempie quando questo sito e i suoi concorrenti sono stati controllati.",
+      "empty": "Nessun divario trovato per ora. Si riempie quando questo sito e i suoi siti seguiti sono stati controllati.",
       "noMatch": "Nessuna parola chiave corrisponde.",
       "notices": {
-        "competitor": "Il divario di contenuti è per i tuoi siti: le ricerche per cui i concorrenti si posizionano e tu no.",
+        "competitor": "Il divario di contenuti è solo per i tuoi siti.",
         "competitorLink": "Apri il divario di contenuti di {host}"
       }
     },
@@ -12820,12 +12821,12 @@
         "middle": "Il sito a metà del tuo mercato",
         "more": "Siti del tuo mercato con più visitatori di te"
       },
-      "description": "Il tuo sito accanto ai tuoi concorrenti e agli altri siti che si posizionano per le tue parole chiave. Fai clic su un concorrente per vedere come si confronta con te.",
+      "description": "Il tuo sito accanto ai tuoi siti seguiti e agli altri siti che si posizionano per le tue parole chiave. Fai clic su un sito per vedere come si confronta con te.",
       "chartTitle": "Mappa competitiva",
       "chartHint": "Ogni punto è un sito. Più è a destra, per più parole chiave si posiziona. Più è in alto, più visite riceve da Google.",
       "roles": {
         "YOU": "Il tuo sito",
-        "RIVAL": "I tuoi concorrenti",
+        "RIVAL": "Siti seguiti",
         "FOUND": "Concorrenti organici"
       },
       "axes": {
@@ -12851,7 +12852,7 @@
       "noMatch": "Nessun sito corrisponde.",
       "role": {
         "YOU": "Il tuo sito",
-        "RIVAL": "Tuo concorrente",
+        "RIVAL": "Sito seguito",
         "FOUND": "Concorrente organico"
       },
       "show": "Mostra",
@@ -12926,7 +12927,7 @@
       "noAnchor": "Nessuna parola (un'immagine o un indirizzo nudo)",
       "empty": "Nessun anchor raccolto ancora.",
       "noMatch": "Nessun anchor corrisponde.",
-      "competitor": "Le parole usate nei link vengono raccolte solo per i tuoi siti web. Per un concorrente si conservano i totali dei link e i siti che rimandano a lui, in Domini di riferimento."
+      "competitor": "Le parole usate nei link vengono raccolte solo per i tuoi siti web. Per un sito seguito si conservano i totali dei link e i siti che rimandano a lui, in Domini di riferimento."
     },
     "backlinksBroken": {
       "title": "Backlink non funzionanti",
@@ -12946,7 +12947,7 @@
       },
       "empty": "Nessun backlink non funzionante trovato. Bene.",
       "noMatch": "Nessun backlink corrisponde.",
-      "competitor": "I link interrotti vengono raccolti solo per i tuoi siti web: sono link da riparare, e solo i tuoi si possono riparare. Per un concorrente si conservano i totali dei link e i siti che rimandano a lui.",
+      "competitor": "I backlink interrotti vengono trovati solo per i tuoi siti, perché solo tu puoi ripararli.",
       "chartTitle": "Backlink interrotti nel tempo",
       "measure": "Backlink interrotti"
     },
@@ -13097,7 +13098,7 @@
       "empty": "Non ancora visitato. Il primo audit del sito parte con la prossima raccolta.",
       "noIssues": "Nessun problema trovato. Bene.",
       "noMatch": "Nessun problema corrisponde.",
-      "competitor": "I concorrenti non vengono scansionati. L'audit del sito è per i tuoi siti web: ognuno viene scansionato una volta al mese, e ciò che la scansione trova alimenta il suo audit, l'elenco delle sue pagine e i suoi controlli di ricerca AI. Un concorrente viene confrontato invece su traffico, parole chiave, link e risposte AI.",
+      "competitor": "L'audit del sito è solo per i tuoi siti. Un sito seguito viene confrontato invece su traffico, parole chiave, link e risposte AI.",
       "turnedAway": {
         "BLOCKED": "{count, plural, =0 {Nessuna pagina scansionata} =1 {1 pagina scansionata} other {# pagine scansionate}}: probabilmente il sito ha bloccato il nostro crawler, quindi questo audit non è completo.",
         "ROBOTS": "{count, plural, =0 {Nessuna pagina scansionata} =1 {1 pagina scansionata} other {# pagine scansionate}}: il robots.txt del sito chiede ai crawler di non entrare, quindi questo audit non è completo.",
@@ -13127,12 +13128,12 @@
       "findLabel": "Trova un sito",
       "findPlaceholder": "Trova un sito…",
       "yourSites": "Siti web",
-      "totals": "{sites, plural, =1 {1 sito} other {# siti}} · {competitors, plural, =0 {nessun concorrente} =1 {1 concorrente} other {# concorrenti}}",
+      "totals": "{sites, plural, =1 {1 sito} other {# siti}} · {competitors, plural, =0 {nessun sito seguito} =1 {1 sito seguito} other {# siti seguiti}}",
       "websites": "Siti",
       "alone": "Non abbinati",
-      "competitors": "{count, plural, =0 {Nessun concorrente} =1 {1 concorrente} other {# concorrenti}}",
-      "showCompetitors": "Mostra i concorrenti di {host}",
-      "hideCompetitors": "Nascondi i concorrenti di {host}",
+      "competitors": "{count, plural, =0 {Nessun sito seguito} =1 {1 sito seguito} other {# siti seguiti}}",
+      "showCompetitors": "Mostra i siti seguiti per {host}",
+      "hideCompetitors": "Nascondi i siti seguiti per {host}",
       "more": "Mostra altri {count}",
       "noMatch": "Nessun sito corrisponde.",
       "keepsPage": "Cambiando sito resti su {page}"
@@ -13781,7 +13782,7 @@
           "readDetail": "{count, plural, =1 {Volte, su 1 domanda} other {Volte, su # domande}}",
           "cited": "Poi citate",
           "citedOf": "{count} su {of}",
-          "rivalsShare": "pagine dei concorrenti {share}%",
+          "rivalsShare": "pagine dei siti seguiti {share}%",
           "least": "Più lette, meno citate",
           "leastDetail": "{read, plural, =1 {Letta una volta} other {Letta # volte}}, {cited, plural, =0 {mai citata} =1 {citata una volta} other {citata # volte}}",
           "beats": "Ti batte più spesso",
@@ -13793,7 +13794,7 @@
         "everyone": "Di tutti",
         "whoseFilters": {
           "YOURS": "Tue",
-          "RIVAL": "Dei concorrenti",
+          "RIVAL": "Dei siti seguiti",
           "OTHER": "Altre"
         },
         "whose": {
@@ -13851,9 +13852,9 @@
     "radar": {
       "title": "Radar del marchio",
       "eye": {
-        "rivalsNotYou": "Domande che nominano i concorrenti e non te"
+        "rivalsNotYou": "Domande che nominano i siti seguiti e non te"
       },
-      "description": "Quanto spesso le risposte IA nominano te e i tuoi concorrenti, su tutte le domande che le persone fanno, non solo quelle che monitori.",
+      "description": "Quanto spesso le risposte IA nominano te e i tuoi siti seguiti. Conta ogni domanda che le persone fanno, non solo quelle che monitori.",
       "where": "Risposte IA di Google · {place}",
       "you": "{name} · tu",
       "youShort": "Tu",
@@ -13871,13 +13872,13 @@
       "notice": "Letto dalle risposte IA di Google nel tuo paese: l'AI Overview in cima ai risultati. Non scegli tu le domande, quindi mostra dove compari dove non avresti mai pensato di chiedere. Le tue domande monitorate, sotto Risposte IA, coprono ChatGPT, Gemini, Google AI Mode, Claude e Perplexity. {cost} per ogni controllo, ogni sito, una volta al mese.",
       "noticeUnpriced": "Letto dalle risposte IA di Google nel tuo paese: l'AI Overview in cima ai risultati. Non scegli tu le domande, quindi mostra dove compari dove non avresti mai pensato di chiedere. Le tue domande monitorate, sotto Risposte IA, coprono ChatGPT, Gemini, Google AI Mode, Claude e Perplexity. Letto una volta al mese.",
       "chartTitle": "Quota di voce al mese",
-      "chartHint": "Dati mensili, ultimi 12 mesi. Di tutte le risposte IA che nominano te o un concorrente che segui, la quota che nomina ogni attività.",
+      "chartHint": "Dati mensili, ultimi 12 mesi. Di tutte le risposte IA che nominano te o un sito che segui, la quota che nomina ogni attività.",
       "chartMonth": "Mese",
-      "rivalsTitle": "Tu contro i concorrenti",
+      "rivalsTitle": "Tu contro i tuoi siti seguiti",
       "rivalsDescription": "L'ultimo mese. \"Chieste al mese\" somma quanto spesso vengono fatte le domande dietro le citazioni di ogni attività.",
-      "youAndRivals": "{count, plural, =0 {solo tu} =1 {tu e 1 concorrente} other {tu e # concorrenti}}",
+      "youAndRivals": "{count, plural, =0 {solo tu} =1 {tu e 1 sito seguito} other {tu e # siti seguiti}}",
       "rivalsEmpty": "Ancora niente di letto: il Radar del marchio viene letto una volta al mese, dal prossimo controllo.",
-      "questionsTitle": "Domande in cui l'IA nomina te o un concorrente",
+      "questionsTitle": "Domande in cui l'IA nomina te o un sito seguito",
       "questionsDescription": "Domande vere fatte a Google. Monitorane una per farla a ogni controllo, a ogni assistente.",
       "questionsEmpty": "Ancora nessuna domanda letta: il Radar del marchio viene letto una volta al mese, dal prossimo controllo.",
       "columns": {
@@ -13889,7 +13890,7 @@
         "pages": "Pagine citate",
         "question": "Domanda",
         "you": "Tu",
-        "rivals": "Concorrenti nominati",
+        "rivals": "Seguiti",
         "yourPage": "Tua pagina citata",
         "actions": "Azioni"
       },
@@ -13903,10 +13904,10 @@
         "description": "I siti che le risposte IA di Google citano quando parlano del tuo tipo di lavoro, e se vieni citato accanto a loro.",
         "figures": {
           "cited": "Siti citati",
-          "citedDetail": "In risposte che nominano te o un concorrente",
+          "citedDetail": "In risposte che nominano te o un sito seguito",
           "there": "Sei presente",
           "thereDetail": "Citati in risposte che ti nominano",
-          "missing": "Concorrenti presenti, tu no",
+          "missing": "Siti seguiti presenti, tu no",
           "missingDetail": "Posti dove farsi elencare o citare",
           "own": "Il tuo sito",
           "ownDetail": "{count, plural, =0 {Volte citato, da nessuna delle tue pagine} =1 {Volte citato, da 1 delle tue pagine} other {Volte citato, da # delle tue pagine}}"
@@ -13919,12 +13920,12 @@
           "NEWS": "Notizie",
           "FORUM": "Forum",
           "REVIEWS": "Siti di recensioni",
-          "RIVAL": "Concorrenti"
+          "RIVAL": "Siti seguiti"
         },
         "thereFilter": "Tu presente",
         "either": "Entrambi",
         "thereFilters": {
-          "missing": "Concorrenti presenti, tu no",
+          "missing": "Siti seguiti presenti, tu no",
           "there": "Sei presente"
         },
         "kinds": {
@@ -13935,19 +13936,19 @@
           "VIDEO": "Video",
           "REFERENCE": "Riferimento",
           "WEBSITE": "Sito",
-          "RIVAL": "Concorrente",
+          "RIVAL": "Sito seguito",
           "YOURS": "Tuo"
         },
         "there": {
           "beside": "{count, plural, =1 {Accanto a te una volta} other {Accanto a te # volte}}",
-          "missing": "{count, plural, =1 {Non accanto a te · 1 concorrente sì} other {Non accanto a te · # concorrenti sì}}"
+          "missing": "{count, plural, =1 {Non accanto a te · 1 sito seguito sì} other {Non accanto a te · # siti seguiti sì}}"
         },
         "columns": {
           "website": "Sito",
           "kind": "Tipo",
           "times": "Volte citato",
           "you": "Accanto a te",
-          "rivals": "Accanto ai concorrenti",
+          "rivals": "Seguiti",
           "there": "Tu presente",
           "page": "Pagina",
           "whose": "Di chi",
@@ -13956,7 +13957,7 @@
         "noMatch": "Nessun sito corrisponde.",
         "empty": "Ancora niente di letto: il Radar del marchio viene letto una volta al mese, dal prossimo controllo.",
         "pagesTitle": "Pagine più citate dall'IA",
-        "pagesDescription": "Le singole pagine citate più spesso. Una guida di un concorrente citata più volte è una pagina a cui vale la pena rispondere con una tua.",
+        "pagesDescription": "Le singole pagine citate più spesso. Una guida di un sito seguito citata più volte è una pagina a cui vale la pena rispondere con una tua.",
         "topPages": "le più citate",
         "pagesEmpty": "Ancora nessuna pagina citata."
       }
@@ -14040,11 +14041,11 @@
       "noMatch": "Nessuna pagina corrisponde.",
       "empty": "Ancora nessuna pagina che ti nomina: il web viene cercato ogni settimana, dal prossimo controllo.",
       "rivals": {
-        "title": "Citazioni sul web contro i concorrenti",
+        "title": "Citazioni sul web contro i siti seguiti",
         "eye": {
-          "middle": "Il concorrente a metà"
+          "middle": "Il sito seguito a metà"
         },
-        "description": "Quanto spesso il web nomina te e i concorrenti che segui, e come parla di ciascuno.",
+        "description": "Quanto spesso il web nomina te e i tuoi siti seguiti, e come parla di ciascuno.",
         "figures": {
           "share": "La tua quota di citazioni",
           "shareDetail": "{place}° su {of} · {period}",
@@ -14057,7 +14058,7 @@
         },
         "chartTitle": "Nuove citazioni",
         "chartHint": "Nuove pagine che nominano ogni attività, {byStep}.",
-        "youAndRivals": "{count, plural, =0 {solo tu} =1 {tu e 1 concorrente} other {tu e # concorrenti}} · {period}",
+        "youAndRivals": "{count, plural, =0 {solo tu} =1 {tu e 1 sito seguito} other {tu e # siti seguiti}} · {period}",
         "columns": {
           "business": "Attività",
           "mentions": "Citazioni",
@@ -14071,14 +14072,14 @@
       },
       "listed": {
         "title": "Dove farsi elencare",
-        "description": "Directory, siti di recensioni e stampa di cui si fidano le risposte IA di Google nel tuo settore, o che collegano i tuoi concorrenti, dove i concorrenti compaiono e tu no. Prima i migliori.",
+        "description": "Directory, siti di recensioni e stampa dove i tuoi siti seguiti compaiono e tu no. L'IA di Google li cita, o collegano i tuoi siti seguiti. Prima i migliori.",
         "figures": {
           "places": "Posti dove essere",
-          "placesDetail": "I concorrenti ci sono, tu no",
+          "placesDetail": "I siti seguiti ci sono, tu no",
           "quoted": "Citati dall'IA",
           "quotedDetail": "Di questi compaiono nelle risposte IA sul tuo lavoro",
-          "links": "Collegano {count} concorrenti o più",
-          "linksDetail": "Dai backlink dei concorrenti",
+          "links": "Collegano {count} siti seguiti o più",
+          "linksDetail": "Dai backlink dei siti seguiti",
           "there": "Già presente",
           "thereDetail": "Posti dove sei citato accanto o nominato"
         },
@@ -14100,20 +14101,20 @@
         "bestFirst": "prima i migliori",
         "why": {
           "quoted": "{count, plural, =1 {Citato dall'IA una volta} other {Citato dall'IA # volte}}",
-          "links": "{count, plural, =1 {collega 1 concorrente} other {collega # concorrenti}}"
+          "links": "{count, plural, =1 {collega 1 sito seguito} other {collega # siti seguiti}}"
         },
-        "rivalsCount": "{count} concorrenti",
+        "rivalsCount": "{count} siti seguiti",
         "columns": {
           "website": "Sito",
           "kind": "Tipo",
           "why": "Perché conta",
-          "rivals": "Concorrenti presenti",
+          "rivals": "Seguiti",
           "strength": "Forza",
           "actions": "Azioni"
         },
         "visit": "Visita",
         "noMatch": "Nessun posto corrisponde.",
-        "empty": "Ancora nessun posto: dalla lettura mensile del Radar del marchio e dai link dei concorrenti, dal prossimo controllo."
+        "empty": "Ancora nessun posto. Arriveranno dopo il prossimo controllo, dal Radar del marchio e dai link dei tuoi siti seguiti."
       }
     },
     "websiteRecord": {
@@ -14126,19 +14127,19 @@
       "visit": "Visita {host}",
       "labels": {
         "namesYou": "Ti nomina",
-        "rivalsNotYou": "Rimanda a {count, plural, one {# concorrente} other {# concorrenti}}, non a te"
+        "rivalsNotYou": "Rimanda a {count, plural, one {# sito seguito} other {# siti seguiti}}, non a te"
       },
       "figures": {
-        "besideRivals": "Citato accanto ai concorrenti",
+        "besideRivals": "Citato accanto ai siti seguiti",
         "besideRivalsDetail": "Volte · accanto a te {you}",
-        "linksTo": "Concorrenti a cui rimanda",
+        "linksTo": "Siti seguiti a cui rimanda",
         "linksToValue": "{count} su {of}",
         "linksToDetail": "Non a te",
         "linksToNone": "Nessuno, dai link condivisi dei concorrenti",
         "questions": "Domande a cui risponde",
         "questionsDetail": "Poste {asks} volte al mese",
         "strength": "La sua forza",
-        "strengthDetail": "Su 1.000, dai link condivisi dei concorrenti"
+        "strengthDetail": "Su 1.000, dai link condivisi dei siti seguiti"
       },
       "viewLabel": "Cosa mostra l'elenco",
       "views": {
@@ -14148,7 +14149,7 @@
       },
       "searchPlaceholder": "Cerca in questo elenco…",
       "noMatch": "Nessun risultato.",
-      "questionsEmpty": "L'IA di Google non lo ha citato per nessuna domanda su di te o sui concorrenti.",
+      "questionsEmpty": "L'IA di Google non lo ha citato per nessuna domanda su di te o sui siti seguiti.",
       "pagesEmpty": "Nessuna delle sue pagine è stata citata.",
       "whoEmpty": "Nessuna attività seguita.",
       "columns": {
@@ -14158,7 +14159,7 @@
         "page": "Sua pagina citata",
         "times": "Volte citata",
         "besideYou": "Accanto a te",
-        "besideRivals": "Accanto ai concorrenti",
+        "besideRivals": "Seguiti",
         "business": "Attività",
         "on": "Presenza",
         "beside": "Citato accanto a loro"
@@ -14183,17 +14184,17 @@
         "notNamed": "Non ti nomina",
         "tracked": "Seguita"
       },
-      "notFound": "Brand radar non legge più questa domanda per te o per i concorrenti.",
+      "notFound": "Brand radar non legge più questa domanda per te o per i siti seguiti.",
       "figures": {
         "asked": "Poste al mese",
         "askedDetail": "All'IA di Google, in {place}",
         "named": "Attività nominate",
         "namedFirst": "{name} per prima",
-        "namedNone": "Né te né i concorrenti",
+        "namedNone": "Né te né i siti seguiti",
         "pages": "Pagine citate",
         "pagesYours": "Tra queste la tua: {page}",
         "pagesNoneYours": "Nessuna tua",
-        "rivalPages": "Pagine dei concorrenti citate",
+        "rivalPages": "Pagine dei siti seguiti citate",
         "rivalPagesNone": "Nessuna"
       },
       "viewLabel": "Cosa mostra l'elenco",
@@ -14219,7 +14220,7 @@
       "missingBody": "Apri una pagina da Lette ma non citate o Siti citati dall'IA.",
       "description": {
         "YOURS": "La tua pagina · {address}",
-        "RIVAL": "Una pagina di un concorrente · {address}",
+        "RIVAL": "Una pagina di un sito seguito · {address}",
         "OTHER": "Una pagina su {host} · {address}"
       },
       "descriptionLoading": "Una pagina che le risposte IA leggono o citano",
@@ -14408,7 +14409,7 @@
         "movedSearches": "Ricerche che si sono mosse",
         "folderPages": "Vedi le pagine della cartella",
         "seeProblem": "Vedi il problema",
-        "seeRival": "Vedi il concorrente",
+        "seeRival": "Vedi il sito seguito",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
@@ -14418,27 +14419,27 @@
         "competitorReviews": "Recensioni dei concorrenti"
       },
       "website": {
-        "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui concorrenti.",
-        "onlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro, sempre accanto ai concorrenti e mai accanto a te.",
-        "mostlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro: {b} accanto ai concorrenti, {c} accanto a te.",
+        "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui siti seguiti.",
+        "onlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro. Ogni volta è accanto ai tuoi siti seguiti, mai accanto a te.",
+        "mostlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro. Sono {b} accanto ai tuoi siti seguiti e {c} accanto a te.",
         "besideYou": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro, {c} accanto a te.",
-        "linksToRivals": "Rimanda a {count, plural, one {uno dei tuoi concorrenti} other {# dei tuoi concorrenti}} ({more}) e non a te.",
+        "linksToRivals": "Rimanda a {count, plural, one {uno dei tuoi siti seguiti} other {# dei tuoi siti seguiti}} ({more}) e non a te.",
         "namesYou": "{count, plural, one {Una delle sue pagine ti nomina.} other {# delle sue pagine ti nominano.}}",
         "notOnIt": "Nulla su questo sito ti nomina ancora.",
         "getListed": "Fatti elencare su {text}.",
-        "getMentioned": "Fai scrivere di te su {text}: è citato accanto ai concorrenti.",
+        "getMentioned": "Fai scrivere di te su {text}. L'IA di Google lo cita accanto ai tuoi siti seguiti.",
         "makeVideo": "Pubblica su {text} un breve video che risponda alle domande per cui è citato.",
         "joinForum": "Rispondi alle domande che le persone fanno su {text}, come attività.",
         "answerQuestion": "Rispondi a “{text}” sul tuo sito."
       },
       "question": {
-        "notFound": "Brand radar non legge più questa domanda per te o per i concorrenti.",
+        "notFound": "Brand radar non legge più questa domanda per te o per i siti seguiti.",
         "namesYou": "L'IA di Google risponde a questa domanda circa {a} volte al mese e ti nomina {b}°.",
         "namesOther": "L'IA di Google risponde a questa domanda circa {a} volte al mese e nomina per prima {text}; non nomina te.",
-        "namesNone": "L'IA di Google risponde a questa domanda circa {a} volte al mese senza nominare te o i concorrenti che segui.",
+        "namesNone": "L'IA di Google risponde a questa domanda circa {a} volte al mese senza nominare te o i tuoi siti seguiti.",
         "yourPage": "Cita la tua pagina {text}.",
         "noPage": "Nessuna delle tue pagine è citata.",
-        "rivalPages": "{count, plural, one {Cita una pagina dei tuoi concorrenti, {text}.} other {Cita # pagine dei tuoi concorrenti, tra cui {text}.}}",
+        "rivalPages": "{count, plural, one {Cita una pagina dei tuoi siti seguiti, {text}.} other {Cita # pagine dei tuoi siti seguiti, tra cui {text}.}}",
         "answerOnPage": "Rispondi nelle prime righe di una pagina del tuo sito.",
         "getListedOn": "Fatti elencare su {text}, che viene citato."
       },
@@ -14470,22 +14471,22 @@
       },
       "radarOverview": {
         "noReading": "Ancora nessuna lettura: Brand radar legge le risposte dell'IA di Google una volta al mese, dal prossimo controllo.",
-        "behindLeader": "L'IA di Google ti nomina in {a} risposte questo mese: il {b}% della quota di voce, contro il {c}% di {text}, in testa.",
-        "youLead": "L'IA di Google ti nomina in {a} risposte questo mese: il {b}% della quota di voce, più di qualsiasi concorrente che segui.",
+        "behindLeader": "L'IA di Google ti nomina in {count, plural, one {# risposta} other {# risposte}} questo mese: il {b}% della quota di voce, contro il {c}% di {text}, in testa.",
+        "youLead": "L'IA di Google ti nomina in {count, plural, one {# risposta} other {# risposte}} questo mese. La tua quota di voce è il {b}%. Nessun sito seguito ne ha di più.",
         "upMonth": "Sono {a} in più del mese prima.",
         "downMonth": "Sono {a} in meno del mese prima.",
-        "missingQuestion": "Per “{text}”, chiesta {a} volte al mese, vengono nominati i concorrenti e non tu.",
+        "missingQuestion": "Per “{text}”, chiesta {a} volte al mese, vengono nominati i siti seguiti e non tu.",
         "answerQuestion": "Rispondi a “{text}” sul tuo sito.",
         "seeLeader": "Guarda per quali domande viene nominato {text} e tu no."
       },
       "radarSources": {
         "noReading": "Ancora nessuna lettura: Brand radar legge le risposte dell'IA di Google una volta al mese, dal prossimo controllo.",
         "websitesQuoted": "L'IA di Google cita {a} siti in queste risposte; {b} compaiono in risposte che ti nominano.",
-        "placesMissing": "{count, plural, one {# sito citato accanto ai tuoi concorrenti non compare} other {# siti citati accanto ai tuoi concorrenti non compaiono}} mai accanto a te, {text} più spesso.",
+        "placesMissing": "{count, plural, one {# sito citato accanto ai tuoi siti seguiti non compare} other {# siti citati accanto ai tuoi siti seguiti non compaiono}} mai accanto a te, {text} più spesso.",
         "ownPages": "Il tuo sito è citato {count, plural, one {una volta} other {# volte}}.",
         "ownPagesNone": "Nessuna di queste risposte cita una pagina del tuo sito.",
-        "getOnto": "Fatti elencare su {text}: l'IA di Google lo cita accanto ai tuoi concorrenti e mai accanto a te.",
-        "workThrough": "Passa in rassegna gli altri posti dove sono elencati i tuoi concorrenti e tu no."
+        "getOnto": "Fatti elencare su {text}. L'IA di Google lo cita accanto ai tuoi siti seguiti e mai accanto a te.",
+        "workThrough": "Passa in rassegna gli altri posti dove sono elencati i tuoi siti seguiti e tu no."
       },
       "overviewGaps": {
         "noChecks": "Nessuna ricerca è ancora stata controllata per una AI Overview.",
@@ -14507,8 +14508,8 @@
       },
       "aiShare": {
         "noAnswers": "Ancora nessuna risposta: le tue domande vengono poste agli assistenti IA al prossimo controllo.",
-        "noneNamed": "Nessuna risposta nomina ancora te o un concorrente che segui.",
-        "youLead": "Hai il {a}% delle menzioni tra gli assistenti IA, più di qualsiasi concorrente che segui.",
+        "noneNamed": "Nessuna risposta nomina ancora te o un sito che segui.",
+        "youLead": "Hai il {a}% delle menzioni tra gli assistenti IA, più di qualsiasi sito che segui.",
         "behindLeader": "Hai il {a}% delle menzioni tra gli assistenti IA; {text} è in testa con il {b}%.",
         "weakestEngine": "{engine} ti nomina meno di tutti: il {a}% delle sue menzioni.",
         "seeLeader": "Guarda dove viene nominato {text} e tu no.",
@@ -14568,7 +14569,7 @@
         "nothingRead": "L'app di ChatGPT non ha ancora aperto una pagina per le tue domande.",
         "noneRead": "L'app di ChatGPT ha letto altri siti per le tue domande, e nessuna tua pagina.",
         "seeCited": "Guarda le tue pagine a cui le risposte IA rimandano.",
-        "winRate": "Le tue pagine sono citate nel {a}% delle risposte che le leggono; quelle dei concorrenti nel {b}%.",
+        "winRate": "Le tue pagine sono citate nel {a}% delle risposte che le leggono. Quelle dei tuoi siti seguiti nel {b}%.",
         "winRateAlone": "Le tue pagine sono citate nel {a}% delle risposte che le leggono.",
         "readMost": "{text} è stata letta {count, plural, one {una volta} other {# volte}} e citata in {b} di quelle risposte.",
         "beatsYou": "{text} viene citato al tuo posto più spesso: in {count, plural, one {# risposta} other {# risposte}} che hanno letto la tua pagina.",
@@ -14697,19 +14698,19 @@
         "askForLink": "Chiedi a {text} di mettere un link dove ti nomina."
       },
       "mentionsRivals": {
-        "none": "Non è ancora stata trovata una pagina che nomina te o un concorrente che segui.",
-        "lead": "Hai il {a}% delle pagine che nominano te e i concorrenti che segui, più di ognuno di loro.",
-        "behind": "Hai il {a}% delle pagine che nominano te e i concorrenti che segui; {text} è in testa con il {b}%.",
+        "none": "Non è ancora stata trovata una pagina che nomina te o un sito che segui.",
+        "lead": "Hai il {a}% delle pagine che nominano te e i siti che segui, più di ognuno di loro.",
+        "behind": "Hai il {a}% delle pagine che nominano te e i tuoi siti seguiti. {text} è in testa con il {b}%.",
         "upMonth": "{count, plural, one {È # pagina in più} other {Sono # pagine in più}} {period, select, thisWeek {degli stessi giorni della settimana scorsa} lastWeek {della settimana precedente} thisMonth {degli stessi giorni del mese scorso} lastMonth {del mese precedente} last3Months {dei 3 mesi precedenti} last6Months {dei 6 mesi precedenti} other {dei 12 mesi precedenti}}.",
         "downMonth": "{count, plural, one {È # pagina in meno} other {Sono # pagine in meno}} {period, select, thisWeek {degli stessi giorni della settimana scorsa} lastWeek {della settimana precedente} thisMonth {degli stessi giorni del mese scorso} lastMonth {del mese precedente} last3Months {dei 3 mesi precedenti} last6Months {dei 6 mesi precedenti} other {dei 12 mesi precedenti}}.",
         "seeLeader": "Guarda dove viene nominato {text} e tu no.",
-        "getListed": "Fatti elencare sui siti che nominano i tuoi concorrenti e non te."
+        "getListed": "Fatti elencare sui siti che nominano i tuoi siti seguiti e non te."
       },
       "mentionsListed": {
-        "none": "Ancora nessun posto noto: arrivano dalle risposte IA di Google e dai link dei concorrenti, dal prossimo controllo.",
-        "everywhere": "Sei già su tutti i {a} posti dove sono i tuoi concorrenti.",
-        "places": "I tuoi concorrenti sono su {a} di questi {countB, plural, one {# posto} other {# posti}} e tu no.",
-        "mostRivals": "{text} ha {a} dei tuoi concorrenti e non te.",
+        "none": "Ancora nessun posto noto. Arriveranno dopo il prossimo controllo, dalle risposte IA di Google e dai link dei tuoi siti seguiti.",
+        "everywhere": "Sei già su tutti i {a} posti dove sono i tuoi siti seguiti.",
+        "places": "I tuoi siti seguiti sono su {a} di questi {countB, plural, one {# posto} other {# posti}} e tu no.",
+        "mostRivals": "{text} ha {a} dei tuoi siti seguiti e non te.",
         "strongest": "{text} è il più forte di questi.",
         "getOnto": "Fatti elencare su {text}."
       },
@@ -14725,11 +14726,11 @@
         "fixBroken": "Ripristina o reindirizza le pagine a cui puntano quei link."
       },
       "backlinksCompared": {
-        "none": "Ancora nessun backlink letto per te e i tuoi concorrenti.",
-        "lead": "{a} siti rimandano a te: più che a qualsiasi concorrente che segui.",
+        "none": "Ancora nessun backlink letto per te e i tuoi siti seguiti.",
+        "lead": "{a} siti rimandano a te, più che a qualsiasi tuo sito seguito.",
         "behind": "{a} siti rimandano a te; {b} a {text}, in testa.",
         "strongerRank": "{text} è il sito più forte per i suoi link: {a} contro il tuo {b}.",
-        "getListed": "Fatti elencare sui siti che linkano o citano i tuoi concorrenti e non te.",
+        "getListed": "Fatti elencare sui siti che linkano o citano i tuoi siti seguiti e non te.",
         "seeLeader": "Guarda dove viene nominato {text} e tu no."
       },
       "backlinksQuality": {
@@ -14899,17 +14900,17 @@
         "seeTopSearch": "Guarda chi è posizionato accanto a lei per “{text}”."
       },
       "competitors": {
-        "noRivals": "Non segui ancora nessun concorrente.",
+        "noRivals": "Non hai ancora nessun sito seguito.",
         "findRivals": "Guarda tutti i siti che si posizionano per le tue parole chiave.",
-        "notCompared": "I tuoi {a} concorrenti non sono ancora stati confrontati con te sulle ricerche.",
-        "leadAll": "{count, plural, one {Sei davanti al concorrente che segui sulle ricerche in comune.} other {Sei davanti a tutti i # concorrenti che segui sulle ricerche in comune.}}",
-        "leadOver": "Sei davanti a {a} dei {countB, plural, one {# concorrente} other {# concorrenti}} che segui sulle ricerche in comune.",
+        "notCompared": "I tuoi {a} siti seguiti non sono ancora stati confrontati con te sulle ricerche.",
+        "leadAll": "{count, plural, one {Sei davanti al sito che segui sulle ricerche in comune.} other {Sei davanti a tutti i # siti che segui sulle ricerche in comune.}}",
+        "leadOver": "Sei davanti a {a} dei {countB, plural, one {# sito} other {# siti}} che segui sulle ricerche in comune.",
         "trailMost": "{text} ti batte su {a} ricerche in comune; tu lo batti su {b}.",
         "seeRival": "Guarda le ricerche su cui {text} ti batte.",
-        "seeGap": "Guarda le ricerche per cui sono posizionati i tuoi concorrenti e tu no."
+        "seeGap": "Guarda le ricerche per cui sono posizionati i tuoi siti seguiti e tu no."
       },
       "competitorsRival": {
-        "noneShared": "Non condividi nessuna ricerca con questo concorrente nel controllo più recente.",
+        "noneShared": "Non condividi nessuna ricerca con questo sito seguito nel controllo più recente.",
         "shared": "Siete entrambi posizionati per {a} ricerche; è davanti su {b}.",
         "biggest": "La più grande: “{text}”, dove è {count}º e tu {countB}º.",
         "aheadOnAll": "Sei davanti su ogni ricerca in comune.",
@@ -14917,10 +14918,10 @@
         "seeGap": "Guarda le ricerche per cui è posizionato e tu no."
       },
       "competitorsGap": {
-        "none": "Nessun gap: i tuoi concorrenti non sono posizionati per ricerche in cui tu non ci sei, o non è ancora stato calcolato.",
-        "gap": "I tuoi concorrenti sono posizionati per {a} ricerche in cui tu non ci sei.",
+        "none": "Ancora nessun divario di contenuti. O ti posizioni per tutto ciò per cui si posizionano i tuoi siti seguiti, o non è ancora calcolato.",
+        "gap": "I tuoi siti seguiti sono posizionati per {a} ricerche in cui tu non ci sei.",
         "biggest": "La più grande: “{text}”, cercata {a} volte al mese.",
-        "everyRival": "Tutti i tuoi {countB} concorrenti sono posizionati per {a} di esse.",
+        "everyRival": "Tutti i tuoi {countB} siti seguiti sono posizionati per {a} di esse.",
         "seeSearch": "Guarda chi è posizionato per “{text}” e progetta una pagina."
       },
       "competitorsMap": {
@@ -14971,7 +14972,7 @@
       },
       "websites": {
         "none": "Non hai ancora nessun sito.",
-        "websites": "Hai {count, plural, one {# sito tuo} other {# siti tuoi}} e segui {countB, plural, one {# concorrente} other {# concorrenti}}.",
+        "websites": "Hai {count, plural, one {# sito tuo} other {# siti tuoi}} e {countB, plural, one {# sito seguito} other {# siti seguiti}}.",
         "mostDown": "{text} si è mosso di più nel controllo più recente: in calo su {a} ricerche, in salita su {b}.",
         "mostUp": "{text} è salito sul maggior numero di ricerche: {a}.",
         "notChecked": "Nessuno è ancora stato controllato.",
@@ -15001,7 +15002,7 @@
       "empty": "Nessuna loro pagina è ancora citata per le tue domande.",
       "andMore": " e {count, plural, one {# altra} other {altre #}}",
       "rivalTitle": "{count, plural, one {# pagina} other {# pagine}} · Cosa stanno costruendo: le loro pagine citate dagli assistenti AI",
-      "pageTitle": "{count, plural, one {# pagina di un concorrente} other {# pagine dei concorrenti}} · Pagine dei concorrenti citate dagli assistenti AI per le stesse domande",
+      "pageTitle": "{count, plural, one {# pagina} other {# pagine}} · Pagine dei siti seguiti citate dagli assistenti AI per le stesse domande",
       "columns": {
         "page": "Pagina",
         "citedBy": "Citata da",
@@ -15042,7 +15043,7 @@
       "goneTitle": "Un backlink"
     },
     "organicCompetitor": {
-      "description": "Un sito che si posiziona per alcune delle tue stesse parole chiave. Come si confronta con te e con i tuoi concorrenti.",
+      "description": "Un sito che si posiziona per alcune delle tue stesse parole chiave. Come si confronta con te e con i tuoi siti seguiti.",
       "missingTitle": "Nessun sito scelto",
       "missingBody": "Apri un sito dalla Panoramica dei concorrenti per vederlo qui.",
       "notFound": "Questo sito non è nel tuo mercato.",
@@ -15061,7 +15062,7 @@
         "yours": "Tuo: {value}"
       },
       "chart": {
-        "title": "Rispetto a te e ai tuoi concorrenti",
+        "title": "Rispetto a te e ai tuoi siti seguiti",
         "show": "Mostra",
         "by": {
           "traffic": "Traffico organico",
@@ -15087,8 +15088,8 @@
         "questionsHover": "Le domande poste a ciascun assistente",
         "namedYou": "Ti citano",
         "namedYouHover": "Risposte che ti citano, dalla risposta più recente di ciascun assistente",
-        "onlyRivals": "Solo rivali",
-        "onlyRivalsHover": "Domande in cui sono citati solo i rivali"
+        "onlyRivals": "Seguiti",
+        "onlyRivalsHover": "Domande in cui sono citati solo i siti seguiti"
       }
     },
     "site": {
@@ -15342,10 +15343,10 @@
         "show": "Mostra",
         "every": "Tutte le aziende",
         "kinds": {
-          "watched": "Tu e i rivali",
+          "watched": "Tu e i siti seguiti",
           "new": "Aziende che non segui"
         },
-        "notWatched": "Solo tu e i tuoi rivali avete una quota",
+        "notWatched": "Solo tu e i tuoi siti seguiti avete una quota",
         "mapOff": "Non sulla mappa",
         "columns": {
           "cards": "Schede",
@@ -15360,7 +15361,7 @@
     "business": {
       "back": "Aziende",
       "you": "Il tuo sito · {host}",
-      "rival": "Un rivale · {host}",
+      "rival": "Un sito seguito · {host}",
       "other": "Un'azienda che non segui · {host}",
       "otherNoWebsite": "Un'azienda che non segui",
       "open": "Apri il sito",
@@ -15371,7 +15372,7 @@
         "shareWhen": "Di tutte le volte che un assistente ha citato un'azienda {when}",
         "named": "Citata",
         "namedDetail": "Volte in cui una risposta AI l'ha citata {when}",
-        "notWatched": "Solo tu e i tuoi rivali avete una quota",
+        "notWatched": "Solo tu e i tuoi siti seguiti avete una quota",
         "cards": "Schede",
         "rating": "Voto",
         "ratingDetail": "{count, plural, =0 {Su Google} one {Su Google, da # recensione} other {Su Google, da # recensioni}}",
@@ -15422,10 +15423,10 @@
       },
       "chart": {
         "title": "Chi riceve i link",
-        "hint": "C'è una linea per le tue pagine, quelle dei rivali e gli altri siti. Più in alto ha ricevuto una quota maggiore dei link {when}. Spunta le pagine nella tabella per disegnare solo quelle.",
+        "hint": "C'è una linea per le tue pagine, quelle dei siti seguiti e gli altri siti. Più in alto ha ricevuto una quota maggiore dei link {when}. Spunta le pagine nella tabella per disegnare solo quelle.",
         "hintTicked": "{count, plural, one {La pagina che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =2 {Le due pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =3 {Le tre pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =4 {Le quattro pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =5 {Le cinque pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} other {Le # pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.}}",
         "you": "Le tue pagine",
-        "rivals": "Pagine dei rivali",
+        "rivals": "Pagine dei siti seguiti",
         "others": "Altri siti",
         "home": "Pagina iniziale"
       },
@@ -15522,13 +15523,13 @@
         "place": "La tua posizione",
         "placeValue": "{place}º",
         "outOf": "Su {count} aziende che segui",
-        "closest": "Rivale più vicino",
+        "closest": "Sito seguito più vicino",
         "closestShare": "Quota del {share}",
         "namesMost": "Ti cita di più",
         "namesMostShare": "Quota del {share}"
       },
       "chart": {
-        "title": "La tua quota contro i tuoi rivali",
+        "title": "La tua quota contro i tuoi siti seguiti",
         "hint": "Ogni linea è un'azienda. Più in alto significa una quota maggiore {when}."
       },
       "table": {
@@ -15546,22 +15547,22 @@
           "named": "Citata",
           "namedHover": "Risposte che la citano"
         },
-        "empty": "Ancora nessuna azienda da mostrare. Chiedici di aggiungere i rivali che vuoi seguire.",
+        "empty": "Ancora nessuna azienda da mostrare. Chiedici di aggiungere i siti che vuoi seguire.",
         "noMatch": "Nessuna azienda corrisponde."
       }
     },
     "mentions": {
       "title": "Menzioni",
-      "description": "Dove gli assistenti AI citano te, e dove citano i tuoi rivali.",
+      "description": "Dove gli assistenti AI citano te, e dove citano i tuoi siti seguiti.",
       "chart": {
-        "title": "Quanto spesso gli assistenti AI citano te e i tuoi rivali",
+        "title": "Quanto spesso gli assistenti AI citano te e i tuoi siti seguiti",
         "hint": "Ogni linea è un sito. Più in alto significa più risposte che lo citano {when}. {counting}",
         "countAll": "Spunta delle domande nella tabella per contare solo quelle.",
         "countSome": "{count, plural, one {Si conta solo la domanda che hai spuntato.} other {Si contano solo le # domande che hai spuntato.}}",
         "inMonth": "a {month}",
         "fromTo": "dal {from} al {to}",
-        "rivals": "Rivali",
-        "everyRival": "Tutti i rivali",
+        "rivals": "Siti seguiti",
+        "everyRival": "Tutti i siti seguiti",
         "assistants": "Assistenti",
         "everyAssistant": "Tutti gli assistenti",
         "you": "Tu",
@@ -15575,17 +15576,17 @@
         "show": "Mostra",
         "allQuestions": "Tutte le domande",
         "kinds": {
-          "rivalsOnly": "Solo rivali",
-          "none": "Né tu né un rivale",
-          "both": "Tu e i rivali",
+          "rivalsOnly": "Solo siti seguiti",
+          "none": "Né tu né un sito seguito",
+          "both": "Tu e i siti seguiti",
           "youOnly": "Solo tu"
         },
         "columns": {
           "question": "Domanda",
           "you": "Tu",
           "youHover": "Quanti assistenti ti hanno citato",
-          "rivals": "Rivali",
-          "rivalsHover": "I rivali citati da un assistente"
+          "rivals": "Seguiti",
+          "rivalsHover": "I siti seguiti citati da un assistente"
         },
         "tickLabel": "Conta “{question}” nel grafico",
         "tickHeading": "Nel grafico",
@@ -15604,20 +15605,20 @@
       "notFoundDescription": "Torna a Menzioni e scegli una delle tue domande.",
       "cut": "Sono mostrate solo le {most} risposte più recenti di ogni assistente.",
       "chart": {
-        "title": "Quanto spesso gli assistenti AI hanno citato te e i tuoi rivali",
+        "title": "Quanto spesso gli assistenti AI hanno citato te e i tuoi siti seguiti",
         "hint": "Ogni linea è un sito, a ogni controllo dal {from} al {to}. Più in alto significa più assistenti che l'hanno citato a quel controllo. Il grafico usa solo gli assistenti che hai spuntato nel menu Assistenti.",
         "waiting": "{count, plural, one {A {engines} non è ancora stata fatta questa domanda.} other {A {engines} non è ancora stata fatta questa domanda.}}"
       },
       "boxes": {
-        "rivalsOnly": "Hanno citato solo i tuoi rivali",
+        "rivalsOnly": "Hanno citato solo i tuoi siti seguiti",
         "namedYou": "Ti hanno citato",
-        "none": "Non hanno citato né te né un rivale",
+        "none": "Non hanno citato né te né un sito seguito",
         "outOf": "Su {count} risposte",
         "namedYouDetail": "Su {count} risposte, {only} hanno citato solo te."
       },
       "table": {
         "title": "La risposta di ogni assistente a ogni controllo",
-        "description": "Prima vengono le risposte che hanno citato solo i tuoi rivali. Premi una riga per leggere la risposta e vedere chi altro ha citato.",
+        "description": "Prima vengono le risposte che hanno citato solo i tuoi siti seguiti. Premi una riga per leggere la risposta e vedere chi altro ha citato.",
         "every": "Tutte le risposte",
         "open": "Leggi la risposta di {engine} del {day}",
         "whoElse": "Chi altro ha citato {engine}",
@@ -15662,7 +15663,7 @@
           "VIDEO": "Video",
           "REFERENCE": "Riferimento",
           "WEBSITE": "Sito web",
-          "RIVAL": "Concorrente",
+          "RIVAL": "Sito seguito",
           "YOURS": "Tuo"
         },
         "many": {
@@ -15673,13 +15674,13 @@
           "VIDEO": "Video",
           "REFERENCE": "Riferimenti",
           "WEBSITE": "Siti web",
-          "RIVAL": "Concorrenti",
+          "RIVAL": "Siti seguiti",
           "YOURS": "Tuoi"
         }
       },
       "overview": {
         "title": "Brand radar",
-        "description": "Quanto spesso le AI Overview di Google nominano te e i tuoi concorrenti. Non scegli tu le domande. Sono domande vere che le persone cercano su Google.",
+        "description": "Quanto spesso le AI Overview di Google nominano te e i tuoi siti seguiti. Non scegli tu le domande. Sono domande vere che le persone cercano su Google.",
         "you": "Tu",
         "place": "{place}º",
         "figures": {
@@ -15687,7 +15688,7 @@
           "namedDetail": "Volte in cui un'AI Overview ti ha nominato a {month}",
           "share": "La tua quota",
           "shareDetail": "Sei {place}º delle {of} attività che segui",
-          "rivalsOnly": "Solo i tuoi concorrenti",
+          "rivalsOnly": "Solo i tuoi siti seguiti",
           "rivalsOnlyDetail": "Domande cercate circa {searched} volte al mese",
           "pages": "Tue pagine citate",
           "pagesDetail": "{count, plural, =0 {In nessuna delle AI Overview che ti hanno nominato} =1 {In 1 delle AI Overview che ti hanno nominato} other {In # delle AI Overview che ti hanno nominato}}"
@@ -15713,31 +15714,31 @@
           "searchedHover": "Quante volte al mese le persone la cercano su Google, in {place}",
           "you": "Tu",
           "youHover": "Dove l'AI Overview ti ha nominato",
-          "rivals": "Concorrenti",
-          "rivalsHover": "I concorrenti nominati dall'AI Overview",
+          "rivals": "Seguiti",
+          "rivalsHover": "I siti seguiti nominati dall'AI Overview",
           "track": "Segui"
         }
       },
       "websites": {
         "title": "Siti citati dall'AI",
-        "description": "I siti che le AI Overview di Google citano quando nominano te o un concorrente.",
+        "description": "I siti che le AI Overview di Google citano quando nominano te o un sito seguito.",
         "figures": {
           "cited": "Siti citati",
           "citedDetail": "A {month}",
           "there": "Ci sei anche tu",
           "thereDetail": "Citati accanto a te almeno una volta",
-          "missing": "Ci sono i concorrenti, tu no",
+          "missing": "Ci sono i siti seguiti, tu no",
           "missingDetail": "Mai citati accanto a te",
           "yours": "Volte in cui il tuo sito è stato citato",
           "yoursDetail": "{pages, plural, =1 {Da 1 delle tue pagine, a {month}} other {Da # delle tue pagine, a {month}}}"
         },
         "chart": {
           "title": "Gli {count} siti più citati dall'AI",
-          "hint": "La metà in alto sono le volte in cui ognuno è stato citato accanto a te a {month}. La metà in basso è lo stesso accanto ai tuoi concorrenti.",
+          "hint": "La metà in alto sono le volte in cui ognuno è stato citato accanto a te a {month}. La metà in basso è lo stesso accanto ai tuoi siti seguiti.",
           "top": "Accanto a te",
-          "bottom": "Accanto ai concorrenti",
+          "bottom": "Accanto ai siti seguiti",
           "besideYou": "Citato accanto a te",
-          "besideRivals": "Citato accanto ai concorrenti"
+          "besideRivals": "Citato accanto ai siti seguiti"
         },
         "table": {
           "title": "Ogni sito citato dall'AI",
@@ -15746,7 +15747,7 @@
           "show": "Mostra",
           "allWebsites": "Tutti i siti",
           "there": {
-            "missing": "Ci sono i concorrenti, tu no",
+            "missing": "Ci sono i siti seguiti, tu no",
             "there": "Ci sei anche tu"
           },
           "everyKind": "Ogni tipo",
@@ -15763,13 +15764,13 @@
           "citedHover": "Volte in cui un'AI Overview lo ha citato",
           "you": "Tu",
           "youHover": "Volte in cui è stato citato accanto a te",
-          "rivals": "Concorrenti",
-          "rivalsHover": "Accanto a quanti dei tuoi {rivals} concorrenti è stato citato",
+          "rivals": "Seguiti",
+          "rivalsHover": "Accanto a quanti dei tuoi {rivals} siti seguiti è stato citato",
           "rivalsOf": "{count} su {rivals}"
         },
         "pages": {
           "title": "Pagine più citate dall'AI",
-          "description": "Una pagina di un concorrente citata spesso merita una risposta con una pagina tua.",
+          "description": "Una pagina di un sito seguito citata spesso merita una risposta con una pagina tua.",
           "empty": "Nessuna pagina ancora citata.",
           "page": "Pagina",
           "whose": "Di chi",
@@ -15846,7 +15847,7 @@
           "first": "Nominato per primo",
           "firstNone": "Nessuno che segui",
           "firstYou": "Sei tu",
-          "firstRival": "Il tuo concorrente",
+          "firstRival": "Il tuo sito seguito",
           "you": "Ti ha nominato",
           "youAt": "Sì, {place}º",
           "youNo": "No",
@@ -15887,7 +15888,7 @@
           "cited": "Citato",
           "citedDetail": "A {month}",
           "besideYou": "Accanto a te",
-          "besideRivals": "{count, plural, =0 {Mai accanto ai concorrenti} =1 {Accanto ai concorrenti una volta} other {Accanto ai concorrenti # volte}}",
+          "besideRivals": "{count, plural, =0 {Mai accanto ai siti seguiti} =1 {Accanto ai siti seguiti una volta} other {Accanto ai siti seguiti # volte}}",
           "questions": "Domande",
           "questionsDetail": "Cercate {searched} volte al mese",
           "pages": "Sue pagine citate",
@@ -15901,7 +15902,7 @@
         },
         "table": {
           "title": "Le domande per cui è citato",
-          "description": "Domande in cui l'AI Overview lo cita, accanto a te o a un concorrente.",
+          "description": "Domande in cui l'AI Overview lo cita, accanto a te o a un sito seguito.",
           "search": "Cerca domande…",
           "noMatch": "Nessuna domanda corrisponde."
         },
@@ -15922,7 +15923,7 @@
         "place": "{place}º",
         "whose": {
           "yours": "La tua pagina",
-          "rival": "Una pagina di un concorrente su {host}",
+          "rival": "Una pagina di un sito seguito su {host}",
           "other": "Una pagina su {host}"
         },
         "figures": {
@@ -15971,7 +15972,7 @@
           "citesYou": "{count, plural, =0 {L'AI Overview in cima cita solo te.} =1 {L'AI Overview in cima cita te, accanto a 1 altro sito.} other {L'AI Overview in cima cita te, accanto ad altri # siti.}}",
           "notIn": "Non sei nei primi 100 di Google, e l'AI Overview in cima cita {count, plural, =1 {1 altro sito} other {altri # siti}}.",
           "citesOthers": "Sei {place}º su Google, ma l'AI Overview in cima cita {count, plural, =1 {1 altro sito} other {altri # siti}}.",
-          "rival": "Uno di loro è il tuo concorrente {rival}.",
+          "rival": "Uno di loro è il tuo sito seguito {rival}.",
           "checked": "Controllata il {day}."
         },
         "figures": {
@@ -15986,9 +15987,9 @@
           "notEither": "Nemmeno il {day}",
           "searched": "Cercata al mese",
           "searchedDetail": "Ricerche in {place}",
-          "rival": "Un concorrente che cita",
+          "rival": "Un sito seguito che cita",
           "noRival": "Nessuno",
-          "noRivalDetail": "Non cita nessuno dei tuoi concorrenti"
+          "noRivalDetail": "Non cita nessuno dei tuoi siti seguiti"
         },
         "box": {
           "title": "L'AI Overview, in cima alla pagina",
@@ -21255,7 +21256,7 @@
       "kd": "KD",
       "kdHover": "Keyword difficulty, quanto è difficile entrare nella top 10 di Google",
       "positionHover": "Dove si trovava il tuo sito su Google il giorno della ricerca",
-      "competitor": "Concorrente",
+      "competitor": "Sito",
       "gap": "Gap",
       "gapHover": "Gap di contenuti, parole chiave per cui si posiziona e tu no",
       "organicKeywordsHover": "Parole chiave organiche, tutte quelle per cui si posiziona su Google",
@@ -21305,9 +21306,9 @@
       }
     },
     "competitors": {
-      "title": "Concorrenti",
-      "description": "I tuoi concorrenti, e le parole chiave per cui ciascuno si posiziona e {host} no. Questa pagina non costa crediti.",
-      "search": "Trova un concorrente…"
+      "title": "Siti che segui",
+      "description": "I tuoi siti seguiti, e le parole chiave per cui ciascuno si posiziona e {host} no. Questa pagina non costa crediti.",
+      "search": "Trova un sito seguito…"
     },
     "lists": {
       "title": "Liste di ricerca",
@@ -21401,10 +21402,10 @@
       "descriptionFrom": "Le dieci pagine che Google ha mostrato per prime a {city} per “{keyword}”, con quanto è forte ciascuna e le visite che riceve.",
       "yourPosition": "La tua posizione",
       "positionPage": "A pagina {page} di Google",
-      "competitors": "Concorrenti tra i primi 10",
-      "competitorsAll": "{total, plural, =1 {Il tuo unico concorrente} other {Tutti i tuoi # concorrenti}}",
-      "competitorsSome": "{total, plural, one {Sul tuo unico concorrente} other {Su # tuoi concorrenti}}",
-      "competitorsNone": "Ancora nessun concorrente aggiunto",
+      "competitors": "Siti seguiti tra i primi 10",
+      "competitorsAll": "{total, plural, =1 {Il tuo unico sito seguito} other {Tutti i tuoi # siti seguiti}}",
+      "competitorsSome": "{total, plural, one {Sul tuo unico sito seguito} other {Su # tuoi siti seguiti}}",
+      "competitorsNone": "Ancora nessun sito seguito aggiunto",
       "highestRank": "Page rank più alto",
       "topTraffic": "Traffico dei primi 10",
       "topTrafficDetail": "Visite al mese, sommate",
@@ -21412,7 +21413,7 @@
       "who": "Chi",
       "everyWebsite": "Ogni sito",
       "whoYou": "Tu",
-      "whoRivals": "I tuoi concorrenti",
+      "whoRivals": "I tuoi siti seguiti",
       "whoOthers": "Altri siti",
       "classification": "Classificazione",
       "everyClassification": "Ogni classificazione",
@@ -21429,12 +21430,12 @@
       "keywords": "Parole",
       "keywordsHover": "Parole chiave organiche, per quante ricerche si posiziona la pagina",
       "you": "Tu",
-      "rival": "Tuo concorrente",
+      "rival": "Sito che segui",
       "empty": "I risultati di Google non sono ancora arrivati.",
       "waiting": "Lettura della forza di ogni pagina e dei siti che vi rimandano. Ci vogliono pochi secondi, e la tabella si completa da sola.",
       "failed": "Non è stato possibile leggere la forza di ogni pagina.",
       "openFailed": "Non è stato possibile chiedere la forza di ogni pagina — riprova",
-      "whereTitle": "Dove sei tu e dove sono i tuoi concorrenti",
+      "whereTitle": "Dove sei tu e dove sono i tuoi siti seguiti",
       "whereHint": "La tua posizione e la loro tra i primi 100 di Google."
     },
     "result": {
@@ -21519,7 +21520,7 @@
       "readOnly": "Il tuo account può leggere Ricerca parole chiave, non modificarla.",
       "newWithKeywords": "Una lista di ricerca raccoglie parole chiave per decidere. Le {count} parole chiave spuntate entrano nella lista quando salvi.",
       "backToIdeas": "Idee di parole chiave",
-      "backToCompetitor": "Parti da un concorrente"
+      "backToCompetitor": "Parti da un sito seguito"
     },
     "add": {
       "label": "Aggiungi le parole chiave spuntate a una lista",
@@ -21602,7 +21603,7 @@
       "place": "{engine}, {place}º su {count}",
       "noneNameYou": "Nessuno",
       "noWebsite": "Nessun sito scelto",
-      "nameARival": "Nominano un concorrente",
+      "nameARival": "Nominano un sito seguito",
       "noRival": "Nessuno",
       "joinAnd": "{first} e {last}",
       "brandsNamed": "Marchi nominati",
@@ -21627,7 +21628,7 @@
       "brand": "Marchio",
       "who": "Chi",
       "whoYou": "Tu",
-      "whoRival": "Tuo concorrente",
+      "whoRival": "Sito che segui",
       "namedBy": "Nominato da",
       "fanOut": "Query fan-out",
       "fanOutHint": "Le ricerche fatte dall'AI Overview di Google per scrivere la sua risposta. {count, plural, =0 {Hai una pagina per ognuna.} =1 {Non hai una pagina per 1 di esse.} other {Non hai una pagina per # di esse.}}",
@@ -21646,7 +21647,7 @@
       "noAnswer": "Questa volta {engine} non ha risposto.",
       "brands": "Marchi nominati",
       "brandsHint": "{count, plural, =0 {I marchi che la risposta nomina, in ordine.} =1 {L'unico marchio che la risposta nomina.} other {I # marchi che la risposta nomina, in ordine.}}",
-      "rivalsLine": "{count, plural, =0 {Nessuno è un tuo concorrente.} =1 {Uno è un tuo concorrente.} other {# sono tuoi concorrenti.}}",
+      "rivalsLine": "{count, plural, =0 {Nessuno è un sito che segui.} =1 {Uno è un sito che segui.} other {# sono siti che segui.}}",
       "brandsEmpty": "La risposta non nomina nessun marchio.",
       "place": "Posto",
       "citationsHint": "{count, plural, =0 {Le pagine a cui la risposta rimanda come fonti.} =1 {L'unica pagina a cui la risposta rimanda come fonte.} other {Le # pagine a cui la risposta rimanda come fonti.}}",
@@ -21657,11 +21658,11 @@
       "notFoundBody": "Nessuna piattaforma AI con quel nome ha risposto per questa parola chiave."
     },
     "start": {
-      "title": "Concorrente",
-      "noRivals": "Non hai ancora concorrenti per {host}.",
-      "back": "Concorrenti",
-      "notFoundTitle": "Questo concorrente non è qui",
-      "notFoundBody": "Il link potrebbe essere sbagliato, o quel sito non è più tra i tuoi concorrenti. Li trovi tutti in Concorrenti.",
+      "title": "Sito seguito",
+      "noRivals": "Non hai ancora siti seguiti per {host}.",
+      "back": "Siti che segui",
+      "notFoundTitle": "Questo sito seguito non è qui",
+      "notFoundBody": "Il link potrebbe essere sbagliato, o non segui più quel sito. Li trovi tutti in Siti che segui.",
       "pageDescription": "Dove {rival} è davanti a te su Google.",
       "thatYouDont": "Gap di contenuti",
       "gapDetail": "Parole chiave per cui si posiziona e tu no",
@@ -21729,14 +21730,14 @@
         "none": "I risultati di Google non sono ancora stati letti.",
         "top": "{text} è primo, con circa {a} visite al mese.",
         "youAt": "Il tuo sito è {count}º.",
-        "rivals": "{count, plural, one {# concorrente che segui è} other {# concorrenti che segui sono}} nella pagina.",
+        "rivals": "{count, plural, one {# sito che segui è} other {# siti che segui sono}} nella pagina.",
         "seeTop": "Guarda la pagina prima su {text}."
       },
       "ai": {
         "none": "Nessuna piattaforma AI ha ancora risposto.",
         "answered": "{count, plural, one {# piattaforma AI ha risposto} other {# piattaforme AI hanno risposto}}.",
         "named": "{count, plural, =0 {Nessuna piattaforma AI nomina il tuo sito.} one {# piattaforma AI nomina il tuo sito.} other {# piattaforme AI nominano il tuo sito.}}",
-        "rivalMost": "{text} è il concorrente più nominato. {count, plural, one {Lo nomina # piattaforma AI.} other {Lo nominano # piattaforme AI.}}",
+        "rivalMost": "{text} è il sito seguito più nominato. {count, plural, one {Lo nomina # piattaforma AI.} other {Lo nominano # piattaforme AI.}}",
         "cited": "{count, plural, =0 {Nessuna delle {b} pagine che citano è tua.} other {Citano # delle tue pagine, su {b} citate in tutto.}}"
       },
       "list": {
@@ -22025,7 +22026,7 @@
       "eachMonthHint": "Quanti crediti hai usato ogni mese durante {when}.",
       "weekStarting": "Settimana dal {day}",
       "day": "Giorno",
-      "websitesHint": "I tuoi siti e i concorrenti che segui. Fai clic su un sito per vedere ogni addebito.",
+      "websitesHint": "I tuoi siti e i siti che segui. Fai clic su un sito per vedere ogni addebito.",
       "seeStatement": "Vedi ogni addebito",
       "moreCome": "Altri {credits} arrivano il {date}",
       "monthlyPack": "Il tuo pacchetto mensile",
@@ -22092,8 +22093,8 @@
       "visibility_keywordRecord": "Una parola chiave",
       "visibility_keywordsBandsMoved": "Parole chiave che si sono spostate",
       "visibility_pageRecord": "Una pagina",
-      "visibility_competitors": "Concorrenti",
-      "visibility_competitorsRival": "Un concorrente",
+      "visibility_competitors": "Siti seguiti",
+      "visibility_competitorsRival": "Un sito seguito",
       "visibility_aiShare": "Quota di voce",
       "visibility_reviews": "Le tue recensioni",
       "visibility_audit": "Audit del sito",
@@ -22157,8 +22158,8 @@
       "brandRadar": "{count, plural, =1 {# lettura} other {# letture}}"
     },
     "about": {
-      "rankings": "Dove si posizionano su Google i tuoi siti e i concorrenti che segui, controllato secondo una pianificazione.",
-      "aiAnswers": "Quanto spesso ChatGPT e l'AI di Google nominano te e i concorrenti che segui.",
+      "rankings": "Dove si posizionano su Google i tuoi siti e i siti che segui, controllato secondo una pianificazione.",
+      "aiAnswers": "Quanto spesso ChatGPT e l'AI di Google nominano te e i siti che segui.",
       "aiQuestions": "Ogni domanda che qualcuno del tuo team ha fatto in Chiedi agli assistenti IA.",
       "questionChecks": "Le tue domande monitorate, fatte di nuovo a ogni controllo.",
       "keywordResearch": "Ogni parola chiave cercata da qualcuno del tuo team.",
@@ -22170,7 +22171,7 @@
       "taskResearch": "Ogni volta che qualcuno ha detto sì a “scopri perché”.",
       "sees": "Ogni pressione dell'occhio che ha scritto nuovi consigli. Finché i dati della pagina non cambiano, una pressione mostra gli stessi consigli per un giorno al massimo, inclusi nel tuo abbonamento.",
       "chatApps": "Ogni domanda di ChatGPT o Claude sui tuoi siti che ha avuto una risposta.",
-      "brandRadar": "Quanto spesso le AI Overview di Google nominano te e i concorrenti che segui, letto una volta al mese."
+      "brandRadar": "Quanto spesso le AI Overview di Google nominano te e i siti che segui, letto una volta al mese."
     },
     "often": {
       "byHand": "Quando lo chiedi",
@@ -22243,7 +22244,7 @@
     },
     "byWebsite": {
       "title": "Crediti per sito web",
-      "description": "Scegli un sito web per vedere ogni addebito fatto per esso: quelli di tua proprietà e i concorrenti che segui.",
+      "description": "Scegli uno dei tuoi siti o dei siti che segui per vedere ogni addebito fatto per esso.",
       "search": "Trova un’attività, una parola chiave o una persona…",
       "notTied": "Ricerca parole chiave e domande, che non appartengono a nessun sito."
     },
@@ -22401,7 +22402,7 @@
         "findingsEnquiries": "Richieste e pagine",
         "findingsSearch": "Ricerca e contenuti",
         "findingsAi": "Risposte AI",
-        "findingsRivals": "Concorrenti, link e recensioni",
+        "findingsRivals": "Siti seguiti, link e recensioni",
         "findingsTechnical": "Tecnica e misurazione"
       }
     }

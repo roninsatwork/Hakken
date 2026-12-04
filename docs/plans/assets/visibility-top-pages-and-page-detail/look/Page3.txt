@@ -10,7 +10,7 @@ figures
   figure: Organic traffic
   figure: Referring domains
 chart-card: Keywords in the top #
-  filter: Competitors
+  filter: Tracked websites
 table: Keyword | Position | Up or down | Volume | Traffic
   table-bar: Organic keywords
   table-controls

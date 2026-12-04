@@ -83,7 +83,7 @@ describe("where a website trades", () => {
     const { siteId, superId } = await setUp(t, "TRACKED");
     const asSuper = t.withIdentity({ subject: superId });
 
-    await expect(asSuper.mutation(api.searchConsoleCountries.setSearchConsoleCountries, { companyWebsiteId: siteId, countries: ["gbr"] })).rejects.toThrow(/competitor/);
+    await expect(asSuper.mutation(api.searchConsoleCountries.setSearchConsoleCountries, { companyWebsiteId: siteId, countries: ["gbr"] })).rejects.toThrow(/tracked website/);
     expect((await asSuper.query(api.searchConsoleCountries.searchConsoleMarket, { companyWebsiteId: siteId }))?.owned).toBe(false);
   });
 

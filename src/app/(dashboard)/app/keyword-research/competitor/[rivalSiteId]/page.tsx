@@ -199,7 +199,7 @@ export default function CompetitorStartPage() {
                     />
                   ) : null}
                   <ListDownload
-                    fileName={`start-from-${rivalHost || "competitor"}`}
+                    fileName={`start-from-${rivalHost || "tracked-website"}`}
                     rows={sorted}
                     columns={[
                       { header: tc("keyword"), value: (row) => row.keyword },

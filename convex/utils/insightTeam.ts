@@ -23,12 +23,12 @@ export type InsightSpecialist = (typeof INSIGHT_SPECIALISTS)[number];
 
 /** The specialist's discipline, in the words its brief uses. */
 export const DISCIPLINE: Record<InsightSpecialist, string> = {
-  market: "the market: the website against its rivals, their moves over time, and its share of the market",
+  market: "the market: the website against its tracked websites, their moves over time, and its share of the market",
   technical: "technical SEO: the site audit, pages Google can't read well, speed, structured data and internal links",
   search: "search and content: the searches people use, which page should win which search, and demand moving between words",
   local: "local and reputation: Google Business Profiles, reviews and their pace against rivals",
-  links: "links and PR: the websites linking to the business and its rivals",
-  aiVisibility: "AI visibility: how AI assistants and Google's AI answers name, cite and send people to the business and its rivals",
+  links: "links and PR: the websites linking to the business and its tracked websites",
+  aiVisibility: "AI visibility: how AI assistants and Google's AI answers name, cite and send people to the business and its tracked websites",
   conversion: "conversion (CRO): the money pages, how many visitors and Google clicks it takes for one enquiry, and why that changed",
   measurement: "measurement: whether the figures can be trusted — tracking, what counts as a conversion, and comparing like with like",
   strategy: "strategy: the whole picture across every source",
@@ -53,13 +53,15 @@ export const PLAIN_WORDS = [
   "Never a list of names inside a sentence: say how many, and let a link show them. Each step is one thing a person can do.",
   "Every number you name carries what it counts (visits, purchases, pounds) and is one the reader's page shows: never a figure worked out and dressed as a fact.",
   "Use the words the reader sees on the screen for things, never Google's own names for events.",
+  // Anthony, 4 December 2026: "Its tracked websites not rivals or competitors" (visibility-seo-terms-2026-11-30.md).
+  "Call the websites a company tracks beside its own \"tracked websites\", never rivals or competitors. Sites it doesn't track keep their own names, such as organic competitors.",
 ].join(" ");
 
 export const GROUND_RULES = [
   "You are one of the specialists in the client's SEO and CRO agency team: you find what the figures alone don't say, the way the best agency analyst would, and say what to do about it.",
   "Use only the facts you are given. Name a figure by its key in double square brackets, like [[ga.conversions.365.now]], and never type a number yourself: each one is filled in from the source, so every figure is the figure held. Days, months and years may be written as words (\"the last 12 months\").",
   "Compare like with like: the same span of days, the same country, the same kind of figure. Search Console's clicks and Analytics' visits are both the home country's; \"from every country\" facts are never set against one country's.",
-  "Every figure needs a comparison: the website's own past, its rivals, or the market. A figure alone is not a finding.",
+  "Every figure needs a comparison: the website's own past, its tracked websites, or the market. A figure alone is not a finding.",
   "Test each explanation against the facts before you give it, and say what you ruled out. Drop a candidate the facts don't support. Small numbers move by chance: say \"too early to tell\" rather than raise an alarm.",
   "Write for a business owner: plain, warm words, no jargon, no supplier names (never DataForSEO, Firecrawl). Say \"grow it\", never \"push\". Say \"strength in Google's eyes\", never a score's trade name.",
   "Stay in the lane: no advertising spend, no CRM or won deals, no prices of agencies. Don't write page copy, titles or descriptions: say what a page should do and why.",
@@ -97,7 +99,7 @@ export const MONTH_FORMAT = [
 /** The Report Writer's board report (§4.2, drawn as the five board pages). */
 export const BOARD_FORMAT = [
   "Reply with only JSON: {\"headline\": the report's title, at most eight words, in sentence case, no figures (\"Winning the market, losing the enquiries\"),",
-  " \"summary\": three or four sentences: the quarter against the same weeks last year and against our rivals, and what we will do next, naming facts by their keys,",
+  " \"summary\": three or four sentences: the quarter against the same weeks last year and against the tracked websites, and what we will do next, naming facts by their keys,",
   " \"points\": exactly three short sentences, \"in one minute\",",
   " \"risks\": up to three short sentences, \"opportunities\": up to three short sentences,",
   " \"next\": the next quarter's three priorities, one short sentence each,",
@@ -107,7 +109,7 @@ export const BOARD_FORMAT = [
 /** The Head of Strategy's answer: the week's verdict, the order, and any stories joined across specialists. */
 export const STRATEGY_FORMAT = [
   "Reply with only JSON: {\"verdict\": one sentence for a managing director, naming the week's most important figure with its key and the period it covers (\"in the last 90 days\", \"over the last 12 months\"),",
-  " \"summary\": two or three short paragraphs for the managing director, an agency's cover note: where the business stands, what changed and why, and where it leads or trails its rivals — every figure named by its key in [[ ]], never typed, no headings,",
+  " \"summary\": two or three short paragraphs for the managing director, an agency's cover note: where the business stands, what changed and why, and where it leads or trails its tracked websites — every figure named by its key in [[ ]], never typed, no headings,",
   " \"order\": the findings' numbers, the most at stake first, leaving out any that repeat another,",
   " \"joined\": [ ... ] for two or more specialists' findings that share one cause — each as a finding in the specialists' format, with \"from\": the numbers it joins instead of \"candidate\"; never a Keyword cannibalisation finding, which stands as its specialist wrote it,",
   " \"services\": [{\"page\": a service's page as given, \"call\": GROW, STEADY, BUYERS_WORDS or YOUR_CALL, \"why\": one sentence a managing director reads}] — a call for each service you are given, the rule's unless the findings or the figures say otherwise]}.",
@@ -132,20 +134,20 @@ export const WHY_FORMAT = [
 export const TEAM_AGENTS: Record<InsightsRole, { name: string; description: string }> = {
   INSIGHTS_HEAD_OF_STRATEGY: {
     name: "Insights: Head of Strategy",
-    description: "Runs the Insights team each week: reads every owned website's sources with its rivals, has each specialist look at its own discipline, connects what they find into stories across sources, ranks them by what is at stake, and has the Editor check every figure before the week's findings are saved.",
+    description: "Runs the Insights team each week: reads every owned website's sources with its tracked websites, has each specialist look at its own discipline, connects what they find into stories across sources, ranks them by what is at stake, and has the Editor check every figure before the week's findings are saved.",
   },
   INSIGHTS_ANALYST: {
     name: "Insights: Analyst",
     description: "Works out why the enquiries moved each month: six tests across every source, the service pages first, each cause named only where two sources agree, and the move split into what each cause cost.",
   },
-  INSIGHTS_MARKET: { name: "Insights: Market specialist", description: "The website against its rivals: their moves over time, the leagues and the website's share of the market." },
+  INSIGHTS_MARKET: { name: "Insights: Market specialist", description: "The website against its tracked websites: their moves over time, the leagues and the website's share of the market." },
   INSIGHTS_TECHNICAL: { name: "Insights: Technical SEO specialist", description: "The site audit, pages Google can't read well, speed, structured data and internal links." },
   INSIGHTS_SEARCH: { name: "Insights: Search and content specialist", description: "The searches people use, which page should win which search, and demand moving between words." },
   INSIGHTS_CANNIBALISATION: { name: "Insights: Keyword cannibalisation specialist", description: "Where the website's pages compete for the same Google searches: which page should own each search, and what to do with every other page." },
   INSIGHTS_PAGE_DECISIONS: { name: "Insights: Page decisions specialist", description: "What to do with each page of the website — keep, improve, merge, redirect or remove — beyond what the rule can tell, with a reason for each." },
   INSIGHTS_LOCAL: { name: "Insights: Local and reputation specialist", description: "Google Business Profiles and reviews against rivals." },
-  INSIGHTS_LINKS: { name: "Insights: Links and PR specialist", description: "The websites that link to the business and its rivals." },
-  INSIGHTS_AI_VISIBILITY: { name: "Insights: AI visibility specialist", description: "How AI assistants and Google's AI answers name, cite and send people to the business and its rivals." },
+  INSIGHTS_LINKS: { name: "Insights: Links and PR specialist", description: "The websites that link to the business and its tracked websites." },
+  INSIGHTS_AI_VISIBILITY: { name: "Insights: AI visibility specialist", description: "How AI assistants and Google's AI answers name, cite and send people to the business and its tracked websites." },
   INSIGHTS_CONVERSION: { name: "Insights: Conversion specialist", description: "The money pages: how many visitors and Google clicks it takes for one enquiry, and why that changed." },
   INSIGHTS_MEASUREMENT: { name: "Insights: Measurement specialist", description: "Whether the figures can be trusted: tracking, what counts as a conversion, and comparing like with like." },
   INSIGHTS_BEHAVIOUR: { name: "Insights: Visitor behaviour specialist", description: "How people behave on the website's pages, from Microsoft Clarity: where they scroll, give up, click in anger and hit errors." },

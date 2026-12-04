@@ -311,7 +311,7 @@ describe("the Assistant's company figures", () => {
     const rival = await hold(t, companyId, "rival.test", own);
 
     const listed = await t.query(internal.assistantReads.websitesInternal, { companyId });
-    expect(listed.websites).toContainEqual({ website: "rival.test", kind: "a competitor of ours.test", link: `/app/sites/${rival}` });
+    expect(listed.websites).toContainEqual({ website: "rival.test", kind: "a tracked website beside ours.test", link: `/app/sites/${rival}` });
     expect(await t.query(internal.assistantReads.siteOverviewInternal, { companyId, website: "rival.test" })).toMatchObject({
       ok: true, website: "rival.test", link: `/app/sites/${rival}`,
     });

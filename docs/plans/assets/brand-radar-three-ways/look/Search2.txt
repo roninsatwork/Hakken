@@ -8,7 +8,7 @@ figures
   figure: Your place
   figure: Cites you
   figure: Searched a month
-  figure: A rival it cites
+  figure: A tracked website it cites
 settings-card: The AI Overview, at the top of the page
   site-names
 table: Website | Place | Page | Cited

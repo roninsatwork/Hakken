@@ -148,7 +148,7 @@ describe("Research lists", () => {
   });
 });
 
-describe("Start from a competitor", () => {
+describe("Start from a tracked website", () => {
   test("the searches it has and you do not, and the biggest", () => {
     const box = competitorStartSees({ rivalHost: "brightside.co.uk", preparing: false, rows: [{ keyword: "a", position: 4, volume: 100 }, { keyword: "b", position: 9, volume: 900 }] }, "s1");
     expect(box).toEqual({

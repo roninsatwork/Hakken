@@ -37,7 +37,7 @@
         "movedSearches": "Searches that moved",
         "folderPages": "See the folder's pages",
         "seeProblem": "See the problem",
-        "seeRival": "See the competitor",
+        "seeRival": "See the tracked website",
         "contentGap": "Content gap",
         "newAndLostKeywords": "New and lost keywords",
         "topPages": "Pages",
@@ -47,27 +47,27 @@
         "competitorReviews": "Competitor reviews"
       },
       "website": {
-        "notQuoted": "Google's AI has not quoted {text} in answers about you or your rivals.",
-        "onlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work, every time beside your rivals and never beside you.",
-        "mostlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work: {b} beside your rivals, {c} beside you.",
+        "notQuoted": "Google's AI has not quoted {text} in answers about you or your tracked websites.",
+        "onlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work. Each time it's beside your tracked websites, never beside you.",
+        "mostlyRivals": "Google's AI quotes {text} {a} times in answers about your kind of work. That's {b} beside your tracked websites and {c} beside you.",
         "besideYou": "Google's AI quotes {text} {a} times in answers about your kind of work, {c} of them beside you.",
-        "linksToRivals": "It links to {count, plural, one {one of your rivals} other {# of your rivals}} ({more}) and not to you.",
+        "linksToRivals": "It links to {count, plural, one {one of your tracked websites} other {# of your tracked websites}} ({more}) and not to you.",
         "namesYou": "{count, plural, one {One of its pages names you.} other {# of its pages name you.}}",
         "notOnIt": "Nothing on it names you yet.",
         "getListed": "Get listed on {text}.",
-        "getMentioned": "Get {text} to write about you: it is quoted beside your rivals.",
+        "getMentioned": "Get {text} to write about you. Google's AI quotes it beside your tracked websites.",
         "makeVideo": "Put a short video on {text} that answers the questions it is quoted for.",
         "joinForum": "Answer the questions people ask on {text}, as your business.",
         "answerQuestion": "Answer “{text}” on your own site."
       },
       "question": {
-        "notFound": "Brand radar no longer reads this question for you or your rivals.",
+        "notFound": "Brand radar no longer reads this question for you or your tracked websites.",
         "namesYou": "Google's AI answers this about {a} times a month and names you {b, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
         "namesOther": "Google's AI answers this about {a} times a month and names {text} first; it does not name you.",
-        "namesNone": "Google's AI answers this about {a} times a month without naming you or the rivals you watch.",
+        "namesNone": "Google's AI answers this about {a} times a month without naming you or your tracked websites.",
         "yourPage": "It quotes your page {text}.",
         "noPage": "None of your pages is quoted.",
-        "rivalPages": "{count, plural, one {It quotes one of your rivals' pages, {text}.} other {It quotes # of your rivals' pages, among them {text}.}}",
+        "rivalPages": "{count, plural, one {It quotes one of your tracked websites' pages, {text}.} other {It quotes # of your tracked websites' pages, among them {text}.}}",
         "answerOnPage": "Answer it in the first lines of a page on your site.",
         "getListedOn": "Get listed on {text}, which it quotes."
       },
@@ -99,22 +99,22 @@
       },
       "radarOverview": {
         "noReading": "Nothing read yet: Brand radar reads Google's AI answers once a month, from the next check.",
-        "behindLeader": "Google's AI names you in {a} answers this month: {b}% of the share of voice, against {c}% for {text}, the leader.",
-        "youLead": "Google's AI names you in {a} answers this month: {b}% of the share of voice, more than any rival you watch.",
+        "behindLeader": "Google's AI names you in {count, plural, one {# answer} other {# answers}} this month: {b}% of the share of voice, against {c}% for {text}, the leader.",
+        "youLead": "Google's AI names you in {count, plural, one {# answer} other {# answers}} this month. Your share of voice is {b}%. No tracked website has more.",
         "upMonth": "That is {a} more than the month before.",
         "downMonth": "That is {a} fewer than the month before.",
-        "missingQuestion": "Rivals are named for “{text}”, asked {a} times a month, and you are not.",
+        "missingQuestion": "Tracked websites are named for “{text}”, asked {a} times a month, and you are not.",
         "answerQuestion": "Answer “{text}” on your own site.",
         "seeLeader": "See which questions {text} is named for and you are not."
       },
       "radarSources": {
         "noReading": "Nothing read yet: Brand radar reads Google's AI answers once a month, from the next check.",
         "websitesQuoted": "Google's AI quotes {a} websites in these answers; {b} of them appear in answers that name you.",
-        "placesMissing": "{count, plural, one {# website} other {# websites}} quoted beside your rivals never appear beside you, {text} most often.",
+        "placesMissing": "{count, plural, one {# website} other {# websites}} quoted beside your tracked websites never appear beside you, {text} most often.",
         "ownPages": "Your own site is quoted {count, plural, one {once} other {# times}}.",
         "ownPagesNone": "None of these answers quotes a page of your own site.",
-        "getOnto": "Get onto {text}: Google's AI quotes it beside your rivals and never beside you.",
-        "workThrough": "Work through the other places your rivals are listed and you are not."
+        "getOnto": "Get onto {text}. Google's AI quotes it beside your tracked websites and never beside you.",
+        "workThrough": "Work through the other places your tracked websites are listed and you are not."
       },
       "overviewGaps": {
         "noChecks": "No search has been checked for an AI Overview yet.",
@@ -136,8 +136,8 @@
       },
       "aiShare": {
         "noAnswers": "No answers yet: your questions are put to the AI assistants at the next check.",
-        "noneNamed": "None of the answers names you or a competitor you track yet.",
-        "youLead": "You have {a}% of the mentions across the AI assistants, more than any competitor you track.",
+        "noneNamed": "None of the answers names you or a tracked website yet.",
+        "youLead": "You have {a}% of the mentions across the AI assistants, more than any of your tracked websites.",
         "behindLeader": "You have {a}% of the mentions across the AI assistants; {text} leads with {b}%.",
         "weakestEngine": "{engine} names you least: {a}% of its mentions.",
         "seeLeader": "See where {text} is named and you are not.",
@@ -197,7 +197,7 @@
         "nothingRead": "The ChatGPT app has not opened a page for your questions yet.",
         "noneRead": "The ChatGPT app read other websites for your questions, and none of your pages.",
         "seeCited": "See the pages of yours AI answers do link to.",
-        "winRate": "Your pages are quoted in {a}% of the answers that read them; rivals' pages in {b}%.",
+        "winRate": "Your pages are quoted in {a}% of the answers that read them. Your tracked websites' pages are quoted in {b}%.",
         "winRateAlone": "Your pages are quoted in {a}% of the answers that read them.",
         "readMost": "{text} was read {count, plural, one {once} other {# times}}, and quoted in {b} of those answers.",
         "beatsYou": "{text} is quoted instead most often: in {count, plural, one {# answer} other {# answers}} that read your page.",
@@ -326,19 +326,19 @@
         "askForLink": "Ask {text} to link to you where it names you."
       },
       "mentionsRivals": {
-        "none": "No page naming you or a rival you watch has been found yet.",
-        "lead": "You have {a}% of the pages naming you and the rivals you watch, more than any of them.",
-        "behind": "You have {a}% of the pages naming you and the rivals you watch; {text} leads with {b}%.",
+        "none": "No page naming you or a tracked website has been found yet.",
+        "lead": "You have {a}% of the pages naming you and your tracked websites, more than any of them.",
+        "behind": "You have {a}% of the pages naming you and your tracked websites. {text} leads with {b}%.",
         "upMonth": "{count, plural, one {That is # more page} other {That is # more pages}} than {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
         "downMonth": "{count, plural, one {That is # page fewer} other {That is # pages fewer}} than {period, select, thisWeek {the same days last week} lastWeek {the week before} thisMonth {the same days last month} lastMonth {the month before} last3Months {the 3 months before} last6Months {the 6 months before} other {the 12 months before}}.",
         "seeLeader": "See where {text} is named and you are not.",
-        "getListed": "Get onto the websites that name your rivals and not you."
+        "getListed": "Get onto the websites that name your tracked websites and not you."
       },
       "mentionsListed": {
-        "none": "No place is known yet: they come from Google's AI answers and your rivals' links, from the next check.",
-        "everywhere": "You are already on all {a} places your rivals are on.",
-        "places": "Your rivals are on {a} of these {countB, plural, one {# place} other {# places}} and you are not.",
-        "mostRivals": "{text} has {a} of your rivals and not you.",
+        "none": "No places are known yet. They'll show after the next check, from Google's AI answers and your tracked websites' links.",
+        "everywhere": "You are already on all {a} places your tracked websites are on.",
+        "places": "Your tracked websites are on {a} of these {countB, plural, one {# place} other {# places}} and you are not.",
+        "mostRivals": "{text} has {a} of your tracked websites and not you.",
         "strongest": "{text} is the strongest of them.",
         "getOnto": "Get onto {text}."
       },
@@ -354,11 +354,11 @@
         "fixBroken": "Put back or redirect the pages those links point at."
       },
       "backlinksCompared": {
-        "none": "No backlinks read yet for you and your rivals.",
-        "lead": "{a} websites link to you: more than to any rival you watch.",
+        "none": "No backlinks read yet for you and your tracked websites.",
+        "lead": "{a} websites link to you, more than to any of your tracked websites.",
         "behind": "{a} websites link to you; {b} link to {text}, the leader.",
         "strongerRank": "{text} is the strongest website by its links: {a} against your {b}.",
-        "getListed": "Get onto the websites that link to or quote your rivals and not you.",
+        "getListed": "Get onto the websites that link to or quote your tracked websites and not you.",
         "seeLeader": "See where {text} is named and you are not."
       },
       "backlinksQuality": {
@@ -528,17 +528,17 @@
         "seeTopSearch": "See who ranks beside it for “{text}”."
       },
       "competitors": {
-        "noRivals": "You don't track any competitors yet.",
+        "noRivals": "You have no tracked websites yet.",
         "findRivals": "See every website that ranks for your keywords.",
-        "notCompared": "Your {a} competitors have not been compared with you on searches yet.",
-        "leadAll": "{count, plural, one {You lead the competitor you watch on the searches you share.} other {You lead all # competitors you watch on the searches you share.}}",
-        "leadOver": "You lead {a} of the {countB, plural, one {# competitor} other {# competitors}} you watch on the searches you share.",
+        "notCompared": "Your {a} tracked websites have not been compared with you on searches yet.",
+        "leadAll": "{count, plural, one {You lead your tracked website on the searches you share.} other {You lead all # of your tracked websites on the searches you share.}}",
+        "leadOver": "You lead {a} of your {countB, plural, one {# tracked website} other {# tracked websites}} on the searches you share.",
         "trailMost": "{text} beats you on {a} shared searches; you beat it on {b}.",
         "seeRival": "See the searches {text} beats you on.",
-        "seeGap": "See the searches your competitors rank for and you do not."
+        "seeGap": "See the searches your tracked websites rank for and you do not."
       },
       "competitorsRival": {
-        "noneShared": "You share no search with this competitor at the newest check.",
+        "noneShared": "You share no search with this tracked website at the newest check.",
         "shared": "You both rank for {a} searches; it is ahead on {b}.",
         "biggest": "The biggest: “{text}”, where it is {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} and you are {countB, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
         "aheadOnAll": "You are ahead on every search you share.",
@@ -546,10 +546,10 @@
         "seeGap": "See the searches it ranks for and you do not."
       },
       "competitorsGap": {
-        "none": "No gap: your competitors rank for no search you do not, or it has not been worked out yet.",
-        "gap": "Your competitors rank for {a} searches you do not.",
+        "none": "No content gap yet. Either you rank for everything your tracked websites do, or it isn't worked out yet.",
+        "gap": "Your tracked websites rank for {a} searches you do not.",
         "biggest": "The biggest: “{text}”, searched {a} times a month.",
-        "everyRival": "All {countB} of your competitors rank for {a} of them.",
+        "everyRival": "All {countB} of your tracked websites rank for {a} of them.",
         "seeSearch": "See who ranks for “{text}”, and plan a page for it."
       },
       "competitorsMap": {
@@ -600,7 +600,7 @@
       },
       "websites": {
         "none": "No website is held yet.",
-        "websites": "You hold {count, plural, one {# website} other {# websites}} of your own and watch {countB, plural, one {# competitor} other {# competitors}}.",
+        "websites": "You have {count, plural, one {# website} other {# websites}} of your own and {countB, plural, one {# tracked website} other {# tracked websites}}.",
         "mostDown": "{text} moved most at its newest check: down on {a} searches, up on {b}.",
         "mostUp": "{text} rose on the most searches: {a}.",
         "notChecked": "None has been checked yet.",
@@ -666,14 +666,14 @@
         "none": "Google's results have not been read yet.",
         "top": "{text} is first, with about {a} visits a month.",
         "youAt": "Your website is {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}.",
-        "rivals": "{count, plural, one {# competitor you watch is} other {# competitors you watch are}} on the page.",
+        "rivals": "{count, plural, one {# tracked website is} other {# tracked websites are}} on the page.",
         "seeTop": "See the page that ranks first on {text}."
       },
       "ai": {
         "none": "No AI platform has answered yet.",
         "answered": "{count, plural, one {# AI platform answered} other {# AI platforms answered}}.",
         "named": "{count, plural, =0 {No AI platform names your website.} one {# AI platform names your website.} other {# AI platforms name your website.}}",
-        "rivalMost": "{text} is the competitor named most. {count, plural, one {# AI platform names it.} other {# AI platforms name it.}}",
+        "rivalMost": "{text} is the tracked website named most. {count, plural, one {# AI platform names it.} other {# AI platforms name it.}}",
         "cited": "{count, plural, =0 {None of the {b} pages they cite is yours.} other {They cite # of your pages, of {b} cited in all.}}"
       },
       "list": {
@@ -1406,7 +1406,7 @@
         "movedSearches": "Ricerche che si sono mosse",
         "folderPages": "Vedi le pagine della cartella",
         "seeProblem": "Vedi il problema",
-        "seeRival": "Vedi il concorrente",
+        "seeRival": "Vedi il sito seguito",
         "contentGap": "Divario di contenuti",
         "newAndLostKeywords": "Parole chiave nuove e perse",
         "topPages": "Pagine",
@@ -1416,27 +1416,27 @@
         "competitorReviews": "Recensioni dei concorrenti"
       },
       "website": {
-        "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui concorrenti.",
-        "onlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro, sempre accanto ai concorrenti e mai accanto a te.",
-        "mostlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro: {b} accanto ai concorrenti, {c} accanto a te.",
+        "notQuoted": "L'IA di Google non ha citato {text} nelle risposte su di te o sui siti seguiti.",
+        "onlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro. Ogni volta è accanto ai tuoi siti seguiti, mai accanto a te.",
+        "mostlyRivals": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro. Sono {b} accanto ai tuoi siti seguiti e {c} accanto a te.",
         "besideYou": "L'IA di Google cita {text} {a} volte nelle risposte sul tuo tipo di lavoro, {c} accanto a te.",
-        "linksToRivals": "Rimanda a {count, plural, one {uno dei tuoi concorrenti} other {# dei tuoi concorrenti}} ({more}) e non a te.",
+        "linksToRivals": "Rimanda a {count, plural, one {uno dei tuoi siti seguiti} other {# dei tuoi siti seguiti}} ({more}) e non a te.",
         "namesYou": "{count, plural, one {Una delle sue pagine ti nomina.} other {# delle sue pagine ti nominano.}}",
         "notOnIt": "Nulla su questo sito ti nomina ancora.",
         "getListed": "Fatti elencare su {text}.",
-        "getMentioned": "Fai scrivere di te su {text}: è citato accanto ai concorrenti.",
+        "getMentioned": "Fai scrivere di te su {text}. L'IA di Google lo cita accanto ai tuoi siti seguiti.",
         "makeVideo": "Pubblica su {text} un breve video che risponda alle domande per cui è citato.",
         "joinForum": "Rispondi alle domande che le persone fanno su {text}, come attività.",
         "answerQuestion": "Rispondi a “{text}” sul tuo sito."
       },
       "question": {
-        "notFound": "Brand radar non legge più questa domanda per te o per i concorrenti.",
+        "notFound": "Brand radar non legge più questa domanda per te o per i siti seguiti.",
         "namesYou": "L'IA di Google risponde a questa domanda circa {a} volte al mese e ti nomina {b}°.",
         "namesOther": "L'IA di Google risponde a questa domanda circa {a} volte al mese e nomina per prima {text}; non nomina te.",
-        "namesNone": "L'IA di Google risponde a questa domanda circa {a} volte al mese senza nominare te o i concorrenti che segui.",
+        "namesNone": "L'IA di Google risponde a questa domanda circa {a} volte al mese senza nominare te o i tuoi siti seguiti.",
         "yourPage": "Cita la tua pagina {text}.",
         "noPage": "Nessuna delle tue pagine è citata.",
-        "rivalPages": "{count, plural, one {Cita una pagina dei tuoi concorrenti, {text}.} other {Cita # pagine dei tuoi concorrenti, tra cui {text}.}}",
+        "rivalPages": "{count, plural, one {Cita una pagina dei tuoi siti seguiti, {text}.} other {Cita # pagine dei tuoi siti seguiti, tra cui {text}.}}",
         "answerOnPage": "Rispondi nelle prime righe di una pagina del tuo sito.",
         "getListedOn": "Fatti elencare su {text}, che viene citato."
       },
@@ -1468,22 +1468,22 @@
       },
       "radarOverview": {
         "noReading": "Ancora nessuna lettura: Brand radar legge le risposte dell'IA di Google una volta al mese, dal prossimo controllo.",
-        "behindLeader": "L'IA di Google ti nomina in {a} risposte questo mese: il {b}% della quota di voce, contro il {c}% di {text}, in testa.",
-        "youLead": "L'IA di Google ti nomina in {a} risposte questo mese: il {b}% della quota di voce, più di qualsiasi concorrente che segui.",
+        "behindLeader": "L'IA di Google ti nomina in {count, plural, one {# risposta} other {# risposte}} questo mese: il {b}% della quota di voce, contro il {c}% di {text}, in testa.",
+        "youLead": "L'IA di Google ti nomina in {count, plural, one {# risposta} other {# risposte}} questo mese. La tua quota di voce è il {b}%. Nessun sito seguito ne ha di più.",
         "upMonth": "Sono {a} in più del mese prima.",
         "downMonth": "Sono {a} in meno del mese prima.",
-        "missingQuestion": "Per “{text}”, chiesta {a} volte al mese, vengono nominati i concorrenti e non tu.",
+        "missingQuestion": "Per “{text}”, chiesta {a} volte al mese, vengono nominati i siti seguiti e non tu.",
         "answerQuestion": "Rispondi a “{text}” sul tuo sito.",
         "seeLeader": "Guarda per quali domande viene nominato {text} e tu no."
       },
       "radarSources": {
         "noReading": "Ancora nessuna lettura: Brand radar legge le risposte dell'IA di Google una volta al mese, dal prossimo controllo.",
         "websitesQuoted": "L'IA di Google cita {a} siti in queste risposte; {b} compaiono in risposte che ti nominano.",
-        "placesMissing": "{count, plural, one {# sito citato accanto ai tuoi concorrenti non compare} other {# siti citati accanto ai tuoi concorrenti non compaiono}} mai accanto a te, {text} più spesso.",
+        "placesMissing": "{count, plural, one {# sito citato accanto ai tuoi siti seguiti non compare} other {# siti citati accanto ai tuoi siti seguiti non compaiono}} mai accanto a te, {text} più spesso.",
         "ownPages": "Il tuo sito è citato {count, plural, one {una volta} other {# volte}}.",
         "ownPagesNone": "Nessuna di queste risposte cita una pagina del tuo sito.",
-        "getOnto": "Fatti elencare su {text}: l'IA di Google lo cita accanto ai tuoi concorrenti e mai accanto a te.",
-        "workThrough": "Passa in rassegna gli altri posti dove sono elencati i tuoi concorrenti e tu no."
+        "getOnto": "Fatti elencare su {text}. L'IA di Google lo cita accanto ai tuoi siti seguiti e mai accanto a te.",
+        "workThrough": "Passa in rassegna gli altri posti dove sono elencati i tuoi siti seguiti e tu no."
       },
       "overviewGaps": {
         "noChecks": "Nessuna ricerca è ancora stata controllata per una AI Overview.",
@@ -1505,8 +1505,8 @@
       },
       "aiShare": {
         "noAnswers": "Ancora nessuna risposta: le tue domande vengono poste agli assistenti IA al prossimo controllo.",
-        "noneNamed": "Nessuna risposta nomina ancora te o un concorrente che segui.",
-        "youLead": "Hai il {a}% delle menzioni tra gli assistenti IA, più di qualsiasi concorrente che segui.",
+        "noneNamed": "Nessuna risposta nomina ancora te o un sito che segui.",
+        "youLead": "Hai il {a}% delle menzioni tra gli assistenti IA, più di qualsiasi sito che segui.",
         "behindLeader": "Hai il {a}% delle menzioni tra gli assistenti IA; {text} è in testa con il {b}%.",
         "weakestEngine": "{engine} ti nomina meno di tutti: il {a}% delle sue menzioni.",
         "seeLeader": "Guarda dove viene nominato {text} e tu no.",
@@ -1566,7 +1566,7 @@
         "nothingRead": "L'app di ChatGPT non ha ancora aperto una pagina per le tue domande.",
         "noneRead": "L'app di ChatGPT ha letto altri siti per le tue domande, e nessuna tua pagina.",
         "seeCited": "Guarda le tue pagine a cui le risposte IA rimandano.",
-        "winRate": "Le tue pagine sono citate nel {a}% delle risposte che le leggono; quelle dei concorrenti nel {b}%.",
+        "winRate": "Le tue pagine sono citate nel {a}% delle risposte che le leggono. Quelle dei tuoi siti seguiti nel {b}%.",
         "winRateAlone": "Le tue pagine sono citate nel {a}% delle risposte che le leggono.",
         "readMost": "{text} è stata letta {count, plural, one {una volta} other {# volte}} e citata in {b} di quelle risposte.",
         "beatsYou": "{text} viene citato al tuo posto più spesso: in {count, plural, one {# risposta} other {# risposte}} che hanno letto la tua pagina.",
@@ -1695,19 +1695,19 @@
         "askForLink": "Chiedi a {text} di mettere un link dove ti nomina."
       },
       "mentionsRivals": {
-        "none": "Non è ancora stata trovata una pagina che nomina te o un concorrente che segui.",
-        "lead": "Hai il {a}% delle pagine che nominano te e i concorrenti che segui, più di ognuno di loro.",
-        "behind": "Hai il {a}% delle pagine che nominano te e i concorrenti che segui; {text} è in testa con il {b}%.",
+        "none": "Non è ancora stata trovata una pagina che nomina te o un sito che segui.",
+        "lead": "Hai il {a}% delle pagine che nominano te e i siti che segui, più di ognuno di loro.",
+        "behind": "Hai il {a}% delle pagine che nominano te e i tuoi siti seguiti. {text} è in testa con il {b}%.",
         "upMonth": "{count, plural, one {È # pagina in più} other {Sono # pagine in più}} {period, select, thisWeek {degli stessi giorni della settimana scorsa} lastWeek {della settimana precedente} thisMonth {degli stessi giorni del mese scorso} lastMonth {del mese precedente} last3Months {dei 3 mesi precedenti} last6Months {dei 6 mesi precedenti} other {dei 12 mesi precedenti}}.",
         "downMonth": "{count, plural, one {È # pagina in meno} other {Sono # pagine in meno}} {period, select, thisWeek {degli stessi giorni della settimana scorsa} lastWeek {della settimana precedente} thisMonth {degli stessi giorni del mese scorso} lastMonth {del mese precedente} last3Months {dei 3 mesi precedenti} last6Months {dei 6 mesi precedenti} other {dei 12 mesi precedenti}}.",
         "seeLeader": "Guarda dove viene nominato {text} e tu no.",
-        "getListed": "Fatti elencare sui siti che nominano i tuoi concorrenti e non te."
+        "getListed": "Fatti elencare sui siti che nominano i tuoi siti seguiti e non te."
       },
       "mentionsListed": {
-        "none": "Ancora nessun posto noto: arrivano dalle risposte IA di Google e dai link dei concorrenti, dal prossimo controllo.",
-        "everywhere": "Sei già su tutti i {a} posti dove sono i tuoi concorrenti.",
-        "places": "I tuoi concorrenti sono su {a} di questi {countB, plural, one {# posto} other {# posti}} e tu no.",
-        "mostRivals": "{text} ha {a} dei tuoi concorrenti e non te.",
+        "none": "Ancora nessun posto noto. Arriveranno dopo il prossimo controllo, dalle risposte IA di Google e dai link dei tuoi siti seguiti.",
+        "everywhere": "Sei già su tutti i {a} posti dove sono i tuoi siti seguiti.",
+        "places": "I tuoi siti seguiti sono su {a} di questi {countB, plural, one {# posto} other {# posti}} e tu no.",
+        "mostRivals": "{text} ha {a} dei tuoi siti seguiti e non te.",
         "strongest": "{text} è il più forte di questi.",
         "getOnto": "Fatti elencare su {text}."
       },
@@ -1723,11 +1723,11 @@
         "fixBroken": "Ripristina o reindirizza le pagine a cui puntano quei link."
       },
       "backlinksCompared": {
-        "none": "Ancora nessun backlink letto per te e i tuoi concorrenti.",
-        "lead": "{a} siti rimandano a te: più che a qualsiasi concorrente che segui.",
+        "none": "Ancora nessun backlink letto per te e i tuoi siti seguiti.",
+        "lead": "{a} siti rimandano a te, più che a qualsiasi tuo sito seguito.",
         "behind": "{a} siti rimandano a te; {b} a {text}, in testa.",
         "strongerRank": "{text} è il sito più forte per i suoi link: {a} contro il tuo {b}.",
-        "getListed": "Fatti elencare sui siti che linkano o citano i tuoi concorrenti e non te.",
+        "getListed": "Fatti elencare sui siti che linkano o citano i tuoi siti seguiti e non te.",
         "seeLeader": "Guarda dove viene nominato {text} e tu no."
       },
       "backlinksQuality": {
@@ -1897,17 +1897,17 @@
         "seeTopSearch": "Guarda chi è posizionato accanto a lei per “{text}”."
       },
       "competitors": {
-        "noRivals": "Non segui ancora nessun concorrente.",
+        "noRivals": "Non hai ancora nessun sito seguito.",
         "findRivals": "Guarda tutti i siti che si posizionano per le tue parole chiave.",
-        "notCompared": "I tuoi {a} concorrenti non sono ancora stati confrontati con te sulle ricerche.",
-        "leadAll": "{count, plural, one {Sei davanti al concorrente che segui sulle ricerche in comune.} other {Sei davanti a tutti i # concorrenti che segui sulle ricerche in comune.}}",
-        "leadOver": "Sei davanti a {a} dei {countB, plural, one {# concorrente} other {# concorrenti}} che segui sulle ricerche in comune.",
+        "notCompared": "I tuoi {a} siti seguiti non sono ancora stati confrontati con te sulle ricerche.",
+        "leadAll": "{count, plural, one {Sei davanti al sito che segui sulle ricerche in comune.} other {Sei davanti a tutti i # siti che segui sulle ricerche in comune.}}",
+        "leadOver": "Sei davanti a {a} dei {countB, plural, one {# sito} other {# siti}} che segui sulle ricerche in comune.",
         "trailMost": "{text} ti batte su {a} ricerche in comune; tu lo batti su {b}.",
         "seeRival": "Guarda le ricerche su cui {text} ti batte.",
-        "seeGap": "Guarda le ricerche per cui sono posizionati i tuoi concorrenti e tu no."
+        "seeGap": "Guarda le ricerche per cui sono posizionati i tuoi siti seguiti e tu no."
       },
       "competitorsRival": {
-        "noneShared": "Non condividi nessuna ricerca con questo concorrente nel controllo più recente.",
+        "noneShared": "Non condividi nessuna ricerca con questo sito seguito nel controllo più recente.",
         "shared": "Siete entrambi posizionati per {a} ricerche; è davanti su {b}.",
         "biggest": "La più grande: “{text}”, dove è {count}º e tu {countB}º.",
         "aheadOnAll": "Sei davanti su ogni ricerca in comune.",
@@ -1915,10 +1915,10 @@
         "seeGap": "Guarda le ricerche per cui è posizionato e tu no."
       },
       "competitorsGap": {
-        "none": "Nessun gap: i tuoi concorrenti non sono posizionati per ricerche in cui tu non ci sei, o non è ancora stato calcolato.",
-        "gap": "I tuoi concorrenti sono posizionati per {a} ricerche in cui tu non ci sei.",
+        "none": "Ancora nessun divario di contenuti. O ti posizioni per tutto ciò per cui si posizionano i tuoi siti seguiti, o non è ancora calcolato.",
+        "gap": "I tuoi siti seguiti sono posizionati per {a} ricerche in cui tu non ci sei.",
         "biggest": "La più grande: “{text}”, cercata {a} volte al mese.",
-        "everyRival": "Tutti i tuoi {countB} concorrenti sono posizionati per {a} di esse.",
+        "everyRival": "Tutti i tuoi {countB} siti seguiti sono posizionati per {a} di esse.",
         "seeSearch": "Guarda chi è posizionato per “{text}” e progetta una pagina."
       },
       "competitorsMap": {
@@ -1969,7 +1969,7 @@
       },
       "websites": {
         "none": "Non hai ancora nessun sito.",
-        "websites": "Hai {count, plural, one {# sito tuo} other {# siti tuoi}} e segui {countB, plural, one {# concorrente} other {# concorrenti}}.",
+        "websites": "Hai {count, plural, one {# sito tuo} other {# siti tuoi}} e {countB, plural, one {# sito seguito} other {# siti seguiti}}.",
         "mostDown": "{text} si è mosso di più nel controllo più recente: in calo su {a} ricerche, in salita su {b}.",
         "mostUp": "{text} è salito sul maggior numero di ricerche: {a}.",
         "notChecked": "Nessuno è ancora stato controllato.",
@@ -2035,14 +2035,14 @@
         "none": "I risultati di Google non sono ancora stati letti.",
         "top": "{text} è primo, con circa {a} visite al mese.",
         "youAt": "Il tuo sito è {count}º.",
-        "rivals": "{count, plural, one {# concorrente che segui è} other {# concorrenti che segui sono}} nella pagina.",
+        "rivals": "{count, plural, one {# sito che segui è} other {# siti che segui sono}} nella pagina.",
         "seeTop": "Guarda la pagina prima su {text}."
       },
       "ai": {
         "none": "Nessuna piattaforma AI ha ancora risposto.",
         "answered": "{count, plural, one {# piattaforma AI ha risposto} other {# piattaforme AI hanno risposto}}.",
         "named": "{count, plural, =0 {Nessuna piattaforma AI nomina il tuo sito.} one {# piattaforma AI nomina il tuo sito.} other {# piattaforme AI nominano il tuo sito.}}",
-        "rivalMost": "{text} è il concorrente più nominato. {count, plural, one {Lo nomina # piattaforma AI.} other {Lo nominano # piattaforme AI.}}",
+        "rivalMost": "{text} è il sito seguito più nominato. {count, plural, one {Lo nomina # piattaforma AI.} other {Lo nominano # piattaforme AI.}}",
         "cited": "{count, plural, =0 {Nessuna delle {b} pagine che citano è tua.} other {Citano # delle tue pagine, su {b} citate in tutto.}}"
       },
       "list": {

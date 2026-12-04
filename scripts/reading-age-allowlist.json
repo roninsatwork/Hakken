@@ -55,7 +55,6 @@
     "decisions.catalogue.seoPageType.rule",
     "decisions.catalogue.seoRealCompetitor.description",
     "decisions.catalogue.seoRealCompetitor.rule",
-    "decisions.catalogue.seoSameBusiness.description",
     "decisions.catalogue.sitePageGroup.description",
     "decisions.catalogue.wikiClaimSupported.description",
     "decisions.catalogue.wikiClaimsDisagree.description",
@@ -103,12 +102,9 @@
     "searchConsole.updates.description",
     "searchConsole.volatility.description",
     "sites.aiApps.businesses.notice",
-    "sites.aiShare.description",
     "sites.featureRecord.description",
     "sites.local.profile.details.description",
     "sites.newLost.everySearch",
-    "sites.radar.description",
-    "sites.seen.website.onlyRivals",
     "sites.structure.outsideAllVisits",
     "user.logins.header.description"
   ]

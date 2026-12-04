@@ -18,7 +18,7 @@ export const analyticsChartInternal = internalQuery({
     if ("problem" in found) return { ok: false as const, problem: found.problem };
     const hold = found.held.hold;
     const host = found.held.summary.host;
-    if (isTrackedHold(hold)) return { ok: false as const, problem: `Google Analytics covers the company's own websites only, and ${host} is a competitor.` };
+    if (isTrackedHold(hold)) return { ok: false as const, problem: `Google Analytics covers the company's own websites only, and ${host} is a tracked website.` };
     const reader = { db: ctx.db, companyId: args.companyId };
     const common = { siteId: hold._id, period: args.period, device: "" };
     const now = await readChart(reader, common);

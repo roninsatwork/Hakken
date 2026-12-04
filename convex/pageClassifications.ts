@@ -69,7 +69,7 @@ const mostOf = (key: "classificationsPerSite" | "classificationLinesPerSite" | "
   Math.max(...FAN_OUT_LIMITS[key].choices);
 
 const GONE = "That website is no longer held by this company.";
-const COMPETITOR = "A competitor has no classifications: only the company's own websites have their pages classified.";
+const COMPETITOR = "A tracked website has no classifications: only the company's own websites have their pages classified.";
 const NOT_ITS_OWN = "That classification is not one of this website's.";
 
 // ── The website and what it has set ───────────────────────────────────────

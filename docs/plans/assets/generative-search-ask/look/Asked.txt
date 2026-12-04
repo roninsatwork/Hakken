@@ -7,10 +7,10 @@ detail-header
     primary-action: Track this question
 notice (info)
 figures
-  figure: Named only your rivals
+  figure: Named only your tracked websites
   figure: Named you
-  figure: Named neither you nor a rival
-table: Assistant | Named | Rivals | Answered
+  figure: Named neither you nor a tracked website
+table: Assistant | Named | Tracked | Answered
   table-bar: What each assistant said
   table-footer
     select: Rows per page

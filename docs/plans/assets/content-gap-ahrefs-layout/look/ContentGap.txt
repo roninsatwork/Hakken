@@ -8,6 +8,6 @@ table: Keyword | What they want | Volume | KD | (Position | Traffic) for each
   table-controls
     search: Search keywords…
     filter: Intent
-    filter: Competitors ranking
+    filter: Tracked websites ranking
   table-footer
     select: Rows per page

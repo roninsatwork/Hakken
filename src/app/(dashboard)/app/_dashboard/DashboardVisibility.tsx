@@ -57,7 +57,7 @@ function DashboardRivals({ siteId }: { siteId: Id<"companyWebsites"> }) {
     <ChartCard
       title={t("rivalsTitle")}
       hint={t("rivalsHint")}
-      exportName="dashboard-you-and-your-rivals"
+      exportName="dashboard-you-and-your-tracked-websites"
       enoughData={rows.length > 1}
       controls={(
         <ExplorerToolbar controls={[

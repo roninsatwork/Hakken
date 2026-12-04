@@ -53,7 +53,7 @@ export function yourPagesSeen(
     // Who got the links over the dates, each a row the eye keeps: this website, its rivals' pages and other websites.
     whoGotLinks: links.newest ? [
       { name: links.host, aiLinks: links.newest.you, you: 1 },
-      { name: "your rivals' pages", aiLinks: links.newest.rivals, you: 0, rivals: 1 },
+      { name: "your tracked websites' pages", aiLinks: links.newest.rivals, you: 0, rivals: 1 },
       { name: "other websites", aiLinks: links.newest.others, you: 0 },
     ] : [],
   };

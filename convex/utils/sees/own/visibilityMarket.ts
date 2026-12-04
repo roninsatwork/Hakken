@@ -199,7 +199,7 @@ function sideBySideFindings(data: Row): OwnFound[] {
   const rivals = vsRivalsOf(part.rivals);
   const youFigures = { name: youName, figures: vsShared.isRow(you.now) ? (you.now as Row) : {} };
   const found: OwnFound[] = [];
-  const middleName = vsText(names.middle, "The rival in the middle");
+  const middleName = vsText(names.middle, "The tracked website in the middle");
   const against = [
     { field: "estimatedTraffic", weight: 1.3 }, { field: "keywords", weight: 1 }, { field: "top3", weight: 1 }, { field: "referringDomains", weight: 0.9 },
   ].flatMap(({ field, weight }) => {
@@ -316,7 +316,7 @@ function organicCompetitorFindings(data: Row): OwnFound[] {
   const beside = [yourTraffic, ...competitors.map((row) => vsNum(row.traffic))].filter((value): value is number => value !== null);
   if (theirTraffic !== null && beside.length >= VS_LEAST_COUNT) {
     const more = beside.filter((value) => value > theirTraffic).length;
-    if (more > 0) found.push(vsShared.partOf("more", vsText(names.moreVisitsBeside, "You and your competitors with more visits from Google"), "websites", more, beside.length, 0.8 + more / beside.length / 2));
+    if (more > 0) found.push(vsShared.partOf("more", vsText(names.moreVisitsBeside, "You and your tracked websites with more visits from Google"), "websites", more, beside.length, 0.8 + more / beside.length / 2));
   }
   return found;
 }
@@ -366,7 +366,7 @@ function rivalFindings(data: Row): OwnFound[] {
   const lately = vsPart(part, "lately");
   const average = lately ? vsPart(lately, "average") : null;
   if (lately && average) {
-    const competitors = vsText(names.competitorsAverage, "Your competitors on average");
+    const competitors = vsText(names.competitorsAverage, "Your tracked websites on average");
     const moved = ["newSearches", "climbed", "fell"].flatMap((field) => {
       const theirs = vsNum(lately[field]);
       const middle = vsNum(average[field]);
@@ -497,7 +497,7 @@ function brandRadarFindings(data: Row): OwnFound[] {
   const questions = vsRows(part.questions).filter((row) => typeof row.question === "string");
   const allQuestions = vsNum(part.questionsAll) ?? questions.length;
   const without = vsNum(part.rivalsNotYou);
-  if (without !== null && allQuestions >= VS_LEAST_WHOLE && without / allQuestions >= VS_LEAST_SHARE) found.push(vsShared.partOf("questions", vsText(names.rivalsNotYou, "Questions naming rivals and not you"), "questions", without, allQuestions, 1.1 + without / allQuestions / 2));
+  if (without !== null && allQuestions >= VS_LEAST_WHOLE && without / allQuestions >= VS_LEAST_SHARE) found.push(vsShared.partOf("questions", vsText(names.rivalsNotYou, "Questions naming tracked websites and not you"), "questions", without, allQuestions, 1.1 + without / allQuestions / 2));
   const cited = rivals.filter((row) => vsNum(row.pagesCited) !== null).sort((left, right) => (right.pagesCited as number) - (left.pagesCited as number))[0];
   const mineCited = vsNum(you.pagesCited) ?? 0;
   if (cited && (cited.pagesCited as number) >= VS_LEAST_COUNT && vsGap(mineCited, cited.pagesCited as number) >= VS_LEAST_GAP) found.push(vsBeside("cited", youName, "overviewCitedPages", mineCited, cited.pagesCited as number, vsShared.named(cited)!, 1));
@@ -637,7 +637,7 @@ function overviewFindings(data: Row): OwnFound[] {
   if (group) {
     const you = { name: vsText(group.youName, "This website"), figures: vsShared.isRow(group.you) ? (group.you as Row) : {} };
     const rivals = vsRows(group.rivals).flatMap((row) => (vsShared.named(row) ? [{ name: vsShared.named(row)!, now: row, before: null }] : []));
-    const middle = vsText(group.middleName, "The rival in the middle");
+    const middle = vsText(group.middleName, "The tracked website in the middle");
     for (const [field, weight] of [["visits", 1.3], ["keywords", 1]] as const) {
       const one = vsAgainstGroup("rivals", you, rivals, field, field === "visits" ? "estimatedTraffic" : "keywords", middle, weight);
       if (one) found.push(one);

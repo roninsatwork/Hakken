@@ -153,7 +153,7 @@ describe("Generative Search's looks, as drawn", () => {
     nav.pathname = "/app/generative-search/site_1/mentions";
     answer({ "sites:getMySite": SITE, "generativeSearch:generativeMentions": MENTIONS, "generativeSearch:generativeMentionsSeries": LINES });
     const { container } = render(<GenerativeMentionsPage />);
-    await screen.findByText("How often AI assistants name you and your rivals");
+    await screen.findByText("How often AI assistants name you and your tracked websites");
     await expectApprovedLook(container, PLAN, "Mentions", "Generative Search → Mentions");
   });
 });
@@ -210,7 +210,7 @@ describe("Businesses, as drawn on 25 November 2026", () => {
     nav.pathname = "/app/generative-search/site_1/businesses";
     answer({ "sites:getMySite": SITE, "generativeSearch:generativeShare": SHARE, "generativeSearch:generativeBusinesses": CARDS });
     const { container } = render(<GenerativeBusinessesPage />);
-    await screen.findByText("Your share against your rivals");
+    await screen.findByText("Your share against your tracked websites");
     await screen.findByText("Screwfix");
     await expectApprovedLook(container, FOUR, "Businesses", "Generative Search → Businesses");
   });
@@ -359,7 +359,7 @@ describe("Mentions, as agreed on the canvas", () => {
     nav.pathname = "/app/generative-search/site_1/mentions";
     answer({ "sites:getMySite": SITE, "generativeSearch:generativeMentions": MENTIONS, "generativeSearch:generativeMentionsSeries": LINES });
     render(<GenerativeMentionsPage />);
-    await screen.findByText("How often AI assistants name you and your rivals");
+    await screen.findByText("How often AI assistants name you and your tracked websites");
     const asked = () => vi.mocked(useQuery).mock.calls.map(([, args]) => args).filter((args): args is { websites: string[]; engines: string[]; prompts: string[] } => typeof args === "object" && args !== null && "websites" in args).at(-1);
     expect(asked()).toMatchObject({ websites: [YOU, HANDLES, IRON], engines: ["chatgpt", "perplexity", "claude"], prompts: [] });
     fireEvent.click(screen.getByRole("checkbox", { name: `Count “${KITCHEN}” on the chart` }));
@@ -401,7 +401,7 @@ describe("A question's own page, as drawn on 25 November 2026", () => {
 
   it("counts the answers in the three boxes, and says the assistant not asked yet", async () => {
     open();
-    await screen.findByText("Named only your rivals");
+    await screen.findByText("Named only your tracked websites");
     expect(screen.getByText("Out of 4 answers, 1 named only you.")).toBeInTheDocument();
     expect(screen.getByText(/Google AI Mode hasn't been asked this question yet\./)).toBeInTheDocument();
     expect(screen.getByText("Checked 2 times since 15 October")).toBeInTheDocument();

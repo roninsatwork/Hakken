@@ -70,9 +70,9 @@ const HEADLINES: Record<string, RegExp> = {
   "generativeSearch.brandRadarWebsites": /^Websites cited in answers naming you holds 37\.7% of the list's websites\.$/,
   "generativeSearch.brandRadarGaps": /^Searches where the AI Overview cites others: 4 of your searches showing an AI Overview, 57\.1%\.$/,
   "generativeSearch.brandRadarQuestion": /^ronins\.example holds 100% of the list's businesses the answer names\.$/,
-  "generativeSearch.brandRadarWebsite": /^reddit\.com: times cited beside you 35, against 101 for Beside your rivals\.$/,
+  "generativeSearch.brandRadarWebsite": /^reddit\.com: times cited beside you 35, against 101 for Beside your tracked websites\.$/,
   "generativeSearch.brandRadarPage": /^uk homeschooling: 8100 of the monthly searches of the questions it's cited for, 45\.9%\.$/,
-  "generativeSearch.brandRadarSearch": /^Your rivals: 2 of the websites the AI Overview cites for home schooling uk online, 25%\.$/,
+  "generativeSearch.brandRadarSearch": /^Your tracked websites: 2 of the websites the AI Overview cites for home schooling uk online, 25%\.$/,
 };
 
 describe("Brand radar's seven pages find their headline and four things on every period", () => {

@@ -39,7 +39,7 @@ export const resolveTargetInternal = internalQuery({
     const hold = found.held.hold;
     const website = found.held.summary.host;
     if (isTrackedHold(hold)) {
-      return { ok: false as const, problem: `Alerts read Search Console, which Google gives a website's owner only, and ${website} is a competitor. Its rankings and AI answers can still be read.` };
+      return { ok: false as const, problem: `Alerts read Search Console, which Google gives a website's owner only, and ${website} is a tracked website. Its rankings and AI answers can still be read.` };
     }
     const connection = await ctx.db
       .query("searchConsoleConnections")

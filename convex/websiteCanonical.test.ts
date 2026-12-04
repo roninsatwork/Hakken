@@ -139,10 +139,10 @@ describe("a company's questions", () => {
 
     await expect(admin.mutation(api.websiteCanonical.addWebsiteQuestion, {
       companyWebsiteId: watched, prompt: "who is the best branding agency in Leeds",
-    })).rejects.toThrow(/competitor/);
+    })).rejects.toThrow(/tracked website/);
     await expect(admin.mutation(api.websiteCanonical.addWebsiteKeyword, {
       companyWebsiteId: watched, keyword: "branding agency leeds",
-    })).rejects.toThrow(/competitor/);
+    })).rejects.toThrow(/tracked website/);
   });
 
   test("the list prices what a cycle actually buys, and a paused question is free", async () => {

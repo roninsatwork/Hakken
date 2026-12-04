@@ -1315,7 +1315,7 @@ describe("the caps on a run", () => {
     await seedSchedule(t, company, DAILY);
     const own = await seedWebsite(t, "ourshop.com");
     await seedCompanyWebsite(t, company, own);
-    // "Competitors collected per website" on its Limits (platform-limits-plan.md).
+    // "Tracked websites collected per website" on its Limits (platform-limits-plan.md).
     const admin = await superAdmin(t);
     await admin.mutation(api.platformLimits.setCompanyLimits, { companyId: company, limits: { competitorsPerSite: 10 } });
     await t.run(async (ctx) => {

@@ -507,8 +507,8 @@ async function setUpOwnWebsite(ctx: ActionCtx, job: Job, own: OwnJob, model: Res
   const ranked = await rivalsRankFor(ctx, own, run, bar);
   if (ranked.held > 0 || ranked.bought > 0) {
     await note(
-      "Looked up what the rivals rank for",
-      `Google rankings for ${count(ranked.held + ranked.bought, "rival", "rivals")} in ${own.placeLabel}: ${ranked.held > 0 ? `${count(ranked.held, "already held", "already held")}` : ""}${ranked.held > 0 && ranked.bought > 0 ? ", " : ""}${ranked.bought > 0 ? `${count(ranked.bought, "bought now and kept", "bought now and kept")}` : ""}. ${count(ranked.byKeyword.size, "search", "searches")} they rank for.`,
+      "Looked up what the tracked websites rank for",
+      `Google rankings for ${count(ranked.held + ranked.bought, "tracked website", "tracked websites")} in ${own.placeLabel}: ${ranked.held > 0 ? `${count(ranked.held, "already held", "already held")}` : ""}${ranked.held > 0 && ranked.bought > 0 ? ", " : ""}${ranked.bought > 0 ? `${count(ranked.bought, "bought now and kept", "bought now and kept")}` : ""}. ${count(ranked.byKeyword.size, "search", "searches")} they rank for.`,
     );
   }
   if (ranked.limit) return "LIMIT";
@@ -555,8 +555,8 @@ async function setUpOwnWebsite(ctx: ActionCtx, job: Job, own: OwnJob, model: Res
 }
 
 const RIVAL_INSTRUCTION = [
-  "You name a business's rivals for a platform that counts how often each is named in AI assistants' answers.",
-  "For each rival website, from its home page, give the names people use for it: its full name first, then a short name only when people really use one. Never invent a name; leave a rival out when its page does not say.",
+  "You name the websites a business tracks beside its own, for a platform that counts how often each is named in AI assistants' answers.",
+  "For each tracked website, from its home page, give the names people use for it: its full name first, then a short name only when people really use one. Never invent a name; leave a tracked website out when its page does not say.",
 ].join(" ");
 
 const RIVAL_SCHEMA: Record<string, unknown> = {
@@ -596,10 +596,10 @@ async function nameRivals(ctx: ActionCtx, job: Job, model: ResolvedAiModelConfig
   await bar.now({ what: "READ_RIVALS", of: job.rivals.length });
   const read = await Promise.all(job.rivals.map(async (rival) => ({ rival, page: await fetchPage({ url: `https://${rival.host}/` }) })));
   const pages = read.flatMap(({ rival, page }) => (page.status === "success" ? [{ website: rival.host, ...pageOf(`https://${rival.host}/`, page), text: words(page.markdown, 400) }] : []));
-  if (await charge(ctx, run.runId, "firecrawl", `Read ${count(job.rivals.length, "rival's home page", "rivals' home pages")}`, job.rivals.length * pageReadCostUsd())) return "LIMIT";
+  if (await charge(ctx, run.runId, "firecrawl", `Read ${count(job.rivals.length, "tracked website's home page", "tracked websites' home pages")}`, job.rivals.length * pageReadCostUsd())) return "LIMIT";
   if (pages.length > 0) await bar.now({ what: "NAME_RIVALS", of: job.rivals.length });
   const { answer, limit } = pages.length > 0
-    ? await writeWithModel<{ rivals: Array<{ website: string; names: string[] }> }>(ctx, model, run, "Naming the rivals", RIVAL_INSTRUCTION, RIVAL_SCHEMA, { business: job.companyName, rivals: pages })
+    ? await writeWithModel<{ rivals: Array<{ website: string; names: string[] }> }>(ctx, model, run, "Naming the tracked websites", RIVAL_INSTRUCTION, RIVAL_SCHEMA, { business: job.companyName, rivals: pages })
     : { answer: null, limit: false };
   const named = job.rivals.flatMap((rival) => {
     const found = answer?.rivals.find((entry) => entry.website.replace(/^www\./, "") === rival.host.replace(/^www\./, ""));
@@ -626,12 +626,12 @@ function reportOf(job: Job, forPerson: string[]): string {
     wrote.countries.length > 0 ? `where it trades (${wrote.countries.join(", ").toUpperCase()})` : "",
     wrote.searches > 0 ? `${count(wrote.searches, "Google search", "Google searches")}` : "",
     wrote.questions > 0 ? `${count(wrote.questions, "AI question", "AI questions")}` : "",
-    wrote.rivalNames > 0 ? `names for ${count(wrote.rivalNames, "rival", "rivals")}` : "",
+    wrote.rivalNames > 0 ? `names for ${count(wrote.rivalNames, "tracked website", "tracked websites")}` : "",
   ].filter(Boolean);
   const list = (all: string[]) => (all.length <= 1 ? all.join("") : `${all.slice(0, -1).join(", ")} and ${all[all.length - 1]}`);
   return [
     said.length > 0 ? `Set up ${job.companyName}: wrote ${list(said)}.` : `Nothing was written for ${job.companyName}: every box was filled, or nothing found would read.`,
-    wrote.rivalsKept > 0 ? `${count(wrote.rivalsKept, "rival", "rivals")} already had names a person wrote; they were kept.` : "",
+    wrote.rivalsKept > 0 ? `${count(wrote.rivalsKept, "tracked website", "tracked websites")} already had names a person wrote; they were kept.` : "",
     forPerson.length > 0 ? `Still for a person: ${list(forPerson)}.` : "",
   ].filter(Boolean).join(" ");
 }

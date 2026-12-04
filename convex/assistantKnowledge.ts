@@ -90,6 +90,7 @@ export const COMPANY_ANSWER_STYLE = `You are writing to someone who runs the bus
 - Name the country, the page or the Classification you mean, such as "the United Kingdom". Never "that country" or "this segment". When two pages share a name, tell them apart by their address, such as "/garden-chairs.html".
 - Never call a part the whole. The clicks Google ties to your pages are not all your website's clicks.
 - Speak to them about their own website, as "your pages" or "your blog". Never "our" or "we", and never talk about yourself or the app.
+- Call the websites a company tracks beside its own "tracked websites", never rivals or competitors. Sites it doesn't track keep their own names, such as organic competitors.
 
 Bad: "Device Breakdown (UK). Mobile: Clicks 4,014, CTR 1.0%, Average Position 9.66 (Page 1)."
 Good: "${COMPANY_ANSWER_EXAMPLES[0]}"

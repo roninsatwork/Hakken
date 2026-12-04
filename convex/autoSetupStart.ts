@@ -214,7 +214,7 @@ export async function beginCompanyRun(ctx: MutationCtx, companyId: Id<"companies
   const runId = await ctx.db.insert("agentRuns", {
     agentId,
     triggerType: "EVENT",
-    objective: `Fill ${name}'s empty setup boxes: its own websites' names, profile, Google searches and AI questions, its description, and its rivals' names.`,
+    objective: `Fill ${name}'s empty setup boxes: its own websites' names, profile, Google searches and AI questions, its description, and its tracked websites' names.`,
     title: `Auto Setup: ${name}`,
     status: "QUEUED",
     companyId,
@@ -233,7 +233,7 @@ export async function beginCompanyRun(ctx: MutationCtx, companyId: Id<"companies
       "Started from the Auto Setup button.",
       `${name} has ${count(sites, "website", "websites")}.`,
       ...work.ownToDo.filter((site) => site.gaps.length > 0).map((site) => `Empty on ${site.host}: ${list(site.gaps.map((gap) => GAP_WORDS[gap]))}.`),
-      work.rivals.length > 0 ? `${count(work.rivals.length, "rival has", "rivals have")} no names.` : "",
+      work.rivals.length > 0 ? `${count(work.rivals.length, "tracked website has", "tracked websites have")} no names.` : "",
       work.companyEmpty ? "The company's description or About is empty." : "",
       "Nothing a person wrote is changed, and collection is not switched on.",
     ].filter(Boolean).join(" "),
@@ -512,7 +512,7 @@ export const answerAgentsRun = internalMutation({
       runId: args.runId,
       workflowExecutionId: args.workflowExecutionId,
       status: "SUCCESS",
-      summary: "Auto Setup starts from a company's Websites tab: one press there sets up that company's websites and rivals. Nothing was done here.",
+      summary: "Auto Setup starts from a company's Websites tab: one press there sets up that company's own and tracked websites. Nothing was done here.",
     });
     return null;
   },

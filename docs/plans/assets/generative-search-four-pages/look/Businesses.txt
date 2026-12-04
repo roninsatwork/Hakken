@@ -7,8 +7,8 @@ figures
   figure: Your place
   figure: Cards showing you
   figure: In the map box, not in AI answers
-chart-card: Your share against your rivals
-  filter: Rivals
+chart-card: Your share against your tracked websites
+  filter: Tracked websites
   filter: Assistants
 table: Business | Share | Up or down | Cards | Rating | Map
   table-bar: Every business the assistants name or show

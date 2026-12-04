@@ -137,7 +137,7 @@ export function toolsFor(screens: readonly string[]) {
   {
     name: "your_websites",
     title: "Your websites",
-    description: "The company's websites: its own and the competitors it watches, with the sections that are switched on for the company. Start here to find a website's address.",
+    description: "The company's websites: its own and its tracked websites, with the sections that are switched on for the company. Start here to find a website's address.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { title: "Your websites", ...READ_ONLY },
   },
