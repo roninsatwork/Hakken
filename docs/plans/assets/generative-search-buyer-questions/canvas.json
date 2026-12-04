@@ -1,0 +1,161 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T12:00:00Z"
+ },
+ "title": "Generative Search, Buyer questions",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2220,
+   "title": "Buyer questions · Way 1 · Ask the ones you want",
+   "is_interactive": true
+  },
+  "Way2.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2098,
+   "title": "Buyer questions · Way 2 · Asked at every check",
+   "is_interactive": true
+  },
+  "Question.dc.html": {
+   "x": 0,
+   "y": 2760,
+   "w": 1440,
+   "h": 1000,
+   "title": "A question's own page · Way 1 · About this question",
+   "is_interactive": true
+  },
+  "Question2.dc.html": {
+   "x": 1520,
+   "y": 2760,
+   "w": 1440,
+   "h": 1000,
+   "title": "A question's own page · Way 2 · The answers to come",
+   "is_interactive": true
+  },
+  "Question3.dc.html": {
+   "x": 3040,
+   "y": 2760,
+   "w": 1440,
+   "h": 1000,
+   "title": "A question's own page · Way 3 · The keyword behind it",
+   "is_interactive": true
+  },
+  "List2.dc.html": {
+   "x": 0,
+   "y": 4960,
+   "w": 1440,
+   "h": 2098,
+   "title": "Buyer questions · Named you and Not named",
+   "is_interactive": true
+  },
+  "Question4.dc.html": {
+   "x": 1520,
+   "y": 4960,
+   "w": 1440,
+   "h": 1000,
+   "title": "A question's own page · Each assistant, after a check",
+   "is_interactive": true
+  },
+  "Question5.dc.html": {
+   "x": 3040,
+   "y": 4960,
+   "w": 1440,
+   "h": 1000,
+   "title": "A question's own page · Before any answer",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Way2.dc.html",
+  "Question.dc.html",
+  "Question2.dc.html",
+  "Question3.dc.html",
+  "List2.dc.html",
+  "Question4.dc.html",
+  "Question5.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -900,
+   "text": "Generative Search, Buyer questions",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "what": {
+   "x": 0,
+   "y": -660,
+   "w": 640,
+   "size": "m",
+   "text": "The Insights run wrote 40 buyer questions for ronins.co.uk on 11 October. They come from your searches, your name and your guides. This new page shows them in Generative Search, under Your questions."
+  },
+  "ways": {
+   "x": 720,
+   "y": -660,
+   "w": 640,
+   "size": "m",
+   "text": "Way 1 asks nothing until you press Ask on a row. Each question costs 10 credits to ask. Way 2 asks all 40 at every check, at 6 credits each. That's 240 credits a check."
+  },
+  "data": {
+   "x": 1440,
+   "y": -660,
+   "w": 640,
+   "size": "m",
+   "text": "Each question's Volume and the search it was written from are real. Of the 40 questions the Insights run wrote, 29 were over reading age 14. On these boards, 39 of the 40 are rewritten to read more easily. One has been asked so far, by hand on 4 December. It's the top one, \"Which venture studio in London helps new founders build a product?\" Its real answers aren't on these boards. Every Asked date and every assistant under Named you is made up. So are the figures in each \"Questions where an assistant named you\" box."
+  },
+  "click": {
+   "x": 0,
+   "y": 2540,
+   "w": 640,
+   "size": "m",
+   "text": "Pick one of these three ways to draw a question's own page. Every question on both Buyer questions boards will open it. All three are drawn for a question asked on 2 December. The Ask this question button opens Ask AI assistants with the question typed in. You tick the assistants you want in its Assistants menu."
+  },
+  "detailTitle": {
+   "x": 0,
+   "y": 2400,
+   "text": "A question's own page, three ways",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "eachTitle": {
+   "x": 0,
+   "y": 4500,
+   "text": "Who named you and who didn't",
+   "kind": "title1",
+   "maxW": 4480
+  },
+  "eachWhat": {
+   "x": 0,
+   "y": 4640,
+   "w": 640,
+   "size": "m",
+   "text": "The pages on these three boards are built on dev now. Buyer questions has a Not named column beside Named you. A question's own page lists all five assistants. Each says whether it named you, and the day it was asked."
+  },
+  "eachMadeUp": {
+   "x": 720,
+   "y": 4640,
+   "w": 640,
+   "size": "m",
+   "text": "The assistants under Named you and Not named are all made up. So is every Yes and No on the middle board, and the day each assistant was asked. The last board shows a question's own page before any assistant has answered it. The next check for ronins.co.uk asks all 40 buyer questions."
+  },
+  "eachWords": {
+   "x": 1440,
+   "y": 4640,
+   "w": 640,
+   "size": "m",
+   "text": "The app still shows each question as the Insights run wrote it, not in the plain words on these boards."
+  }
+ },
+ "designSystems": []
+}

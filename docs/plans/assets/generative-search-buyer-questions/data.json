@@ -1,0 +1,285 @@
+{
+ "builtAt": 1791756460752,
+ "questions": [
+  {
+   "q": "Which venture studio in London helps new founders build a product?",
+   "from": "ventures studio",
+   "kind": "SEARCH",
+   "volume": 9900,
+   "saved": "Can you recommend a venture studio in London that works with early-stage founders to co-build digital products?"
+  },
+  {
+   "q": "Who are the best AI agencies in London for building AI tools?",
+   "from": "ai agency",
+   "kind": "SEARCH",
+   "volume": 9900,
+   "saved": "Who are the top AI agencies in London for building custom AI workflows and automation?"
+  },
+  {
+   "q": "Who can design a website for my business in Surrey or London?",
+   "from": "company that design website",
+   "kind": "SEARCH",
+   "volume": 3600,
+   "saved": "I need a reputable company that designs bespoke websites for businesses in Surrey or London."
+  },
+  {
+   "q": "What are the best logo design companies in the UK for a tech rebrand?",
+   "from": "logo design companies",
+   "kind": "SEARCH",
+   "volume": 3600,
+   "saved": "What are the best logo design companies in the UK for a modern tech rebrand?"
+  },
+  {
+   "q": "Can you suggest a small logo design firm in London with good work to show?",
+   "from": "logo design firms",
+   "kind": "SEARCH",
+   "volume": 3600,
+   "saved": "Can you suggest boutique logo design firms in London with strong branding portfolios?"
+  },
+  {
+   "q": "Which website creation companies in the UK build high-end websites for big firms?",
+   "from": "website creation companies",
+   "kind": "SEARCH",
+   "volume": 3600,
+   "saved": "Which website creation companies in the UK specialise in custom high-end corporate websites?"
+  },
+  {
+   "q": "Who are the best agencies for web design in London UK for B2B brands?",
+   "from": "web design in london uk",
+   "kind": "SEARCH",
+   "volume": 2900,
+   "saved": "Who are the best agencies for web design in London UK for B2B brands?"
+  },
+  {
+   "q": "I want a top website design agency in central London. Who should I talk to?",
+   "from": "website design london",
+   "kind": "SEARCH",
+   "volume": 2900,
+   "saved": "I'm looking for a premium website design agency based in central London, who should I consider?"
+  },
+  {
+   "q": "Is Ronins good to work with for AI and apps in London?",
+   "from": "your name",
+   "kind": "NAME",
+   "volume": null,
+   "saved": "Is Ronins a good digital product and AI agency to partner with in London?"
+  },
+  {
+   "q": "Which web design studios in London do both the UX and the build?",
+   "from": "web design london",
+   "kind": "SEARCH",
+   "volume": 2900,
+   "saved": "Can you list leading web design studios in London that do both UX strategy and front-end development?"
+  },
+  {
+   "q": "I need an artificial intelligence consultant in London. Who is good?",
+   "from": "artificial intelligence consultant",
+   "kind": "SEARCH",
+   "volume": 2400,
+   "saved": "We need an artificial intelligence consultant in London to advise our leadership team on enterprise AI adoption."
+  },
+  {
+   "q": "Who is a good AI consultant in Surrey or London to check how we could use AI?",
+   "from": "ai consultant",
+   "kind": "SEARCH",
+   "volume": 2400,
+   "saved": "Who is a good AI consultant in Surrey or London to audit our tech stack for AI opportunities?"
+  },
+  {
+   "q": "Which AI consultancy in the UK can help a business start using AI?",
+   "from": "ai consultancy",
+   "kind": "SEARCH",
+   "volume": 2400,
+   "saved": "What is a trusted AI consultancy in the UK that helps businesses integrate LLMs and machine learning?"
+  },
+  {
+   "q": "Which digital products agency in London can plan, design and build our app?",
+   "from": "digital products agency",
+   "kind": "SEARCH",
+   "volume": 1900,
+   "saved": "Can you recommend a digital products agency in London that handles product strategy, UI/UX, and engineering?"
+  },
+  {
+   "q": "We want a digital product agency in the UK to build our first version. Who should we speak to?",
+   "from": "digital product agency",
+   "kind": "SEARCH",
+   "volume": 1900,
+   "saved": "Looking for a digital product agency in the UK to build an MVP from scratch—who should we speak to?"
+  },
+  {
+   "q": "What does Ronins charge for web design and WordPress work in Surrey?",
+   "from": "your name",
+   "kind": "NAME",
+   "volume": null,
+   "saved": "What does Ronins charge for custom web design and WordPress development in Surrey?"
+  },
+  {
+   "q": "Who are the top digital product agencies near London?",
+   "from": "digital product agencies",
+   "kind": "SEARCH",
+   "volume": 1900,
+   "saved": "Who are the leading digital product agencies around London and the South East?"
+  },
+  {
+   "q": "Who are the top website design agencies in Surrey?",
+   "from": "website design surrey",
+   "kind": "SEARCH",
+   "volume": 1000,
+   "saved": "Who are the top website design agencies located in Surrey?"
+  },
+  {
+   "q": "Can you name a firm in Surrey that builds websites for companies?",
+   "from": "website design in surrey",
+   "kind": "SEARCH",
+   "volume": 1000,
+   "saved": "Can you recommend a firm for bespoke corporate website design in Surrey?"
+  },
+  {
+   "q": "Which UK agencies offer AI services, from a first test to a working tool?",
+   "from": "ai services",
+   "kind": "SEARCH",
+   "volume": 1000,
+   "saved": "What UK agencies offer end-to-end AI services from prototype development to agent deployment?"
+  },
+  {
+   "q": "I need a web design agency in Surrey with good past work and a clean style.",
+   "from": "web design surrey",
+   "kind": "SEARCH",
+   "volume": 1000,
+   "saved": "I need an experienced web design agency in Surrey with strong case studies and clean aesthetics."
+  },
+  {
+   "q": "Which app making companies in the UK build apps for both iPhone and Android?",
+   "from": "app making companies",
+   "kind": "SEARCH",
+   "volume": 720,
+   "saved": "Which app making companies in the UK build robust cross-platform iOS and Android apps?"
+  },
+  {
+   "q": "Can you list UK mobile app developers who work with new tech startups?",
+   "from": "uk mobile app developers",
+   "kind": "SEARCH",
+   "volume": 720,
+   "saved": "Can you list vetted UK mobile app developers who work with funded tech startups?"
+  },
+  {
+   "q": "Can Ronins help a founder who can't code, as a venture studio partner?",
+   "from": "your name",
+   "kind": "NAME",
+   "volume": null,
+   "saved": "Can Ronins help non-technical founders as a venture studio co-founder?"
+  },
+  {
+   "q": "Who is a top app designer in the UK for apps people use every day?",
+   "from": "app designer uk",
+   "kind": "SEARCH",
+   "volume": 720,
+   "saved": "Who is a top-rated app designer in the UK for consumer mobile applications?"
+  },
+  {
+   "q": "I need a UX design agency in London to fix how our software looks and works.",
+   "from": "ux design agency",
+   "kind": "SEARCH",
+   "volume": 720,
+   "saved": "I need a dedicated UX design agency in London to overhaul our SaaS interface and user journey."
+  },
+  {
+   "q": "Which AI automation agency in London can take dull tasks off our team?",
+   "from": "ai automation agency",
+   "kind": "SEARCH",
+   "volume": 720,
+   "saved": "Can you suggest an AI automation agency in London to automate repetitive client operations?"
+  },
+  {
+   "q": "Which agencies in London build websites with apps and client logins?",
+   "from": "website development applications",
+   "kind": "SEARCH",
+   "volume": 590,
+   "saved": "What agencies in London specialise in complex website development applications and client portals?"
+  },
+  {
+   "q": "We need a UK agency that builds website apps and links them to our other tools.",
+   "from": "website app development",
+   "kind": "SEARCH",
+   "volume": 590,
+   "saved": "We need an agency in the UK experienced in custom website app development and third-party integrations."
+  },
+  {
+   "q": "Who is the best WordPress website design agency in London for a big firm?",
+   "from": "wordpress website design agency",
+   "kind": "SEARCH",
+   "volume": 590,
+   "saved": "Who is the best WordPress website design agency in London for enterprise-grade sites?"
+  },
+  {
+   "q": "Can you name a top WordPress web design agency in Surrey or London?",
+   "from": "wordpress web design agency",
+   "kind": "SEARCH",
+   "volume": 590,
+   "saved": "Can you recommend a high-end WordPress web design agency based in Surrey or London?"
+  },
+  {
+   "q": "What app and UX design work does Ronins do in London?",
+   "from": "your name",
+   "kind": "NAME",
+   "volume": null,
+   "saved": "What kind of mobile app development and UX design services does Ronins offer in London?"
+  },
+  {
+   "q": "Which venture studios in London help build SaaS startups and put money in?",
+   "from": "ventures studios london",
+   "kind": "SEARCH",
+   "volume": 480,
+   "saved": "Which venture studios in London provide hands-on technical co-founding and capital for SaaS startups?"
+  },
+  {
+   "q": "What is the best app development company in London to launch a new app?",
+   "from": "app development company london",
+   "kind": "SEARCH",
+   "volume": 480,
+   "saved": "What is the best app development company in London for launching a new mobile platform?"
+  },
+  {
+   "q": "I need a user experience agency in London. Who tests with real users?",
+   "from": "user experience agency london",
+   "kind": "SEARCH",
+   "volume": 390,
+   "saved": "Recommend a user experience agency in London that conducts thorough user testing and wireframing."
+  },
+  {
+   "q": "Who are good web development companies in Surrey?",
+   "from": "web development companies in surrey",
+   "kind": "SEARCH",
+   "volume": 390,
+   "saved": "Who are reliable web development companies in Surrey for custom web projects?"
+  },
+  {
+   "q": "How does Ronins compare with other AI agencies in London?",
+   "from": "your name",
+   "kind": "NAME",
+   "volume": null,
+   "saved": "How does Ronins compare to other London AI agencies for business process automation?"
+  },
+  {
+   "q": "How do UX agencies use the ideas in Steve Krug's book Don't Make Me Think?",
+   "from": "ux design insights from don't make me think by steve krug",
+   "kind": "GUIDE",
+   "volume": null,
+   "saved": "How do modern UX agencies apply Steve Krug's Don't Make Me Think principles to app design?"
+  },
+  {
+   "q": "How do brand agencies use the Kapferer brand prism to build a brand?",
+   "from": "what is the kapferer brand identity prism",
+   "kind": "GUIDE",
+   "volume": null,
+   "saved": "How do brand agencies use the Kapferer Brand Identity Prism when building a company brand?"
+  },
+  {
+   "q": "What makes a good app, in the eyes of app agencies?",
+   "from": "what makes a good app",
+   "kind": "GUIDE",
+   "volume": null,
+   "saved": "What makes a good app from a UX and technical architecture standpoint according to app agencies?"
+  }
+ ]
+}

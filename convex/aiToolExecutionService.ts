@@ -66,6 +66,8 @@ const MEMBER_READABLE_HANDLERS: ReadonlySet<string> = new Set([
   "assistant.site.overview",
   "assistant.searchConsole",
   "assistant.ai.mentions",
+  // Generative Search's Buyer questions, as the member can already open them (generative-search-buyer-questions-plan-2026-12-04.md).
+  "assistant.buyerQuestions",
   "assistant.tasks.open",
   // What Hakken sees on a website's screens, as the member can already read them there (search-console-volatility-plan.md §8, HS7).
   "assistant.advice.read",

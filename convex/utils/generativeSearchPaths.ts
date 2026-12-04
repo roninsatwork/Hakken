@@ -48,9 +48,23 @@ export function generativeFanOutPath(siteId: string): string {
   return `/app/generative-search/${siteId}/fan-out`;
 }
 
-/** Ask AI assistants: ask your own question and see each answer as it comes in (generative-search-ask-plan-2026-11-25.md, A2). */
-export function generativeAskPath(siteId: string): string {
-  return `/app/generative-search/${siteId}/ask`;
+/**
+ * Ask AI assistants: ask your own question and see each answer as it comes in (generative-search-ask-plan-2026-11-25.md,
+ * A2). With a question, it opens with it typed in, as a buyer question's Ask this question opens it
+ * (generative-search-buyer-questions-plan-2026-12-04.md, B3).
+ */
+export function generativeAskPath(siteId: string, question?: string): string {
+  return `/app/generative-search/${siteId}/ask${question ? `?question=${encodeURIComponent(question)}` : ""}`;
+}
+
+/** Buyer questions: the questions a website's buyers would ask an AI assistant, asked at every check (B3). */
+export function generativeBuyerQuestionsPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/buyer-questions`;
+}
+
+/** One buyer question's own page, opened from a row on Buyer questions, by its words (B3). */
+export function generativeBuyerQuestionPath(siteId: string, prompt: string): string {
+  return `/app/generative-search/${siteId}/buyer-questions/question?question=${encodeURIComponent(prompt)}`;
 }
 
 /** A question you asked, opened straight after Ask and from Ask AI assistants' table (A2). */

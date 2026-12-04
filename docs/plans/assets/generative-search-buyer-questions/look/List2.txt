@@ -1,0 +1,17 @@
+# Generative Search → Buyer questions — the approved look (board "List2" of docs/plans/assets/generative-search-buyer-questions/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Buyer questions
+figures
+  figure: Buyer questions
+  figure: Credits a check
+  figure: Questions where an assistant named you
+notice (info)
+table: Question | Volume | Named you | Not named
+  table-bar: Every buyer question
+  table-controls
+    search: Search questions…
+    filter: Assistants
+    filter: Show
+  table-footer
+    select: Rows per page

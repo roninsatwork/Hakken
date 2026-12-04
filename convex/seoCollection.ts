@@ -18,6 +18,7 @@ import { menuFeaturesFor } from "./utils/featureSwitchReads";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { MAX_PROMPTS_PER_WEBSITE } from "./utils/promptLimits";
+import { AI_ENGINES } from "./seoAiEngines";
 import { buildSeoIdempotencyKey } from "./seoIdempotency";
 import { finishSeoCycle } from "./seoCollectionQueue";
 import { everyDaysOf } from "./seoRunEstimate";
@@ -28,7 +29,8 @@ import { asBoughtFor, boughtForCompetitor, COMPETITOR_KEYWORD_ROWS, competitorFi
 import { collectedOnItsOwn, dueByCadence } from "./seoCollectionDue";
 import { countingReads } from "./utils/countingReads";
 import { isTrackedHold } from "./utils/websitePairing";
-import { holdQuestions, holdSearches } from "./holdLists";
+import { holdBuyerQuestions, holdQuestions, holdSearches } from "./holdLists";
+import { PANEL_SIZE } from "./utils/insightPanel";
 import { counted, firstCheckSteps, withinFanOutLimit, type PlannedCheck } from "./fanOutFirstCheckSteps";
 import { reusableByKey } from "./seoPullReuse";
 import { SEARCH_VOLUME_OPERATION, volumeSteps } from "./searchVolumes";
@@ -373,6 +375,9 @@ async function websiteSteps(
     // Planned once per website, not per target: a competitor is named *in*
     // the answer, it is not asked its own question.
     ...(generativeOn ? await questionSteps(ctx, cycle, companyWebsite) : []),
+    // Its buyer questions, asked as its tracked questions are, while Generative Search is on
+    // (generative-search-buyer-questions-plan-2026-12-04.md, B2).
+    ...(generativeOn ? await buyerQuestionSteps(ctx, cycle, companyWebsite) : []),
     // The searches on this company's list, checked from this watcher's place, while Visibility is on; and each fan-out
     // query's first check, while Generative Search is on.
     // One page per search per place, shared by everyone who tracks it, and it
@@ -522,6 +527,53 @@ async function questionSteps(
 }
 
 /**
+ * A website's buyer questions (`insightQuestionPanels`, 40 a website), asked at every check as its tracked questions are
+ * (generative-search-buyer-questions-plan-2026-12-04.md, B2; Anthony picked "Asked at every check" on 4 December 2026).
+ * One step a question: one answer an assistant, keyed as a tracked question's is, so the same words asked from the same
+ * place on the same day are bought once for everyone. Charged at a tracked question's price, one unit a question whatever
+ * number of assistants it goes to, and given back if every answer fails (the line's `buyerQuestion`). They don't count
+ * towards the questions the website can track. A buyer question that's also tracked is asked once, as tracked. They buy
+ * no Google fan-outs.
+ */
+async function buyerQuestionSteps(
+  ctx: MutationCtx,
+  cycle: Doc<"seoCollectionCycles">,
+  companyWebsite: Doc<"companyWebsites">,
+): Promise<PlanStep[]> {
+  const panel = await holdBuyerQuestions(ctx, companyWebsite._id);
+  if (!panel) return [];
+  const tracked = new Set((await holdQuestions(ctx, companyWebsite._id, MAX_PROMPTS_PER_WEBSITE, { activeOnly: true })).map((row) => row.prompt));
+  const appsOn = await partIsOn(ctx, companyWebsite.companyId, "aiApps");
+  const questions = panel.questions.slice(0, PANEL_SIZE).filter((question) => !tracked.has(question.prompt));
+
+  return questions.map((question) => async (startIndex: number, room: number) => {
+    let planned = 0;
+    let reused = 0;
+    const charged = { kind: "questionChecks", buyerQuestion: question.prompt } as const;
+    const done = async (capped: boolean) => {
+      if (planned + reused > 0) await creditQuestionChecked(ctx, cycle, companyWebsite.websiteId);
+      return { planned, reused, ...(capped ? { capped } : {}) };
+    };
+    for (const engine of AI_ENGINES) {
+      const ask = aiAskFor(engine, question.prompt, companyWebsite.locationCode, appsOn);
+      if (!ask) continue;
+      if (planned >= room) return await done(true);
+      const outcome = await planSharedPull(ctx, cycle, {
+        operation: ask.operation,
+        params: ask.params,
+        sentinel: "prompt",
+        websiteId: companyWebsite.websiteId,
+        sendIndex: startIndex + planned,
+        charged,
+      });
+      if (outcome.reused) reused += 1;
+      else planned += 1;
+    }
+    return await done(false);
+  });
+}
+
+/**
  * Check where every site ranks for the searches on this company's list for
  * the website — one step a search.
  *
@@ -569,7 +621,11 @@ async function searchSteps(
  * against the website whose cycle asked, so that site's history is complete.
  */
 /** A line charged by the tracked question checked, not as its request's kind: a question's answers and first checks. */
-type PlanCharge = { kind: "questionChecks"; question?: Id<"websiteQuestions"> } | { kind: "brandRadar"; question?: undefined };
+type PlanCharge =
+  | { kind: "questionChecks"; question?: Id<"websiteQuestions">; buyerQuestion?: undefined }
+  // A buyer question, by its words: charged as a tracked question is (generative-search-buyer-questions-plan-2026-12-04.md, B2).
+  | { kind: "questionChecks"; question?: undefined; buyerQuestion: string }
+  | { kind: "brandRadar"; question?: undefined; buyerQuestion?: undefined };
 
 async function planSharedPull(
   ctx: MutationCtx,
@@ -621,6 +677,7 @@ async function planSharedPull(
     reused: Boolean(existing),
     ...(args.charged ? { creditKind: args.charged.kind } : {}),
     ...(args.charged?.question ? { question: args.charged.question } : {}),
+    ...(args.charged?.buyerQuestion ? { buyerQuestion: args.charged.buyerQuestion } : {}),
     createdAt: Date.now(),
   });
   // Charged at the full price, bought or reused (usage-credits-plan.md).

@@ -139,7 +139,7 @@ export async function creditCycleLineDropped(ctx: MutationCtx, line: Doc<"seoCyc
     const charge = await findCreditRun(ctx, cycleRunKey(line.cycleId, line.websiteId, kind));
     if (!charge) return;
     // A tracked question none of whose answers was sent, or came back, isn't charged.
-    const question = line.question && !(await questionStillAnswered(ctx, line)) ? 1 : 0;
+    const question = askedQuestion(line) && !(await questionStillAnswered(ctx, line)) ? 1 : 0;
     const units = countedBefore(kind, line, pull, charge) + question;
     await addToCreditRun(ctx, charge, { units: -units, lines: -1, ...(line.creditPending ? { pendingLines: -1 } : {}) });
     await closeRunIfDone(ctx, charge._id, Date.now());
@@ -149,15 +149,23 @@ export async function creditCycleLineDropped(ctx: MutationCtx, line: Doc<"seoCyc
 /** A tracked question's lines in one run read at most: an answer from each assistant, and Google's AI Overview searches. */
 const QUESTION_LINES = 20;
 
+/** Whether a line is a tracked question's answer, or a buyer question's (generative-search-buyer-questions-plan-2026-12-04.md, B2). */
+const askedQuestion = (line: Doc<"seoCycleLines">): boolean => Boolean(line.question || line.buyerQuestion);
+
 /**
- * Whether a tracked question has an answer in this line's run besides the line's own: one that came back, or may still
- * come. False when every other answer failed, or there is none, so the question is given back.
+ * Whether a tracked or buyer question has an answer in this line's run besides the line's own: one that came back, or
+ * may still come. False when every other answer failed, or there is none, so the question is given back.
  */
 async function questionStillAnswered(ctx: MutationCtx, line: Doc<"seoCycleLines">): Promise<boolean> {
-  const siblings = await ctx.db
-    .query("seoCycleLines")
-    .withIndex("by_cycle_question", (q) => q.eq("cycleId", line.cycleId).eq("question", line.question))
-    .take(QUESTION_LINES);
+  const siblings = line.question
+    ? await ctx.db
+      .query("seoCycleLines")
+      .withIndex("by_cycle_question", (q) => q.eq("cycleId", line.cycleId).eq("question", line.question))
+      .take(QUESTION_LINES)
+    : await ctx.db
+      .query("seoCycleLines")
+      .withIndex("by_cycle_buyer", (q) => q.eq("cycleId", line.cycleId).eq("buyerQuestion", line.buyerQuestion))
+      .take(QUESTION_LINES);
   for (const sibling of siblings) {
     if (sibling._id === line._id || sibling.websiteId !== line.websiteId) continue;
     const pull = await ctx.db.get(sibling.pullId);
@@ -276,7 +284,7 @@ export async function creditPullSettled(
         change.units = after - before;
         if (status === "FAILED") change.failedUnits = before;
         // The last of a tracked question's answers to fail gives the question back.
-        if (status === "FAILED" && line.question && !(await questionStillAnswered(ctx, line))) {
+        if (status === "FAILED" && askedQuestion(line) && !(await questionStillAnswered(ctx, line))) {
           change.units -= 1;
           change.failedUnits = before + 1;
         }

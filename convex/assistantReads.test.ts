@@ -208,6 +208,8 @@ describe("the Assistant's company figures", () => {
       "assistant.ai.mentions",
       // Every Bing Webmaster screen, through the screens' own reads (bing-webmaster-plan.md BW13).
       "assistant.bingWebmaster",
+      // Generative Search's Buyer questions, beside its AI answers (generative-search-buyer-questions-plan-2026-12-04.md, B6).
+      "assistant.buyerQuestions",
       // Its chart (hakken-tasks-plan.md, item 2.1).
       "assistant.chart",
       // Every Google Analytics screen, and Live, from their own connector (google-analytics-plan.md §18.6.8).

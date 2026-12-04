@@ -84,6 +84,22 @@ export async function holdQuestionAnswers(
     .take(cap);
 }
 
+/**
+ * A company's buyer questions about a website (`insightQuestionPanels`, one row a website, written by the old Insights
+ * run), or null where none were written. Generative Search's Buyer questions page reads them, and every check asks them
+ * (docs/plans/active/generative-search-buyer-questions-plan-2026-12-04.md).
+ */
+export async function holdBuyerQuestions(
+  ctx: Reader,
+  holdId: Id<"companyWebsites"> | null,
+): Promise<Doc<"insightQuestionPanels"> | null> {
+  if (!holdId) return null;
+  return await ctx.db
+    .query("insightQuestionPanels")
+    .withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId))
+    .first();
+}
+
 /** A company's list added up (`siteListAiSummary`), or null before anything has answered it. */
 export async function holdAiSummary(
   ctx: Reader,

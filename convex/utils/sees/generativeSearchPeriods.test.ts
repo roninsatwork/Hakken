@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
-import { askSeen, askedSeen, businessSeen, businessesSeen, trackedSeen, yourPageSeen, yourPagesSeen } from "./eyeData/generativeSearch";
+import { askSeen, askedSeen, businessSeen, businessesSeen, buyerQuestionSeen, buyerQuestionsSeen, trackedSeen, yourPageSeen, yourPagesSeen } from "./eyeData/generativeSearch";
 import { findingWords } from "./findings";
 import { pageDataFor } from "./pageData";
 import { pageFindings } from "./pageFindings";
@@ -142,6 +142,24 @@ const ANGLES = {
   names: { notRanked: "Searches where you're not in Google's top 100", top10: "Searches where you're in Google's top 10" },
 };
 
+// More Handles' buyer questions, as Buyer questions reads them: what each was written from, its searches a month, and the
+// assistants whose newest answer came in and named you. Nine answered, one not asked yet.
+const ALL_FIVE = ["chatgpt", "claude", "gemini", "perplexity", "ai_mode"];
+const buyer = (prompt: string, kind: string, volume: number | null, answeredBy: string[], namedBy: string[]) => ({ prompt, kind, volume, answeredBy, namedBy });
+const BUYER = [
+  buyer("Where can I buy solid brass door handles in the UK?", "SEARCH", 1900, ALL_FIVE, ["chatgpt", "claude", "perplexity"]),
+  buyer("Which shop sells matt black door handles with free delivery?", "SEARCH", 2400, ALL_FIVE, []),
+  buyer("What are the best fire door handles for a rental flat?", "SEARCH", 880, ALL_FIVE, ["claude"]),
+  buyer("Where can I buy Victorian style door knobs?", "SEARCH", 590, ALL_FIVE, ["chatgpt", "claude"]),
+  buyer("Is More Handles a good place to buy door handles?", "NAME", null, ALL_FIVE, ["chatgpt", "claude", "gemini", "perplexity", "ai_mode"]),
+  buyer("Does More Handles deliver next day?", "NAME", null, ALL_FIVE, ["chatgpt", "perplexity"]),
+  buyer("What do reviews say about More Handles?", "NAME", null, ALL_FIVE, ["claude"]),
+  buyer("How do I choose a door handle for an internal door?", "GUIDE", null, ["chatgpt", "claude", "gemini", "perplexity"], []),
+  buyer("What size of door knob do I need?", "GUIDE", null, ["chatgpt", "claude", "gemini", "perplexity"], ["claude"]),
+  buyer("How do I fit a lever handle on a fire door?", "GUIDE", null, [], []),
+];
+const BUYER_NAMES = { named: "Questions where an assistant named you", kinds: { SEARCH: "From your keywords", NAME: "With your name", GUIDE: "From your articles" } };
+
 describe("Generative Search's pages on More Handles' figures, every period", () => {
   for (const period of PERIODS) {
     test(`${period}: Businesses finds your share against the rival named most, and your cards against the business shown most`, () => {
@@ -212,6 +230,24 @@ describe("Generative Search's pages on More Handles' figures, every period", () 
       expectClean(lines);
       expect(lines, lines.join("\n")).toContain("Searches where you're not in Google's top 100: 2 of the searches checked on Google, 40%.");
       expect(lines, lines.join("\n")).toContain("Searches where you're in Google's top 10: 2 of the searches checked on Google, 40%.");
+    });
+
+    test(`${period}: Buyer questions finds the questions an assistant named you on, the assistants naming you most and least, and the question searched most that named no one of yours`, () => {
+      const lines = said("generativeSearch.buyerQuestions", buyerQuestionsSeen(BUYER, engine, BUYER_NAMES));
+      expectClean(lines);
+      expect(lines, lines.join("\n")).toContain("Questions where an assistant named you: 7 of the buyer questions with answers, 77.8%.");
+      expect(lines, lines.join("\n")).toContain("Claude: 6 of the buyer questions Claude answered, 66.7%.");
+      expect(lines, lines.join("\n")).toContain("Gemini: 1 of the buyer questions Gemini answered, 11.1%.");
+      expect(lines, lines.join("\n")).toContain("Which shop sells matt black door handles with free delivery?: 2400 of the monthly searches behind the buyer questions no assistant named you on, 100%.");
+      expect(lines, lines.join("\n")).toContain("From your keywords: 3 of those buyer questions with answers, 75%.");
+      expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
+    });
+
+    test(`${period}: a buyer question finds the newest answers that named you, and the assistants that answered without naming you`, () => {
+      const lines = said("generativeSearch.buyerQuestion", buyerQuestionSeen({ ...BUYER[0], position: 7, engines: ALL_FIVE }, engine, { namedYou: "Named you", notNamed: "Answered without naming you" }));
+      expectClean(lines);
+      expect(lines, lines.join("\n")).toContain("Named you: 3 of its newest answers, 60%.");
+      expect(lines.some((line) => line.startsWith("Answered without naming you: 2 of its newest answers, 40%")), lines.join("\n")).toBe(true);
     });
   }
 });

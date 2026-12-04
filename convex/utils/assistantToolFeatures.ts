@@ -14,6 +14,8 @@ const TOOL_FEATURES: Readonly<Record<string, MenuFeature>> = {
   "assistant.bingWebmaster": MENU_FEATURES.bingWebmaster,
   "assistant.site.overview": MENU_FEATURES.visibility,
   "assistant.ai.mentions": MENU_FEATURES.visibility,
+  // Buyer questions are a page of Generative Search, and switch with it (generative-search-buyer-questions-plan-2026-12-04.md).
+  "assistant.buyerQuestions": MENU_FEATURES.generativeSearch,
   // Keyword research sits in Visibility's menu and is switched with it, as its pages are.
   "assistant.keywordResearch": MENU_FEATURES.visibility,
   "assistant.tasks.propose": MENU_FEATURES.hakkenTasks,

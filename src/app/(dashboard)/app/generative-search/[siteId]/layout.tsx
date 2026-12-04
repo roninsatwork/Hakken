@@ -42,6 +42,9 @@ const PAGES = [
   // at every check. Both open with no questions set up, as that's how a company adds its first.
   { id: "ask", group: "questions", segment: "ask", counted: false },
   { id: "tracked", group: "questions", segment: "tracked", counted: false },
+  // The questions a website's buyers would ask, asked at every check (generative-search-buyer-questions-plan-2026-12-04.md,
+  // B3). They need no questions of the company's own.
+  { id: "buyerQuestions", group: "questions", segment: "buyer-questions", counted: false },
   // Brand radar's three pages moved here from Visibility on 26 November 2026, keeping their names, in a group of their
   // own (brand-radar-generative-search-plan-2026-11-26.md). They read Google's AI Overviews for real searches, not the
   // company's own questions, so they open with none set up.
@@ -54,7 +57,7 @@ const PAGES = [
 const GROUPS = ["answers", "questions", "brandRadar"] as const;
 
 /** The pages that need no questions of the company's own: asking its first, and Brand radar's Google searches. */
-const OPEN_WITHOUT_QUESTIONS: ReadonlySet<string> = new Set(["ask", "tracked", "brandRadar", "brandRadarWebsites", "brandRadarGaps"]);
+const OPEN_WITHOUT_QUESTIONS: ReadonlySet<string> = new Set(["ask", "tracked", "buyerQuestions", "brandRadar", "brandRadarWebsites", "brandRadarGaps"]);
 
 /**
  * One website in Generative Search (docs/plans/active/generative-search-mentions-plan-2026-11-24.md, G1; drawn as
@@ -81,7 +84,8 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
   // (generative-search-four-pages-plan-2026-11-25.md, F2 and F4).
   // A question you asked opens the same way, on top of Ask AI assistants (generative-search-ask-plan-2026-11-25.md, A2).
   // Brand radar's four pages open the same way, on top of its three (brand-radar-generative-search-plan-2026-11-26.md).
-  const records = ["mentions/question", "businesses/business", "your-pages/page", "ask/question", "brand-radar/question", "brand-radar/website", "brand-radar/page", "brand-radar/search"];
+  // A buyer question opens the same way, on top of Buyer questions (generative-search-buyer-questions-plan-2026-12-04.md, B3).
+  const records = ["mentions/question", "businesses/business", "your-pages/page", "ask/question", "buyer-questions/question", "brand-radar/question", "brand-radar/website", "brand-radar/page", "brand-radar/search"];
   // The whole address, not its start: Brand radar's "websites" begins with its record "website".
   const recordPath = (record: string) => `/app/generative-search/${siteId}/${record}`;
   const onRecord = records.some((record) => pathname === recordPath(record) || pathname.startsWith(`${recordPath(record)}/`));

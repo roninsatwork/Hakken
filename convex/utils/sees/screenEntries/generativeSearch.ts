@@ -117,6 +117,27 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     ],
     never: [...MARKET_MONEY],
   },
+  // Buyer questions joined on 4 December 2026 (generative-search-buyer-questions-plan-2026-12-04.md, B5): the questions the
+  // website's customers would ask an AI assistant, asked at every check, and each one's own page.
+  "generativeSearch.buyerQuestions": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Buyer questions: the questions this website's customers would ask an AI assistant, asked at every check beside its tracked questions, and which assistants named this website in their newest answers and which answered without naming it",
+    parts: [
+      "the three boxes: the buyer questions and the day they were written, the credits a check costs, and the questions where an assistant named this website",
+      "the table: each buyer question, the searches a month for the search it was written from, the assistants that named this website in their newest answers, and those that answered without naming it",
+    ],
+    never: [...MARKET_MONEY],
+  },
+  "generativeSearch.buyerQuestion": {
+    writer: "INSIGHTS_AI_VISIBILITY",
+    about: "Generative Search › Buyer questions › a question: one question this website's customers would ask an AI assistant, what it was written from, and which assistants named this website in their newest answers and which didn't",
+    parts: [
+      "the header: the day it was written, the day of its newest answers, and the assistants that named this website",
+      "the table: every assistant a check asks, whether its newest answer named this website, and the day it was asked",
+      "the card: what it was written from, its searches a month, and this website's position in Google and its page for that search",
+    ],
+    never: [...MARKET_MONEY],
+  },
   // Brand radar's pages joined on 26 November 2026, moved from Visibility (brand-radar-generative-search-plan-2026-11-26.md,
   // step 5). They read Google's AI Overviews once a month for real searches, not the company's own questions.
   "generativeSearch.brandRadar": {

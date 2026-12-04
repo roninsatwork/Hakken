@@ -1,0 +1,604 @@
+// Buyer questions, a new page of Generative Search (Anthony, 4 December 2026, of the buyer panel the Insights run
+// bought: "this should be read in the generative search section", then "Yes, draw them"). ChatGPT's mentions are left
+// out: they only fill in for a US website, and every website is in the UK.
+// The 40 questions are ronins.co.uk's, written on 11 October 2026 and read from dev on 4 December 2026. 29 read above
+// reading age 14, so the board shows each written again in plain words from the same search (`saved` keeps the original). No assistant
+// has been asked one yet, so the three asked on Way 1 and every "Named you" on Way 2 are made up for the drawing.
+import "./opening";
+import { useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { MessageSquareQuote, UserSearch } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FactsList } from "@/src/ui/components/screens/FactsList";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { VisitLink } from "@/src/app/(dashboard)/app/sites/_components/VisitLink";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import DATA from "./data.json";
+import LOGOS from "./logos.json";
+
+const noop = () => {};
+const SITE_ID = "gs7g0b3vjns0phy66wh3stq0rs8evz8p";
+const HOST = "ronins.co.uk";
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+/** What asking a question costs, and tracking one at every check (data-follows-features-2026-11-25.md). */
+const ASK_CREDITS = 10;
+const CHECK_CREDITS = 6;
+const WRITTEN = "11 October";
+const READ_AT = Date.UTC(2026, 11, 3, 6, 4, 12);
+
+const fmt = (value: number) => value.toLocaleString("en-GB");
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The questions.
+
+type Kind = "SEARCH" | "NAME" | "GUIDE";
+type Question = { q: string; from: string; kind: Kind; volume: number | null };
+const QUESTIONS = DATA.questions as Question[];
+const KINDS: Kind[] = ["SEARCH", "NAME", "GUIDE"];
+const KIND_WORDS: Record<Kind, string> = { SEARCH: "From your searches", NAME: "With your name", GUIDE: "From your guides" };
+const fromWords = (row: Question) => (row.kind === "NAME" ? "Your name" : row.from);
+
+// Made up for the drawing: no assistant has been asked a buyer question yet.
+/** The assistants a question is asked of, as the app names them, in its order (`ENGINE_SCREEN_ORDER`). */
+const ENGINES = ["ChatGPT", "Gemini", "Google AI Mode", "Claude", "Perplexity"];
+const ASKED: Record<string, { day: string; named: string[] }> = {
+  "Which venture studio in London helps new founders build a product?": { day: "02/12/2026", named: ["ChatGPT", "Gemini"] },
+  "Who are the best AI agencies in London for building AI tools?": { day: "02/12/2026", named: [] },
+  "Is Ronins good to work with for AI and apps in London?": { day: "02/12/2026", named: ["ChatGPT", "Gemini", "Claude", "Perplexity"] },
+  "Who are the top website design agencies in Surrey?": { day: "03/12/2026", named: ["Gemini"] },
+};
+const ASKED_COUNT = Object.keys(ASKED).length;
+// Made up for Way 2: who named you at the newest check, by the question's place in the list.
+const NAMED_AT_CHECK = QUESTIONS.map((row, at) => {
+  if (at === 0) return ["ChatGPT", "Gemini"];
+  const count = row.kind === "NAME" ? 4 : [0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 0, 3][at % 13];
+  return [...ENGINES.slice(at % 5), ...ENGINES.slice(0, at % 5)].slice(0, count);
+});
+const namedAtCheck = (row: Question) => NAMED_AT_CHECK[QUESTIONS.indexOf(row)];
+
+/** The question its own page is drawn for: the most searched. */
+const OPENED = QUESTIONS[0];
+/** Its search on Google, at the newest check of your tracked searches (2 December 2026). */
+const OPENED_GOOGLE = { place: 15, moved: 1, page: "/venture-studio/" };
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu, top bar and website header, as Generative Search has them, with the new page.
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem="GenerativeSearch" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                {children}
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+/** A page of the website: the website header, the section's menu with Buyer questions in Your questions, then the page. */
+function WebsiteFrame({ way, children }: { way: 1 | 2 | 3; children: ReactNode }) {
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">
+        <DetailHeader
+          layout="compact"
+          back={{ label: "Generative Search", href: "#" }}
+          icon={<SiteMark host={HOST} owned />}
+          title={HOST}
+          pills={
+            <>
+              <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+              <StatusLabel tone="success">{`Last checked ${formatDateTime(READ_AT)}`}</StatusLabel>
+            </>
+          }
+          action={<SiteDateRange custom />}
+        />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4 lg:self-start">
+            <SectionMenu
+              label="Generative Search pages"
+              currentId="buyer"
+              openAtFirst={["answers", "questions", "brandRadar"]}
+              groups={[
+                { id: "answers", label: "AI answers", items: [
+                  { id: "mentions", label: "Mentions", href: "#" },
+                  { id: "businesses", label: "Businesses", href: "#" },
+                  { id: "yourPages", label: "Your pages", href: "#" },
+                  { id: "fanOut", label: "Fan-out queries", href: "#" },
+                ] },
+                { id: "questions", label: "Your questions", items: [
+                  { id: "ask", label: "Ask AI assistants", href: "#" },
+                  { id: "tracked", label: "Tracked questions", href: "#" },
+                  // The new page.
+                  { id: "buyer", label: "Buyer questions", href: way === 1 ? "Main.dc.html" : way === 2 ? "Way2.dc.html" : "List2.dc.html" },
+                ] },
+                { id: "brandRadar", label: "Brand radar", items: [
+                  { id: "brandRadar", label: "Overview", href: "#" },
+                  { id: "brandRadarWebsites", label: "Websites AI cites", href: "#" },
+                  { id: "brandRadarGaps", label: "AI Overview gaps", href: "#" },
+                ] },
+              ]}
+            />
+          </aside>
+          <section className="flex min-w-0 flex-col gap-6">
+            {children}
+          </section>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+/** A question's own page opens on top, as a record does: its own header leads back, with no website header or menu. */
+function RecordFrame({ children }: { children: ReactNode }) {
+  return (
+    <Shell>
+      <div className="flex flex-col gap-6 pb-8">{children}</div>
+    </Shell>
+  );
+}
+
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const NARROW = "w-px whitespace-nowrap";
+const QUESTION_COLUMN = "w-full max-w-0 min-w-[160px]";
+
+/** The table's order: the most searched first as it opens; any heading sorts the whole list. */
+const SORTS: SiteSortColumns<Question, "question" | "volume"> = {
+  question: { value: (row) => row.q, first: "asc" },
+  volume: { value: (row) => row.volume, first: "desc" },
+};
+const questionOf = (row: Question) => row.q;
+
+/** The list as both ways show it: searched for, ticked in the Show menu, sorted, a page at a time. */
+function useBuyerList() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const [shown, setShown] = useState<string[]>([...KINDS]);
+  const [engines, setEngines] = useState<string[]>([...ENGINES]);
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = QUESTIONS.filter((row) => shown.includes(row.kind) && (!matches || matches(row.q)));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, SORTS, { opening: "volume", name: questionOf });
+  const pager = useSitePager(sorted);
+  const filters = (
+    <>
+      <TickSelect align="end" label="Assistants" everyWord="Every assistant" choices={ENGINES.map((engine) => ({ key: engine, label: engine }))} ticked={engines} onChange={setEngines} />
+      <TickSelect align="end" label="Show" everyWord="All questions" choices={KINDS.map((kind) => ({ key: kind, label: KIND_WORDS[kind] }))} ticked={shown} onChange={setShown} />
+    </>
+  );
+  /** Who named you, of the assistants ticked. */
+  const ticked = (names: string[]) => names.filter((name) => engines.includes(name));
+  return { search: { value: search, onChange: setSearch, placeholder: "Search questions…" }, filters, pager, tableSort, ticked };
+}
+
+/**
+ * AssistantLogos, new to the screen kit (Anthony, 4 December 2026, of the names in Named you: "make these logos to save
+ * space"): each assistant's logo in a row, in the words' colour, its name on hover and for a screen reader. The logos
+ * are Simple Icons' (CC0); Google AI Mode wears Google's.
+ */
+function AssistantLogos({ names, className = "" }: { names: string[]; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-2 ${className}`}>
+      {names.map((name) => (
+        <svg key={name} role="img" aria-label={name} viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-current text-foreground">
+          <title>{name}</title>
+          <path d={(LOGOS as Record<string, string>)[name]} />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/** Who named you, as logos on one line: "–" for a question not asked yet, "No one" where none did. */
+const namedCell = (names: string[] | null) =>
+  names === null || names.length === 0 ? <span className="text-[13px] text-muted">{names === null ? "–" : "No one"}</span> : <AssistantLogos names={names} />;
+const volumeCell = (row: Question) => <span className="font-mono text-[12px] text-foreground">{row.volume === null ? "–" : fmt(row.volume)}</span>;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1: nothing is asked until you ask it. A row's Ask opens Ask AI assistants with the question typed in.
+
+function Way1() {
+  const { search, filters, pager, tableSort, ticked } = useBuyerList();
+  return (
+    <WebsiteFrame way={1}>
+      <PageHeader
+        icon={<UserSearch className="h-5 w-5 text-brand" />}
+        title="Buyer questions"
+        description="The questions your customers would ask an AI assistant."
+      />
+      <SeesStandIn section="generativeSearch" />
+      <FigureRow columns={3}>
+        <Figure emphasis label="Buyer questions" value={fmt(QUESTIONS.length)} detail={`Written on ${WRITTEN}`} />
+        <Figure label="Credits to ask a question" value={fmt(ASK_CREDITS)} detail="It's the same for any number of assistants" />
+        <Figure label="Questions where an assistant named you" value={fmt(Object.values(ASKED).filter((row) => ticked(row.named).length > 0).length)} detail={`Out of the ${ASKED_COUNT} buyer questions you've asked`} />
+      </FigureRow>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={questionOf}
+        search={search}
+        filters={filters}
+        cardHeader={<TableBar footer={pager.footer} noun="questions" title="Every buyer question" description="Click a question to see where it came from, or its answers once it's asked. Opening it costs nothing." />}
+        empty={{ icon: <UserSearch className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "question", header: "Question", sortable: true, className: QUESTION_COLUMN, cell: (row) => <RecordLinkCell cut href="Question.dc.html">{row.q}</RecordLinkCell> },
+          { key: "volume", header: head("Volume", "Search volume"), sortable: true, align: "right", className: NARROW, cell: volumeCell },
+          { key: "asked", header: "Asked", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{ASKED[row.q]?.day ?? "–"}</span> },
+          { key: "named", header: head("Named you", "The assistants that named you"), className: NARROW, cell: (row) => namedCell(ASKED[row.q] ? ticked(ASKED[row.q].named) : null) },
+          {
+            key: "actions",
+            hiddenHeader: "Ask",
+            align: "right",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                <RowIconButton label={`Ask “${row.q}”`} onClick={noop}>
+                  <MessageSquareQuote className="h-4 w-4" />
+                </RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+    </WebsiteFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: all 40 are asked at every check, as tracked questions are, and cost what tracking them costs.
+
+function Way2() {
+  const { search, filters, pager, tableSort, ticked } = useBuyerList();
+  return (
+    <WebsiteFrame way={2}>
+      <PageHeader
+        icon={<UserSearch className="h-5 w-5 text-brand" />}
+        title="Buyer questions"
+        description="The questions your customers would ask an AI assistant, asked again at every check."
+      />
+      <SeesStandIn section="generativeSearch" />
+      <FigureRow columns={3}>
+        <Figure emphasis label="Buyer questions" value={fmt(QUESTIONS.length)} detail={`Written on ${WRITTEN}`} />
+        <Figure label="Credits a check" value={fmt(QUESTIONS.length * CHECK_CREDITS)} detail={`${CHECK_CREDITS} credits for each question`} />
+        <Figure label="Questions where an assistant named you" value={fmt(QUESTIONS.filter((row) => ticked(namedAtCheck(row)).length > 0).length)} detail={`Out of the ${QUESTIONS.length} buyer questions`} />
+      </FigureRow>
+      <Notice>Buyer questions don't count towards the 10 questions you can track.</Notice>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={questionOf}
+        search={search}
+        filters={filters}
+        cardHeader={<TableBar footer={pager.footer} noun="questions" title="Every buyer question" description="Click a question to see every answer to it." />}
+        empty={{ icon: <UserSearch className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "question", header: "Question", sortable: true, className: QUESTION_COLUMN, cell: (row) => <RecordLinkCell cut href="Question.dc.html">{row.q}</RecordLinkCell> },
+          { key: "volume", header: head("Volume", "Search volume"), sortable: true, align: "right", className: NARROW, cell: volumeCell },
+          { key: "named", header: head("Named you", "The assistants that named you at the last check"), className: NARROW, cell: (row) => namedCell(ticked(namedAtCheck(row))) },
+        ]}
+      />
+    </WebsiteFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A question's own page, for one asked on 2 December that ChatGPT and Gemini named you in, three ways (Anthony, 4 December 2026, of the first
+// try: "you crammed everything into hero boxes", then "redesign the detail page 3 different ways"). Each keeps every
+// figure: where it was written from, its searches a month, your position and page on Google, and what asking costs. The
+// header of each shows the assistants that named you, as logos (Anthony: "why are these not on the detail page").
+
+const OPENED_PLACE = `${OPENED_GOOGLE.place}th`;
+
+/** The header every way shares: the question, its way back, and the one action. */
+function QuestionHeader({ description, pills, backTo = "Main.dc.html" }: { description: string; pills: ReactNode; backTo?: string }) {
+  return (
+    <DetailHeader
+      back={{ label: "Buyer questions", href: backTo }}
+      icon={<MessageSquareQuote className="h-6 w-6 text-brand" />}
+      title={OPENED.q}
+      description={description}
+      pills={pills}
+      action={<PagePrimaryAction icon={<MessageSquareQuote className="h-4 w-4" />} onClick={noop}>Ask this question</PagePrimaryAction>}
+    />
+  );
+}
+const OPENED_ASKED = ASKED[OPENED.q];
+const pills = (
+  <>
+    <TagLabel>{`Written on ${WRITTEN}`}</TagLabel>
+    <TagLabel>Asked on 2 December</TagLabel>
+    <span className="inline-flex items-center gap-2 text-[12px] text-secondary">
+      Named you
+      <AssistantLogos names={OPENED_ASKED.named} />
+    </span>
+  </>
+);
+
+/** Way 1: one card of facts about the question, as Keyword research's result page has "About this page". */
+function Question1() {
+  return (
+    <RecordFrame>
+      <QuestionHeader description="A question your customers would ask an AI assistant." pills={pills} />
+      <SeesStandIn section="generativeSearch" />
+      <SettingsCard title="About this question">
+        <FactsList
+          facts={[
+            { label: "Written from", value: fromWords(OPENED) },
+            { label: "Searches a month", value: <span className="font-mono">{fmt(OPENED.volume ?? 0)}</span> },
+            { label: "Your position in Google", value: OPENED_PLACE },
+            { label: "Your page", value: <VisitLink href="#">{OPENED_GOOGLE.page}</VisitLink> },
+            { label: "Credits to ask this question", value: <span className="font-mono">{fmt(ASK_CREDITS)}</span> },
+            { label: "Answered by", value: <AssistantLogos names={ENGINES} /> },
+          ]}
+        />
+      </SettingsCard>
+    </RecordFrame>
+  );
+}
+
+/** Way 2: a row for each assistant, saying whether its answer named you. A row opens the answer. */
+function Question2() {
+  const rows = ENGINES.map((engine) => ({ engine }));
+  return (
+    <RecordFrame>
+      <QuestionHeader
+        description={`Written from “${OPENED.from}”, which gets ${fmt(OPENED.volume ?? 0)} searches a month. Your page ${OPENED_GOOGLE.page} is ${OPENED_PLACE} in Google for it.`}
+        pills={pills}
+      />
+      <SeesStandIn section="generativeSearch" />
+      <DataTable
+        rows={rows}
+        rowKey={(row) => row.engine}
+        cardHeader={<TableBar footer={{ isLoading: false, totalCount: rows.length }} noun="answers" title="What each assistant said" description={`Click an assistant to read its answer. Asking this question again costs ${ASK_CREDITS} credits, for one assistant or all five.`} />}
+        empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "No assistant has answered yet." }}
+        columns={[
+          {
+            key: "engine",
+            header: "Assistant",
+            className: QUESTION_COLUMN,
+            cell: (row) => (
+              <span className="flex min-w-0 items-center gap-2.5">
+                <AssistantLogos names={[row.engine]} />
+                <RecordLinkCell cut href="#">{row.engine}</RecordLinkCell>
+              </span>
+            ),
+          },
+          { key: "answered", header: head("Answered", "When the answer came in"), className: NARROW, cell: () => <span className="font-mono text-[12px] text-foreground">{OPENED_ASKED.day}</span> },
+          { key: "named", header: head("Named you", "Whether the answer named you"), className: NARROW, cell: (row) => <span className={`text-[13px] ${OPENED_ASKED.named.includes(row.engine) ? "text-foreground" : "text-muted"}`}>{OPENED_ASKED.named.includes(row.engine) ? "Yes" : "No"}</span> },
+        ]}
+      />
+    </RecordFrame>
+  );
+}
+
+/** Way 3: the keyword it was written from, as a lean table whose row opens the keyword in Visibility. */
+function Question3() {
+  const rows = [{ search: OPENED.from, volume: OPENED.volume, place: OPENED_GOOGLE.place, page: OPENED_GOOGLE.page }];
+  return (
+    <RecordFrame>
+      <QuestionHeader description="A question your customers would ask an AI assistant." pills={pills} />
+      <SeesStandIn section="generativeSearch" />
+      <Notice>{`Asking it again costs ${ASK_CREDITS} credits, for one assistant or all five.`}</Notice>
+      <DataTable
+        rows={rows}
+        rowKey={(row) => row.search}
+        cardHeader={<TableBar footer={{ isLoading: false, totalCount: rows.length }} noun="keywords" title="The keyword it was written from" description="Click the keyword to see it in Visibility." />}
+        empty={{ icon: <UserSearch className="h-8 w-8 text-muted/30" />, label: "No search to show." }}
+        columns={[
+          { key: "search", header: "Keyword", className: QUESTION_COLUMN, cell: (row) => <RecordLinkCell cut href="#">{row.search}</RecordLinkCell> },
+          { key: "volume", header: head("Volume", "Search volume"), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{fmt(row.volume ?? 0)}</span> },
+          { key: "place", header: head("Position", "Your position in Google"), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{row.place}</span> },
+          { key: "page", header: "Your page", className: NARROW, cell: (row) => <VisitLink href="#">{row.page}</VisitLink> },
+        ]}
+      />
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Named you and Not named (Anthony, 4 December 2026, on the built question page: "Where are the assistants", "i want to
+// see the assistants that dont mention as that important", then "i want to see those that do and those that dont to
+// create strategies for more coverage", then "draw it on a canvas please"). As built on dev the same day: the list gains
+// a Not named column, and a question's page lists every assistant with Yes or No. Its words are the fresh reader's:
+// From your keywords, From your articles, Search volume.
+
+/** The assistants in the order the app asks them (`AI_ENGINES`). */
+const APP_ORDER = ["ChatGPT", "Perplexity", "Gemini", "Claude", "Google AI Mode"];
+const KIND_WORDS_NOW: Record<Kind, string> = { SEARCH: "From your keywords", NAME: "With your name", GUIDE: "From your articles" };
+const inAppOrder = (names: string[]) => APP_ORDER.filter((name) => names.includes(name));
+/** Made up, as on Way 2: who didn't name you at the newest check is every other assistant, as all five answered. */
+const notNamedAtCheck = (row: Question) => APP_ORDER.filter((name) => !namedAtCheck(row).includes(name));
+
+function List2() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const [shown, setShown] = useState<string[]>([...KINDS]);
+  const [engines, setEngines] = useState<string[]>([...APP_ORDER]);
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = QUESTIONS.filter((row) => shown.includes(row.kind) && (!matches || matches(row.q)));
+  const sorts: SiteSortColumns<Question, "question" | "volume" | "named" | "notNamed"> = {
+    ...SORTS,
+    named: { value: (row) => namedAtCheck(row).filter((name) => engines.includes(name)).length, first: "desc" },
+    notNamed: { value: (row) => notNamedAtCheck(row).filter((name) => engines.includes(name)).length, first: "desc" },
+  };
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, sorts, { opening: "volume", name: questionOf });
+  const pager = useSitePager(sorted);
+  const ticked = (names: string[]) => inAppOrder(names).filter((name) => engines.includes(name));
+  return (
+    <WebsiteFrame way={3}>
+      <PageHeader
+        icon={<UserSearch className="h-5 w-5 text-brand" />}
+        title="Buyer questions"
+        description="The questions your customers would ask an AI assistant, asked again at every check."
+      />
+      <SeesStandIn section="generativeSearch" />
+      <FigureRow columns={3}>
+        <Figure emphasis label="Buyer questions" value={fmt(QUESTIONS.length)} detail={`Written on ${WRITTEN}`} />
+        <Figure label="Credits a check" value={fmt(QUESTIONS.length * CHECK_CREDITS)} detail={`${CHECK_CREDITS} credits for each question`} />
+        <Figure label="Questions where an assistant named you" value={fmt(QUESTIONS.filter((row) => ticked(namedAtCheck(row)).length > 0).length)} detail={`Out of the ${QUESTIONS.length} buyer questions`} />
+      </FigureRow>
+      <Notice>Buyer questions don't count towards the 10 questions you can track.</Notice>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={questionOf}
+        search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }}
+        filters={(
+          <>
+            <TickSelect align="end" label="Assistants" everyWord="Every assistant" choices={APP_ORDER.map((engine) => ({ key: engine, label: engine }))} ticked={engines} onChange={setEngines} />
+            <TickSelect align="end" label="Show" everyWord="All questions" choices={KINDS.map((kind) => ({ key: kind, label: KIND_WORDS_NOW[kind] }))} ticked={shown} onChange={setShown} />
+          </>
+        )}
+        cardHeader={<TableBar footer={pager.footer} noun="questions" title="Every buyer question" description="Click a question to see where it came from." />}
+        empty={{ icon: <UserSearch className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "question", header: "Question", sortable: true, className: QUESTION_COLUMN, cell: (row) => <RecordLinkCell cut href="Question4.dc.html">{row.q}</RecordLinkCell> },
+          { key: "volume", header: head("Volume", "Search volume"), sortable: true, align: "right", className: NARROW, cell: volumeCell },
+          { key: "named", header: head("Named you", "The assistants whose newest answer named you"), sortable: true, className: NARROW, cell: (row) => namedCell(ticked(namedAtCheck(row))) },
+          { key: "notNamed", header: head("Not named", "The assistants whose newest answer didn't name you"), sortable: true, className: NARROW, cell: (row) => namedCell(ticked(notNamedAtCheck(row))) },
+        ]}
+      />
+    </WebsiteFrame>
+  );
+}
+
+type EachAnswer = { name: string; named: boolean | null; day: string | null };
+/** Made up for the drawing: the opened question's newest answers, ChatGPT and Gemini naming you. */
+const EACH_AFTER: EachAnswer[] = APP_ORDER.map((name) => ({ name, named: OPENED_ASKED.named.includes(name), day: "2 December" }));
+const EACH_TODAY: EachAnswer[] = APP_ORDER.map((name) => ({ name, named: null, day: null }));
+
+/** Every assistant a check asks: Yes or No for whether its newest answer named you, and the day it was asked. */
+function EachAssistant({ rows }: { rows: EachAnswer[] }) {
+  const pager = useSitePager(rows);
+  return (
+    <DataTable
+      rows={pager.pageRows}
+      rowKey={(row) => row.name}
+      cardHeader={<TableBar footer={pager.footer} noun="assistants" title="Who named you and who didn't" description="Whether each assistant named you the last time it was asked this question." />}
+      empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: "Not asked yet" }}
+      footer={pager.footer}
+      columns={[
+        {
+          key: "assistant",
+          header: "Assistant",
+          className: QUESTION_COLUMN,
+          cell: (row) => <span className="flex min-w-0 items-center gap-2 text-[13px] text-foreground"><AssistantLogos names={[row.name]} /><span className="truncate" title={row.name}>{row.name}</span></span>,
+        },
+        {
+          key: "named",
+          header: "Named you",
+          className: NARROW,
+          cell: (row) => (row.named === null ? <StatusLabel tone="neutral">Not asked yet</StatusLabel> : row.named ? <StatusLabel tone="success">Yes</StatusLabel> : <StatusLabel tone="warning">No</StatusLabel>),
+        },
+        { key: "asked", header: "Asked on", className: NARROW, cell: (row) => <span className="text-[13px] text-foreground">{row.day ?? "–"}</span> },
+      ]}
+    />
+  );
+}
+
+/** The card as built: Answered by is gone, as the table above says it. */
+const aboutNow = (
+  <SettingsCard title="About this question">
+    <FactsList
+      facts={[
+        { label: "Written from", value: fromWords(OPENED) },
+        { label: "Search volume", value: <span className="font-mono">{fmt(OPENED.volume ?? 0)}</span> },
+        { label: "Your position in Google", value: OPENED_PLACE },
+        { label: "Your page", value: <VisitLink href="#">{OPENED_GOOGLE.page}</VisitLink> },
+        { label: "Credits to ask this question", value: <span className="font-mono">{fmt(ASK_CREDITS)}</span> },
+      ]}
+    />
+  </SettingsCard>
+);
+
+/** After a check: all five assistants, each Yes or No. */
+function Question4() {
+  return (
+    <RecordFrame>
+      <QuestionHeader description="A question your customers would ask an AI assistant." pills={pills} backTo="List2.dc.html" />
+      <SeesStandIn section="generativeSearch" />
+      <EachAssistant rows={EACH_AFTER} />
+      {aboutNow}
+    </RecordFrame>
+  );
+}
+
+/** Today, before the first check: every assistant is listed, each Not asked yet. */
+function Question5() {
+  return (
+    <RecordFrame>
+      <QuestionHeader
+        description="A question your customers would ask an AI assistant."
+        pills={<><TagLabel>{`Written on ${WRITTEN}`}</TagLabel><StatusLabel tone="neutral">Not asked yet</StatusLabel></>}
+        backTo="List2.dc.html"
+      />
+      <SeesStandIn section="generativeSearch" />
+      <EachAssistant rows={EACH_TODAY} />
+      {aboutNow}
+    </RecordFrame>
+  );
+}
+
+const VIEWS = { way1: Way1, way2: Way2, question: Question1, question2: Question2, question3: Question3, list2: List2, question4: Question4, question5: Question5 } as const;
+type View = keyof typeof VIEWS;
+const SEGMENT: Record<View, string> = { way1: "buyer-questions", way2: "buyer-questions", question: "buyer-questions/question", question2: "buyer-questions/question", question3: "buyer-questions/question", list2: "buyer-questions", question4: "buyer-questions/question", question5: "buyer-questions/question" };
+
+function mount(element: HTMLElement, view: View = "way1") {
+  window.__HK_PATH = `/app/generative-search/${SITE_ID}/${SEGMENT[view] ?? "buyer-questions"}`;
+  const Page = VIEWS[view] ?? VIEWS.way1;
+  const root = createRoot(element);
+  root.render(<Page />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenKeywordBoards?: { mount: typeof mount }; __HK_PATH?: string; __HK_SEARCH?: string } }
+window.HakkenKeywordBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

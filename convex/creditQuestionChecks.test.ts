@@ -32,7 +32,7 @@ async function line(
   ctx: MutationCtx,
   cycle: Doc<"seoCollectionCycles">,
   websiteId: Id<"websites">,
-  request: { operationId: string; family: string; question?: Id<"websiteQuestions"> },
+  request: { operationId: string; family: string; question?: Id<"websiteQuestions">; buyerQuestion?: string },
 ) {
   const pullId = await ctx.db.insert("seoDataPulls", {
     operationId: request.operationId, family: request.family, mode: "LIVE", companyId: cycle.companyId, cycleId: cycle._id,
@@ -40,7 +40,8 @@ async function line(
   });
   const lineId = await ctx.db.insert("seoCycleLines", {
     cycleId: cycle._id, companyId: cycle.companyId, websiteId, operationId: request.operationId, pullId, reused: false,
-    creditKind: "questionChecks", ...(request.question ? { question: request.question } : {}), createdAt: Date.now(),
+    creditKind: "questionChecks", ...(request.question ? { question: request.question } : {}),
+    ...(request.buyerQuestion ? { buyerQuestion: request.buyerQuestion } : {}), createdAt: Date.now(),
   });
   await creditCycleLine(ctx, cycle, websiteId, pullId, false, lineId, "questionChecks");
   return { pull: (await ctx.db.get(pullId))!, line: (await ctx.db.get(lineId))! };
@@ -95,6 +96,33 @@ describe("a tracked question checked", () => {
         units: 1, lines: 6, failedUnits: 1, creditsOut: 6, price: { credits: 6, per: 1 },
       })]);
       expect(charges[0].realCostUsd).toBeCloseTo(0.0325, 6);
+    });
+  });
+
+  // Buyer questions are charged as tracked ones (generative-search-buyer-questions-plan-2026-12-04.md, B2).
+  test("a buyer question is charged as a tracked one, and given back when none of its answers comes back", async () => {
+    const t = convexTest(schema, modules);
+    await t.run(async (raw) => {
+      const ctx = asCtx(raw);
+      const { companyId, websiteId, cycle } = await seed(ctx);
+      const ventures = "Which venture studio in London helps new founders build a product?";
+      const brief = "How do I write a brief for a new app?";
+      const answered = [await line(ctx, cycle, websiteId, { ...answer, buyerQuestion: ventures }), await line(ctx, cycle, websiteId, { operationId: "ai_app_gemini", family: "AI Optimization", buyerQuestion: ventures })];
+      await creditQuestionChecked(ctx, cycle, websiteId);
+      const lost = [await line(ctx, cycle, websiteId, { ...answer, buyerQuestion: brief }), await line(ctx, cycle, websiteId, { operationId: "ai_app_gemini", family: "AI Optimization", buyerQuestion: brief })];
+      await creditQuestionChecked(ctx, cycle, websiteId);
+
+      const settle = async (pull: Doc<"seoDataPulls">, status: "READY" | "FAILED", costUsd: number) => {
+        await ctx.db.patch(pull._id, { status, costUsd, completedAt: Date.now() });
+        await creditPullSettled(ctx, pull, status, costUsd);
+      };
+      await settle(answered[0].pull, "READY", 0.0193);
+      await settle(answered[1].pull, "FAILED", 0);
+      for (const { pull } of lost) await settle(pull, "FAILED", 0);
+      await creditCycleFinished(ctx, cycle._id);
+
+      const charges = (await ctx.db.query("creditCharges").withIndex("by_company_at", (q) => q.eq("companyId", companyId)).collect()).filter((row) => row.entry === "charge");
+      expect(charges).toEqual([expect.objectContaining({ kind: "questionChecks", section: "generativeSearch", units: 1, failedUnits: 1, creditsOut: 6 })]);
     });
   });
 

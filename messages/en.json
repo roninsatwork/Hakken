@@ -15112,6 +15112,7 @@
         "fanOut": "Fan-out queries",
         "ask": "Ask AI assistants",
         "tracked": "Tracked questions",
+        "buyerQuestions": "Buyer questions",
         "brandRadar": "Overview",
         "brandRadarWebsites": "Websites AI cites",
         "brandRadarGaps": "AI Overview gaps"
@@ -15216,6 +15217,75 @@
         "stop": "Stop tracking",
         "keep": "Keep it",
         "failed": "Tracking couldn't be stopped. Try again."
+      }
+    },
+    "buyer": {
+      "title": "Buyer questions",
+      "description": "The questions your customers would ask an AI assistant, asked again at every check.",
+      "boxes": {
+        "questions": "Buyer questions",
+        "questionsDetail": "Written on {day}",
+        "credits": "Credits a check",
+        "creditsDetail": "{each, plural, one {1 credit for each question} other {# credits for each question}}",
+        "named": "Questions where an assistant named you",
+        "namedDetail": "{count, plural, =0 {No buyer questions for this website} one {Out of the 1 buyer question} other {Out of the # buyer questions}}"
+      },
+      "notice": "Buyer questions don't count towards the {limit} questions you can track.",
+      "table": {
+        "title": "Every buyer question",
+        "description": "Click a question to see where it came from.",
+        "empty": "No buyer questions have been written for this website.",
+        "noOne": "No one",
+        "show": "Show",
+        "everyKind": "All questions",
+        "kinds": {
+          "SEARCH": "From your keywords",
+          "NAME": "With your name",
+          "GUIDE": "From your articles"
+        },
+        "columns": {
+          "question": "Question",
+          "volume": "Volume",
+          "volumeHover": "Search volume",
+          "named": "Named you",
+          "namedHover": "The assistants whose newest answer named you",
+          "notNamed": "Not named",
+          "notNamedHover": "The assistants whose newest answer didn't name you"
+        }
+      },
+      "question": {
+        "back": "Buyer questions",
+        "description": "A question your customers would ask an AI assistant.",
+        "written": "Written on {day}",
+        "asked": "Asked on {day}",
+        "notAsked": "Not asked yet",
+        "namedYou": "Named you",
+        "noOne": "No one",
+        "notNamed": "Answered without naming you",
+        "ask": "Ask this question",
+        "about": "About this question",
+        "missing": "This isn't one of this website's buyer questions.",
+        "missingHelp": "Go back to Buyer questions and click a question.",
+        "assistants": {
+          "title": "Who named you and who didn't",
+          "description": "Whether each assistant named you the last time it was asked this question.",
+          "yes": "Yes",
+          "no": "No",
+          "columns": {
+            "assistant": "Assistant",
+            "named": "Named you",
+            "asked": "Asked on"
+          }
+        },
+        "facts": {
+          "from": "Written from",
+          "yourName": "Your name",
+          "volume": "Search volume",
+          "position": "Your position in Google",
+          "positionValue": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+          "page": "Your page",
+          "credits": "Credits to ask this question"
+        }
       }
     },
     "fanOut": {

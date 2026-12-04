@@ -10,7 +10,9 @@ import { readList } from "./searchConsoleLists";
 import { calendarPeriodValidator, periodSpan, ukDay } from "./utils/calendarPeriods";
 import { readWebsiteHost } from "./websiteIdentity";
 import { isTrackedHold } from "./utils/websitePairing";
-import { generativeMentionsPath } from "./utils/generativeSearchPaths";
+import { generativeBuyerQuestionPath, generativeBuyerQuestionsPath, generativeMentionsPath } from "./utils/generativeSearchPaths";
+import { readBuyerQuestion, readBuyerQuestions } from "./generativeBuyer";
+import { AI_ENGINE_NAMES } from "./seoAiEngines";
 
 /**
  * The company's own figures, as the Assistant reads them
@@ -219,6 +221,67 @@ export const aiMentionsInternal = internalQuery({
         lastAsked: row.lastAskedDay,
       })),
       link: generativeMentionsPath(found.held.hold._id),
+    };
+  },
+});
+
+/**
+ * Generative Search's Buyer questions, as the page and a question's page read them
+ * (generative-search-buyer-questions-plan-2026-12-04.md, B6): the questions the website's customers would ask an AI
+ * assistant, asked at every check, what each was written from, its searches a month and the assistants that answered and
+ * named the website in their newest answers. With a question's words, that question's page: the day of its newest answers,
+ * and the website's position and page in Google for the search it was written from. Never what anything costs.
+ */
+export const buyerQuestionsInternal = internalQuery({
+  args: { ...companyArg, website: v.string(), question: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const found = await holdFor(ctx, args.companyId, args.website);
+    if ("problem" in found) return { ok: false, problem: found.problem };
+    const siteId = found.held.hold._id;
+    const site = reader(ctx, args.companyId);
+    const list = await readBuyerQuestions(site, siteId);
+    const named = (engines: readonly string[]) => engines.map((engine) => (AI_ENGINE_NAMES as Record<string, string>)[engine] ?? engine);
+    const writtenFrom = (row: { kind: string; from: string }) => (row.kind === "NAME" ? "the business's name" : row.kind === "GUIDE" ? `an article: ${row.from}` : `the keyword ${row.from}`);
+    const base = {
+      ok: true,
+      website: found.held.summary.host,
+      written: list.writtenAt ? ukDay(list.writtenAt) : null,
+      assistantsAsked: named(list.engines),
+      rule: "Buyer questions are asked at every check, beside the questions the company tracks, and don't count towards the questions it can track. Named you is read from each assistant's newest answer.",
+    };
+    const wanted = args.question?.trim().toLowerCase();
+    if (wanted) {
+      const match = list.rows.find((row) => row.prompt.toLowerCase() === wanted) ?? list.rows.find((row) => row.prompt.toLowerCase().includes(wanted));
+      if (!match) return { ...base, ok: false, problem: `No buyer question of ${found.held.summary.host} has those words.`, link: generativeBuyerQuestionsPath(siteId) };
+      const one = await readBuyerQuestion(site, siteId, match.prompt);
+      if (!one) return { ...base, ok: false, problem: "That buyer question could not be read.", link: generativeBuyerQuestionsPath(siteId) };
+      return {
+        ...base,
+        question: one.prompt,
+        writtenFrom: writtenFrom(one),
+        searchesAMonth: one.volume,
+        newestAnswers: one.askedDay,
+        answeredBy: named(one.answeredBy),
+        namedYouBy: named(one.namedBy),
+        positionInGoogle: one.position,
+        pageInGoogle: one.page?.address ?? null,
+        link: generativeBuyerQuestionPath(siteId, one.prompt),
+      };
+    }
+    const answered = list.rows.filter((row) => row.answeredBy.length > 0);
+    return {
+      ...base,
+      questions: list.rows.length,
+      withAnswers: answered.length,
+      namedYou: answered.filter((row) => row.namedBy.length > 0).length,
+      buyerQuestions: list.rows.map((row) => ({
+        question: row.prompt,
+        writtenFrom: writtenFrom(row),
+        searchesAMonth: row.volume,
+        answeredBy: named(row.answeredBy),
+        namedYouBy: named(row.namedBy),
+      })),
+      link: generativeBuyerQuestionsPath(siteId),
     };
   },
 });

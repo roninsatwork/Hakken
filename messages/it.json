@@ -15112,6 +15112,7 @@
         "fanOut": "Query fan-out",
         "ask": "Chiedi agli assistenti IA",
         "tracked": "Domande monitorate",
+        "buyerQuestions": "Domande dei clienti",
         "brandRadar": "Panoramica",
         "brandRadarWebsites": "Siti citati dall'AI",
         "brandRadarGaps": "Lacune nelle AI Overview"
@@ -15216,6 +15217,75 @@
         "stop": "Smetti di monitorare",
         "keep": "Tienila",
         "failed": "Non è stato possibile smettere di monitorarla. Riprova."
+      }
+    },
+    "buyer": {
+      "title": "Domande dei clienti",
+      "description": "Le domande che i tuoi clienti farebbero a un assistente AI, poste di nuovo a ogni controllo.",
+      "boxes": {
+        "questions": "Domande dei clienti",
+        "questionsDetail": "Scritte il {day}",
+        "credits": "Crediti per controllo",
+        "creditsDetail": "{each, plural, one {1 credito per ogni domanda} other {# crediti per ogni domanda}}",
+        "named": "Domande in cui un assistente ti ha nominato",
+        "namedDetail": "{count, plural, =0 {Nessuna domanda dei clienti per questo sito} one {Su 1 domanda dei clienti} other {Su # domande dei clienti}}"
+      },
+      "notice": "Le domande dei clienti non contano tra le {limit} domande che puoi seguire.",
+      "table": {
+        "title": "Tutte le domande dei clienti",
+        "description": "Fai clic su una domanda per vedere da dove viene.",
+        "empty": "Nessuna domanda dei clienti è stata scritta per questo sito.",
+        "noOne": "Nessuno",
+        "show": "Mostra",
+        "everyKind": "Tutte le domande",
+        "kinds": {
+          "SEARCH": "Dalle tue parole chiave",
+          "NAME": "Con il tuo nome",
+          "GUIDE": "Dai tuoi articoli"
+        },
+        "columns": {
+          "question": "Domanda",
+          "volume": "Volume",
+          "volumeHover": "Volume di ricerca",
+          "named": "Ti ha nominato",
+          "namedHover": "Gli assistenti la cui ultima risposta ti ha nominato",
+          "notNamed": "Non nominato",
+          "notNamedHover": "Gli assistenti la cui ultima risposta non ti ha nominato"
+        }
+      },
+      "question": {
+        "back": "Domande dei clienti",
+        "description": "Una domanda che i tuoi clienti farebbero a un assistente AI.",
+        "written": "Scritta il {day}",
+        "asked": "Posta il {day}",
+        "notAsked": "Non ancora posta",
+        "namedYou": "Ti ha nominato",
+        "noOne": "Nessuno",
+        "notNamed": "Ha risposto senza nominarti",
+        "ask": "Fai questa domanda",
+        "about": "Su questa domanda",
+        "missing": "Questa non è una delle domande dei clienti di questo sito.",
+        "missingHelp": "Torna a Domande dei clienti e fai clic su una domanda.",
+        "assistants": {
+          "title": "Chi ti ha nominato e chi no",
+          "description": "Se ogni assistente ti ha nominato l'ultima volta che gli è stata posta questa domanda.",
+          "yes": "Sì",
+          "no": "No",
+          "columns": {
+            "assistant": "Assistente",
+            "named": "Ti ha nominato",
+            "asked": "Posta il"
+          }
+        },
+        "facts": {
+          "from": "Scritta a partire da",
+          "yourName": "Il tuo nome",
+          "volume": "Volume di ricerca",
+          "position": "La tua posizione su Google",
+          "positionValue": "{position}ª",
+          "page": "La tua pagina",
+          "credits": "Crediti per fare questa domanda"
+        }
       }
     },
     "fanOut": {

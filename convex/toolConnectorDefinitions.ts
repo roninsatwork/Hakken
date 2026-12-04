@@ -539,6 +539,25 @@ export const BUILT_IN_TOOL_CONNECTORS: ToolConnectorDefinition[] = [
         }),
       },
       {
+        // Generative Search's Buyer questions (generative-search-buyer-questions-plan-2026-12-04.md, B6).
+        name: "Read buyer questions",
+        description:
+          "The questions a website's customers would ask an AI assistant, written for the company's own website and asked at every check beside the questions it tracks (they don't count towards the questions it can track). Each with what it was written from (a keyword the website ranks for, the business's name or one of its articles), the keyword's search volume, and the assistants that answered and named the website in their newest answers. With a question's words, that question alone, with the day of its newest answers and the website's position and page in Google for the keyword it was written from. It reads only what is saved and never asks an assistant. Never give money, and give the link returned.",
+        handlerMapping: "assistant.buyerQuestions",
+        modelName: "read_buyer_questions",
+        requiredRole: "ADMIN",
+        sideEffectLevel: "READ",
+        confirmationRequired: false,
+        inputSchema: JSON.stringify({
+          type: "object",
+          required: ["website"],
+          properties: {
+            website: { type: "string", description: "The website's address, e.g. example.co.uk — one of the company's, from list_websites." },
+            question: { type: "string", description: "Words from a buyer question, to read just that one. Optional." },
+          },
+        }),
+      },
+      {
         name: "Read open tasks",
         description: "The company's open tasks — what needs doing, who it is for and when it is due — with the link to the Tasks screen.",
         handlerMapping: "assistant.tasks.open",

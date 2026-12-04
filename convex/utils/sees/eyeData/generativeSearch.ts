@@ -148,3 +148,57 @@ export function askSeen(rows: ReadonlyArray<{ prompt: string; answered: number; 
     questions: rows.map((row) => ({ name: row.prompt, answered: row.answered, namedYou: row.namedYou })),
   };
 }
+
+type BuyerRow = { prompt: string; kind: string; volume: number | null; answeredBy: readonly string[]; namedBy: readonly string[] };
+
+/**
+ * Buyer questions (generative-search-buyer-questions-plan-2026-12-04.md, B5): how many of the website's buyer questions an
+ * assistant named it on, of those with answers; the same by assistant and by what each question was written from; and
+ * each question's searches a month and how many assistants answered and named you. Read from each question's newest
+ * answers, so the page finds the same whatever the dates.
+ */
+export function buyerQuestionsSeen(rows: readonly BuyerRow[], engineLabel: Label, names: { named: string; kinds: Words }) {
+  const answered = rows.filter((row) => row.answeredBy.length > 0);
+  const tally = (of: readonly BuyerRow[]) => ({ answered: of.filter((row) => row.answeredBy.length > 0).length, namedYou: of.filter((row) => row.namedBy.length > 0).length });
+  const engines = [...new Set(rows.flatMap((row) => row.answeredBy))];
+  return {
+    buyer: { questions: rows.length, answered: answered.length, namedYou: answered.filter((row) => row.namedBy.length > 0).length, names: { named: names.named } },
+    assistants: engines.map((engine) => ({
+      name: engineLabel(engine),
+      answered: rows.filter((row) => row.answeredBy.includes(engine)).length,
+      namedYou: rows.filter((row) => row.namedBy.includes(engine)).length,
+    })),
+    kinds: [...new Set(rows.map((row) => row.kind))].map((kind) => ({ name: names.kinds[kind] ?? kind, ...tally(rows.filter((row) => row.kind === kind)) })),
+    questions: rows.map((row) => ({
+      name: row.prompt,
+      ...(row.volume !== null ? { searchVolume: row.volume } : {}),
+      answered: row.answeredBy.length,
+      namedYou: row.namedBy.length,
+    })),
+  };
+}
+
+/**
+ * A buyer question's own page: which assistants answered it and which named you in their newest answers, with the
+ * searches a month and your position in Google for the search it was written from, where it was.
+ */
+export function buyerQuestionSeen(
+  question: { prompt: string; volume: number | null; position: number | null; engines: readonly string[]; answeredBy: readonly string[]; namedBy: readonly string[] },
+  engineLabel: Label,
+  names: Words,
+) {
+  return {
+    question: {
+      name: question.prompt,
+      ...(question.volume !== null ? { searchVolume: question.volume } : {}),
+      ...(question.position !== null ? { position: question.position } : {}),
+      answered: question.answeredBy.length,
+      namedYou: question.namedBy.length,
+      names,
+    },
+    assistants: question.engines.filter((engine) => question.answeredBy.includes(engine)).map((engine) => ({
+      name: engineLabel(engine),
+      namedYou: question.namedBy.includes(engine) ? 1 : 0,
+    })),
+  };
+}

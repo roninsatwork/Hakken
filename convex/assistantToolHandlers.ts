@@ -120,6 +120,16 @@ export const ASSISTANT_FIGURE_HANDLERS: Record<string, (input: ToolHandlerExecut
       ...(question ? { question } : {}),
     });
   },
+  /** Generative Search's Buyer questions, through the pages' own reads (generative-search-buyer-questions-plan-2026-12-04.md, B6). */
+  "assistant.buyerQuestions": async (input) => {
+    if (!input.companyId) return NO_COMPANY_FIGURES;
+    const question = optionalStringArg(input.args, "question");
+    return await input.ctx.runQuery(internal.assistantReads.buyerQuestionsInternal, {
+      companyId: input.companyId,
+      website: stringArg(input.args, "website"),
+      ...(question ? { question } : {}),
+    });
+  },
   "assistant.advice.read": async (input) => {
     if (!input.companyId) return NO_COMPANY_FIGURES;
     return await input.ctx.runQuery(internal.assistantReads.adviceInternal, {

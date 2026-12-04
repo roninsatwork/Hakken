@@ -265,6 +265,7 @@ import type * as featureSwitchesSchema from "../featureSwitchesSchema.js";
 import type * as followChannels from "../followChannels.js";
 import type * as generativeAsk from "../generativeAsk.js";
 import type * as generativeAskSchema from "../generativeAskSchema.js";
+import type * as generativeBuyer from "../generativeBuyer.js";
 import type * as generativePages from "../generativePages.js";
 import type * as generativeSearch from "../generativeSearch.js";
 import type * as googleAgentProvider from "../googleAgentProvider.js";
@@ -1394,6 +1395,7 @@ declare const fullApi: ApiFromModules<{
   followChannels: typeof followChannels;
   generativeAsk: typeof generativeAsk;
   generativeAskSchema: typeof generativeAskSchema;
+  generativeBuyer: typeof generativeBuyer;
   generativePages: typeof generativePages;
   generativeSearch: typeof generativeSearch;
   googleAgentProvider: typeof googleAgentProvider;

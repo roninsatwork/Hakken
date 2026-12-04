@@ -61,7 +61,8 @@ export default function GenerativeAskPage() {
   const askQuestion = useMutation(api.generativeAsk.askQuestion);
   const { run, isBusy } = useAdminAction({ scope: "generative-search-ask" });
 
-  const [text, setText] = useState("");
+  // A buyer question's Ask this question opens the page with it typed in (generative-search-buyer-questions-plan-2026-12-04.md, B3).
+  const [text, setText] = useState(() => params.get("question") ?? "");
   const [ticked, setTicked] = useState<string[] | null>(null);
   const engines = ticked ?? setup?.engines ?? [];
   // A question costs the same whatever number of assistants are ticked (generative-search-ask-plan-2026-11-25.md, A7).

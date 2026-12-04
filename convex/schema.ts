@@ -534,11 +534,17 @@ export default defineSchema({
     creditKind: v.optional(v.union(v.literal("questionChecks"), v.literal("brandRadar"))),
     /** The tracked question a line's answer is for: a question whose every answer fails isn't charged. */
     question: v.optional(v.id("websiteQuestions")),
+    /**
+     * The buyer question a line's answer is for, by its words, as `question` is for a tracked one: a buyer question whose
+     * every answer fails isn't charged (generative-search-buyer-questions-plan-2026-12-04.md, B2).
+     */
+    buyerQuestion: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_cycle", ["cycleId"])
     .index("by_pull", ["pullId"])
     .index("by_cycle_question", ["cycleId", "question"])
+    .index("by_cycle_buyer", ["cycleId", "buyerQuestion"])
     /** "When did we last collect this host for this company", in one read. */
     .index("by_company_website", ["companyId", "websiteId", "createdAt"]),
 

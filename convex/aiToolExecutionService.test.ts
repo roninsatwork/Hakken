@@ -167,7 +167,7 @@ describe("ai tool execution service", () => {
       canExecuteTool({ requiredRole: "ADMIN", handlerMapping, sideEffectLevel: "READ", userRole, userCompanyId: "a", targetCompanyId: "a", ...extra });
     const refused = { allowed: false, reason: "Tool execution requires administrator privileges." };
 
-    for (const handler of ["assistant.websites", "assistant.site.overview", "assistant.searchConsole", "assistant.ai.mentions", "assistant.tasks.open"]) {
+    for (const handler of ["assistant.websites", "assistant.site.overview", "assistant.searchConsole", "assistant.ai.mentions", "assistant.buyerQuestions", "assistant.tasks.open"]) {
       expect(member("USER", handler)).toEqual({ allowed: true });
       expect(member("READ_ONLY", handler)).toEqual({ allowed: true });
       // The oversight role is not a company member.
@@ -405,6 +405,8 @@ describe("ai tool execution service", () => {
       "assistant.ai.mentions",
       // Every Bing Webmaster screen, through the screens' own reads (bing-webmaster-plan.md BW13).
       "assistant.bingWebmaster",
+      // Generative Search's Buyer questions (generative-search-buyer-questions-plan-2026-12-04.md, B6).
+      "assistant.buyerQuestions",
       // A chart under an answer, from Search Console's own days (hakken-tasks-plan.md, item 2.1).
       "assistant.chart",
       // Every Google Analytics screen, and Live, through the screens' own reads (google-analytics-plan.md §18.6.8).

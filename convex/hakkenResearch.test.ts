@@ -33,7 +33,7 @@ describe("The Research Agent", () => {
       const rows = await ctx.db.query("agentTools").withIndex("by_agent", (q) => q.eq("agentId", agentId)).collect();
       return (await Promise.all(rows.map(async (row) => (await ctx.db.get(row.toolId))?.handlerMapping))).sort();
     });
-    expect(tools).toEqual(["assistant.ai.mentions", "assistant.chart", "assistant.searchConsole", "assistant.site.overview", "assistant.tasks.open", "assistant.websites"]);
+    expect(tools).toEqual(["assistant.ai.mentions", "assistant.buyerQuestions", "assistant.chart", "assistant.searchConsole", "assistant.site.overview", "assistant.tasks.open", "assistant.websites"]);
   });
 
   test("switched off, it says so in the conversation rather than leaving the yes unanswered", async () => {

@@ -115,6 +115,14 @@ describe('Provider Classification Drift', () => {
       'docs/plans/active/search-console-keyword-screen-way-2-plan-2026-11-17.md',
       // The standard SEO terms list names the AI platforms by name, Gemini among them, as SEO tools do (2026-11-30).
       'docs/plans/active/visibility-seo-terms-2026-11-30.md',
+      // Buyer questions are asked of each assistant, and Named you shows each one's logo (generative-search-buyer-questions-
+      // plan-2026-12-04.md): the logos, their source and the tests of who answered are about the assistants by name.
+      'src/ui/components/screens/AssistantLogos.tsx',
+      'docs/plans/assets/generative-search-buyer-questions/logos.json',
+      'convex/generativeBuyer.test.ts',
+      'convex/creditQuestionChecks.test.ts',
+      'convex/utils/sees/generativeSearchPeriods.test.ts',
+      'src/app/(dashboard)/app/generative-search/generativeBuyerLook.test.tsx',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);

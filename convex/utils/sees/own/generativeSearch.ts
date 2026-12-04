@@ -1,4 +1,4 @@
-import { isNumber, isRow, named, partWithFacts, rowsOf, type OwnFound, type Row } from "./shared";
+import { isNumber, isRow, named, partWithFacts, rowsOf, withRowNames, type OwnFound, type Row } from "./shared";
 import { vsBeside } from "./visibilityMarket";
 import { VISIBILITY_OWN } from "./visibility";
 
@@ -154,6 +154,55 @@ function fanOutFindings(data: Row): OwnFound[] {
   return found;
 }
 
+/**
+ * Buyer questions (generative-search-buyer-questions-plan-2026-12-04.md, B5): the buyer questions an assistant named you on,
+ * of those with answers; the assistants naming you most and least; the question searched most that no assistant named you
+ * on; and the same share for each kind of question, from your searches, with your name or from your guides.
+ */
+function buyerQuestionsFindings(data: Row): OwnFound[] {
+  const buyer = part(data, "buyer");
+  if (!buyer || count(buyer.answered) < LEAST_WHOLE) return [];
+  const names = isRow(buyer.names) ? (buyer.names as Row) : {};
+  const found: OwnFound[] = [
+    partWithFacts("named", text(names.named, "Questions where an assistant named you"), "questions", count(buyer.namedYou), count(buyer.answered), 1.4, { of: "the buyer questions with answers" }),
+  ];
+  const share = (row: Row) => count(row.namedYou) / count(row.answered);
+  const assistants = rowsOf(data.assistants).filter((row) => named(row) && count(row.answered) >= LEAST_WHOLE).sort((left, right) => share(right) - share(left));
+  const most = assistants[0];
+  const least = assistants.at(-1);
+  if (most && least && most !== least && share(most) > share(least)) {
+    found.push(partWithFacts("assistantMost", named(most)!, "questions", count(most.namedYou), count(most.answered), 1.1, { of: `the buyer questions ${named(most)} answered` }));
+    found.push(partWithFacts("assistantLeast", named(least)!, "questions", count(least.namedYou), count(least.answered), 1.2, { of: `the buyer questions ${named(least)} answered` }));
+  }
+  const unnamed = rowsOf(data.questions).filter((row) => named(row) && count(row.answered) > 0 && count(row.namedYou) === 0 && count(row.searchVolume) > 0);
+  const searched = unnamed.reduce((sum, row) => sum + count(row.searchVolume), 0);
+  const top = [...unnamed].sort((left, right) => count(right.searchVolume) - count(left.searchVolume))[0];
+  if (top) found.push(partWithFacts("unnamed", named(top)!, "searchVolume", count(top.searchVolume), searched, 1.0, { of: "the monthly searches behind the buyer questions no assistant named you on" }));
+  for (const kind of rowsOf(data.kinds).filter((row) => named(row) && count(row.answered) >= LEAST_WHOLE)) {
+    found.push(partWithFacts("kind", named(kind)!, "questions", count(kind.namedYou), count(kind.answered), 0.9, { of: "those buyer questions with answers" }));
+  }
+  return found;
+}
+
+/** A buyer question: the newest answers that named you, and those that answered without naming you, by assistant. */
+function buyerQuestionFindings(data: Row): OwnFound[] {
+  const question = part(data, "question");
+  if (!question || count(question.answered) < 2) return [];
+  const names = isRow(question.names) ? (question.names as Row) : {};
+  const answered = count(question.answered);
+  const found: OwnFound[] = [
+    partWithFacts("namedYou", text(names.namedYou, "Named you"), "aiAnswers", count(question.namedYou), answered, 1.3, { of: "its newest answers" }),
+  ];
+  const without = rowsOf(data.assistants).filter((row) => named(row) && row.namedYou !== 1);
+  if (without.length > 0) {
+    found.push(withRowNames(
+      partWithFacts("notNamed", text(names.notNamed, "Answered without naming you"), "aiAnswers", without.length, answered, 1.2, { of: "its newest answers" }),
+      without.map((row) => named(row)!),
+    ));
+  }
+  return found;
+}
+
 export const GENERATIVE_SEARCH_OWN: Readonly<Record<string, { general: boolean; find: (data: Row) => OwnFound[] }>> = {
   "generativeSearch.businesses": { general: false, find: businessesFindings },
   "generativeSearch.business": { general: false, find: businessFindings },
@@ -164,4 +213,6 @@ export const GENERATIVE_SEARCH_OWN: Readonly<Record<string, { general: boolean; 
   "generativeSearch.tracked": { general: false, find: trackedFindings },
   "generativeSearch.ask": { general: false, find: askFindings },
   "generativeSearch.fanOut": { general: false, find: fanOutFindings },
+  "generativeSearch.buyerQuestions": { general: false, find: buyerQuestionsFindings },
+  "generativeSearch.buyerQuestion": { general: false, find: buyerQuestionFindings },
 };
