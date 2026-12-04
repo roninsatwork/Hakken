@@ -85,8 +85,16 @@ describe("the other businesses an answer named", () => {
     expect(otherBusinesses(many, [], OURS)).toHaveLength(MOST_BUSINESSES);
   });
 
-  test("leaves out the labels an answer repeats under each business", () => {
-    expect(otherBusinesses(VENTURE_STUDIOS, [], RONINS)).toEqual(["Limehouse Ventures", "Founder + Lightning"]);
+  test("leaves out the labels an answer repeats under each business, and reads the names in its numbered list", () => {
+    const named = ["Limehouse Ventures", "Founder + Lightning", "Founders Factory", "Incepteo Labs", "Stratova Venture Studio"];
+    expect(otherBusinesses(VENTURE_STUDIOS, [], RONINS)).toEqual(named);
+    // The app's cards name the same five, one as "Founder and Lightning": each is listed once.
+    expect(otherBusinesses(VENTURE_STUDIOS, ["Founder and Lightning", "Founders Factory", "Limehouse Ventures", "Incepteo Labs", "Stratova Venture Studio"], RONINS)).toEqual(named);
+  });
+
+  test("leaves out a numbered heading over a list, and a numbered step", () => {
+    const text = "**1. Builders Merchants:**\n\n- **Travis Perkins**\n\n**2. Door Outlet**\n\n**3. Define your requirements**";
+    expect(otherBusinesses(text, [], RONINS)).toEqual(["Travis Perkins", "Door Outlet"]);
   });
 
   test("leaves out a bold label worded as a sentence, even used once", () => {
@@ -114,5 +122,7 @@ describe("the other businesses an answer named", () => {
   test("compares a name and an address the same way", () => {
     expect(nameKey("www.handles4u.co.uk")).toBe(nameKey("Handles4U"));
     expect(nameKey("The Door Handle Company")).toBe("doorhandlecompany");
+    expect(nameKey("Founder and Lightning")).toBe(nameKey("Founder + Lightning"));
+    expect(nameKey("Brandality")).toBe("brandality");
   });
 });

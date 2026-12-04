@@ -18,7 +18,10 @@ const HEADING = /\b(retailers|suppliers|options|brands|stores|shops|websites|mar
 const MOST_WORDS = 5;
 const MOST_LETTERS = 60;
 
-/** A name or an address as it is compared: lower case, no "the", no "www." or ending, letters and numbers only. */
+/**
+ * A name or an address as it is compared: lower case, no "the", no "www." or ending, no "and", letters and numbers only,
+ * so "Founder and Lightning" is "Founder + Lightning".
+ */
 export function nameKey(name: string): string {
   return name
     .toLowerCase()
@@ -27,6 +30,7 @@ export function nameKey(name: string): string {
     .replace(/\.(co\.uk|org\.uk|ac\.uk|com|co|uk|net|org|io|shop|store)(\/.*)?$/, "")
     .replace(/^the\s+/, "")
     .replace(/\s*\(.*\)$/, "")
+    .replace(/\band\b/g, "")
     .replace(/[^\p{L}\p{N}]/gu, "");
 }
 
@@ -54,19 +58,21 @@ function readsAsSentence(phrase: string): boolean {
 }
 
 /**
- * The bold names in an answer's words, in order: the linked ones where it links them, else every bold one. A bold label
- * ending in a colon is left out when the answer repeats it, as "Best for:" under each business, or words it as a
- * sentence, as "Why I'd recommend them:". A name written "**Screwfix:**" stays.
+ * The bold names in an answer's words, in order: the linked ones where it links them, else every bold one, without the
+ * number of a numbered list ("**3\. Founders Factory**"). A bold label ending in a colon is left out when the answer
+ * repeats it, as "Best for:" under each business, or words it as a sentence, as "Why I'd recommend them:"; a name
+ * written "**Screwfix:**" stays. A numbered one ending in a colon heads a list, as "**2. Builders Merchants:**".
  */
 function boldNames(text: string): string[] {
-  const linked = [...text.matchAll(/\*\*\[([^\]]{2,80})\]\([^)]*\)\*\*/g)].map((match) => match[1]);
-  const bold = (linked.length > 0 ? linked : [...text.matchAll(/\*\*([^*[\]\n]{2,80})\*\*/g)].map((match) => match[1])).map(unescaped);
+  const linked = [...text.matchAll(/\*\*\[([^\]]{2,80})\]\([^)]*\)\*\*/g)].map((match) => ({ numbered: false, phrase: unescaped(match[1]) }));
+  const bold = linked.length > 0 ? linked : [...text.matchAll(/\*\*(\d{1,2}\\?[.)]\s+)?([^*[\]\n]{2,80})\*\*/g)].map((match) => ({ numbered: match[1] !== undefined, phrase: unescaped(match[2]) }));
   const labels = new Map<string, number>();
-  for (const phrase of bold) if (phrase.endsWith(":")) labels.set(phrase.toLowerCase(), (labels.get(phrase.toLowerCase()) ?? 0) + 1);
-  const isLabel = (phrase: string) => phrase.endsWith(":") && ((labels.get(phrase.toLowerCase()) ?? 0) > 1 || readsAsSentence(phrase));
+  for (const { phrase } of bold) if (phrase.endsWith(":")) labels.set(phrase.toLowerCase(), (labels.get(phrase.toLowerCase()) ?? 0) + 1);
+  const isLabel = ({ numbered, phrase }: { numbered: boolean; phrase: string }) =>
+    (phrase.endsWith(":") && (numbered || (labels.get(phrase.toLowerCase()) ?? 0) > 1)) || ((numbered || phrase.endsWith(":")) && readsAsSentence(phrase));
   return bold
-    .filter((phrase) => !isLabel(phrase))
-    .map((phrase) => phrase.replace(/[:.,]+$/, "").trim())
+    .filter((entry) => !isLabel(entry))
+    .map(({ phrase }) => phrase.replace(/[:.,]+$/, "").trim())
     .filter((name) => name.length <= MOST_LETTERS && name.split(/\s+/).length <= MOST_WORDS && !HEADING.test(name) && !/^\d/.test(name));
 }
 
