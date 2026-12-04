@@ -125,8 +125,6 @@ export default function GenerativeAskedPage() {
       </FigureRow>
 
       <DataTable
-        // Drawn again once the answers are in, so the first answer starts open.
-        key={answered.length > 0 ? "ready" : "waiting"}
         rows={pager.pageRows}
         rowKey={keyOf}
         footer={pager.footer}
@@ -136,7 +134,6 @@ export default function GenerativeAskedPage() {
           content: (row) => (row.state === "ANSWERED"
             ? <AskedAnswerInRow siteId={siteId} askId={askId} row={row} names={{ you: you ? nameOf(you) : null, rivals: row.rivals.flatMap((websiteId) => { const entry = websites.get(websiteId); return entry ? [nameOf(entry)] : []; }) }} />
             : null),
-          openAtFirst: answered[0] ? [answered[0].pullId] : [],
         }}
         cardHeader={<TableBar footer={pager.footer} noun="answers" title={t("table.title")} description={t("table.description")} />}
         empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: t("table.empty") }}

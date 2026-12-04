@@ -111,3 +111,30 @@ those that do and those that dont to create strategies for more coverage". Redra
   Not named column and the table.
 - **The boards' Yes and No answers are made up.** One buyer question had answers by then, asked by hand on
   4 December, not by a check (the venture studio question: two of the five assistants named Ronins). `Question5.dc.html` is a question's page before any assistant has answered it.
+
+## Each answer opens, and About this question goes first
+
+**4 December 2026, on the built page.** Anthony: "why cant i click through to see who they named", then "how can we
+perform seo if we dont know who they are naming so we can review potential reasons why", then "move the about this
+question to above the table too". Built on the page straight away, from parts already on Generative Search's other
+question pages; the canvas boards still show the earlier order and no Rivals column.
+
+- **About this question** sits above the table.
+- **Each assistant's row opens its newest answer** in place, word for word, with every business it named, how it
+  treated you and your pages it linked to (`AnswerDetail`, as a tracked question's answers and a question you asked
+  open). Every row starts closed (below). A new read, `generativeBuyer.buyerAnswer`, opens only an answer to one of the
+  website's own buyer questions, from an assistant a check asks, asked from the website's own place.
+- **A Rivals column** beside Named you: each competitor the answer named, its icon with its name on hover, as on Ask
+  AI assistants' question page. Generative Search's pages say "Rivals"; renaming them to Competitors waits for his word.
+- **Ask Hakken** reads each assistant's newest answer for one question: whether it named the website and the
+  competitors it named.
+- The look test holds the new order and columns (`look/Question4.txt`).
+
+## No row starts open
+
+**4 December 2026.** Anthony: "i dont want any accordion to be open as default". No table opens a row by itself now.
+The table's own option to open one at first (`DataTable`'s `rowDetail.openAtFirst`) is gone, so a buyer question's
+page, a tracked question's page (Mentions) and a question you asked (Ask AI assistants) all open with every answer
+closed, and an answer opens when its row is pressed. This replaces his 25 November ask for a question's page to open
+its top answer. The menus beside a section's pages (`SectionMenu`'s groups) are a different part and still open as
+they did.

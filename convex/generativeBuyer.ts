@@ -12,6 +12,7 @@ import { readFanOutLimits } from "./fanOutLimits";
 import { readCreditPrice } from "./creditLedger";
 import { creditsForUnits } from "./creditKinds";
 import { answersSeenBy } from "./holdProfiles";
+import { answerDetail, answerDetailValidator, websiteValidator, websitesOf } from "./generativeSearch";
 import { listGroupNames } from "./siteListAi";
 import { addressOf } from "./utils/pageAddresses";
 import { PANEL_SIZE } from "./utils/insightPanel";
@@ -47,12 +48,20 @@ async function newestAnswers(ctx: Reader, site: Site, names: Awaited<ReturnType<
       .first();
     if (!newest) return null;
     const [seen] = answersSeenBy([newest], names);
-    return { engine, day: newest.day, namedYou: seen?.named.includes(you) ?? false };
+    const named = seen?.named ?? [];
+    return { engine, day: newest.day, pullId: newest.pullId, namedYou: named.includes(you), rivals: named.filter((websiteId) => websiteId !== you) };
   }));
   const answered = answers.filter((answer): answer is NonNullable<typeof answer> => answer !== null);
   return {
-    // Every assistant a check asks, in order: the day of its newest answer and whether it named you, or null before one.
-    byAssistant: engines.map((engine, at) => ({ engine, day: answers[at]?.day ?? null, namedYou: answers[at]?.namedYou ?? null })),
+    // Every assistant a check asks, in order: the day of its newest answer, whether it named you and who else it named
+    // (Anthony, 4 December 2026: "how can we perform seo if we dont know who they are naming"), or null before one.
+    byAssistant: engines.map((engine, at) => ({
+      engine,
+      day: answers[at]?.day ?? null,
+      pullId: answers[at]?.pullId ?? null,
+      namedYou: answers[at]?.namedYou ?? null,
+      rivals: answers[at]?.rivals ?? [],
+    })),
     answeredBy: answered.map((answer) => answer.engine),
     namedBy: answered.filter((answer) => answer.namedYou).map((answer) => answer.engine),
     askedDay: answered.reduce<string | null>((newest, answer) => (newest === null || answer.day > newest ? answer.day : newest), null),
@@ -94,8 +103,9 @@ export async function readBuyerQuestion(ctx: Reader, siteId: Id<"companyWebsites
   const { site, panel, questions, engines, names } = await readPanel(ctx, siteId);
   const question = questions.find((entry) => entry.prompt === prompt);
   if (!panel || !question) return null;
-  const [answers, price, rank] = await Promise.all([
+  const [answers, websites, price, rank] = await Promise.all([
     newestAnswers(ctx, site, names, question.prompt, engines),
+    websitesOf(ctx, site),
     readCreditPrice(ctx, "aiQuestions"),
     question.kind === "SEARCH"
       ? ctx.db.query("siteKeywordRanks").withIndex("by_site_keyword", (q) => q.eq("websiteId", site.website._id).eq("locationCode", site.place).eq("keyword", question.builtFrom)).first()
@@ -109,6 +119,7 @@ export async function readBuyerQuestion(ctx: Reader, siteId: Id<"companyWebsites
     volume: question.volume,
     writtenAt: panel.builtAt,
     engines,
+    websites,
     ...answers,
     position: rank?.position ?? null,
     page: rank && rank.page && address ? { path: rank.page, address } : null,
@@ -161,10 +172,21 @@ export const buyerQuestion = moduleQuery({
     volume: v.union(v.number(), v.null()),
     writtenAt: v.number(),
     engines: v.array(aiEngineValidator),
+    /** You, then your competitors, each with its name and icon: who an answer named, as the page draws them. */
+    websites: v.array(websiteValidator),
     answeredBy: v.array(aiEngineValidator),
     namedBy: v.array(aiEngineValidator),
-    /** Each assistant a check asks: the day of its newest answer and whether it named you, both null before one. */
-    byAssistant: v.array(v.object({ engine: aiEngineValidator, day: v.union(v.string(), v.null()), namedYou: v.union(v.boolean(), v.null()) })),
+    /**
+     * Each assistant a check asks: the day of its newest answer, the answer itself (`pullId`, opened by `buyerAnswer`),
+     * whether it named you and the competitors it named; null and none before one.
+     */
+    byAssistant: v.array(v.object({
+      engine: aiEngineValidator,
+      day: v.union(v.string(), v.null()),
+      pullId: v.union(v.id("seoDataPulls"), v.null()),
+      namedYou: v.union(v.boolean(), v.null()),
+      rivals: v.array(v.id("websites")),
+    })),
     /** The newest answer's day, "2026-12-02", or null before any answer. */
     askedDay: v.union(v.string(), v.null()),
     /** Your position in Google for the search it was written from, and the page that ranks; null where none is held. */
@@ -174,4 +196,24 @@ export const buyerQuestion = moduleQuery({
     perQuestion: v.number(),
   })),
   handler: async (ctx, args) => await readBuyerQuestion(ctx, args.siteId, args.prompt),
+});
+
+/**
+ * One assistant's newest answer to a buyer question, opened in its row: its words, the businesses it named, how it
+ * treated you and your pages it linked to (`answerDetail`, as a tracked question's answer and a question you asked
+ * open). Only an answer to one of the website's own buyer questions, from an assistant a check asks, asked from the
+ * website's own place; null for anything else.
+ */
+export const buyerAnswer = moduleQuery({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), prompt: v.string(), pullId: v.id("seoDataPulls") },
+  returns: v.union(v.null(), answerDetailValidator),
+  handler: async (ctx, args) => {
+    const { site, questions, engines } = await readPanel(ctx, args.siteId);
+    const question = questions.find((entry) => entry.prompt === args.prompt);
+    if (!question) return null;
+    const answer = await ctx.db.query("aiAnswers").withIndex("by_pull", (q) => q.eq("pullId", args.pullId)).first();
+    if (!answer || answer.prompt !== question.prompt || !engines.includes(answer.engine) || answer.locationCode !== answerPlace(answer.engine, site.place)) return null;
+    return await answerDetail(ctx, site, answer);
+  },
 });

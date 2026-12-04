@@ -263,6 +263,16 @@ export const buyerQuestionsInternal = internalQuery({
         newestAnswers: one.askedDay,
         answeredBy: named(one.answeredBy),
         namedYouBy: named(one.namedBy),
+        // Each assistant's newest answer: whether it named you, and the competitors it named instead or beside you.
+        byAssistant: one.byAssistant.filter((row) => row.pullId !== null).map((row) => ({
+          assistant: AI_ENGINE_NAMES[row.engine],
+          day: row.day,
+          namedYou: row.namedYou,
+          competitorsNamed: row.rivals.flatMap((websiteId) => {
+            const entry = one.websites.find((website) => website.websiteId === websiteId && !website.isYou);
+            return entry ? [entry.name ?? entry.host] : [];
+          }),
+        })),
         positionInGoogle: one.position,
         pageInGoogle: one.page?.address ?? null,
         link: generativeBuyerQuestionPath(siteId, one.prompt),

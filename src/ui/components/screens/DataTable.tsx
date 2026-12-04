@@ -205,10 +205,10 @@ type DataTableProps<Row> = {
    * in the first one"). An arrow before the first cell opens and closes it, as
    * does a click on the row, so it takes the row's click from `onRowClick`.
    * `label` names what opens, for the arrow; a row whose `content` is null has
-   * nothing to open and no arrow. `openAtFirst` names the rows open when the table first draws: a question's page opens
-   * its top answer, so its words show without a click (Anthony, 25 November 2026).
+   * nothing to open and no arrow. Every row starts closed (Anthony, 4 December 2026: "i dont want any accordion to be
+   * open as default", which replaced his 25 November ask for a question's page to open its top answer).
    */
-  rowDetail?: { label: (row: Row) => string; content: (row: Row) => ReactNode | null; openAtFirst?: readonly string[] };
+  rowDetail?: { label: (row: Row) => string; content: (row: Row) => ReactNode | null };
 
   variant?: "default" | "panel" | "bare";
   headerVariant?: "default" | "strip";
@@ -295,7 +295,7 @@ export function DataTable<Row>({
   const hasControls = Boolean(search || filters || views);
   const box = useRef<HTMLDivElement>(null);
   const height = useRef(0);
-  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set(rowDetail?.openAtFirst ?? []));
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
   const toggle = (key: string) => setOpened((was) => {
     const next = new Set(was);
     if (next.has(key)) next.delete(key);

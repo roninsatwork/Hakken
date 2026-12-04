@@ -62,14 +62,15 @@ async function setUp() {
   return { t, ...ids, as: t.withIdentity({ subject: ids.member }), outsider: t.withIdentity({ subject: ids.outsider }) };
 }
 
-/** One assistant's answer to a question, as a check files it. */
+/** One assistant's answer to a question, as a check files it: the request it came back on. */
 async function answer(t: Harness, prompt: string, engine: AiEngine, day: string, named: Id<"websites">[]) {
-  await t.run(async (ctx) => {
+  return await t.run(async (ctx) => {
     const pullId = await ctx.db.insert("seoDataPulls", {
       operationId: "ai_citation_claude", family: "AI Optimization", mode: "LIVE", taskArgsJson: "{}", status: "READY", tag: `tag-${Math.random()}`,
       attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
     });
     await ctx.db.insert("aiAnswers", { prompt, engine, locationCode: answerPlace(engine, UK), day, pullId, named, recommended: [], warnedAgainst: [], createdAt: Date.now() });
+    return pullId;
   });
 }
 
@@ -93,28 +94,48 @@ describe("Buyer questions (B1)", () => {
   });
 
   test("a question's page: what it was written from, your position and page in Google, the newest day, what asking costs, and each assistant's answer", async () => {
-    const { t, as, holdId, own } = await setUp();
-    await answer(t, VENTURES, "chatgpt", "2026-11-30", [own]);
-    await answer(t, VENTURES, "gemini", DAY, [own]);
-    await answer(t, VENTURES, "perplexity", DAY, []);
+    const { t, as, holdId, own, rival } = await setUp();
+    const chatgpt = await answer(t, VENTURES, "chatgpt", "2026-11-30", [own]);
+    const gemini = await answer(t, VENTURES, "gemini", DAY, [own, rival]);
+    const perplexity = await answer(t, VENTURES, "perplexity", DAY, [rival]);
 
-    expect(await as.query(api.generativeBuyer.buyerQuestion, { siteId: holdId, prompt: VENTURES })).toEqual({
+    const read = await as.query(api.generativeBuyer.buyerQuestion, { siteId: holdId, prompt: VENTURES });
+    const { websites, ...rest } = read!;
+    expect(rest).toEqual({
       prompt: VENTURES, kind: "SEARCH", from: "ventures studio", volume: 9_900, writtenAt: Date.UTC(2026, 9, 11, 6),
       engines: ["chatgpt", "perplexity", "gemini", "claude", "ai_mode"],
       answeredBy: ["chatgpt", "perplexity", "gemini"], namedBy: ["chatgpt", "gemini"], askedDay: DAY,
       position: 15, page: { path: "/venture-studio/", address: "https://ronins.co.uk/venture-studio/" }, perQuestion: 10,
-      // Every assistant a check asks, named you or not, with the day of its newest answer; not asked yet where none.
+      // Every assistant a check asks, named you or not, with its newest answer, its day and the competitors it named;
+      // not asked yet where none.
       byAssistant: [
-        { engine: "chatgpt", day: "2026-11-30", namedYou: true },
-        { engine: "perplexity", day: DAY, namedYou: false },
-        { engine: "gemini", day: DAY, namedYou: true },
-        { engine: "claude", day: null, namedYou: null },
-        { engine: "ai_mode", day: null, namedYou: null },
+        { engine: "chatgpt", day: "2026-11-30", pullId: chatgpt, namedYou: true, rivals: [] },
+        { engine: "perplexity", day: DAY, pullId: perplexity, namedYou: false, rivals: [rival] },
+        { engine: "gemini", day: DAY, pullId: gemini, namedYou: true, rivals: [rival] },
+        { engine: "claude", day: null, pullId: null, namedYou: null, rivals: [] },
+        { engine: "ai_mode", day: null, pullId: null, namedYou: null, rivals: [] },
       ],
     });
+    // You, then the competitor beside you: who an answer named, as the page draws them.
+    expect(websites.map((entry) => [entry.host, entry.isYou])).toEqual([["ronins.co.uk", true], ["rivalstudio.co.uk", false]]);
     // Written from your name: no search, so no position or page, and not asked yet.
     expect(await as.query(api.generativeBuyer.buyerQuestion, { siteId: holdId, prompt: NAME })).toMatchObject({ askedDay: null, position: null, page: null, answeredBy: [] });
     expect(await as.query(api.generativeBuyer.buyerQuestion, { siteId: holdId, prompt: "Not one of its buyer questions" })).toBeNull();
+  });
+
+  test("opens an assistant's answer to a buyer question, and nothing that isn't one", async () => {
+    const { t, as, outsider, holdId, theirHold, own } = await setUp();
+    const gemini = await answer(t, VENTURES, "gemini", DAY, [own]);
+    const tracked = await answer(t, TRACKED, "claude", DAY, []);
+
+    expect(await as.query(api.generativeBuyer.buyerAnswer, { siteId: holdId, prompt: VENTURES, pullId: gemini })).not.toBeNull();
+    // An answer to other words, though it is one of the website's buyer questions too.
+    expect(await as.query(api.generativeBuyer.buyerAnswer, { siteId: holdId, prompt: VENTURES, pullId: tracked })).toBeNull();
+    // Words that aren't one of the website's buyer questions.
+    expect(await as.query(api.generativeBuyer.buyerAnswer, { siteId: holdId, prompt: "Not one of its buyer questions", pullId: gemini })).toBeNull();
+    // Another company's website is refused, and this one is not theirs to open.
+    await expect(outsider.query(api.generativeBuyer.buyerAnswer, { siteId: holdId, prompt: VENTURES, pullId: gemini })).rejects.toThrow();
+    expect(await outsider.query(api.generativeBuyer.buyerAnswer, { siteId: theirHold, prompt: VENTURES, pullId: gemini })).toBeNull();
   });
 
   test("reads only the company's own: another company's website is refused, and its questions are never listed", async () => {
@@ -136,9 +157,9 @@ describe("Buyer questions (B1)", () => {
 
 describe("Ask Hakken reads Buyer questions (B6)", () => {
   test("reads what the page reads, a question's page by its words, and never another company's website or what anything costs", async () => {
-    const { t, ronins, own } = await setUp();
+    const { t, ronins, own, rival } = await setUp();
     await answer(t, VENTURES, "chatgpt", DAY, [own]);
-    await answer(t, VENTURES, "claude", DAY, []);
+    await answer(t, VENTURES, "claude", DAY, [rival]);
     const read = (args: { website: string; question?: string }) => t.query(internal.assistantReads.buyerQuestionsInternal, { companyId: ronins, ...args });
 
     const list = await read({ website: "https://www.ronins.co.uk/" });
@@ -150,6 +171,11 @@ describe("Ask Hakken reads Buyer questions (B6)", () => {
 
     const one = await read({ website: "ronins.co.uk", question: "venture studio in london" });
     expect(one).toMatchObject({ ok: true, question: VENTURES, newestAnswers: DAY, positionInGoogle: 15, pageInGoogle: "https://ronins.co.uk/venture-studio/", namedYouBy: ["ChatGPT"] });
+    // Each assistant's newest answer, and the competitors it named: the reasons to look for.
+    expect(one).toMatchObject({ byAssistant: [
+      { assistant: "ChatGPT", day: DAY, namedYou: true, competitorsNamed: [] },
+      { assistant: "Claude", day: DAY, namedYou: false, competitorsNamed: ["rivalstudio.co.uk"] },
+    ] });
     expect((one as { link: string }).link).toContain("/buyer-questions/question?question=");
     expect(await read({ website: "ronins.co.uk", question: "furniture makers" })).toMatchObject({ ok: false });
 

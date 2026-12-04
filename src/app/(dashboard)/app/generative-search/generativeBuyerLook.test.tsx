@@ -60,13 +60,25 @@ const QUESTION = {
   prompt: VENTURES, kind: "SEARCH", from: "ventures studio", volume: 9_900, writtenAt: WRITTEN, engines: ENGINES,
   answeredBy: ["chatgpt", "perplexity", "gemini"], namedBy: ["chatgpt", "gemini"], askedDay: "2026-12-02",
   position: 15, page: { path: "/venture-studio/", address: "https://ronins.co.uk/venture-studio/" }, perQuestion: 10,
-  byAssistant: [
-    { engine: "chatgpt", day: "2026-12-02", namedYou: true },
-    { engine: "perplexity", day: "2026-12-02", namedYou: false },
-    { engine: "gemini", day: "2026-12-01", namedYou: true },
-    { engine: "claude", day: null, namedYou: null },
-    { engine: "ai_mode", day: null, namedYou: null },
+  websites: [
+    { websiteId: "w_you", siteId: "site_1", host: "ronins.co.uk", name: "Ronins", isYou: true, iconUrl: null },
+    { websiteId: "w_rival", siteId: "site_2", host: "rivalstudio.co.uk", name: "Rival Studio", isYou: false, iconUrl: null },
   ],
+  byAssistant: [
+    { engine: "chatgpt", day: "2026-12-02", pullId: "p_chatgpt", namedYou: true, rivals: [] },
+    { engine: "perplexity", day: "2026-12-02", pullId: "p_perplexity", namedYou: false, rivals: ["w_rival"] },
+    { engine: "gemini", day: "2026-12-01", pullId: "p_gemini", namedYou: true, rivals: ["w_rival"] },
+    { engine: "claude", day: null, pullId: null, namedYou: null, rivals: [] },
+    { engine: "ai_mode", day: null, pullId: null, namedYou: null, rivals: [] },
+  ],
+};
+/** One assistant's answer, opened in its row. */
+const OPENED = {
+  text: "For a venture studio in London, look at **Rival Studio** and **Ronins**.",
+  others: ["Founders Factory"],
+  stance: "RECOMMENDED",
+  linked: ["/about/"],
+  app: null,
 };
 /** The assistants a cell draws, by the names their logos carry. */
 const logosIn = (cell: HTMLElement) => within(cell).queryAllByRole("img").map((logo) => logo.getAttribute("aria-label"));
@@ -153,7 +165,7 @@ describe("A buyer question's page, as picked on 4 December 2026", () => {
   const open = (question: unknown = QUESTION) => {
     nav.pathname = "/app/generative-search/site_1/buyer-questions/question";
     nav.search = `question=${encodeURIComponent(VENTURES)}`;
-    answer({ "sites:getMySite": SITE, "generativeBuyer:buyerQuestion": question });
+    answer({ "sites:getMySite": SITE, "generativeBuyer:buyerQuestion": question, "generativeBuyer:buyerAnswer": OPENED });
     return render(<GenerativeBuyerQuestionPage />);
   };
 
@@ -177,17 +189,34 @@ describe("A buyer question's page, as picked on 4 December 2026", () => {
     expect(screen.getByRole("img", { name: "Perplexity" })).toBeInTheDocument();
   });
 
-  it("lists every assistant a check asks, Yes or No for whether it named you, and the day it was asked", async () => {
+  it("lists every assistant a check asks: Yes or No for whether it named you, the competitors it named, and the day it was asked", async () => {
     open();
     await screen.findByText("Who named you and who didn't");
-    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell").map((cell) => cell.textContent));
-    expect(rows).toEqual([
+    // The assistants' rows, not the opened answer's.
+    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1).filter((row) => within(row).queryAllByRole("cell").length === 4);
+    const cells = rows.map((row) => within(row).getAllByRole("cell"));
+    expect(cells.map(([assistant, named, , asked]) => [assistant.textContent, named.textContent, asked.textContent])).toEqual([
       ["ChatGPTChatGPT", "Yes", "2 December"],
       ["PerplexityPerplexity", "No", "2 December"],
       ["GeminiGemini", "Yes", "1 December"],
       ["ClaudeClaude", "Not asked yet", "–"],
       ["Google AI ModeGoogle AI Mode", "Not asked yet", "–"],
     ]);
+    // Rival Studio, named by Perplexity and Gemini; none by ChatGPT.
+    expect(cells.map((row) => row[2].querySelectorAll("[data-part='site-marks'] > *").length)).toEqual([0, 1, 1, 0, 0]);
+  });
+
+  it("opens each answer in its row, word for word with every business it named; every row starts closed", async () => {
+    open();
+    await screen.findByText("Who named you and who didn't");
+    expect(screen.getByRole("button", { name: "Read ChatGPT's answer on 2 December" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Founders Factory")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Read ChatGPT's answer on 2 December" }));
+    expect(await screen.findByText("Founders Factory")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Read Perplexity's answer on 2 December" }));
+    expect(screen.getByRole("button", { name: "Read Perplexity's answer on 2 December" })).toHaveAttribute("aria-expanded", "true");
+    // An assistant not asked yet has nothing to open.
+    expect(screen.queryByRole("button", { name: /Read Claude's answer/ })).toBeNull();
   });
 
   it("opens Ask AI assistants with the question typed in", async () => {

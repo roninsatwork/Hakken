@@ -133,8 +133,8 @@ export const GENERATIVE_SEARCH_SCREENS: Readonly<Record<string, Partial<SeesScre
     about: "Generative Search › Buyer questions › a question: one question this website's customers would ask an AI assistant, what it was written from, and which assistants named this website in their newest answers and which didn't",
     parts: [
       "the header: the day it was written, the day of its newest answers, and the assistants that named this website",
-      "the table: every assistant a check asks, whether its newest answer named this website, and the day it was asked",
       "the card: what it was written from, its searches a month, and this website's position in Google and its page for that search",
+      "the table: every assistant a check asks, whether its newest answer named this website, the rivals it named and the day it was asked; each answer opens in its row, word for word",
     ],
     never: [...MARKET_MONEY],
   },

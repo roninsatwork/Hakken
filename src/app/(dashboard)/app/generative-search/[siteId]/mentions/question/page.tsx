@@ -53,7 +53,7 @@ const OPENING_RIVALS = 3;
  * agreed as `docs/plans/assets/generative-search-question/Question.dc.html`, 25 November 2026: "this is great i think we
  * build this"). Opened from a question in Mentions. A chart of how often the assistants named you and your rivals at each
  * check, three boxes counting the answers, then every assistant's answer at every check, the answers naming only your
- * rivals first. Each opens in its row, word for word, with the other businesses it named; the top one starts open.
+ * rivals first. Each opens in its row, word for word, with the other businesses it named; every row starts closed.
  */
 export default function GenerativeQuestionPage() {
   const t = useTranslations("generativeSearch.question");
@@ -181,8 +181,6 @@ export default function GenerativeQuestionPage() {
       </FigureRow>
 
       <DataTable
-        // Drawn again once the answers are in, so the top one starts open.
-        key={data === undefined ? "loading" : "ready"}
         rows={pager.pageRows}
         rowKey={keyOf}
         footer={pager.footer}
@@ -191,7 +189,6 @@ export default function GenerativeQuestionPage() {
         rowDetail={{
           label: (row) => t("table.open", { engine: engineLabel(row.engine), day: dayWords(row.day) }),
           content: (row) => <AnswerInRow siteId={siteId} prompt={prompt} row={row} names={{ you: you ? nameOf(you) : null, rivals: row.rivals.map((websiteId) => websites.get(websiteId as Id<"websites">)).flatMap((entry) => (entry ? [nameOf(entry)] : [])) }} />,
-          openAtFirst: rows[0] ? [rows[0].key] : [],
         }}
         cardHeader={<TableBar footer={pager.footer} noun="answers" title={t("table.title")} description={t("table.description")} />}
         empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: all.length > 0 ? t("table.noMatch") : t("table.empty") }}

@@ -171,11 +171,15 @@ describe("A question you asked, as drawn on 25 November 2026", () => {
     await expectApprovedLook(container, PLAN, "Asked", "Generative Search → Ask AI assistants → a question you asked");
   });
 
-  it("fills each answer in as it comes, says who's still answering, and opens the first answer", async () => {
+  it("fills each answer in as it comes, says who's still answering, and opens an answer only when it's pressed", async () => {
     open();
     expect(await screen.findAllByText("Perplexity is still answering")).not.toHaveLength(0);
     expect(screen.getByText("Still answering")).toBeInTheDocument();
     expect(screen.getByText("Out of 3 answers so far, 1 named only you.")).toBeInTheDocument();
+    // Every answer starts closed (Anthony, 4 December 2026: "i dont want any accordion to be open as default").
+    expect(screen.getByRole("button", { name: "Read ChatGPT's answer" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Recommended you")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Read ChatGPT's answer" }));
     expect(screen.getByRole("button", { name: "Read ChatGPT's answer" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByText("Recommended you")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Read Perplexity's answer" })).toBeNull();

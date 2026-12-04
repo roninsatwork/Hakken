@@ -382,15 +382,19 @@ describe("A question's own page, as drawn on 25 November 2026", () => {
     await expectApprovedLook(container, "generative-search-question", "Question", "Generative Search → Mentions → a question");
   });
 
-  it("puts the answers naming only rivals first, with the day first as dd/mm/yy, and opens the top one", async () => {
+  it("puts the answers naming only rivals first, with the day first as dd/mm/yy, every one closed until it's pressed", async () => {
     open();
     await screen.findByText("Each assistant's answer at each check");
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent(/^15\/10\/26Perplexity/);
     expect(screen.getAllByText("15/11/26")).toHaveLength(2);
-    // The top answer starts open: who else it named, then its words.
+    // Every answer starts closed (Anthony, 4 December 2026: "i dont want any accordion to be open as default").
+    expect(screen.getByRole("button", { name: "Read Perplexity's answer on 15 October" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Who else Perplexity named")).toBeNull();
+    // Pressed, it opens: who else it named, then its words.
+    fireEvent.click(screen.getByRole("button", { name: "Read Perplexity's answer on 15 October" }));
     expect(screen.getByRole("button", { name: "Read Perplexity's answer on 15 October" })).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("Who else Perplexity named")).toBeInTheDocument();
+    expect(await screen.findByText("Who else Perplexity named")).toBeInTheDocument();
     expect(screen.getByText("Screwfix, Jim Lawrence")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Read ChatGPT's answer on 15 November" })).toHaveAttribute("aria-expanded", "false");
   });

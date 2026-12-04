@@ -5,9 +5,9 @@ detail-header
   back: Buyer questions
   page-header: ‹the record's name›
     primary-action: Ask this question
-table: Assistant | Named you | Asked on
+settings-card: About this question
+  facts
+table: Assistant | Named you | Rivals | Asked on
   table-bar: Who named you and who didn't
   table-footer
     select: Rows per page
-settings-card: About this question
-  facts
