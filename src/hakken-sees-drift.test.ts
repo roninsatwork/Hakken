@@ -33,6 +33,12 @@ const ROOTS = [
 const FORMS = new Set([
   "src/app/(dashboard)/app/keyword-research/lists/[listId]/rename/page.tsx",
   "src/app/(dashboard)/app/keyword-research/lists/new/page.tsx",
+  // Generative Search's pages with fields: add or change a search, add or change a tracked question
+  // (clients-make-their-own-changes-plan-2026-12-05.md). Each is a form over the list it opens from, which has the eye.
+  "src/app/(dashboard)/app/generative-search/[siteId]/fan-out/add/page.tsx",
+  "src/app/(dashboard)/app/generative-search/[siteId]/fan-out/change/page.tsx",
+  "src/app/(dashboard)/app/generative-search/[siteId]/tracked/add/page.tsx",
+  "src/app/(dashboard)/app/generative-search/[siteId]/tracked/change/page.tsx",
   // Search Console's connection: a setting, with nothing in its figures to advise on.
   "src/app/(dashboard)/app/search-console/[siteId]/connection/page.tsx",
   // Bing Webmaster's connection, the same.

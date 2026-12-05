@@ -5,19 +5,21 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
-import { ListChecks, Plus, Trash2 } from "lucide-react";
+import { ListChecks, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { ukDay } from "@/convex/utils/calendarPeriods";
-import { generativeAskPath, generativeQuestionPath } from "@/convex/utils/generativeSearchPaths";
+import { generativeQuestionPath, generativeTrackedAddPath, generativeTrackedChangePath } from "@/convex/utils/generativeSearchPaths";
 import { trackedSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { mentionsSees } from "@/convex/utils/sees/aiAnswers";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { formatDateTime } from "@/src/lib/dates";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
@@ -32,9 +34,10 @@ import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_compone
 
 type Tracked = FunctionReturnType<typeof api.generativeAsk.trackedQuestions>["rows"][number];
 
-/** The table's order: the newest tracked first as it opens; any heading sorts the whole list. */
-const SORTS: SiteSortColumns<Tracked, "question" | "added"> = {
+/** The table's order: the newest tracked first as it opens; any heading sorts the whole list, those asked before paused. */
+const SORTS: SiteSortColumns<Tracked, "question" | "status" | "added"> = {
   question: { value: (row) => row.prompt, first: "asc" },
+  status: { value: (row) => (row.isActive ? 0 : 1), first: "asc" },
   added: { value: (row) => row.addedAt, first: "desc" },
 };
 const promptOf = (row: Tracked) => row.prompt;
@@ -46,6 +49,12 @@ const promptOf = (row: Tracked) => row.prompt;
  * opens its own page; the bin stops tracking it, after a yes. Who each answer named, and which assistants are asked, are on
  * the question's page and in Mentions, so the table has no column for either (Anthony, 25 November 2026, on the board:
  * "we dont need this column", of each), which leaves the questions room to be read whole.
+ *
+ * Since 5 December 2026 the company adds its own questions here, changes their words and pauses them, where only a super
+ * admin could in Admin (clients-make-their-own-changes-plan-2026-12-05.md; drawn as
+ * `docs/plans/assets/clients-add-their-own/Tracked.dc.html`). A paused question isn't asked or charged, so a check's
+ * credits count only those asked, but it still counts towards the most the website can track. People who can only read
+ * see none of the buttons.
  */
 export default function GenerativeTrackedPage() {
   const t = useTranslations("generativeSearch.tracked");
@@ -57,6 +66,8 @@ export default function GenerativeTrackedPage() {
   const engineLabel = useEngineLabel();
   const data = useQuery(api.generativeAsk.trackedQuestions, { siteId });
   const stop = useMutation(api.generativeAsk.stopTracking);
+  const pause = useMutation(api.generativeAsk.pauseTrackedQuestion);
+  const canChange = useCanWriteHere();
   const { run, isBusy } = useAdminAction({ scope: "generative-search-stop-tracking" });
   const [stopping, setStopping] = useState<Tracked | null>(null);
   const query = sharedSiteQuery(params);
@@ -68,7 +79,9 @@ export default function GenerativeTrackedPage() {
   const { rows: sorted, tableSort } = useSiteSortedList(rows, SORTS, { opening: "added", name: promptOf });
   const pager = useSitePager(sorted, { isLoading: data === undefined });
   const all = data?.rows ?? [];
-  const credits = all.length * (data?.perCheck ?? 0);
+  const credits = all.filter((row) => row.isActive).length * (data?.perCheck ?? 0);
+  const setPaused = (row: Tracked, paused: boolean) =>
+    void run(() => pause({ siteId, prompt: row.prompt, paused }), { key: `pause:${row.prompt}`, fallbackMessage: t("table.pauseFailed") });
   const namedSome = all.filter((row) => row.namedYou > 0).length;
 
   // What the eye reads: the same figures Mentions gives it, as these are the questions Mentions counts.
@@ -87,7 +100,7 @@ export default function GenerativeTrackedPage() {
         icon={<ListChecks className="h-5 w-5 text-brand" />}
         title={t("title")}
         description={t("description")}
-        action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${generativeAskPath(siteId)}${query}`)}>{t("ask")}</PagePrimaryAction>}
+        action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${generativeTrackedAddPath(siteId)}${query}`)}>{t("add")}</PagePrimaryAction>}
       />
       <SiteSees section="generativeSearch" screen="aiMentions" eye="tracked" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />
       <FigureRow columns={3}>
@@ -107,24 +120,44 @@ export default function GenerativeTrackedPage() {
         columns={[
           { key: "question", header: t("table.columns.question"), sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={opens(row.prompt)}>{row.prompt}</RecordLinkCell> },
           {
+            key: "status",
+            header: t("table.columns.status"),
+            sortable: true,
+            className: "w-px whitespace-nowrap",
+            cell: (row) => (row.isActive ? <StatusLabel tone="success">{t("table.status.asked")}</StatusLabel> : <StatusLabel tone="neutral">{t("table.status.paused")}</StatusLabel>),
+          },
+          {
             key: "added",
             header: <span title={t("table.columns.addedHover")}>{t("table.columns.added")}</span>,
             sortable: true,
             className: "w-px whitespace-nowrap",
             cell: (row) => <span className="block truncate font-mono text-[12px] text-foreground" title={formatDateTime(row.addedAt)}>{formatNumericDay(ukDay(row.addedAt))}</span>,
           },
-          {
+          // Change, pause or play, and stop tracking: none of them for someone who can only read.
+          ...(canChange ? [{
             key: "actions",
             hiddenHeader: t("table.columns.actions"),
-            align: "right",
-            cell: (row) => (
+            align: "right" as const,
+            cell: (row: Tracked) => (
               <RowActions alwaysVisible>
+                <RowIconButton label={t("table.change", { question: row.prompt })} navigates onClick={() => router.push(`${generativeTrackedChangePath(siteId, row.prompt)}${query.replace(/^\?/, "&")}`)}>
+                  <Pencil className="h-4 w-4" />
+                </RowIconButton>
+                {row.isActive ? (
+                  <RowIconButton label={t("table.pause", { question: row.prompt })} onClick={() => setPaused(row, true)}>
+                    <Pause className="h-4 w-4" />
+                  </RowIconButton>
+                ) : (
+                  <RowIconButton label={t("table.play", { question: row.prompt })} onClick={() => setPaused(row, false)}>
+                    <Play className="h-4 w-4" />
+                  </RowIconButton>
+                )}
                 <RowIconButton label={t("table.stop", { question: row.prompt })} onClick={() => setStopping(row)}>
                   <Trash2 className="h-4 w-4" />
                 </RowIconButton>
               </RowActions>
             ),
-          },
+          }] : []),
         ]}
       />
 
@@ -134,14 +167,14 @@ export default function GenerativeTrackedPage() {
         title={t("confirm.title")}
         cancelLabel={t("confirm.keep")}
         confirmLabel={t("confirm.stop")}
-        isSubmitting={isBusy()}
+        isSubmitting={isBusy("stop")}
         onConfirm={async () => {
           if (!stopping) return;
-          const outcome = await run(() => stop({ siteId, prompt: stopping.prompt }), { fallbackMessage: t("confirm.failed") });
+          const outcome = await run(() => stop({ siteId, prompt: stopping.prompt }), { key: "stop", fallbackMessage: t("confirm.failed") });
           if (outcome.ok) setStopping(null);
         }}
       >
-        <p>{t("confirm.body")}</p>
+        <p>{t("confirm.body", { question: stopping?.prompt ?? "" })}</p>
       </ConfirmationModal>
     </div>
   );

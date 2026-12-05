@@ -11,7 +11,7 @@ import { isTrackedHold } from "./utils/websitePairing";
 import { MAX_LIST } from "./websiteSiteRows";
 import { readFanOutLimits } from "./fanOutLimits";
 import { bestPosition, positionLookups, type Position } from "./fanOutPositions";
-import { queueFirstChecks, removedQueries } from "./promptFanOut";
+import { queueFirstChecks, removedChecker } from "./promptFanOut";
 import { stableStringify } from "./utils/lang";
 
 /**
@@ -113,8 +113,8 @@ export const rebuildPass = internalMutation({
       // AI runs; every other one is on the list, and has its one first check
       // on Google — after that only the ticked ones are checked
       // (docs/plans/active/fan-out-opt-in-plan.md).
-      const removed = await removedQueries(ctx, hold._id, question.prompt);
-      const kept = found.wordings.filter((wording) => !removed.has(wording.query));
+      const removed = await removedChecker(ctx, hold._id, question.prompt);
+      const kept = found.wordings.filter((wording) => !removed(wording.query));
       await queueFirstChecks(ctx, hold, kept.map((wording) => wording.query));
       const groups = new Map<string, Wording[]>();
       for (const wording of kept) {

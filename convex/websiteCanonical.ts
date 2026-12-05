@@ -246,22 +246,31 @@ export const addWebsiteQuestion = superAdminMutation({
   handler: async (ctx, args) => await addWebsiteQuestionCore(ctx, { ...args, userId: ctx.userId }),
 });
 
+/**
+ * Pause a question or ask it again, as admin's switch does and as a client's pause and play do on Generative Search's
+ * Tracked questions (clients-make-their-own-changes-plan-2026-12-05.md): a paused one isn't asked or charged at a check,
+ * still counts towards the website's limit, and keeps its searches on Fan-out queries.
+ */
+export async function setWebsiteQuestionActiveCore(ctx: MutationCtx, question: Doc<"websiteQuestions">, isActive: boolean, userId?: Id<"users">): Promise<void> {
+  if (question.isActive === isActive) return;
+  await ctx.db.patch(question._id, { isActive });
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: isActive ? "RESUME_WEBSITE_QUESTION" : "PAUSE_WEBSITE_QUESTION",
+    entityId: question._id,
+    entityType: "websiteQuestions",
+    metadata: JSON.stringify({ prompt: question.prompt, ...(await listCompanyOf(ctx, question.companyWebsiteId)) }),
+    timestamp: Date.now(),
+  });
+}
+
 export const setWebsiteQuestionActive = superAdminMutation({
   args: { questionId: v.id("websiteQuestions"), isActive: v.boolean() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const question = await ctx.db.get(args.questionId);
     if (!question) throw appError("NOT_FOUND", "That question is no longer tracked.");
-
-    await ctx.db.patch(args.questionId, { isActive: args.isActive });
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: args.isActive ? "RESUME_WEBSITE_QUESTION" : "PAUSE_WEBSITE_QUESTION",
-      entityId: args.questionId,
-      entityType: "websiteQuestions",
-      metadata: JSON.stringify({ prompt: question.prompt, ...(await listCompanyOf(ctx, question.companyWebsiteId)) }),
-      timestamp: Date.now(),
-    });
+    await setWebsiteQuestionActiveCore(ctx, question, args.isActive, ctx.userId);
     return null;
   },
 });
@@ -300,47 +309,61 @@ export const editWebsiteQuestion = superAdminMutation({
   handler: async (ctx, args) => {
     const question = await ctx.db.get(args.questionId);
     if (!question) throw appError("NOT_FOUND", "That question is no longer asked.");
-    const hold = await requireListHold(ctx, question.companyWebsiteId);
-
-    const prompt = readText(args.prompt);
-    if (prompt.length < MIN_PROMPT_LENGTH) {
-      throw appError("INVALID_INPUT", "Write the question as somebody would actually ask it.");
-    }
-    if (prompt.length > MAX_PROMPT_LENGTH) {
-      throw appError("INVALID_INPUT", `A question can be at most ${MAX_PROMPT_LENGTH} characters.`);
-    }
-    // In the house order, whatever order they were ticked in.
-    const engines = args.engines === undefined ? question.engines : AI_ENGINES.filter((engine) => args.engines?.includes(engine));
-    if (engines.length === 0) throw appError("INVALID_INPUT", "Choose at least one assistant to ask.");
-
-    const sameWords = prompt === question.prompt;
-    const sameEngines = engines.length === question.engines.length && engines.every((engine) => question.engines.includes(engine));
-    if (sameWords && sameEngines) return null;
-    if (!sameWords) {
-      const existing = await holdQuestions(ctx, hold._id, MAX_CANONICAL_ROWS + 1);
-      if (existing.some((row) => row._id !== question._id && row.prompt.toLowerCase() === prompt.toLowerCase())) {
-        throw appError("INVALID_INPUT", "That question is already asked for this website.");
-      }
-    }
-
-    await ctx.db.patch(question._id, { prompt, engines });
-    if (!sameWords) await forgetWords(ctx, hold._id, question.prompt);
-    // Its fan-out queries are read from the assistants it is asked of: the list follows them now.
-    else await ctx.scheduler.runAfter(0, internal.fanOutAngles.rebuildHoldAngles, { holdId: hold._id });
-    // The AI figures count the answers of the words and assistants it has now, others' asking already filed too.
-    await ctx.scheduler.runAfter(0, internal.siteListAi.recountQuestion, { holdId: hold._id, prompt });
-
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "EDIT_WEBSITE_QUESTION",
-      entityId: question._id,
-      entityType: "websiteQuestions",
-      metadata: JSON.stringify({ from: question.prompt, to: prompt, enginesFrom: question.engines, enginesTo: engines, companyId: hold.companyId }),
-      timestamp: Date.now(),
-    });
+    await editWebsiteQuestionCore(ctx, question, { prompt: args.prompt, engines: args.engines }, ctx.userId);
     return null;
   },
 });
+
+/**
+ * What admin's Edit runs, shared with a client's Change the question on Generative Search's Tracked questions
+ * (clients-make-their-own-changes-plan-2026-12-05.md), which changes only the words: the same rules, the same forgetting
+ * of the old words and the same audit entry, however it is changed.
+ */
+export async function editWebsiteQuestionCore(
+  ctx: MutationCtx,
+  question: Doc<"websiteQuestions">,
+  args: { prompt: string; engines?: string[] },
+  userId?: Id<"users">,
+): Promise<void> {
+  const hold = await requireListHold(ctx, question.companyWebsiteId);
+
+  const prompt = readText(args.prompt);
+  if (prompt.length < MIN_PROMPT_LENGTH) {
+    throw appError("INVALID_INPUT", "Write the question as somebody would actually ask it.");
+  }
+  if (prompt.length > MAX_PROMPT_LENGTH) {
+    throw appError("INVALID_INPUT", `A question can be at most ${MAX_PROMPT_LENGTH} characters.`);
+  }
+  // In the house order, whatever order they were ticked in.
+  const engines = args.engines === undefined ? question.engines : AI_ENGINES.filter((engine) => args.engines?.includes(engine));
+  if (engines.length === 0) throw appError("INVALID_INPUT", "Choose at least one assistant to ask.");
+
+  const sameWords = prompt === question.prompt;
+  const sameEngines = engines.length === question.engines.length && engines.every((engine) => question.engines.includes(engine));
+  if (sameWords && sameEngines) return;
+  if (!sameWords) {
+    const existing = await holdQuestions(ctx, hold._id, MAX_CANONICAL_ROWS + 1);
+    if (existing.some((row) => row._id !== question._id && row.prompt.toLowerCase() === prompt.toLowerCase())) {
+      throw appError("INVALID_INPUT", "That question is already asked for this website.");
+    }
+  }
+
+  await ctx.db.patch(question._id, { prompt, engines });
+  if (!sameWords) await forgetWords(ctx, hold._id, question.prompt);
+  // Its fan-out queries are read from the assistants it is asked of: the list follows them now.
+  else await ctx.scheduler.runAfter(0, internal.fanOutAngles.rebuildHoldAngles, { holdId: hold._id });
+  // The AI figures count the answers of the words and assistants it has now, others' asking already filed too.
+  await ctx.scheduler.runAfter(0, internal.siteListAi.recountQuestion, { holdId: hold._id, prompt });
+
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "EDIT_WEBSITE_QUESTION",
+    entityId: question._id,
+    entityType: "websiteQuestions",
+    metadata: JSON.stringify({ from: question.prompt, to: prompt, enginesFrom: question.engines, enginesTo: engines, companyId: hold.companyId }),
+    timestamp: Date.now(),
+  });
+}
 
 /**
  * Take one question off a company's list, as the admin screen's remove does and as a client's Stop tracking does on

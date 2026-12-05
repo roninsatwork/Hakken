@@ -375,8 +375,10 @@ export default function SiteKeywordPage() {
   const fromAiFacts: SiteFact[] = fromAi
     ? [
       { key: "asked", label: t("fromAi.asked"), value: fromAi.questions.map((question) => `“${question}”`).join(", ") },
-      { key: "engines", label: t("fromAi.searchedBy"), value: fromAi.engines.map(engineLabel).join(", ") },
-      { key: "times", label: t("fromAi.timesSeen"), value: t("fromAi.timesSeenValue", { count: fromAi.timesSeen, day: formatDay(fromAi.lastSeenDay) }) },
+      // A search the company added itself (clients-make-their-own-changes-plan-2026-12-05.md): no assistant ran it, so it
+      // says so in place of who searched it, and has no times.
+      { key: "engines", label: t("fromAi.searchedBy"), value: fromAi.own ? t("fromAi.addedByYou") : fromAi.engines.map(engineLabel).join(", ") },
+      ...(fromAi.own ? [] : [{ key: "times", label: t("fromAi.timesSeen"), value: t("fromAi.timesSeenValue", { count: fromAi.timesSeen, day: formatDay(fromAi.lastSeenDay) }) }]),
       ...(fromAi.otherWordings.length > 0
         ? [{ key: "wordings", label: t("fromAi.otherWordings"), value: fromAi.otherWordings.map((wording) => `“${wording}”`).join(", ") }]
         : []),

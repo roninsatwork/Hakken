@@ -216,6 +216,12 @@ export const fanOutTables = {
     own: v.boolean(),
     /** Deleted: off the list and no longer checked; only an undo brings it back. */
     removed: v.boolean(),
+    /**
+     * Deleted with every way of wording it, as a client deletes or changes a search on Fan-out queries
+     * (clients-make-their-own-changes-plan-2026-12-05.md): any wording of its topic (`angleOf`) stays off this
+     * question's list too, whatever the AI runs later. Absent is one wording only, as admin's delete is.
+     */
+    topic: v.optional(v.boolean()),
     updatedAt: v.number(),
   })
     .index("by_hold_prompt", ["holdId", "prompt"])

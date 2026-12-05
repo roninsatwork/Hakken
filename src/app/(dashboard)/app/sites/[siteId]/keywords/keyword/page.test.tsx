@@ -94,6 +94,12 @@ describe("a search's own page, as a fan-out query", () => {
     expect(screen.getByText("sites.keywordRecord.fromAi.page")).toBeInTheDocument();
   });
 
+  it("says a search the company added itself was added by it, with no times run (clients-make-their-own-changes-plan-2026-12-05.md)", () => {
+    open({ ...FROM_AI, own: true, engines: [], timesSeen: 0, lastSeenDay: "", otherWordings: [], answers: [] });
+    expect(screen.getByText("sites.keywordRecord.fromAi.addedByYou")).toBeInTheDocument();
+    expect(screen.queryByText("sites.keywordRecord.fromAi.timesSeen")).not.toBeInTheDocument();
+  });
+
   it("shows each answer that ran the search as a closed row, opening to who it named and then the answer", () => {
     open(FROM_AI);
     expect(screen.getByText("sites.keywordRecord.fromAi.mentionedNo 1")).toBeInTheDocument();

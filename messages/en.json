@@ -12083,6 +12083,7 @@
         "searchedBy": "Searched by",
         "timesSeen": "Times seen",
         "timesSeenValue": "{count}, last on {day}",
+        "addedByYou": "Added by you. No assistant ran it.",
         "otherWordings": "Also searched as",
         "intent": "What they want",
         "page": "Your page for it",
@@ -15190,34 +15191,62 @@
     },
     "tracked": {
       "title": "Tracked questions",
-      "description": "The questions asked again at every check, so you can see how the answers change.",
-      "ask": "Ask a question",
+      "description": "The questions asked again at every monthly check, so you can see how the answers change.",
+      "add": "Add a question",
       "boxes": {
         "tracked": "Questions tracked",
         "trackedDetail": "You can track up to {limit}",
         "credits": "Credits a check",
-        "creditsDetail": "{each, plural, one {1 credit for each question} other {# credits for each question}}",
+        "creditsDetail": "{each, plural, one {1 credit for each question asked} other {# credits for each question asked}}",
         "named": "Questions where an assistant named you",
         "namedDetail": "{count, plural, =0 {No questions tracked yet} one {Out of the 1 question you track} other {Out of the # questions you track}}"
       },
       "table": {
         "title": "Every question you track",
         "description": "Click a question to see every answer to it.",
-        "empty": "You aren't tracking a question yet. Ask one, then press Track this question on its page.",
+        "empty": "You aren't tracking a question yet. Press Add a question to track one.",
         "stop": "Stop tracking “{question}”",
+        "change": "Change “{question}”",
+        "pause": "Pause “{question}”",
+        "play": "Ask “{question}” again at every check",
+        "pauseFailed": "That didn't work. Try again.",
+        "status": {
+          "asked": "Asked at every check",
+          "paused": "Paused"
+        },
         "columns": {
           "question": "Question",
+          "status": "Status",
           "added": "Added",
           "addedHover": "When it was first tracked",
-          "actions": "Stop tracking"
+          "actions": "Change, pause or stop tracking"
         }
       },
       "confirm": {
         "title": "Stop tracking this question?",
-        "body": "It won't be asked at any more checks. You can ask it and track it again whenever you like.",
+        "body": "“{question}” won't be asked again. Its searches leave Fan-out queries, unless another question you track has them. Those you tracked from Fan-out queries stop being checked on Google. The searches you added yourself are deleted for good.",
         "stop": "Stop tracking",
         "keep": "Keep it",
         "failed": "Tracking couldn't be stopped. Try again."
+      },
+      "form": {
+        "back": "Tracked questions",
+        "card": "The question",
+        "question": "Your question",
+        "placeholder": "Who sells the best garden furniture in the UK?",
+        "hint": "Type it the way a customer would ask it.",
+        "saving": "Saving…",
+        "addTitle": "Add a question",
+        "addDescription": "Each assistant you can ask answers your question at your next monthly check. Answers already saved for the same words show straight away.",
+        "addSave": "Track this question",
+        "addNotice": "{each, plural, one {A tracked question costs 1 credit at every check.} other {A tracked question costs # credits at every check.}} {count, plural, =0 {You aren't tracking any questions yet.} one {You're tracking 1 question.} other {You're tracking # questions.}} You can track up to {limit}.",
+        "addFailed": "The question couldn't be tracked. Try again.",
+        "changeTitle": "Change the question",
+        "changeDescription": "The new words are asked at your next monthly check, unless the question is paused. Answers to the old words come off this question. Their searches leave Fan-out queries, unless another question you track has them. Those you tracked from Fan-out queries stop being checked on Google. The searches you added yourself are deleted for good.",
+        "changeSave": "Save",
+        "changeFailed": "The question couldn't be changed. Try again.",
+        "gone": "That question isn't tracked any more.",
+        "readOnly": "Your account can read Generative Search, not change it."
       }
     },
     "buyer": {
@@ -15291,35 +15320,79 @@
     },
     "fanOut": {
       "title": "Fan-out queries",
-      "description": "The Google searches AI assistants ran to answer your questions, and where you rank for each.",
+      "description": "The searches AI assistants ran for the questions you track, and any you added yourself.",
+      "add": "Add a search",
       "chart": {
-        "title": "Where you rank for the searches the assistants ran",
-        "hint": "Each bar counts the searches at that place on Google, split by what the searcher wants.",
+        "title": "Searches each assistant ran",
+        "hint": "Each bar counts the searches one assistant ran, split by intent.",
         "intent": "Intent",
-        "everyIntent": "Every intent",
-        "bands": {
-          "top10": "In Google's top 10",
-          "lower": "11 to 100",
-          "notTop100": "Not in the top 100",
-          "notChecked": "Not checked yet"
-        }
+        "everyIntent": "Every intent"
       },
+      "deleted": "You deleted “{query}”.",
+      "undo": "Undo",
+      "undoFailed": "The search couldn't be brought back. Try again.",
       "table": {
         "title": "All searches",
         "description": "Click a search to see the question behind it.",
-        "tracking": "{count, plural, =0 {You aren't tracking any searches on Google yet.} one {You're tracking 1 search on Google.} other {You're tracking # searches on Google.}} You can track up to {limit}.",
+        "tracking": "{count, plural, =0 {You aren't tracking any searches yet.} one {You're tracking 1 search.} other {You're tracking # searches.}} You can track up to {limit}.",
         "search": "Find a search…",
+        "show": "Show",
+        "everySearch": "All searches",
+        "shows": {
+          "RUN": "Run by the assistants",
+          "OWN": "Added by you"
+        },
+        "assistant": "Assistant",
+        "everyAssistant": "Every assistant",
+        "question": "Question",
+        "everyQuestion": "Every question",
+        "noMatch": "No search matches that.",
+        "addedByYou": "Added by you. No assistant ran it.",
+        "trackLabel": "Track “{query}”",
+        "untrackLabel": "Stop tracking “{query}”",
+        "change": "Change “{query}”",
+        "delete": "Delete “{query}”",
         "columns": {
           "track": "Track",
-          "trackHover": "Tick a search to keep checking where you rank for it on Google.",
+          "trackHover": "Tick a search to check where you rank for it on Google every month",
           "search": "Search",
-          "intent": "Intent",
-          "intentHover": "What the searcher wants",
+          "assistants": "Assistants",
+          "assistantsHover": "How many assistants ran it or a search like it",
           "seen": "Times run",
-          "seenHover": "How many times the assistants ran it",
-          "place": "Your place",
-          "placeHover": "Where you rank on Google for it"
+          "seenHover": "How many times the assistants ran it or a search like it",
+          "lastRun": "Last run",
+          "lastRunHover": "The last day an assistant ran it or a search like it",
+          "actions": "Change or delete"
         }
+      },
+      "confirm": {
+        "title": "Delete this search?",
+        "body": "“{query}” comes off this question's list, with every way of wording it. It won't come back if an assistant runs it again.",
+        "question": "For “{question}”",
+        "keep": "Keep it",
+        "delete": "Delete the search",
+        "failed": "The search couldn't be deleted. Try again."
+      },
+      "form": {
+        "back": "Fan-out queries",
+        "card": "The search",
+        "search": "Search",
+        "placeholder": "ux design agency london",
+        "question": "Question",
+        "questionHint": "The question behind the search.",
+        "for": "For “{question}”",
+        "saving": "Saving…",
+        "addTitle": "Add a search",
+        "addDescription": "Add a search you want checked on Google every month. It's tracked straight away if you can track more.",
+        "addSave": "Add the search",
+        "addFailed": "The search couldn't be added. Try again.",
+        "changeTitle": "Change the search",
+        "changeDescription": "The old search comes off this question's list for good, with every way of wording it. The new words take its place.",
+        "changeSave": "Save",
+        "changeFailed": "The search couldn't be changed. Try again.",
+        "gone": "That search isn't on this question's list any more.",
+        "noQuestions": "Add a question on Tracked questions first. Each search belongs to one of your tracked questions.",
+        "readOnly": "Your account can read Generative Search, not change it."
       },
       "eye": {
         "notRanked": "Searches where you're not in Google's top 100",

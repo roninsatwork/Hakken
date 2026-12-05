@@ -47,8 +47,10 @@ export function listedChecker(ctx: Reader, holdId: Id<"companyWebsites">): (quer
       choices,
     ]);
     const chosen = new Map(all.filter((choice) => choice.query === query).map((choice) => [choice.prompt, choice]));
+    // A topic deleted whole under a prompt keeps every wording of it off that prompt's list (`removedFrom`).
+    const topicOff = new Set(all.filter((choice) => choice.removed && choice.topic && angleOf(choice.query) === angleOf(query)).map((choice) => choice.prompt));
     for (const angle of angles) {
-      if (chosen.get(angle.prompt)?.removed || !angle.wordings.some((wording) => wording.query === query)) continue;
+      if (chosen.get(angle.prompt)?.removed || topicOff.has(angle.prompt) || !angle.wordings.some((wording) => wording.query === query)) continue;
       if (await isAsked(angle.prompt)) return true;
     }
     for (const choice of chosen.values()) {

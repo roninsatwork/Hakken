@@ -60,7 +60,7 @@ export async function questionRows(ctx: Reader, site: Awaited<ReturnType<typeof 
         namedBy.set(seen.websiteId, [...(namedBy.get(seen.websiteId) ?? []), entry.engine]);
       }
     }
-    return { prompt: question.prompt, engines: question.engines, answeredBy, namedBy, addedAt: question.createdAt };
+    return { prompt: question.prompt, engines: question.engines, answeredBy, namedBy, addedAt: question.createdAt, isActive: question.isActive };
   });
 }
 

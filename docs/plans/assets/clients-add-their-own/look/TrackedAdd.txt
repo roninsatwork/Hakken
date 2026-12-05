@@ -1,0 +1,10 @@
+# Generative Search → Tracked questions → Add a question — the approved look (board "TrackedAdd" of docs/plans/assets/clients-add-their-own/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Tracked questions
+  page-header: ‹the record's name›
+settings-card: The question
+  field: Your question
+notice (info)
+save

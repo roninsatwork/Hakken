@@ -218,7 +218,6 @@
     "src/app/(dashboard)/app/clarity/[siteId]/errors/page.tsx": 1,
     "src/app/(dashboard)/app/clarity/[siteId]/pages/page.tsx": 2,
     "src/app/(dashboard)/app/clarity/[siteId]/recordings/page.tsx": 1,
-    "src/app/(dashboard)/app/generative-search/[siteId]/fan-out/page.tsx": 1,
     "src/app/(dashboard)/app/search-console/_components/SearchConsoleTables.tsx": 7,
     "src/app/(dashboard)/app/search-console/[siteId]/google-updates/page.tsx": 1,
     "src/app/(dashboard)/app/search-console/[siteId]/new-and-lost/page.tsx": 2,

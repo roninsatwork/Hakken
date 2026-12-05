@@ -1,10 +1,13 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useQuery } from "convex/react";
 import { Sparkles } from "lucide-react";
+import { api } from "@/convex/_generated/api";
 import { useTranslations } from "next-intl";
 import Header from "@/src/ui/components/layout/Header";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { AccessLevelProvider } from "@/src/ui/components/screens/AccessLevel";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
@@ -67,6 +70,17 @@ const OPEN_WITHOUT_QUESTIONS: ReadonlySet<string> = new Set(["ask", "tracked", "
  * exactly as a missing one does.
  */
 export default function GenerativeSiteLayout({ children }: { children: React.ReactNode }) {
+  // Anyone in the company changes its questions and searches here, but people who can only read: the kit's buttons hide
+  // for them (clients-make-their-own-changes-plan-2026-12-05.md). The backend refuses them whatever a screen shows.
+  const me = useQuery(api.users.getMe);
+  return (
+    <AccessLevelProvider role={me?.role} policy="app">
+      <GenerativeSiteFrame>{children}</GenerativeSiteFrame>
+    </AccessLevelProvider>
+  );
+}
+
+function GenerativeSiteFrame({ children }: { children: React.ReactNode }) {
   const t = useTranslations("generativeSearch");
   const ts = useTranslations("sites.site");
   const tsu = useTranslations("sites.setup");
@@ -85,7 +99,12 @@ export default function GenerativeSiteLayout({ children }: { children: React.Rea
   // A question you asked opens the same way, on top of Ask AI assistants (generative-search-ask-plan-2026-11-25.md, A2).
   // Brand radar's four pages open the same way, on top of its three (brand-radar-generative-search-plan-2026-11-26.md).
   // A buyer question opens the same way, on top of Buyer questions (generative-search-buyer-questions-plan-2026-12-04.md, B3).
-  const records = ["mentions/question", "businesses/business", "your-pages/page", "ask/question", "buyer-questions/question", "brand-radar/question", "brand-radar/website", "brand-radar/page", "brand-radar/search"];
+  // Adding or changing a search or a question is a page with fields, and opens the same way, on top of Fan-out queries and
+  // Tracked questions (clients-make-their-own-changes-plan-2026-12-05.md).
+  const records = [
+    "mentions/question", "businesses/business", "your-pages/page", "ask/question", "buyer-questions/question", "brand-radar/question", "brand-radar/website", "brand-radar/page", "brand-radar/search",
+    "fan-out/add", "fan-out/change", "tracked/add", "tracked/change",
+  ];
   // The whole address, not its start: Brand radar's "websites" begins with its record "website".
   const recordPath = (record: string) => `/app/generative-search/${siteId}/${record}`;
   const onRecord = records.some((record) => pathname === recordPath(record) || pathname.startsWith(`${recordPath(record)}/`));

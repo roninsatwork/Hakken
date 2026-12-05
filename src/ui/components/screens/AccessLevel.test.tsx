@@ -118,3 +118,27 @@ describe("WriteButton", () => {
     expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
   });
 });
+
+/**
+ * The client's own screens (clients-make-their-own-changes-plan-2026-12-05.md): there, a company's ordinary members
+ * change things too, so only the oversight roles lose the buttons. On admin's screens a member could not write at all.
+ */
+describe("on the client's own screens", () => {
+  const asOnApp = (role: string | undefined) =>
+    render(<AccessLevelProvider role={role} policy="app"><PagePrimaryAction>Add a search</PagePrimaryAction></AccessLevelProvider>);
+
+  test.each(["USER", "ADMIN", "SUPER_ADMIN"])("%s sees the primary action", (role) => {
+    asOnApp(role);
+    expect(screen.getByRole("button", { name: "Add a search" })).toBeTruthy();
+  });
+
+  test.each(["READ_ONLY", "AUDITOR"])("%s sees no primary action", (role) => {
+    asOnApp(role);
+    expect(screen.queryByRole("button", { name: "Add a search" })).toBeNull();
+  });
+
+  test("on admin's screens a member sees none, as before", () => {
+    renderAs("USER", <PagePrimaryAction>Add a search</PagePrimaryAction>);
+    expect(screen.queryByRole("button", { name: "Add a search" })).toBeNull();
+  });
+});

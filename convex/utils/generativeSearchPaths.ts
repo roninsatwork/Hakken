@@ -48,6 +48,25 @@ export function generativeFanOutPath(siteId: string): string {
   return `/app/generative-search/${siteId}/fan-out`;
 }
 
+/** Add a search, a page of its own from Fan-out queries (clients-make-their-own-changes-plan-2026-12-05.md). */
+export function generativeFanOutAddPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/fan-out/add`;
+}
+
+/** Change one search under one question, a page of its own from the search's pencil. */
+export function generativeFanOutChangePath(siteId: string, question: string, search: string): string {
+  return `/app/generative-search/${siteId}/fan-out/change?question=${encodeURIComponent(question)}&search=${encodeURIComponent(search)}`;
+}
+
+/** Tracked questions' two pages with fields: add a question and change one. */
+export function generativeTrackedAddPath(siteId: string): string {
+  return `/app/generative-search/${siteId}/tracked/add`;
+}
+
+export function generativeTrackedChangePath(siteId: string, question: string): string {
+  return `/app/generative-search/${siteId}/tracked/change?question=${encodeURIComponent(question)}`;
+}
+
 /**
  * Ask AI assistants: ask your own question and see each answer as it comes in (generative-search-ask-plan-2026-11-25.md,
  * A2). With a question, it opens with it typed in, as a buyer question's Ask this question opens it

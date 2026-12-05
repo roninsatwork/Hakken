@@ -12083,6 +12083,7 @@
         "searchedBy": "Cercata da",
         "timesSeen": "Volte vista",
         "timesSeenValue": "{count}, l’ultima il {day}",
+        "addedByYou": "Aggiunta da te. Nessun assistente l'ha fatta.",
         "otherWordings": "Cercata anche come",
         "intent": "Che cosa vogliono",
         "page": "La tua pagina",
@@ -15190,34 +15191,62 @@
     },
     "tracked": {
       "title": "Domande monitorate",
-      "description": "Le domande chieste di nuovo a ogni controllo, così vedi come cambiano le risposte.",
-      "ask": "Fai una domanda",
+      "description": "Le domande chieste di nuovo a ogni controllo mensile, così vedi come cambiano le risposte.",
+      "add": "Aggiungi una domanda",
       "boxes": {
         "tracked": "Domande monitorate",
         "trackedDetail": "Puoi monitorarne fino a {limit}",
         "credits": "Crediti a controllo",
-        "creditsDetail": "{each, plural, one {1 credito per ogni domanda} other {# crediti per ogni domanda}}",
+        "creditsDetail": "{each, plural, one {1 credito per ogni domanda chiesta} other {# crediti per ogni domanda chiesta}}",
         "named": "Domande in cui un assistente ti ha nominato",
         "namedDetail": "{count, plural, =0 {Ancora nessuna domanda monitorata} one {Sull'unica domanda che monitori} other {Sulle # domande che monitori}}"
       },
       "table": {
         "title": "Ogni domanda che monitori",
         "description": "Fai clic su una domanda per vedere ogni risposta.",
-        "empty": "Non stai ancora monitorando una domanda. Fanne una, poi premi Monitora questa domanda nella sua pagina.",
+        "empty": "Non stai ancora monitorando una domanda. Premi Aggiungi una domanda per monitorarne una.",
         "stop": "Smetti di monitorare “{question}”",
+        "change": "Modifica “{question}”",
+        "pause": "Metti in pausa “{question}”",
+        "play": "Chiedi di nuovo “{question}” a ogni controllo",
+        "pauseFailed": "Non ha funzionato. Riprova.",
+        "status": {
+          "asked": "Chiesta a ogni controllo",
+          "paused": "In pausa"
+        },
         "columns": {
           "question": "Domanda",
+          "status": "Stato",
           "added": "Aggiunta",
           "addedHover": "Quando è stata monitorata per la prima volta",
-          "actions": "Smetti di monitorare"
+          "actions": "Modifica, metti in pausa o smetti di monitorare"
         }
       },
       "confirm": {
         "title": "Smettere di monitorare questa domanda?",
-        "body": "Non verrà più chiesta ai controlli. Puoi farla e monitorarla di nuovo quando vuoi.",
+        "body": "“{question}” non verrà più chiesta. Le sue ricerche escono dalle query fan-out, a meno che un'altra domanda che monitori le abbia. Quelle che hai seguito dalle query fan-out non vengono più controllate su Google. Le ricerche che hai aggiunto tu vengono eliminate per sempre.",
         "stop": "Smetti di monitorare",
         "keep": "Tienila",
         "failed": "Non è stato possibile smettere di monitorarla. Riprova."
+      },
+      "form": {
+        "back": "Domande monitorate",
+        "card": "La domanda",
+        "question": "La tua domanda",
+        "placeholder": "Chi vende i migliori mobili da giardino in Italia?",
+        "hint": "Scrivila come la farebbe un cliente.",
+        "saving": "Salvataggio…",
+        "addTitle": "Aggiungi una domanda",
+        "addDescription": "Ogni assistente che puoi interrogare risponde alla tua domanda al prossimo controllo mensile. Le risposte già salvate per le stesse parole compaiono subito.",
+        "addSave": "Monitora questa domanda",
+        "addNotice": "{each, plural, one {Una domanda monitorata costa 1 credito a ogni controllo.} other {Una domanda monitorata costa # crediti a ogni controllo.}} {count, plural, =0 {Non monitori ancora nessuna domanda.} one {Monitori 1 domanda.} other {Monitori # domande.}} Puoi monitorarne fino a {limit}.",
+        "addFailed": "Non è stato possibile monitorare la domanda. Riprova.",
+        "changeTitle": "Modifica la domanda",
+        "changeDescription": "Le nuove parole vengono chieste al prossimo controllo mensile, a meno che la domanda sia in pausa. Le risposte alle vecchie parole escono da questa domanda. Le loro ricerche escono dalle query fan-out, a meno che un'altra domanda che monitori le abbia. Quelle che hai seguito dalle query fan-out non vengono più controllate su Google. Le ricerche che hai aggiunto tu vengono eliminate per sempre.",
+        "changeSave": "Salva",
+        "changeFailed": "Non è stato possibile modificare la domanda. Riprova.",
+        "gone": "Quella domanda non è più monitorata.",
+        "readOnly": "Il tuo account può leggere Generative Search, non modificarlo."
       }
     },
     "buyer": {
@@ -15291,35 +15320,79 @@
     },
     "fanOut": {
       "title": "Query fan-out",
-      "description": "Le ricerche su Google che gli assistenti AI hanno fatto per rispondere alle tue domande, e dove ti posizioni per ognuna.",
+      "description": "Le ricerche che gli assistenti AI hanno fatto per le domande che segui, e quelle che hai aggiunto tu.",
+      "add": "Aggiungi una ricerca",
       "chart": {
-        "title": "Dove ti posizioni per le ricerche fatte dagli assistenti",
-        "hint": "Ogni barra conta le ricerche in quella posizione su Google, divise per cosa vuole chi cerca.",
+        "title": "Ricerche fatte da ogni assistente",
+        "hint": "Ogni barra conta le ricerche fatte da un assistente, divise per intento.",
         "intent": "Intento",
-        "everyIntent": "Ogni intento",
-        "bands": {
-          "top10": "Nei primi 10 di Google",
-          "lower": "Da 11 a 100",
-          "notTop100": "Non nei primi 100",
-          "notChecked": "Non ancora controllata"
-        }
+        "everyIntent": "Ogni intento"
       },
+      "deleted": "Hai eliminato “{query}”.",
+      "undo": "Annulla",
+      "undoFailed": "Non è stato possibile ripristinare la ricerca. Riprova.",
       "table": {
         "title": "Tutte le ricerche",
         "description": "Clicca una ricerca per vedere la domanda che c'è dietro.",
-        "tracking": "{count, plural, =0 {Non segui ancora nessuna ricerca su Google.} one {Segui 1 ricerca su Google.} other {Segui # ricerche su Google.}} Puoi seguirne fino a {limit}.",
+        "tracking": "{count, plural, =0 {Non segui ancora nessuna ricerca.} one {Segui 1 ricerca.} other {Segui # ricerche.}} Puoi seguirne fino a {limit}.",
         "search": "Trova una ricerca…",
+        "show": "Mostra",
+        "everySearch": "Tutte le ricerche",
+        "shows": {
+          "RUN": "Fatte dagli assistenti",
+          "OWN": "Aggiunte da te"
+        },
+        "assistant": "Assistente",
+        "everyAssistant": "Ogni assistente",
+        "question": "Domanda",
+        "everyQuestion": "Ogni domanda",
+        "noMatch": "Nessuna ricerca corrisponde.",
+        "addedByYou": "Aggiunta da te. Nessun assistente l'ha fatta.",
+        "trackLabel": "Segui “{query}”",
+        "untrackLabel": "Smetti di seguire “{query}”",
+        "change": "Modifica “{query}”",
+        "delete": "Elimina “{query}”",
         "columns": {
           "track": "Segui",
-          "trackHover": "Spunta una ricerca per continuare a controllare la tua posizione su Google.",
+          "trackHover": "Spunta una ricerca per controllare ogni mese la tua posizione su Google",
           "search": "Ricerca",
-          "intent": "Intento",
-          "intentHover": "Cosa vuole chi cerca",
+          "assistants": "Assistenti",
+          "assistantsHover": "Quanti assistenti l'hanno fatta, o una ricerca simile",
           "seen": "Volte",
-          "seenHover": "Quante volte l'hanno fatta gli assistenti",
-          "place": "Tua posizione",
-          "placeHover": "Dove ti posizioni su Google"
+          "seenHover": "Quante volte gli assistenti l'hanno fatta, o una ricerca simile",
+          "lastRun": "Ultima volta",
+          "lastRunHover": "L'ultimo giorno in cui un assistente l'ha fatta, o una ricerca simile",
+          "actions": "Modifica o elimina"
         }
+      },
+      "confirm": {
+        "title": "Eliminare questa ricerca?",
+        "body": "“{query}” esce dall'elenco di questa domanda, con ogni modo di scriverla. Non tornerà anche se un assistente la rifà.",
+        "question": "Per “{question}”",
+        "keep": "Tienila",
+        "delete": "Elimina la ricerca",
+        "failed": "Non è stato possibile eliminare la ricerca. Riprova."
+      },
+      "form": {
+        "back": "Query fan-out",
+        "card": "La ricerca",
+        "search": "Ricerca",
+        "placeholder": "agenzia ux design milano",
+        "question": "Domanda",
+        "questionHint": "La domanda dietro la ricerca.",
+        "for": "Per “{question}”",
+        "saving": "Salvataggio…",
+        "addTitle": "Aggiungi una ricerca",
+        "addDescription": "Aggiungi una ricerca da controllare su Google ogni mese. La segui da subito, se puoi seguirne altre.",
+        "addSave": "Aggiungi la ricerca",
+        "addFailed": "Non è stato possibile aggiungere la ricerca. Riprova.",
+        "changeTitle": "Modifica la ricerca",
+        "changeDescription": "La vecchia ricerca esce per sempre dall'elenco di questa domanda, con ogni modo di scriverla. Le nuove parole prendono il suo posto.",
+        "changeSave": "Salva",
+        "changeFailed": "Non è stato possibile modificare la ricerca. Riprova.",
+        "gone": "Quella ricerca non è più nell'elenco di questa domanda.",
+        "noQuestions": "Prima aggiungi una domanda in Domande monitorate. Ogni ricerca appartiene a una delle tue domande monitorate.",
+        "readOnly": "Il tuo account può leggere Generative Search, non modificarlo."
       },
       "eye": {
         "notRanked": "Ricerche in cui non sei tra i primi 100 di Google",

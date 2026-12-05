@@ -13,6 +13,7 @@ import { MAX_LIST, unitCosts } from "./websiteSiteRows";
 import { appError, type AppErrorData } from "./utils/appError";
 import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { isTrackedHold } from "./utils/websitePairing";
+import { angleOf } from "./utils/fanOutAngle";
 
 /**
  * One prompt's fan-out queries: the searches the AIs ran before answering it
@@ -61,7 +62,8 @@ async function requireQuestion(ctx: Reader, companyId: Id<"companies">, question
   return { question, hold };
 }
 
-async function choicesOf(ctx: Reader, holdId: Id<"companyWebsites">, prompt: string): Promise<Doc<"fanOutQueryChoices">[]> {
+/** Every choice made under one question: its own searches, and those taken off. */
+export async function choicesOf(ctx: Reader, holdId: Id<"companyWebsites">, prompt: string): Promise<Doc<"fanOutQueryChoices">[]> {
   return await ctx.db
     .query("fanOutQueryChoices")
     .withIndex("by_hold_prompt", (q) => q.eq("holdId", holdId).eq("prompt", prompt))
@@ -75,9 +77,25 @@ async function settingsOf(ctx: Reader, holdId: Id<"companyWebsites">, prompt: st
     .unique();
 }
 
+/**
+ * Which of an AI's wordings one prompt's choices keep off its list: one the company deleted, and every wording of a
+ * topic deleted whole (`topic`, a client's delete or change on Fan-out queries). Shared by the angles' rebuild, the
+ * prompt's list and the Fan-out queries page, so all three leave out the same.
+ */
+export function removedFrom(choices: ReadonlyArray<Doc<"fanOutQueryChoices">>): (query: string) => boolean {
+  const queries = new Set<string>();
+  const topics = new Set<string>();
+  for (const choice of choices) {
+    if (!choice.removed) continue;
+    queries.add(choice.query);
+    if (choice.topic) topics.add(angleOf(choice.query));
+  }
+  return (query) => queries.has(query) || (topics.size > 0 && topics.has(angleOf(query)));
+}
+
 /** The fan-out queries the company deleted from a prompt: the angles' rebuild leaves them out. */
-export async function removedQueries(ctx: Reader, holdId: Id<"companyWebsites">, prompt: string): Promise<Set<string>> {
-  return new Set((await choicesOf(ctx, holdId, prompt)).filter((choice) => choice.removed).map((choice) => choice.query));
+export async function removedChecker(ctx: Reader, holdId: Id<"companyWebsites">, prompt: string): Promise<(query: string) => boolean> {
+  return removedFrom(await choicesOf(ctx, holdId, prompt));
 }
 
 type AiWording = Doc<"fanOutAngles">["wordings"][number];
@@ -96,11 +114,13 @@ export async function questionQueries(ctx: Reader, holdId: Id<"companyWebsites">
     choicesOf(ctx, holdId, prompt),
   ]);
   const chosen = new Map(choices.map((choice) => [choice.query, choice]));
-  const ai: AiWording[] = angles.slice(0, anglesRead).flatMap((angle) => angle.wordings);
-  const ran = new Set(ai.map((wording) => wording.query));
+  const removed = removedFrom(choices);
+  const listed: AiWording[] = angles.slice(0, anglesRead).flatMap((angle) => angle.wordings).filter((wording) => !removed(wording.query));
+  // The company's own words count as the AI's once an AI runs them, unless the AI's are deleted: a search changed into
+  // other words of the topic it took off stays the company's own.
+  const ran = new Set(listed.map((wording) => wording.query));
   return {
-    listed: ai
-      .filter((wording) => !chosen.get(wording.query)?.removed)
+    listed: listed
       .sort((left, right) =>
         right.timesSeen - left.timesSeen || right.lastSeenDay.localeCompare(left.lastSeenDay) || left.query.localeCompare(right.query)),
     own: choices.filter((choice) => choice.own && !choice.removed && !ran.has(choice.query)),
@@ -219,7 +239,7 @@ export async function tick(ctx: MutationCtx, hold: Doc<"companyWebsites">, text:
 }
 
 /** Tick it when the website has room; whether it was ticked. Full, it is left as it is, for the caller to say so. */
-async function tickIfRoom(ctx: MutationCtx, hold: Doc<"companyWebsites">, text: string, userId: Id<"users">): Promise<boolean> {
+export async function tickIfRoom(ctx: MutationCtx, hold: Doc<"companyWebsites">, text: string, userId: Id<"users">): Promise<boolean> {
   try {
     await tick(ctx, hold, text, userId);
     return true;
@@ -305,7 +325,7 @@ async function dropFirstCheck(ctx: MutationCtx, hold: Doc<"companyWebsites">, qu
  * loses a first check not yet bought; while another does, it stays as that
  * prompt has it.
  */
-async function leaveList(ctx: MutationCtx, hold: Doc<"companyWebsites">, keyword: string, userId: Id<"users">) {
+export async function leaveList(ctx: MutationCtx, hold: Doc<"companyWebsites">, keyword: string, userId: Id<"users">) {
   if (await listedChecker(ctx, hold._id)(keyword)) return;
   await untick(ctx, hold, keyword, userId);
   await dropFirstCheck(ctx, hold, keyword);
@@ -317,12 +337,12 @@ async function leaveList(ctx: MutationCtx, hold: Doc<"companyWebsites">, keyword
 
 const questionArgs = { companyId: v.id("companies"), questionId: v.id("websiteQuestions") };
 
-async function writeChoice(
+export async function writeChoice(
   ctx: MutationCtx,
   hold: Doc<"companyWebsites">,
   prompt: string,
   query: string,
-  fields: { queryText: string; own?: boolean; removed?: boolean },
+  fields: { queryText: string; own?: boolean; removed?: boolean; topic?: boolean },
 ) {
   const held = await ctx.db
     .query("fanOutQueryChoices")
@@ -339,6 +359,7 @@ async function writeChoice(
     queryText: fields.queryText,
     own: fields.own ?? false,
     removed: fields.removed ?? false,
+    ...(fields.topic ? { topic: true } : {}),
     updatedAt: Date.now(),
   });
   return null;
@@ -557,7 +578,14 @@ export const forgetQuestion = internalMutation({
       const listed = listedChecker(ctx, args.holdId);
       const queries = new Set([...angles.flatMap((angle) => angle.wordings.map((wording) => wording.query)), ...own.filter((choice) => choice.own).map((choice) => choice.query)]);
       for (const query of queries) {
-        if (!(await listed(query))) await dropFirstCheck(ctx, hold, query);
+        if (await listed(query)) continue;
+        await dropFirstCheck(ctx, hold, query);
+        // Its Google check stops with it too (clients-make-their-own-changes-plan-2026-12-05.md, item 6): a search a
+        // prompt's list put on the tracked searches comes off them once no question the website asks lists it. One typed
+        // in on Tracked keywords was never the list's, and stays.
+        if ((await holdSearch(ctx, hold._id, query))?.addedFrom === "AI_SEARCH") {
+          await untick(ctx, hold, query, undefined, "its question was taken off or changed");
+        }
       }
     }
     const choices = await ctx.db

@@ -13,7 +13,7 @@ import { reusableByKey } from "./seoCollection";
 import { startCollector } from "./seoAgentRuns";
 import { companyCollectionSchedule } from "./seoScheduleService";
 import { readFanOutLimits } from "./fanOutLimits";
-import { addWebsiteQuestionCore, removeWebsiteQuestionCore } from "./websiteCanonical";
+import { addWebsiteQuestionCore, editWebsiteQuestionCore, removeWebsiteQuestionCore, setWebsiteQuestionActiveCore } from "./websiteCanonical";
 import { creditBalance, creditsLeftNow, ensurePlanBatch, readCreditPrice } from "./creditLedger";
 import { creditsForUnits } from "./creditKinds";
 import { creditAskStarted } from "./creditHooks";
@@ -42,9 +42,12 @@ export const MOST_ASKS = 200;
 type Reader = SiteReader;
 type Site = Awaited<ReturnType<typeof requireMySite>>;
 
-/** Anyone in the company may ask and track, but a platform reader, who reads only. */
-function requireAsker(ctx: TenantIdentity): Id<"companies"> {
-  if (isOversightRole(ctx.user.role)) throw appError("UNAUTHORIZED", "Your account can read Generative Search, not ask or track questions.");
+/**
+ * Anyone in the company may ask and track, but a platform reader, who reads only. Shared by Fan-out queries' changes and
+ * Track tick (`siteFanOutChanges.ts`, `siteFanOutTracking.ts`), which refuse the same people in their own words.
+ */
+export function requireAsker(ctx: TenantIdentity, refusal = "Your account can read Generative Search, not ask or track questions."): Id<"companies"> {
+  if (isOversightRole(ctx.user.role)) throw appError("UNAUTHORIZED", refusal);
   return requireTenant(ctx);
 }
 
@@ -398,6 +401,8 @@ export const trackedQuestions = moduleQuery({
       answeredBy: v.number(),
       namedYou: v.number(),
       addedAt: v.number(),
+      /** Asked at every check; a paused one isn't asked or charged, but still counts towards the limit. */
+      isActive: v.boolean(),
     })),
     /** What each tracked question costs at every check. */
     perCheck: v.number(),
@@ -422,6 +427,7 @@ export const trackedQuestions = moduleQuery({
         answeredBy: row.answeredBy.length,
         namedYou: row.namedBy.get(site.website._id)?.length ?? 0,
         addedAt: row.addedAt,
+        isActive: row.isActive,
       })),
       perCheck: creditsForUnits(price, 1),
       limit: limits.promptsPerSite,
@@ -439,6 +445,48 @@ export const stopTracking = moduleMutation({
     const site = await requireMySite(ctx, args.siteId);
     const question = await holdQuestion(ctx, requireList(site), args.prompt);
     if (question) await removeWebsiteQuestionCore(ctx, question, ctx.userId);
+    return null;
+  },
+});
+
+/** One question the website tracks, for a client's change to it, or refused. */
+async function requireTracked(ctx: TenantIdentity & Reader, siteId: Id<"companyWebsites">, prompt: string): Promise<Doc<"websiteQuestions">> {
+  requireAsker(ctx);
+  const site = await requireMySite(ctx, siteId);
+  const question = await holdQuestion(ctx, requireList(site), prompt);
+  if (!question) throw appError("NOT_FOUND", "That question isn't tracked for this website.");
+  return question;
+}
+
+/**
+ * Change the question's words, on its own page from Tracked questions (clients-make-their-own-changes-plan-2026-12-05.md),
+ * through what admin's Edit runs (`editWebsiteQuestionCore`): the new words are asked of the same assistants from the next
+ * monthly check, answers already saved for them count at once, and the old words' answers and searches come off it. Their
+ * searches stop being checked on Google, unless another question the website tracks has them (`forgetQuestion`).
+ */
+export const changeTrackedQuestion = moduleMutation({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), prompt: v.string(), to: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const question = await requireTracked(ctx, args.siteId, args.prompt);
+    await editWebsiteQuestionCore(ctx, question, { prompt: args.to.trim().replace(/\s+/g, " ") }, ctx.userId);
+    return null;
+  },
+});
+
+/**
+ * Pause a question, or ask it again, from Tracked questions' pause and play (clients-make-their-own-changes-plan-2026-12-05.md),
+ * as admin's switch does (`setWebsiteQuestionActiveCore`): paused, it isn't asked or charged, still counts towards the
+ * website's limit and keeps its searches.
+ */
+export const pauseTrackedQuestion = moduleMutation({
+  module: MENU_FEATURES.generativeSearch,
+  args: { siteId: v.id("companyWebsites"), prompt: v.string(), paused: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const question = await requireTracked(ctx, args.siteId, args.prompt);
+    await setWebsiteQuestionActiveCore(ctx, question, !args.paused, ctx.userId);
     return null;
   },
 });

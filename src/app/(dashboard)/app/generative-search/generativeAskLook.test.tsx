@@ -8,10 +8,9 @@ import { expectApprovedLook } from "@/src/test/lookOutline";
 import GenerativeSiteLayout from "./[siteId]/layout";
 import GenerativeAskPage from "./[siteId]/ask/page";
 import GenerativeAskedPage from "./[siteId]/ask/question/page";
-import GenerativeTrackedPage from "./[siteId]/tracked/page";
 
 /**
- * Ask AI assistants, a question you asked and Tracked questions hold to the boards Anthony agreed on 25 November 2026
+ * Ask AI assistants and a question you asked hold to the boards Anthony agreed on 25 November 2026
  * ("Yes, build them"; docs/plans/active/generative-search-ask-plan-2026-11-25.md, boards in
  * docs/plans/assets/generative-search-ask/). Each is rendered with sample figures in English and read as the outline
  * saved beside its board.
@@ -36,7 +35,6 @@ const HANDLES = "w_handles";
 const IRON = "w_iron";
 const ASKED = "Where can I buy solid brass door handles for a Victorian house?";
 const MATT = "Which UK shop sells the best matt black door handles?";
-const KITCHEN = "Where can I buy kitchen cabinet handles online in the UK?";
 
 const SITE = {
   siteId: "site_1", host: "morehandles.co.uk", relationship: "OWNED", ofHost: null, ofSiteId: null, websiteId: YOU, placeLabel: "United Kingdom",
@@ -74,16 +72,7 @@ const OPENED = {
   linked: ["/door-handles.html"],
   app: null,
 };
-const TRACKED = {
-  rows: [
-    { prompt: MATT, engines: ["chatgpt", "perplexity", "ai_mode", "claude"], answeredBy: 4, namedYou: 1, addedAt: at("2026-11-22T10:06:00Z") },
-    { prompt: KITCHEN, engines: ["chatgpt", "perplexity", "claude"], answeredBy: 3, namedYou: 0, addedAt: at("2026-10-02T09:00:00Z") },
-  ],
-  perCheck: 6,
-  limit: 25,
-};
-
-const calls = vi.hoisted(() => ({ ask: vi.fn(), track: vi.fn(), stop: vi.fn() }));
+const calls = vi.hoisted(() => ({ ask: vi.fn(), track: vi.fn() }));
 
 function answer(queries: Record<string, unknown>) {
   vi.mocked(useQuery).mockImplementation(answerQueries(queries));
@@ -91,7 +80,6 @@ function answer(queries: Record<string, unknown>) {
     const name = convexPath(reference);
     if (name.endsWith("askQuestion")) return calls.ask;
     if (name.endsWith("trackAsked")) return calls.track;
-    if (name.endsWith("stopTracking")) return calls.stop;
     return vi.fn();
   }) as never);
   vi.mocked(useAction).mockImplementation((() => vi.fn()) as never);
@@ -106,7 +94,6 @@ beforeEach(() => {
   nav.push.mockReset();
   calls.ask.mockReset().mockResolvedValue("ask_new");
   calls.track.mockReset().mockResolvedValue(null);
-  calls.stop.mockReset().mockResolvedValue(null);
 });
 afterEach(() => {
   cleanup();
@@ -202,41 +189,8 @@ describe("A question you asked, as drawn on 25 November 2026", () => {
   });
 });
 
-describe("Tracked questions, as drawn on 25 November 2026", () => {
-  const open = () => {
-    nav.pathname = "/app/generative-search/site_1/tracked";
-    answer({ "sites:getMySite": SITE, "generativeAsk:trackedQuestions": TRACKED });
-    return render(<GenerativeTrackedPage />);
-  };
-
-  it("its look", async () => {
-    const { container } = open();
-    await screen.findByText(MATT);
-    await expectApprovedLook(container, PLAN, "Tracked", "Generative Search → Tracked questions");
-  });
-
-  it("counts the questions, what a check costs and how many named you, newest first", async () => {
-    open();
-    await screen.findByText(MATT);
-    expect(screen.getByText("You can track up to 25")).toBeInTheDocument();
-    // Two questions at 6 credits each, whatever number of assistants each goes to.
-    expect(screen.getByText("12")).toBeInTheDocument();
-    expect(screen.getByText("6 credits for each question")).toBeInTheDocument();
-    expect(screen.getByText("Out of the 2 questions you track")).toBeInTheDocument();
-    const rows = screen.getAllByRole("row").slice(1);
-    expect(rows[0]).toHaveTextContent(MATT);
-    expect(screen.getByRole("link", { name: KITCHEN })).toHaveAttribute("href", `/app/generative-search/site_1/mentions/question?question=${encodeURIComponent(KITCHEN)}`);
-  });
-
-  it("stops tracking a question only after a yes", async () => {
-    open();
-    fireEvent.click(await screen.findByRole("button", { name: `Stop tracking “${KITCHEN}”` }));
-    expect(await screen.findByText("Stop tracking this question?")).toBeInTheDocument();
-    expect(calls.stop).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Stop tracking" }));
-    await waitFor(() => expect(calls.stop).toHaveBeenCalledWith({ siteId: "site_1", prompt: KITCHEN }));
-  });
-});
+// Tracked questions was redrawn with the client's own add, change and pause on 5 December 2026: its tests are in
+// clientChangesLook.test.tsx, beside the board it holds to.
 
 describe("The section's menu", () => {
   it("lists Ask AI assistants and Tracked questions under Your questions, and opens them with no questions set up", async () => {

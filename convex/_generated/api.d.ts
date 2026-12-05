@@ -639,6 +639,7 @@ import type * as siteCrawlDetail from "../siteCrawlDetail.js";
 import type * as siteDayFigures from "../siteDayFigures.js";
 import type * as siteDiscovery from "../siteDiscovery.js";
 import type * as siteExports from "../siteExports.js";
+import type * as siteFanOutChanges from "../siteFanOutChanges.js";
 import type * as siteFanOutTracking from "../siteFanOutTracking.js";
 import type * as siteFigures from "../siteFigures.js";
 import type * as siteGoogle from "../siteGoogle.js";
@@ -1769,6 +1770,7 @@ declare const fullApi: ApiFromModules<{
   siteDayFigures: typeof siteDayFigures;
   siteDiscovery: typeof siteDiscovery;
   siteExports: typeof siteExports;
+  siteFanOutChanges: typeof siteFanOutChanges;
   siteFanOutTracking: typeof siteFanOutTracking;
   siteFigures: typeof siteFigures;
   siteGoogle: typeof siteGoogle;

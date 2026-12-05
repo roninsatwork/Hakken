@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { canWrite } from "@/src/lib/userRoles";
+import { canWrite, isOversightRole } from "@/src/lib/userRoles";
 
 /**
  * Whether the person looking at an admin screen may change anything.
@@ -25,15 +25,22 @@ import { canWrite } from "@/src/lib/userRoles";
  */
 const AdminWriteAccessContext = createContext<boolean>(true);
 
+/**
+ * `policy` says whose rule it is. Admin's, the default: only admins change things. The user frontend's ("app"), first on
+ * Generative Search's pages (clients-make-their-own-changes-plan-2026-12-05.md): anyone in the company changes its own
+ * lists, but the oversight roles, who only read. The same kit parts hide for them either way.
+ */
 export function AccessLevelProvider({
   role,
+  policy = "admin",
   children,
 }: {
   role: string | undefined | null;
+  policy?: "admin" | "app";
   children: ReactNode;
 }) {
   return (
-    <AdminWriteAccessContext.Provider value={canWrite(role)}>
+    <AdminWriteAccessContext.Provider value={policy === "app" ? !isOversightRole(role) : canWrite(role)}>
       {children}
     </AdminWriteAccessContext.Provider>
   );

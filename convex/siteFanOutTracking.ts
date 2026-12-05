@@ -6,9 +6,13 @@ import { listedAlready, queueFirstChecks, tick, untick } from "./promptFanOut";
 import { readSearchPhrase } from "./websiteCanonical";
 import { isTrackedHold } from "./utils/websitePairing";
 import { appError } from "./utils/appError";
+import { requireAsker } from "./generativeAsk";
 
 /** The most wordings one topic sends; a topic is a handful of ways of saying one search. */
-const MAX_WORDINGS = 50;
+export const MAX_WORDINGS = 50;
+
+/** What a person who can only read is told when they try to change Fan-out queries. */
+export const FAN_OUT_REFUSAL = "Your account can read Generative Search, not change its searches.";
 
 /**
  * Track a fan-out query, or stop, from the Sites Fan-out queries page
@@ -22,8 +26,8 @@ const MAX_WORDINGS = 50;
  * tracking it tracks the wording the page shows first; stopping stops every
  * wording of it that was tracked.
  *
- * Anyone in the company who can open the site may do it, as with every Sites
- * page; only on the company's own website, never on a competitor's list.
+ * Anyone in the company who can open the site may do it, but a person who can
+ * only read; only on the company's own website, never on a competitor's list.
  */
 export const trackSiteFanOutQuery = moduleMutation({
   module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch],
@@ -36,6 +40,9 @@ export const trackSiteFanOutQuery = moduleMutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
+    // People who can only read see no Track tick, and can't tick it from outside the page either
+    // (clients-make-their-own-changes-plan-2026-12-05.md, item 2).
+    requireAsker(ctx, FAN_OUT_REFUSAL);
     const site = await requireMySite(ctx, args.siteId);
     const hold = site.hold;
     if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "Only the company's own websites track fan-out queries.");

@@ -2,8 +2,8 @@
 product: Hakken
 documentation_type: Plan
 feature_area: Generative Search, Fan-out queries and Tracked questions
-status: Drawn and approved, not built
-last_reviewed: '2026-12-05T09:00:00+00:00'
+status: Built on dev, not committed
+last_reviewed: '2026-12-05T12:00:00+00:00'
 ---
 # Clients make their own changes on Fan-out queries and Tracked questions
 
@@ -75,11 +75,54 @@ Everyone who can only read sees none of these buttons, Track included.
 6. **Stop tracking and Change stop the old searches' Google checks**, unless another tracked question has them.
    `forgetQuestion` never unticks today.
 
-## Held for the build, his call
+## Decided, 5 December 2026
 
-Track checks a search on Google only while Visibility is on (`seoCollection.ts`), and ticking it cancels the search's
-one first check (`tick` → `dropFirstCheck`). So for a company with Generative Search and no Visibility, Track and Add a
-search check nothing. The canvas notes say so. What happens then is to be agreed before that part is built.
+**Questions are asked once a month, as intended.** A question added with Add a question is first asked at the next
+monthly check. A client who wants answers sooner asks it on Ask AI assistants as well, for 10 credits. Anthony: "yes
+this is correct".
+
+**Generative Search and Visibility are always switched on together.** Track checks a search on Google only while
+Visibility is on (`seoCollection.ts`), and ticking it cancels the search's one first check (`tick` → `dropFirstCheck`).
+So a company with Generative Search and no Visibility would tick Track or add a search and nothing would be checked.
+That company doesn't happen: Anthony, "they will get turned on together". The build doesn't need its own answer for
+it. The canvas notes describe the code and stay as they are.
+
+Today they are two separate switches on Features (`convex/utils/coreModules.ts`), and nothing stops a super admin
+turning on one without the other. Making Features switch them as a pair was raised with Anthony and not asked for. It
+isn't part of this plan.
+
+## Built, 5 December 2026
+
+All nine actions and all six pieces of new code, on `dev`, not yet committed. Nothing here is only drawn now.
+
+- Backend: `convex/siteFanOutChanges.ts` (add, change, delete and undo a search, every wording of its topic at once,
+  through an optional `topic` flag on `fanOutQueryChoices`), and in `convex/generativeAsk.ts` `changeTrackedQuestion`
+  and `pauseTrackedQuestion`, on admin's own cores (`editWebsiteQuestionCore`, `setWebsiteQuestionActiveCore`). Track,
+  and every one of these, refuse Read only and Auditor accounts. `listAngles` hides a deleted topic at once and returns
+  the client's own searches as `added`; `keywordAngle` answers for one with `own`. `forgetQuestion` unticks a search the
+  list put on Tracked keywords once no tracked question has it.
+- Screens: Fan-out queries and Tracked questions redone to the boards, and the four pages with fields
+  (`fan-out/add`, `fan-out/change`, `tracked/add`, `tracked/change`) on one shared frame,
+  `generative-search/_components/GenerativeForm.tsx`. On the client's own screens a company's members keep the buttons
+  and only Read only and Auditor lose them (`AccessLevelProvider`'s `policy="app"`).
+- Tests: `convex/siteFanOutChanges.test.ts`, `fan-out/page.test.tsx`, `clientChangesLook.test.tsx` (each page held to
+  its board's outline in `look/`), and the access rule in `AccessLevel.test.tsx`.
+
+Six lines changed from the boards, because a fresh reader checked them against the code and found them untrue or
+unclear. The chart's hint says "split by intent", as its menu is named. Assistants' hover says "or a search like it",
+as it counts every wording. Add a search says it's tracked straight away "if you can track more", as at the limit it
+isn't. A paused question's play button says "Ask … again at every check", as it isn't asked at once. Change the
+question says the new words are asked "unless the question is paused", as a change keeps a pause. It and the Stop
+tracking pop-up now say only the searches tracked from Fan-out queries stop being checked on Google, as `forgetQuestion`
+leaves the rest, and that the searches you added yourself are deleted for good.
+
+Two small departures from the boards. Tracked questions' search box keeps "Search questions…", which every other
+Generative Search table says, where the board drew "Find a question…". The Change the search page shows the tracked
+count notice, as the board's source does.
+
+One thing found, not changed: two wordings are one topic only when their words match once made singular
+(`utils/fanOutAngle.ts`), and "agencies" becomes "agencie", not "agency". So "AI automation agency London UK" and "AI
+automation agencies London UK" are two rows on Ronins' list, and deleting one leaves the other.
 
 ## Holding the look
 

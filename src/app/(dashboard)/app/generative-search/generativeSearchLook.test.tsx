@@ -87,7 +87,9 @@ const ANGLES = {
     angle("types of door handles", "RESEARCHING", 3, { value: null }),
     angle("door handles for Georgian property", null, 2, null),
   ],
-  cut: null, own: true, wordings: 6, built: true, audit: null, tracking: { count: 1, limit: 200 },
+  // A search the company added itself (clients-make-their-own-changes-plan-2026-12-05.md): no assistant ran it.
+  added: [{ key: `${PERIOD}::own`, prompt: PERIOD, query: "georgian door furniture", queryText: "Georgian door furniture", intent: null, tracked: true }],
+  cut: null, own: true, wordings: 6, built: true, audit: null, tracking: { count: 1, limit: 200 }, assistants: ["chatgpt", "perplexity", "claude"],
 };
 const SITE = {
   siteId: "site_1", host: "morehandles.co.uk", relationship: "OWNED", ofHost: null, ofSiteId: null, websiteId: YOU, placeLabel: "United Kingdom",
@@ -321,24 +323,27 @@ describe("One of your pages, as drawn on 25 November 2026", () => {
   });
 });
 
-describe("Fan-out queries, Way 3 as picked", () => {
+// Redrawn across every assistant, with the client's own add, change and delete, and approved on 5 December 2026
+// (clients-make-their-own-changes-plan-2026-12-05.md; Anthony: "Yes, that's it").
+describe("Fan-out queries, as approved on 5 December 2026", () => {
   it("its look", async () => {
     nav.pathname = "/app/generative-search/site_1/fan-out";
     answer({ "sites:getMySite": SITE, "siteAngles:listAngles": ANGLES });
     const { container } = render(<GenerativeFanOutPage />);
-    await screen.findByText("Where you rank for the searches the assistants ran");
-    await expectApprovedLook(container, "generative-search-fan-out", "Way3", "Generative Search → Fan-out queries");
+    await screen.findByText("Searches each assistant ran");
+    await expectApprovedLook(container, "clients-add-their-own", "Main", "Generative Search → Fan-out queries");
   });
 
-  it("one line a row, with intent, times seen and your place, and how many are tracked", async () => {
+  it("one line a row, with how many assistants ran it, how often and when, and how many are tracked", async () => {
     nav.pathname = "/app/generative-search/site_1/fan-out";
     answer({ "sites:getMySite": SITE, "siteAngles:listAngles": ANGLES });
     render(<GenerativeFanOutPage />);
-    await screen.findByText("Where you rank for the searches the assistants ran");
-    expect(screen.getByText("Click a search to see the question behind it. You're tracking 1 search on Google. You can track up to 200.")).toBeInTheDocument();
+    await screen.findByText("Searches each assistant ran");
+    expect(screen.getByText("Click a search to see the question behind it. You're tracking 1 search. You can track up to 200.")).toBeInTheDocument();
     const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
-    expect(rows.find((text) => text.includes("buy kitchen cabinet handles online UK"))).toMatch(/Commercial.*9.*37/);
-    expect(rows.find((text) => text.includes("door handles for Georgian property"))).toMatch(/Not checked yet/);
+    expect(rows.find((text) => text.includes("buy kitchen cabinet handles online UK"))).toMatch(/1.*9.*15\/11\/26/);
+    expect(rows.find((text) => text.includes("Georgian door furniture"))).toMatch(/–.*–.*–/);
+    expect(rows.some((text) => /Commercial|Not checked yet/.test(text))).toBe(false);
   });
 });
 

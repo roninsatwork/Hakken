@@ -391,8 +391,9 @@ describe("a prompt's fan-out queries", () => {
     // What the company chose for the old words went, and so did their first checks not yet bought.
     expect(await t.run(async (ctx) => await ctx.db.query("fanOutQueryChoices").collect())).toEqual([]);
     expect(await firstChecks(t, ronins.holdId)).toEqual([]);
-    // Its own, ticked, stays on Tracked keywords: checked every run until unticked there.
-    expect(await tracked(t, ronins.holdId)).toEqual([["web designers woking", true, "AI_SEARCH"]]);
+    // Its own, ticked, stops being checked with its old words, as no other question lists it
+    // (clients-make-their-own-changes-plan-2026-12-05.md, item 6: it was left checked every run until 5 December 2026).
+    expect(await tracked(t, ronins.holdId)).toEqual([]);
     const edits = await t.run(async (ctx) => (await ctx.db.query("auditLogs").collect()).filter((row) => row.actionType === "EDIT_WEBSITE_QUESTION"));
     expect(edits.map((row) => JSON.parse(row.metadata ?? "{}"))).toEqual([
       expect.objectContaining({ from: PROMPT, to: "who are the best web designers in Surrey, UK" }),
