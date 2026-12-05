@@ -114,5 +114,7 @@ DataForSEO keeps a finished audit's pages and links for 30 days and charges noth
 
 ## Still to do
 
-- The full check, coverage, the smoke tests and the build.
-- The eye's own findings for a page's own site audit (its box is built; its findings use the shared rules).
+Only `npm run build`, which the push check doesn't run. Checked against the code on 3 December 2026:
+
+- The full check, coverage and the smoke tests ran before the push of 7faa8e66 (1 December 2026), which is on `origin/dev`.
+- The eye's own findings for a page's own site audit are `auditPageSees` in `convex/utils/sees/site.ts`, in the same commit.

@@ -1,6 +1,6 @@
 # The client Dashboard, Way 1: build plan
 
-**Status:** Plan, waiting for Anthony's go. Nothing is built.
+**Status:** Built on 21 November 2026 (`src/app/(dashboard)/app/_dashboard/`, committed in 73735c2e). This line said "waiting for Anthony's go" until 3 December 2026, when he said of the built page: "we spent time working on that and its lovely".
 **Date:** 21 November 2026
 **Drawn on:** the canvas "Dashboard, three ways", Way 1 (https://claude.ai/artifact/Ag8PYHZMZ4DxvwfktA21CW), version 8. Boards and the script that drew them are in `docs/plans/assets/dashboard-three-ways/`.
 
