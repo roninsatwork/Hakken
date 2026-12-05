@@ -9,7 +9,7 @@ import {
 import { includesSearchTerm, normalizeSearchTerm, paginateItems } from "./adminQueryService";
 import { getAssistantSafetyWarnings } from "./aiSafetyPolicy";
 import { DEFAULT_SETTINGS } from "./settingsService";
-import { tenantMutation, tenantQuery, softQuery } from "./tenantFunctions";
+import { adminMutation, tenantQuery, softQuery } from "./tenantFunctions";
 import { appError } from "./utils/appError";
 import { rowShape } from "./utils/rowShape";
 
@@ -286,7 +286,15 @@ export const getRuleById = tenantQuery({
   },
 });
 
-export const createRule = tenantMutation({
+/**
+ * The four writes below are `adminMutation`, which refuses READ_ONLY and
+ * AUDITOR before the handler runs. `assertAdminCanAccessCompany` only scopes
+ * a caller to their company and lets those roles through. Until 2026-12-05
+ * these were `tenantMutation`, where that was the only check, so a read-only
+ * account attached to a company could write its AI rules.
+ * `authzEnforcement.test.ts` holds it.
+ */
+export const createRule = adminMutation({
   args: {
     companyId: v.optional(v.id("companies")),
     agentId: v.optional(v.id("agents")),
@@ -334,7 +342,7 @@ export const createRule = tenantMutation({
   },
 });
 
-export const updateRule = tenantMutation({
+export const updateRule = adminMutation({
   args: {
     id: v.id("aiRules"),
     name: v.string(),
@@ -375,7 +383,7 @@ export const updateRule = tenantMutation({
   },
 });
 
-export const toggleRuleActive = tenantMutation({
+export const toggleRuleActive = adminMutation({
   args: {
     id: v.id("aiRules"),
     isActive: v.boolean(),
@@ -402,7 +410,7 @@ export const toggleRuleActive = tenantMutation({
   },
 });
 
-export const deleteRule = tenantMutation({
+export const deleteRule = adminMutation({
   args: { id: v.id("aiRules") },
   returns: v.boolean(),
   handler: async (ctx, args) => {

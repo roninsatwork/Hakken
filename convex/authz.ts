@@ -271,6 +271,11 @@ export async function requireCompanyAccess(
  * exactly as ADMIN is scoped. This is a per-surface boundary, not a global
  * definition of those roles: platform-wide readers such as the audit trail
  * deliberately use their own policy and do not call this helper.
+ *
+ * Because it lets the oversight roles through, it never guards a write on its
+ * own: a write that calls it is declared with a builder that refuses those
+ * roles first (`adminMutation`, `adminAction`, the `superAdmin…` ones).
+ * `authzEnforcement.test.ts` fails one that isn't.
  */
 export function assertAdminCanAccessCompany(
   user: Doc<"users">,

@@ -199,6 +199,55 @@ describe("tenancy enforcement", () => {
     );
   });
 
+  test("a write open to read-only accounts never relies on assertAdminCanAccessCompany", () => {
+    // `assertAdminCanAccessCompany` scopes READ_ONLY and AUDITOR to their own
+    // company rather than refusing them. Under a builder whose writes let those
+    // roles in, it was the only role check, and a read-only account attached to
+    // a company could write its AI rules (fixed 2026-12-05 by moving them to
+    // `adminMutation`). A call inside a helper is refused too, because the
+    // builder above it can't be read from here.
+    const writesOpenToOversight = new Set([
+      "tenantMutation",
+      "tenantAction",
+      "moduleMutation",
+      "moduleAction",
+      "softMutation",
+      "publicMutation",
+      "publicAction",
+      ...RAW_PUBLIC_BUILDERS.filter((builder) => builder !== "query"),
+    ]);
+    const declarationLine = /^(?:export\s+)?(?:const|(?:async\s+)?function)\s+\w+/;
+    const builderOf = /^export const \w+\s*=\s*(\w+)\(/;
+
+    const read: string[] = [];
+    const violations: string[] = [];
+    for (const fileName of convexSourceFiles()) {
+      if (fileName === "authz.ts") continue;
+      const lines = fs.readFileSync(path.join(convexDir, fileName), "utf8").split("\n");
+      lines.forEach((line, index) => {
+        if (!line.includes("assertAdminCanAccessCompany(")) return;
+        const place = `${fileName}:${index + 1}`;
+        read.push(place);
+        const declaration = lines.slice(0, index + 1).reverse().find((candidate) => declarationLine.test(candidate));
+        const builder = declaration?.match(builderOf)?.[1];
+        if (!builder) violations.push(`${place} calls it inside a helper`);
+        else if (writesOpenToOversight.has(builder)) violations.push(`${place} calls it inside a \`${builder}\``);
+      });
+    }
+
+    expect(read.length, "No calls to assertAdminCanAccessCompany found, so this check reads nothing").toBeGreaterThan(0);
+    expect(
+      violations,
+      [
+        "assertAdminCanAccessCompany lets READ_ONLY and AUDITOR through for their own company.",
+        "Declare the function with a builder that refuses them first (adminMutation, adminAction,",
+        "superAdminMutation, superAdminAction), or call it from a query.",
+        "",
+        ...violations,
+      ].join("\n"),
+    ).toEqual([]);
+  });
+
   test("every recognised builder actually exists", () => {
     // Otherwise a typo in TENANT_BUILDERS would silently whitelist a name that
     // nothing exports, letting an unguarded function pass the check above.

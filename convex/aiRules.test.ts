@@ -125,6 +125,63 @@ describe("AI Rules Validation", () => {
     ).rejects.toThrow("Unauthorized");
   });
 
+  test("READ_ONLY and AUDITOR attached to a company cannot write its rules", async () => {
+    const t = convexTest(schema, import.meta.glob("./**/*.*s"));
+
+    const { companyId, ruleId, readerIds } = await t.run(async (ctx) => {
+      const companyId = await ctx.db.insert("companies", { name: "Test Corp", createdAt: Date.now(), enabledModules: [...DEFAULT_COMPANY_MODULE_KEYS], });
+      const adminId = await ctx.db.insert("users", { email: "admin@test.com", role: "ADMIN", companyId });
+      const ruleId = await ctx.db.insert("aiRules", {
+        name: "Own Rule",
+        trigger: "own",
+        instruction: "Kept",
+        priority: "NORMAL",
+        isActive: true,
+        companyId,
+        createdBy: adminId,
+        createdAt: Date.now(),
+      });
+      const readerIds = [
+        await ctx.db.insert("users", { email: "reader@test.com", role: "READ_ONLY", companyId }),
+        await ctx.db.insert("users", { email: "auditor@test.com", role: "AUDITOR", companyId }),
+      ];
+      return { companyId, ruleId, readerIds };
+    });
+
+    for (const readerId of readerIds) {
+      const reader = t.withIdentity({ subject: readerId });
+      await expect(
+        reader.mutation(api.aiRules.createRule, {
+          companyId,
+          name: "Reader Rule",
+          trigger: "reader",
+          instruction: "Denied",
+          priority: "NORMAL",
+          isActive: true,
+        })
+      ).rejects.toThrow("Unauthorized");
+      await expect(
+        reader.mutation(api.aiRules.updateRule, {
+          id: ruleId,
+          name: "Changed",
+          trigger: "changed",
+          instruction: "Denied",
+          priority: "HIGH",
+          isActive: true,
+        })
+      ).rejects.toThrow("Unauthorized");
+      await expect(reader.mutation(api.aiRules.toggleRuleActive, { id: ruleId, isActive: false })).rejects.toThrow("Unauthorized");
+      await expect(reader.mutation(api.aiRules.deleteRule, { id: ruleId })).rejects.toThrow("Unauthorized");
+    }
+
+    const { rule, ruleCount } = await t.run(async (ctx) => ({
+      rule: await ctx.db.get(ruleId),
+      ruleCount: (await ctx.db.query("aiRules").collect()).length,
+    }));
+    expect(rule).toMatchObject({ name: "Own Rule", instruction: "Kept", isActive: true });
+    expect(ruleCount).toBe(1);
+  });
+
   test("ADMIN cannot mutate global or foreign-company rules", async () => {
     const t = convexTest(schema, import.meta.glob("./**/*.*s"));
 
