@@ -1,0 +1,647 @@
+// Clients do what only a super admin could (Anthony, 4 December 2026: "i dont want them to be reliant on super admin to
+// do all this", then "Yes, redraw it" to moving all nine: a search's add, Track tick, change, delete and undo
+// (convex/promptFanOut.ts), and a question's add, pause, change and delete (convex/websiteCanonical.ts). Every line
+// here was checked against the code that fills today's page, or the code the new action would reuse. What needs new
+// code is in the canvas's notes. Every row is made up, on ronins.co.uk.
+import "./opening";
+import { useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ListChecks, Pause, Pencil, Play, Plus, Telescope, Trash2 } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FieldHint, FieldLabel, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Field } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { SaveAction } from "@/src/ui/components/screens/SaveControls";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { Button } from "@/src/ui/components/screens/Button";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
+import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { formatDateTime } from "@/src/lib/dates";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { ListDownload } from "@/src/app/(dashboard)/app/sites/_components/SiteDownloads";
+import { SiteDateRange } from "@/src/app/(dashboard)/app/sites/_components/SiteDateRange";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+
+const noop = () => {};
+const SITE_ID = "gs7g0b3vjns0phy66wh3stq0rs8evz8p";
+const HOST = "ronins.co.uk";
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+const READ_AT = Date.UTC(2026, 11, 1, 0, 42, 12);
+/** A tracked question at each check (creditKinds.ts, questionChecks: no price saved in Admin, so the fallback). */
+const QUESTION_CREDITS = 6;
+/** The website's limits, as Admin sets them (fanOutLimits.ts): the fallbacks. */
+const QUESTION_LIMIT = 10;
+const FAN_OUT_LIMIT = 200;
+
+const fmt = (value: number) => value.toLocaleString("en-GB");
+/** Another board: the canvas opens it. */
+const go = (board: string) => () => { window.location.href = board; };
+const NARROW = "w-px whitespace-nowrap";
+const NAME_COLUMN = "w-full max-w-0 min-w-[160px]";
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const dayCell = (day: string) => <span className="block truncate font-mono text-[12px] text-foreground">{day}</span>;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu and top bar, then a website's header and Generative Search's menu.
+
+function Shell({ active, children }: { active: string; children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem={active} setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                {children}
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+function WebsiteHeader() {
+  return (
+    <DetailHeader
+      layout="compact"
+      back={{ label: "Generative Search", href: "#" }}
+      icon={<SiteMark host={HOST} owned />}
+      title={HOST}
+      pills={
+        <>
+          <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+          <StatusLabel tone="success">{`Last checked ${formatDateTime(READ_AT)}`}</StatusLabel>
+        </>
+      }
+      action={<SiteDateRange custom />}
+    />
+  );
+}
+
+/** A page of Generative Search, its menu as the app has it today (generative-search/[siteId]/layout.tsx). */
+function GenerativeFrame({ current, children }: { current: "fanOut" | "tracked"; children: ReactNode }) {
+  return (
+    <Shell active="GenerativeSearch">
+      <div className="flex flex-col gap-6 pb-8">
+        <WebsiteHeader />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4 lg:self-start">
+            <SectionMenu
+              label="Generative Search pages"
+              currentId={current}
+              openAtFirst={["answers", "questions", "brandRadar"]}
+              groups={[
+                { id: "answers", label: "AI answers", items: [
+                  { id: "mentions", label: "Mentions", href: "#", count: "5/7" },
+                  { id: "businesses", label: "Businesses", href: "#" },
+                  { id: "yourPages", label: "Your pages", href: "#" },
+                  { id: "fanOut", label: "Fan-out queries", href: "Main.dc.html" },
+                ] },
+                { id: "questions", label: "Your questions", items: [
+                  { id: "ask", label: "Ask AI assistants", href: "#" },
+                  { id: "tracked", label: "Tracked questions", href: "Tracked.dc.html" },
+                  { id: "buyerQuestions", label: "Buyer questions", href: "#" },
+                ] },
+                { id: "brandRadar", label: "Brand radar", items: [
+                  { id: "brandRadar", label: "Overview", href: "#" },
+                  { id: "brandRadarWebsites", label: "Websites AI cites", href: "#" },
+                  { id: "brandRadarGaps", label: "AI Overview gaps", href: "#" },
+                ] },
+              ]}
+            />
+          </aside>
+          <section className="flex min-w-0 flex-col gap-3">
+            <SeesStandIn section="generativeSearch" siteId={SITE_ID} />
+            {children}
+          </section>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+/** A page with fields opens on its own, as a record does: its own header leads back (ListForm.tsx). */
+function FormFrame({ back, backTo, icon, title, description, save, children }: {
+  back: string;
+  backTo: string;
+  icon: ReactNode;
+  title: string;
+  description: string;
+  save: string;
+  children: ReactNode;
+}) {
+  return (
+    <Shell active="GenerativeSearch">
+      <div className="flex w-full flex-col gap-5 pb-8">
+        <DetailHeader back={{ label: back, href: backTo }} icon={icon} title={title} description={description} />
+        <form onSubmit={(event) => { event.preventDefault(); go(backTo)(); }} className="flex flex-col gap-5">
+          {children}
+          <div className="flex items-center justify-end gap-4 border-t border-border-dim pt-5">
+            <SaveAction type="submit" isSaving={false} label={save} savingLabel="Saving…" />
+          </div>
+        </form>
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The website's tracked questions. A paused one isn't asked (seoCollection.ts reads active questions only) but counts
+// towards the 10, and its searches stay on Fan-out queries (siteAngles.ts reads every question).
+
+type Question = { prompt: string; added: string; named: boolean; paused?: boolean };
+const QUESTIONS: Question[] = [
+  { prompt: "Which venture studio in London helps new founders build a product?", added: "02/12/2026", named: true },
+  { prompt: "Who are the best AI agencies in London for building AI tools?", added: "28/11/2026", named: false },
+  { prompt: "Is Ronins good to work with for AI and apps in London?", added: "25/11/2026", named: true },
+  { prompt: "Who are the top website design agencies in Surrey?", added: "25/11/2026", named: true, paused: true },
+  { prompt: "Which agency can build a mobile app for a start-up in the UK?", added: "20/11/2026", named: false },
+  { prompt: "What does it cost to have a web app built in London?", added: "14/11/2026", named: true },
+  { prompt: "Which digital agency in Guildford is best for online shops?", added: "29/10/2026", named: true },
+];
+const promptOf = (row: Question) => row.prompt;
+const STOPPED = QUESTIONS[4];
+const CHANGED = QUESTIONS[5];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Fan-out queries, across every assistant (Anthony, 4 December 2026: "all i want is the generative search to be across
+// all ai assistants"). A row is a search and the ones worded like it, counted once (fanOutAngles.ts), with the
+// assistants that ran it, how often and the last day (siteAngles.ts: engines, timesSeen, lastSeenDay). A search the
+// client added has none of those: no assistant ran it (promptFanOut.ts, own). Track checks it on Google every run.
+
+const INTENTS = ["BUYING", "RESEARCHING", "BRANDED"] as const;
+type Intent = (typeof INTENTS)[number];
+const INTENT_WORDS: Record<Intent, string> = { BUYING: "Commercial", RESEARCHING: "Informational", BRANDED: "Brand" };
+const INTENT_COLOURS: Record<Intent, string> = { BUYING: CHART_SERIES_ORANGE, RESEARCHING: CHART_SERIES_BLUE, BRANDED: CHART_SERIES_VIOLET };
+
+/**
+ * The assistants whose searches are kept, in the app's own words (messages/en.json, aiEngines). Not Google AI Mode: it
+ * runs no searches it shows (seoAiEngines.ts, fanOutPlace). Google AI Overviews' only where Admin switches them on.
+ */
+const ASSISTANTS = [
+  { key: "chatgpt", label: "ChatGPT" },
+  { key: "perplexity", label: "Perplexity" },
+  { key: "gemini", label: "Gemini" },
+  { key: "claude", label: "Claude" },
+  { key: "googleAiOverview", label: "Google AI Overviews" },
+] as const;
+type Assistant = (typeof ASSISTANTS)[number]["key"];
+
+type Search = { query: string; intent: Intent; times: number | null; lastSeen: string | null; prompt: number; ranBy: Assistant[]; tracked: boolean; own: boolean };
+const run = (query: string, intent: Intent, times: number, lastSeen: string, prompt: number, ranBy: Assistant[], tracked: boolean): Search => ({ query, intent, times, lastSeen, prompt, ranBy, tracked, own: false });
+const SEARCHES: Search[] = [
+  run("venture studio london", "BUYING", 14, "01/12/2026", 0, ["chatgpt", "gemini", "perplexity"], true),
+  run("best ai agency london", "BUYING", 12, "01/12/2026", 1, ["chatgpt", "perplexity", "claude"], true),
+  run("ronins reviews", "BRANDED", 9, "01/12/2026", 2, ["chatgpt", "perplexity"], true),
+  run("web design agency surrey", "BUYING", 9, "01/12/2026", 3, ["gemini", "googleAiOverview"], true),
+  run("app development company uk startup", "BUYING", 8, "01/12/2026", 4, ["chatgpt", "claude"], true),
+  run("how much does a web app cost uk", "RESEARCHING", 7, "01/12/2026", 5, ["perplexity", "googleAiOverview", "chatgpt"], false),
+  run("guildford ecommerce web design", "BUYING", 6, "01/12/2026", 6, ["gemini"], true),
+  run("what is a venture studio", "RESEARCHING", 5, "01/11/2026", 0, ["claude", "googleAiOverview"], false),
+  run("top mobile app developers london", "BUYING", 5, "01/12/2026", 4, ["chatgpt"], false),
+  run("ai tools for building products", "RESEARCHING", 4, "01/11/2026", 1, ["perplexity"], false),
+  run("startup product development agency", "BUYING", 4, "01/12/2026", 0, ["chatgpt"], true),
+  run("web app development cost calculator", "RESEARCHING", 3, "01/10/2026", 5, ["gemini"], false),
+  run("ronins venture studio", "BRANDED", 3, "01/12/2026", 2, ["claude", "chatgpt"], true),
+  { query: "venture studio for first-time founders", intent: "BUYING", times: null, lastSeen: null, prompt: 0, ranBy: [], tracked: true, own: true },
+  { query: "ai product studio uk", intent: "BUYING", times: null, lastSeen: null, prompt: 1, ranBy: [], tracked: true, own: true },
+];
+const SEARCH_DELETED = SEARCHES[4];
+const SEARCH_CHANGED = SEARCHES[14];
+const labelOf = (key: Assistant) => ASSISTANTS.find((entry) => entry.key === key)?.label ?? key;
+const trackedCount = (rows: Search[]) => rows.filter((row) => row.tracked).length;
+const SHOW = [
+  { key: "RUN", label: "Run by the assistants" },
+  { key: "OWN", label: "Added by you" },
+];
+const ADDED_BY_YOU = "Added by you. No assistant ran it.";
+const none = () => <span className="text-[12px] text-muted" title={ADDED_BY_YOU}>–</span>;
+
+type SearchKey = "search" | "assistants" | "times" | "lastSeen";
+const SEARCH_SORTS: SiteSortColumns<Search, SearchKey> = {
+  search: { value: (row) => row.query, first: "asc" },
+  assistants: { value: (row) => (row.own ? null : row.ranBy.length), first: "desc" },
+  times: { value: (row) => row.times, first: "desc" },
+  lastSeen: { value: (row) => row.lastSeen?.split("/").reverse().join("") ?? null, first: "desc" },
+};
+
+function FanOutPage({ deleting = false, deleted = false }: { deleting?: boolean; deleted?: boolean }) {
+  const [rows, setRows] = useState(deleted ? SEARCHES.filter((row) => row !== SEARCH_DELETED) : SEARCHES);
+  const [undone, setUndone] = useState<Search | null>(deleted ? SEARCH_DELETED : null);
+  const [shown, setShown] = useState(SHOW.map((choice) => choice.key));
+  const [assistants, setAssistants] = useState<string[]>(ASSISTANTS.map((entry) => entry.key));
+  const [intents, setIntents] = useState<string[]>([...INTENTS]);
+  const [questions, setQuestions] = useState(QUESTIONS.map((entry) => entry.prompt));
+  const [confirm, setConfirm] = useState<Search | null>(deleting ? SEARCH_DELETED : null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const everyAssistant = assistants.length === ASSISTANTS.length;
+  const matching = rows.filter((row) => (!matches || matches(row.query))
+    && shown.includes(row.own ? "OWN" : "RUN")
+    && (everyAssistant || row.own || row.ranBy.some((engine) => assistants.includes(engine)))
+    && questions.includes(QUESTIONS[row.prompt].prompt));
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, SEARCH_SORTS, { opening: "times", name: (row) => row.query });
+  const pager = useSitePager(sorted);
+  const ran = rows.filter((row) => !row.own);
+  const chart = ASSISTANTS.map((entry) => ({ label: entry.label, ...Object.fromEntries(INTENTS.map((intent) => [intent, ran.filter((row) => row.ranBy.includes(entry.key) && row.intent === intent).length])) }));
+
+  return (
+    <GenerativeFrame current="fanOut">
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          icon={<Telescope className="h-5 w-5 text-brand" />}
+          title="Fan-out queries"
+          description="The searches AI assistants ran for the questions you track, and any you added yourself."
+          action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("FanOutAdd.dc.html")}>Add a search</PagePrimaryAction>}
+        />
+        {undone ? (
+          <Notice
+            action={<Button variant="quiet" onClick={() => { setRows(SEARCHES); setUndone(null); }}>Undo</Button>}
+          >
+            {`You deleted “${undone.query}”.`}
+          </Notice>
+        ) : null}
+        <ChartCard
+          title="Searches each assistant ran"
+          hint="Each bar counts the searches one assistant ran, split by what the searcher wants."
+          controls={<TickSelect label="Intent" everyWord="Every intent" changed={false} choices={INTENTS.map((intent) => ({ key: intent, label: INTENT_WORDS[intent] }))} ticked={intents} onChange={setIntents} />}
+          exportName={`${HOST}-fan-out-by-assistant`}
+          enoughData
+        >
+          <SiteBarChart
+            stacked
+            data={chart}
+            series={INTENTS.filter((intent) => intents.includes(intent)).map((intent) => ({ key: intent, name: INTENT_WORDS[intent], colour: INTENT_COLOURS[intent] }))}
+            labels={(value) => (value > 0 ? String(value) : null)}
+          />
+        </ChartCard>
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={(row) => row.query}
+          onRowClick={noop}
+          search={{ value: search, onChange: setSearch, placeholder: "Find a search…" }}
+          filters={
+            <>
+              <TickSelect align="end" label="Show" everyWord="All searches" choices={SHOW} ticked={shown} onChange={setShown} />
+              <TickSelect align="end" label="Assistant" everyWord="Every assistant" choices={[...ASSISTANTS]} ticked={assistants} onChange={setAssistants} />
+              <TickSelect align="end" label="Question" everyWord="Every question" choices={QUESTIONS.map((entry) => ({ key: entry.prompt, label: entry.prompt }))} ticked={questions} onChange={setQuestions} />
+            </>
+          }
+          cardHeader={
+            <TableBar
+              footer={pager.footer}
+              noun="searches"
+              title="All searches"
+              description={`Click a search to see the question behind it. You're tracking ${trackedCount(rows)} searches. You can track up to ${FAN_OUT_LIMIT}.`}
+              actions={
+                <ListDownload
+                  fileName={`${HOST}-fan-out-queries`}
+                  rows={sorted}
+                  columns={[
+                    { header: "Search", value: (row) => row.query },
+                    { header: "Question", value: (row) => QUESTIONS[row.prompt].prompt },
+                    { header: "Intent", value: (row) => INTENT_WORDS[row.intent] },
+                    { header: "Assistants", value: (row) => (row.own ? "Added by you" : row.ranBy.map(labelOf).join("; ")) },
+                    { header: "Times run", value: (row) => row.times ?? "" },
+                    { header: "Last run", value: (row) => row.lastSeen ?? "" },
+                    { header: "Tracked", value: (row) => (row.tracked ? "Yes" : "No") },
+                  ]}
+                />
+              }
+            />
+          }
+          empty={{ icon: <Telescope className="h-8 w-8 text-muted/30" />, label: "No search matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "search", header: "Search", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href="#">{row.query}</RecordLinkCell> },
+            {
+              key: "assistants",
+              header: head("Assistants", "How many assistants ran it"),
+              align: "right",
+              sortable: true,
+              className: NARROW,
+              cell: (row) => (row.own ? none() : <span className="font-mono text-[12px]" title={row.ranBy.map(labelOf).join(", ")}>{row.ranBy.length}</span>),
+            },
+            {
+              key: "times",
+              header: head("Times run", "How many times the assistants ran it or a search like it"),
+              align: "right",
+              sortable: true,
+              className: NARROW,
+              cell: (row) => (row.times === null ? none() : <span className="font-mono text-[12px]">{fmt(row.times)}</span>),
+            },
+            { key: "lastSeen", header: head("Last run", "The last day an assistant ran it or a search like it"), sortable: true, className: NARROW, cell: (row) => (row.lastSeen === null ? none() : dayCell(row.lastSeen)) },
+            {
+              key: "track",
+              header: head("Track", "Tick a search to check where you rank for it on Google every month"),
+              className: "w-px",
+              cell: (row) => (
+                <span className="flex" onClick={(event) => event.stopPropagation()}>
+                  <Checkbox
+                    label={row.tracked ? `Stop tracking “${row.query}”` : `Track “${row.query}”`}
+                    labelHidden
+                    checked={row.tracked}
+                    onChange={(next) => setRows((all) => all.map((each) => (each === row ? { ...each, tracked: next } : each)))}
+                  />
+                </span>
+              ),
+            },
+            {
+              key: "actions",
+              hiddenHeader: "Change or delete",
+              align: "right",
+              cell: (row) => (
+                <RowActions alwaysVisible>
+                  <RowIconButton label={`Change “${row.query}”`} navigates onClick={go("FanOutEdit.dc.html")}>
+                    <Pencil className="h-4 w-4" />
+                  </RowIconButton>
+                  <RowIconButton label={`Delete “${row.query}”`} onClick={() => setConfirm(row)}>
+                    <Trash2 className="h-4 w-4" />
+                  </RowIconButton>
+                </RowActions>
+              ),
+            },
+          ]}
+        />
+      </div>
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Delete this search?"
+        cancelLabel="Keep it"
+        confirmLabel="Delete the search"
+        isSubmitting={false}
+        onConfirm={() => {
+          if (confirm) setUndone(confirm);
+          setRows((all) => all.filter((each) => each !== confirm));
+          setConfirm(null);
+        }}
+      >
+        <p>{`“${confirm?.query ?? ""}” comes off this question's list, with every way of wording it. It won't come back if an assistant runs it again.`}</p>
+        <p className="mt-3 text-[13px] text-secondary">{confirm ? `For “${QUESTIONS[confirm.prompt].prompt}”` : ""}</p>
+      </ConfirmationModal>
+    </GenerativeFrame>
+  );
+}
+
+/** Add or change a search: its own page, as a record's is. Changing keeps it under its question (editPromptFanOutQuery). */
+function SearchForm({ title, description, save, words, question, fixed = false }: { title: string; description: string; save: string; words: string; question: string; fixed?: boolean }) {
+  const [text, setText] = useState(words);
+  const [chosen, setChosen] = useState(question);
+  return (
+    <FormFrame back="Fan-out queries" backTo="Main.dc.html" icon={<Telescope className="h-6 w-6 text-brand" />} title={title} description={description} save={save}>
+      <SettingsCard title="The search">
+        {fixed ? (
+          <Field label="Search" value={text} required hint={`For “${question}”`} onChange={(event) => setText(event.target.value)} />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Field label="Search" placeholder="ux design agency london" value={text} required onChange={(event) => setText(event.target.value)} />
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel htmlFor="fan-out-question">Question</FieldLabel>
+              <Select id="fan-out-question" value={chosen} onChange={setChosen} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+                {QUESTIONS.map((entry) => <option key={entry.prompt} value={entry.prompt}>{entry.prompt}</option>)}
+              </Select>
+              <FieldHint>The question behind the search.</FieldHint>
+            </div>
+          </div>
+        )}
+      </SettingsCard>
+      <Notice>{`You're tracking ${trackedCount(SEARCHES)} searches. You can track up to ${FAN_OUT_LIMIT}.`}</Notice>
+    </FormFrame>
+  );
+}
+
+const FanOutAdd = () => (
+  <SearchForm
+    title="Add a search"
+    description="Add a search you want checked on Google every month. It's tracked straight away."
+    save="Add the search"
+    words=""
+    question={QUESTIONS[0].prompt}
+  />
+);
+const FanOutEdit = () => (
+  <SearchForm
+    title="Change the search"
+    description="The old search comes off this question's list for good, with every way of wording it. The new words take its place."
+    save="Save"
+    words={SEARCH_CHANGED.query}
+    question={QUESTIONS[SEARCH_CHANGED.prompt].prompt}
+    fixed
+  />
+);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tracked questions.
+
+type QuestionKey = "question" | "status" | "added";
+const QUESTION_SORTS: SiteSortColumns<Question, QuestionKey> = {
+  question: { value: (row) => row.prompt, first: "asc" },
+  status: { value: (row) => (row.paused ? 1 : 0), first: "asc" },
+  added: { value: (row) => row.added.split("/").reverse().join(""), first: "desc" },
+};
+
+function TrackedPage({ stopping = false }: { stopping?: boolean }) {
+  const [rows, setRows] = useState(QUESTIONS);
+  const [confirm, setConfirm] = useState<Question | null>(stopping ? STOPPED : null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => !matches || matches(row.prompt)), QUESTION_SORTS, { opening: "added", name: promptOf });
+  const pager = useSitePager(sorted);
+  const asked = rows.filter((row) => !row.paused).length;
+  const setPaused = (row: Question, paused: boolean) => setRows((all) => all.map((each) => (each === row ? { ...each, paused } : each)));
+
+  return (
+    <GenerativeFrame current="tracked">
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          icon={<ListChecks className="h-5 w-5 text-brand" />}
+          title="Tracked questions"
+          description="The questions asked again at every monthly check, so you can see how the answers change."
+          action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("TrackedAdd.dc.html")}>Add a question</PagePrimaryAction>}
+        />
+        <FigureRow columns={3}>
+          <Figure emphasis label="Questions tracked" value={String(rows.length)} detail={`You can track up to ${QUESTION_LIMIT}`} />
+          <Figure label="Credits a check" value={fmt(asked * QUESTION_CREDITS)} detail={`${QUESTION_CREDITS} credits for each question asked`} />
+          <Figure label="Questions where an assistant named you" value={String(rows.filter((row) => row.named).length)} detail={`Out of the ${rows.length} questions you track`} />
+        </FigureRow>
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={promptOf}
+          search={{ value: search, onChange: setSearch, placeholder: "Find a question…" }}
+          cardHeader={<TableBar footer={pager.footer} noun="questions" title="Every question you track" description="Click a question to see every answer to it." />}
+          empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "question", header: "Question", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href="#">{row.prompt}</RecordLinkCell> },
+            {
+              key: "status",
+              header: "Status",
+              sortable: true,
+              className: NARROW,
+              cell: (row) => (row.paused ? <StatusLabel tone="neutral">Paused</StatusLabel> : <StatusLabel tone="success">Asked at every check</StatusLabel>),
+            },
+            { key: "added", header: head("Added", "When it was first tracked"), sortable: true, className: NARROW, cell: (row) => dayCell(row.added) },
+            {
+              key: "actions",
+              hiddenHeader: "Change, pause or stop tracking",
+              align: "right",
+              cell: (row) => (
+                <RowActions alwaysVisible>
+                  <RowIconButton label={`Change “${row.prompt}”`} navigates onClick={go("TrackedEdit.dc.html")}>
+                    <Pencil className="h-4 w-4" />
+                  </RowIconButton>
+                  {row.paused ? (
+                    <RowIconButton label={`Ask “${row.prompt}” again`} onClick={() => setPaused(row, false)}>
+                      <Play className="h-4 w-4" />
+                    </RowIconButton>
+                  ) : (
+                    <RowIconButton label={`Pause “${row.prompt}”`} onClick={() => setPaused(row, true)}>
+                      <Pause className="h-4 w-4" />
+                    </RowIconButton>
+                  )}
+                  <RowIconButton label={`Stop tracking “${row.prompt}”`} onClick={() => setConfirm(row)}>
+                    <Trash2 className="h-4 w-4" />
+                  </RowIconButton>
+                </RowActions>
+              ),
+            },
+          ]}
+        />
+      </div>
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Stop tracking this question?"
+        cancelLabel="Keep it"
+        confirmLabel="Stop tracking"
+        isSubmitting={false}
+        onConfirm={() => {
+          setRows((all) => all.filter((each) => each !== confirm));
+          setConfirm(null);
+        }}
+      >
+        <p>{`“${confirm?.prompt ?? ""}” won't be asked at any more checks. Its searches leave Fan-out queries and stop being checked on Google, unless another question you track has them. The searches you added for it are deleted.`}</p>
+      </ConfirmationModal>
+    </GenerativeFrame>
+  );
+}
+
+/** Add or change a question: its own page, as a record's is. */
+function QuestionForm({ title, description, save, words, notice }: { title: string; description: string; save: string; words: string; notice?: string }) {
+  const [text, setText] = useState(words);
+  return (
+    <FormFrame back="Tracked questions" backTo="Tracked.dc.html" icon={<ListChecks className="h-6 w-6 text-brand" />} title={title} description={description} save={save}>
+      <SettingsCard title="The question">
+        <Field
+          label="Your question"
+          placeholder="Who sells the best garden furniture in the UK?"
+          hint="Type it the way a customer would ask it."
+          value={text}
+          required
+          onChange={(event) => setText(event.target.value)}
+        />
+      </SettingsCard>
+      {notice ? <Notice>{notice}</Notice> : null}
+    </FormFrame>
+  );
+}
+
+const TrackedAdd = () => (
+  <QuestionForm
+    title="Add a question"
+    description="Each assistant you can ask answers your question at your next monthly check. Answers already saved for the same words show straight away."
+    save="Track this question"
+    words=""
+    notice={`A tracked question costs ${QUESTION_CREDITS} credits at every check. You're tracking ${QUESTIONS.length} questions. You can track up to ${QUESTION_LIMIT}.`}
+  />
+);
+const TrackedEdit = () => (
+  <QuestionForm
+    title="Change the question"
+    description="The new words are asked from your next monthly check. The old words' answers and searches come off this question."
+    save="Save"
+    words={CHANGED.prompt}
+  />
+);
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = {
+  fanOut: () => <FanOutPage />,
+  fanOutAdd: FanOutAdd,
+  fanOutEdit: FanOutEdit,
+  fanOutDelete: () => <FanOutPage deleting />,
+  fanOutUndo: () => <FanOutPage deleted />,
+  tracked: () => <TrackedPage />,
+  trackedAdd: TrackedAdd,
+  trackedEdit: TrackedEdit,
+  trackedStop: () => <TrackedPage stopping />,
+} as const;
+type View = keyof typeof VIEWS;
+const PATHS: Record<View, string> = {
+  fanOut: `/app/generative-search/${SITE_ID}/fan-out`,
+  fanOutAdd: `/app/generative-search/${SITE_ID}/fan-out/add`,
+  fanOutEdit: `/app/generative-search/${SITE_ID}/fan-out/change`,
+  fanOutDelete: `/app/generative-search/${SITE_ID}/fan-out`,
+  fanOutUndo: `/app/generative-search/${SITE_ID}/fan-out`,
+  tracked: `/app/generative-search/${SITE_ID}/tracked`,
+  trackedAdd: `/app/generative-search/${SITE_ID}/tracked/add`,
+  trackedEdit: `/app/generative-search/${SITE_ID}/tracked/change`,
+  trackedStop: `/app/generative-search/${SITE_ID}/tracked`,
+};
+
+function mount(element: HTMLElement, view: View = "fanOut") {
+  window.__HK_PATH = PATHS[view] ?? PATHS.fanOut;
+  const Page = VIEWS[view] ?? VIEWS.fanOut;
+  const root = createRoot(element);
+  root.render(<Page />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenBoards?: { mount: typeof mount }; __HK_PATH?: string; __HK_SEARCH?: string } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

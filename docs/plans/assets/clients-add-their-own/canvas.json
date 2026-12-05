@@ -1,0 +1,205 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-04T16:00:00Z"
+ },
+ "title": "Clients make their own changes on Fan-out queries and Tracked questions",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1903,
+   "title": "Fan-out queries · Add, track, change and delete",
+   "is_interactive": true
+  },
+  "FanOutAdd.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Fan-out queries · Add a search",
+   "is_interactive": true
+  },
+  "FanOutEdit.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Fan-out queries · Change a search",
+   "is_interactive": true
+  },
+  "FanOutDelete.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Fan-out queries · Delete a search",
+   "is_interactive": true
+  },
+  "FanOutUndo.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1936,
+   "title": "Fan-out queries · Undo a delete",
+   "is_interactive": true
+  },
+  "Tracked.dc.html": {
+   "x": 0,
+   "y": 2900,
+   "w": 1440,
+   "h": 1193,
+   "title": "Tracked questions · Add, change, pause and stop tracking",
+   "is_interactive": true
+  },
+  "TrackedAdd.dc.html": {
+   "x": 1520,
+   "y": 2900,
+   "w": 1440,
+   "h": 1000,
+   "title": "Tracked questions · Add a question",
+   "is_interactive": true
+  },
+  "TrackedEdit.dc.html": {
+   "x": 3040,
+   "y": 2900,
+   "w": 1440,
+   "h": 1000,
+   "title": "Tracked questions · Change a question",
+   "is_interactive": true
+  },
+  "TrackedStop.dc.html": {
+   "x": 4560,
+   "y": 2900,
+   "w": 1440,
+   "h": 1000,
+   "title": "Tracked questions · Stop tracking",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "FanOutAdd.dc.html",
+  "FanOutEdit.dc.html",
+  "FanOutDelete.dc.html",
+  "FanOutUndo.dc.html",
+  "Tracked.dc.html",
+  "TrackedAdd.dc.html",
+  "TrackedEdit.dc.html",
+  "TrackedStop.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -1300,
+   "text": "Clients make their own changes on Fan-out queries and Tracked questions",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "what": {
+   "x": 0,
+   "y": -1060,
+   "w": 640,
+   "size": "m",
+   "text": "On Fan-out queries, clients can add a search, track it, change it, delete it and undo a delete. On Tracked questions, they can add a question, change it, pause it and stop tracking it."
+  },
+  "already": {
+   "x": 720,
+   "y": -1060,
+   "w": 640,
+   "size": "m",
+   "text": "Clients can already do three of these today. They tick Track, stop tracking a question and add a question by asking it."
+  },
+  "who": {
+   "x": 1440,
+   "y": -1060,
+   "w": 640,
+   "size": "m",
+   "text": "People who can make changes get the new buttons. People who can only read see none."
+  },
+  "data": {
+   "x": 2160,
+   "y": -1060,
+   "w": 640,
+   "size": "m",
+   "text": "Every row is made up for ronins.co.uk. Checks come once a month."
+  },
+  "fanOutTitle": {
+   "x": 0,
+   "y": -500,
+   "text": "Fan-out queries",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "fanOutHow": {
+   "x": 0,
+   "y": -360,
+   "w": 640,
+   "size": "m",
+   "text": "A search a client adds shows a dash under Assistants, Times run and Last run, as no assistant ran it. In the Show menu, tick Run by the assistants, Added by you or both."
+  },
+  "fanOutTrack": {
+   "x": 720,
+   "y": -360,
+   "w": 640,
+   "size": "m",
+   "text": "Track checks a search on Google every month, while Visibility is on. Where the website ranks shows on the search's own page, in Visibility. A search a client adds is tracked straight away, unless 200 are tracked already."
+  },
+  "fanOutUndo": {
+   "x": 1440,
+   "y": -360,
+   "w": 640,
+   "size": "m",
+   "text": "Undo shows straight after a delete, as it does for a super admin today."
+  },
+  "fanOutCode": {
+   "x": 2160,
+   "y": -360,
+   "w": 640,
+   "size": "m",
+   "text": "Add, change, delete and undo need new code for clients. Each must refuse people who can only read. So must Track, which lets them tick today. Delete and change must take off every way the search is worded, for good. A search a client adds or changes must show on Fan-out queries, and its own page must show its question. Today a search a super admin adds isn't on Fan-out queries. Its own page shows no question."
+  },
+  "trackedTitle": {
+   "x": 0,
+   "y": 2400,
+   "text": "Tracked questions",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "trackedHow": {
+   "x": 0,
+   "y": 2540,
+   "w": 640,
+   "size": "m",
+   "text": "Add a question opens a page of its own, and nothing is charged until the check. Today the button says Ask a question and opens Ask AI assistants, where asking costs 10 credits."
+  },
+  "trackedPause": {
+   "x": 720,
+   "y": 2540,
+   "w": 640,
+   "size": "m",
+   "text": "A paused question isn't asked or charged, but it still counts towards the 10 questions a client can track. Its searches stay on Fan-out queries. The tracked ones are still checked on Google."
+  },
+  "trackedChange": {
+   "x": 1440,
+   "y": 2540,
+   "w": 640,
+   "size": "m",
+   "text": "The new code for Change can reuse what a super admin's Edit runs in Admin today. Answers already saved for the new words show straight away, as they do when a question is added."
+  },
+  "trackedCode": {
+   "x": 2160,
+   "y": 2540,
+   "w": 640,
+   "size": "m",
+   "text": "Change and pause need new code for clients. Stop tracking and Change must also stop checking the old searches on Google, unless another tracked question has them. Today they're still checked. Add a question can reuse what Brand radar's track button runs."
+  }
+ },
+ "designSystems": []
+}
