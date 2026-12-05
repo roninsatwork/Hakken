@@ -143,13 +143,14 @@ describe("a canvas publish", () => {
 
     const unread = await run(input);
     expect(decision(unread)).toBe("deny");
-    // The canvas's title, the board's title and two lines. "Bigger boxes had more visits." is a redone screen's own line.
-    expect(reason(unread)).toContain("A fresh reader hasn't read 4 new lines");
+    // The canvas's title, the board's title and three lines. "Bigger boxes had more visits." is a redone screen's own
+    // line, and still read: a copied sentence can be untrue where it's put (2026-12-04).
+    expect(reason(unread)).toContain("A fresh reader hasn't read 5 new lines");
     const prompt = reason(unread).match(/You're a fresh reader\. Read (\S+) and do what it says\./);
     expect(prompt).not.toBeNull();
 
     const packet = JSON.parse(readFileSync(prompt[1].replace(/\.md$/, ".json"), "utf8"));
-    expect(packet.lines).not.toContain("Bigger boxes had more visits."); // a redone screen's own line
+    expect(packet.lines).toContain("Bigger boxes had more visits."); // a redone screen's own line, read for truth
     const faulted = packet.lines.indexOf("Has what's ticked here, unless you switch it off there.") + 1;
     saveReads(sign(loadReads(home), packet, { [faulted]: "Here and there point at nothing." }), home);
 

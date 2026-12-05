@@ -578,6 +578,19 @@ standard is the screens redone with him, and the guide lists them.
   publish waits for `check:drawing` and a fresh read, and a turn that
   changed screen lines can't end without one. Don't work around it. Codex
   sessions don't run these hooks, so run `words-read.mjs` by hand there.
+- **Every line must be true, and a copied line is no proof** (Anthony,
+  2026-12-04: "question everything", after a canvas copied Fan-out queries'
+  "The Google searches AI assistants ran…" from the app. The searches come
+  from every assistant; only the rank is Google. The line had stood since
+  24 November.) Before a line about what a page shows, where its figures
+  come from or what a control does goes on a board or a screen, read the
+  code behind it: the page and the query it reads. Check each claim: which
+  source, which assistant or search engine, which period, what a count
+  counts. A drawn change not yet built must match what the code it would
+  reuse really does, or say that part is new. The fresh reader now reads a
+  copied sentence of five words or more too, marked as copied, and checks
+  it against the code (`scripts/words-read.mjs`). A wrong line found in
+  today's app is told to Anthony, never copied on.
 - **No em dashes, and no comma before the "and" that ends a list**
   (Anthony, 2026-11-21: "i hate emdashes and oxford commas"). `check:words`
   and `check:drawing` refuse both, and a word the redone screens never use,

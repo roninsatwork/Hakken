@@ -98,12 +98,19 @@ describe("what has been read", () => {
     expect(() => sign({ lines: {} }, packet, { 9: "no such line" })).toThrow(/no line 9/);
   });
 
-  test("each line stands unread, faulted or fine, and a line the app already shows is fine", () => {
+  test("each line stands unread, faulted or fine, and a short line the app already shows is fine", () => {
     const reads = sign({ lines: {} }, packet, { 2: "Name the page." });
     const { unread, faulted, fine } = standing(["Visits each day", packet.lines[1], "A new line", "Dashboard"], reads, new Set(["Dashboard"]));
     expect(unread).toEqual(["A new line"]);
     expect(faulted).toEqual([{ line: packet.lines[1], faults: ["Name the page."] }]);
     expect(fine).toEqual(["Visits each day", "Dashboard"]);
+  });
+
+  test("a sentence the app already shows still needs a read, as a copied line can be untrue (2026-12-04)", () => {
+    const copied = "The Google searches AI assistants ran to answer your questions.";
+    const { unread, fine } = standing([copied, "Your place"], { lines: {} }, new Set([copied, "Your place"]));
+    expect(unread).toEqual([copied]);
+    expect(fine).toEqual(["Your place"]);
   });
 
   test("a line is known by its words, wherever it is, and spaces don't change it", () => {
@@ -128,8 +135,16 @@ describe("a packet for a reader", () => {
     expect(text).toContain("One idea a sentence.");
     expect(text).toContain(`node scripts/words-read.mjs sign ${packet.id}`);
     expect(text).not.toMatch(/\w—\w|\w — \w/);
+    expect(text).toContain("## Is it true?");
     expect(packet.prompt).toBe(`You're a fresh reader. Read ${packet.file} and do what it says.`);
     expect(JSON.parse(readFileSync(packet.file.replace(/\.md$/, ".json"), "utf8")).lines).toHaveLength(1);
+  });
+
+  test("marks a line copied from today's app, so the reader checks it's true", () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), "words-read-"));
+    const line = "The Google searches AI assistants ran to answer your questions.";
+    const packet = makePacket([line], { copied: new Set([line]), sectionText: "Generative Search", home, root: ROOT });
+    expect(readFileSync(packet.file, "utf8")).toContain(`1. (copied from today's app) ${line}`);
   });
 
   test("there is no packet when every line has been read", () => {

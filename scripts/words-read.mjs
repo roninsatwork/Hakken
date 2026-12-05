@@ -14,6 +14,11 @@
 // What has been read is kept by each line's words, in the repository's git folder (hakken-words/read.json), so every
 // worktree shares it and a line read once is read for good. The words hook (scripts/words-hook.mjs, run from
 // .claude/settings.json) refuses a canvas publish, and the end of a turn, while a new line is unread.
+//
+// A line the app already shows is no proof it's true (Anthony, 2026-12-04: "question everything"). Fan-out queries said
+// "The Google searches AI assistants ran to answer your questions" from 24 November, and the searches come from every
+// assistant: only the rank is Google. A canvas copied it, and the reader skipped it as today's words. So a copied
+// sentence is read too, marked as copied, and every packet asks the reader to check each claim against the code.
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -190,14 +195,24 @@ export function redoneWords(root = ROOT) {
   return new Set(redoneLines(messages, redoneNamespaces(guide)).map(([, message]) => message.replace(/\s+/g, " ").trim()));
 }
 
-/** Where each line stands: not read yet, read with faults the reader found, or read and fine. A line in `known` is fine. */
+/**
+ * A copied line this long says something about the app that can be wrong, so it's read like a new one. Shorter is a
+ * label: a menu's "Dashboard", a heading's "Your place".
+ */
+export const COPIED_SENTENCE_WORDS = 5;
+export const isSentence = (line) => line.trim().split(/\s+/).length >= COPIED_SENTENCE_WORDS;
+
+/**
+ * Where each line stands: not read yet, read with faults the reader found, or read and fine. A short line in `known`
+ * is fine. A sentence in `known` still needs a read, as a copied line can be untrue (2026-12-04).
+ */
 export function standing(lines, reads, known = new Set()) {
   const unread = [];
   const faulted = [];
   const fine = [];
   for (const line of lines) {
     const read = reads.lines[fingerprint(line)];
-    if (!read && known.has(line)) fine.push(line);
+    if (!read && known.has(line) && !isSentence(line)) fine.push(line);
     else if (!read) unread.push(line);
     else if (read.faults.length > 0) faulted.push({ line, faults: read.faults });
     else fine.push(line);
@@ -221,7 +236,7 @@ export function sign(reads, packet, faults, at = new Date().toISOString()) {
 // ─── The packet a reader gets ────────────────────────────────────────────────────────────────────────────────────────
 
 /** The packet's words, for a reader who didn't write them. */
-export function packetText({ id, lines, context = [], keys = [], checklist, sample, section }) {
+export function packetText({ id, lines, context = [], keys = [], copied = new Set(), checklist, sample, section }) {
   const where = section === "searchConsole" ? "Search Console" : section === "googleAnalytics" ? "Google Analytics" : "Google Analytics and Search Console";
   return [
     "# Words for a fresh reader",
@@ -242,13 +257,23 @@ export function packetText({ id, lines, context = [], keys = [], checklist, samp
     "",
     `Every redone line, with its key: \`node scripts/words-read.mjs redone${section ? ` ${section}` : ""}\`. Search it for the thing a line is trying to say.`,
     "",
+    "## Is it true?",
+    "",
+    "Every line must be true about the app, not only read well. A line copied from today's app is no proof.",
+    "On 4 December Fan-out queries said \"The Google searches AI assistants ran\". The searches come from every assistant. Only the rank is Google.",
+    "For a line that says what a page shows, where its figures come from or what a control does, find the code behind it.",
+    "That's the page under src/app and the query it reads under convex/. Check each claim: which source, which assistant or search engine, which period, what a count counts.",
+    "A line about a change not built yet must match what the code it would reuse really does, or say that part is new.",
+    "Name the file you checked in your fault.",
+    "",
     "## The words to read",
     "",
-    ...lines.map((line, index) => `${index + 1}. ${keys[index] ? `(${keys[index]}) ` : ""}${line}`),
+    ...lines.map((line, index) => `${index + 1}. ${keys[index] ? `(${keys[index]}) ` : ""}${copied.has(line) ? "(copied from today's app) " : ""}${line}`),
     ...(context.length > 0 ? ["", "## Already read, here so you can see them together", "", ...context.map((line) => `- ${line}`)] : []),
     "",
     "## What to look for",
     "",
+    "- A line that isn't true about the data or the code behind it. Lines copied from today's app count too.",
     "- A word or a phrase the redone screens say another way. Give the redone line it should copy, with its key.",
     "- A line that sounds like a report or a spreadsheet when you read it out loud.",
     "- A word that points at nothing. \"Here\", \"there\", \"one\", \"it\", \"their\" or \"the websites\", when the line never says which.",
@@ -273,7 +298,7 @@ export function packetText({ id, lines, context = [], keys = [], checklist, samp
 }
 
 /** Write a packet for some lines and say what to do with it. Null when every line has been read. */
-export function makePacket(lines, { keys = [], context = [], sectionText = "", home = wordsHome(), root = ROOT } = {}) {
+export function makePacket(lines, { keys = [], context = [], copied = new Set(), sectionText = "", home = wordsHome(), root = ROOT } = {}) {
   if (lines.length === 0) return null;
   const guide = readFileSync(path.join(root, "docs/developer/writing-guide.md"), "utf8");
   const messages = JSON.parse(readFileSync(path.join(root, "messages/en.json"), "utf8"));
@@ -283,7 +308,7 @@ export function makePacket(lines, { keys = [], context = [], sectionText = "", h
   const dir = path.join(home, "packets");
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${id}.md`);
-  writeFileSync(file, packetText({ id, lines, context, keys, checklist: checklistOf(guide), sample, section }));
+  writeFileSync(file, packetText({ id, lines, context, keys, copied, checklist: checklistOf(guide), sample, section }));
   writeFileSync(path.join(dir, `${id}.json`), `${JSON.stringify({ id, lines, keys }, null, 1)}\n`);
   return { id, file, prompt: `You're a fresh reader. Read ${file} and do what it says.` };
 }
@@ -306,22 +331,26 @@ function packetCommand(args) {
   let lines;
   let keys = [];
   let context = [];
+  let copied = new Set();
   const keyAt = args.indexOf("--keys");
   const sessionAt = args.indexOf("--session");
   if (keyAt >= 0 || sessionAt >= 0) {
     const session = sessionAt >= 0 ? JSON.parse(readFileSync(path.join(home, "sessions", `${args[sessionAt + 1]}.json`), "utf8")) : {};
     const wanted = keyAt >= 0 ? args[keyAt + 1].split(",") : session.keys ?? [];
-    const copied = redoneWords();
-    const unread = linesOfKeys(wanted, session.messagesFile ?? undefined).filter(([, message]) => !reads.lines[fingerprint(message)] && !copied.has(message.replace(/\s+/g, " ").trim()));
+    const redone = redoneWords();
+    const asCopied = (message) => redone.has(message.replace(/\s+/g, " ").trim());
+    const unread = linesOfKeys(wanted, session.messagesFile ?? undefined).filter(([, message]) => !reads.lines[fingerprint(message)] && (!asCopied(message) || isSentence(message)));
     keys = unread.map(([key]) => key);
     lines = unread.map(([, message]) => message);
+    copied = new Set(lines.filter(asCopied));
   } else {
     const known = appWords();
     const { unread, faulted, fine } = standing(canvasWords(args), reads, known);
     lines = unread;
+    copied = new Set(unread.filter((line) => known.has(line)));
     context = [...fine.filter((line) => !known.has(line)), ...faulted.map(({ line }) => line)];
   }
-  const packet = makePacket(lines, { keys, context, sectionText: keys.length > 0 ? "" : canvasAbout(args), home });
+  const packet = makePacket(lines, { keys, context, copied, sectionText: keys.length > 0 ? "" : canvasAbout(args), home });
   if (!packet) {
     console.log("Every line here has had a fresh read.");
     return;
