@@ -38,6 +38,16 @@ vi.mock("./utils/topicPages", async (original) => {
   };
 });
 
+// Jev is never really asked: every ask fails, as a provider that can't be reached does.
+const jev = vi.hoisted(() => ({ asked: 0 }));
+vi.mock("./typesafeProviderService", async (original) => ({
+  ...(await original<typeof import("./typesafeProviderService")>()),
+  askTypesafe: async () => {
+    jev.asked += 1;
+    throw new Error("Jev couldn't be reached.");
+  },
+}));
+
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
 const UK = 2826;
@@ -47,6 +57,7 @@ beforeEach(() => {
   useFixedDay("2026-12-06");
   insights.on = true;
   fetched.urls = [];
+  jev.asked = 0;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -158,21 +169,51 @@ describe("a step's restarts are counted per step", () => {
   });
 });
 
-describe("a mapping step begun again", () => {
-  test("goes on with the map run it was asking on, so its answers so far are read back", async () => {
+describe("keywords sorted by rules, with Jev only for doubts", () => {
+  /** The website's own places, as Visibility saved them. */
+  const ranks = (t: Harness, websiteId: Id<"websites">, list: [keyword: string, page: string, volume: number][]) => t.run(async (ctx) => {
+    for (const [keyword, page, volume] of list) {
+      await ctx.db.insert("siteKeywordRanks", {
+        websiteId, locationCode: UK, keyword, position: 5, band: "p04_10", page, volume, volumeKnown: true, intent: "UNJUDGED", status: "SAME", change: 0, day: "2026-11-27", firstSeenDay: "2026-11-27",
+      });
+    }
+  });
+
+  test("the rules place what they can, the doubts are decided by the rules when Jev isn't asked, and the build goes on", async () => {
     const t = harness();
     const seed = await seeded(t);
-    const { buildId, runId } = await started(t, seed);
-    const held = await t.run(async (ctx) => {
-      const agentId = (await ctx.db.get(runId))?.agentId as Id<"agents">;
-      return { mapRun: await ctx.db.insert("agentRuns", { agentId, triggerType: "EVENT", objective: "Map apps", title: "Map apps", status: "RUNNING", companyId: seed.companyId, startedAt: Date.now(), updatedAt: Date.now() }) };
-    });
-    // Saved waiting, with its run, before the AI was asked; then the step was cut off.
-    await t.run(async (ctx) => await ctx.db.insert("insightTopicPlans", { buildId, topicKey: "apps", facts: { host: YOU, topic: "Apps", tracked: [], rankedOn: "2026-11-27", searchConsole: { from: "x", to: "y" }, crawledOn: "x", keywords: [], pages: [] }, runId: held.mapRun, at: Date.now() }));
-    expect(await t.query(internal.topicMap.openMapRunInternal, { buildId, topicKey: "apps" })).toBe(held.mapRun);
-    // A finished run, or a topic mapped, starts afresh.
-    await t.run(async (ctx) => await ctx.db.patch(held.mapRun, { status: "FAILED" }));
-    expect(await t.query(internal.topicMap.openMapRunInternal, { buildId, topicKey: "apps" })).toBeNull();
+    await ranks(t, seed.websiteId, [
+      ["app developers", "/apps/", 900], ["app developers leeds", "/apps/", 300], ["app developer cost", "/apps/", 200],
+      ["web design", "/web/", 800], ["web design leeds", "/web/", 250], ["web designers", "/web/", 150],
+      ["ronins", "/", 500], ["type g plug", "/", 40],
+    ]);
+    const built = await t.action(internal.topicMapRun.buildTopicMap, { companyWebsiteId: seed.holdId, month: "2026-12" });
+    expect(built.ok).toBe(true);
+    const buildId = built.buildId as Id<"insightTopicBuilds">;
+    expect(await buildOf(t, buildId)).toMatchObject({ status: "RUNNING", stage: "PLACE" });
+    const saved = async () => Object.fromEntries((await t.run(async (ctx) => await ctx.db.query("insightTopicKeywords").collect())).map((row) => [row.keyword, row.topicKey ?? row.leftOut ?? null]));
+    const first = await saved();
+    expect(first["ronins"]).toBe("BRAND");
+    // A keyword the rules placed waits for Jev's check, so a step begun again knows where it got to.
+    expect(first["app developers"]).toBeNull();
+    expect(first["type g plug"]).toBeNull();
+
+    const placed = await t.action(internal.topicMapRun.placeStep, { buildId });
+    expect(placed.ok).toBe(true);
+    expect(await buildOf(t, buildId)).toMatchObject({ status: "RUNNING", stage: "LAND" });
+    const after = await saved();
+    // With Jev switched off, each keyword the rules placed stays where they put it.
+    expect(after["app developers"]).not.toBeNull();
+    expect(after["app developers leeds"]).toBe(after["app developers"]);
+    expect(after["web designers"]).toBe(after["web design"]);
+    expect(after["app developers"]).not.toBe(after["web design"]);
+    // Left out rather than guessed.
+    expect(after["type g plug"]).toBe("UNRELATED");
+    const lines = await t.run(async (ctx) => (await ctx.db.query("agentLogs").collect()).map((row) => `${row.interactionType}: ${row.responseContent}`));
+    expect(lines.some((line) => line.startsWith("Sorted by rules: 6 keywords placed in 2 topics"))).toBe(true);
+    expect(lines.find((line) => line.startsWith("Asked Jev about the doubtful keywords"))).toMatch(/7 doubts to decide\. The rules decided 7 \(7 as it's switched off in Admin → Decisions\)/);
+    // No step of the build asks the specialist: no agent run besides the build's own.
+    expect(await t.run(async (ctx) => (await ctx.db.query("agentRuns").collect()).length)).toBe(1);
   });
 });
 

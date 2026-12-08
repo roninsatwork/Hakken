@@ -5,8 +5,6 @@ import { appError } from "./utils/appError";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
-import { ask, type AskRun } from "./insightsAsk";
-import type { TeamMember } from "./insightsTeam";
 import { failureSummary } from "./roleRuns";
 import { SAVE_CHUNK } from "./topicMap";
 import { monthsBefore, TEXT_MOST } from "./topicPages";
@@ -17,62 +15,38 @@ import { pageReadCostUsd } from "./utils/autoSetupAgent";
 import { metadataText } from "./utils/pageMetadata";
 import { buildMonth, pageFacts, pageKey, topicPagesToRead } from "./utils/topicPages";
 import { questionsBySubtopic, topicLinks, topicParts } from "./utils/topicParts";
-import {
-  askedAgain, brandWords, carryOn, checkDaysOf, checkGrouping, checkNames, checkPlacement, figuresFor, groupPrompt, isBrandSearch, keyFor, namePrompt,
-  onePage, oneTopicPerSearch, pageClusters, shownPage, placePrompt, placesOf, screenFigures, volumesOf, type Checked, type PageOf, type RankRow, type TopicCard,
-} from "./utils/topicMap";
+import { brandWords, checkDaysOf, figuresFor, keyFor, onePage, oneTopicPerSearch, placesOf, screenFigures, shownPage, type PageOf, type RankRow } from "./utils/topicMap";
+import { mainWords, placeWords } from "./utils/topicWords";
+import { groupByRules, mainKeyword, MOST_CHECKS, MOST_DOUBTS, rankingPages, sortByRules, topicName, type Doubt, type RuleSort } from "./utils/topicRules";
+import { ruleOutcome, type DoubtOutcome } from "./utils/topicDoubts";
+import { mapByRules, mapFaults } from "./utils/topicSubtopics";
+import { judgeDoubts, prepareTopicJudge } from "./topicJudge";
 import { searchesOnce } from "./utils/searchFamilies";
-import { askChecked as askSpecialist, MAP_TOKENS, systemFor } from "./topicalAuthorityRun";
-import { BUSY_WAIT_MS, BUSY_WAITS, checkMap, MAP_FORMAT, mapPrompt, samePage, settleMap, type TopicFacts, type TopicMap } from "./utils/topicalAuthority";
+import { samePage, type TopicFacts, type TopicMap } from "./utils/topicalAuthority";
 import { carryMap, fittedFacts, topicKeywordFacts, topicPagePaths } from "./utils/topicFacts";
 import { bareHost, byWebsiteInTurn, inBatches, inReadBatches } from "./utils/topicMapBatches";
 
 /**
- * Sorts a website's keywords, and its tracked websites', into topics and groups (topical-authority-plan-2026-12-06.md,
- * phase 1). Pages first, then the AI for the rest, every answer checked in `utils/topicMap.ts` and asked again with its
- * faults. It reads only what Visibility saved, so it buys nothing.
+ * Sorts a website's keywords, and its tracked websites', into topics and groups, by rules
+ * (topical-authority-cheap-plan-2026-12-08.md: "we need to make this in code with rules, we can use Jev if we need
+ * decisions"). The rules are `utils/topicRules.ts`, the same figures giving the same map; Jev answers only the keywords
+ * they can't place for sure (`topicJudge.ts`). It reads only what Visibility saved, so it buys nothing, and asks no AI
+ * to write until the advice.
  *
- * Steps, each handing on to the next, because a Convex action stops at ten minutes and placing 3,797 keywords takes
- * about nineteen (6 December 2026, when the first try was cut off): `buildTopicMap` reads, groups by shared pages and
- * names those groups; `placeStep` places what's left, a few batches a step; `finishStep` puts the topics into groups
- * and saves their figures; `mapStep` maps each measured topic into subtopics and pages with the specialist;
- * `readStep` reads their pages; `measureStep` counts the seven parts and hands on to the advice (`topicAdviceRun.ts`).
- * `topicMap.watchBuild` begins again a step that
- * stops without handing on.
+ * Steps, each handing on to the next, because a Convex action stops at ten minutes: `buildTopicMap` reads, sorts by
+ * the rules and saves; `placeStep` asks Jev about the doubtful keywords, a few minutes a step; `landStep` checks where
+ * the tracked websites' pages land; `finishStep` puts the topics into groups and saves their figures; `mapStep` maps
+ * each measured topic into subtopics and pages by rules; `readStep` reads their pages; `measureStep` counts the seven
+ * parts and hands on to the advice (`topicAdviceRun.ts`). `topicMap.watchBuild` begins again a step that stops
+ * without handing on.
  */
 
-/** Times an answer is asked again with its faults. Placing asks once more at most, so a step stays inside its time. */
-const AGAIN = 2;
-const PLACE_AGAIN = 1;
-const THINKING = "LOW";
-/** Searches the AI places in one answer. */
-const PLACE_BATCH = 200;
-/** Page groups it names in one answer. */
-const NAME_BATCH = 120;
-/** The longest one answer may take: about a minute is usual for a batch of 200. */
-const ASK_LIMIT_MS = 150 * 1000;
-const ASK_TOKENS = 16_000;
-/** A placing step starts no new batch after this, so its last, asked twice at the longest, ends inside ten minutes. */
-const PLACE_STEP_MS = 3 * 60 * 1000;
+/** A placing step starts asking no more after this, well inside an action's ten minutes. */
+const PLACE_STEP_MS = 4 * 60 * 1000;
+/** Searches shown to Jev beside each topic's name. */
+const CARD_SEARCHES = 5;
 
 type Line = (heading: string, detail: string, failed?: boolean) => Promise<void>;
-
-async function askChecked<T>(ctx: ActionCtx, run: AskRun, member: TeamMember, what: string, prompt: string, check: (answer: unknown) => Checked<T>, again = AGAIN): Promise<Checked<T>> {
-  const system = "You sort Google searches into topics for a business's website. You answer in JSON only.";
-  let best: Checked<T> = { value: null, faults: ["No answer came back."] };
-  for (let attempt = 0; attempt <= again && (attempt === 0 || best.faults.length > 0); attempt += 1) {
-    let checked: Checked<T>;
-    try {
-      const answer = await ask(ctx, run, member, attempt === 0 ? what : `${what}, try ${attempt + 1}`, system, attempt === 0 ? prompt : askedAgain(prompt, best.faults), ASK_LIMIT_MS, undefined, false, THINKING, ASK_TOKENS);
-      checked = check(answer);
-    } catch (error) {
-      checked = { value: null, faults: [failureSummary(error)] };
-    }
-    if (checked.value !== null && (best.value === null || checked.faults.length < best.faults.length)) best = checked;
-    else if (best.value === null) best = checked;
-  }
-  return best;
-}
 
 const chunks = <T,>(list: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(list.length / size) }, (_, at) => list.slice(at * size, at * size + size));
 
@@ -169,22 +143,32 @@ function runTools(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, runId: Id<"
   return { line, fail };
 }
 
-/** A topic's card for the AI: its key, name and its most searched keywords so far. */
-function cardsOf(topics: readonly { key: string; name: string }[], rows: readonly KeywordRow[]): TopicCard[] {
-  const samples = new Map<string, KeywordRow[]>();
-  for (const row of rows) if (row.topicKey) samples.set(row.topicKey, [...(samples.get(row.topicKey) ?? []), row]);
-  return topics.filter((topic) => samples.has(topic.key)).map((topic) => ({
-    key: topic.key, name: topic.name, sample: (samples.get(topic.key) as KeywordRow[]).sort((a, b) => b.volume - a.volume).slice(0, 4).map((row) => row.keyword),
-  }));
-}
-
 const resultValidator = v.object({ ok: v.boolean(), buildId: v.union(v.null(), v.id("insightTopicBuilds")), why: v.optional(v.string()) });
 type Result = { ok: boolean; buildId: Id<"insightTopicBuilds"> | null; why?: string };
 
 /**
- * The first step: read every website's keywords, leave out brand searches, carry last month's on and name the page
- * groups. Watched from the start (`topicMap.startBuildInternal`): given `buildId`, it's that build's first step begun
- * again by its watch, which clears what the try before saved and starts over.
+ * The rules' sort of a build's keywords, from what Visibility saved: each website's latest check, each tracked
+ * website's pages where they land, and last month's topics so a topic keeps its key. Worked out again by each step that
+ * needs it, as the same figures give the same sort.
+ */
+async function sortedByRules(ctx: ActionCtx, build: { sites: readonly Site[]; locationCode: number; month: string }, brandNames: readonly string[], previousBuildId: Id<"insightTopicBuilds"> | null): Promise<{ rows: RankRow[]; rankedOn: string | null; sort: RuleSort }> {
+  const { rows, rankedOn } = await readRanks(ctx, build.sites, build.locationCode);
+  const previous = new Map<string, string>();
+  for (let cursor: string | null = null, done = !previousBuildId; !done;) {
+    const page: { places: { keyword: string; topicKey: string }[]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.previousPlacesInternal, { buildId: previousBuildId as Id<"insightTopicBuilds">, cursor });
+    for (const place of page.places) previous.set(place.keyword, place.topicKey);
+    cursor = page.cursor;
+    done = page.done;
+  }
+  const pageOf = await landedPages(ctx, build.sites, rows, buildMonth(build.month).month);
+  const sort = sortByRules({ rows, brandWords: brandWords(build.sites.map((site) => site.host), brandNames), pageOf, previous });
+  return { rows, rankedOn, sort };
+}
+
+/**
+ * The first step: read every website's keywords, sort them by the rules and save what they place for sure. Watched
+ * from the start (`topicMap.startBuildInternal`): given `buildId`, it's that build's first step begun again by its
+ * watch, which clears what the try before saved and starts over.
  */
 export const buildTopicMap = internalAction({
   args: { companyWebsiteId: v.id("companyWebsites"), month: v.optional(v.string()), buildId: v.optional(v.id("insightTopicBuilds")) },
@@ -192,12 +176,11 @@ export const buildTopicMap = internalAction({
   handler: async (ctx, args): Promise<Result> => {
     const inputs = await ctx.runQuery(internal.topicMap.buildInputsInternal, { companyWebsiteId: args.companyWebsiteId });
     if (!inputs) return { ok: false, buildId: args.buildId ?? null, why: "It isn't one of the company's own websites." };
-    const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-    if (!member) return { ok: false, buildId: args.buildId ?? null, why: "The Topical Authority specialist isn't made yet." };
     let buildId: Id<"insightTopicBuilds">;
     let runId: Id<"agentRuns">;
     let sites: readonly Site[] = inputs.sites;
     let locationCode = inputs.locationCode;
+    let month = args.month ?? new Date().toISOString().slice(0, 7);
     let again = false;
     if (args.buildId) {
       // Begun again: the build keeps its websites, place and month.
@@ -207,9 +190,9 @@ export const buildTopicMap = internalAction({
       runId = state.runId;
       sites = state.sites;
       locationCode = state.locationCode;
+      month = state.month;
       again = true;
     } else {
-      const month = args.month ?? new Date().toISOString().slice(0, 7);
       const started = await ctx.runMutation(internal.topicMap.startBuildInternal, {
         companyWebsiteId: args.companyWebsiteId, companyId: inputs.companyId, websiteId: inputs.websiteId, locationCode: inputs.locationCode, sites: inputs.sites, month,
       });
@@ -217,74 +200,30 @@ export const buildTopicMap = internalAction({
       if ("running" in started) return { ok: false, buildId: started.running ?? null, why: `A build of ${month}'s topics for this website is running already.` };
       ({ buildId, runId } = started);
     }
-    const run: AskRun = { runId, companyId: inputs.companyId, host: sites[0]?.host ?? "" };
     const { line, fail } = runTools(ctx, buildId, runId, inputs.companyId);
     try {
       if (again) {
         for (let more = true; more;) more = await ctx.runMutation(internal.topicMap.clearFirstStepInternal, { buildId });
         await line("Begun again", "The first step stopped without handing on, so it starts again from the keywords.", true);
       }
-      const { rows, rankedOn } = await readRanks(ctx, sites, locationCode);
-      const volumes = volumesOf(rows);
-      const keywords = [...volumes.keys()];
-      await line("Read the keywords", `${keywords.length} different keywords across ${sites.length} websites (${sites.map((site) => site.host).join(", ")}), as Visibility last checked them${rankedOn ? ` on ${rankedOn}` : ""}.`);
-      if (keywords.length === 0) return await fail("Visibility holds no ranked keywords for these websites yet.");
+      const { rows, rankedOn, sort } = await sortedByRules(ctx, { sites, locationCode, month }, inputs.brandNames, inputs.previousBuildId);
+      const volumes = new Map<string, number>();
+      for (const row of rows) volumes.set(row.keyword, Math.max(volumes.get(row.keyword) ?? 0, row.volume));
+      await line("Read the keywords", `${volumes.size} different keywords across ${sites.length} websites (${sites.map((site) => site.host).join(", ")}), as Visibility last checked them${rankedOn ? ` on ${rankedOn}` : ""}.`);
+      if (volumes.size === 0) return await fail("Visibility holds no ranked keywords for these websites yet.");
 
-      // A website's own name is left out.
-      const words = brandWords(sites.map((site) => site.host), inputs.brandNames);
-      const brand = new Set(keywords.filter((keyword) => isBrandSearch(keyword, words)));
-      const toSort = keywords.filter((keyword) => !brand.has(keyword));
+      const { doubts, checks } = splitDoubts(sort.doubts);
+      const doubtful = new Set(doubts.flatMap((doubt) => doubt.keywords));
+      const filled = new Set(sort.place.values());
+      await line("Sorted by rules", `${sort.place.size} keywords placed in ${filled.size} topics: ${sort.byPages} by the pages they rank on, ${sort.byWords} by their words. ${sort.brand.size} brand searches left out. ${doubtful.size} keywords in ${doubts.length} doubts go to Jev, the ${Math.min(MOST_DOUBTS, doubts.length)} most searched asked. Jev then checks the ${Math.min(MOST_CHECKS, checks.length)} most searched keywords placed are about the business.`);
 
-      // Last month's places, carried on.
-      const previous = new Map<string, string>();
-      const previousNames = new Map<string, string>();
-      if (inputs.previousBuildId) {
-        let cursor: string | null = null;
-        for (;;) {
-          const page: { places: { keyword: string; topicKey: string; topicName: string }[]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.previousPlacesInternal, { buildId: inputs.previousBuildId, cursor });
-          for (const place of page.places) { previous.set(place.keyword, place.topicKey); previousNames.set(place.topicKey, place.topicName); }
-          if (page.done) break;
-          cursor = page.cursor;
-        }
-      }
-
-      // Pages first.
-      const clusters = pageClusters(rows, brand);
-      const carried = carryOn(toSort, clusters, previous);
-      await line("Grouped by shared pages", `${clusters.length} groups of keywords that two websites rank for with the same pages. ${carried.placed.size} keywords keep or join last month's topics; ${carried.newClusters.length} groups are new; ${carried.rest.length} keywords are left for the AI.`);
-
-      // The new page groups, named. Two given one name are one topic.
-      const taken = new Set<string>(previousNames.keys());
-      const names = new Map<string, string>(previousNames);
-      const keyByName = new Map<string, string>([...previousNames].map(([key, name]) => [name.toLowerCase(), key]));
-      const topicForName = (name: string): string => {
-        const known = keyByName.get(name.toLowerCase());
-        if (known) return known;
-        const key = keyFor(name, taken);
-        names.set(key, name);
-        keyByName.set(name.toLowerCase(), key);
-        return key;
-      };
-      const place = new Map<string, string>(carried.placed);
-      for (const batch of chunks(carried.newClusters, NAME_BATCH)) {
-        const named = await askChecked(ctx, run, member, "Name the new page groups", namePrompt(batch, [...names.values()]), (answer) => checkNames(answer, batch.length));
-        if (!named.value) return await fail(`The page groups couldn't be named: ${named.faults.join(" ")}`);
-        if (named.faults.length) await line("Named, with faults left", named.faults.slice(0, 5).join(" "), true);
-        batch.forEach((cluster, at) => {
-          const key = topicForName((named.value as string[])[at] as string);
-          for (const keyword of cluster) place.set(keyword, key);
-        });
-      }
-
-      // Saved: the topics so far, and every keyword, placed, left out or still to place.
-      const used = new Set(place.values());
-      for (const batch of chunks([...names].filter(([key]) => used.has(key)).map(([key, name]) => ({ key, name })), 100)) {
-        await ctx.runMutation(internal.topicMap.addTopicsInternal, { buildId, topics: batch });
-      }
-      const keywordRows = keywords.map((keyword) => {
-        const volume = volumes.get(keyword) ?? 0;
-        if (brand.has(keyword)) return { keyword, leftOut: "BRAND" as const, volume };
-        const topicKey = place.get(keyword);
+      // Saved: every topic, those only Jev may fill too, and every keyword, placed, left out or still to place. A keyword
+      // Jev checks waits unplaced until it's checked, so a step begun again knows where it got to.
+      const checked = new Set(checks.flatMap((doubt) => doubt.keywords));
+      for (const batch of chunks(sort.topics.map((topic) => ({ key: topic.key, name: topic.name })), 100)) await ctx.runMutation(internal.topicMap.addTopicsInternal, { buildId, topics: batch });
+      const keywordRows = [...volumes].map(([keyword, volume]) => {
+        if (sort.brand.has(keyword)) return { keyword, leftOut: "BRAND" as const, volume };
+        const topicKey = checked.has(keyword) ? undefined : sort.place.get(keyword);
         return topicKey ? { keyword, topicKey, volume } : { keyword, volume };
       });
       for (const batch of chunks(keywordRows, SAVE_CHUNK)) await ctx.runMutation(internal.topicMap.saveKeywordsInternal, { buildId, keywords: batch });
@@ -292,8 +231,9 @@ export const buildTopicMap = internalAction({
       const notChecked = notCheckedHosts(sites, rows);
       await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId, ...(rankedOn ? { rankedOn } : {}), notChecked });
 
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId, stage: "PLACE" });
-      await ctx.scheduler.runAfter(0, internal.topicMapRun.placeStep, { buildId });
+      const next = sort.doubts.length ? "PLACE" : "LAND";
+      await ctx.runMutation(internal.topicMap.stepInternal, { buildId, stage: next });
+      await ctx.scheduler.runAfter(0, next === "PLACE" ? internal.topicMapRun.placeStep : internal.topicMapRun.landStep, { buildId });
       return { ok: true, buildId };
     } catch (error) {
       return await fail(failureSummary(error));
@@ -301,7 +241,19 @@ export const buildTopicMap = internalAction({
   },
 });
 
-/** Place what's still to place, a few batches, then hand on: to itself while any are left, then to finishing. */
+/** Doubts asked a round, saved as each round is answered, so a step begun again asks none twice. */
+const DOUBTS_A_ROUND = 25;
+
+/** The doubts in the order they're asked, the keywords the rules placed (`CHECK`) apart, each list most searched first. */
+function splitDoubts(all: readonly Doubt[]): { doubts: Doubt[]; checks: Doubt[] } {
+  return { doubts: all.filter((doubt) => doubt.kind !== "CHECK"), checks: all.filter((doubt) => doubt.kind === "CHECK") };
+}
+
+/**
+ * Jev asked about the keywords the rules can't place for sure, a few minutes a step, then hand on: to itself while
+ * any are left, then to the landing check. Past the most searched `MOST_DOUBTS`, and wherever Jev isn't switched on,
+ * fails or isn't sure, the rules decide (`utils/topicDoubts.ruleOutcome`), and the log says so.
+ */
 export const placeStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
   returns: resultValidator,
@@ -312,55 +264,53 @@ export const placeStep = internalAction({
     const runId = state.runId;
     const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
     try {
-      const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-      if (!member) return await fail("The Topical Authority specialist isn't made yet.");
       const inputs = await ctx.runQuery(internal.topicMap.buildInputsInternal, { companyWebsiteId: state.companyWebsiteId });
-      const run: AskRun = { runId, companyId: state.companyId, host: state.sites[0]?.host ?? "" };
-      const rows = await readKeywords(ctx, args.buildId);
-      const topics = [...state.topics];
-      const taken = new Set(topics.map((topic) => topic.key));
-      const keyByName = new Map(topics.map((topic) => [topic.name.toLowerCase(), topic.key]));
-      const byKeyword = new Map(rows.map((row) => [row.keyword, row]));
-      const waiting = rows.filter((row) => !row.topicKey && !row.leftOut).sort((a, b) => b.volume - a.volume).map((row) => row.keyword);
-      let placedHere = 0;
+      const { sort } = await sortedByRules(ctx, state, inputs?.brandNames ?? [], inputs?.previousBuildId ?? null);
+      const waiting = new Set((await readKeywords(ctx, args.buildId)).filter((row) => !row.topicKey && !row.leftOut).map((row) => row.keyword));
+      const open = (list: readonly Doubt[]) => list.filter((doubt) => doubt.keywords.some((keyword) => waiting.has(keyword)));
+      const { doubts, checks } = splitDoubts(sort.doubts);
+      const toAsk = open([...doubts.slice(0, MOST_DOUBTS), ...checks.slice(0, MOST_CHECKS)]);
+      const past = open([...doubts.slice(MOST_DOUBTS), ...checks.slice(MOST_CHECKS)]);
+      const save = async (judged: readonly { doubt: Doubt; outcome: DoubtOutcome }[]) => {
+        const rows = judged.flatMap(({ doubt, outcome }) => doubt.keywords.filter((keyword) => waiting.has(keyword)).map((keyword) => ({ keyword, ...(outcome.topicKey ? { topicKey: outcome.topicKey } : {}), ...(outcome.leftOut ? { leftOut: outcome.leftOut } : {}), byAi: outcome.byJev })));
+        for (const batch of chunks(rows, SAVE_CHUNK)) await ctx.runMutation(internal.topicMap.placeInternal, { buildId: args.buildId, rows: batch });
+      };
 
-      for (const batch of chunks(waiting, PLACE_BATCH)) {
-        if (Date.now() - begun > PLACE_STEP_MS) break;
-        const cards = cardsOf(topics, rows);
-        const placed = await askChecked(ctx, run, member, "Place the other keywords", placePrompt(cards, batch, inputs?.business ?? ""), (answer) => checkPlacement(answer, batch, new Set(cards.map((card) => card.key))), PLACE_AGAIN);
-        if (!placed.value) return await fail(`The keywords couldn't be placed: ${placed.faults.join(" ")}`);
-        const newTopics: { key: string; name: string }[] = [];
-        const topicForName = (name: string): string => {
-          const known = keyByName.get(name.toLowerCase());
-          if (known) return known;
-          const key = keyFor(name, taken);
-          keyByName.set(name.toLowerCase(), key);
-          topics.push({ key, name, groupKey: "", inBusiness: true });
-          newTopics.push({ key, name });
-          return key;
-        };
-        const saves: { keyword: string; topicKey?: string; leftOut?: "UNRELATED"; byAi: boolean }[] = [];
-        for (const [keyword, key] of placed.value.placed) saves.push({ keyword, topicKey: key, byAi: true });
-        for (const made of placed.value.created) {
-          const key = topicForName(made.name);
-          for (const keyword of made.searches) saves.push({ keyword, topicKey: key, byAi: true });
+      const reasons = new Map<string, number>();
+      const answers = { topic: 0, brand: 0, unrelated: 0 };
+      let asked = 0;
+      if (toAsk.length) {
+        const prepared = await prepareTopicJudge(ctx, { companyId: state.companyId, runId });
+        const names = new Map(sort.topics.map((topic) => [topic.key, { name: topic.name, searches: topic.keywords.slice(0, CARD_SEARCHES) }]));
+        const business = { address: state.sites[0]?.host ?? "", does: inputs?.business ?? "" };
+        for (const round of chunks(toAsk, DOUBTS_A_ROUND)) {
+          if (Date.now() - begun > PLACE_STEP_MS) break;
+          const judged = await judgeDoubts(ctx, { companyId: state.companyId, runId }, prepared, { business, topics: names }, round);
+          await save(judged);
+          asked += round.length;
+          for (const { outcome, reason } of judged) {
+            reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+            if (!outcome.byJev) continue;
+            if (outcome.leftOut === "BRAND") answers.brand += 1;
+            else if (outcome.leftOut === "UNRELATED") answers.unrelated += 1;
+            else answers.topic += 1;
+          }
         }
-        // A keyword the AI called unrelated, or missed after asking again, is left out rather than guessed.
-        const answered = new Set(saves.map((save) => save.keyword));
-        for (const keyword of batch) if (!answered.has(keyword)) saves.push({ keyword, leftOut: "UNRELATED", byAi: true });
-        if (newTopics.length) await ctx.runMutation(internal.topicMap.addTopicsInternal, { buildId: args.buildId, topics: newTopics });
-        await ctx.runMutation(internal.topicMap.placeInternal, { buildId: args.buildId, rows: saves });
-        // What this batch placed is a sample for the next.
-        for (const save of saves) {
-          const row = byKeyword.get(save.keyword);
-          if (row) Object.assign(row, { topicKey: save.topicKey, leftOut: save.leftOut, byAi: true });
-        }
-        placedHere += batch.length;
-        if (placed.faults.length) await line("Placed, with faults left", placed.faults.slice(0, 5).join(" "), true);
       }
+      const left = toAsk.length - asked;
+      if (!left && past.length) await save(past.map((doubt) => ({ doubt, outcome: ruleOutcome(doubt) })));
 
-      const left = waiting.length - placedHere;
-      await line(left ? "Placed some" : "Placed every keyword", left ? `${placedHere} placed in this step and ${left} still to place.` : `${placedHere} placed in this step, so every keyword now sits in a topic or is left out.`);
+      const byRules = asked - answers.topic - answers.brand - answers.unrelated;
+      const why = [["MODE_OFF", "it's switched off in Admin → Decisions"], ["NO_MODEL", "no model answers Decisions"], ["PROVIDER_FAILED", "Jev couldn't be reached"], ["NOT_SURE", "Jev wasn't sure"]]
+        .filter(([reason]) => reasons.get(reason as string)).map(([reason, said]) => `${reasons.get(reason as string)} as ${said}`).join(", ");
+      const byJev = asked - byRules;
+      const said = [
+        `${asked} ${asked === 1 ? "doubt" : "doubts"} to decide.`,
+        byJev ? `Jev decided ${byJev}: ${answers.topic} put in a topic, ${answers.brand} brand searches and ${answers.unrelated} nothing to do with the business.` : "",
+        byRules ? `The rules decided ${byRules}${why ? ` (${why})` : ""}. A keyword between two topics goes where its pages pull most, a keyword the rules placed stays there, and the rest are left out.` : "",
+        past.length && !left ? `${past.length} less searched doubts weren't asked, and the rules decided them.` : "",
+      ].filter(Boolean).join(" ");
+      await line(left ? "Asked Jev about some keywords" : "Asked Jev about the doubtful keywords", left ? `${said} ${left} still to ask.` : said, byRules > 0 && reasons.has("PROVIDER_FAILED"));
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: left ? "PLACE" : "LAND" });
       await ctx.scheduler.runAfter(0, left ? internal.topicMapRun.placeStep : internal.topicMapRun.landStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };
@@ -421,7 +371,10 @@ export const landStep = internalAction({
   },
 });
 
-/** Put the topics into groups, mark those outside the business and save each website's figures in each topic. */
+/**
+ * Put the topics into groups by the rules (`utils/topicRules.groupByRules`) and save each website's figures in each
+ * topic. A keyword nothing to do with the business was left out by the sort, so every topic is about the business.
+ */
 export const finishStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
   returns: resultValidator,
@@ -431,10 +384,6 @@ export const finishStep = internalAction({
     const runId = state.runId;
     const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
     try {
-      const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-      if (!member) return await fail("The Topical Authority specialist isn't made yet.");
-      const inputs = await ctx.runQuery(internal.topicMap.buildInputsInternal, { companyWebsiteId: state.companyWebsiteId });
-      const run: AskRun = { runId, companyId: state.companyId, host: state.sites[0]?.host ?? "" };
       const rows = await readKeywords(ctx, args.buildId);
       const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
 
@@ -457,30 +406,28 @@ export const finishStep = internalAction({
       const volumeOf = (key: string) => searchesOnce(members.get(key) ?? []);
       const pageOf = await landedPages(ctx, state.sites, ranks, state.month);
 
-      // Groups, and which topics are outside the business.
-      const groupCards = cardsOf(state.topics, rows).map((card) => ({ ...card, volume: volumeOf(card.key) }));
-      const grouped = await askChecked(ctx, run, member, "Put the topics into groups", groupPrompt(groupCards, inputs?.business ?? "", inputs?.previousGroups ?? []), (answer) => checkGrouping(answer, topicKeys));
-      if (!grouped.value) return await fail(`The topics couldn't be put into groups: ${grouped.faults.join(" ")}`);
-      if (grouped.faults.length) await line("Grouped, with faults left", grouped.faults.slice(0, 5).join(" "), true);
-      const groupTaken = new Set<string>();
-      const groupOfTopic = new Map<string, string>();
-      const groups = grouped.value.groups.map((group) => {
-        const key = keyFor(group.name, groupTaken);
-        for (const topic of group.topics) groupOfTopic.set(topic, key);
-        return { key, name: group.name, topics: group.topics.length };
-      });
-      const loose = topicKeys.filter((key) => !groupOfTopic.has(key));
-      if (loose.length) {
-        const key = keyFor("Other", groupTaken);
-        groups.push({ key, name: "Other", topics: loose.length });
-        for (const topic of loose) groupOfTopic.set(topic, key);
+      // Each topic named again from the keywords it holds now, as Jev may have taken out the one it was named by.
+      const named = new Map(state.topics.map((topic) => [topic.key, topic.name]));
+      const places = placeWords(rows.map((row) => row.keyword));
+      const volumeByKeyword = new Map(rows.map((row) => [row.keyword, row.volume]));
+      const wordsByKeyword = new Map(rows.map((row) => [row.keyword, mainWords(row.keyword, places)]));
+      for (const key of topicKeys) {
+        const head = mainKeyword((members.get(key) as KeywordRow[]).map((row) => row.keyword), volumeByKeyword, wordsByKeyword);
+        if (head) named.set(key, topicName(head));
       }
+
+      // Groups, by the main word their topics share and the pages they rank on.
+      const pages = new Map([...rankingPages(ranks, new Set(), pageOf)].map(([keyword, held]) => [keyword, [...held.keys()]]));
+      const grouped = groupByRules(topicKeys.map((key) => ({ key, name: named.get(key) ?? key, keywords: (members.get(key) as KeywordRow[]).map((row) => ({ keyword: row.keyword, volume: row.volume })) })), pages);
+      const groupOfTopic = new Map<string, string>();
+      for (const group of grouped) for (const topic of group.topics) groupOfTopic.set(topic, group.key);
+      const groups = grouped.map((group) => ({ key: group.key, name: group.name, topics: group.topics.length }));
       await ctx.runMutation(internal.topicMap.saveGroupsInternal, { buildId: args.buildId, groups });
 
       // Each topic's figures, for every website compared.
       const byKeyword = new Map<string, RankRow[]>();
       for (const rank of ranks) byKeyword.set(rank.keyword, [...(byKeyword.get(rank.keyword) ?? []), rank]);
-      const outside = grouped.value.outside;
+      const outside = new Set<string>();
       const extras = await saveScreenFigures(ctx, args.buildId, rows, byKeyword, state.sites.length, groupOfTopic, outside, pageOf);
       const topicRows = topicKeys.map((key) => {
         const list = members.get(key) as KeywordRow[];
@@ -488,6 +435,7 @@ export const finishStep = internalAction({
         return {
           ...extras.get(key),
           key,
+          name: named.get(key) ?? key,
           groupKey: groupOfTopic.get(key) as string,
           inBusiness: !outside.has(key),
           from: list.filter((row) => row.byAi).length < list.length / 2 ? "PAGES" as const : "AI" as const,
@@ -505,7 +453,7 @@ export const finishStep = internalAction({
         byPages: rows.filter((row) => row.topicKey && !row.byAi).length,
         byAi: rows.filter((row) => row.topicKey && row.byAi).length,
       };
-      const summary = `${counts.topics} topics in ${counts.groups} groups from ${counts.keywords} keywords: ${counts.byPages} placed by shared pages or last month, ${counts.byAi} by the AI, ${counts.brand} brand searches and ${counts.unrelated} unrelated left out. ${outside.size} topics are outside the business.`;
+      const summary = `${counts.topics} topics in ${counts.groups} groups from ${counts.keywords} keywords: ${counts.byPages} placed by the rules, ${counts.byAi} by Jev, ${counts.brand} brand searches and ${counts.unrelated} unrelated left out.`;
       await line("Topics saved", summary);
       await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId: args.buildId, counts });
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "MAP" });
@@ -578,96 +526,52 @@ export const fillScreenFigures = internalAction({
   },
 });
 
-/** The map may take a few minutes for a topic of hundreds of keywords; asked again once, it ends inside an action's ten. */
-const MAP_LIMIT_MS = 3.5 * 60 * 1000;
-const MAP_AGAIN = 1;
+/** A mapping step starts no new topic after this, well inside an action's ten minutes. */
+const MAP_STEP_MS = 4 * 60 * 1000;
 
 /**
- * Map one measured topic a step with the Topical Authority specialist, as its own advice run does
- * (`topicalAuthorityRun.writeTopicAdvice`), so the subtopics and the advice come from one map: the topic's keywords
- * into subtopics, each with the page that should answer it. It reads the facts the sections saved (Visibility,
- * Search Console's last three months, the site audit and each keyword's intent) and the Reading room's Topical
- * Authority articles. Google's questions are filed into the subtopics by code, by where Google showed them.
+ * Map the measured topics by rules (`utils/topicSubtopics.mapByRules`), as many as a step's minutes allow: each
+ * topic's keywords into subtopics, each with the page that should answer it, from the facts the sections saved
+ * (Visibility, Search Console's last three months, the site audit and each keyword's intent). Google's questions are
+ * filed into the subtopics by where Google showed them. No model is asked. Last month's map is carried on while few
+ * keywords came or went, so the advice can be carried on too.
  */
 export const mapStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
   returns: resultValidator,
   handler: async (ctx, args): Promise<Result> => {
+    const begun = Date.now();
     const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
     if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
-    const runId = state.runId;
-    const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
+    const { line, fail } = runTools(ctx, args.buildId, state.runId, state.companyId);
     try {
-      const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-      if (!member) return await fail("The Topical Authority specialist isn't made yet.");
       const measured = await readMeasured(ctx, args.buildId);
       const planned = new Set(await ctx.runQuery(internal.topicMap.plannedTopicsInternal, { buildId: args.buildId }));
       const waiting = measured.filter((topic) => !planned.has(topic.key));
-      const topic = waiting[0];
-      const host = state.sites[0]?.host ?? "";
-      // Last month's map carried on while little changed: nothing is asked, so the advice can be carried on too.
-      const facts = topic ? await topicFactsFor(ctx, state, topic) : null;
-      const carried = topic && facts ? await carriedMap(ctx, args.buildId, topic.key, facts.facts) : null;
-      if (topic && facts && carried) {
-        const subtopics = subtopicsOf(carried.map, facts.facts, facts.questions);
-        await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, map: carried.map, subtopics });
-        await line(`Carried on ${topic.name}'s map`, `Last month's ${subtopics.length} subtopics, as few of its ${facts.facts.keywords.length} keywords came or went. ${carried.added} new ones joined the subtopic sharing most of their words.`);
-      } else if (topic && facts) {
-        // Each topic's map is a run of the specialist's own, with its own log and spend limit, as its advice runs are. A
-        // step begun again goes on with the run it was asking on, whose answers so far are read back, not asked again.
-        const openRunId = await ctx.runQuery(internal.topicMap.openMapRunInternal, { buildId: args.buildId, topicKey: topic.key });
-        const mapRunId = openRunId ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: state.companyId, host, topic: topic.name, part: "MAP" });
-        if (!mapRunId) return await fail("The Topical Authority specialist is switched off in Admin → Agents.");
-        if (!openRunId) {
-          // Saved waiting, with its run, before it's asked: a plan with neither a map nor a failure is still to map.
-          const waitsSoFar = await ctx.runQuery(internal.topicMap.planWaitsInternal, { buildId: args.buildId, topicKey: topic.key });
-          await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, ...(waitsSoFar ? { waits: waitsSoFar } : {}), runId: mapRunId, subtopics: [] });
+      const ranks = waiting.length ? await readRanks(ctx, state.sites, state.locationCode) : { rows: [], rankedOn: null };
+      let mapped = 0;
+      for (const topic of waiting) {
+        if (Date.now() - begun > MAP_STEP_MS) break;
+        const facts = await topicFactsFor(ctx, state, topic, ranks);
+        const carried = await carriedMap(ctx, args.buildId, topic.key, facts.facts);
+        const map = carried?.map ?? mapByRules(facts.facts);
+        const faults = mapFaults(map, facts.facts);
+        mapped += 1;
+        if (faults.length) {
+          // Never expected of the rules: said, and the topic has no subtopics this month rather than a broken map.
+          const why = `Its map broke the rules: ${faults.slice(0, 6).join(" ")}`;
+          await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, failed: why, subtopics: [] });
+          await line(`${topic.name} couldn't be mapped`, why, true);
+          continue;
         }
-        const mapLine: Line = async (heading, detail, failed = false) => { await ctx.runMutation(internal.roleRuns.logRunLine, { runId: mapRunId, companyId: state.companyId, heading, detail, failed }); };
-        try {
-          const system = await systemFor(ctx, member, mapLine);
-          const run: AskRun = { runId: mapRunId, companyId: state.companyId, host };
-          const mapped = await askSpecialist<TopicMap>(ctx, run, member, `the map of ${topic.name}`, system(MAP_FORMAT), mapPrompt(facts.facts), MAP_LIMIT_MS, MAP_TOKENS, (answer) => {
-            const checked = checkMap(answer, facts.facts);
-            return { value: checked.map, faults: checked.faults };
-          }, MAP_AGAIN);
-          const settled = settleMap(mapped.value, mapped.faults, facts.facts);
-          const waits = settled || !mapped.busy ? 0 : (await ctx.runQuery(internal.topicMap.planWaitsInternal, { buildId: args.buildId, topicKey: topic.key })) + 1;
-          if (!settled && mapped.busy && waits < BUSY_WAITS) {
-            // Not an answer that broke the rules: the AI was too busy. The topic waits, and the step comes back to it.
-            await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, waits, runId: mapRunId, subtopics: [] });
-            await mapLine("The AI was too busy to answer", `${mapped.faults[0] ?? ""} It's asked again in ${BUSY_WAIT_MS / 60_000} minutes.`, true);
-            await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId: mapRunId, status: "FAILED", summary: `The AI was too busy to map ${topic.name}, so it's asked again in ${BUSY_WAIT_MS / 60_000} minutes.` });
-            await line(`${topic.name} waits for the AI`, `The AI was too busy to map it (${waits} of ${BUSY_WAITS} times). It's asked again in ${BUSY_WAIT_MS / 60_000} minutes.`, true);
-            await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "MAP", waitMs: BUSY_WAIT_MS });
-            await ctx.scheduler.runAfter(BUSY_WAIT_MS, internal.topicMapRun.mapStep, { buildId: args.buildId });
-            return { ok: true, buildId: args.buildId };
-          }
-          if (!settled) {
-            const why = mapped.busy
-              ? `The AI was too busy to map it ${BUSY_WAITS} times, ${BUSY_WAIT_MS / 60_000} minutes apart: ${mapped.faults[0] ?? ""}`
-              : `The map broke the rules twice: ${mapped.faults.slice(0, 6).join(" ")}`;
-            await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, failed: why, runId: mapRunId, subtopics: [] });
-            await mapLine(mapped.busy ? "The AI was too busy to answer" : "The map broke the rules twice", mapped.faults.slice(0, 12).join(" "), true);
-            await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId: mapRunId, status: "FAILED", summary: `${mapped.busy ? `The AI was too busy to map ${topic.name}` : `The map of ${topic.name} broke the rules twice`}, so it has no subtopics this month.` });
-            await line(`${topic.name} couldn't be mapped`, why, true);
-          } else {
-            const subtopics = subtopicsOf(settled.map, facts.facts, facts.questions);
-            await ctx.runMutation(internal.topicMap.savePlanInternal, {
-              buildId: args.buildId, topicKey: topic.key, facts: facts.facts, map: settled.map, ...(settled.mended ? { mended: settled.mended } : {}), runId: mapRunId, subtopics,
-            });
-            const pages = subtopics.filter((subtopic) => ["MAIN", "OWN", "NEW"].includes(subtopic.page.kind)).length;
-            const said = `${subtopics.length} subtopics on ${pages} pages from ${facts.facts.keywords.length} keywords, the main page ${settled.map.main}.${settled.mended ? ` ${settled.mended} keywords it didn't place are counted as left out.` : ""}${facts.cut ? " The topic was too big to keep every tracked website's place, so each keyword kept its best 3." : ""}${mapped.faults.length && !settled.mended ? ` Faults left: ${mapped.faults.slice(0, 3).join(" ")}` : ""}`;
-            await mapLine("Mapped the topic", said, mapped.faults.length > 0 && !settled.mended);
-            await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId: mapRunId, status: "SUCCESS", summary: `Mapped ${topic.name} on ${host}: ${said}` });
-            await line(`Mapped ${topic.name}`, said, mapped.faults.length > 0 && !settled.mended);
-          }
-        } catch (error) {
-          await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId: mapRunId, status: "FAILED", summary: failureSummary(error) });
-          throw error;
-        }
+        const subtopics = subtopicsOf(map, facts.facts, facts.questions);
+        await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, map, subtopics });
+        const pages = subtopics.filter((subtopic) => ["MAIN", "OWN", "NEW"].includes(subtopic.page.kind)).length;
+        await line(carried ? `Carried on ${topic.name}'s map` : `Mapped ${topic.name}`, carried
+          ? `Last month's ${subtopics.length} subtopics, as few of its ${facts.facts.keywords.length} keywords came or went. ${carried.added} new ones joined the subtopic sharing most of their words.`
+          : `${subtopics.length} subtopics on ${pages} pages from ${facts.facts.keywords.length} keywords, the main page ${map.main}.${facts.cut ? " The topic was too big to keep every tracked website's place, so each keyword kept its best 3." : ""}`);
       }
-      const left = waiting.length - (topic ? 1 : 0);
+      const left = waiting.length - mapped;
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: left ? "MAP" : "READ" });
       await ctx.scheduler.runAfter(0, left ? internal.topicMapRun.mapStep : internal.topicMapRun.readStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };
@@ -683,14 +587,14 @@ type BuildState = { companyWebsiteId: Id<"companyWebsites">; month: string; loca
 async function carriedMap(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, topicKey: string, facts: TopicFacts) {
   const previous = await ctx.runQuery(internal.topicMap.previousPlanInternal, { buildId, topicKey });
   const carried = previous ? carryMap(previous, facts) : null;
-  return carried && checkMap(carried.map, facts).faults.length === 0 ? carried : null;
+  return carried && mapFaults(carried.map, facts).length === 0 ? carried : null;
 }
 
 /** One topic's facts, from what the sections saved, and the questions Google showed for each of its keywords this month. */
-async function topicFactsFor(ctx: ActionCtx, state: BuildState, topic: { name: string; keywords: readonly { keyword: string; volume: number }[] }) {
+async function topicFactsFor(ctx: ActionCtx, state: BuildState, topic: { name: string; keywords: readonly { keyword: string; volume: number }[] }, read: { rows: readonly RankRow[]; rankedOn: string | null }) {
   const words = topic.keywords.map((row) => row.keyword);
   const inTopic = new Set(words);
-  const { rows, rankedOn } = await readRanks(ctx, state.sites, state.locationCode);
+  const { rows, rankedOn } = read;
   const ranks = rows.filter((rank) => inTopic.has(rank.keyword)).map((rank) => ({ site: rank.site, keyword: rank.keyword, page: rank.page, position: rank.position }));
   const own = state.sites[0] as Site;
   const sc = await ctx.runQuery(internal.topicFacts.searchConsoleFactsInternal, { companyWebsiteId: state.companyWebsiteId, keywords: words });

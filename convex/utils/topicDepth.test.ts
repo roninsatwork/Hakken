@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { ADVICE_RULES, carriesOn, checkDepth, depthPrompt, sameStanding, withoutNotices, type Standing } from "./topicDepth";
+import { ADVICE_RULES, carriesOn, depthByWords, sameStanding, withoutNotices, type Standing } from "./topicDepth";
 import type { TopicMap } from "./topicalAuthority";
 
 const map: TopicMap = {
@@ -15,26 +15,26 @@ const pages = [
   { id: "w2", host: "kyan.com", url: "https://kyan.com/apps/", headings: [], text: "Apps and Flutter." },
 ];
 
-describe("Depth: the subtopics each main page answers", () => {
-  test("the prompt names the subtopics to answer, never one left out", () => {
-    const prompt = depthPrompt("App development", map, pages);
-    expect(prompt).toContain("s1 App cost: what an app costs");
-    expect(prompt).not.toContain("Apps in Leeds");
-    expect(prompt).toContain("Headings: none");
+const searches = ["how much does an app cost", "app cost uk", "flutter app developers", "app developers leeds"];
+
+describe("Depth: the subtopics each main page answers, by its words", () => {
+  test("a heading holding a subtopic's main words answers it, endings and kind words aside", () => {
+    const covered = depthByWords(map, searches, pages);
+    // "What an app costs" holds app and cost; Flutter is only said once in passing, in one block.
+    expect(covered.get("w1")).toEqual(["s1"]);
+    expect(covered.get("w2")).toEqual([]);
   });
 
-  test("each page's subtopics, a left-out or unknown one refused, a missing page said", () => {
-    const checked = checkDepth({ pages: [{ page: "w1", covers: ["s1", "s3", "s1"] }, { page: "w9", covers: [] }] }, map, pages);
-    expect(checked.value).toEqual(new Map([["w1", ["s1"]]]));
-    expect(checked.faults).toEqual([
-      'w1 names "s3", which isn\'t one of the subtopics.',
-      '"w9" isn\'t one of the pages, or comes twice.',
-      "These pages have no answer: w2.",
-    ]);
+  test("two blocks of a page's own words answer a subtopic where no heading does; one is a word in passing", () => {
+    const flutter = [{ id: "w1", host: "kyan.example", url: "https://kyan.example/apps/", headings: [], text: "We are Flutter app developers.\n\nOur Flutter apps run on every phone." }];
+    expect(depthByWords(map, searches, flutter).get("w1")).toEqual(["s2"]);
+    const once = [{ ...flutter[0], text: "We are Flutter app developers.\n\nWe build apps." }];
+    expect(depthByWords(map, searches, once).get("w1")).toEqual([]);
   });
 
-  test("no list is no answer", () => {
-    expect(checkDepth({}, map, pages).value).toBeNull();
+  test("a subtopic left out is never counted, and a cookie notice answers nothing", () => {
+    const leeds = [{ id: "w1", host: "kyan.example", url: "https://kyan.example/apps/", headings: ["App developers in Leeds"], text: "We use cookies. Accept or manage your app cost preferences.\n\nApp cost cookie." }];
+    expect(depthByWords(map, searches, leeds).get("w1")).toEqual([]);
   });
 });
 

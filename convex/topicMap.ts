@@ -15,7 +15,7 @@ import { MOST_TRACKED } from "./utils/topicCounts";
 
 /**
  * Reads and saves for Insights' topic map (topicMapSchema.ts). The sorting itself is `topicMapRun.ts`; the rules it
- * follows are `utils/topicMap.ts`.
+ * follows are `utils/topicRules.ts` and `utils/topicMap.ts`.
  */
 
 const ROLE = "INSIGHTS_TOPICAL_AUTHORITY" as const;
@@ -364,18 +364,8 @@ export const plannedTopicsInternal = internalQuery({
   returns: v.array(v.string()),
   handler: async (ctx, args) => {
     const rows = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId)).take(MOST_PLANS);
-    // A plan with neither a map nor a failure is waiting for the AI, so it's still to map.
+    // A plan with neither a map nor a failure is still to map: a build from before 8 December 2026 waiting for the AI.
     return rows.filter((row) => row.map || row.failed).map((row) => row.topicKey);
-  },
-});
-
-/** Times the AI was too busy to map a topic in this build. */
-export const planWaitsInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.number(),
-  handler: async (ctx, args) => {
-    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
-    return plan?.waits ?? 0;
   },
 });
 
@@ -459,6 +449,8 @@ export const finishTopicsInternal = internalMutation({
     buildId: v.id("insightTopicBuilds"),
     topics: v.array(v.object({
       key: v.string(), groupKey: v.string(), inBusiness: v.boolean(), from: v.union(v.literal("PAGES"), v.literal("AI")),
+      /** Named again from the keywords it holds once Jev has checked them. */
+      name: v.optional(v.string()),
       keywords: v.number(), volume: v.number(), sites: v.array(topicSiteFiguresValidator),
       missing: v.optional(v.number()), missingVolume: v.optional(v.number()), links: v.optional(v.array(v.object({ key: v.string(), shared: v.number() }))),
     })),
@@ -602,20 +594,6 @@ export const watchBuild = internalMutation({
       ADVISE: internal.topicAdviceRun.adviseStep, BRIEF: internal.topicAdviceRun.briefStep, PLAIN: internal.topicAdviceRun.plainStep }[build.stage];
     await ctx.scheduler.runAfter(0, step, { buildId: args.buildId });
     return null;
-  },
-});
-
-/**
- * The run a topic's map was being asked on, while it's still running: a mapping step begun again asks on the same run,
- * so the answers it already had are read back rather than asked for again (`insightsAsk.ask`).
- */
-export const openMapRunInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.union(v.null(), v.id("agentRuns")),
-  handler: async (ctx, args) => {
-    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
-    if (!plan?.runId || plan.map || plan.failed) return null;
-    return (await ctx.db.get(plan.runId))?.status === "RUNNING" ? plan.runId : null;
   },
 });
 

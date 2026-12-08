@@ -31,11 +31,16 @@ export function useTopicsLinks(siteId: string, topics: readonly Topic[], groups:
   ];
 }
 
-/** A topic's own page: the keywords it misses and ranks for, its pages, links, Google's questions and AI Overviews. */
+/**
+ * A topic's own page: What to do first, as the eye says where the topic stands and leaves the advice to that box
+ * (topical-authority-cheap-plan-2026-12-08.md), then the keywords it misses and ranks for, its pages, links, Google's
+ * questions and AI Overviews.
+ */
 export function useTopicLinks(siteId: string, topicKey: string, topic: string) {
   const detail = useTranslations("insights.topics.detail");
   const boards = useTranslations("insights.topics.topic");
   return [
+    { label: boards("advice.title"), href: `${topicHref(siteId, topicKey)}#what-to-do` },
     { label: detail("keys.missingTitle", { topic }), href: topicPartHref(siteId, topicKey, "missing") },
     { label: detail("keys.rankedTitle", { topic }), href: topicPartHref(siteId, topicKey, "keywords") },
     { label: detail("pages.title", { topic }), href: topicPartHref(siteId, topicKey, "pages") },

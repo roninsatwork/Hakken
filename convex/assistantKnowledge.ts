@@ -339,6 +339,24 @@ export type AssistantReading = {
 };
 
 /**
+ * The platform's own wiki on one subject, for work that answers nobody in a conversation: Topical Authority's writer
+ * reads what the agents were taught about topical authority (topical-authority-cheap-plan-2026-12-08.md). No company's
+ * pages, as `includeCustomerPages` is off. Read here so the wiki is read in one place.
+ */
+export async function readPlatformWiki(
+  ctx: ActionCtx,
+  args: { query: string; maxChars: number; agentId?: Id<"agents"> },
+): Promise<{ context: string; pageKeys: string[] }> {
+  const read = await ctx.runAction(internal.wikiActions.selectWikiContextForQuery, {
+    query: args.query,
+    includeCustomerPages: false,
+    maxChars: args.maxChars,
+    ...(args.agentId ? { agentId: args.agentId } : {}),
+  });
+  return { context: read.context, pageKeys: read.pageKeys };
+}
+
+/**
  * Everything looked up for one question.
  *
  * Fail-open throughout, as every door always was: a search that fails is

@@ -3,8 +3,8 @@ import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { partValidator, topicAdviceValidator, topicBriefValidator, topicMapValidator, topicPageRowValidator } from "./topicMapSchema";
 import { DEPTH_TEXT_CHARS } from "./utils/topicDepth";
-import { readBudget } from "./utils/topicPages";
-import { topicFactsValidator } from "./utils/topicalAuthority";
+import { pageKey, readBudget } from "./utils/topicPages";
+import { MOST_SUBTOPICS, pageKeyOf, topicFactsValidator } from "./utils/topicalAuthority";
 
 /**
  * Reads and saves for each measured topic's Depth, advice and briefs (`topicAdviceRun.ts`), after the build has mapped,
@@ -15,6 +15,12 @@ import { topicFactsValidator } from "./utils/topicalAuthority";
 const PLANS_READ = 100;
 /** Pages looked up at once. */
 const LOOKUP_MOST = 200;
+/** Tracked websites' pages a topic's briefs read the headings of: one set against each page of the plan, and the page first for the most. */
+const HEADED_PAGES_MOST = 30;
+/** Google's questions kept for each subtopic's brief: the outline lists fewer. */
+const QUESTIONS_MOST = 20;
+/** Headings kept for each page: the outline lists fewer. */
+const HEADINGS_MOST = 30;
 
 /** Where each measured topic has got to: its map, advice and briefs, in the order the topics were mapped. */
 export const adviceStateInternal = internalQuery({
@@ -222,5 +228,48 @@ export const saveAdviceInternal = internalMutation({
     if (held) await ctx.db.patch(held._id, { ...fields, at: Date.now() });
     else await ctx.db.insert("insightTopicAdvice", { buildId, topicKey, rows: [], ...fields, at: Date.now() });
     return null;
+  },
+});
+
+/**
+ * What code adds to a topic's brief outlines from the month's saved reads (topical-authority-cheap-plan-2026-12-08.md,
+ * item 5): Google's questions on each subtopic's keywords, by its id in the map, and the headings on the tracked
+ * websites' pages each brief is set against, from the pages read this month (`topicPageReads`). A page not read this
+ * month has none, and its brief goes without. A page read is a big row, so it stops once it has read as much as one
+ * query may.
+ */
+export const briefExtrasInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), month: v.string(), pages: v.array(v.object({ host: v.string(), page: v.string() })) },
+  returns: v.object({
+    questions: v.array(v.object({ id: v.string(), questions: v.array(v.string()) })),
+    headings: v.array(v.object({ key: v.string(), headings: v.array(v.string()) })),
+  }),
+  handler: async (ctx, args) => {
+    const subtopics = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(MOST_SUBTOPICS);
+    const questions = subtopics.flatMap((sub) => (sub.mapId && sub.questions.length ? [{ id: sub.mapId, questions: sub.questions.slice(0, QUESTIONS_MOST) }] : []));
+    const parts = await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(100);
+    const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
+    const budget = readBudget();
+    const headings: { key: string; headings: string[] }[] = [];
+    const done = new Set<string>();
+    for (const page of args.pages.slice(0, HEADED_PAGES_MOST)) {
+      const key = pageKeyOf(page.host, page.page);
+      if (done.has(key) || budget.spent()) continue;
+      done.add(key);
+      // The address as the build saved it among the website's ranking pages, else as it's named: a page read is kept by
+      // the address it was asked for.
+      const wanted = pageKey(`https://${bare(page.host)}${page.page}`);
+      const saved = parts.find((part) => bare(part.host) === bare(page.host))?.pages.find((url) => pageKey(url) === wanted);
+      const urls = [...new Set([saved, `https://www.${bare(page.host)}${page.page}`, `https://${bare(page.host)}${page.page}`].filter((url): url is string => !!url))];
+      for (const url of urls) {
+        const read = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+        budget.add(read);
+        if (read?.status !== "READ") continue;
+        const list = read.headings.filter((heading) => heading.level >= 1 && heading.level <= 3).map((heading) => heading.text.trim()).filter(Boolean);
+        if (list.length) headings.push({ key, headings: list.slice(0, HEADINGS_MOST) });
+        break;
+      }
+    }
+    return { questions, headings };
   },
 });

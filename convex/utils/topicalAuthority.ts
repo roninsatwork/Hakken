@@ -1,6 +1,6 @@
 import { v, type Infer } from "convex/values";
 import { classifyProviderError } from "../aiProviderRetryService";
-import { fillFacts, type Fact } from "./insightFacts";
+import { fillFacts, formatFact, type Fact } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
 import { readingAge, writingFaults } from "./writingRules";
 import { searchesOnce } from "./searchFamilies";
@@ -8,72 +8,26 @@ import { searchesOnce } from "./searchFamilies";
 /**
  * The Topical Authority specialist (topical-authority-agent-2026-12-06.md; Anthony, 2026-12-06: "its obvious that you
  * dont understand topical authority and we need to train a special topical authority agent"). Kept free of Convex
- * functions, so the run and the tests share one copy: what it reads from the Reading room, the topic's figures it is handed,
+ * functions, so the run and the tests share one copy: what it reads from the global wiki, the topic's figures it is handed,
  * the three answers it gives (the topic's map, its advice, then each page's brief) and the checks each answer must pass.
  */
-
-/** The Reading room's topic whose articles teach it, ours and the web's: added in Admin → Knowledge. */
-export const TOPICAL_AUTHORITY_TOPIC = "TOPICAL_AUTHORITY";
 
 /** Hakken's reading age (AGENTS.md): every paragraph the specialist writes is measured against it. */
 export const MOST_AGE = 12;
 
-// ── What it reads from the Reading room ─────────────────────────────────────
+// ── What it knows ──────────────────────────────────────────────────────────
 
 /**
- * The most of one article it reads, and of all of them together: about 25 long articles. The run's log names any
- * article cut short or left out, newest kept first, so a limit is never hidden (Anthony, 2026-12-06: "so I can keep
- * adding to it").
+ * What it knows of topical authority comes from the global wiki's short pages, learnt once from the Reading room
+ * articles ticked "Teaches the agents" (topical-authority-cheap-plan-2026-12-08.md: "the writer reads the wiki's short
+ * pages, never the articles in full"). Until 8 December 2026 every map, advice and brief call read every article whole,
+ * up to 150,000 characters, about 43,000 of a What to do call's 49,000 tokens. The most of the wiki it reads at once:
+ * about 3,000 tokens, a few of its pages.
  */
-export const ARTICLE_CHARS = 40_000;
-export const KNOWLEDGE_CHARS = 150_000;
+export const WIKI_KNOWLEDGE_CHARS = 12_000;
 
-/** One article from the Reading room's Topical Authority topic, as the specialist reads it. */
-export type TopicArticle = { title: string; from: string; url?: string; text: string; chars: number };
-
-/** The articles that fit, each cut to `ARTICLE_CHARS`, and the titles cut short or left out. */
-export function fitArticles(articles: readonly TopicArticle[], most = KNOWLEDGE_CHARS): { read: TopicArticle[]; cut: string[]; left: string[] } {
-  const read: TopicArticle[] = [];
-  const cut: string[] = [];
-  const left: string[] = [];
-  let used = 0;
-  for (const article of articles) {
-    if (used + article.text.length > most) {
-      left.push(article.title);
-      continue;
-    }
-    used += article.text.length;
-    read.push(article);
-    if (article.chars > article.text.length) cut.push(article.title);
-  }
-  return { read, cut, left };
-}
-
-/** A line that starts what follows an article on its page: related posts, sharing, sign-ups, the author's box. */
-const TAIL = /^(?:#{1,6}\s*)?(?:\*\*)?\s*(?:related (?:content|posts|articles)|keep learning|you might also like|more from|share(?: this)?\b|subscribe\b|newsletter|get my .{0,40} by email|let.s talk|about the author|post by\b|leave a (?:comment|reply))/i;
-
-const plain = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-
-/**
- * An article's own words, as kept in Knowledge: from its title's heading (else its first heading) to the line that
- * starts what follows it on the page. Firecrawl keeps the whole page, and the Ahrefs article's copy began with 536 lines
- * of its cookie banner (6 December 2026). Words pasted by hand, with no headings, are read whole.
- */
-export function articleText(title: string, body: string): string {
-  const lines = body.split("\n");
-  const wanted = plain(title);
-  let start = lines.findIndex((line) => /^#{1,2}\s/.test(line) && plain(line.replace(/^#+/, "")) === wanted);
-  if (start < 0) start = lines.findIndex((line) => /^#\s/.test(line));
-  if (start < 0) start = 0;
-  let end = lines.length;
-  for (let at = start + 1; at < lines.length; at += 1) {
-    if (TAIL.test(lines[at].trim())) {
-      end = at;
-      break;
-    }
-  }
-  return lines.slice(start, end).join("\n").replace(/\n{3,}/g, "\n\n").trim();
-}
+/** What it asks the global wiki for: the method, never a website's figures. */
+export const WIKI_KNOWLEDGE_QUESTION = "Topical authority: how to cover a topic, topic clusters, main pages and subtopic pages, internal links between them, proof and freshness, and what a page brief should say.";
 
 // ── The topic's figures it is handed ───────────────────────────────────────
 
@@ -412,7 +366,7 @@ export function firstPage(keywords: readonly number[], facts: TopicFacts): { hos
   return [...counts.values()].sort((a, b) => b.first - a.first)[0] ?? null;
 }
 
-const fact = (key: string, value: number, label: string, source: Fact["source"] = "market", unit: Fact["unit"] = "count"): Fact => ({ key, value, unit, source, label });
+export const fact = (key: string, value: number, label: string, source: Fact["source"] = "market", unit: Fact["unit"] = "count"): Fact => ({ key, value, unit, source, label });
 
 /**
  * Every figure the advice may name, each by its key: the topic's, each website's, each page's and each subtopic's.
@@ -510,7 +464,7 @@ export function mapLines(map: TopicMap, rows: readonly PageRow[], facts: TopicFa
 // ── The second answer: the advice ──────────────────────────────────────────
 
 /** How every paragraph the specialist writes is written, in the advice and in each page's brief. */
-const WRITING_RULES = [
+export const WRITING_RULES = [
   "Every paragraph is 4 to 6 sentences at a reading age of 12 or under: short sentences and plain words.",
   "Name figures only by their keys in double square brackets, such as [[p1.missing]]: never type a number. Places on Google are said in words, such as \"4th to 15th\" or \"the top 3\". Name a page by its address and a keyword in quotation marks as people search it.",
   "No dashes between ideas, no colon joining two ideas, no semicolons and no comma before the \"and\" that ends a list.",
@@ -533,7 +487,7 @@ export const ADVICE_FORMAT = [
   "Then write the advice. Reply with only JSON: {\"stand\": [ ... ], \"steps\": [ ... ], \"pages\": [ ... ]}.",
   "\"stand\": one or two paragraphs on where the website stands in the topic against its tracked websites.",
   "\"steps\": What to do, in the order to do it, 5 to 12 steps. Each step: {\"title\": at most 10 words saying what to do and where, \"page\": the id of the page it is about (\"p1\") or null, \"paragraphs\": 2 to 4 paragraphs}. One step for each page that needs work, the most at stake first. Then one for what to leave out, if anything is left out. Then one for the links between the pages. Then one for how to tell it is working.",
-  "\"pages\": one for each page: {\"page\": \"p1\", \"target\": the id of the keyword the page is built round, from that page's keywords, \"why\": one sentence on what the page must do}.",
+  "\"pages\": one for each page: {\"page\": \"p1\", \"target\": the id of the keyword the page is built round, from the keywords listed for that page, \"why\": one sentence on what the page must do}.",
   "Each step says what to change, on which page, and against which tracked website's page.",
   ...WRITING_RULES,
 ].join("\n");
@@ -581,7 +535,20 @@ export function lineFaults(where: string, line: string, facts: ReadonlyMap<strin
   return faults;
 }
 
-type LineCheck = (where: string, line: string, paragraph: boolean) => string[];
+/** A line's check: its faults, after any the caller found first (a title of more than 10 words). */
+type LineCheck = (where: string, line: string, paragraph: boolean, first?: readonly string[]) => string[];
+
+/** A written line and its own faults: where its checks name it, and its words as written, each figure still a key. */
+export type LineFault = { where: string; text: string; paragraph: boolean; faults: string[] };
+
+/** A line check that keeps each line at fault, so only those lines are asked for again (`mendPrompt`). */
+function keeping(check: (where: string, line: string, paragraph: boolean) => string[], kept: LineFault[]): LineCheck {
+  return (where, line, paragraph, first = []) => {
+    const faults = [...first, ...check(where, line, paragraph)];
+    if (faults.length) kept.push({ where, text: line, paragraph, faults });
+    return faults;
+  };
+}
 
 /** Every address a line names: a path such as "/web-design-london/", on its own or after a website such as pixelfield.co.uk. */
 export function namedAddresses(line: string): Array<{ host: string | null; path: string }> {
@@ -614,60 +581,105 @@ function addressFaults(where: string, line: string, isHeld: (host: string | null
   return unknown.length ? [`${where} names ${[...new Set(unknown)].join(", ")}, which isn't in the facts: name only pages the facts list.`] : [];
 }
 
-/** One step of what to do read and checked: a title of at most 10 words and 2 to 4 paragraphs, each figure filled in. */
-function readStep(item: Record<string, unknown> | undefined, where: string, lineFaultsOf: LineCheck, fill: (line: string) => string): BriefStep & { faults: string[] } {
+/**
+ * One step read and checked: a title of at most 10 words and 2 to 4 paragraphs, each figure filled in. `whole` is what
+ * no one line can mend (no title, too few paragraphs), and `raw` the step as written, its figures still keys.
+ */
+function readStep(item: Record<string, unknown> | undefined, where: string, lineFaultsOf: LineCheck, fill: (line: string) => string): BriefStep & { faults: string[]; whole: string[]; raw: BriefStep } {
   const faults: string[] = [];
+  const whole: string[] = [];
   const title = text(item?.title, 160);
-  if (!title) faults.push(`${where} has no title.`);
-  else {
-    if (title.split(/\s+/).length > 10) faults.push(`${where}'s title has more than 10 words.`);
-    faults.push(...lineFaultsOf(`${where}'s title`, title, false));
-  }
+  if (!title) {
+    whole.push(`${where} has no title.`);
+    faults.push(`${where} has no title.`);
+  } else faults.push(...lineFaultsOf(`${where}'s title`, title, false, title.split(/\s+/).length > 10 ? [`${where}'s title has more than 10 words.`] : []));
   const paragraphs = (Array.isArray(item?.paragraphs) ? item.paragraphs : []).map((line) => text(line, 2000)).filter(Boolean);
-  if (paragraphs.length < 2 || paragraphs.length > 4) faults.push(`${where} has ${paragraphs.length} paragraphs: write 2 to 4.`);
+  if (paragraphs.length < 2 || paragraphs.length > 4) {
+    whole.push(`${where} has ${paragraphs.length} paragraphs: write 2 to 4.`);
+    faults.push(`${where} has ${paragraphs.length} paragraphs: write 2 to 4.`);
+  }
   paragraphs.forEach((line, index) => faults.push(...lineFaultsOf(`${where}, paragraph ${index + 1}`, line, true)));
-  return { title: fill(title), paragraphs: paragraphs.map(fill), faults };
+  return { title: fill(title), paragraphs: paragraphs.map(fill), faults, whole, raw: { title, paragraphs } };
 }
+
+/** The advice as the model gave it, tidied, its figures still keys: what its lines are mended in and checked again. */
+export type AdviceAnswer = { stand: string[]; steps: Array<{ title: string; page: unknown; paragraphs: string[] }>; pages: Array<Record<string, unknown>> };
+
+/**
+ * The advice checked: `faults` is every fault, `whole` those no one line can mend (too few steps, a page with no step),
+ * which have it asked for again whole, and `lines` each line at fault, which alone are asked for again (`mendPrompt`).
+ */
+export type AdviceChecked = { advice: Advice | null; faults: string[]; whole: string[]; lines: LineFault[]; raw: AdviceAnswer | null };
 
 /**
  * The advice read and checked, every figure filled in from its key: the faults are said so the specialist can be
  * asked again with them, and the advice is kept with its keys showing wherever a figure isn't held.
  */
-export function checkAdvice(answer: unknown, rows: readonly PageRow[], facts: TopicFacts, held: ReadonlyMap<string, Fact>): { advice: Advice | null; faults: string[] } {
+export function checkAdvice(answer: unknown, rows: readonly PageRow[], facts: TopicFacts, held: ReadonlyMap<string, Fact>): AdviceChecked {
   const raw = answer as { stand?: unknown; steps?: unknown; pages?: unknown } | null;
-  if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return { advice: null, faults: ["The answer has no steps."] };
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return { advice: null, faults: ["The answer has no steps."], whole: ["The answer has no steps."], lines: [], raw: null };
   const faults: string[] = [];
+  const whole: string[] = [];
+  const lines: LineFault[] = [];
+  const structure = (fault: string) => {
+    faults.push(fault);
+    whole.push(fault);
+  };
   const fill = (line: string) => fillFacts(line, held).text;
   const searches = new Set(facts.keywords.map((row) => row.search.toLowerCase().trim()));
   const isHeld = heldAddresses(facts, rows.map((row) => row.path));
-  const lineFaultsOf: LineCheck = (where, line, paragraph) => [...lineFaults(where, line, held, paragraph, searches), ...addressFaults(where, line, isHeld)];
+  const lineFaultsOf = keeping((where, line, paragraph) => [...lineFaults(where, line, held, paragraph, searches), ...addressFaults(where, line, isHeld)], lines);
   const stand = (Array.isArray(raw.stand) ? raw.stand : []).map((line) => text(line, 2000)).filter(Boolean);
-  if (stand.length < 1 || stand.length > 2) faults.push(`"stand" has ${stand.length} paragraphs: write 1 or 2.`);
+  if (stand.length < 1 || stand.length > 2) structure(`"stand" has ${stand.length} paragraphs: write 1 or 2.`);
   stand.forEach((line, at) => faults.push(...lineFaultsOf(`Where you stand, paragraph ${at + 1}`, line, true)));
   const ids = new Set(rows.map((row) => row.id));
   const steps: AdviceStep[] = [];
+  const written: AdviceAnswer["steps"] = [];
   const items = raw.steps as Array<Record<string, unknown>>;
-  if (items.length < 5 || items.length > 12) faults.push(`There are ${items.length} steps: write 5 to 12.`);
+  if (items.length < 5 || items.length > 12) structure(`There are ${items.length} steps: write 5 to 12.`);
   items.forEach((item, at) => {
     const where = `Step ${at + 1}`;
     const step = readStep(item, where, lineFaultsOf, fill);
     faults.push(...step.faults);
+    whole.push(...step.whole);
     const page = typeof item?.page === "string" && ids.has(item.page) ? item.page : null;
-    if (typeof item?.page === "string" && !ids.has(item.page)) faults.push(`${where} is about a page id that isn't held: ${item.page}.`);
+    if (typeof item?.page === "string" && !ids.has(item.page)) structure(`${where} is about a page id that isn't held: ${item.page}.`);
     steps.push({ title: step.title, page, paragraphs: step.paragraphs });
+    written.push({ title: step.raw.title, page: item?.page ?? null, paragraphs: step.raw.paragraphs });
   });
-  for (const row of rows) if (row.kind !== "MAIN" && !steps.some((step) => step.page === row.id)) faults.push(`No step is about ${row.id} ${row.path}.`);
+  for (const row of rows) if (row.kind !== "MAIN" && !steps.some((step) => step.page === row.id)) structure(`No step is about ${row.id} ${row.path}.`);
+  const listed = (Array.isArray(raw.pages) ? raw.pages : []).filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === "object");
   const pages: Advice["pages"] = [];
   for (const row of rows) {
-    const item = (Array.isArray(raw.pages) ? raw.pages : []).find((entry: Record<string, unknown>) => entry?.page === row.id) as Record<string, unknown> | undefined;
+    const item = listed.find((entry) => entry.page === row.id);
     const target = typeof item?.target === "string" && /^k\d+$/.test(item.target) ? Number(item.target.slice(1)) - 1 : -1;
-    if (!item) faults.push(`"pages" has nothing for ${row.id}.`);
-    else if (!row.keywords.includes(target)) faults.push(`${row.id}'s target must be one of its own keywords' ids.`);
+    if (!item) structure(`"pages" has nothing for ${row.id}.`);
+    else if (!row.keywords.includes(target)) structure(`${row.id}'s target must be one of its own keywords' ids.`);
     const why = text(item?.why, 400);
     if (item && why) faults.push(...lineFaultsOf(`${row.id}'s why`, why, false));
     pages.push({ page: row.id, path: row.path, target: target >= 0 && target < facts.keywords.length ? facts.keywords[target].search : "", why: fill(why) });
   }
-  return { advice: { stand: stand.map(fill), steps, pages }, faults };
+  return { advice: { stand: stand.map(fill), steps, pages }, faults, whole, lines, raw: { stand, steps: written, pages: listed } };
+}
+
+/** Each line of the advice as written, by where its checks name it, and how to put new words in its place. */
+function adviceSlots(answer: AdviceAnswer): Map<string, (words: string) => void> {
+  const slots = new Map<string, (words: string) => void>();
+  answer.stand.forEach((_, at) => slots.set(`Where you stand, paragraph ${at + 1}`, (words) => { answer.stand[at] = words; }));
+  answer.steps.forEach((step, at) => {
+    slots.set(`Step ${at + 1}'s title`, (words) => { step.title = words; });
+    step.paragraphs.forEach((_, line) => slots.set(`Step ${at + 1}, paragraph ${line + 1}`, (words) => { step.paragraphs[line] = words; }));
+  });
+  for (const entry of answer.pages) if (typeof entry.page === "string") slots.set(`${entry.page}'s why`, (words) => { entry.why = words; });
+  return slots;
+}
+
+/** The advice as written with each mended line in its place: nothing else moves. */
+export function mendAdvice(answer: AdviceAnswer, fixes: ReadonlyMap<string, string>): AdviceAnswer {
+  const copy = JSON.parse(JSON.stringify(answer)) as AdviceAnswer;
+  const slots = adviceSlots(copy);
+  for (const [where, words] of fixes) slots.get(where)?.(words);
+  return copy;
 }
 
 // ── The third answer: each page's brief ────────────────────────────────────
@@ -708,13 +720,60 @@ export function briefFacts(facts: TopicFacts): Fact[] {
   return facts.keywords.flatMap((row, at) => (row.volume === null ? [] : [fact(`${keywordId(at)}.searches`, row.volume, `searches a month on "${row.search}"`)]));
 }
 
-const KIND_WORDS = { MAIN: "the main page", OWN: "a page the website has", NEW: "a new page" } as const;
+export const KIND_WORDS = { MAIN: "the main page", OWN: "a page the website has", NEW: "a new page" } as const;
 
-/** The prompt for some of the briefs: the plan, the figures every brief may name, then each brief's page in full. */
-export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Advice, facts: TopicFacts, held: readonly Fact[], wanted: readonly BriefFor[]): string {
+/**
+ * What code adds to each brief's outline from the month's saved reads (topical-authority-cheap-plan-2026-12-08.md, item
+ * 5): Google's questions on each subtopic's keywords, by the subtopic's id in the map, and the headings on the tracked
+ * websites' pages set against it, by `pageKeyOf`.
+ */
+export type BriefExtras = { questions: ReadonlyMap<string, readonly string[]>; headings: ReadonlyMap<string, readonly string[]> };
+export const NO_EXTRAS: BriefExtras = { questions: new Map(), headings: new Map() };
+
+/** A website's page as its headings are kept: the website without "www." and the address with one closing slash. */
+export const pageKeyOf = (host: string, page: string) => `${host.toLowerCase().replace(/^www\./, "")}${samePage(page)}`;
+
+/** The most of each a brief's outline lists: the rest of a page's keywords are its figures' to count, never to list. */
+export const OUTLINE_KEYWORDS = 12;
+const OUTLINE_QUESTIONS = 8;
+const OUTLINE_HEADINGS = 15;
+/** How much of what the topic's advice says about a page its brief reads: enough to agree with it. */
+const ADVICE_SAID_CHARS = 320;
+
+const ordinal = (place: number) => `${place}${place % 100 >= 11 && place % 100 <= 13 ? "th" : place % 10 === 1 ? "st" : place % 10 === 2 ? "nd" : place % 10 === 3 ? "rd" : "th"}`;
+
+/** A brief's keywords to cover: its target first, then the most searched, `OUTLINE_KEYWORDS` at most. */
+export function outlineKeywords(keywords: readonly number[], facts: TopicFacts, target?: string): number[] {
+  const volume = (at: number) => facts.keywords[at].volume ?? -1;
+  const sorted = [...keywords].sort((a, b) => volume(b) - volume(a) || a - b);
+  const wanted = target ? sorted.find((at) => facts.keywords[at].search.toLowerCase() === target.toLowerCase()) : undefined;
+  return [...(wanted === undefined ? [] : [wanted]), ...sorted.filter((at) => at !== wanted)].slice(0, OUTLINE_KEYWORDS);
+}
+
+/** One keyword as a brief's outline lists it: its searches by key, your place and the best tracked website's. */
+function outlineLine(facts: TopicFacts, at: number): string {
+  const row = facts.keywords[at];
+  const best = [...row.sites].sort((a, b) => a.place - b.place)[0];
+  return [
+    `${keywordId(at)} "${row.search}"`,
+    row.volume === null ? "searches unknown" : `[[${keywordId(at)}.searches]] = ${COUNT.format(row.volume)} searches a month`,
+    row.you ? `you ${ordinal(row.you.place)} with ${samePage(row.you.page)}` : "you not ranked",
+    isNear(row) && row.sc ? `Search Console has ${samePage(row.sc.page)} 4th to 15th on average` : "",
+    best ? `best tracked: ${best.host}${best.page}, ${ordinal(best.place)}` : "no tracked website ranks",
+  ].filter(Boolean).join(" | ");
+}
+
+/**
+ * The prompt for some of the briefs, each an outline code built: the page, what the topic's advice says about it, its
+ * figures, the keywords to cover, Google's questions on them and the headings on the tracked website's page set against
+ * it. Never every keyword, and never the articles: a brief's prompt was 110,000 to 118,000 tokens a try until 8 December
+ * 2026, most of it the Reading room articles and every keyword of a page listed whole.
+ */
+export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Advice, facts: TopicFacts, held: readonly Fact[], wanted: readonly BriefFor[], extras: BriefExtras = NO_EXTRAS): string {
   const subs = new Map(map.subtopics.map((sub) => [sub.id, sub]));
   const audit = new Map(facts.pages.map((page) => [samePage(page.page), page]));
-  const factLine = (entry: Fact) => `[[${entry.key}]] = ${COUNT.format(entry.value)}: ${entry.label}`;
+  const factLine = (entry: Fact) => `[[${entry.key}]] = ${formatFact(entry)}: ${entry.label}`;
+  const hosts = new Set<string>();
   const blocks = wanted.map((want) => {
     const row = rows.find((entry) => entry.id === want.id);
     const planned = advice.pages.find((entry) => entry.page === want.id);
@@ -724,7 +783,19 @@ export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Adv
     const said = advice.steps.filter((step) => (row ? step.page === row.id : step.page === null && quoted.some((search) => [step.title, ...step.paragraphs].join(" ").toLowerCase().includes(search))));
     const crawl = row ? audit.get(row.path) : undefined;
     const leader = firstPage(want.keywords, facts);
-    const keys = new Set([...want.keywords.map((at) => `${keywordId(at)}.`), `${want.id}.`, ...want.subtopics.map((id) => `${id}.`)]);
+    const keys = new Set([`${want.id}.`, ...want.subtopics.map((id) => `${id}.`)]);
+    const cover = outlineKeywords(want.keywords, facts, planned?.target);
+    const questions = [...new Set(want.subtopics.flatMap((id) => extras.questions.get(id) ?? []))].slice(0, OUTLINE_QUESTIONS);
+    const against = [row?.theirs, leader].filter((page): page is { host: string; page: string } => !!page);
+    const shown = new Set<string>();
+    const headings = against.flatMap((page) => {
+      const key = pageKeyOf(page.host, page.page);
+      const list = extras.headings.get(key) ?? [];
+      if (shown.has(key) || !list.length) return [];
+      shown.add(key);
+      return [`  the headings on ${page.host}${page.page}, to learn from and never copy:`, ...list.slice(0, OUTLINE_HEADINGS).map((heading) => `    ${heading}`)];
+    });
+    for (const page of against) hosts.add(page.host);
     return [
       `Brief ${want.id}: ${row ? `${row.path} | ${KIND_WORDS[row.kind]} | ${row.priority.toLowerCase()} priority` : "a subtopic left out, with no page for now"}`,
       ...(row ? [`  set against: ${row.theirs ? `${row.theirs.host}${row.theirs.page}, the tracked website's page that ranks for the most of them` : "no tracked website ranks for these"}`] : []),
@@ -732,60 +803,100 @@ export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Adv
       ...(leader ? [`  first for the most of them: ${leader.host}${leader.page}`] : []),
       ...(crawl ? [`  in the site audit: ${COUNT.format(crawl.words)} words, ${crawl.depth === null ? "not reached from the home page" : `${crawl.depth} clicks from the home page`}, ${COUNT.format(crawl.linksIn)} links in`] : []),
       ...parts.map((sub) => `  ${sub.id} ${sub.name} | wants: ${sub.wants} | why: ${sub.why}`),
-      ...(said.length ? ["  what the topic's advice says about it:", ...said.map((step) => `    ${step.title}: ${step.paragraphs.join(" ")}`)] : []),
+      ...(said.length ? ["  what the topic's advice says about it:", ...said.map((step) => {
+        const words = step.paragraphs.join(" ");
+        return `    ${step.title}: ${words.length > ADVICE_SAID_CHARS ? `${words.slice(0, ADVICE_SAID_CHARS).replace(/\s+\S*$/, "")}…` : words}`;
+      })] : []),
       "  its figures:",
       ...held.filter((entry) => [...keys].some((prefix) => entry.key.startsWith(prefix))).map((entry) => `    ${factLine(entry)}`),
-      "  its keywords:",
-      keywordLines(facts, want.keywords).split("\n").map((line) => `    ${line}`).join("\n"),
+      `  the keywords to cover, its target and the most searched first (${cover.length} of ${want.keywords.length}):`,
+      ...cover.map((at) => `    ${outlineLine(facts, at)}`),
+      ...(questions.length ? ["  Google's questions on them:", ...questions.map((question) => `    ${question}`)] : []),
+      ...headings,
     ].join("\n");
   });
+  // The figures every brief may name: the topic's and your website's, and the tracked websites set against these pages.
+  const everyBrief = held.filter((entry) => !/^[psk]\d+\./.test(entry.key) && !entry.key.startsWith("part.") && (/^(?:topic|you)\./.test(entry.key) || [...hosts].some((host) => entry.key.startsWith(`${host}.`))));
   return [
     `The website: ${facts.host}. The topic: ${facts.topic}. Its tracked websites: ${facts.tracked.join(", ")}.`,
     `The main page: ${map.main}`,
     "The plan's pages:",
     ...rows.map((row) => `${row.id} ${row.path} | ${KIND_WORDS[row.kind]}`),
     "The figures every brief may name, each by its key:",
-    ...held.filter((entry) => !/^[psk]\d+\./.test(entry.key)).map(factLine),
+    ...everyBrief.map(factLine),
     `Write a brief for each of these: ${wanted.map((want) => want.id).join(", ")}.`,
     ...blocks,
   ].join("\n");
 }
 
+/** A brief as the model gave it, tidied, its figures still keys: what its lines are mended in and checked again. */
+export type BriefAnswer = { for: string; steps: BriefStep[] };
+
+/** One brief checked, as the advice is (`AdviceChecked`): every fault, those that ask for it whole again, and each line at fault. */
+export type BriefChecked = { brief: Brief | null; faults: string[]; whole: string[]; lines: LineFault[]; raw: BriefAnswer | null };
+
 /**
  * Each brief asked for, read and checked: its faults are said so it can be asked again on its own, with them. With the
  * topic's advice, a page's brief must name the target keyword the advice gave it and build round no other.
  */
-export function checkBriefs(answer: unknown, wanted: readonly BriefFor[], facts: TopicFacts, held: ReadonlyMap<string, Fact>, advice?: Advice): Map<string, { brief: Brief | null; faults: string[] }> {
+export function checkBriefs(answer: unknown, wanted: readonly BriefFor[], facts: TopicFacts, held: ReadonlyMap<string, Fact>, advice?: Advice): Map<string, BriefChecked> {
   const raw = answer as { briefs?: unknown } | null;
   // Each page's target keyword, as the topic's advice gave it: its brief builds the page round it.
   const targets = new Map((advice?.pages ?? []).filter((entry) => entry.target).map((entry) => [entry.page, entry.target.toLowerCase()]));
   const items = raw && typeof raw === "object" && Array.isArray(raw.briefs) ? (raw.briefs as Array<Record<string, unknown>>) : [];
   const searches = new Set(facts.keywords.map((row) => row.search.toLowerCase().trim()));
   const isHeld = heldAddresses(facts, [...(advice?.pages ?? []).map((entry) => entry.path), ...wanted.flatMap((want) => (want.path ? [want.path] : []))]);
-  const lineFaultsOf: LineCheck = (where, line, paragraph) => [...lineFaults(where, line, held, paragraph, searches), ...addressFaults(where, line, isHeld)];
   const fill = (line: string) => fillFacts(line, held).text;
-  const out = new Map<string, { brief: Brief | null; faults: string[] }>();
+  const out = new Map<string, BriefChecked>();
   for (const want of wanted) {
     const item = items.find((entry) => entry?.for === want.id);
     if (!item || !Array.isArray(item.steps)) {
-      out.set(want.id, { brief: null, faults: [`There is no brief for ${want.id}.`] });
+      const missing = `There is no brief for ${want.id}.`;
+      out.set(want.id, { brief: null, faults: [missing], whole: [missing], lines: [], raw: null });
       continue;
     }
+    const lines: LineFault[] = [];
+    const lineFaultsOf = keeping((where, line, paragraph) => [...lineFaults(where, line, held, paragraph, searches), ...addressFaults(where, line, isHeld)], lines);
     const listed = item.steps as Array<Record<string, unknown>>;
     const faults: string[] = [];
-    if (listed.length < 4 || listed.length > 6) faults.push(`${want.id} has ${listed.length} steps: write 4 to 6.`);
+    const whole: string[] = [];
+    const structure = (fault: string) => {
+      faults.push(fault);
+      whole.push(fault);
+    };
+    if (listed.length < 4 || listed.length > 6) structure(`${want.id} has ${listed.length} steps: write 4 to 6.`);
     const steps = listed.map((step, at) => readStep(step, `${want.id}, step ${at + 1}`, lineFaultsOf, fill));
-    for (const step of steps) faults.push(...step.faults);
+    for (const step of steps) {
+      faults.push(...step.faults);
+      whole.push(...step.whole);
+    }
     const target = targets.get(want.id);
     if (target) {
       const said = steps.flatMap((step) => [step.title, ...step.paragraphs]).join(" ").toLowerCase();
-      const rounds = [...said.matchAll(/\bround\s+["\u201c]([^"\u201d]+)["\u201d]/g)].map((match) => match[1].trim()).filter((search) => search !== target);
-      if (!said.includes(`"${target}"`) && !said.includes(`\u201c${target}\u201d`)) faults.push(`${want.id} never names its target keyword "${target}": build the page round it.`);
-      for (const search of new Set(rounds)) faults.push(`${want.id} builds the page round "${search}", but its target is "${target}": build it round the target.`);
+      const rounds = [...said.matchAll(/\bround\s+["“]([^"”]+)["”]/g)].map((match) => match[1].trim()).filter((search) => search !== target);
+      if (!said.includes(`"${target}"`) && !said.includes(`“${target}”`)) structure(`${want.id} never names its target keyword "${target}": build the page round it.`);
+      for (const search of new Set(rounds)) structure(`${want.id} builds the page round "${search}", but its target is "${target}": build it round the target.`);
     }
-    out.set(want.id, { brief: { for: want.id, path: want.path, steps: steps.map(({ title, paragraphs }) => ({ title, paragraphs })) }, faults });
+    out.set(want.id, {
+      brief: { for: want.id, path: want.path, steps: steps.map(({ title, paragraphs }) => ({ title, paragraphs })) },
+      faults,
+      whole,
+      lines,
+      raw: { for: want.id, steps: steps.map((step) => step.raw) },
+    });
   }
   return out;
+}
+
+/** A brief as written with each mended line in its place: nothing else moves. */
+export function mendBrief(answer: BriefAnswer, fixes: ReadonlyMap<string, string>): BriefAnswer {
+  const copy = JSON.parse(JSON.stringify(answer)) as BriefAnswer;
+  copy.steps.forEach((step, at) => {
+    const title = fixes.get(`${copy.for}, step ${at + 1}'s title`);
+    if (title !== undefined) step.title = title;
+    step.paragraphs = step.paragraphs.map((words, line) => fixes.get(`${copy.for}, step ${at + 1}, paragraph ${line + 1}`) ?? words);
+  });
+  return copy;
 }
 
 /** A prompt asked again, with what broke the rules. */
@@ -808,21 +919,9 @@ export function mapPrompt(facts: TopicFacts): string {
   ].join("\n");
 }
 
-/** The second prompt: the map, the pages and every figure the advice may name. */
-export function advicePrompt(map: TopicMap, rows: readonly PageRow[], facts: TopicFacts, held: readonly Fact[]): string {
-  return [
-    `The website: ${facts.host}. The topic: ${facts.topic}. Its tracked websites: ${facts.tracked.join(", ")}.`,
-    mapLines(map, rows, facts),
-    "The website's pages:",
-    yourPageLines(facts),
-    "The figures you may name, each by its key:",
-    ...held.map((entry) => `[[${entry.key}]] = ${COUNT.format(entry.value)}: ${entry.label}`),
-  ].join("\n");
-}
-
 /** What is always added to the specialist's brief, shown read-only on its Instructions page. */
 export const TOPICAL_FIXED = [
-  "Each run reads the Reading room's Topical Authority articles, ours and the web's, as other people's words to learn the method from, never to copy. If there are too many to read at once, it reads ours and the newest first, and its log names any it cut short or left out.",
+  "Each run reads the global wiki's short pages on topical authority, learnt from the Reading room articles ticked \"Teaches the agents\", as other people's words to learn the method from, never to copy. Its log names the pages it read, or says the wiki has none yet.",
   MAP_FORMAT,
   ADVICE_FORMAT,
   BRIEF_FORMAT,

@@ -677,6 +677,35 @@ export const DECISIONS: readonly DecisionDefinition[] = [
     // A page shown or left out of one report; acting on it changes nothing and there is nothing to audit.
     describeAction: () => null,
   },
+  {
+    // Topical Authority's sort by rules (topical-authority-cheap-plan-2026-12-08.md, "Sort by rules and Jev"): a search
+    // whose ranking pages, or words, sit in two topics alike. Asked only about those, a few dozen a build; whether a
+    // search is a brand or about the business at all is `seo.keyword-intent`'s question.
+    key: "insights.keyword-topic",
+    name: "Which topic is this search part of?",
+    copyKey: "insightsKeywordTopic",
+    usedIn: "seo",
+    // It puts one search in one topic of a monthly report. Nothing is sent, charged or refused on it.
+    stakes: "LOW",
+    defaultMode: "OFF",
+    question: {
+      type: "choice",
+      instructions: {
+        task: "Decide which of the two topics this search belongs in.",
+        context:
+          "`business` describes the website the report is for. `search.text` is what someone typed into Google and `search.searchedAMonth` how often. `topics` are two topics of the report, labelled topic-a and topic-b, each with its `name` and the `searches` most searched in it.",
+        guidance:
+          "Pick the topic whose searches someone typing this search would also type: the same thing wanted, in other words, a place or a kind of business set aside. A search for a guide belongs with the guides, a search to hire someone with the searches to hire. Say other when it fits both alike, or neither.",
+      },
+      criteria: {
+        "topic-a": "The topic labelled topic-a is where this search belongs.",
+        "topic-b": "The topic labelled topic-b is where this search belongs.",
+        other: "It fits both alike, or neither, or there is not enough here to tell.",
+      },
+    },
+    // It sorts a search on a report; acting on it changes nothing to audit.
+    describeAction: () => null,
+  },
   // What Hakken sees (sees-findings-in-code-plan-2026-10-31.md, phases 2, 4 and 5; Anthony: "Ok let's make a plan
   // here, as you suggested and with jev"). Code finds; these are the common-sense calls in between. Each acts on
   // one bubble or one grading, low stakes, so *fairly sure* is enough; each has the rule it had before. Shipped off,

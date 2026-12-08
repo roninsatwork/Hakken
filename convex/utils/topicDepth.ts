@@ -1,13 +1,16 @@
 import type { TopicMap } from "./topicalAuthority";
+import { mainWords, placeWords, tokensOf, wordOf } from "./topicWords";
 
 /**
  * Depth, one of the seven parts (topical-authority-plan-2026-12-06.md, "The measure"): the subtopics each website's
- * main page for a topic covers, of those the business should answer. Judged by the AI from the page's own headings and
- * opening words, read this month, against the specialist's map. A count of a total, never a score.
+ * main page for a topic covers, of those the business should answer. Worked out in code from the page's own headings
+ * and words, read this month, against the topic's map (`depthByWords`). A count of a total, never a score. Until 8
+ * December 2026 the AI judged it, about 3 cents a topic every month (topical-authority-cheap-plan-2026-12-08.md).
  */
 
-/** Of a page's own words, what the judge reads: its headings whole, and its opening, cookie notices left out. */
-export const DEPTH_TEXT_CHARS = 6_000;
+/** Of a page's own words, what Depth reads: its headings whole, and the start of its words. Its words are counted in
+ * code now, so it reads twice what the AI was given. */
+export const DEPTH_TEXT_CHARS = 12_000;
 
 /** A block of a page's words longer than this is the page's own, whatever it says about cookies. */
 const NOTICE_MOST = 1_500;
@@ -44,42 +47,35 @@ export type DepthPage = { id: string; host: string; url: string; headings: strin
 /** The subtopics a page could cover: every one in the map but those left out. */
 export const depthSubtopics = (map: TopicMap) => map.subtopics.filter((sub) => sub.page.kind !== "LEAVE");
 
-export const DEPTH_SYSTEM = "You judge which subtopics a web page answers. You answer in JSON only.";
+/** Blocks of a page's own words that must each name a subtopic, where no heading does: a word in passing doesn't count. */
+const DEPTH_BLOCKS = 2;
 
-export function depthPrompt(topic: string, map: TopicMap, pages: readonly DepthPage[]): string {
-  return [
-    `The topic: ${topic}. Its subtopics, each with what the person searching wants:`,
-    ...depthSubtopics(map).map((sub) => `${sub.id} ${sub.name}: ${sub.wants}`),
-    "A page answers a subtopic when a heading or a few sentences of its own words answer what that person wants. A word in passing doesn't count.",
-    "The pages, each website's main page for the topic, with its headings and the start of its words:",
-    ...pages.map((page) => [`${page.id} ${page.url}`, `Headings: ${page.headings.join(" | ") || "none"}`, `Words: ${withoutNotices(page.text).slice(0, DEPTH_TEXT_CHARS).replace(/\s+/g, " ")}`].join("\n")),
-    'Reply with only JSON on one line: {"pages":[{"page":"w1","covers":["s1","s4"]}]}, one for every page, with an empty list for a page that answers none.',
-  ].join("\n\n");
-}
+/** A text's words as the rules compare them: endings off, short forms as one ("websites" is "web"). */
+const wordsIn = (text: string): Set<string> => new Set(tokensOf(text).map(wordOf));
 
-export function checkDepth(answer: unknown, map: TopicMap, pages: readonly DepthPage[]): { value: Map<string, string[]> | null; faults: string[] } {
-  const list = (answer as { pages?: unknown } | null)?.pages;
-  if (!Array.isArray(list)) return { value: null, faults: ["The answer has no pages list."] };
-  const known = new Set(depthSubtopics(map).map((sub) => sub.id));
-  const ids = new Set(pages.map((page) => page.id));
+/**
+ * The subtopics each page answers, by its words: a subtopic is answered when one of the page's headings holds every main
+ * word of the subtopic's name or one of its searches ("What an app costs" answers "App cost"), or when two blocks of its
+ * own words each do. Place and kind words don't count, as a page needn't say "London" to answer "app cost london".
+ * Cookie notices are left out first. `keywords` are the topic's searches, as the map's subtopics count them.
+ */
+export function depthByWords(map: TopicMap, keywords: readonly string[], pages: readonly DepthPage[]): Map<string, string[]> {
+  const places = placeWords(keywords);
+  const subtopics = depthSubtopics(map).map((sub) => ({
+    id: sub.id,
+    asks: [sub.name, ...sub.keywords.map((at) => keywords[at] ?? "")].map((text) => mainWords(text, places)).filter((words) => words.length > 0),
+  }));
+  const holds = (words: ReadonlySet<string>, ask: readonly string[]) => ask.every((word) => words.has(word));
   const out = new Map<string, string[]>();
-  const faults: string[] = [];
-  for (const item of list as { page?: unknown; covers?: unknown }[]) {
-    const id = typeof item?.page === "string" ? item.page : "";
-    if (!ids.has(id) || out.has(id)) {
-      faults.push(`"${String(item?.page)}" isn't one of the pages, or comes twice.`);
-      continue;
-    }
-    const covers: string[] = [];
-    for (const raw of Array.isArray(item.covers) ? item.covers : []) {
-      if (typeof raw !== "string" || !known.has(raw)) faults.push(`${id} names "${String(raw)}", which isn't one of the subtopics.`);
-      else if (!covers.includes(raw)) covers.push(raw);
-    }
-    out.set(id, covers);
+  for (const page of pages) {
+    const headings = page.headings.map(wordsIn);
+    const blocks = withoutNotices(page.text).split(/\n\s*\n/).map(wordsIn);
+    out.set(page.id, subtopics.filter((sub) => {
+      if (headings.some((heading) => sub.asks.some((ask) => holds(heading, ask)))) return true;
+      return blocks.filter((block) => sub.asks.some((ask) => holds(block, ask))).length >= DEPTH_BLOCKS;
+    }).map((sub) => sub.id));
   }
-  const missed = pages.filter((page) => !out.has(page.id)).map((page) => page.id);
-  if (missed.length) faults.push(`These pages have no answer: ${missed.join(", ")}.`);
-  return { value: out.size ? out : null, faults };
+  return out;
 }
 
 /** A website's standing in a topic, as the advice depends on it: its parts and the map's shape. */

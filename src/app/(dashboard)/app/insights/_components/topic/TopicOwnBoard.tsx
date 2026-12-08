@@ -61,7 +61,10 @@ function Board({ ready, rows }: { ready: TopicReady; rows: KeywordRow[] }) {
       {/* The chart sits just under the hero boxes, never at the bottom (Anthony, 6 December 2026). */}
       <SevenParts ready={ready} />
       <Coverage ready={ready} rows={rows} />
-      <WhatToDo ready={ready} rows={rows} plan={plan} />
+      {/* The eye's steps open What to do here by this anchor (useTopicLinks): the eye says where the topic stands, and the advice is this box's. */}
+      <div id="what-to-do">
+        <WhatToDo ready={ready} rows={rows} plan={plan} />
+      </div>
       {plan.length ? <PagesYouNeed ready={ready} plan={plan} /> : null}
     </>
   );

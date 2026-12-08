@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
-  brandWords, carryOn, checkDaysOf, checkGrouping, checkNames, checkPlacement, figuresFor, isBrandSearch, keyFor, oneTopicPerSearch, pageClusters, placesOf, screenFigures,
+  brandWords, carryOn, checkDaysOf, figuresFor, isBrandSearch, keyFor, oneTopicPerSearch, pageClusters, placesOf, screenFigures,
   shownPage, volumesOf, type PageOf, type RankRow,
 } from "./topicMap";
 
@@ -56,36 +56,6 @@ describe("kept month to month", () => {
     const taken = new Set(["app-development"]);
     expect(keyFor("App development", taken)).toBe("app-development-2");
     expect(keyFor("UI & UX design", taken)).toBe("ui-and-ux-design");
-  });
-});
-
-describe("the AI's answers are checked", () => {
-  test("every group needs a short name", () => {
-    expect(checkNames({ names: [{ group: 1, name: "App development companies" }, { group: 2, name: "" }] }, 2).faults).toEqual(["Group 2 needs a name of at most five words.", "Group 2 has no name."]);
-    expect(checkNames({ names: [{ group: 1, name: "AI consultancy" }] }, 1)).toEqual({ value: ["AI consultancy"], faults: [] });
-  });
-
-  test("each search is placed once, in a real topic, a new one or as unrelated", () => {
-    const checked = checkPlacement({
-      placed: { apps: ["App Developers"], nowhere: ["flutter app"] },
-      new: [{ name: "Flutter apps", searches: ["flutter app"] }],
-      unrelated: ["cheap flights", "app developers"],
-    }, ["app developers", "flutter app", "cheap flights", "react native"], new Set(["apps"]));
-    expect(checked.value?.placed).toEqual(new Map([["app developers", "apps"]]));
-    expect(checked.value?.created).toEqual([{ name: "Flutter apps", searches: ["flutter app"] }]);
-    expect(checked.value?.unrelated).toEqual(["cheap flights"]);
-    expect(checked.faults).toEqual([
-      "\"nowhere\" isn't a topic key, so its 1 searches weren't placed.",
-      "\"app developers\" is answered twice.",
-      "1 searches have no answer: react native.",
-    ]);
-  });
-
-  test("every topic sits in one group", () => {
-    const checked = checkGrouping({ groups: [{ name: "Apps", topics: ["a", "b"] }, { name: "AI", topics: ["b", "z"] }], outside: ["b", "z"] }, ["a", "b", "c"]);
-    expect(checked.value?.groups).toEqual([{ name: "Apps", topics: ["a", "b"] }]);
-    expect([...(checked.value?.outside ?? [])]).toEqual(["b"]);
-    expect(checked.faults).toEqual(["\"b\" is in two groups.", "\"z\" isn't a topic key.", "1 topics are in no group: c."]);
   });
 });
 

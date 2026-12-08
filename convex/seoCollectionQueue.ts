@@ -760,13 +760,10 @@ export async function finishSeoCycle(
   await ctx.scheduler.runAfter(SEO_MOVES_DELAY_MS, internal.websiteMoves.deriveCycleMoves, { cycleId });
   // The website rebuilds asked for while it ran, waiting for its end: one each, now (dataforseo-cost-plan.md, B4).
   await ctx.scheduler.runAfter(0, internal.siteRankings.releaseHeldRebuilds, { cycleId });
-  // A tracked site's first collection (`seoFirstCollection.ts`) bought its figures alone, so the company's own websites
-  // wait for their own day: their sitemaps (page-groups-plan.md), Search Console sums (Anthony, 2026-10-05: "after each
-  // website collection") and topics, once a month while Insights is on (topical-authority-plan-2026-12-06.md).
+  // A tracked site's first collection bought its figures alone, so own websites wait for their own day: sitemaps and
+  // Search Console sums (Anthony, 2026-10-05). Topics' monthly rebuild (`topicMap.afterCompanyCollection`) is paused:
+  // it cost $18.16 of AI a website, until rules in code do it (topical-authority-cheap-plan-2026-12-08.md).
   if (!(await ctx.db.get(cycleId))?.firstFor) {
-    // Topical Authority's monthly rebuild (`topicMap.afterCompanyCollection`) is paused (Anthony, 8 December 2026: "nobody
-    // will buy my SaaS at that price"): one rebuild's AI cost $18.16 for Ronins' website. It comes back once its maps,
-    // advice and briefs are done by rules in code (topical-authority-cheap-plan-2026-12-08.md).
     const after = [internal.sitemaps.readCycleSitemaps, internal.searchConsoleSettling.afterCompanyCollection];
     for (const next of after) await ctx.scheduler.runAfter(0, next, { cycleId });
   }

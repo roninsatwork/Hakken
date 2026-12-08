@@ -1,42 +1,14 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { memberValidator, teamMember } from "./insightsTeam";
-import { ARTICLE_CHARS, articleText, type TopicArticle } from "./utils/topicalAuthority";
 
 /**
- * What the Topical Authority specialist reads and where its run is kept (topical-authority-agent-2026-12-06.md). The
- * run itself is `topicalAuthorityRun.ts`.
+ * Who the Topical Authority specialist is and where its run is kept (topical-authority-agent-2026-12-06.md). The run
+ * itself is `topicalAuthorityRun.ts`. What it knows comes from the global wiki (`topicalAuthorityRun.systemFor`); until
+ * 8 December 2026 it read every Reading room article on the topic whole, on every call.
  */
 
 const ROLE = "INSIGHTS_TOPICAL_AUTHORITY" as const;
-
-/** The most articles of each kind it looks at, far past what fits in what it reads (`KNOWLEDGE_CHARS`). */
-const MOST_ARTICLES = 60;
-
-/**
- * Every article the Reading room lists under the topic, ours first and then the web's, newest first in each, each cut to
- * its own words (Anthony, 2026-12-06: "use the topical authority topic in the reading room for its knowledge so I can
- * keep adding to it"). Read through the Reading room's own indexes: ours once published (`listPublishedPage`), the
- * web's once shown to readers (`listForReaders`), so an article added there reaches the specialist's next run.
- */
-export const topicKnowledgeInternal = internalQuery({
-  args: { topic: v.string() },
-  returns: v.array(v.object({ title: v.string(), from: v.string(), url: v.optional(v.string()), text: v.string(), chars: v.number() })),
-  handler: async (ctx, args) => {
-    const read: TopicArticle[] = [];
-    const add = (article: Omit<TopicArticle, "text" | "chars">, words: string) => {
-      if (words) read.push({ ...article, text: words.slice(0, ARTICLE_CHARS), chars: words.length });
-    };
-    const ours = await ctx.db.query("knowledgeArticles").withIndex("by_status_topic_published", (q) => q.eq("status", "PUBLISHED").eq("topic", args.topic)).order("desc").take(MOST_ARTICLES);
-    for (const article of ours) add({ title: article.titleEn, from: "Our own article" }, articleText(article.titleEn, article.bodyEn));
-    const web = await ctx.db.query("libraryArticles").withIndex("by_shown_topic_created", (q) => q.eq("shown", true).eq("topic", args.topic)).order("desc").take(MOST_ARTICLES);
-    for (const article of web) {
-      const body = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
-      add({ title: article.title, from: [...new Set([article.author, article.publication].filter(Boolean))].join(", "), url: article.url }, body ? articleText(article.title, body.body) : "");
-    }
-    return read;
-  },
-});
 
 /** The specialist, as the run uses it; null while it isn't made. */
 export const specialistInternal = internalQuery({

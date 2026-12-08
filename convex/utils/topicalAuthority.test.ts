@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { typedNumbers } from "./insightEditor";
 import { factsByKey } from "./insightFacts";
 import {
-  adviceFacts, articleText, briefFacts, briefPrompt, briefsFor, checkAdvice, checkBriefs, checkMap, firstPage, fitArticles, isBusy, mapPrompt, NOT_PLACED, pageRows, pagesOf, settleMap, theirPage,
-  withoutNames, type Advice, type TopicArticle, type TopicFacts, type TopicKeyword,
+  adviceFacts, briefFacts, briefPrompt, briefsFor, checkAdvice, checkBriefs, checkMap, firstPage, isBusy, mapPrompt, mendAdvice, mendBrief, NOT_PLACED, pageKeyOf, pageRows, pagesOf, settleMap,
+  theirPage, withoutNames, type Advice, type TopicFacts, type TopicKeyword,
 } from "./topicalAuthority";
+import { adviceBrief, adviceHeld, betterLines, checkMend, mendPrompt, partGaps } from "./topicalAuthorityWords";
 
 const keyword = (search: string, volume: number, rest: Partial<TopicKeyword> = {}): TopicKeyword => ({ search, volume, intent: "BUYING", you: null, sites: [], sc: null, ...rest });
 
@@ -34,25 +35,6 @@ const MAP = {
 };
 
 const withSubtopics = (subtopics: unknown[]) => ({ ...MAP, subtopics });
-
-describe("what it reads from the Reading room", () => {
-  it("starts at the article's title and stops where the page's tail starts", () => {
-    const body = ["Accept all cookies", "Manage preferences", "We use cookies to", "# Topical Authority: What It Is", "Build the map first.", "", "", "", "Then the pages.", "## Related posts", "Another article"].join("\n");
-    expect(articleText("Topical Authority: What It Is", body)).toBe("# Topical Authority: What It Is\nBuild the map first.\n\nThen the pages.");
-  });
-
-  it("reads words pasted by hand, with no headings, whole", () => {
-    expect(articleText("How to build topical authority maps", "everyone talks about it\nso here is how")).toBe("everyone talks about it\nso here is how");
-  });
-
-  it("names every article cut short or left out, never hiding a limit", () => {
-    const article = (title: string, size: number, chars = size): TopicArticle => ({ title, from: "Ours", text: "x".repeat(size), chars });
-    const fit = fitArticles([article("A", 40, 90), article("B", 50), article("C", 30)], 100);
-    expect(fit.read.map((entry) => entry.title)).toEqual(["A", "B"]);
-    expect(fit.cut).toEqual(["A"]);
-    expect(fit.left).toEqual(["C"]);
-  });
-});
 
 describe("the topic's map", () => {
   it("takes a map that places every keyword once", () => {
@@ -229,17 +211,30 @@ describe("each page's brief", () => {
     expect(wanted.map((want) => [want.id, want.kind, want.path])).toEqual([["p1", "MAIN", "/app-development/"], ["p2", "NEW", "/app-development/app-cost/"], ["s3", "LEAVE", null]]);
   });
 
-  it("hands each brief its page, its keywords, its figures and what the advice says about it", () => {
-    const prompt = briefPrompt(map, rows, advice, FACTS, held, wanted.slice(1));
+  it("hands each brief an outline: its page, what the advice says, its figures, its keywords, Google's questions and the tracked page's headings", () => {
+    const extras = { questions: new Map([["s2", ["How much does an app cost?", "Why do apps cost so much?"]]]), headings: new Map([[pageKeyOf("chilliapple.co.uk", "/blog/app-cost/"), ["App cost in 2026", "What drives the price"]]]) };
+    const prompt = briefPrompt(map, rows, advice, FACTS, held, wanted.slice(1), extras);
     expect(prompt).toContain("Write a brief for each of these: p2, s3.");
     expect(prompt).toContain("Brief p2: /app-development/app-cost/ | a new page");
     expect(prompt).toContain("    Make the cost page: Make it.");
     expect(prompt).toContain("Brief s3: a subtopic left out, with no page for now");
     expect(prompt).toContain("    Leave out Flutter for now: Leave \"flutter app development\" out.");
-    expect(prompt).toContain("[[k3.searches]] = 500");
-    expect(prompt).toContain("k4 | \"flutter app development\"");
+    expect(prompt).toContain("k3 \"how much does an app cost\" | [[k3.searches]] = 500 searches a month | you not ranked | best tracked: chilliapple.co.uk/blog/app-cost/, 1st");
+    expect(prompt).toContain("k4 \"flutter app development\"");
+    expect(prompt).toContain("  Google's questions on them:\n    How much does an app cost?");
+    expect(prompt).toContain("  the headings on chilliapple.co.uk/blog/app-cost/, to learn from and never copy:\n    App cost in 2026");
     expect(prompt).not.toContain("Brief p1");
     expect(prompt).not.toContain("Link the pages: Link them.");
+  });
+
+  it("lists a page's target and its most searched keywords, never every keyword", () => {
+    const many: TopicFacts = { ...FACTS, keywords: [...FACTS.keywords, ...Array.from({ length: 30 }, (_, at) => keyword(`app builder ${at}`, 10 + at))] };
+    const big = { ...map, subtopics: map.subtopics.map((sub) => (sub.id === "s1" ? { ...sub, keywords: [...sub.keywords, ...Array.from({ length: 30 }, (_, at) => at + 4)] } : sub)) };
+    const bigRows = pageRows(big, many);
+    const planned: Advice = { ...advice, pages: [{ page: "p1", path: "/app-development/", target: "app builder 0", why: "It's the main page." }] };
+    const prompt = briefPrompt(big, bigRows, planned, many, [...adviceFacts(big, bigRows, many), ...briefFacts(many)], briefsFor(big, bigRows).slice(0, 1));
+    expect(prompt).toContain("the keywords to cover, its target and the most searched first (12 of 32):\n    k5 \"app builder 0\"");
+    expect(prompt).not.toContain("\"app builder 1\"");
   });
 
   it("fills each figure in, and says each brief's own faults so only those are asked again", () => {
@@ -256,7 +251,7 @@ describe("each page's brief", () => {
       "p2, step 2 has 1 paragraphs: write 2 to 4.",
       "p2, step 2, paragraph 1 has 1 sentences: write 4 to 6.",
     ]));
-    expect(briefs.get("s3")).toEqual({ brief: null, faults: ["There is no brief for s3."] });
+    expect(briefs.get("s3")).toMatchObject({ brief: null, faults: ["There is no brief for s3."] });
   });
 
   it("holds a page's brief to the target keyword the advice gave it", () => {
@@ -269,6 +264,73 @@ describe("each page's brief", () => {
       "p1 never names its target keyword \"app development\": build the page round it.",
       "p1 builds the page round \"app developers london\", but its target is \"app development\": build it round the target.",
     ]);
+  });
+});
+
+describe("What to do, the eye's way", () => {
+  const map = checkMap(MAP, FACTS).map;
+  if (!map) throw new Error("The map didn't check.");
+  const rows = pageRows(map, FACTS);
+  const parts = [
+    { host: "ronins.co.uk", coverage: [1, 3], keywords: [1, 4], proof: [0, 2], fresh: [2, 2], ai: [0, 1], depth: [1, 3] },
+    { host: "lightflows.co.uk", coverage: [2, 3], keywords: [2, 4], proof: [2, 2], fresh: [0, 1], ai: [1, 1] },
+    { host: "chilliapple.co.uk", coverage: [3, 3], keywords: [2, 4], proof: [1, 2], fresh: [1, 1], ai: [0, 1] },
+  ];
+
+  it("ranks the parts you're furthest behind on, beside the tracked website best at each", () => {
+    expect(partGaps(parts, "ronins.co.uk").map((gap) => [gap.part, gap.best?.host ?? null])).toEqual([
+      ["proof", "lightflows.co.uk"], ["ai", "lightflows.co.uk"], ["coverage", "chilliapple.co.uk"], ["keywords", "chilliapple.co.uk"], ["depth", null], ["fresh", "chilliapple.co.uk"],
+    ]);
+  });
+
+  it("hands the writer a short list of keyed facts: where it stands, the parts behind and each page", () => {
+    const brief = adviceBrief(map, rows, FACTS, parts);
+    expect(brief.text).toContain("[[you.missing]] = 2:");
+    expect(brief.text).toContain("lightflows.co.uk, the tracked website that ranks for the most of them, its strongest page lightflows.co.uk/apps/:");
+    expect(brief.text).toContain("Proof, lightflows.co.uk best:\n  [[part.proof.you]] = 0:");
+    expect(brief.text).toContain("p2 /app-development/app-cost/ | a new page | medium priority");
+    expect(brief.text).toContain("  keywords it could be built round: k3 \"how much does an app cost\" [[k3.searches]] = 500");
+    // Every key the list names is one the checks hold, so the advice can name it.
+    const held = new Set(adviceHeld(map, rows, FACTS, parts).map((entry) => entry.key));
+    for (const entry of brief.facts) expect(held.has(entry.key), entry.key).toBe(true);
+    expect([...brief.text.matchAll(/\[\[([^\]]+)\]\]/g)].every((match) => held.has(match[1]))).toBe(true);
+  });
+
+  const good = (words: string) => `${words} It helps people find you. Make it short and clear. Then check it each month. Keep it up to date.`;
+  const answer = {
+    stand: [good("Your website ranks for [[you.ranked]] of the topic's keywords.")],
+    steps: [
+      { title: "Build the cost page", page: "p2", paragraphs: [good("Build /app-development/app-cost/ for [[p2.keywords]] keywords."), good("Set it against chilliapple.co.uk/blog/app-cost/.")] },
+      { title: "Grow the Flutter page", page: "p3", paragraphs: [good("Your page /flutter/ has [[p3.words]] words."), "It ranks for 12 keywords and is hard to read because of its exceptionally complicated vocabulary. Fix it. Now. Please."] },
+      { title: "Link the pages", page: null, paragraphs: [good("Link each page to the main page."), good("Link the main page to each one.")] },
+      { title: "Leave nothing out", page: null, paragraphs: [good("Every keyword has a page."), good("Keep them all.")] },
+      { title: "See it working", page: null, paragraphs: [good("Look at Visibility each month."), good("Look at Search Console too.")] },
+    ],
+    pages: [{ page: "p1", target: "k1", why: "The main page." }, { page: "p2", target: "k3", why: "The cost page." }, { page: "p3", target: "k4", why: "The Flutter page." }],
+  };
+
+  it("asks again for only the lines at fault, with their faults and the figures they may name", () => {
+    const held = factsByKey(adviceHeld(map, rows, FACTS, parts));
+    const checked = checkAdvice(answer, rows, FACTS, held);
+    expect(checked.whole).toEqual([]);
+    expect(checked.lines.map((line) => line.where)).toEqual(["Step 2, paragraph 2"]);
+    const { prompt, ids } = mendPrompt(checked.lines, adviceBrief(map, rows, FACTS, parts).facts, held);
+    expect(prompt).toContain("L1 (a paragraph, Step 2, paragraph 2): It ranks for 12 keywords");
+    expect(prompt).toContain("types 12: name each figure by its key.");
+    expect(prompt).not.toContain("Build /app-development/app-cost/");
+    expect(prompt.length).toBeLessThan(4000);
+    const fixes = checkMend({ lines: [{ id: "L1", text: good("It ranks for [[p3.page]] keywords.") }, { id: "L9", text: "Not asked for." }] }, ids);
+    expect([...fixes.keys()]).toEqual(["Step 2, paragraph 2"]);
+    const mended = checkAdvice(mendAdvice(checked.raw!, fixes), rows, FACTS, held);
+    expect(betterLines(checked.lines, mended.lines, fixes).size).toBe(1);
+    expect(mended.faults).toEqual([]);
+    expect(mended.advice?.steps[1].paragraphs[1]).toMatch(/^It ranks for 1 keywords\./);
+    expect(mended.advice?.steps[0].paragraphs[0]).toMatch(/^Build \/app-development\/app-cost\/ for 1 keywords\./);
+  });
+
+  it("keeps a brief's mended line in its place, and nothing else moves", () => {
+    const raw = { for: "p2", steps: [{ title: "One", paragraphs: ["a", "b"] }, { title: "Two", paragraphs: ["c", "d"] }] };
+    expect(mendBrief(raw, new Map([["p2, step 2, paragraph 1", "C"], ["p1, step 1's title", "Not this one"]]))).toEqual({ for: "p2", steps: [{ title: "One", paragraphs: ["a", "b"] }, { title: "Two", paragraphs: ["C", "d"] }] });
   });
 });
 
