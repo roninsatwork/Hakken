@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assembleBody, EMPTY_ANALYTICS, EMPTY_SEARCH, reportDates, reportWeeks, type SeoReportBody } from "./seoReportShape";
-import { checkSummary, dayWords, summaryDays, summaryFacts, summaryPrompt, type SummaryUpdate } from "./seoReportSummary";
+import { checkSummary, dayWords, periodDays, summaryDays, summaryFacts, summaryPrompt, type SummaryUpdate } from "./seoReportSummary";
 import type { Id } from "../_generated/dataModel";
 
 const dates = reportDates("2026-12-04");
@@ -99,14 +99,16 @@ describe("the figures the summary may name", () => {
     const facts = new Map(summaryFacts(body).map((fact) => [fact.key, fact]));
     expect(facts.get("tracked.clicks.now")).toMatchObject({ from: "2026-11-02", to: "2026-12-01" });
     expect(facts.get("tracked.clicks.before")).toMatchObject({ from: "2026-10-03", to: "2026-11-01" });
-    expect(facts.get("tracked.clicks.change")?.label).toContain("compared with 3 October to 1 November");
+    expect(facts.get("tracked.clicks.change")?.label).toContain("compared with the 30 days before");
     expect(facts.get("pages.up")).toMatchObject({ from: "2026-11-02", to: "2026-12-01" });
     // Google Analytics keeps the report's own dates.
     expect(facts.get("leads.rate")).toMatchObject({ from: dates.from, to: dates.to });
     const allowed = summaryDays(body, []);
     for (const day of ["2026-11-02", "2026-12-01", "2026-10-03", "2026-11-01"]) expect(allowed.has(dayWords(day))).toBe(true);
     const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", summaryFacts(body), [])) as { searchConsoleDays?: string };
-    expect(prompt.searchConsoleDays).toContain("2 November to 1 December");
+    // Its 30 days end earlier, and are still "these 30 days": its own dates beside the report's read as a mistake.
+    expect(prompt.searchConsoleDays).toContain("end on 1 December");
+    expect(prompt.searchConsoleDays).not.toContain("2 November");
   });
 
   it("leaves out a before nobody kept, and a change it can't work out", () => {
@@ -122,7 +124,7 @@ describe("the figures the summary may name", () => {
     // Tracked pages' clicks fell from 100 to 90: 10%, said as a fall, never "-10%".
     expect(facts.get("tracked.clicks.change")).toMatchObject({ value: 10, unit: "percent" });
     // Measured against the earlier dates, never "from" them, which read as a rise during them (8 December 2026).
-    expect(facts.get("tracked.clicks.change")?.label).toContain("how far it fell compared with 3 October to 1 November");
+    expect(facts.get("tracked.clicks.change")?.label).toContain("how far it fell compared with the 30 days before");
     expect(facts.get("quickWins.change")?.label).toContain("how far it rose compared with");
     // Site health from 95 to 96 is 1 point, not 1.1%.
     expect(facts.get("health.score.change")).toMatchObject({ value: 1, unit: "score" });
@@ -288,5 +290,74 @@ describe("where the summary's steps point", () => {
 
   it("lets the summary name the day Google's results moved most", () => {
     expect(summaryDays(gathered(), []).has("10 November")).toBe(true);
+  });
+});
+
+/**
+ * The report's dates named once, then "these 30 days" (8 December 2026: "from 7 November to 6 December" beside "from 8
+ * November to 7 December" read as a mistake), a small count said plainly, no sentence that only says something would
+ * help, and the searches just below the top named.
+ */
+describe("dates named once, plain counts, no filler and named searches", () => {
+  const body = gathered();
+  const facts = summaryFacts(body);
+  const days = summaryDays(body, []);
+  const checks = { periodDays: periodDays(body, []), searches: ["web design london", "ai agency"] };
+  const good = [
+    "From 4 November to 3 December, [[pages.up]] pages got more clicks. Just [[pages.down]] got fewer.",
+    "You now show for [[keywords.won]] new searches. You lost [[keywords.lost]] in these 30 days.",
+    "Google's results moved most on 10 November, at [[volatility.highest]] out of 10.",
+    "Work on \"web design london\" and \"ai agency\", which sit just below Google's top spots.",
+  ];
+
+  it("passes the dates in the first paragraph, an event's day anywhere and named searches", () => {
+    expect(checkSummary({ paragraphs: good }, facts, days, checks).faults).toEqual([]);
+  });
+
+  it("sends back the report's dates named again after the first paragraph", () => {
+    const faults = checkSummary({ paragraphs: [good[0], "From 4 November to 3 December, you lost [[keywords.lost]] searches.", ...good.slice(2)] }, facts, days, checks).faults;
+    expect(faults).toContain('Paragraph 2 names the report\'s dates again. Name them once, in the first sentence, then say "these 30 days" or "the 30 days before".');
+  });
+
+  it("sends back a month left unnamed", () => {
+    const faults = checkSummary({ paragraphs: [...good.slice(0, 3), "You lost [[keywords.lost]] searches last month."] }, facts, days, checks).faults;
+    expect(faults).toContain('Paragraph 4 says "last month". Say "these 30 days" or "the 30 days before".');
+  });
+
+  it("sends back a sentence that only says something would help", () => {
+    const faults = checkSummary({ paragraphs: [...good, "More Google clicks could help you pass the sites above you."] }, facts, days, checks).faults;
+    expect(faults.some((fault) => fault.includes("only says something would help"))).toBe(true);
+  });
+
+  it("sends back the searches just below the top with none named", () => {
+    const faults = checkSummary({ paragraphs: [...good.slice(0, 3), "Work on the searches just below Google's top spots."] }, facts, days, checks).faults;
+    expect(faults.some((fault) => fault.includes("without saying which searches"))).toBe(true);
+  });
+
+  it("tells the writer which 30 days each fact is, never its dates, and marks a small count", () => {
+    const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", facts, [], ["web design london"])) as { searchesJustBelowTop: string[]; facts: Array<{ key: string; when: string; from?: string; isSmall?: boolean }> };
+    expect(prompt.searchesJustBelowTop).toEqual(["web design london"]);
+    const byKey = new Map(prompt.facts.map((fact) => [fact.key, fact]));
+    expect(byKey.get("tracked.clicks.now")?.when).toBe("these 30 days");
+    expect(byKey.get("tracked.clicks.before")?.when).toBe("the 30 days before");
+    expect(byKey.get("health.problems")?.when).toBe("at the newest check");
+    expect(byKey.get("volatility.highest")?.when).toBe("on the day it names");
+    expect(prompt.facts.find((fact) => fact.key === "leads.rate")).toMatchObject({ when: "these 30 days" });
+    // Conversions for every 100 visits, never a percentage: one visit can count more than once.
+    const rate = facts.find((fact) => fact.key === "leads.rate");
+    expect(rate?.unit).toBe("score");
+    expect(checkSummary({ paragraphs: [...good.slice(0, 3), "You got [[leads.rate]] conversions for every 100 visits."] }, facts, days, checks).paragraphs?.[3]).toBe("You got 2.7 conversions for every 100 visits.");
+    expect(prompt.facts.every((fact) => fact.from === undefined)).toBe(true);
+    // 5 pages fell: not small. A count under 5 is.
+    expect(byKey.get("pages.down")?.isSmall).toBeUndefined();
+    const fewer = JSON.parse(summaryPrompt(body, "example.co.uk", facts.map((fact) => (fact.key === "pages.down" ? { ...fact, value: 2 } : fact)), [])) as { facts: Array<{ key: string; isSmall?: boolean }> };
+    expect(fewer.facts.find((fact) => fact.key === "pages.down")?.isSmall).toBe(true);
+  });
+
+  it("names as bounds the report's days and Search Console's, never a core update's", () => {
+    const bounds = periodDays(body, [{ title: "November 2026 core update", startedOn: dates.to, announced: false }] as unknown as SummaryUpdate[]);
+    expect(bounds.has(dayWords(dates.from))).toBe(true);
+    expect(bounds.has(dayWords("2026-12-01"))).toBe(true);
+    expect(bounds.has(dayWords(dates.to))).toBe(false);
   });
 });

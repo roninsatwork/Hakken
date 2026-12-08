@@ -19,7 +19,7 @@ import { SEES_MODEL_USE_CASE } from "./aiModelService";
 import { judgeWords, prepareSeesJudge } from "./seesJudge";
 import { GROUND_RULES } from "./utils/insightTeam";
 import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
-import { checkSummary, keepable, SEO_REPORT_FIXED, SEO_REPORT_TASK, SUMMARY_READING_AGE, summaryDays, summaryFacts, summaryPrompt, summarySentences, type CheckedSummary, type SummaryUpdate } from "./utils/seoReportSummary";
+import { checkSummary, keepable, periodDays, SEO_REPORT_FIXED, SEO_REPORT_TASK, SUMMARY_READING_AGE, summaryDays, summaryFacts, summaryPrompt, summarySentences, type CheckedSummary, type SummaryUpdate } from "./utils/seoReportSummary";
 import { MOST_READING_AGE } from "./utils/writingRules";
 import { appError } from "./utils/appError";
 
@@ -255,8 +255,10 @@ export const summaryStep = internalAction({
       const updates: SummaryUpdate[] = await ctx.runQuery(internal.seoReportGatherHealth.updatesForSummary, { ids: body.coreUpdates });
       const facts = summaryFacts(body);
       const days = summaryDays(body, updates);
+      const searches: string[] = await ctx.runQuery(internal.seoReports.searchesJustBelowTop, { reportId: args.reportId });
+      const checks = { periodDays: periodDays(body, updates), searches };
       const system = [briefFor(INSIGHTS_LEAD_ROLE, lead.instructions), GROUND_RULES, SEO_REPORT_TASK, SEO_REPORT_FIXED].join("\n\n");
-      const prompt = summaryPrompt(body, host, facts, updates);
+      const prompt = summaryPrompt(body, host, facts, updates, searches);
       const run: AskRun = { runId: args.runId, companyId: report.companyId, host };
       // Jev reads a summary the Editor's rules passed, as it reads the eye's words: a guess stated as fact, or a step that
       // would fit any website, sends it back. Unreachable, it passes, and the rules have run.
@@ -280,7 +282,7 @@ export const summaryStep = internalAction({
         try {
           const answer = await ask(ctx, run, member, attempt === 0 ? "the SEO Report's summary" : `the SEO Report's summary, try ${attempt + 1}`, system, attempt === 0 ? prompt : askedAgain(prompt, best.keyed, best.faults), SUMMARY_LIMIT_MS, undefined, false, "LOW", SUMMARY_TOKENS);
           answered = true;
-          checked = await jevReads(checkSummary(answer, facts, days));
+          checked = await jevReads(checkSummary(answer, facts, days, checks));
         } catch (error) {
           checked = { paragraphs: null, keyed: [], faults: [failureSummary(error)], overAim: [] };
         }

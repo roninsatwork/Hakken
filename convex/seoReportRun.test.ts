@@ -80,6 +80,20 @@ const stateOf = async (t: ReturnType<typeof harness>, reportId: Id<"reports">, r
   });
 
 describe("writing the summary", () => {
+  test("tells the writer the searches just below Google's top spots, the most shown first", async () => {
+    const t = harness();
+    const ids = await gathered(t);
+    await t.run(async (ctx) => {
+      for (const [at, keyword, shown] of [[0, "seo agency", 90], [1, "web design london", 400], [2, "ai agency", 250], [3, "app developers", 40]] as const) {
+        await ctx.db.insert("reportRows", { reportId: ids.reportId, at, row: { part: "quickWins", keyword, position: 6, shown, clicks: 1 } });
+      }
+    });
+    asked.mockResolvedValueOnce({ paragraphs: GOOD });
+    await t.action(internal.seoReportRun.summaryStep, ids);
+    const prompt = asked.mock.calls[0].find((arg) => typeof arg === "string" && arg.startsWith("{") && arg.includes("searchesJustBelowTop")) as string;
+    expect((JSON.parse(prompt) as { searchesJustBelowTop: string[] }).searchesJustBelowTop).toEqual(["web design london", "ai agency", "seo agency"]);
+  });
+
   test("fills each figure in from the gathered report and only then marks it written", async () => {
     const t = harness();
     const ids = await gathered(t);

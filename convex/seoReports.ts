@@ -270,6 +270,27 @@ export const summaryWriter = internalQuery({
   handler: async (ctx) => await teamMember(ctx, INSIGHTS_LEAD_ROLE),
 });
 
+/** The most the summary's steps name of the searches just below Google's top spots, and the most rows read to pick them. */
+const SEARCHES_TO_NAME = 3;
+const MOST_QUICK_WIN_ROWS = 300;
+
+/**
+ * The searches just below Google's top spots that the summary's steps may name, the most shown first: "Work on the
+ * searches just below Google's top spots" named none (8 December 2026).
+ */
+export const searchesJustBelowTop = internalQuery({
+  args: { reportId: v.id("reports") },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("reportRows").withIndex("by_report_part_at", (q) => q.eq("reportId", args.reportId).eq("row.part", "quickWins")).take(MOST_QUICK_WIN_ROWS);
+    return rows
+      .flatMap((entry) => (entry.row.part === "quickWins" ? [entry.row] : []))
+      .sort((a, b) => b.shown - a.shown)
+      .slice(0, SEARCHES_TO_NAME)
+      .map((row) => row.keyword);
+  },
+});
+
 /** What a step reads: the report, its website and its company. */
 export const reportForStep = internalQuery({
   args: { reportId: v.id("reports") },

@@ -34,6 +34,8 @@ const MOST_PARAGRAPH_CHARS = 420;
 export const MOST_FIGURES = 3;
 /** The pages that rose and fell most, given by name so each step can say where to work. */
 const PAGES_TO_NAME = 3;
+/** A count under this is too few to call a lead or a win: "Organic Search still led with 2 conversions" (8 December 2026). */
+const SMALL_COUNT = 5;
 /**
  * The summary's job, as the Head of Strategy is told it when it writes for Ask Hakken (ask-hakken-one-team-plan-2026-12-08.md,
  * A3). Until 8 December 2026 this was the SEO Report Agent's own brief.
@@ -54,20 +56,22 @@ export const SEO_REPORT_FIXED = [
   `Write ${FEWEST_PARAGRAPHS} to ${MOST_PARAGRAPHS} short paragraphs, each one to three short sentences, for a business owner reading in two minutes.`,
   "Say what the month's figures mean and what to do next. The four boxes beside the summary show organic visits, conversions, Google clicks and AI answers, so never repeat those figures.",
   "Never type a number. Name a figure by its key in double square brackets, as [[pages.up]], and only a key you were given.",
-  "Name a day as the facts name it, as 4 November, and only a day you were given.",
-  "Name the dates the figures cover, never \"the month before\" or \"last month\".",
+  "Name the report's dates once, in the first sentence, as \"From 8 November to 7 December\". After that say \"these 30 days\" and \"the 30 days before\". Never name those dates again, and never write \"this month\", \"last month\" or \"the month before\".",
+  "Name any other day as the facts name it, as 10 November, and only a day you were given.",
   "Write at a reading age of 12: short sentences and plain words. No dashes or colons joining two ideas, and no comma before the \"and\" that ends a list.",
   "Never send the reader to a page, a tab or a part of this report. Say what to do on the website itself.",
-  "Say a change against the earlier dates, as \"fewer than from 8 October to 6 November\", never \"went down from\" them.",
-  "A change key is how far a figure moved between the earlier dates and these. Write it with \"than\", as \"[[quickWins.change]] more than from 8 October to 6 November\". Never \"rose by [[quickWins.change]] from 8 October to 6 November\", which says it rose during those dates.",
+  "Say a change with \"than\", as \"fewer than the 30 days before\".",
+  "A change key is how far a figure moved between the 30 days before and these. Write it with \"than\", as \"[[quickWins.change]] more than the 30 days before\". Never \"rose by [[quickWins.change]] in the 30 days before\", which says it rose during those days.",
   `Don't list figures. Use at most ${MOST_FIGURES} in a paragraph, and say what they mean for the business: more or fewer people finding the website, getting in touch or buying.`,
   "Never use a tool's own name for a figure, such as Volatility or Domain rank. Say what it means in plain words, as \"Google's results moved most on 10 November\".",
   "Call people getting in touch or buying conversions. Never write enquiries or inquiries.",
   "Never write a count of one after \"your\". Write \"your tracked page\", never \"your 1 tracked page\".",
   "A score says its scale, as \"[[volatility.highest]] out of 10\" or \"[[health.score.now]] out of 100\".",
   "A fact with no from and to is how things stand at the newest check or audit. Say it that way, as \"at the newest audit\", never with dates.",
-  "Every step to take names where: a page from pagesThatLostMostClicks or pagesThatGainedMostClicks, the searches just below Google's top spots, or the audit's problems. Name a page in words as people say it, as \"your London web design page\", never its address. Never give general advice such as \"keep building helpful content\".",
+  "Every step to take names where: a page from pagesThatLostMostClicks or pagesThatGainedMostClicks, one or two searches from searchesJustBelowTop in quotes, as \"web design london\", or the audit's problems. Name a page in words as people say it, as \"your London web design page\", never its address. Never give general advice such as \"keep building helpful content\".",
   "Never ask the reader to fix or check something whose figure is 0.",
+  "A fact marked isSmall is under 5: too few to call a lead or a win. Say it plainly, or leave it out.",
+  "Every sentence says what a figure shows or gives a step. Never add a sentence that only says something would help, as \"More clicks could help you pass the sites above you\".",
   "A fact marked isOne is one, so the word after it is single, as \"1 page\" or \"1 point\".",
   "Write a place as \"number\" and its key, as \"number [[leaderboards.trafficPlace]] for Google traffic\", never \"4 place\".",
   "Never name this software, a supplier or a tool other than Google's and Microsoft's own.",
@@ -125,10 +129,9 @@ export function summaryFacts(body: SeoReportBody): Fact[] {
     const change = unit === "score" && figure.before !== null ? Math.round((figure.now - figure.before) * 10) / 10 : percentChange(figure);
     if (change !== null && change !== 0) {
       const way = change > 0 ? "rose" : "fell";
-      const { beforeFrom, beforeTo } = spanOf(source);
       // "how far it rose from 9 October" was written as a rise during those dates (8 December 2026), so the label says
       // what the change is measured against.
-      add(`${key}.change`, Math.abs(change), unit === "score" ? "score" : "percent", source, `${label}, how far it ${way}${unit === "score" ? " in points" : ""} compared with ${dayWords(beforeFrom)} to ${dayWords(beforeTo)}`);
+      add(`${key}.change`, Math.abs(change), unit === "score" ? "score" : "percent", source, `${label}, how far it ${way}${unit === "score" ? " in points" : ""} compared with the 30 days before`);
     }
   };
 
@@ -167,7 +170,10 @@ export function summaryFacts(body: SeoReportBody): Fact[] {
     add("keywords.lost", body.keywordsMoved.lost, "count", "searchConsole", "Searches the website stopped showing for in Google");
   }
   pair("quickWins", body.quickWins.count, "count", "searchConsole", "Searches where the website is 4th to 15th in Google");
-  add("leads.rate", body.leads.rate, "percent", "analytics", "The whole website's conversion rate, from every channel, as conversions for every 100 visits");
+  // Conversions for every 100 visits, as Google Analytics' own pages say it: one visit can count more than once, so it is
+  // never a percentage. As a percent it was written "0.9% conversions for every 100 visits" (8 December 2026). A score
+  // with no "out of" in its words is written to one place and needs no scale.
+  add("leads.rate", body.leads.rate, "score", "analytics", "Conversions for every 100 visits to the whole website, from every channel. One visit can count more than once, so it is not a percentage. Write it as \"[[leads.rate]] conversions for every 100 visits\"");
   if (body.leads.topChannel) add("leads.topChannel", body.leads.topChannel.conversions, "count", "analytics", `Conversions from ${body.leads.topChannel.name}, the channel with most`);
   add("ai.questions", body.aiAnswers.questions, "count", "ai", "Questions on Tracked AI searches");
   if (body.aiAnswers.mostNamed) add("ai.mostNamed", body.aiAnswers.mostNamed.questions, "count", "ai", `Answers ${assistantName(body.aiAnswers.mostNamed.engine)} named the website in at the newest check, the assistant that named it most`, "none");
@@ -204,8 +210,18 @@ export function summaryDays(body: SeoReportBody, updates: readonly SummaryUpdate
   return new Set(days.map(dayWords));
 }
 
+/**
+ * The days that bound the report's 30 days and the 30 before, its own and Search Console's: named once, in the first
+ * paragraph. A core update's day, or the day results moved most, may be named anywhere, even one that is also a bound.
+ */
+export function periodDays(body: SeoReportBody, updates: readonly SummaryUpdate[]): Set<string> {
+  const sc = searchConsoleDates(body.dates);
+  const events = new Set([...updates.flatMap((update) => [update.startedOn, ...(update.finishedOn ? [update.finishedOn] : [])]), ...(busiestDay(body) ? [busiestDay(body)!.day] : [])].map(dayWords));
+  return new Set([body.dates.from, body.dates.to, body.dates.beforeFrom, body.dates.beforeTo, sc.from, sc.to, sc.beforeFrom, sc.beforeTo].map(dayWords).filter((day) => !events.has(day)));
+}
+
 /** The prompt: the facts, which way each box went, the core updates and the dates. */
-export function summaryPrompt(body: SeoReportBody, host: string, facts: readonly Fact[], updates: readonly SummaryUpdate[]): string {
+export function summaryPrompt(body: SeoReportBody, host: string, facts: readonly Fact[], updates: readonly SummaryUpdate[], searchesJustBelowTop: readonly string[] = []): string {
   const { from, to, beforeFrom, beforeTo } = body.dates;
   const sc = searchConsoleDates(body.dates);
   const boxes = {
@@ -218,8 +234,10 @@ export function summaryPrompt(body: SeoReportBody, host: string, facts: readonly
   // The pages that moved most, so each step names where to work (8 December 2026: "Keep building helpful content").
   const pagesWay = (way: "up" | "down") => body.pagesMoved.lines.filter((line) => line.way === way).slice(0, PAGES_TO_NAME).map((line) => line.page);
   return JSON.stringify({
-    task: `Write the executive summary of ${host}'s SEO Report for ${dayWords(from)} to ${dayWords(to)}, set against ${dayWords(beforeFrom)} to ${dayWords(beforeTo)}.`,
-    ...(sc.to !== to ? { searchConsoleDays: `Google runs behind, so Search Console's figures cover ${dayWords(sc.from)} to ${dayWords(sc.to)}, set against ${dayWords(sc.beforeFrom)} to ${dayWords(sc.beforeTo)}. Name each fact by its own from and to.` } : {}),
+    task: `Write the executive summary of ${host}'s SEO Report for ${dayWords(from)} to ${dayWords(to)}, set against the 30 days before, ${dayWords(beforeFrom)} to ${dayWords(beforeTo)}. Name those dates once, in the first sentence.`,
+    // Search Console's 30 days end a day or two earlier, as Google runs behind. They are said as "these 30 days" all the
+    // same: "from 7 November to 6 December" beside "from 8 November to 7 December" read as a mistake (8 December 2026).
+    ...(sc.to !== to ? { searchConsoleDays: `Google runs behind, so Search Console's 30 days end on ${dayWords(sc.to)}. Still call them "these 30 days" and "the 30 days before", and never name their dates.` } : {}),
     theBoxesBesideYou: { said: "Which way each box went. Never give their figures.", ...boxes },
     googleCoreUpdates: updates.map((update) => ({
       title: update.title,
@@ -228,9 +246,18 @@ export function summaryPrompt(body: SeoReportBody, host: string, facts: readonly
     ...(notConnected.length ? { notConnected } : {}),
     ...(pagesWay("down").length ? { pagesThatLostMostClicks: pagesWay("down") } : {}),
     ...(pagesWay("up").length ? { pagesThatGainedMostClicks: pagesWay("up") } : {}),
+    ...(searchesJustBelowTop.length ? { searchesJustBelowTop } : {}),
     ...(body.keywordsMoved.unavailable ? { notKnown: ["Searches won and lost in Google: never say how many."] } : {}),
     // The model never sees a figure, so a count or a score of one is marked: "1 page" and "1 point", never "1 points".
-    facts: facts.map((fact) => ({ key: fact.key, what: fact.label, ...(fact.from ? { from: dayWords(fact.from), to: dayWords(fact.to ?? fact.from) } : {}), ...((fact.unit === "count" || fact.unit === "score") && fact.value === 1 ? { isOne: true } : {}) })),
+    // Each fact says which 30 days it is, never its dates, which are named once (8 December 2026).
+    facts: facts.map((fact) => ({
+      key: fact.key,
+      what: fact.label,
+      // The day results moved most is that day's, never the newest check's: "4.3 out of 10 at the newest check" (8 December 2026).
+      when: fact.key === "volatility.highest" ? "on the day it names" : !fact.from ? "at the newest check" : fact.key.endsWith(".before") ? "the 30 days before" : "these 30 days",
+      ...((fact.unit === "count" || fact.unit === "score") && fact.value === 1 ? { isOne: true } : {}),
+      ...(fact.unit === "count" && fact.value > 1 && fact.value < SMALL_COUNT ? { isSmall: true } : {}),
+    })),
   }, null, 1);
 }
 
@@ -270,6 +297,16 @@ export function summarySentences(paragraphs: readonly string[]): { says: string[
   return { says, steps };
 }
 
+/** What else a summary is checked against: the days named once, and the searches its steps may name. */
+export type SummaryCheckOptions = { periodDays?: ReadonlySet<string>; searches?: readonly string[] };
+
+/** A month named without its name, which the report's 30 days aren't. */
+const MONTH_WORDS = /\b(?:this|last|next) month\b|\bthe month before\b|\bprevious month\b/i;
+/** A sentence that only says something would help: "More Google clicks could help you pass the sites above you". */
+const WOULD_HELP = /\b(?:will|would|could|can|should|may|might) help\b/i;
+/** The searches just below the top, spoken of without naming one. */
+const UNNAMED_SEARCHES = /\bsearches (?:just )?below\b|\bjust below google'?s top\b|\bnear the top of google\b/i;
+
 /** The summary, its figures filled in, and what broke the rules. A summary with any fault is asked for again. */
 /**
  * A checked summary. `faults` is every rule broken, sent back on the next try; `overAim` is those of them that are
@@ -296,7 +333,7 @@ function hardestSentence(keyed: string, byKey: ReturnType<typeof factsByKey>): s
  * again: the second try of Ronins' website's first rerun missed by one paragraph at age 12.3, and the third, written
  * from nothing, missed by more (7 December 2026).
  */
-export function checkSummary(answer: unknown, facts: readonly Fact[], allowedDays: ReadonlySet<string>): CheckedSummary {
+export function checkSummary(answer: unknown, facts: readonly Fact[], allowedDays: ReadonlySet<string>, options: SummaryCheckOptions = {}): CheckedSummary {
   const raw = answer && typeof answer === "object" && Array.isArray((answer as { paragraphs?: unknown }).paragraphs) ? (answer as { paragraphs: unknown[] }).paragraphs : null;
   if (!raw) return { paragraphs: null, keyed: [], faults: ["The answer had no paragraphs list."], overAim: [] };
   const texts = raw.filter((line): line is string => typeof line === "string" && line.trim().length > 0).map((line) => line.trim());
@@ -313,6 +350,15 @@ export function checkSummary(answer: unknown, facts: readonly Fact[], allowedDay
     if (text.length > MOST_PARAGRAPH_CHARS) faults.push(`${where} is too long. Keep each to three short sentences.`);
     const days = daysNamed(text, allowedDays);
     if (days.unknown.length) faults.push(`${where} names days the report doesn't hold: ${days.unknown.join(", ")}.`);
+    // Every day the paragraph names: daysNamed lists those a set doesn't hold, and an empty set holds none.
+    const bounds = options.periodDays;
+    if (at > 0 && bounds && daysNamed(text, new Set()).unknown.some((day) => bounds.has(day))) faults.push(`${where} names the report's dates again. Name them once, in the first sentence, then say "these 30 days" or "the 30 days before".`);
+    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+      const month = sentence.match(MONTH_WORDS);
+      if (month) faults.push(`${where} says "${month[0]}". Say "these 30 days" or "the 30 days before".`);
+      if (WOULD_HELP.test(sentence)) faults.push(`${where} says "${sentence.trim()}", which only says something would help. Cut it, or say what the figures show.`);
+      if (options.searches?.length && UNNAMED_SEARCHES.test(sentence) && !/["“]/.test(sentence)) faults.push(`${where} says "${sentence.trim()}" without saying which searches. Name one or two from searchesJustBelowTop in quotes.`);
+    }
     const typed = typedNumbers(days.bare);
     if (typed.length) faults.push(`${where} types ${typed.join(", ")}. Name each figure by its key.`);
     const filled = fillFacts(text, byKey);
