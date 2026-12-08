@@ -1,0 +1,110 @@
+# Topical Authority for cents (8 December 2026)
+
+Anthony, 8 December 2026, on learning one rebuild of Ronins' Topical Authority cost $18.16 of AI: "nobody will buy my
+SaaS at that price", "we need to make this in code with rules, we can use Jev if we need decisions", "don't we pass in
+the data in the same way as we do to the eye and get it back for cents", then, of the agent's Reading room knowledge,
+"that's important" and "yes i agree with this, add this to the plan".
+
+Status: **agreed, not built.** The monthly rebuild is paused (below). Each part says whether it's
+agreed or still open.
+
+## What it costs today
+
+One rebuild, for one website, once a month. Ronins' rebuild of 8 December 2026 (build `ys807r61…`, 2 hours 40
+minutes, 2,933 keywords, 209 topics, 10 measured in full) cost $18.16:
+
+| Step | What it does | Done by | Cost |
+|---|---|---|---|
+| Sort | Puts every keyword into a topic and a group | AI | $0.26 |
+| Map | Splits each of the 10 measured topics into subtopics | AI | $2.80 |
+| Read | Reads your pages and the tracked websites' pages | Code | Free |
+| Measure | Scores the seven parts: Coverage, Page one, Depth, Proof, Links in, Up to date and AI Overviews | Code | Free |
+| Advise | Writes What to do for each topic | AI | $5.60 |
+| Brief | Writes what each page you need should cover | AI | $9.20 |
+| Plainer words | Rewrites the AI's words more simply | AI | $0.10 |
+
+Each map, advice and brief call reads every Reading room article tagged Topical Authority afresh, however many there
+are. Together they come close to the 150,000-character limit on what it reads at once (`KNOWLEDGE_CHARS`,
+`convex/utils/topicalAuthority.ts`). Web design agency's What to do call sent about 49,000 tokens, of which about
+6,000 were Ronins' figures and the rest the articles. They're sent around 30 times a rebuild.
+
+A brief whose lines read over age 12 is asked again, up to 3 times, with the articles sent each time: Web design
+agency's briefs took 3 tries at about 60 cents each (run `kn733e28…`, 110,000 to 118,000 tokens a try).
+
+It runs by itself after each company's monthly collection, for every website the company owns, while Insights is on.
+At today's cost that's about $18 a website a month.
+
+## Paused: the monthly rebuild (done 8 December 2026, his "pause and plan")
+
+The monthly collection no longer starts a rebuild: `topicMap.afterCompanyCollection` is out of the list a collection
+runs after it ends (`convex/seoCollectionQueue.ts`). The pages keep December's figures. The eye on its pages still
+works. The change isn't committed, and its tests were stopped before they finished: run them before it's committed.
+
+## Agreed: the Reading room knowledge is kept, learnt once
+
+The agent's knowledge of topical authority comes from the Reading room's Topical Authority articles, and that stays:
+an article he adds there still teaches it, with no code change.
+
+- **Learnt once, through the global wiki.** Agreed (his "yes i prefer that i think", then "i prefer this route"), in
+  place of a method sheet of its own.
+  The Reading room could hold many articles on topical authority, and he wants only a selection to teach the agents:
+  - A tick box, **Teaches the agents**, on the article's own edit page in Admin's Reading room content. Not a button:
+    a tick box shows at a glance whether an article is in or out.
+  - Ticked, the article is copied into the global wiki, whose distiller turns it into short pages, a little AI once
+    an article. Edited, the wiki reads it again. Unticked or deleted, the wiki drops what it learnt from it.
+  - The wiki's nightly staff keep those pages checked: contradictions between articles, freshness and links.
+  - The article list gets a Show filter: Teaches the agents, and Doesn't.
+  - The Topical Authority agent's page in Admin lists the articles it learns from, each opening the article.
+  - The global wiki is the platform's own (global-wiki-plan.md, delivered 16 August 2026), in Admin under AI →
+    Knowledge (`/admin/ai/knowledge`): knowledge true for every company. A document there with no company is read
+    by itself (`knowledge.ts`, `wikiDistillActions.distilNewDocument`). Global imports are review-first: he sees
+    what it learnt from an article and approves it before anything is written.
+  - Still to check: how a Reading room article becomes one of the global wiki's documents.
+  - One tick teaches the whole app, not only this agent (his "that makes it quite powerful then"): Ask Hakken reads
+    the wiki for every question, the company's own wiki first and the global one filling the gaps, never overruling
+    it (`wikiActions.selectWikiContextForQuery`, `assistantKnowledge.ts`). Read in the code, not yet seen: one real
+    Ask Hakken question, a few cents, proves it once an article is in. A bad article teaches everything too, which
+    is why each one's review is approved before any agent uses it.
+- **The rules follow the method.** The seven parts already scored come from it, and code applies them to every topic
+  for nothing.
+- **The writer reads the wiki's short pages, never the articles in full.** Every write-up gets those pages and the
+  facts code found. It still writes as a topical authority specialist. A retry for reading age resends only the lines
+  at fault. The page briefs may also get the ticked articles in full, cached, where the wording matters most (still to
+  agree).
+
+## The rest, all agreed (8 December 2026)
+
+1. **A target cost.** Agreed (his "ok i agree with you"): no more than $1 a website a month, aiming for about 50 cents.
+   Everything but the briefs is about 20 cents. Briefs written fresh for all 10 topics are about $1 to $1.50, and
+   from the second month only topics whose figures moved are written again. Estimates: measured on Ronins first.
+2. **Sort by rules and Jev.** Agreed (his "both"). Keywords that rank on the same pages, and keywords that share
+   their main words, go together: how SEO tools group keywords, and the same answer each month where today's AI
+   sort shifts a little. Jev answers only the doubtful ones, a few hundred at most and never all 2,933: is it a brand
+   search, is it about what the business sells, which of two topics it belongs to.
+3. **Subtopics by the same rules**, inside each topic. Agreed with 2. Free.
+4. **What to do works like the eye.** Code finds the facts for each topic: the parts it's furthest behind on, the
+   keywords missed and the searches they hold, who leads, and which pages are missing. A writer turns that short list
+   into the steps, and the eye's checker holds every number to the saved figure. About a cent a topic.
+   - Agreed (his "ok i agree with you"): a topic's page has advice in two places, the eye in the top bar and the What
+     to do box on the page. The What to do box stays, the fuller saved advice, and the eye points at it rather than
+     repeat it.
+5. **Page briefs, written once a month and kept.** Agreed (his "once per report that is then cached"). Code builds
+   the outline: the keywords to cover, Google's questions and the headings on the tracked websites' pages. The writer
+   adds the words, in the agreed shape: 4 to 6 steps, each opening to 2 to 4 paragraphs
+   (topical-authority-agent-2026-12-06.md). Written when the topic is rebuilt and shown to everyone who opens it until
+   the next month. A topic whose figures didn't move keeps last month's briefs.
+6. **Plainer words goes.** The rules' own words are written plainly from the start, and the writer writes at reading
+   age 12 first time.
+
+## How quality is proved before anything replaces anything
+
+Built beside today's way, never over it. The new way runs on Ronins' saved December figures and is shown beside
+today's advice and briefs, topic by topic, for him to judge. The rule steps cost nothing to run. The write-ups cost
+cents, said before they run. Today's way stays until he says the new one is as good.
+
+## Not changing
+
+- The figures: every figure still comes from what Visibility, Search Console and the site audit saved. Nothing is
+  bought.
+- The screens: Topics, Every topic, a group, a topic and Your pages keep their look.
+- The seven parts and how they're scored.

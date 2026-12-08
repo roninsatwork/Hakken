@@ -764,7 +764,10 @@ export async function finishSeoCycle(
   // wait for their own day: their sitemaps (page-groups-plan.md), Search Console sums (Anthony, 2026-10-05: "after each
   // website collection") and topics, once a month while Insights is on (topical-authority-plan-2026-12-06.md).
   if (!(await ctx.db.get(cycleId))?.firstFor) {
-    const after = [internal.sitemaps.readCycleSitemaps, internal.searchConsoleSettling.afterCompanyCollection, internal.topicMap.afterCompanyCollection];
+    // Topical Authority's monthly rebuild (`topicMap.afterCompanyCollection`) is paused (Anthony, 8 December 2026: "nobody
+    // will buy my SaaS at that price"): one rebuild's AI cost $18.16 for Ronins' website. It comes back once its maps,
+    // advice and briefs are done by rules in code (topical-authority-cheap-plan-2026-12-08.md).
+    const after = [internal.sitemaps.readCycleSitemaps, internal.searchConsoleSettling.afterCompanyCollection];
     for (const next of after) await ctx.scheduler.runAfter(0, next, { cycleId });
   }
   // Your assets is no longer worked out after a collection: the page came off Visibility on 30 November 2026
