@@ -44,37 +44,67 @@ const SUMMARY_TOKENS = 6_000;
 const today = () => new Date().toISOString().slice(0, 10);
 const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
 
-/** The run the schedule or Run starts: one report run for each owned website due one this month. */
+type Due = { companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; host: string };
+type DuePage = { due: Due[]; companies: number; cut: string[]; isDone: boolean; continueCursor: string };
+
+/**
+ * The run the schedule or Run starts: one report run for each owned website due one this month. It reads the companies a
+ * page at a time (`seoReports.dueWebsitesPage`), each page a step that books the next, so no company is left out however
+ * many there are and no one step runs long. Each website's run is booked `STAGGER_MS` after the one before, counted
+ * from the run's first page. The steps after the first carry what the run has done so far.
+ */
 export const runSeoReportsNow = internalAction({
-  args: { runId: v.id("agentRuns"), workflowExecutionId: v.optional(v.id("workflowExecutions")) },
+  args: {
+    runId: v.id("agentRuns"),
+    workflowExecutionId: v.optional(v.id("workflowExecutions")),
+    runDay: v.optional(v.string()),
+    cursor: v.optional(v.string()),
+    firstAt: v.optional(v.number()),
+    companies: v.optional(v.number()),
+    booked: v.optional(v.number()),
+    started: v.optional(v.number()),
+  },
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
     await ctx.runMutation(internal.roleRuns.markRunStarted, { runId: args.runId });
     try {
-      const runDay = today();
+      const runDay = args.runDay ?? today();
       const month = runDay.slice(0, 7);
-      const due: Array<{ companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; host: string }> = await ctx.runQuery(internal.seoReports.dueWebsites, { month });
-      if (due.length === 0) {
-        await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `No website is due its SEO Report for ${month}: each owned website of a company with Insights on has one written or being written.`);
-        return null;
-      }
-      await ctx.runMutation(internal.roleRuns.recordObservation, {
-        runId: args.runId,
-        text: `${plural(due.length, "website is", "websites are")} due an SEO Report for ${month}: ${due.map((site) => site.host).join(", ")}. Each gets a run of its own.`,
-      });
-      let started = 0;
-      for (const [index, site] of due.entries()) {
-        const runId: Id<"agentRuns"> | null = await ctx.runMutation(internal.seoReports.startReport, { companyWebsiteId: site.companyWebsiteId, runDay, delayMs: index * STAGGER_MS });
+      const firstAt = args.firstAt ?? Date.now();
+      const page: DuePage = await ctx.runQuery(internal.seoReports.dueWebsitesPage, { month, cursor: args.cursor ?? null });
+      const companies = (args.companies ?? 0) + page.companies;
+      let booked = args.booked ?? 0;
+      let started = args.started ?? 0;
+      for (const site of page.due) {
+        const delayMs = Math.max(0, firstAt + booked * STAGGER_MS - Date.now());
+        const runId: Id<"agentRuns"> | null = await ctx.runMutation(internal.seoReports.startReport, { companyWebsiteId: site.companyWebsiteId, runDay, delayMs });
+        booked += 1;
         if (runId) started += 1;
         await ctx.runMutation(internal.roleRuns.logRunLine, {
           runId: args.runId,
           companyId: site.companyId,
           heading: site.host,
-          detail: runId ? "Its report's run started." : "Not started: its report was started meanwhile, or the agent was switched off.",
+          detail: runId ? `Its report's run starts ${delayMs > 0 ? `in ${Math.round(delayMs / 1000)} seconds` : "now"}.` : "Not started: its report was started meanwhile, or the agent was switched off.",
           failed: false,
         });
       }
-      await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `Started the SEO Report for ${plural(started, "website", "websites")}: ${due.map((site) => site.host).join(", ")}.`);
+      for (const name of page.cut) {
+        await ctx.runMutation(internal.roleRuns.logRunLine, { runId: args.runId, heading: name, detail: "Holds more websites than a run reads for one company, so only its first ones were looked at.", failed: true });
+      }
+      if (!page.isDone) {
+        await ctx.scheduler.runAfter(0, internal.seoReportRun.runSeoReportsNow, {
+          runId: args.runId,
+          ...(args.workflowExecutionId ? { workflowExecutionId: args.workflowExecutionId } : {}),
+          runDay, cursor: page.continueCursor, firstAt, companies, booked, started,
+        });
+        return null;
+      }
+      const read = `Read ${plural(companies, "company", "companies")}.`;
+      if (booked === 0) {
+        await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `${read} No website is due its SEO Report for ${month}: each owned website of a company with Insights on has one written or being written.`);
+        return null;
+      }
+      await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `${read} ${plural(booked, "website was", "websites were")} due an SEO Report for ${month}, and ${plural(started, "report's run was", "reports' runs were")} started. Each website is a line of this run's log.`);
     } catch (error: unknown) {
       await finishRun(ctx, args.runId, args.workflowExecutionId, "FAILED", failureSummary(error));
     }
@@ -88,11 +118,16 @@ type StepArgs = { reportId: Id<"reports">; runId: Id<"agentRuns">; workflowExecu
 type HeldReport = {
   report: { _id: Id<"reports">; companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; websiteId: Id<"websites">; runDay: string; status: string; body?: SeoReportBody };
   host: string;
+  runOpen?: boolean;
 } | null;
 
+/** Whether a step may go on: its report is still being gathered and its run is still open. */
+const stillOpen = (held: NonNullable<HeldReport>) => held.report.status === "GATHERING" && held.runOpen !== false;
+
+/** The report failed, and its run with it, saying when the report is tried again (`seoReports.markFailed`). */
 async function fail(ctx: ActionCtx, args: StepArgs, problem: string): Promise<null> {
-  await ctx.runMutation(internal.seoReports.markFailed, { reportId: args.reportId, problem });
-  await finishRun(ctx, args.runId, args.workflowExecutionId, "FAILED", problem);
+  const saved: string | null = await ctx.runMutation(internal.seoReports.markFailed, { reportId: args.reportId, problem });
+  await finishRun(ctx, args.runId, args.workflowExecutionId, "FAILED", saved ?? problem);
   return null;
 }
 
@@ -101,9 +136,11 @@ export const gatherStep = internalAction({
   args: stepArgs,
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
-    await ctx.runMutation(internal.roleRuns.markRunStarted, { runId: args.runId });
     const held: HeldReport = await ctx.runQuery(internal.seoReports.reportForStep, { reportId: args.reportId });
     if (!held) return await fail(ctx, args, "The report or its website is gone, so nothing was gathered.");
+    // A report its watch closed, or whose run the sweep closed, is never taken up again: its next try is booked already.
+    if (!stillOpen(held)) return null;
+    await ctx.runMutation(internal.roleRuns.markRunStarted, { runId: args.runId });
     const { report, host } = held;
     const line = async (heading: string, detail: string, failed = false) => {
       await ctx.runMutation(internal.roleRuns.logRunLine, { runId: args.runId, companyId: report.companyId, heading, detail, failed });
@@ -130,8 +167,9 @@ export const gatherStep = internalAction({
         }
       };
       const search = await part("Search Console", () => gatherSearch(ctx, input), (slice) => slice.connected
-        ? `Ends on ${slice.searchConsoleTo ?? dates.to}. ${plural(slice.pagesMoved.up, "page", "pages")} up, ${plural(slice.pagesMoved.down, "page", "pages")} down, ${plural(slice.keywordsMoved.won, "search", "searches")} won and ${plural(slice.keywordsMoved.lost, "search", "searches")} lost, ${plural(slice.quickWins.count.now, "quick win", "quick wins")}, ${plural(slice.trackedPages.pages, "tracked page", "tracked pages")}.`
+        ? `Ends on ${slice.searchConsoleTo ?? dates.to}. ${plural(slice.pagesMoved.up, "page", "pages")} up, ${plural(slice.pagesMoved.down, "page", "pages")} down, ${slice.keywordsMoved.unavailable ? "searches won and lost not known" : `${plural(slice.keywordsMoved.won, "search", "searches")} won and ${plural(slice.keywordsMoved.lost, "search", "searches")} lost`}, ${plural(slice.quickWins.count.now, "quick win", "quick wins")}, ${plural(slice.trackedPages.pages, "tracked page", "tracked pages")}.`
         : "Not connected, so its parts say so.");
+      for (const note of search.notes ?? []) await line(note.heading, note.detail, note.failed);
       const analytics = await part("Google Analytics", () => gatherAnalytics(ctx, input), (slice) => slice.connected
         ? `${plural(slice.performance.length, "day", "days")} of totals, ${plural(slice.leads.channels.length, "channel", "channels")} with conversions.`
         : "Not connected, so its parts say so.");
@@ -194,6 +232,7 @@ export const summaryStep = internalAction({
   returns: v.null(),
   handler: async (ctx, args): Promise<null> => {
     const held: HeldReport = await ctx.runQuery(internal.seoReports.reportForStep, { reportId: args.reportId });
+    if (held && !stillOpen(held)) return null;
     if (!held?.report.body) return await fail(ctx, args, "The report's gathered parts are gone, so no summary was written.");
     const { report, host } = held;
     const body: SeoReportBody = held.report.body;

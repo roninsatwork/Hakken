@@ -23,6 +23,12 @@ export const seoReportTables = {
     /** Why a report failed, for Admin's run log. Never on a client's screen. */
     problem: v.optional(v.string()),
     runId: v.optional(v.id("agentRuns")),
+    /**
+     * Which try this is at the month's report, from 1: a report that fails or stops is tried again by itself, an hour or
+     * more apart, up to `MOST_TRIES` (`seoReports.ts`). Missing on reports started before 8 December 2026, which were
+     * first tries.
+     */
+    attempt: v.optional(v.number()),
     createdAt: v.number(),
   })
     .index("by_website_month", ["companyWebsiteId", "kind", "month"])

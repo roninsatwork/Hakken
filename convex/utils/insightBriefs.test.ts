@@ -29,6 +29,14 @@ describe("an Insights agent's brief", () => {
     expect(EARLIER_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY).not.toContain(INSIGHT_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY.brief);
   });
 
+  test("the SEO Report Agent says what figures mean and never sends the reader to a page", () => {
+    expect(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief).toMatch(/Never list figures/);
+    expect(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief).not.toMatch(/naming the page or part of the report/);
+    // A brief saved word for word before 8 December 2026 takes the new wording.
+    expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT?.[0]).toMatch(/naming the page or part of the report/);
+    expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT).not.toContain(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief);
+  });
+
   test("what stays fixed: the ground rules and the shape of each answer, never the thinking", () => {
     const strategy = fixedRulesFor("INSIGHTS_HEAD_OF_STRATEGY").map((rule) => rule.text);
     expect(strategy).toEqual(expect.arrayContaining([GROUND_RULES, FINDINGS_FORMAT, STRATEGY_FORMAT]));

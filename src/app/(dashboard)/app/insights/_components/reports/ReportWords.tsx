@@ -3,7 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Id } from "@/convex/_generated/dataModel";
-import { shiftDay, type NowBefore, type SeoReportBody } from "@/convex/utils/seoReportShape";
+import { searchConsoleDates, type NowBefore, type SeoReportBody } from "@/convex/utils/seoReportShape";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { formatDay, formatMonthInWords, formatNumber, formatShortDay } from "../../../sites/_components/siteFormat";
@@ -43,14 +43,12 @@ export function useReportSpans(body: SeoReportBody | null | undefined): ReportSp
   const words = (from: string, to: string, year: boolean) => t("span", { from: formatShortDay(from), to: year ? formatDay(to) : formatShortDay(to) });
   const { from, to, beforeFrom, beforeTo } = body.dates;
   // Search Console runs two or three days behind, so its parts end on its newest day (`SEARCH_CONSOLE_ENDS_ON_NEWEST`).
-  const scTo = body.dates.searchConsoleTo ?? to;
-  const scFrom = shiftDay(scTo, -29);
-  const scBeforeTo = shiftDay(scFrom, -1);
+  const sc = searchConsoleDates(body.dates);
   return {
     span: words(from, to, true),
     before: words(beforeFrom, beforeTo, false),
-    scSpan: words(scFrom, scTo, true),
-    scBefore: words(shiftDay(scBeforeTo, -29), scBeforeTo, false),
+    scSpan: words(sc.from, sc.to, true),
+    scBefore: words(sc.beforeFrom, sc.beforeTo, false),
   };
 }
 

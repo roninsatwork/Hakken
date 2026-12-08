@@ -28,6 +28,7 @@ import { NARROW, fmt, mono, quietDash } from "../TopicCells";
 import { KeywordsScreen, NO_KEY, PageLink, PlaceBands, YOU_COLOUR, head, type KeywordLinks } from "./DetailParts";
 import { DetailColumn, EmptyDetail, EmptyState, useLastChecked, type Checked } from "./DetailFrame";
 import { inSentence, keyRowsOf } from "./detailData";
+import { openingKey } from "../openingKey";
 
 /**
  * Your pages across every topic, and one page of yours (the Topics canvas's boards "yourpages" and "yourpage"): every
@@ -51,7 +52,7 @@ export function YourPagesView() {
     <DetailColumn>
       {/* Only your pages are here, so only your website's check is said (8 December 2026). */}
       {/* The topics you rank in, as Topics counts them: a page counts in every topic it ranks in, not only its main one. */}
-      <YourPages key={params.toString()} siteId={siteId} data={data} checked={{ span: model.ownChecked, day: model.rankedOn }} topicsRanked={model.topics.filter((topic) => (topic.sites[model.host]?.ranked ?? 0) > 0).length} />
+      <YourPages key={openingKey(params)} siteId={siteId} data={data} checked={{ span: model.ownChecked, day: model.rankedOn }} topicsRanked={model.topics.filter((topic) => (topic.sites[model.host]?.ranked ?? 0) > 0).length} />
     </DetailColumn>
   );
 }
@@ -142,7 +143,7 @@ function YourPages({ siteId, data, checked: days, topicsRanked }: { siteId: Id<"
               <TickSelect align="end" changed={false} label={t("depth")} everyWord={t("everyPage")} choices={REACHES.map((key) => ({ key, label: t(`reach.${key}`) }))} ticked={reaches} onChange={setReaches} />
             </>
           }
-          cardHeader={<TableBar footer={pager.footer} noun="pages" title={tp("tableTitle")} description={t("tableDescription")} />}
+          cardHeader={<TableBar footer={pager.footer} noun="pages" title={tp("tableTitle")} description={data.cut ? `${t("tableDescription")} ${t("cut")}` : t("tableDescription")} />}
           empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: tp("noMatch") }}
           footer={pager.footer}
           sort={tableSort}
@@ -203,9 +204,11 @@ export function YourPageScreen({ siteId, path, back, hosts, checked: days }: { s
   const description = data.pageFor
     ? t("yourPage.descriptionFor", { subtopic: inSentence(data.pageFor.name) })
     : data.mainTopic ? t("yourPage.descriptionIn", { topic: data.mainTopic.name }) : t("yourPage.description");
+  // A website too big to read whole in one go says so, never a list that looks complete (8 December 2026).
+  const said = data.cut ? `${description} ${t("yourPage.cut")}` : description;
   return (
     <KeywordsScreen
-      header={{ back, icon: <FileText className="h-6 w-6 text-brand" />, title: `${data.host}${data.page}`, description, pills: checked }}
+      header={{ back, icon: <FileText className="h-6 w-6 text-brand" />, title: `${data.host}${data.page}`, description: said, pills: checked }}
       keywords={{ list: rows, title: t("yourPage.tableTitle"), links, filtered: false, id: "its-keywords" }}
     >
       <FigureRow columns={4}>

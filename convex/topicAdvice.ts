@@ -3,6 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { partValidator, topicAdviceValidator, topicBriefValidator, topicMapValidator, topicPageRowValidator } from "./topicMapSchema";
 import { DEPTH_TEXT_CHARS } from "./utils/topicDepth";
+import { readBudget } from "./utils/topicPages";
 import { topicFactsValidator } from "./utils/topicalAuthority";
 
 /**
@@ -121,18 +122,26 @@ export const topicPlanInternal = internalQuery({
   },
 });
 
-/** The main pages read this month: their headings and the start of their words, as much as Depth is judged from. */
+/**
+ * The main pages read this month: their headings and the start of their words, as much as Depth is judged from. A page
+ * read is a big row, so it stops once it has read as much as one query may, and `checked` says how far it got.
+ */
 export const mainPagesInternal = internalQuery({
   args: { urls: v.array(v.string()), month: v.string() },
-  returns: v.array(v.object({ url: v.string(), landedUrl: v.string(), headings: v.array(v.string()), text: v.string() })),
+  returns: v.object({ pages: v.array(v.object({ url: v.string(), landedUrl: v.string(), headings: v.array(v.string()), text: v.string() })), checked: v.number() }),
   handler: async (ctx, args) => {
     const out = [];
+    const budget = readBudget();
+    let checked = 0;
     for (const url of args.urls.slice(0, LOOKUP_MOST)) {
+      if (budget.spent()) break;
       const read = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+      budget.add(read);
+      checked += 1;
       if (read?.status !== "READ") continue;
       out.push({ url, landedUrl: read.landedUrl, headings: read.headings.filter((heading) => heading.level <= 3).map((heading) => heading.text), text: read.text.slice(0, DEPTH_TEXT_CHARS) });
     }
-    return out;
+    return { pages: out, checked };
   },
 });
 

@@ -1,5 +1,6 @@
 import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
+import { topicFindings, topicsFindings } from "./insightsTopics";
 
 /**
  * The SEO Report's own findings (insights-seo-report-plan-2026-12-07.md, phase 9). It reads the report as it was saved
@@ -60,4 +61,9 @@ export function seoReportFindings(data: Row): OwnFound[] {
 
 export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (data: Row) => OwnFound[] }>> = {
   "insights.seoReport": { general: false, find: seoReportFindings },
+  // Topical Authority (8 December 2026): Topics, Every topic and a group's page read the same short figures, a topic its own.
+  "insights.topics": { general: false, find: topicsFindings },
+  "insights.everyTopic": { general: false, find: topicsFindings },
+  "insights.topicGroup": { general: false, find: topicsFindings },
+  "insights.topic": { general: false, find: topicFindings },
 };

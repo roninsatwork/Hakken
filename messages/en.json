@@ -10819,6 +10819,15 @@
         "checkedFindings": "findings checked",
         "pagesToChange": "pages the plan would change",
         "pagesGoing": "pages to merge, redirect or remove",
+        "topicsCoveredBest": "topics covered best",
+        "topicsRankedIn": "topics ranked in",
+        "topicCount": "topics",
+        "rankingPages": "pages that rank",
+        "missingSearches": "searches a month for keywords you miss",
+        "keywordsRanked": "keywords ranked for",
+        "pageOneKeywords": "keywords on Google's page one",
+        "keywordShare": "share of the keywords in it you rank for",
+        "partShare": "score on this part",
         "visitsPerEnquiry": "visits for one enquiry",
         "visitsPerSale": "visits for one sale",
         "visitsPerEvent": "visits for one event",
@@ -22801,7 +22810,8 @@
         "wonOrLost": "Won or lost",
         "wonOrLostHover": "Whether Google started or stopped showing you for it",
         "notShown": "Not shown",
-        "shownHover": "Impressions in {span}, or in the last 12 months for a lost keyword"
+        "shownHover": "Impressions in {span}, or in the last 12 months for a lost keyword",
+        "notKnown": "These figures couldn't be read when the report was written."
       },
       "quickWins": {
         "title": "Quick wins",
@@ -23030,7 +23040,8 @@
         "everyTableDescription": "The topics where you miss the most keywords come first. Click a topic to open it. Your {count} most searched topics about your business get a full check each month.",
         "seeWebsites": "See each website's keywords and pages",
         "checkedBetween": "Checked between {from} and {to}",
-        "keywordsRival": "{tied, plural, =1 {ranks} other {rank}} for {value}"
+        "keywordsRival": "{tied, plural, =1 {ranks} other {rank}} for {value}",
+        "website": "Website"
       },
       "group": {
         "sitesTitle": "Websites in {group}",
@@ -23472,6 +23483,7 @@
           "seriesNone": "Ranks in none",
           "everyPage": "Every page",
           "tableDescription": "Most keywords first. Click a page to see its keywords.",
+          "cut": "Your website is too big to show whole here, so some pages are left out.",
           "pageHover": "A page of yours that ranks in a topic or is in the site audit",
           "topic": "Topic",
           "topicHover": "The topic it ranks for the most keywords in",
@@ -23496,6 +23508,7 @@
           "descriptionFor": "Your page for {subtopic}. See every keyword it ranks for, its length and the links to it from your other pages.",
           "descriptionIn": "Your page in {topic}. See every keyword it ranks for, its length and the links to it from your other pages.",
           "description": "Your page, with every keyword it ranks for, its length and the links to it from your other pages.",
+          "cut": "Some of its keywords are left out, as there are too many to read at once.",
           "keywords": "Keywords it ranks for",
           "topThree": "In the top three for {count}",
           "words": "Words",
@@ -23511,6 +23524,10 @@
           "tableTitle": "Its keywords"
         }
       }
+    },
+    "site": {
+      "notFoundTitle": "Website not found",
+      "notFoundDescription": "This isn't one of your company's own websites, or it was removed."
     }
   },
   "clarity": {

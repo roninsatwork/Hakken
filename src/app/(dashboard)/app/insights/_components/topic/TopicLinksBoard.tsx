@@ -25,6 +25,7 @@ import { useTopicHeader, type TopicReady } from "./TopicScreen";
 import { KEYLESS, useOf } from "./TopicBits";
 import { CheckedOn } from "../map/TopicMapParts";
 import { linkRows, ownPart, samePage, shortPage, type LinkRow } from "./topicPageData";
+import { openingKey } from "../openingKey";
 
 /** A page none of the website's classifications catches, as the filter keys it. */
 const UNCLASSIFIED = "";
@@ -51,7 +52,7 @@ export function TopicLinksBoard({ ready }: { ready: TopicReady }) {
     <>
       {/* The days your pages were read, where the links come from (8 December 2026). */}
       <DetailHeader {...header} pills={kinds?.readDays ? <CheckedOn span={kinds.readDays} day={null} /> : header.pills} />
-      {kinds !== undefined && <Board key={params.toString()} ready={ready} rows={rows} />}
+      {kinds !== undefined && <Board key={openingKey(params)} ready={ready} rows={rows} />}
     </>
   );
 }

@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { tenantQuery } from "./tenantFunctions";
 import { newestBuild } from "./topicScreens";
-import { auditPages, buildKeywords, buildTopics, topicKeywords } from "./topicReads";
+import { auditPagesWithin, buildTopics, ownPageKeywordsWithin, topicKeywords, topicsKeywordsWithin, type ReadShare } from "./topicReads";
 import { monthsBefore, pointsBetween } from "./positionHistory";
 import { samePage } from "./utils/topicalAuthority";
 import { KEYWORD_LIST_OPERATION_ID } from "./dataForSeoKeywordListOperations";
@@ -36,11 +36,27 @@ async function businessTopics(ctx: Reader, buildId: Id<"insightTopicBuilds">): P
   return new Map(topics.filter((topic) => topic.inBusiness && topic.keywords > 0).map((topic) => [topic.key, topic]));
 }
 
-/** Every keyword of the build in a topic of the business, with its places. */
-async function businessRows(ctx: Reader, buildId: Id<"insightTopicBuilds">, topics: ReadonlyMap<string, unknown>) {
-  const rows = await buildKeywords(ctx, buildId);
-  return rows.filter((row): row is typeof row & { topicKey: string } => !!row.topicKey && topics.has(row.topicKey));
+/**
+ * The share of one query the build's keywords may take, and the site audit's pages: beside the topics, both stay inside
+ * what one query may read (16,384 rows, 8MB) on a website of 20,000 keywords and more. A website of a few thousand
+ * keywords is read whole, as before; past that, the most searched topics are read first and the screen says the
+ * rest were cut (`cut`).
+ */
+const KEYWORDS_SHARE: ReadShare = { rows: 8_000, bytes: 3_500_000 };
+const AUDIT_SHARE: ReadShare = { rows: 5_000, bytes: 2_500_000 };
+
+type BusinessRow = Doc<"insightTopicKeywords"> & { topicKey: string };
+const inBusiness = (topics: ReadonlyMap<string, unknown>) => (row: Doc<"insightTopicKeywords">): row is BusinessRow => !!row.topicKey && topics.has(row.topicKey);
+
+/** Every keyword of the build in a topic of the business, with its places, the most searched topics first. */
+async function businessRows(ctx: Reader, buildId: Id<"insightTopicBuilds">, topics: ReadonlyMap<string, Doc<"insightTopics">>) {
+  const order = [...topics.values()].sort((a, b) => b.volume - a.volume || a.key.localeCompare(b.key)).map((topic) => topic.key);
+  const read = await topicsKeywordsWithin(ctx, buildId, order, KEYWORDS_SHARE);
+  return { rows: byKeyword(read.rows.filter(inBusiness(topics))), cut: read.cut };
 }
+
+/** Rows in the order of their keywords, as the build's index holds them: a page is shown as its first keyword's place writes it. */
+const byKeyword = <Row extends { keyword: string }>(rows: Row[]): Row[] => rows.sort((a, b) => (a.keyword < b.keyword ? -1 : a.keyword > b.keyword ? 1 : 0));
 
 /** The website's own place for a keyword: the build's first website is the company's own. */
 const ownPlace = (row: Pick<Doc<"insightTopicKeywords">, "places">) => row.places?.find((place) => place.site === 0) ?? null;
@@ -52,8 +68,9 @@ const ownPlace = (row: Pick<Doc<"insightTopicKeywords">, "places">) => row.place
 async function newestAudit(ctx: Reader, websiteId: Id<"websites">) {
   const crawl = await ctx.db.query("siteCrawls").withIndex("by_site_day", (q) => q.eq("websiteId", websiteId)).order("desc").first();
   if (!crawl) return null;
-  const pages = (await auditPages(ctx, crawl.pullId)).filter((page) => !page.resourceType || page.resourceType === "html");
-  return { day: crawl.day, found: pages.length, pages: pages.filter((page) => page.statusCode === 200) };
+  const read = await auditPagesWithin(ctx, crawl.pullId, AUDIT_SHARE);
+  const pages = read.rows.filter((page) => !page.resourceType || page.resourceType === "html");
+  return { day: crawl.day, found: pages.length, pages: pages.filter((page) => page.statusCode === 200), cut: read.cut };
 }
 
 const yourPageValidator = v.object({
@@ -83,12 +100,14 @@ export const yourTopicPages = tenantQuery({
     /** Every web page the site audit found, those that redirect or fail too; null while there's no audit. */
     auditFound: v.union(v.number(), v.null()),
     pages: v.array(yourPageValidator),
+    /** True when the website is too big to read whole in one go: the most searched topics' keywords were read, and the audit's first pages. */
+    cut: v.optional(v.boolean()),
   })),
   handler: async (ctx, args) => {
     const { site, build } = await newestBuild(ctx, args.siteId);
     if (!build) return null;
     const topics = await businessTopics(ctx, build._id);
-    const rows = await businessRows(ctx, build._id, topics);
+    const { rows, cut: keywordsCut } = await businessRows(ctx, build._id, topics);
     const ranking = new Map<string, { page: string; keywords: number; best: number; byTopic: Map<string, { count: number; volume: number }> }>();
     for (const row of rows) {
       const own = ownPlace(row);
@@ -113,6 +132,7 @@ export const yourTopicPages = tenantQuery({
       host: site.website.displayHost,
       auditDay: audit?.day ?? null,
       auditFound: audit?.found ?? null,
+      ...(keywordsCut || audit?.cut ? { cut: true } : {}),
       pages: [...pages].map(([key, page]) => {
         const ranks = ranking.get(key);
         const [topicKey] = ranks
@@ -158,13 +178,19 @@ export const yourTopicPage = tenantQuery({
       depth: v.union(v.number(), v.null()),
       linksIn: v.union(v.number(), v.null()),
     })),
+    /** True when the page ranks for too many keywords to read in one go, or the build is too big to search whole. */
+    cut: v.optional(v.boolean()),
   })),
   handler: async (ctx, args) => {
     const { site, build } = await newestBuild(ctx, args.siteId);
     if (!build) return null;
     const wanted = samePage(args.page);
     const topics = await businessTopics(ctx, build._id);
-    const rows = (await businessRows(ctx, build._id, topics)).filter((row) => {
+    // The page's own keywords by the page saved on each; a build made before they were saved is searched whole.
+    const read = build.ownPagesSaved
+      ? await ownPageKeywordsWithin(ctx, build._id, wanted, KEYWORDS_SHARE).then((own) => ({ rows: byKeyword(own.rows.filter(inBusiness(topics))), cut: own.cut }))
+      : await businessRows(ctx, build._id, topics);
+    const rows = read.rows.filter((row) => {
       const own = ownPlace(row);
       return !!own && samePage(own.page) === wanted;
     });
@@ -204,6 +230,7 @@ export const yourTopicPage = tenantQuery({
       pageFor,
       mainTopic: main ? { key: main.key, name: main.name } : null,
       audit,
+      ...(read.cut ? { cut: true } : {}),
     };
   },
 });

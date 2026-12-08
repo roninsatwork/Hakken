@@ -56,6 +56,11 @@ export type SeesScreen = {
   writes?: boolean;
   /** The page's top-level figures the writer may name first, where they pass what it may name (`pageFacts`). */
   figuresFirst?: readonly string[];
+  /**
+   * Where the page's figures come from, where it isn't its section's: Topical Authority's are Google's rankings from the
+   * monthly check, never Search Console's, which the rest of Insights files under (8 December 2026).
+   */
+  source?: FactSource;
 };
 
 /** Each section's writer and the source its figures are filed under, for a page the list does not name yet. */
@@ -122,6 +127,7 @@ export function seesScreenFor(key: string): (SeesScreen & { key: string }) | nul
     about: own?.about ?? `the ${spaced(screen)} page of ${SECTION[section].name}`,
     ...(own?.parts ? { parts: own.parts } : {}),
     ...(own?.never ? { never: own.never } : {}),
+    ...(own?.source ? { source: own.source } : {}),
     // Insights went on 4 December 2026 and comes back a page at a time (insights-seo-report-plan-2026-12-07.md): only
     // a page listed for it writes, so an old key of the section's writes nothing.
     writes: own?.writes ?? (own !== undefined || section !== "insights"),

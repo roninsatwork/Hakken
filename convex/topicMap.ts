@@ -1,13 +1,14 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { holdProfileOf } from "./holdProfiles";
 import { listPlace } from "./siteListAi";
-import { checkDaysValidator, subtopicPageValidator, topicLeftOutValidator, topicMapValidator, topicSiteFiguresValidator } from "./topicMapSchema";
-import { topicFactsValidator, MOST_SUBTOPICS } from "./utils/topicalAuthority";
+import { checkDaysValidator, subtopicPageValidator, topicLeftOutValidator, topicMapValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
+import { topicFactsValidator, MOST_SUBTOPICS, BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
+import { readBudget } from "./utils/topicPages";
 import { insightsOn, measuredTopics } from "./topicResults";
-import { buildTopics, topicKeywords } from "./topicReads";
+import { buildTopics } from "./topicReads";
 import { isTrackedHold } from "./utils/websitePairing";
 import { addressOf } from "./utils/pageAddresses";
 import { MOST_TRACKED } from "./utils/topicCounts";
@@ -117,21 +118,28 @@ const LANDED_LOOKUP_MOST = 200;
  */
 export const landedAddressesInternal = internalQuery({
   args: { urls: v.array(v.string()), months: v.array(v.string()) },
-  returns: v.array(v.object({ url: v.string(), landedUrl: v.string() })),
+  // `checked`: how many of the addresses it looked at, from the first. A page read is a big row, so it stops once it
+  // has read as much as one query may and the caller asks again from there.
+  returns: v.object({ landed: v.array(v.object({ url: v.string(), landedUrl: v.string() })), checked: v.number() }),
   handler: async (ctx, args) => {
     const out: { url: string; landedUrl: string }[] = [];
+    const budget = readBudget();
+    let checked = 0;
     for (const url of args.urls.slice(0, LANDED_LOOKUP_MOST)) {
+      if (budget.spent()) break;
+      checked += 1;
       for (const month of args.months) {
         // Checked where it lands, or read whole, the newest month first.
         const landing = await ctx.db.query("topicPageLandings").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", month)).first();
         const read = landing?.landedUrl ? null : await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", month)).first();
+        budget.add(read);
         const landedUrl = landing?.landedUrl ?? (read?.status === "READ" ? read.landedUrl : null);
         if (!landedUrl) continue;
         if (landedUrl !== url) out.push({ url, landedUrl });
         break;
       }
     }
-    return out;
+    return { landed: out, checked };
   },
 });
 
@@ -155,14 +163,28 @@ export const previousPlacesInternal = internalQuery({
   },
 });
 
-/** A build started, with the Topical Authority specialist's run to log it on; null while the specialist isn't made or is switched off. */
+/** A website's builds looked at for one still running: a build a month, and a year and more kept. */
+const RUNNING_LOOKED_AT = 20;
+
+/**
+ * A build started, with the Topical Authority specialist's run to log it on, and watched from its first step (`watchBuild`):
+ * null while the specialist isn't made or is switched off. A website has one build running for a month at a time, so
+ * a second asked for while one runs is refused and named (`running`). A build left running with no step alive, from
+ * before steps were all watched, is failed first, saying so.
+ */
 export const startBuildInternal = internalMutation({
   args: { companyWebsiteId: v.id("companyWebsites"), companyId: v.id("companies"), websiteId: v.id("websites"), locationCode: v.number(), sites: v.array(siteValidator), month: v.string() },
-  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), runId: v.id("agentRuns") })),
+  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), runId: v.id("agentRuns") }), v.object({ running: v.id("insightTopicBuilds") })),
   handler: async (ctx, args) => {
     const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", ROLE)).first();
     if (!agent || agent.isActive === false) return null;
     const now = Date.now();
+    const held = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).order("desc").take(RUNNING_LOOKED_AT);
+    for (const build of held) {
+      if (build.status !== "RUNNING") continue;
+      if (await failIfStalled(ctx, build, now)) continue;
+      if (build.month === args.month) return { running: build._id };
+    }
     const host = args.sites[0]?.host ?? "the website";
     const runId = await ctx.db.insert("agentRuns", {
       agentId: agent._id,
@@ -185,8 +207,28 @@ export const startBuildInternal = internalMutation({
       sites: args.sites,
       keywords: 0, topics: 0, groups: 0, brand: 0, unrelated: 0, byPages: 0, byAi: 0,
       startedAt: now,
+      // Watched from the first step: one cut off at an action's ten minutes is begun again, like any other.
+      stage: "START",
+      stepAt: now,
     });
+    await ctx.scheduler.runAfter(STEP_STALLED_MS, internal.topicMap.watchBuild, { buildId, stepAt: now });
     return { buildId, runId };
+  },
+});
+
+/**
+ * The first step begun again (`watchBuild`): what an earlier try saved of the build's topics and keywords is cleared a
+ * part at a time, so the step saves them once. True while there's more to clear.
+ */
+export const clearFirstStepInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds") },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const keywords = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId)).take(SAVE_CHUNK * 4);
+    for (const row of keywords) await ctx.db.delete(row._id);
+    const topics = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId)).take(SAVE_CHUNK);
+    for (const row of topics) await ctx.db.delete(row._id);
+    return keywords.length === SAVE_CHUNK * 4 || topics.length === SAVE_CHUNK;
   },
 });
 
@@ -220,6 +262,8 @@ const buildStateValidator = v.object({
   companyId: v.id("companies"),
   status: v.union(v.literal("RUNNING"), v.literal("DONE"), v.literal("FAILED")),
   runId: v.union(v.null(), v.id("agentRuns")),
+  /** The month it sorts: every step reads that month's pages and Google's results, whatever the day it runs. */
+  month: v.string(),
   locationCode: v.number(),
   sites: v.array(siteValidator),
   /** Its group once the topics are grouped, else empty. */
@@ -235,7 +279,7 @@ export const buildStateInternal = internalQuery({
     if (!build) return null;
     const topics = await buildTopics(ctx, args.buildId);
     return {
-      companyWebsiteId: build.companyWebsiteId, companyId: build.companyId, status: build.status, runId: build.runId ?? null,
+      companyWebsiteId: build.companyWebsiteId, companyId: build.companyId, status: build.status, runId: build.runId ?? null, month: build.month,
       locationCode: build.locationCode, sites: build.sites, topics: topics.map((topic) => ({ key: topic.key, name: topic.name, groupKey: topic.groupKey, inBusiness: topic.inBusiness })),
     };
   },
@@ -269,17 +313,30 @@ export const keywordPageInternal = internalQuery({
   },
 });
 
-/** The topics a build measures, with their keywords. */
+/**
+ * The topics a build measures, without their keywords: a measured topic can hold thousands, and ten of them read in one
+ * query passed what a query may read on a big website. The steps read each topic's keywords a part at a time
+ * (`topicKeywordPageInternal`, `topicMapRun.readMeasured`).
+ */
 export const measuredInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds") },
-  returns: v.array(v.object({ key: v.string(), name: v.string(), keywords: v.array(v.object({ keyword: v.string(), volume: v.number(), subtopicKey: v.optional(v.string()) })) })),
+  returns: v.array(v.object({ key: v.string(), name: v.string() })),
   handler: async (ctx, args) => {
-    const out = [];
-    for (const topic of measuredTopics(await buildTopics(ctx, args.buildId))) {
-      const rows = await topicKeywords(ctx, args.buildId, topic.key);
-      out.push({ key: topic.key, name: topic.name, keywords: rows.map((row) => ({ keyword: row.keyword, volume: row.volume, ...(row.subtopicKey ? { subtopicKey: row.subtopicKey } : {}) })) });
-    }
-    return out;
+    return measuredTopics(await buildTopics(ctx, args.buildId)).map((topic) => ({ key: topic.key, name: topic.name }));
+  },
+});
+
+/** One topic's keywords, a page at a time, with each one's subtopic once the topic is mapped. */
+export const topicKeywordPageInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), cursor: v.union(v.null(), v.string()) },
+  returns: v.object({ rows: v.array(v.object({ keyword: v.string(), volume: v.number(), subtopicKey: v.optional(v.string()) })), cursor: v.string(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db.query("insightTopicKeywords").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).paginate({ cursor: args.cursor, numItems: RANK_PAGE });
+    return {
+      rows: page.page.map((row) => ({ keyword: row.keyword, volume: row.volume, ...(row.subtopicKey ? { subtopicKey: row.subtopicKey } : {}) })),
+      cursor: page.continueCursor,
+      done: page.isDone,
+    };
   },
 });
 
@@ -451,7 +508,9 @@ export const saveKeywordPlacesInternal = internalMutation({
   handler: async (ctx, args) => {
     for (const { keyword, places } of args.keywords) {
       const held = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId).eq("keyword", keyword)).first();
-      if (held) await ctx.db.patch(held._id, { places });
+      // The company's own page with it, so one of your pages reads only its own keywords (`by_build_own_page`).
+      const own = places.find((place) => place.site === 0);
+      if (held) await ctx.db.patch(held._id, { places, ownPage: own ? samePage(own.page) : undefined });
     }
     return null;
   },
@@ -472,31 +531,51 @@ export const dropEmptyTopicsInternal = internalMutation({
 
 /** How long a step may go without moving before it's begun again: past an action's ten minutes, with room. */
 const STEP_STALLED_MS = 13 * 60 * 1000;
-/** Times a stalled step is begun again before the build is called failed. */
+/** Times one step is begun again before the build is called failed: a step that hands on starts its count again. */
 const MOST_RESTARTS = 2;
+/**
+ * A running build whose step hasn't moved for this long has no step alive: its watch would have begun the step again
+ * or failed the build long before (a step's watch fires `STEP_STALLED_MS` on, after any wait for a busy AI). Only a
+ * build from before every step was watched, or one whose watch was lost, gets here.
+ */
+export const STALLED_FOR_GOOD_MS = 2 * 60 * 60 * 1000;
 
-const STEP_NAMES = { PLACE: "placing", LAND: "landing check", FINISH: "grouping", MAP: "mapping", READ: "page reading", MEASURE: "measuring", ADVISE: "advice", BRIEF: "briefs", PLAIN: "plainer words" } as const;
+const STEP_NAMES = { START: "first", PLACE: "placing", LAND: "landing check", FINISH: "grouping", MAP: "mapping", READ: "page reading", MEASURE: "measuring", ADVISE: "advice", BRIEF: "briefs", PLAIN: "plainer words" } as const;
 
-/** A step begins: marked, and watched. */
+/**
+ * A running build with no step alive, failed and saying so, with its run: true when it was. Its rows are cleared with
+ * it a month on, as any failed build's are (`clearOldBuilds`).
+ */
+async function failIfStalled(ctx: MutationCtx, build: Doc<"insightTopicBuilds">, now: number): Promise<boolean> {
+  if (build.status !== "RUNNING" || now - (build.stepAt ?? build.startedAt) < STALLED_FOR_GOOD_MS + BUSY_WAIT_MS) return false;
+  const why = `The ${build.stage ? STEP_NAMES[build.stage] : "first"} step stopped without handing on, and nothing began it again.`;
+  await ctx.db.patch(build._id, { status: "FAILED", why, finishedAt: now });
+  if (build.runId) await ctx.scheduler.runAfter(0, internal.roleRuns.finishRoleRun, { runId: build.runId, status: "FAILED", summary: why });
+  return true;
+}
+
+/** A step begins: marked, and watched. Handing on means the step before finished, so its count of restarts starts again. */
 export const stepInternal = internalMutation({
   args: {
     buildId: v.id("insightTopicBuilds"),
-    stage: v.union(v.literal("PLACE"), v.literal("LAND"), v.literal("FINISH"), v.literal("MAP"), v.literal("READ"), v.literal("MEASURE"), v.literal("ADVISE"), v.literal("BRIEF"), v.literal("PLAIN")),
+    stage: topicStageValidator,
     /** How long the next step waits before it starts, while the AI is too busy: the watch allows for it. */
     waitMs: v.optional(v.number()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const stepAt = Date.now();
-    await ctx.db.patch(args.buildId, { stage: args.stage, stepAt });
+    await ctx.db.patch(args.buildId, { stage: args.stage, stepAt, restarts: 0 });
     await ctx.scheduler.runAfter(STEP_STALLED_MS + (args.waitMs ?? 0), internal.topicMap.watchBuild, { buildId: args.buildId, stepAt });
     return null;
   },
 });
 
 /**
- * A step that never handed on, begun again where it stopped: placing reads what's still to place, and finishing
- * saves its groups afresh. A build that stalls a third time is failed, saying so, rather than left running.
+ * A step that never handed on, begun again where it stopped, and watched again: placing reads what's still to place,
+ * finishing saves its groups afresh and the first step clears what it saved and starts over. A step that stalls a
+ * third time running is failed, saying so, rather than left running. A build from before the first step was watched
+ * (no step named) is failed.
  */
 export const watchBuild = internalMutation({
   args: { buildId: v.id("insightTopicBuilds"), stepAt: v.number() },
@@ -511,11 +590,32 @@ export const watchBuild = internalMutation({
       if (build.runId) await ctx.scheduler.runAfter(0, internal.roleRuns.finishRoleRun, { runId: build.runId, status: "FAILED", summary: why });
       return null;
     }
-    await ctx.db.patch(args.buildId, { restarts: restarts + 1 });
+    // Watched again, so a step begun again and cut off again is caught too.
+    const stepAt = Date.now();
+    await ctx.db.patch(args.buildId, { restarts: restarts + 1, stepAt });
+    await ctx.scheduler.runAfter(STEP_STALLED_MS, internal.topicMap.watchBuild, { buildId: args.buildId, stepAt });
+    if (build.stage === "START") {
+      await ctx.scheduler.runAfter(0, internal.topicMapRun.buildTopicMap, { companyWebsiteId: build.companyWebsiteId, month: build.month, buildId: args.buildId });
+      return null;
+    }
     const step = { PLACE: internal.topicMapRun.placeStep, LAND: internal.topicMapRun.landStep, FINISH: internal.topicMapRun.finishStep, MAP: internal.topicMapRun.mapStep, READ: internal.topicMapRun.readStep, MEASURE: internal.topicMapRun.measureStep,
       ADVISE: internal.topicAdviceRun.adviseStep, BRIEF: internal.topicAdviceRun.briefStep, PLAIN: internal.topicAdviceRun.plainStep }[build.stage];
     await ctx.scheduler.runAfter(0, step, { buildId: args.buildId });
     return null;
+  },
+});
+
+/**
+ * The run a topic's map was being asked on, while it's still running: a mapping step begun again asks on the same run,
+ * so the answers it already had are read back rather than asked for again (`insightsAsk.ask`).
+ */
+export const openMapRunInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
+  returns: v.union(v.null(), v.id("agentRuns")),
+  handler: async (ctx, args) => {
+    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
+    if (!plan?.runId || plan.map || plan.failed) return null;
+    return (await ctx.db.get(plan.runId))?.status === "RUNNING" ? plan.runId : null;
   },
 });
 
@@ -538,7 +638,12 @@ export const saveKeywordsInternal = internalMutation({
   args: { buildId: v.id("insightTopicBuilds"), keywords: v.array(v.object({ keyword: v.string(), topicKey: v.optional(v.string()), leftOut: v.optional(topicLeftOutValidator), volume: v.number(), byAi: v.optional(v.boolean()) })) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    for (const keyword of args.keywords) await ctx.db.insert("insightTopicKeywords", { buildId: args.buildId, ...keyword });
+    for (const keyword of args.keywords) {
+      // Saved once: a first step begun again after saving part of its keywords doesn't save them twice.
+      const held = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId).eq("keyword", keyword.keyword)).first();
+      if (held) await ctx.db.patch(held._id, { topicKey: keyword.topicKey, leftOut: keyword.leftOut, volume: keyword.volume, byAi: keyword.byAi });
+      else await ctx.db.insert("insightTopicKeywords", { buildId: args.buildId, ...keyword });
+    }
     return null;
   },
 });
@@ -554,6 +659,8 @@ export const finishBuildInternal = internalMutation({
     notChecked: v.optional(v.array(v.string())),
     /** Each website's oldest and newest check among the places saved, in the order of the build's websites. */
     checkDays: v.optional(v.array(checkDaysValidator)),
+    /** Each keyword's own page is saved on its row (`saveKeywordPlacesInternal`). */
+    ownPagesSaved: v.optional(v.boolean()),
     counts: v.optional(v.object({ keywords: v.number(), topics: v.number(), groups: v.number(), brand: v.number(), unrelated: v.number(), byPages: v.number(), byAi: v.number() })),
   },
   returns: v.null(),
@@ -565,6 +672,7 @@ export const finishBuildInternal = internalMutation({
         ...(args.rankedOn ? { rankedOn: args.rankedOn } : {}),
         ...(args.notChecked ? { notChecked: args.notChecked } : {}),
         ...(args.checkDays ? { checkDays: args.checkDays } : {}),
+        ...(args.ownPagesSaved ? { ownPagesSaved: true } : {}),
         ...(args.counts ?? {}),
       });
       return null;
@@ -597,6 +705,8 @@ export const clearOldBuilds = internalMutation({
   handler: async (ctx, args) => {
     const now = Date.now();
     const builds = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).order("asc").take(50);
+    // A build left running with no step alive is failed, so it's cleared with the failed builds.
+    for (const build of builds) if (await failIfStalled(ctx, build, now)) Object.assign(build, { status: "FAILED" });
     const old = builds.find((build) => build.status !== "RUNNING" && now - build.startedAt > (build.status === "FAILED" ? FAILED_KEPT_DAYS : BUILDS_KEPT_DAYS) * 86_400_000);
     if (!old) return null;
     let left = SAVE_CHUNK * 4;
@@ -617,6 +727,31 @@ export const clearOldBuilds = internalMutation({
     return null;
   },
 });
+
+/** A website's lines read a page at a time while looking for one of a collection's own, 2,000 at most. */
+const CYCLE_LINES_PAGE = 500;
+const CYCLE_LINES_PAGES = 4;
+
+/**
+ * Whether this collection checked a website: one of its own lines names it. Read by the website's lines since the
+ * collection started, as a collection's lines run to thousands, and only this collection's count: another of the
+ * company's collections running at the same time, for another of its websites' days, files lines too. Read in pages,
+ * each from the last line's time, stopping at the first of its own.
+ */
+async function cycleChecked(ctx: Reader, cycle: Doc<"seoCollectionCycles">, websiteId: Id<"websites">): Promise<boolean> {
+  let from = cycle.startedAt;
+  for (let page = 0; page < CYCLE_LINES_PAGES; page += 1) {
+    const lines = await ctx.db
+      .query("seoCycleLines")
+      .withIndex("by_company_website", (q) => q.eq("companyId", cycle.companyId).eq("websiteId", websiteId).gte("createdAt", from))
+      .take(CYCLE_LINES_PAGE);
+    if (lines.some((line) => line.cycleId === cycle._id)) return true;
+    if (lines.length < CYCLE_LINES_PAGE) return false;
+    const last = lines[lines.length - 1]!.createdAt;
+    from = last > from ? last : from + 1;
+  }
+  return false;
+}
 
 /** Own websites read after a collection, at most. */
 const OWNERS_READ = 200;
@@ -642,13 +777,11 @@ export const afterCompanyCollection = internalMutation({
       if (isTrackedHold(hold) || hold.collectionEnabled === false) continue;
       // Only a website this collection checked: a company's websites each have their own day, and one built on another's
       // day would be built from last month's rankings, then skipped on its own day as built this month.
-      const collected = await ctx.db
-        .query("seoCycleLines")
-        .withIndex("by_company_website", (q) => q.eq("companyId", cycle.companyId).eq("websiteId", hold.websiteId).gte("createdAt", cycle.startedAt))
-        .first();
-      if (!collected) continue;
+      if (!(await cycleChecked(ctx, cycle, hold.websiteId))) continue;
       const latest = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", hold._id)).order("desc").first();
-      if (latest && latest.month === month && latest.status !== "FAILED") continue;
+      // A build left running with no step alive is failed, and the month built again.
+      const stalled = latest ? await failIfStalled(ctx, latest, Date.now()) : false;
+      if (latest && !stalled && latest.month === month && latest.status !== "FAILED") continue;
       await ctx.scheduler.runAfter(AFTER_COLLECTION_MS, internal.topicMapRun.buildTopicMap, { companyWebsiteId: hold._id, month });
     }
     return null;

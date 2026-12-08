@@ -14,6 +14,15 @@ import { topicFactsValidator } from "./utils/topicalAuthority";
 /** Why a keyword sits outside every topic: a website's own name, or nothing to do with the business. */
 export const topicLeftOutValidator = v.union(v.literal("BRAND"), v.literal("UNRELATED"));
 
+/**
+ * The step a build is on while it runs. START is the first: reading the keywords and naming the page groups, watched
+ * like the rest since 8 December 2026, when a first step cut off at an action's ten minutes left its build running for
+ * ever.
+ */
+export const topicStageValidator = v.union(
+  v.literal("START"), v.literal("PLACE"), v.literal("LAND"), v.literal("FINISH"), v.literal("MAP"), v.literal("READ"), v.literal("MEASURE"), v.literal("ADVISE"), v.literal("BRIEF"), v.literal("PLAIN"),
+);
+
 /** A count of a total: 6 of 10. */
 export const partValidator = v.array(v.number());
 
@@ -118,9 +127,15 @@ export const topicMapTables = {
      * handing on to the next, because a Convex action stops at ten minutes (the first, on 6 December 2026, was cut off
      * placing its seventh batch). A step that stops moving is begun again by `watchBuild`, twice at most.
      */
-    stage: v.optional(v.union(v.literal("PLACE"), v.literal("LAND"), v.literal("FINISH"), v.literal("MAP"), v.literal("READ"), v.literal("MEASURE"), v.literal("ADVISE"), v.literal("BRIEF"), v.literal("PLAIN"))),
+    stage: v.optional(topicStageValidator),
     stepAt: v.optional(v.number()),
+    /** Times the step it's on was begun again: back to none each time a step hands on (8 December 2026). */
     restarts: v.optional(v.number()),
+    /**
+     * Each keyword's own page is saved on its row (`ownPage`), so one of your pages reads only its own keywords. Absent
+     * from a build made before 8 December 2026, whose page is read from every keyword.
+     */
+    ownPagesSaved: v.optional(v.boolean()),
   })
     .index("by_hold_started", ["companyWebsiteId", "startedAt"]),
 
@@ -333,8 +348,12 @@ export const topicMapTables = {
     subtopicKey: v.optional(v.string()),
     /** Each website ranking for it, by its place in the build's `sites`, best placed first: Visibility's check. */
     places: v.optional(v.array(v.object({ site: v.number(), position: v.number(), page: v.string() }))),
+    /** The company's own page ranking for it, as one page is written everywhere (`samePage`): absent where it doesn't rank. */
+    ownPage: v.optional(v.string()),
   })
     .index("by_build_keyword", ["buildId", "keyword"])
+    // One of your pages' keywords, without reading the build's every keyword (`topicPageScreens.yourTopicPage`).
+    .index("by_build_own_page", ["buildId", "ownPage"])
     // A topic's keywords read a part at a time, from the keyword last read (`topicReads.ts`).
     .index("by_build_topic", ["buildId", "topicKey", "keyword"]),
 };

@@ -77,7 +77,10 @@ export const analyticsFigures = internalQuery({
     }));
     const sumOf = (from: string, to: string, read: (row: ListRow) => number) =>
       [...totals.entries()].filter(([day]) => day >= from && day <= to).reduce((all, [, row]) => all + read(row), 0);
-    const beforeHeld = [...totals.keys()].some((day) => day >= args.beforeFrom && day <= args.beforeTo);
+    // The 30 before are known only when Google Analytics holds every one of them: a website first collected partway
+    // through them counted ten days against thirty, "up 200%" (8 December 2026). Otherwise Before is null.
+    const beforeWhole = connection.oldestDay !== undefined && connection.oldestDay <= args.beforeFrom;
+    const beforeHeld = beforeWhole && [...totals.keys()].some((day) => day >= args.beforeFrom && day <= args.beforeTo);
 
     // Each channel's figures over the 30 days, the 30 before and the 13 weeks, from the channel days the Channels screen reads.
     const byChannel = async (from: string, to: string) => {

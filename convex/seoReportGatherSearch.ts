@@ -5,6 +5,7 @@ import { internalQuery, type ActionCtx, type QueryCtx } from "./_generated/serve
 import { forEachKeptPart } from "./searchConsoleKeptSums";
 import { readChartFigures } from "./searchConsolePeriods";
 import { readNewLost } from "./searchConsoleChanges";
+import { failureSummary } from "./roleRuns";
 import { SITE_PAGE_MAX, type SiteReader } from "./siteAccess";
 import { isNearPlace } from "./utils/searchConsoleChartDays";
 import { EMPTY_SEARCH, MOST_PART_ROWS, SEARCH_CONSOLE_ENDS_ON_NEWEST, shiftDay, type GatherInput, type NowBefore, type ReportRow, type ReportRowPart, type SearchSlice } from "./utils/seoReportShape";
@@ -112,11 +113,17 @@ export const trackedPages = internalQuery({
   },
 });
 
+/** New and lost's refusal of dates longer than the website's longest range (`checkedLongest`, its Limits page). */
+const RANGE_TOO_LONG = "longest date range";
+
 type Sums = { clicks: number; impressions: number; positionSum: number };
 type Sides = { now: Map<string, Sums>; before: Map<string, Sums>; beforeHeld: boolean };
 
-/** One list's kept lines over the 30 days and the 30 before, each key's sums on each side. */
-async function sidesOf(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, list: "page" | "query", span: { from: string; to: string; beforeFrom: string }): Promise<Sides> {
+/**
+ * One list's kept lines over the 30 days and the 30 before, each key's sums on each side. `beforeHeld` only when lines
+ * for the 30 before were read and Search Console holds the whole of them (`beforeWhole`).
+ */
+async function sidesOf(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, list: "page" | "query", span: { from: string; to: string; beforeFrom: string; beforeWhole: boolean }): Promise<Sides> {
   const sides: Sides = { now: new Map(), before: new Map(), beforeHeld: false };
   await forEachKeptPart(ctx, companyWebsiteId, undefined, "web", list, span.to, (part) => {
     if (part.start < span.beforeFrom || part.start > span.to) return;
@@ -131,6 +138,7 @@ async function sidesOf(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, 
       into.set(key, sums);
     });
   }, { from: span.beforeFrom, to: span.to });
+  sides.beforeHeld &&= span.beforeWhole;
   return sides;
 }
 
@@ -157,6 +165,10 @@ export async function gatherSearch(ctx: ActionCtx, input: GatherInput): Promise<
   const beforeTo = shiftDay(from, -1);
   const beforeFrom = shiftDay(beforeTo, -29);
   const rows: ReportRow[] = [];
+  const notes: NonNullable<SearchSlice["notes"]> = [];
+  // The 30 days before are known only when Search Console holds every one of them: ten days held against thirty read as
+  // "up 200%" (8 December 2026). Otherwise each Before is null, never part of the days.
+  const beforeWhole = target.oldestDay <= beforeFrom;
 
   // Clicks and Performance: the day totals, 180 days, the days held only.
   const performance = await ctx.runQuery(internal.seoReportGatherSearch.searchDays, { companyWebsiteId: id, from: shiftDay(to, -179), to });
@@ -164,13 +176,13 @@ export async function gatherSearch(ctx: ActionCtx, input: GatherInput): Promise<
   const beforeDays = inSpan(beforeFrom, beforeTo);
   const clicks: NowBefore = {
     now: inSpan(from, to).reduce((all, day) => all + day.clicks, 0),
-    before: beforeDays.length > 0 ? beforeDays.reduce((all, day) => all + day.clicks, 0) : null,
+    before: beforeWhole && beforeDays.length > 0 ? beforeDays.reduce((all, day) => all + day.clicks, 0) : null,
   };
 
   const volatility = await ctx.runQuery(internal.seoReportGatherSearch.volatilityDays, { companyId: input.companyId, companyWebsiteId: id, from: shiftDay(to, -89), to });
 
   // Pages up and down, and Tracked pages: each page's clicks in the 30 days and the 30 before, from the page lines.
-  const span = { from, to, beforeFrom };
+  const span = { from, to, beforeFrom, beforeWhole };
   const pages = await sidesOf(ctx, id, "page", span);
   const moves = [...new Set([...pages.now.keys(), ...pages.before.keys()])]
     .map((page) => ({ page, clicks: pages.now.get(page)?.clicks ?? 0, before: pages.before.get(page)?.clicks ?? 0 }))
@@ -185,7 +197,8 @@ export async function gatherSearch(ctx: ActionCtx, input: GatherInput): Promise<
   const cut: ReportRowPart[] = moves.length > MOST_PART_ROWS ? ["pages"] : [];
   for (const page of moves.slice(0, MOST_PART_ROWS)) rows.push({ part: "pages", ...page });
 
-  // Keywords won and lost: New and lost's own read, the 30 days, and the 13 weeks by week.
+  // Keywords won and lost: New and lost's own read, the 30 days, and the 13 weeks by week. A part that can't be read is
+  // not known, never 0 won and 0 lost (8 December 2026): it says so, the summary leaves it out and the run log says why.
   let keywordsMoved: SearchSlice["keywordsMoved"] = EMPTY_SEARCH.keywordsMoved;
   try {
     const ask = (from: string, page: number, until = to) => ctx.runQuery(internal.seoReportGatherSearch.newLost, { companyId: input.companyId, companyWebsiteId: id, from, to: until, page });
@@ -193,7 +206,6 @@ export async function gatherSearch(ctx: ActionCtx, input: GatherInput): Promise<
     // The 13 whole weeks, as every weekly chart: never a part week after them.
     const lastWeek = input.weeks.at(-1);
     const weeks = await ask(input.weeks[0] ?? from, 1, lastWeek ? shiftDay(lastWeek, 6) : to);
-    keywordsMoved = { won: month.won, lost: month.lost, steps: weeks.periods.map((period) => ({ from: period.start, to: period.lastDay, won: period.gained, lost: period.lost })) };
     // Every keyword New and lost lists, as its own screen does, a page of 100 at a time, up to what a table holds.
     const pagesKept = Math.min(month.pages, Math.ceil(MOST_PART_ROWS / SITE_PAGE_MAX));
     const read = [month];
@@ -202,10 +214,15 @@ export async function gatherSearch(ctx: ActionCtx, input: GatherInput): Promise<
       read.push(...(await Promise.all(asked)));
     }
     const keywords = read.flatMap((one) => one.rows).slice(0, MOST_PART_ROWS);
+    keywordsMoved = { won: month.won, lost: month.lost, steps: weeks.periods.map((period) => ({ from: period.start, to: period.lastDay, won: period.gained, lost: period.lost })) };
     for (const row of keywords) rows.push({ part: "keywords", keyword: row.key, won: row.won, position: row.position, shown: row.shown });
     if (month.cut || month.pages > pagesKept || keywords.length < read.reduce((all, one) => all + one.rows.length, 0)) cut.push("keywords");
-  } catch {
-    // New and lost refuses dates longer than the website's longest range (its Limits page): the part stays empty.
+  } catch (error) {
+    const why = failureSummary(error);
+    keywordsMoved = { ...EMPTY_SEARCH.keywordsMoved, unavailable: true };
+    // New and lost refuses dates longer than the website's longest range (its Limits page): expected, so not a fault.
+    const tooLong = why.includes(RANGE_TOO_LONG);
+    notes.push({ heading: "Keywords won and lost not known", detail: tooLong ? `New and lost can't show these dates. ${why}` : `New and lost couldn't be read. ${why}`, failed: !tooLong });
   }
 
   // Quick wins: searches 4th to 15th in the 30 days and the 30 before, from the search lines; each week's from the charts.
@@ -253,5 +270,6 @@ export async function gatherSearch(ctx: ActionCtx, input: GatherInput): Promise<
     },
     rows,
     cut,
+    notes,
   };
 }

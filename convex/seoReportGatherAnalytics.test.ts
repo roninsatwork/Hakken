@@ -59,6 +59,22 @@ describe("the SEO Report's Google Analytics figures", () => {
     expect(figures.channels[0].weeks.at(-1)).toBe(7);
   });
 
+  test("conversions before are known only when Google Analytics holds the whole 30 days before", async () => {
+    const t = harness();
+    const { siteId } = await collectedWebsite(t, history(120), encryptConnectorToken, { firstNight: false, connection: FINISHED_ON_9_OCTOBER });
+    const dates = reportDates("2026-10-09");
+    const weeks = reportWeeks(dates.to);
+    // Held from ten days before the end of the 30 before: those ten days were 20, never a Before.
+    await t.run(async (ctx) => {
+      const connection = (await ctx.db.query("googleAnalyticsConnections").first())!;
+      await ctx.db.patch(connection._id, { oldestDay: "2026-08-31" });
+    });
+    const figures = (await t.query(internal.seoReportGatherAnalytics.analyticsFigures, { companyWebsiteId: siteId, ...dates, weeks }))!;
+    expect(dates.beforeFrom < "2026-08-31").toBe(true);
+    expect(figures.conversions).toEqual({ now: 60, before: null });
+    expect(figures.organicVisits.before).toBeNull();
+  });
+
   test("the Conversions map's four grids, added up from the days kept, with the 30 days before beside them", async () => {
     const t = harness();
     const { siteId } = await collectedWebsite(t, history(120), encryptConnectorToken, { firstNight: false, connection: FINISHED_ON_9_OCTOBER });

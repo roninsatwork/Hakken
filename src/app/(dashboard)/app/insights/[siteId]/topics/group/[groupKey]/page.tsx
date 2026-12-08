@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Network } from "lucide-react";
@@ -20,6 +20,9 @@ import type { Group, TopicsModel } from "../../../../_components/topicsModel";
 import { useTopicTable } from "../../../../_components/map/TopicTable";
 import { CheckedOn, NoTopics, RivalLine, showStands, useShown } from "../../../../_components/map/TopicMapParts";
 import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
+import { openingKey } from "../../../../_components/openingKey";
+import { TopicsSees, useTopicsLinks } from "../../../../_components/TopicsSees";
+import { topicsEyeData } from "../../../../_components/topicsEye";
 
 /**
  * A group's own page, between Topics and a topic (the Topics canvas's `GroupPage`, board "group", signed off on
@@ -48,7 +51,7 @@ export default function GroupPage() {
   const group = model.groups.find((entry) => entry.id === groupKey);
   if (!group) return <GroupGone siteId={siteId} />;
   // Keyed on the address, so a box that opens the topics narrowed starts the Show menu again.
-  return <GroupScreen key={params.toString()} model={model} siteId={siteId} group={group} />;
+  return <GroupScreen key={openingKey(params)} model={model} siteId={siteId} group={group} />;
 }
 
 function GroupGone({ siteId }: { siteId: string }) {
@@ -109,6 +112,8 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
   const pages = (site: string) => group.sites[site]?.pages ?? 0;
   const top = group.leader;
   const rivals = model.tracked.length > 0;
+  const eyeLinks = useTopicsLinks(siteId, group.topics, null);
+  const eyeData = useMemo(() => ({ group: group.name, ...topicsEyeData(model, group.topics, null, Object.fromEntries(model.sites.map((site) => [site, group.sites[site]?.pages ?? 0]))) }), [model, group]);
   const topics = useTopicTable({
     model,
     siteId,
@@ -121,6 +126,7 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
   });
   return (
     <div className="flex flex-col gap-6 pb-8">
+      <TopicsSees screen="insights.topicGroup" siteId={siteId} data={eyeData} links={eyeLinks} />
       <DetailHeader
         back={{ label: t("back"), href: topicsHref(siteId) }}
         icon={<Network className="h-6 w-6 text-brand" />}

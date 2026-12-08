@@ -24,6 +24,8 @@ import { HeadingHint, NARROW, fmt, mono, quietDash } from "../TopicCells";
 import { sitePageHref, sitePagesHref, subtopicHref, topicPartHref } from "../topicHrefs";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTopicHeader, type TopicReady } from "./TopicScreen";
+import { TopicsSees, useTopicLinks } from "../TopicsSees";
+import { topicEyeData } from "../topicsEye";
 import { KEYLESS, InlineLink, OfWords, useGoogleChecked, useNamed } from "./TopicBits";
 import {
   PART_KEYS, PRIORITIES, PRIORITY_TONE, knownPages, linkRows, namedPage, ownPart, partShare, pathOf, planRows, splitAddresses, subtopicCover,
@@ -38,8 +40,13 @@ import {
 export function TopicOwnBoard({ ready }: { ready: TopicReady }) {
   const header = useTopicHeader("topic", ready);
   const rows = useQuery(api.topicScreens.topicKeywordRows, { siteId: ready.siteId, topicKey: ready.topicKey });
+  const part = useTranslations("insights.topics.topic.parts");
+  const eyeLinks = useTopicLinks(ready.siteId, ready.topicKey, ready.detail.topic.name);
+  // next-intl keeps `part` the same function while the language stays, so the eye's figures stay put between draws.
+  const eyeData = useMemo(() => topicEyeData(ready.detail, ready.model, (key) => part(key)), [ready.detail, ready.model, part]);
   return (
     <>
+      <TopicsSees screen="insights.topic" siteId={ready.siteId} data={eyeData} links={eyeLinks} />
       <DetailHeader {...header} />
       {rows !== undefined && <Board ready={ready} rows={rows} />}
     </>

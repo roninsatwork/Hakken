@@ -26,6 +26,7 @@ import { useTopicHeader, type TopicReady } from "./TopicScreen";
 import { GoogleNotIn, KEYLESS, useGoogleChecked, useOf } from "./TopicBits";
 import { CheckedOn } from "../map/TopicMapParts";
 import { ABOUT_COST, leftOut, shortName } from "./topicPageData";
+import { openingKey } from "../openingKey";
 
 type Question = NonNullable<FunctionReturnType<typeof api.topicSerpScreens.topicQuestions>>[number];
 
@@ -47,7 +48,7 @@ export function TopicQuestionsBoard({ ready }: { ready: TopicReady }) {
       {/* The days Google's pages were saved, which every question here comes from (8 December 2026). */}
       <DetailHeader {...header} pills={checked?.days ? <CheckedOn span={checked.days} day={null} /> : header.pills} />
       <GoogleNotIn checked={checked} topic={ready.detail.topic.name} host={ready.own} />
-      {questions !== undefined && <Board key={params.toString()} ready={ready} questions={questions ?? []} unchecked={checked?.checked === 0} />}
+      {questions !== undefined && <Board key={openingKey(params)} ready={ready} questions={questions ?? []} unchecked={checked?.checked === 0} />}
     </>
   );
 }

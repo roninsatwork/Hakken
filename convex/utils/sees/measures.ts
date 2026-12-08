@@ -128,6 +128,14 @@ const COUNTS: Record<string, Measure> = {
   checkedFindings: { words: "findings checked", kind: "count" },
   pagesToChange: { words: "pages the plan would change", kind: "count" },
   pagesGoing: { words: "pages to merge, redirect or remove", kind: "count" },
+  // Topical Authority's own (own/insightsTopics.ts, 8 December 2026), in the Topics screens' words.
+  topicsCoveredBest: { words: "topics covered best", kind: "count" },
+  topicsRankedIn: { words: "topics ranked in", kind: "count" },
+  topicCount: { words: "topics", kind: "count" },
+  rankingPages: { words: "pages that rank", kind: "count" },
+  missingSearches: { words: "searches a month for keywords you miss", kind: "count" },
+  keywordsRanked: { words: "keywords ranked for", kind: "count" },
+  pageOneKeywords: { words: "keywords on Google's page one", kind: "count" },
   // Bing Webmaster's own (own/bing.ts, ask-hakken-every-chart-page-plan-2026-11-03.md section 7): Bing set against Google,
   // its lists' churn, and its money pages. Last, and named for Bing alone, so no other table's main figure changes.
   searchClicks: { words: "clicks from Bing and Google", kind: "count" },
@@ -363,6 +371,10 @@ const SCORES: Record<string, Measure> = {
 
 /** Percentages, each weighed by its row's main count. */
 const PERCENTS: Record<string, Measure> = {
+  // Topical Authority's own (own/insightsTopics.ts, 8 December 2026): your share of a group's or topic's keywords, and a
+  // part of topical authority as its screen draws it, each set beside the leading tracked website's.
+  keywordShare: { words: "share of the keywords in it you rank for", kind: "percent" },
+  partShare: { words: "score on this part", kind: "percent" },
   ctrPercent: { words: "share clicked", kind: "percent", weighBy: "impressions" },
   conversionRatePercent: { words: "conversion rate", kind: "percent", weighBy: "visits" },
   ratePercent: { words: "conversion rate", kind: "percent", weighBy: "visits" },

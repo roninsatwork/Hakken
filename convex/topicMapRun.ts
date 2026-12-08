@@ -10,13 +10,12 @@ import type { TeamMember } from "./insightsTeam";
 import { failureSummary } from "./roleRuns";
 import { SAVE_CHUNK } from "./topicMap";
 import { monthsBefore, TEXT_MOST } from "./topicPages";
-import { monthStartOf } from "./topicResults";
 import { notCheckedHosts } from "./utils/topicCounts";
 import { fetchPage } from "./webScrapeActions";
 import { whereItLands } from "./utils/pageLanding";
 import { pageReadCostUsd } from "./utils/autoSetupAgent";
 import { metadataText } from "./utils/pageMetadata";
-import { pageFacts, pageKey, topicPagesToRead } from "./utils/topicPages";
+import { buildMonth, pageFacts, pageKey, topicPagesToRead } from "./utils/topicPages";
 import { questionsBySubtopic, topicLinks, topicParts } from "./utils/topicParts";
 import {
   askedAgain, brandWords, carryOn, checkDaysOf, checkGrouping, checkNames, checkPlacement, figuresFor, groupPrompt, isBrandSearch, keyFor, namePrompt,
@@ -26,6 +25,7 @@ import { searchesOnce } from "./utils/searchFamilies";
 import { askChecked as askSpecialist, MAP_TOKENS, systemFor } from "./topicalAuthorityRun";
 import { BUSY_WAIT_MS, BUSY_WAITS, checkMap, MAP_FORMAT, mapPrompt, samePage, settleMap, type TopicFacts, type TopicMap } from "./utils/topicalAuthority";
 import { carryMap, fittedFacts, topicKeywordFacts, topicPagePaths } from "./utils/topicFacts";
+import { bareHost, byWebsiteInTurn, inBatches, inReadBatches } from "./utils/topicMapBatches";
 
 /**
  * Sorts a website's keywords, and its tracked websites', into topics and groups (topical-authority-plan-2026-12-06.md,
@@ -99,18 +99,17 @@ async function readRanks(ctx: ActionCtx, sites: readonly Site[], locationCode: n
   return { rows, rankedOn };
 }
 
-/** A website's address without "www." and in lower case, so one website's two spellings meet. */
-const bareHost = (host: string) => host.replace(/^www\./, "").toLowerCase();
-
 /**
  * Where each website's ranking pages land, as the landing step found this month or last, or a topic's page read: a page
  * that sends people on to another page of the same website counts as that page (topical-authority-plan, "Old addresses
  * still rank"). A page that couldn't be checked counts as Google shows it.
  */
-async function landedPages(ctx: ActionCtx, sites: readonly Site[], ranks: readonly RankRow[]): Promise<PageOf> {
-  const month = new Date().toISOString().slice(0, 7);
+async function landedPages(ctx: ActionCtx, sites: readonly Site[], ranks: readonly RankRow[], month: string): Promise<PageOf> {
   const urls = [...new Set(ranks.filter((rank) => rank.url).map((rank) => rank.url as string))];
-  const landed = await inBatches(urls, async (batch) => await ctx.runQuery(internal.topicMap.landedAddressesInternal, { urls: batch, months: [month, monthsBefore(month, 1)] }));
+  const landed = await inReadBatches(urls, async (batch) => {
+    const part = await ctx.runQuery(internal.topicMap.landedAddressesInternal, { urls: batch, months: [month, monthsBefore(month, 1)] });
+    return { rows: part.landed, checked: part.checked };
+  });
   const pathAt = new Map<string, string>();
   for (const { url, landedUrl } of landed) {
     try {
@@ -136,6 +135,24 @@ async function readKeywords(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): 
     cursor = page.cursor;
   }
   return rows;
+}
+
+type MeasuredTopic = { key: string; name: string; keywords: { keyword: string; volume: number; subtopicKey?: string }[] };
+
+/** The topics a build measures, with their keywords, each topic read a part at a time. */
+async function readMeasured(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): Promise<MeasuredTopic[]> {
+  const out: MeasuredTopic[] = [];
+  for (const topic of await ctx.runQuery(internal.topicMap.measuredInternal, { buildId })) {
+    const keywords: MeasuredTopic["keywords"] = [];
+    for (let cursor: string | null = null, done = false; !done;) {
+      const page: { rows: MeasuredTopic["keywords"]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.topicKeywordPageInternal, { buildId, topicKey: topic.key, cursor });
+      keywords.push(...page.rows);
+      cursor = page.cursor;
+      done = page.done;
+    }
+    out.push({ ...topic, keywords });
+  }
+  return out;
 }
 
 /** The run's log line and its failure, shared by every step. */
@@ -164,32 +181,57 @@ function cardsOf(topics: readonly { key: string; name: string }[], rows: readonl
 const resultValidator = v.object({ ok: v.boolean(), buildId: v.union(v.null(), v.id("insightTopicBuilds")), why: v.optional(v.string()) });
 type Result = { ok: boolean; buildId: Id<"insightTopicBuilds"> | null; why?: string };
 
-/** The first step: read every website's keywords, leave out brand searches, carry last month's on and name the page groups. */
+/**
+ * The first step: read every website's keywords, leave out brand searches, carry last month's on and name the page
+ * groups. Watched from the start (`topicMap.startBuildInternal`): given `buildId`, it's that build's first step begun
+ * again by its watch, which clears what the try before saved and starts over.
+ */
 export const buildTopicMap = internalAction({
-  args: { companyWebsiteId: v.id("companyWebsites"), month: v.optional(v.string()) },
+  args: { companyWebsiteId: v.id("companyWebsites"), month: v.optional(v.string()), buildId: v.optional(v.id("insightTopicBuilds")) },
   returns: resultValidator,
   handler: async (ctx, args): Promise<Result> => {
     const inputs = await ctx.runQuery(internal.topicMap.buildInputsInternal, { companyWebsiteId: args.companyWebsiteId });
-    if (!inputs) return { ok: false, buildId: null, why: "It isn't one of the company's own websites." };
+    if (!inputs) return { ok: false, buildId: args.buildId ?? null, why: "It isn't one of the company's own websites." };
     const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-    if (!member) return { ok: false, buildId: null, why: "The Topical Authority specialist isn't made yet." };
-    const month = args.month ?? new Date().toISOString().slice(0, 7);
-    const started = await ctx.runMutation(internal.topicMap.startBuildInternal, {
-      companyWebsiteId: args.companyWebsiteId, companyId: inputs.companyId, websiteId: inputs.websiteId, locationCode: inputs.locationCode, sites: inputs.sites, month,
-    });
-    if (!started) return { ok: false, buildId: null, why: "The Topical Authority specialist is switched off." };
-    const { buildId, runId } = started;
-    const run: AskRun = { runId, companyId: inputs.companyId, host: inputs.sites[0]?.host ?? "" };
+    if (!member) return { ok: false, buildId: args.buildId ?? null, why: "The Topical Authority specialist isn't made yet." };
+    let buildId: Id<"insightTopicBuilds">;
+    let runId: Id<"agentRuns">;
+    let sites: readonly Site[] = inputs.sites;
+    let locationCode = inputs.locationCode;
+    let again = false;
+    if (args.buildId) {
+      // Begun again: the build keeps its websites, place and month.
+      const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
+      if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
+      buildId = args.buildId;
+      runId = state.runId;
+      sites = state.sites;
+      locationCode = state.locationCode;
+      again = true;
+    } else {
+      const month = args.month ?? new Date().toISOString().slice(0, 7);
+      const started = await ctx.runMutation(internal.topicMap.startBuildInternal, {
+        companyWebsiteId: args.companyWebsiteId, companyId: inputs.companyId, websiteId: inputs.websiteId, locationCode: inputs.locationCode, sites: inputs.sites, month,
+      });
+      if (!started) return { ok: false, buildId: null, why: "The Topical Authority specialist is switched off." };
+      if ("running" in started) return { ok: false, buildId: started.running ?? null, why: `A build of ${month}'s topics for this website is running already.` };
+      ({ buildId, runId } = started);
+    }
+    const run: AskRun = { runId, companyId: inputs.companyId, host: sites[0]?.host ?? "" };
     const { line, fail } = runTools(ctx, buildId, runId, inputs.companyId);
     try {
-      const { rows, rankedOn } = await readRanks(ctx, inputs.sites, inputs.locationCode);
+      if (again) {
+        for (let more = true; more;) more = await ctx.runMutation(internal.topicMap.clearFirstStepInternal, { buildId });
+        await line("Begun again", "The first step stopped without handing on, so it starts again from the keywords.", true);
+      }
+      const { rows, rankedOn } = await readRanks(ctx, sites, locationCode);
       const volumes = volumesOf(rows);
       const keywords = [...volumes.keys()];
-      await line("Read the keywords", `${keywords.length} different keywords across ${inputs.sites.length} websites (${inputs.sites.map((site) => site.host).join(", ")}), as Visibility last checked them${rankedOn ? ` on ${rankedOn}` : ""}.`);
+      await line("Read the keywords", `${keywords.length} different keywords across ${sites.length} websites (${sites.map((site) => site.host).join(", ")}), as Visibility last checked them${rankedOn ? ` on ${rankedOn}` : ""}.`);
       if (keywords.length === 0) return await fail("Visibility holds no ranked keywords for these websites yet.");
 
       // A website's own name is left out.
-      const words = brandWords(inputs.sites.map((site) => site.host), inputs.brandNames);
+      const words = brandWords(sites.map((site) => site.host), inputs.brandNames);
       const brand = new Set(keywords.filter((keyword) => isBrandSearch(keyword, words)));
       const toSort = keywords.filter((keyword) => !brand.has(keyword));
 
@@ -247,7 +289,7 @@ export const buildTopicMap = internalAction({
       });
       for (const batch of chunks(keywordRows, SAVE_CHUNK)) await ctx.runMutation(internal.topicMap.saveKeywordsInternal, { buildId, keywords: batch });
       // A tracked website with no rankings saved yet is in no figure: the screens say so rather than show it ranking for none.
-      const notChecked = notCheckedHosts(inputs.sites, rows);
+      const notChecked = notCheckedHosts(sites, rows);
       await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId, ...(rankedOn ? { rankedOn } : {}), notChecked });
 
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId, stage: "PLACE" });
@@ -333,24 +375,6 @@ const LAND_STEP_MS = 4 * 60 * 1000;
 /** Addresses checked at once, taken a website at a time in turn so no one website gets them all. */
 const LANDINGS_AT_ONCE = 12;
 
-/** Addresses in turn by website, so the checks at any moment are spread over every tracked website. */
-function byWebsiteInTurn(urls: readonly string[]): string[] {
-  const byHost = new Map<string, string[]>();
-  for (const url of urls) {
-    let host = url;
-    try {
-      host = bareHost(new URL(url).hostname);
-    } catch {
-      // An address that isn't one waits in a list of its own.
-    }
-    byHost.set(host, [...(byHost.get(host) ?? []), url]);
-  }
-  const lists = [...byHost.values()];
-  const out: string[] = [];
-  for (let at = 0; out.length < urls.length; at += 1) for (const list of lists) if (list[at]) out.push(list[at] as string);
-  return out;
-}
-
 /**
  * Where every tracked website's ranking address lands, checked once a month without reading the page
  * (`utils/pageLanding.ts`, no cost but the time): an old address Google still shows that sends people on counts as the
@@ -366,10 +390,13 @@ export const landStep = internalAction({
     const { line, fail } = runTools(ctx, args.buildId, state.runId, state.companyId);
     try {
       const started = Date.now();
-      const month = new Date().toISOString().slice(0, 7);
+      const { month } = buildMonth(state.month);
       const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
       const urls = [...new Set(ranks.flatMap((rank) => (rank.url ? [rank.url] : [])))];
-      const queue = byWebsiteInTurn(await inBatches(urls, async (batch) => await ctx.runQuery(internal.topicPages.unlandedInternal, { urls: batch, month })));
+      const queue = byWebsiteInTurn(await inReadBatches(urls, async (batch) => {
+        const part = await ctx.runQuery(internal.topicPages.unlandedInternal, { urls: batch, month });
+        return { rows: part.left, checked: part.checked };
+      }));
       const saves: { url: string; month: string; landedUrl?: string; code?: number; problem?: string }[] = [];
       await Promise.all(Array.from({ length: LANDINGS_AT_ONCE }, async () => {
         while (queue.length && Date.now() - started < LAND_STEP_MS) {
@@ -428,7 +455,7 @@ export const finishStep = internalAction({
       const empty = state.topics.filter((topic) => !members.has(topic.key)).map((topic) => topic.key);
       if (empty.length) await ctx.runMutation(internal.topicMap.dropEmptyTopicsInternal, { buildId: args.buildId, keys: empty });
       const volumeOf = (key: string) => searchesOnce(members.get(key) ?? []);
-      const pageOf = await landedPages(ctx, state.sites, ranks);
+      const pageOf = await landedPages(ctx, state.sites, ranks, state.month);
 
       // Groups, and which topics are outside the business.
       const groupCards = cardsOf(state.topics, rows).map((card) => ({ ...card, volume: volumeOf(card.key) }));
@@ -521,6 +548,8 @@ async function saveScreenFigures(ctx: ActionCtx, buildId: Id<"insightTopicBuilds
       })),
     });
   }
+  // Every keyword in a topic has its own page saved now: one of your pages reads only its own keywords.
+  await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId, ownPagesSaved: true });
   return figures.topics;
 }
 
@@ -571,7 +600,7 @@ export const mapStep = internalAction({
     try {
       const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
       if (!member) return await fail("The Topical Authority specialist isn't made yet.");
-      const measured = await ctx.runQuery(internal.topicMap.measuredInternal, { buildId: args.buildId });
+      const measured = await readMeasured(ctx, args.buildId);
       const planned = new Set(await ctx.runQuery(internal.topicMap.plannedTopicsInternal, { buildId: args.buildId }));
       const waiting = measured.filter((topic) => !planned.has(topic.key));
       const topic = waiting[0];
@@ -584,9 +613,16 @@ export const mapStep = internalAction({
         await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, map: carried.map, subtopics });
         await line(`Carried on ${topic.name}'s map`, `Last month's ${subtopics.length} subtopics, as few of its ${facts.facts.keywords.length} keywords came or went. ${carried.added} new ones joined the subtopic sharing most of their words.`);
       } else if (topic && facts) {
-        // Each topic's map is a run of the specialist's own, with its own log and spend limit, as its advice runs are.
-        const mapRunId = await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: state.companyId, host, topic: topic.name, part: "MAP" });
+        // Each topic's map is a run of the specialist's own, with its own log and spend limit, as its advice runs are. A
+        // step begun again goes on with the run it was asking on, whose answers so far are read back, not asked again.
+        const openRunId = await ctx.runQuery(internal.topicMap.openMapRunInternal, { buildId: args.buildId, topicKey: topic.key });
+        const mapRunId = openRunId ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: state.companyId, host, topic: topic.name, part: "MAP" });
         if (!mapRunId) return await fail("The Topical Authority specialist is switched off in Admin → Agents.");
+        if (!openRunId) {
+          // Saved waiting, with its run, before it's asked: a plan with neither a map nor a failure is still to map.
+          const waitsSoFar = await ctx.runQuery(internal.topicMap.planWaitsInternal, { buildId: args.buildId, topicKey: topic.key });
+          await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, ...(waitsSoFar ? { waits: waitsSoFar } : {}), runId: mapRunId, subtopics: [] });
+        }
         const mapLine: Line = async (heading, detail, failed = false) => { await ctx.runMutation(internal.roleRuns.logRunLine, { runId: mapRunId, companyId: state.companyId, heading, detail, failed }); };
         try {
           const system = await systemFor(ctx, member, mapLine);
@@ -641,7 +677,7 @@ export const mapStep = internalAction({
   },
 });
 
-type BuildState = { companyWebsiteId: Id<"companyWebsites">; locationCode: number; sites: readonly Site[] };
+type BuildState = { companyWebsiteId: Id<"companyWebsites">; month: string; locationCode: number; sites: readonly Site[] };
 
 /** Last month's map of the topic carried on to this month's facts, when little changed and it still keeps every rule. */
 async function carriedMap(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, topicKey: string, facts: TopicFacts) {
@@ -674,7 +710,7 @@ async function topicFactsFor(ctx: ActionCtx, state: BuildState, topic: { name: s
     crawledOn = audit.day;
     return audit.pages;
   });
-  const from = new Date(monthStartOf(Date.now())).toISOString().slice(0, 10);
+  const { from } = buildMonth(state.month);
   const questions = await inBatches(words, async (batch) => await ctx.runQuery(internal.topicFacts.serpQuestionsByKeywordInternal, { keywords: batch, locationCode: state.locationCode, from }));
   const named = new Set([...paths, ...pages.map((page) => samePage(page.page))]);
   const otherPages = [...new Set((await ctx.runQuery(internal.topicFacts.sitePathsInternal, { websiteId: own.websiteId })).map(samePage))].filter((path) => !named.has(path)).sort();
@@ -728,11 +764,10 @@ export const readStep = internalAction({
     const runId = state.runId;
     const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
     try {
-      const month = new Date(begun).toISOString().slice(0, 7);
-      const measured = await ctx.runQuery(internal.topicMap.measuredInternal, { buildId: args.buildId });
+      const { month, from } = buildMonth(state.month);
+      const measured = await readMeasured(ctx, args.buildId);
       const subtopics = await ctx.runQuery(internal.topicMap.subtopicsInternal, { buildId: args.buildId });
       const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
-      const from = new Date(monthStartOf(begun)).toISOString().slice(0, 10);
       const wanted = new Map<string, string>();
       const add = (url: string) => { const key = pageKey(url); if (!wanted.has(key)) wanted.set(key, url); };
       for (const topic of measured) {
@@ -742,8 +777,10 @@ export const readStep = internalAction({
         for (const serp of await ctx.runQuery(internal.topicMap.serpTopsInternal, { keywords: targets, locationCode: state.locationCode, from, most: SERP_PAGES_EACH })) for (const url of serp.urls) add(url);
       }
       const urls = [...wanted.values()];
-      const done = new Set<string>();
-      for (let at = 0; at < urls.length; at += 200) for (const url of await ctx.runQuery(internal.topicPages.readThisMonthInternal, { urls: urls.slice(at, at + 200), month })) done.add(url);
+      const done = new Set(await inReadBatches(urls, async (batch) => {
+        const part = await ctx.runQuery(internal.topicPages.readThisMonthInternal, { urls: batch, month });
+        return { rows: part.done, checked: part.checked };
+      }));
       const toRead = urls.filter((url) => !done.has(url));
 
       let read = 0;
@@ -752,25 +789,32 @@ export const readStep = internalAction({
         const batch = toRead.slice(at, at + READ_AT_ONCE);
         const pages = await Promise.all(batch.map(async (url) => ({ url, page: await fetchPage({ url, mainContentOnly: true, withStructuredData: true }) })));
         for (const { url, page } of pages) {
+          // A page that couldn't be saved is passed over, saved as failed where it can be: one page never stops the build.
+          const failedRead = (why: string) => ({
+            url, landedUrl: url, host: hostOf(url), month, status: "FAILED" as const, why,
+            words: 0, headings: [], links: [], figures: 0, author: false, dates: [], updated: [], faq: false, text: "",
+          });
           if (page.status === "error") {
             failed += 1;
             const why = page.reason === "refused" && page.httpStatus ? `The page answered ${page.httpStatus}.` : `It couldn't be read (${page.reason}).`;
-            await ctx.runMutation(internal.topicPages.savePageReadInternal, { read: {
-              url, landedUrl: url, host: new URL(url).hostname.replace(/^www\./, ""), month, status: "FAILED", why,
-              words: 0, headings: [], links: [], figures: 0, author: false, dates: [], updated: [], faq: false, text: "",
-            } });
+            await savePageRead(ctx, failedRead(why));
             continue;
           }
-          read += 1;
-          const landedUrl = metadataText(page.metadata, "url", "sourceURL") ?? url;
-          const facts = pageFacts(page.markdown, landedUrl, metadataText(page.metadata, "title", "ogTitle") ?? null, page.structuredData ?? []);
-          await ctx.runMutation(internal.topicPages.savePageReadInternal, { read: {
-            url, landedUrl, host: new URL(landedUrl).hostname.replace(/^www\./, ""), month, status: "READ",
-            ...(facts.title ? { title: facts.title } : {}),
-            words: facts.words, headings: facts.headings, links: facts.links, figures: facts.figures, author: facts.author,
-            dates: facts.dates, updated: facts.updated, faq: facts.faq,
-            text: page.markdown.slice(0, TEXT_MOST), ...(page.markdown.length > TEXT_MOST ? { cut: true } : {}),
-          } });
+          try {
+            const landedUrl = metadataText(page.metadata, "url", "sourceURL") ?? url;
+            const facts = pageFacts(page.markdown, landedUrl, metadataText(page.metadata, "title", "ogTitle") ?? null, page.structuredData ?? []);
+            await ctx.runMutation(internal.topicPages.savePageReadInternal, { read: {
+              url, landedUrl, host: hostOf(landedUrl), month, status: "READ",
+              ...(facts.title ? { title: facts.title } : {}),
+              words: facts.words, headings: facts.headings, links: facts.links, figures: facts.figures, author: facts.author,
+              dates: facts.dates, updated: facts.updated, faq: facts.faq,
+              text: page.markdown.slice(0, TEXT_MOST), ...(page.markdown.length > TEXT_MOST ? { cut: true } : {}),
+            } });
+            read += 1;
+          } catch (error) {
+            failed += 1;
+            await savePageRead(ctx, failedRead(`It was read but couldn't be saved (${failureSummary(error)}).`));
+          }
         }
       }
       // Every page asked for is paid for, read or not.
@@ -794,13 +838,28 @@ export const readStep = internalAction({
   },
 });
 
-/** Lookups sent to one query at a time. */
-const LOOKUP_BATCH = 200;
+/** A website's address without "www.", or the address itself where it isn't one. */
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
 
-async function inBatches<T, R>(items: readonly T[], read: (batch: T[]) => Promise<R[]>): Promise<R[]> {
-  const out: R[] = [];
-  for (let at = 0; at < items.length; at += LOOKUP_BATCH) out.push(...await read(items.slice(at, at + LOOKUP_BATCH)));
-  return out;
+type PageRead = {
+  url: string; landedUrl: string; host: string; month: string; status: "READ" | "FAILED"; why?: string; words: number;
+  headings: { level: number; text: string }[]; links: { to: string; words: string }[]; figures: number; author: boolean;
+  dates: string[]; updated: string[]; faq: boolean; text: string;
+};
+
+/** A page's read saved where it can be: a save that fails is left out, so the page is read again next month. */
+async function savePageRead(ctx: ActionCtx, read: PageRead): Promise<void> {
+  try {
+    await ctx.runMutation(internal.topicPages.savePageReadInternal, { read });
+  } catch {
+    // Left out: nothing else stops for one page.
+  }
 }
 
 const pathOf = (url: string): string => {
@@ -834,16 +893,13 @@ export const measureStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
   returns: resultValidator,
   handler: async (ctx, args): Promise<Result> => {
-    const begun = Date.now();
     const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
     if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
     const runId = state.runId;
     const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
     try {
-      const month = new Date(begun).toISOString().slice(0, 7);
-      const year = month.slice(0, 4);
-      const from = new Date(monthStartOf(begun)).toISOString().slice(0, 10);
-      const measured = await ctx.runQuery(internal.topicMap.measuredInternal, { buildId: args.buildId });
+      const { month, year, from } = buildMonth(state.month);
+      const measured = await readMeasured(ctx, args.buildId);
       const subtopics = await ctx.runQuery(internal.topicMap.subtopicsInternal, { buildId: args.buildId });
       const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
       const ownId = state.sites[0]?.websiteId;
@@ -851,7 +907,7 @@ export const measureStep = internalAction({
       const byKeyword = new Map<string, RankRow[]>();
       for (const rank of ranks) byKeyword.set(rank.keyword, [...(byKeyword.get(rank.keyword) ?? []), rank]);
       const rankAt = ranks.map((rank) => ({ site: rank.site, keyword: rank.keyword, url: rank.url ?? null, position: rank.position }));
-      const pageOf = await landedPages(ctx, state.sites, ranks);
+      const pageOf = await landedPages(ctx, state.sites, ranks, month);
 
       for (const topic of measured) {
         const words = topic.keywords.map((row) => row.keyword);
@@ -860,7 +916,10 @@ export const measureStep = internalAction({
         const subtopicWords = own.map((subtopic) => ({ key: subtopic.key, leave: subtopic.page?.kind === "LEAVE", keywords: topic.keywords.filter((row) => row.subtopicKey === subtopic.key).map((row) => row.keyword) }));
         // Every page any website ranks with for the topic, read this month.
         const urls = [...new Set(rankAt.filter((rank) => rank.url && words.includes(rank.keyword)).map((rank) => rank.url as string))];
-        const facts = await inBatches(urls, async (batch) => await ctx.runQuery(internal.topicMeasures.pageFactsInternal, { urls: batch, month }));
+        const facts = await inReadBatches(urls, async (batch) => {
+          const part = await ctx.runQuery(internal.topicMeasures.pageFactsInternal, { urls: batch, month });
+          return { rows: part.facts, checked: part.checked };
+        });
         const reads = new Map(facts.map((fact) => [pageKey(fact.url), fact]));
 
         const parts = [];

@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { memberValidator, teamMember } from "./insightsTeam";
-import { lastMoved, ROLE_RUN_LIVE_MS } from "./roleRuns";
+import { closeRoleRun, lastMoved, ROLE_RUN_LIVE_MS } from "./roleRuns";
 import { insightsOn } from "./topicResults";
 import { isTrackedHold } from "./utils/websitePairing";
 import { reportDates, reportRowValidator, SEO_REPORT_ROLE, seoReportBodyValidator } from "./utils/seoReportShape";
@@ -15,17 +15,32 @@ import { reportDates, reportRowValidator, SEO_REPORT_ROLE, seoReportBodyValidato
  * One report a month for each website a company owns (R18), while Insights is on for the company. The Insights: SEO
  * Report Agent's row on Admin's Schedules starts it (R17), and the run goes over every such website: a website already
  * written for the month is skipped, so a second run never writes it twice. Each website's report is a run of its own,
- * in two steps that hand on to each other (`seoReportRun.ts`): gathering, then the summary. Nothing waits on a person.
+ * in two steps that hand on to each other (`seoReportRun.ts`): gathering, then the summary. Nothing waits on a person:
+ * a report that fails, or whose run stops without saying so, is tried again by itself (`MOST_TRIES`, 8 December 2026).
  */
 
 export { SEO_REPORT_ROLE };
 
 /** The gap between websites' reports starting, so a company with many websites doesn't ask the model all at once. */
 export const STAGGER_MS = 20_000;
-/** Companies read in one go when finding who is due. */
-const COMPANIES_READ = 500;
-/** Websites a company holds, read at most. */
+/**
+ * Companies read a page at a time when finding who is due, every page in turn (`seoReportRun.runSeoReportsNow`): until 8
+ * December 2026 one read took the first 500 companies and left every later one without a report, saying nothing.
+ */
+export const COMPANIES_A_PAGE = 20;
+/** Websites a company holds, read at most: far more than any company owns. A company at it is named in the run log. */
 const HOLDS_READ = 200;
+/** Tries at one month's report, the first included: a failed or stopped report is tried again up to this (8 December 2026). */
+export const MOST_TRIES = 3;
+/** The wait before the next try, times the tries made so far: an hour after the first, two after the second. */
+export const RETRY_AFTER_MS = 60 * 60 * 1000;
+/**
+ * When a report's watch first looks, after its run's booked start: past the live window, as an action lives ten minutes
+ * at most. A run still moving is looked at again a live window on; one gone quiet is closed and its report tried again.
+ */
+export const WATCH_AFTER_MS = ROLE_RUN_LIVE_MS + 5 * 60 * 1000;
+/** What a report whose run went quiet says, on the report and its run. */
+export const REPORT_STALLED = "Its run stopped without finishing, at the platform's time limit or a restart, so it never said how it went.";
 /** Table rows saved in one write: a busy website's long lists go in parts. */
 export const ROWS_A_WRITE = 400;
 /** How long a report is kept (I7). */
@@ -38,6 +53,7 @@ const CLEAR_A_GO = 500;
 const SAME_MONTH_READ = 50;
 
 const dayOf = (time: number) => new Date(time).toISOString().slice(0, 10);
+const clockOf = (time: number) => `${new Date(time).toISOString().slice(11, 16)} UTC on ${dayOf(time)}`;
 
 /** The website's name as the screens show it. */
 async function hostOf(ctx: { db: QueryCtx["db"] }, hold: Doc<"companyWebsites">): Promise<string> {
@@ -45,11 +61,18 @@ async function hostOf(ctx: { db: QueryCtx["db"] }, hold: Doc<"companyWebsites">)
   return website?.displayHost ?? website?.host ?? "this website";
 }
 
-/** Whether a report is being gathered now: its run moved within the live window. */
+/**
+ * Whether a run is alive: open, and moved within the live window. A run booked to start later counts from its booked
+ * start, which `beginReport` writes as its last move. Until 8 December 2026 a website booked more than a live window
+ * ahead, the 46th of a run on, read as dead before it began, so a second press of Run booked it again.
+ */
+const runLive = (run: Doc<"agentRuns"> | null, now: number) =>
+  run !== null && (run.status === "QUEUED" || run.status === "RUNNING") && now - lastMoved(run) < ROLE_RUN_LIVE_MS;
+
+/** Whether a report is being gathered now: its run moved within the live window, or hasn't reached its booked start. */
 async function stillGathering(ctx: { db: QueryCtx["db"] }, report: Doc<"reports">, now: number): Promise<boolean> {
   if (report.status !== "GATHERING") return false;
-  const run = report.runId ? await ctx.db.get(report.runId) : null;
-  return run !== null && (run.status === "QUEUED" || run.status === "RUNNING") && now - lastMoved(run) < ROLE_RUN_LIVE_MS;
+  return runLive(report.runId ? await ctx.db.get(report.runId) : null, now);
 }
 
 /** Whether a website is due its report for a month: none written for it, and none being gathered now. */
@@ -65,31 +88,46 @@ async function isDue(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">,
 const dueValidator = v.object({ companyId: v.id("companies"), companyWebsiteId: v.id("companyWebsites"), host: v.string() });
 
 /**
- * Every website due its report this month: each website owned by a company with Insights on, with no report written
- * for the month and none being gathered (R1, R18).
+ * One page of companies, and every website among them due its report this month: each website owned by a company with
+ * Insights on, with no report written for the month and none being gathered (R1, R18). The run reads page after page
+ * until the last (`seoReportRun.runSeoReportsNow`), so no company is left out however many there are.
  */
-export const dueWebsites = internalQuery({
-  args: { month: v.string() },
-  returns: v.array(dueValidator),
+export const dueWebsitesPage = internalQuery({
+  args: { month: v.string(), cursor: v.union(v.string(), v.null()) },
+  returns: v.object({
+    due: v.array(dueValidator),
+    companies: v.number(),
+    /** Companies holding at least `HOLDS_READ` websites, whose first that many only were read. */
+    cut: v.array(v.string()),
+    isDone: v.boolean(),
+    continueCursor: v.string(),
+  }),
   handler: async (ctx, args) => {
     const now = Date.now();
     const due: Array<typeof dueValidator.type> = [];
-    const companies = await ctx.db.query("companies").take(COMPANIES_READ);
-    for (const company of companies) {
+    const cut: string[] = [];
+    const page = await ctx.db.query("companies").paginate({ cursor: args.cursor, numItems: COMPANIES_A_PAGE });
+    for (const company of page.page) {
       if (!(await insightsOn(ctx, company._id))) continue;
       const holds = await ctx.db.query("companyWebsites").withIndex("by_company", (q) => q.eq("companyId", company._id)).take(HOLDS_READ);
+      if (holds.length >= HOLDS_READ) cut.push(company.name);
       for (const hold of holds) {
         if (isTrackedHold(hold)) continue;
         if (!(await isDue(ctx, hold._id, args.month, now))) continue;
         due.push({ companyId: company._id, companyWebsiteId: hold._id, host: await hostOf(ctx, hold) });
       }
     }
-    return due;
+    return { due, companies: page.page.length, cut, isDone: page.isDone, continueCursor: page.continueCursor };
   },
 });
 
-/** One website's report run, its report record and its first step; null when the agent is off or it isn't due. */
-async function beginReport(ctx: MutationCtx, args: { companyWebsiteId: Id<"companyWebsites">; runDay: string; delayMs: number; force?: boolean }): Promise<Id<"agentRuns"> | null> {
+/**
+ * One website's report run, its report record, its first step and its watch; null when the agent is off or it isn't due.
+ * `delayMs` books the run to start later, and its booked start is written as its last move, so the run reads as alive
+ * until then and a live window after (`runLive`), and the hourly sweep of stalled runs (`roleRuns.closeStalledRoleRuns`)
+ * never closes it before it starts. `attempt` is which try at the month's report this is.
+ */
+async function beginReport(ctx: MutationCtx, args: { companyWebsiteId: Id<"companyWebsites">; runDay: string; delayMs: number; force?: boolean; attempt?: number }): Promise<Id<"agentRuns"> | null> {
   const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", SEO_REPORT_ROLE)).first();
   if (!agent || agent.isActive === false) return null;
   const hold = await ctx.db.get(args.companyWebsiteId);
@@ -97,17 +135,20 @@ async function beginReport(ctx: MutationCtx, args: { companyWebsiteId: Id<"compa
   const month = args.runDay.slice(0, 7);
   const now = Date.now();
   if (!args.force && !(await isDue(ctx, hold._id, month, now))) return null;
+  await closeQuietReports(ctx, hold._id, month, now);
   const host = await hostOf(ctx, hold);
   const dates = reportDates(args.runDay);
+  const delayMs = Math.max(0, args.delayMs);
+  const attempt = args.attempt ?? 1;
   const runId = await ctx.db.insert("agentRuns", {
     agentId: agent._id,
     triggerType: "EVENT",
     objective: `Write ${host}'s SEO Report for ${dates.from} to ${dates.to}: gather each part from the sections' saved figures, then write the summary from them.`,
-    title: `SEO Report: ${host}`,
+    title: attempt > 1 ? `SEO Report: ${host}, try ${attempt}` : `SEO Report: ${host}`,
     status: "QUEUED",
     companyId: hold.companyId,
     startedAt: now,
-    updatedAt: now,
+    updatedAt: now + delayMs,
   });
   const workflowExecutionId = await ctx.db.insert("workflowExecutions", { agentId: agent._id, agentRunId: runId, triggerType: "EVENT", status: "RUNNING", startedAt: now });
   const reportId = await ctx.db.insert("reports", {
@@ -118,11 +159,87 @@ async function beginReport(ctx: MutationCtx, args: { companyWebsiteId: Id<"compa
     runDay: args.runDay,
     month,
     runId,
+    attempt,
     createdAt: now,
   });
-  await ctx.scheduler.runAfter(args.delayMs, internal.seoReportRun.gatherStep, { reportId, runId, workflowExecutionId });
+  await ctx.scheduler.runAfter(delayMs, internal.seoReportRun.gatherStep, { reportId, runId, workflowExecutionId });
+  await ctx.scheduler.runAfter(delayMs + WATCH_AFTER_MS, internal.seoReports.watchReport, { reportId });
   return runId;
 }
+
+/**
+ * A month's reports still marked as being gathered whose run went quiet, closed as failed before a new one starts: a
+ * report started before its watch was there (8 December 2026) had stayed "gathering" until it was cleared a month on.
+ */
+async function closeQuietReports(ctx: MutationCtx, holdId: Id<"companyWebsites">, month: string, now: number): Promise<void> {
+  const reports = await ctx.db.query("reports").withIndex("by_website_month", (q) => q.eq("companyWebsiteId", holdId).eq("kind", "SEO").eq("month", month)).take(SAME_MONTH_READ);
+  for (const report of reports) {
+    if (report.status !== "GATHERING" || (await stillGathering(ctx, report, now))) continue;
+    await ctx.db.patch(report._id, { status: "FAILED", problem: `${REPORT_STALLED} Started again on ${dayOf(now)}.` });
+  }
+}
+
+/**
+ * A report that couldn't be written, closed as failed with why, and tried again by itself while tries are left: an hour
+ * after the first try, two after the second (`RETRY_AFTER_MS`). After the last it stays failed and says so, and the
+ * month's next run, or Run, starts it afresh. The month's last written report, if any, stays on Reports throughout: a
+ * report only takes its place once written (`markWritten`).
+ */
+async function closeFailed(ctx: MutationCtx, report: Doc<"reports">, problem: string): Promise<string> {
+  const now = Date.now();
+  const attempt = report.attempt ?? 1;
+  const said = problem.slice(0, 480);
+  if (attempt >= MOST_TRIES) {
+    const last = `${said} Tried ${MOST_TRIES} times, so it is left until the next run.`;
+    await ctx.db.patch(report._id, { status: "FAILED", problem: last });
+    return last;
+  }
+  const delayMs = RETRY_AFTER_MS * attempt;
+  const again = `${said} Try ${attempt + 1} of ${MOST_TRIES} starts at ${clockOf(now + delayMs)}.`;
+  await ctx.db.patch(report._id, { status: "FAILED", problem: again });
+  await ctx.scheduler.runAfter(delayMs, internal.seoReports.retryReport, { companyWebsiteId: report.companyWebsiteId, runDay: report.runDay, attempt: attempt + 1 });
+  return again;
+}
+
+/**
+ * The next try at a report that failed or stopped. Nothing starts if the month's report was written meanwhile or is
+ * being gathered by another run (`isDue`), if the website has gone or Insights or the agent was switched off.
+ */
+export const retryReport = internalMutation({
+  args: { companyWebsiteId: v.id("companyWebsites"), runDay: v.string(), attempt: v.number() },
+  returns: v.union(v.id("agentRuns"), v.null()),
+  handler: async (ctx, args) => {
+    const hold = await ctx.db.get(args.companyWebsiteId);
+    if (!hold || !(await insightsOn(ctx, hold.companyId))) return null;
+    return await beginReport(ctx, { companyWebsiteId: args.companyWebsiteId, runDay: args.runDay, delayMs: 0, attempt: args.attempt });
+  },
+});
+
+/**
+ * A report's watch, booked past the longest its run's step can live. A report still gathering whose run went quiet, an
+ * action stopped at its ten minutes or by a restart, never reached its own ending: its run is closed as failed and the
+ * report tried again (`closeFailed`). A run still moving is looked at again later. Nothing waits on a person to press Run.
+ */
+export const watchReport = internalMutation({
+  args: { reportId: v.id("reports") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const report = await ctx.db.get(args.reportId);
+    if (!report || report.status !== "GATHERING") return null;
+    const now = Date.now();
+    const run = report.runId ? await ctx.db.get(report.runId) : null;
+    if (runLive(run, now)) {
+      await ctx.scheduler.runAfter(ROLE_RUN_LIVE_MS, internal.seoReports.watchReport, args);
+      return null;
+    }
+    if (run && (run.status === "QUEUED" || run.status === "RUNNING")) {
+      const hold = await ctx.db.get(report.companyWebsiteId);
+      await closeRoleRun(ctx, { runId: run._id, status: "FAILED", summary: `${hold ? await hostOf(ctx, hold) : "This website"}'s SEO Report: ${REPORT_STALLED}` });
+    }
+    await closeFailed(ctx, report, REPORT_STALLED);
+    return null;
+  },
+});
 
 /** A website's report, started by the agent's run. */
 export const startReport = internalMutation({
@@ -155,6 +272,8 @@ export const reportForStep = internalQuery({
   returns: v.union(v.null(), v.object({
     report: v.object({ _id: v.id("reports"), companyId: v.id("companies"), companyWebsiteId: v.id("companyWebsites"), websiteId: v.id("websites"), runDay: v.string(), status: v.string(), body: v.optional(seoReportBodyValidator) }),
     host: v.string(),
+    /** Whether the report's run is still open: one its watch or the sweep closed is never started again. */
+    runOpen: v.optional(v.boolean()),
   })),
   handler: async (ctx, args) => {
     const report = await ctx.db.get(args.reportId);
@@ -164,9 +283,15 @@ export const reportForStep = internalQuery({
     return {
       report: { _id: report._id, companyId: report.companyId, companyWebsiteId: report.companyWebsiteId, websiteId: hold.websiteId, runDay: report.runDay, status: report.status, ...(report.body ? { body: report.body } : {}) },
       host: await hostOf(ctx, hold),
+      runOpen: await runOpen(ctx, report.runId),
     };
   },
 });
+
+async function runOpen(ctx: { db: QueryCtx["db"] }, runId: Id<"agentRuns"> | undefined): Promise<boolean> {
+  const run = runId ? await ctx.db.get(runId) : null;
+  return run !== null && (run.status === "QUEUED" || run.status === "RUNNING");
+}
 
 /** The gathered parts, saved before the summary is written; the table rows go in `saveRows`. */
 export const saveGathered = internalMutation({
@@ -227,15 +352,18 @@ export const markWritten = internalMutation({
   },
 });
 
-/** A report that couldn't be written, with why: never shown on Reports, kept a month for its run log. */
+/**
+ * A report that couldn't be written, with why: never shown on Reports, kept a month for its run log, and tried again by
+ * itself while tries are left (`closeFailed`).
+ */
 export const markFailed = internalMutation({
   args: { reportId: v.id("reports"), problem: v.string() },
-  returns: v.null(),
+  /** The problem as saved, saying when the next try starts; null when the report was no longer being gathered. */
+  returns: v.union(v.string(), v.null()),
   handler: async (ctx, args) => {
     const report = await ctx.db.get(args.reportId);
     if (!report || report.status !== "GATHERING") return null;
-    await ctx.db.patch(args.reportId, { status: "FAILED", problem: args.problem.slice(0, 600) });
-    return null;
+    return await closeFailed(ctx, report, args.problem);
   },
 });
 

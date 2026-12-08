@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "convex/react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -19,7 +19,9 @@ import { coversBest, type TopicsModel } from "../../_components/topicsModel";
 import { BubbleMap, DRAWN, type BubbleSize } from "../../_components/map/BubbleMap";
 import { MindMap } from "../../_components/map/MindMap";
 import { useTopicTable } from "../../_components/map/TopicTable";
-import { CheckedOn, NoTopics, RivalLine, showStands, useOffTopics, useShown } from "../../_components/map/TopicMapParts";
+import { CheckedOn, NoTopics, RivalLine, TopicsWebsitePicker, showStands, useOffTopics, useShown } from "../../_components/map/TopicMapParts";
+import { TopicsSees, useTopicsLinks } from "../../_components/TopicsSees";
+import { topicsEyeData } from "../../_components/topicsEye";
 
 /**
  * Topics, Topical Authority's front page for a website (the Topics canvas's `TopicsPage`, boards "way1" and "way2",
@@ -35,8 +37,19 @@ const SIZES: BubbleSize[] = ["volume", "searches"];
 export default function TopicsPage() {
   const { siteId, model, loading } = useTopics();
   if (loading) return null;
-  if (!model) return <NoTopics />;
+  if (!model) return <NoTopicsYet siteId={siteId} />;
   return <TopicsScreen model={model} siteId={siteId} />;
+}
+
+/** A website with no topics yet, under the page's title, so a company with more than one can still pick another. */
+function NoTopicsYet({ siteId }: { siteId: string }) {
+  const t = useTranslations("insights.topics.map");
+  return (
+    <div className="flex flex-col gap-6 pb-8">
+      <PageHeader icon={<Network className="h-5 w-5 text-brand" />} title={t("title")} action={<TopicsWebsitePicker siteId={siteId} />} divider />
+      <NoTopics />
+    </div>
+  );
 }
 
 function TopicsFigures({ model, siteId }: { model: TopicsModel; siteId: string }) {
@@ -65,6 +78,8 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
   const subtopics = useQuery(api.topicMapScreens.topicMapSubtopics, { siteId });
   const offTopics = useOffTopics(model, siteId);
   const shown = model.topics.filter(keep).length;
+  const eyeLinks = useTopicsLinks(siteId, model.topics, model.groups);
+  const eyeData = useMemo(() => topicsEyeData(model, model.topics, model.groups, model.pageCounts.all), [model]);
   const mapWords: Record<MapKind, string> = { mind: t("mindMap"), molecule: t("bubbleMap") };
   const sizeWords: Record<BubbleSize, string> = { volume: t("sizeVolume"), searches: t("sizeKeywords") };
   const groups = useTopicTable({
@@ -78,11 +93,13 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
   });
   return (
     <div className="flex flex-col gap-6 pb-8">
+      <TopicsSees screen="insights.topics" siteId={siteId} data={eyeData} links={eyeLinks} />
       <PageHeader
         icon={<Network className="h-5 w-5 text-brand" />}
         title={t("title")}
         description={t("description", { host: model.host })}
         pills={<CheckedOn span={model.checked} day={model.rankedOn} />}
+        action={<TopicsWebsitePicker siteId={siteId} />}
         divider
       />
       <TopicsFigures model={model} siteId={siteId} />

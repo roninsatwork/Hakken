@@ -85,9 +85,12 @@ export const listReports = tenantQuery({
   },
 });
 
-/** One written report, as it was saved: its header and its body. Null when it isn't the company's or isn't written. */
+/**
+ * One written report, as it was saved: its header and its body. Null when it isn't the company's or isn't written.
+ * The id comes from the page's address, so it's taken as words: a mistyped or cut address is "not found", never an error.
+ */
 export const report = tenantQuery({
-  args: { reportId: v.id("reports") },
+  args: { reportId: v.string() },
   returns: v.union(v.null(), v.object({
     reportId: v.id("reports"),
     siteId: v.id("companyWebsites"),
@@ -99,7 +102,8 @@ export const report = tenantQuery({
     body: seoReportBodyValidator,
   })),
   handler: async (ctx, args) => {
-    const found = await myWrittenReport(ctx, args.reportId);
+    const reportId = ctx.db.normalizeId("reports", args.reportId);
+    const found = reportId ? await myWrittenReport(ctx, reportId) : null;
     if (!found) return null;
     const { report: row, site } = found;
     return {

@@ -30,6 +30,7 @@ import { DetailColumn, EmptyDetail, EmptyState, checkedOfBuild, useRouteKey } fr
 import { YourPageScreen } from "../detail/YourPageViews";
 import { bandOf, keyRowsOf, mostOften, placeOf, samePage, sameHost, type Band, type KeyRow } from "../detail/detailData";
 import { asSearch, checkedSpan, keywordsOf, pageRows, pagesOf, perPage, siteRowOf, type GroupRead, type ItsKeyword, type ItsPage, type SiteRow } from "./groupData";
+import { openingKey } from "../openingKey";
 
 /**
  * A group's websites, built from the Topics canvas's boards "sites", "site", "sitepages" and "sitepage" (drawn on
@@ -185,7 +186,7 @@ function useHost(ready: GroupReady): string | null {
  */
 export function GroupSiteView() {
   const params = useSearchParams();
-  return <GroupFrame>{(ready) => <GroupSite key={params.toString()} ready={ready} />}</GroupFrame>;
+  return <GroupFrame>{(ready) => <GroupSite key={openingKey(params)} ready={ready} />}</GroupFrame>;
 }
 
 function SiteGone({ ready }: { ready: GroupReady }) {
@@ -409,7 +410,7 @@ function ItsPages({ ready, host, pages, showMenu, title }: { ready: GroupReady; 
 /** A website's page in a group: a tracked website's with its keywords there, yours as your page's own page. */
 export function GroupSitePageView() {
   const params = useSearchParams();
-  return <GroupFrame>{(ready) => <GroupSitePage key={params.toString()} ready={ready} />}</GroupFrame>;
+  return <GroupFrame>{(ready) => <GroupSitePage key={openingKey(params)} ready={ready} />}</GroupFrame>;
 }
 
 function GroupSitePage({ ready }: { ready: GroupReady }) {

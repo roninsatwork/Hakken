@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery } from "./_generated/server";
+import { fitPageRead, readBudget } from "./utils/topicPages";
 
 /**
  * Pages read for Insights' topics (`topicMapSchema.ts`, `topicPageReads`): once a month each, shared between every
@@ -14,17 +15,29 @@ export const TEXT_MOST = 400_000;
 /** Pages read are kept two months, so this month's can be set beside last month's. */
 const READS_KEPT_MONTHS = 2;
 
+/**
+ * How far a lookup of pages read got: `checked` is how many of the addresses given it looked at, from the first. A
+ * page read is a big row, its words kept whole, so a lookup stops once it has read as much as one query may
+ * (`readBudget`) and the caller asks again from where it stopped (`topicMapRun.ts`, `inReadBatches`).
+ */
+const checkedValidator = v.number();
+
 /** Which of these addresses were read this month already, read or failed: neither is read again until next month. */
 export const readThisMonthInternal = internalQuery({
   args: { urls: v.array(v.string()), month: v.string() },
-  returns: v.array(v.string()),
+  returns: v.object({ done: v.array(v.string()), checked: checkedValidator }),
   handler: async (ctx, args) => {
     const done: string[] = [];
+    const budget = readBudget();
+    let checked = 0;
     for (const url of args.urls.slice(0, LOOKUP_MOST)) {
+      if (budget.spent()) break;
       const row = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+      budget.add(row);
+      checked += 1;
       if (row) done.push(url);
     }
-    return done;
+    return { done, checked };
   },
 });
 
@@ -48,14 +61,17 @@ const readValidator = v.object({
   cut: v.optional(v.boolean()),
 });
 
-/** A page read, or why it couldn't be: once a month, so a second save the same month replaces the first. */
+/**
+ * A page read, or why it couldn't be: once a month, so a second save the same month replaces the first. Cut to fit one
+ * row (`fitPageRead`), so no page is too big to save.
+ */
 export const savePageReadInternal = internalMutation({
   args: { read: readValidator },
   returns: v.null(),
   handler: async (ctx, args) => {
     const held = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", args.read.url).eq("month", args.read.month)).first();
     if (held) await ctx.db.delete(held._id);
-    await ctx.db.insert("topicPageReads", { ...args.read, readAt: Date.now() });
+    await ctx.db.insert("topicPageReads", { ...fitPageRead(args.read), readAt: Date.now() });
     return null;
   },
 });
@@ -75,16 +91,21 @@ const landingValidator = v.object({ url: v.string(), month: v.string(), landedUr
  */
 export const unlandedInternal = internalQuery({
   args: { urls: v.array(v.string()), month: v.string() },
-  returns: v.array(v.string()),
+  returns: v.object({ left: v.array(v.string()), checked: checkedValidator }),
   handler: async (ctx, args) => {
     const left: string[] = [];
+    const budget = readBudget();
+    let checked = 0;
     for (const url of args.urls.slice(0, LOOKUP_MOST)) {
+      if (budget.spent()) break;
+      checked += 1;
       const landed = await ctx.db.query("topicPageLandings").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
       if (landed) continue;
       const read = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+      budget.add(read);
       if (read?.status !== "READ") left.push(url);
     }
-    return left;
+    return { left, checked };
   },
 });
 

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { partValidator, topicSiteFiguresValidator } from "./topicMapSchema";
 import { hasCaseStudy } from "./utils/topicParts";
+import { readBudget } from "./utils/topicPages";
 
 /**
  * Reads and saves for measuring a build's topics (`topicMapRun.measureStep`; the counting is `utils/topicParts.ts`).
@@ -24,24 +25,35 @@ export const serpFactsInternal = internalQuery({
   },
 });
 
-/** Pages read this month, as much as the measures read: never their words. */
+/**
+ * Pages read this month, as much as the measures read: never their words. A page read is a big row, so it stops once
+ * it has read as much as one query may, and `checked` says how many of the addresses it looked at.
+ */
 export const pageFactsInternal = internalQuery({
   args: { urls: v.array(v.string()), month: v.string() },
-  returns: v.array(v.object({
-    url: v.string(), landedUrl: v.string(), author: v.boolean(), caseStudy: v.boolean(), updated: v.array(v.string()),
-    links: v.array(v.object({ to: v.string(), words: v.string() })),
-  })),
+  returns: v.object({
+    facts: v.array(v.object({
+      url: v.string(), landedUrl: v.string(), author: v.boolean(), caseStudy: v.boolean(), updated: v.array(v.string()),
+      links: v.array(v.object({ to: v.string(), words: v.string() })),
+    })),
+    checked: v.number(),
+  }),
   handler: async (ctx, args) => {
     const out = [];
+    const budget = readBudget();
+    let checked = 0;
     for (const url of args.urls.slice(0, LOOKUP_MOST)) {
+      if (budget.spent()) break;
       const read = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+      budget.add(read);
+      checked += 1;
       if (!read || read.status !== "READ") continue;
       out.push({
         url, landedUrl: read.landedUrl, author: read.author, updated: read.updated, links: read.links,
         caseStudy: hasCaseStudy(read.headings.map((heading) => heading.text), read.text),
       });
     }
-    return out;
+    return { facts: out, checked };
   },
 });
 

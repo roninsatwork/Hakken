@@ -997,6 +997,7 @@ import type * as utils_sees_own_googleAnalyticsOverview from "../utils/sees/own/
 import type * as utils_sees_own_googleAnalyticsServices from "../utils/sees/own/googleAnalyticsServices.js";
 import type * as utils_sees_own_googleAnalyticsShared from "../utils/sees/own/googleAnalyticsShared.js";
 import type * as utils_sees_own_insights from "../utils/sees/own/insights.js";
+import type * as utils_sees_own_insightsTopics from "../utils/sees/own/insightsTopics.js";
 import type * as utils_sees_own_keywordResearch from "../utils/sees/own/keywordResearch.js";
 import type * as utils_sees_own_searchConsole from "../utils/sees/own/searchConsole.js";
 import type * as utils_sees_own_searchConsoleBands from "../utils/sees/own/searchConsoleBands.js";
@@ -1075,6 +1076,7 @@ import type * as utils_topicCounts from "../utils/topicCounts.js";
 import type * as utils_topicDepth from "../utils/topicDepth.js";
 import type * as utils_topicFacts from "../utils/topicFacts.js";
 import type * as utils_topicMap from "../utils/topicMap.js";
+import type * as utils_topicMapBatches from "../utils/topicMapBatches.js";
 import type * as utils_topicPages from "../utils/topicPages.js";
 import type * as utils_topicParts from "../utils/topicParts.js";
 import type * as utils_topicPlain from "../utils/topicPlain.js";
@@ -2176,6 +2178,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/own/googleAnalyticsServices": typeof utils_sees_own_googleAnalyticsServices;
   "utils/sees/own/googleAnalyticsShared": typeof utils_sees_own_googleAnalyticsShared;
   "utils/sees/own/insights": typeof utils_sees_own_insights;
+  "utils/sees/own/insightsTopics": typeof utils_sees_own_insightsTopics;
   "utils/sees/own/keywordResearch": typeof utils_sees_own_keywordResearch;
   "utils/sees/own/searchConsole": typeof utils_sees_own_searchConsole;
   "utils/sees/own/searchConsoleBands": typeof utils_sees_own_searchConsoleBands;
@@ -2254,6 +2257,7 @@ declare const fullApi: ApiFromModules<{
   "utils/topicDepth": typeof utils_topicDepth;
   "utils/topicFacts": typeof utils_topicFacts;
   "utils/topicMap": typeof utils_topicMap;
+  "utils/topicMapBatches": typeof utils_topicMapBatches;
   "utils/topicPages": typeof utils_topicPages;
   "utils/topicParts": typeof utils_topicParts;
   "utils/topicPlain": typeof utils_topicPlain;

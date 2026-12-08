@@ -148,7 +148,8 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
       "Start with what matters most to the business: more or fewer people finding the website, and more or fewer of them getting in touch or buying.",
       "Say why it happened where the figures show it: a Google core update, pages that rose or fell, searches won or lost, AI assistants naming the website more or less.",
       "Set the website against its tracked websites where the leaderboards show a change.",
-      "End with what to do next, in plain words, naming the page or part of the report to look at.",
+      "Pick the few figures that matter and say what each means for the business. Never list figures.",
+      "End with what to do next on the website itself, in plain words.",
       "Write for the business owner at a reading age of 12: short sentences and plain words.",
     ].join("\n"),
   },
@@ -168,6 +169,8 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
  * administrator changed is never touched.
  */
 export const EARLIER_BRIEFS: Partial<Record<InsightsRole, readonly string[]>> = {
+  // 8 December 2026: the SEO Report Agent was told to name a page or part of the report, which its fixed rules forbid.
+  INSIGHTS_SEO_REPORT: [INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief.replace("Pick the few figures that matter and say what each means for the business. Never list figures.\nEnd with what to do next on the website itself, in plain words.", "End with what to do next, in plain words, naming the page or part of the report to look at.")],
   INSIGHTS_HEAD_OF_STRATEGY: [INSIGHT_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY.brief.replace("You are the Head of Strategy: you see the whole picture across every source.", `You are the Head of Strategy: ${DISCIPLINE.strategy}.`)],
 };
 

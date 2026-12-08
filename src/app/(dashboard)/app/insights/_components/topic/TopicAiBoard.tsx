@@ -25,6 +25,7 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTopicHeader, type TopicReady } from "./TopicScreen";
 import { GoogleNotIn, KEYLESS, useGoogleChecked, useOf } from "./TopicBits";
 import { CheckedOn } from "../map/TopicMapParts";
+import { openingKey } from "../openingKey";
 
 type Overviews = NonNullable<FunctionReturnType<typeof api.topicSerpScreens.topicAiOverviews>>;
 
@@ -48,7 +49,7 @@ export function TopicAiBoard({ ready }: { ready: TopicReady }) {
       {/* The days Google's pages were saved, which every figure here comes from (8 December 2026). */}
       <DetailHeader {...header} pills={checked?.days ? <CheckedOn span={checked.days} day={null} /> : header.pills} />
       <GoogleNotIn checked={checked} topic={ready.detail.topic.name} host={ready.own} />
-      {overviews !== undefined && <Board key={params.toString()} ready={ready} overviews={overviews ?? { checked: 0, rows: [], quoted: [], quotedTotal: 0 }} />}
+      {overviews !== undefined && <Board key={openingKey(params)} ready={ready} overviews={overviews ?? { checked: 0, rows: [], quoted: [], quotedTotal: 0 }} />}
     </>
   );
 }

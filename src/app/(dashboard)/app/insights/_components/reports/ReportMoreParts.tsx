@@ -150,7 +150,8 @@ export function KeywordsWonAndLost() {
   };
   return (
     <Part id="keywords-won-and-lost" title={t("title")} line={t("line")}>
-      {body.connected.searchConsole ? (
+      {/* A count Search Console refused when the report was written says so, never two noughts (8 December 2026). */}
+      {!body.connected.searchConsole ? <NotConnected words={off.searchConsole} /> : moved.unavailable ? <NotConnected words={t("notKnown")} /> : (
         <>
           <FigureRow columns={2}>
             <Figure label={t("won")} value={formatNumber(moved.won)} href="#keywords-won-and-lost-details" />
@@ -170,7 +171,7 @@ export function KeywordsWonAndLost() {
           </ReportChartCard>
           <Details id="keywords-won-and-lost" part="keywords" spec={spec} />
         </>
-      ) : <NotConnected words={off.searchConsole} />}
+      )}
     </Part>
   );
 }

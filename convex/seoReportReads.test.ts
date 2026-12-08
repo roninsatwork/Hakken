@@ -81,6 +81,9 @@ describe("Reports' reads", () => {
     });
     // A report still being gathered isn't shown.
     expect(await member.query(api.seoReportReads.report, { reportId: gathering })).toBeNull();
+    // A mistyped or cut address is "not found", never an error (8 December 2026).
+    expect(await member.query(api.seoReportReads.report, { reportId: "not-a-report" })).toBeNull();
+    expect(await member.query(api.seoReportReads.report, { reportId: siteId })).toBeNull();
   });
 
   test("never show another company's reports", async () => {

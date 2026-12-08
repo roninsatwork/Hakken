@@ -6,7 +6,9 @@ import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { ask } from "./insightsAsk";
 import { startAgentRun } from "./agentRunStartService";
-import { finishScheduled } from "../src/test/finishScheduled";
+import { finishDueNow } from "../src/test/finishScheduled";
+import { aboutMs } from "@/src/test/realTime";
+import { STAGGER_MS } from "./seoReports";
 import { assembleBody, EMPTY_ANALYTICS, EMPTY_SEARCH, reportDates, reportWeeks, SEO_REPORT_ROLE } from "./utils/seoReportShape";
 
 /**
@@ -35,6 +37,9 @@ const GOOD = [
   "You are close to the top of Google for [[quickWins.now]] searches. These are the best ones to work on next.",
   "Look at your pages with the most visits first. Make each one answer the search it shows for.",
 ];
+
+// A failed report's next try is booked an hour on (`seoReports.closeFailed`): these tests run only what is due now, so a
+// summary step is judged alone and its try isn't run.
 
 /** A report for ronins.co.uk with its parts gathered and its summary still to come. */
 async function gathered(t: ReturnType<typeof harness>) {
@@ -72,7 +77,7 @@ describe("writing the summary", () => {
     const ids = await gathered(t);
     asked.mockResolvedValueOnce({ paragraphs: GOOD });
     await t.action(internal.seoReportRun.summaryStep, ids);
-    await finishScheduled(t);
+    await finishDueNow(t);
     const state = await stateOf(t, ids.reportId, ids.runId);
     expect(state.status).toBe("WRITTEN");
     expect(state.paragraphs?.[0]).toBe("From 4 November to 3 December, 12 pages got more clicks. Just 5 got fewer.");
@@ -86,7 +91,7 @@ describe("writing the summary", () => {
     const ids = await gathered(t);
     asked.mockResolvedValueOnce({ paragraphs: [...GOOD.slice(0, 3), "You got 64 near misses this time."] }).mockResolvedValueOnce({ paragraphs: GOOD });
     await t.action(internal.seoReportRun.summaryStep, ids);
-    await finishScheduled(t);
+    await finishDueNow(t);
     expect(asked).toHaveBeenCalledTimes(2);
     expect(asked.mock.calls[1][5]).toContain("types 64");
     // The try that went wrong is sent back to be mended, never begun again.
@@ -100,7 +105,7 @@ describe("writing the summary", () => {
     const ids = await gathered(t);
     asked.mockResolvedValue({ paragraphs: ["Too few."] });
     await t.action(internal.seoReportRun.summaryStep, ids);
-    await finishScheduled(t);
+    await finishDueNow(t);
     expect(asked).toHaveBeenCalledTimes(3);
     const state = await stateOf(t, ids.reportId, ids.runId);
     expect(state.status).toBe("FAILED");
@@ -116,7 +121,7 @@ describe("writing the summary", () => {
     const overTwelve = "From 4 November to 3 December, fewer people found the website from Google.";
     asked.mockResolvedValue({ paragraphs: [overTwelve, ...GOOD.slice(1)] });
     await t.action(internal.seoReportRun.summaryStep, ids);
-    await finishScheduled(t);
+    await finishDueNow(t);
     expect(asked).toHaveBeenCalledTimes(3);
     const state = await stateOf(t, ids.reportId, ids.runId);
     expect(state.status).toBe("WRITTEN");
@@ -130,7 +135,7 @@ describe("writing the summary", () => {
     const ids = await gathered(t);
     asked.mockResolvedValue({ paragraphs: ["From 4 November to 3 December, organic visitors decreased considerably.", ...GOOD.slice(1)] });
     await t.action(internal.seoReportRun.summaryStep, ids);
-    await finishScheduled(t);
+    await finishDueNow(t);
     const state = await stateOf(t, ids.reportId, ids.runId);
     expect(state.status).toBe("FAILED");
     expect(state.problem).toContain("Paragraph 1 reads at age 20.5");
@@ -141,7 +146,7 @@ describe("writing the summary", () => {
     const ids = await gathered(t);
     asked.mockRejectedValue(new Error("An API Key must be set"));
     await t.action(internal.seoReportRun.summaryStep, ids);
-    await finishScheduled(t);
+    await finishDueNow(t);
     const state = await stateOf(t, ids.reportId, ids.runId);
     expect(state.status).toBe("FAILED");
     expect(state.problem).toContain("the model couldn't be asked");
@@ -184,5 +189,52 @@ describe("the agent's run", () => {
       steps: (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name === "seoReportRun:gatherStep").length,
     }));
     expect(state).toEqual({ reports: ["GATHERING"], parent: "SUCCESS", steps: 1 });
+  });
+
+  test("reads every company a page at a time, booking each website due a little after the one before, across pages", async () => {
+    const t = harness();
+    const ids = await gathered(t);
+    const { parentId, middle, last } = await t.run(async (ctx) => {
+      const now = Date.now();
+      const owned = async (name: string) => {
+        const companyId = await ctx.db.insert("companies", { name, createdAt: now });
+        const websiteId = await ctx.db.insert("websites", { host: `${name}.co.uk`, displayHost: `${name}.co.uk`, firstSeenAt: now });
+        return await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", locationCode: 2826, createdAt: now });
+      };
+      for (let at = 0; at < 25; at += 1) await ctx.db.insert("companies", { name: `Filler ${at}`, createdAt: now });
+      const middle = await owned("middle");
+      for (let at = 0; at < 25; at += 1) await ctx.db.insert("companies", { name: `Filler ${25 + at}`, createdAt: now });
+      const last = await owned("last");
+      const agent = (await ctx.db.query("agents").first())!;
+      const parentId = await ctx.db.insert("agentRuns", { agentId: agent._id, triggerType: "SCHEDULE", objective: "Write the month's reports", status: "QUEUED", startedAt: now, updatedAt: now });
+      // ronins.co.uk's report is being gathered for this month already.
+      await ctx.db.patch(ids.reportId, { month: new Date(now).toISOString().slice(0, 7) });
+      return { parentId, middle, last };
+    });
+    // Booked from an hour on, so only the run's own pages are due now.
+    const firstAt = Date.now() + 60 * 60 * 1000;
+    await t.action(internal.seoReportRun.runSeoReportsNow, { runId: parentId, firstAt });
+    await finishDueNow(t);
+    const state = await t.run(async (ctx) => ({
+      reports: (await ctx.db.query("reports").collect()).filter((report) => report.companyWebsiteId === middle || report.companyWebsiteId === last).map((report) => [report.companyWebsiteId, report.status]),
+      parent: await ctx.db.get(parentId),
+      steps: (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name === "seoReportRun:gatherStep").map((job) => job.scheduledTime).sort(),
+    }));
+    expect(state.reports).toEqual([[middle, "GATHERING"], [last, "GATHERING"]]);
+    expect(state.parent?.status).toBe("SUCCESS");
+    expect(state.parent?.finalOutput).toContain("Read 53 companies. 2 websites were due");
+    expect(state.steps).toHaveLength(2);
+    expect(state.steps[0] - firstAt).toEqual(aboutMs(0));
+    expect(state.steps[1] - firstAt).toEqual(aboutMs(STAGGER_MS));
+  });
+
+  test("a step whose run was closed meanwhile does nothing, and never opens its run again", async () => {
+    const t = harness();
+    const ids = await gathered(t);
+    await t.run(async (ctx) => await ctx.db.patch(ids.runId, { status: "FAILED" }));
+    await t.action(internal.seoReportRun.gatherStep, ids);
+    await t.action(internal.seoReportRun.summaryStep, ids);
+    expect(asked).not.toHaveBeenCalled();
+    expect(await stateOf(t, ids.reportId, ids.runId)).toMatchObject({ status: "GATHERING", run: "FAILED" });
   });
 });

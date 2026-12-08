@@ -32,8 +32,8 @@ describe("where ranking addresses land (8 December 2026)", () => {
     await t.mutation(internal.topicPages.saveLandingsInternal, { landings: [{ url: LEEDS, month: "2026-12", landedUrl: LONDON, code: 200 }] });
     await readPage(t, READ_ONLY, READ_ONLY, "2026-12");
     await readPage(t, BLOG, BLOG, "2026-11");
-    const left = await t.query(internal.topicPages.unlandedInternal, { urls: [LEEDS, READ_ONLY, BLOG, LONDON], month: "2026-12" });
-    expect(left).toEqual([BLOG, LONDON]);
+    const read = await t.query(internal.topicPages.unlandedInternal, { urls: [LEEDS, READ_ONLY, BLOG, LONDON], month: "2026-12" });
+    expect(read).toEqual({ left: [BLOG, LONDON], checked: 4 });
   });
 
   test("an address is saved once a month, whoever checks it again", async () => {
@@ -55,10 +55,13 @@ describe("where ranking addresses land (8 December 2026)", () => {
     });
     await readPage(t, BLOG, "https://pixelfield.co.uk/news/", "2026-11");
     const landed = await t.query(internal.topicMap.landedAddressesInternal, { urls: [LEEDS, LONDON, BLOG, READ_ONLY], months: ["2026-12", "2026-11"] });
-    expect(landed).toEqual([
-      { url: LEEDS, landedUrl: LONDON },
-      { url: BLOG, landedUrl: "https://pixelfield.co.uk/news/" },
-    ]);
+    expect(landed).toEqual({
+      landed: [
+        { url: LEEDS, landedUrl: LONDON },
+        { url: BLOG, landedUrl: "https://pixelfield.co.uk/news/" },
+      ],
+      checked: 4,
+    });
   });
 
   test("landings more than two months old are cleared", async () => {

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, renderWithProviders as render, screen, within } fro
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
-import { answerQueries } from "@/src/test/siteViewFixtures";
+import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import TopicsLayout from "./[siteId]/topics/layout";
 import TopicPage from "./[siteId]/topics/[topicKey]/page";
@@ -30,6 +30,8 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
+// The app's top bar, which the Topics layout draws above every page: a stand-in that says it's there.
+vi.mock("@/src/ui/components/layout/Header", () => ({ default: () => <div data-testid="top-bar" /> }));
 
 const PLAN = "insights-topics";
 const SITE = "site_1";
@@ -116,6 +118,7 @@ const OVERVIEWS = {
 };
 /** Google's results are in for every keyword of the topic, unless a test says otherwise. */
 const GOOGLE_IN = { checked: 6, keywords: 6, nextCheck: null };
+const WEBSITES = [{ siteId: "site_1", host: "ronins.co.uk", built: true }];
 const KINDS = {
   classifications: ["Guide", "Service page"],
   pages: [{ page: PAGE("/apps/"), classification: "Service page" }, { page: PAGE("/hub/cost/"), classification: "Guide" }, { page: PAGE("/ux/"), classification: null }],
@@ -123,6 +126,7 @@ const KINDS = {
 
 function answer(detail: unknown = DETAIL, google: unknown = GOOGLE_IN, overviews: unknown = OVERVIEWS) {
   vi.mocked(useQuery).mockImplementation(answerQueries({
+    "topicScreens:topicWebsites": WEBSITES,
     "topicScreens:topicsHome": HOME,
     "topicScreens:topicDetail": detail,
     "topicScreens:topicKeywordRows": ROWS,
@@ -298,6 +302,27 @@ describe("a topic without the full check", () => {
     answer(null);
     shown(<TopicPage />);
     expect(await screen.findByText("Topic not found")).toBeInTheDocument();
+  });
+});
+
+describe("the frame round every Topics page (8 December 2026)", () => {
+  it("draws the app's top bar, where the eye and the bell are, above the page", async () => {
+    answer();
+    shown(<TopicPage />);
+    expect(await screen.findByText("Who covers each subtopic")).toBeInTheDocument();
+    expect(screen.getByTestId("top-bar")).toBeInTheDocument();
+  });
+
+  it("says a website the company doesn't hold isn't found, and never reads its topics", async () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicWebsites": [{ siteId: "site_2", host: "other.co.uk", built: true }],
+      "websiteWorkspace:workspaceHoldingWebsite": null,
+    }));
+    shown(<TopicPage />);
+    expect(await screen.findByText("Website not found")).toBeInTheDocument();
+    expect(screen.getByTestId("top-bar")).toBeInTheDocument();
+    const asked = vi.mocked(useQuery).mock.calls.map(([reference]) => convexPath(reference));
+    expect(asked).not.toContain("topicScreens:topicsHome");
   });
 });
 

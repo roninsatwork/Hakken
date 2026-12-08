@@ -1,20 +1,21 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { Select } from "@/src/ui/components/screens/Select";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { formatDayInWords } from "../../../sites/_components/siteFormat";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { MOST_TRACKED } from "@/convex/utils/topicCounts";
 import { RivalName, andList, fmt, pct } from "../TopicCells";
-import { sitePageHref, topicHref } from "../topicHrefs";
+import { sitePageHref, topicHref, topicsHref } from "../topicHrefs";
 import { bestTracked, standOf, type Stand, type Topic, type TopicsModel } from "../topicsModel";
 
 /**
@@ -135,6 +136,24 @@ export function RivalLine({ model, count, words }: {
 export function NoTopics() {
   const t = useTranslations("insights.topics.front");
   return <HakkenEmptyState icon={Network} title={t("noneTitle")} description={t("none")} />;
+}
+
+/**
+ * Which of the company's own websites Topics shows, for a company with more than one, as Reports picks it. Without it
+ * the menu always opened the first website, and the others could be reached only by editing the address. Null for a
+ * company with one website.
+ */
+export function TopicsWebsitePicker({ siteId }: { siteId: string }) {
+  const t = useTranslations("insights.topics.map");
+  const router = useRouter();
+  const websites = useQuery(api.topicScreens.topicWebsites, {});
+  if (!websites || websites.length < 2) return null;
+  const host = websites.find((website) => website.siteId === siteId)?.host ?? "";
+  return (
+    <Select chip={{ label: t("website"), choice: host, changed: false }} aria-label={t("website")} value={siteId} onChange={(next) => router.push(topicsHref(next))}>
+      {websites.map((website) => <option key={website.siteId} value={website.siteId}>{website.host}</option>)}
+    </Select>
+  );
 }
 
 /**

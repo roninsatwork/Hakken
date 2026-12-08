@@ -140,12 +140,13 @@ export function seesKey(ask: { screen: string; path?: string; period: string; fr
 
 /** The page's facts as the team's (`Fact`): its section's figures, the home country's, over the dates shown. */
 export function factsOf(ask: { screen?: string; facts: ReadonlyArray<{ key: string; value: number; unit: Fact["unit"]; label: string; currency?: string }>; from?: string; to?: string; country: string }): Fact[] {
-  const section = ask.screen ? seesScreenFor(ask.screen)?.section : undefined;
+  const entry = ask.screen ? seesScreenFor(ask.screen) : null;
+  const source = entry ? (entry.source ?? sourceOfSection(entry.section)) : ("analytics" as const);
   return ask.facts.slice(0, MOST_SEES_FACTS).map((fact) => ({
     key: fact.key,
     value: fact.value,
     unit: fact.unit,
-    source: section ? sourceOfSection(section) : ("analytics" as const),
+    source,
     label: fact.label,
     ...(ask.from ? { from: ask.from } : {}),
     ...(ask.to ? { to: ask.to } : {}),

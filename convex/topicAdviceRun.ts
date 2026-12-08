@@ -45,6 +45,8 @@ const BRIEF_TRIES = 3;
 /** The lines over age 12 in plainer words: one short answer a topic. */
 const PLAIN_LIMIT_MS = 3 * 60 * 1000;
 const PLAIN_TOKENS = 16_000;
+/** Main pages looked up at once. */
+const MAIN_PAGES_A_LOOKUP = 50;
 
 const resultValidator = v.object({ ok: v.boolean(), buildId: v.id("insightTopicBuilds"), why: v.optional(v.string()) });
 type Result = { ok: boolean; buildId: Id<"insightTopicBuilds">; why?: string };
@@ -77,7 +79,14 @@ type Plan = { name: string; facts: TopicFacts; map: TopicMap; parts: { websiteId
  */
 async function judgeDepth(ctx: ActionCtx, run: AskRun, member: Member, buildId: Id<"insightTopicBuilds">, topicKey: string, plan: Plan, month: string, line: Line): Promise<{ busy: boolean }> {
   const withPage = plan.parts.filter((part) => part.mainPage);
-  const reads = await ctx.runQuery(internal.topicAdvice.mainPagesInternal, { urls: withPage.map((part) => part.mainPage as string), month });
+  // A page read is a big row: each lookup says how far it got, and the next starts from there.
+  const urls = withPage.map((part) => part.mainPage as string);
+  const reads: { url: string; landedUrl: string; headings: string[]; text: string }[] = [];
+  for (let at = 0; at < urls.length;) {
+    const part = await ctx.runQuery(internal.topicAdvice.mainPagesInternal, { urls: urls.slice(at, at + MAIN_PAGES_A_LOOKUP), month });
+    reads.push(...part.pages);
+    at += Math.max(1, part.checked);
+  }
   const readOf = new Map(reads.map((read) => [read.url, read]));
   const pages: (DepthPage & { websiteId: Id<"websites"> })[] = [];
   for (const part of withPage) {
@@ -149,7 +158,8 @@ export const adviseStep = internalAction({
   },
 });
 
-type BuildState = { companyId: Id<"companies">; sites: readonly { websiteId: Id<"websites">; host: string }[] };
+/** `month`: the month the build sorts, whose pages Depth is judged from, whatever the day the step runs. */
+type BuildState = { companyId: Id<"companies">; month: string; sites: readonly { websiteId: Id<"websites">; host: string }[] };
 type Member = NonNullable<Parameters<typeof askSpecialist>[2]>;
 type TopicState = { topicKey: string; waits: number; depthTried: boolean };
 
@@ -178,7 +188,7 @@ async function adviseTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, st
   const run: AskRun = { runId, companyId: state.companyId, host };
   try {
     if (!topic.depthTried) {
-      const judged = await judgeDepth(ctx, run, member, buildId, topicKey, plan, new Date().toISOString().slice(0, 7), line);
+      const judged = await judgeDepth(ctx, run, member, buildId, topicKey, plan, state.month, line);
       if (judged.busy && canWait) return await wait("Depth wasn't judged.");
       await ctx.runMutation(internal.topicAdvice.saveAdviceInternal, { buildId, topicKey, depthTried: true, adviceRunId: runId });
       return "DEPTH";

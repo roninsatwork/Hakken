@@ -24,13 +24,14 @@ const nav = vi.hoisted(() => ({
   search: "",
   params: { siteId: "site_1" } as Record<string, string>,
   replace: (() => undefined) as (href: string) => void,
+  push: (() => undefined) as (href: string) => void,
 }));
 
 vi.mock("convex/react", async () => (await import("@/src/test/screenMocks")).convexReact());
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(nav.search),
-  useRouter: () => ({ replace: (href: string) => nav.replace(href), push: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ replace: (href: string) => nav.replace(href), push: (href: string) => nav.push(href), back: vi.fn(), prefetch: vi.fn() }),
   useParams: () => nav.params,
 }));
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
@@ -97,6 +98,7 @@ beforeEach(() => {
   useScreenDay("2026-12-06");
   vi.mocked(useQuery).mockReset();
   nav.replace = () => undefined;
+  nav.push = () => undefined;
   // The maps draw in real pixels at their measured width: give them a laptop's.
   wide = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1_200, height: 0, top: 0, left: 0, right: 1_200, bottom: 0, x: 0, y: 0, toJSON: () => ({}) });
   answer();
@@ -163,6 +165,35 @@ describe("Topics, as drawn on 6 December 2026", () => {
     expect(within(bubbles).getByRole("link", { name: "App development" })).toBeInTheDocument();
     expect(screen.getByText("Size: Searches a month")).toBeInTheDocument();
     expect(screen.getByText(/Each bubble is a topic, sized by its searches a month\./)).toBeInTheDocument();
+  });
+});
+
+describe("Topics' website menu (8 December 2026)", () => {
+  it("lets a company with two websites pick the other, as Reports does", async () => {
+    at("/app/insights/site_1/topics");
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicsHome": HOME,
+      "topicMapScreens:topicMapSubtopics": SUBTOPICS,
+      "topicScreens:topicWebsites": [{ siteId: SITE, host: "ronins.co.uk", built: true }, { siteId: "site_2", host: "roninsapps.co.uk", built: false }],
+    }));
+    const asked: string[] = [];
+    nav.push = (href) => asked.push(href);
+    renderPage(<TopicsPage />);
+    await screen.findByText("Your topic map");
+    fireEvent.change(screen.getByRole("combobox", { name: "Website" }), { target: { value: "site_2" } });
+    expect(asked).toEqual(["/app/insights/site_2/topics"]);
+  });
+
+  it("shows no menu for a company with one website", async () => {
+    at("/app/insights/site_1/topics");
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicsHome": HOME,
+      "topicMapScreens:topicMapSubtopics": SUBTOPICS,
+      "topicScreens:topicWebsites": [{ siteId: SITE, host: "ronins.co.uk", built: true }],
+    }));
+    renderPage(<TopicsPage />);
+    await screen.findByText("Your topic map");
+    expect(screen.queryByRole("combobox", { name: "Website" })).toBeNull();
   });
 });
 

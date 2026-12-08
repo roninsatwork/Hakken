@@ -162,6 +162,12 @@ export const seoReportBodyValidator = v.object({
     won: v.number(),
     lost: v.number(),
     steps: v.array(v.object({ from: v.string(), to: v.string(), won: v.number(), lost: v.number() })),
+    /**
+     * True when New and lost couldn't be read for the report (its dates past the website's longest range, or any other
+     * error): won and lost are then 0 only as placeholders, never figures, and the summary leaves them out. Missing on
+     * reports written before 8 December 2026, and on every report whose part was read.
+     */
+    unavailable: v.optional(v.boolean()),
   }),
   /** Quick wins: searches Search Console has the website 4th to 15th for, against those in the top 3, each week. */
   quickWins: v.object({
@@ -261,6 +267,18 @@ export function reportDates(runDay: string): { from: string; to: string; beforeF
   return { from, to, beforeFrom: shiftDay(beforeTo, -29), beforeTo };
 }
 
+/**
+ * The days Search Console's parts cover: 30 days ending on its newest day held (`SEARCH_CONSOLE_ENDS_ON_NEWEST`), and
+ * the 30 before. Google runs two or three days behind, so these sit a day or two before the report's own dates. The
+ * screens and the summary both name Search Console's figures by these.
+ */
+export function searchConsoleDates(dates: { to: string; searchConsoleTo?: string | null }): { from: string; to: string; beforeFrom: string; beforeTo: string } {
+  const to = dates.searchConsoleTo ?? dates.to;
+  const from = shiftDay(to, -29);
+  const beforeTo = shiftDay(from, -1);
+  return { from, to, beforeFrom: shiftDay(beforeTo, -29), beforeTo };
+}
+
 /** The Monday a day's week starts on, as Search Console's weeks do. */
 export function weekStart(day: string): string {
   const weekday = new Date(timeOf(day)).getUTCDay();
@@ -314,6 +332,8 @@ export type SearchSlice = {
   rows: ReportRow[];
   /** Its tables that hold less than the whole list. */
   cut?: ReportRowPart[];
+  /** Lines for the run's log: a part that couldn't be read, and why. Never saved on the report. */
+  notes?: Array<{ heading: string; detail: string; failed: boolean }>;
 };
 
 /** Google Analytics' parts (`seoReportGatherAnalytics.ts`). */

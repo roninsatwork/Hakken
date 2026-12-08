@@ -1,5 +1,6 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { rowBytes } from "./utils/topicPages";
 
 /**
  * The long lists Insights' Topics read whole, each a part at a time along its index, so no list is cut short at a
@@ -56,4 +57,39 @@ export async function auditPages(ctx: Reader, pullId: Id<"seoDataPulls">): Promi
     (after) => ctx.db.query("siteCrawlPages").withIndex("by_pull_page", (q) => (after === null ? q.eq("pullId", pullId) : q.eq("pullId", pullId).gt("page", after))).take(ROWS_A_PART),
     (row) => row.page,
   );
+}
+
+/** What a screen's single read takes of a long list at most, in rows and bytes, beside the rest it reads. */
+export type ReadShare = { rows: number; bytes: number };
+
+/**
+ * Rows of a list read in order until a share of one query is read (`ReadShare`): a big website's keywords, read whole,
+ * passed what one query may read. `cut` says some were left, for the screen to say so.
+ */
+export async function rowsWithin<Row>(lists: readonly AsyncIterable<Row>[], share: ReadShare): Promise<{ rows: Row[]; cut: boolean }> {
+  const rows: Row[] = [];
+  let bytes = 0;
+  for (const list of lists) {
+    for await (const row of list) {
+      if (rows.length >= share.rows || bytes >= share.bytes) return { rows, cut: true };
+      rows.push(row);
+      bytes += rowBytes(row);
+    }
+  }
+  return { rows, cut: false };
+}
+
+/** Every keyword of some topics in a build, the topics in the order given, as far as a share of one query goes. */
+export async function topicsKeywordsWithin(ctx: Reader, buildId: Id<"insightTopicBuilds">, topicKeys: readonly string[], share: ReadShare) {
+  return await rowsWithin(topicKeys.map((topicKey) => ctx.db.query("insightTopicKeywords").withIndex("by_build_topic", (q) => q.eq("buildId", buildId).eq("topicKey", topicKey))), share);
+}
+
+/** The keywords one of the company's own pages ranks for in a build, by the page saved on each (`ownPage`). */
+export async function ownPageKeywordsWithin(ctx: Reader, buildId: Id<"insightTopicBuilds">, ownPage: string, share: ReadShare) {
+  return await rowsWithin([ctx.db.query("insightTopicKeywords").withIndex("by_build_own_page", (q) => q.eq("buildId", buildId).eq("ownPage", ownPage))], share);
+}
+
+/** One site audit's pages, as far as a share of one query goes. */
+export async function auditPagesWithin(ctx: Reader, pullId: Id<"seoDataPulls">, share: ReadShare) {
+  return await rowsWithin([ctx.db.query("siteCrawlPages").withIndex("by_pull_page", (q) => q.eq("pullId", pullId))], share);
 }

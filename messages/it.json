@@ -10819,6 +10819,15 @@
         "checkedFindings": "scoperte verificate",
         "pagesToChange": "pagine che il piano cambierebbe",
         "pagesGoing": "pagine da unire, reindirizzare o rimuovere",
+        "topicsCoveredBest": "argomenti coperti meglio",
+        "topicsRankedIn": "argomenti in cui si posiziona",
+        "topicCount": "argomenti",
+        "rankingPages": "pagine che si posizionano",
+        "missingSearches": "ricerche al mese per parole chiave che ti mancano",
+        "keywordsRanked": "parole chiave posizionate",
+        "pageOneKeywords": "parole chiave nella prima pagina di Google",
+        "keywordShare": "quota delle parole chiave al suo interno per cui ti posizioni",
+        "partShare": "punteggio su questa parte",
         "visitsPerEnquiry": "visite per una richiesta",
         "visitsPerSale": "visite per una vendita",
         "visitsPerEvent": "visite per un evento",
@@ -22801,7 +22810,8 @@
         "wonOrLost": "Vinta o persa",
         "wonOrLostHover": "Se Google ha iniziato o smesso di mostrarti per questa parola chiave",
         "notShown": "Non mostrata",
-        "shownHover": "Impressioni in {span}, o negli ultimi 12 mesi per una parola chiave persa"
+        "shownHover": "Impressioni in {span}, o negli ultimi 12 mesi per una parola chiave persa",
+        "notKnown": "Non è stato possibile leggere questi dati quando il report è stato scritto."
       },
       "quickWins": {
         "title": "Vittorie rapide",
@@ -23030,7 +23040,8 @@
         "everyTableDescription": "Prima gli argomenti in cui ti mancano più parole chiave. Fai clic su un argomento per aprirlo. I tuoi {count} argomenti più cercati sulla tua attività hanno un controllo completo ogni mese.",
         "seeWebsites": "Vedi le parole chiave e le pagine di ogni sito",
         "checkedBetween": "Controllato tra il {from} e il {to}",
-        "keywordsRival": "{tied, plural, =1 {si posiziona} other {si posizionano}} per {value}"
+        "keywordsRival": "{tied, plural, =1 {si posiziona} other {si posizionano}} per {value}",
+        "website": "Sito"
       },
       "group": {
         "sitesTitle": "Siti in {group}",
@@ -23472,6 +23483,7 @@
           "seriesNone": "In nessuno",
           "everyPage": "Ogni pagina",
           "tableDescription": "Prima quelle con più parole chiave. Fai clic su una pagina per vedere le sue parole chiave.",
+          "cut": "Il tuo sito è troppo grande per mostrarlo tutto qui, quindi alcune pagine sono escluse.",
           "pageHover": "Una tua pagina che si posiziona in un argomento o è nell'analisi del sito",
           "topic": "Argomento",
           "topicHover": "L'argomento in cui si posiziona per più parole chiave",
@@ -23496,6 +23508,7 @@
           "descriptionFor": "La tua pagina per {subtopic}. Vedi ogni parola chiave per cui si posiziona, la sua lunghezza e i link dalle tue altre pagine.",
           "descriptionIn": "La tua pagina in {topic}. Vedi ogni parola chiave per cui si posiziona, la sua lunghezza e i link dalle tue altre pagine.",
           "description": "La tua pagina, con ogni parola chiave per cui si posiziona, la sua lunghezza e i link dalle tue altre pagine.",
+          "cut": "Alcune sue parole chiave sono escluse, perché sono troppe da leggere in una volta.",
           "keywords": "Parole chiave per cui si posiziona",
           "topThree": "Nei primi tre per {count}",
           "words": "Parole",
@@ -23511,6 +23524,10 @@
           "tableTitle": "Le sue parole chiave"
         }
       }
+    },
+    "site": {
+      "notFoundTitle": "Sito non trovato",
+      "notFoundDescription": "Non è uno dei siti della tua azienda, oppure è stato rimosso."
     }
   },
   "clarity": {

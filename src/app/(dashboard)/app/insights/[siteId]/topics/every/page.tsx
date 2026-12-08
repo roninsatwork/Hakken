@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -14,6 +15,9 @@ import { standOf, type TopicsModel } from "../../../_components/topicsModel";
 import { useTopicTable } from "../../../_components/map/TopicTable";
 import { CheckedOn, NoTopics, STANDS, useOffTopics, useShown } from "../../../_components/map/TopicMapParts";
 import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
+import { openingKey } from "../../../_components/openingKey";
+import { TopicsSees, useTopicsLinks } from "../../../_components/TopicsSees";
+import { topicsEyeData } from "../../../_components/topicsEye";
 
 /**
  * Every topic (the Topics canvas's `AllTopicsPage`, board "alltopics", signed off on 6 December 2026): the topics behind
@@ -34,13 +38,15 @@ export default function EveryTopicPage() {
   if (loading) return null;
   if (!model) return <NoTopics />;
   // Keyed on the address, so a box that opens this list narrowed starts its Show menu again.
-  return <EveryTopicScreen key={params.toString()} model={model} siteId={siteId} />;
+  return <EveryTopicScreen key={openingKey(params)} model={model} siteId={siteId} />;
 }
 
 function EveryTopicScreen({ model, siteId }: { model: TopicsModel; siteId: string }) {
   const t = useTranslations("insights.topics.map");
   const { menu, keep } = useShown(model);
   const offTopics = useOffTopics(model, siteId);
+  const eyeLinks = useTopicsLinks(siteId, model.topics, null);
+  const eyeData = useMemo(() => topicsEyeData(model, model.topics, null, model.pageCounts.all), [model]);
   const data = model.groups.map((group) => ({
     label: group.name,
     ...Object.fromEntries(STANDS.map((stand) => [stand, group.topics.filter((topic) => standOf(model, topic) === stand).length])),
@@ -57,6 +63,7 @@ function EveryTopicScreen({ model, siteId }: { model: TopicsModel; siteId: strin
   });
   return (
     <div className="flex flex-col gap-6 pb-8">
+      <TopicsSees screen="insights.everyTopic" siteId={siteId} data={eyeData} links={eyeLinks} />
       <DetailHeader
         back={{ label: t("back"), href: topicsHref(siteId) }}
         icon={<Network className="h-6 w-6 text-brand" />}

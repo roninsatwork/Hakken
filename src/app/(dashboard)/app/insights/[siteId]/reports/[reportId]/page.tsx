@@ -5,7 +5,6 @@ import { useQuery } from "convex/react";
 import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
@@ -34,7 +33,7 @@ export default function ReportPage() {
   const { siteId, reportId } = useParams<{ siteId: string; reportId: string }>();
   const { platformName } = useSystemSettings();
   const when = useWrittenWhen();
-  const report = useQuery(api.seoReportReads.report, { reportId: reportId as Id<"reports"> });
+  const report = useQuery(api.seoReportReads.report, { reportId });
   const spans = useReportSpans(report?.body);
   const back = { label: t("back"), href: reportsHref(siteId) };
 
@@ -67,7 +66,8 @@ export default function ReportPage() {
         page={{
           screen: "insights.seoReport",
           siteId: report.siteId,
-          data: report.body,
+          // Won and lost keywords Search Console refused are left out, so the eye never reads them as none.
+          data: report.body.keywordsMoved.unavailable ? { ...report.body, keywordsMoved: undefined } : report.body,
           links: reportEyeLinks(siteId, report.reportId, (key) => parts(key), { label: menu("topicalAuthority"), href: topicsHref(siteId) }),
         }}
       />
