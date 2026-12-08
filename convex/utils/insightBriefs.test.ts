@@ -29,11 +29,25 @@ describe("an Insights agent's brief", () => {
     expect(EARLIER_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY).not.toContain(INSIGHT_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY.brief);
   });
 
-  test("the SEO Report Agent says what figures mean and never sends the reader to a page", () => {
-    expect(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief).toMatch(/Never list figures/);
-    expect(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief).not.toMatch(/naming the page or part of the report/);
-    // A brief saved word for word before 8 December 2026 takes the new wording.
-    expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT?.[0]).toMatch(/naming the page or part of the report/);
+  test("the SEO Report Agent gathers, and Ask Hakken's Head of Strategy writes the summary (ask-hakken-one-team-plan-2026-12-08.md)", () => {
+    expect(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief).toMatch(/You write nothing/);
+    expect(fixedRulesFor("INSIGHTS_SEO_REPORT")).toEqual([]);
+    const head = fixedRulesFor("INSIGHTS_HEAD_OF_STRATEGY").find((rule) => rule.part === "seoReport")?.text ?? "";
+    expect(head).toContain("Never list figures");
+    expect(head).toContain("Never send the reader to a page");
+    // Its briefs from when it wrote the summary, saved word for word, take the new one.
+    expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT).toHaveLength(2);
+    // The 8 December wording, word for word as it was saved.
+    expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT?.[0]).toBe([
+      "You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.",
+      "Start with what matters most to the business: more or fewer people finding the website, and more or fewer of them getting in touch or buying.",
+      "Say why it happened where the figures show it: a Google core update, pages that rose or fell, searches won or lost, AI assistants naming the website more or less.",
+      "Set the website against its tracked websites where the leaderboards show a change.",
+      "Pick the few figures that matter and say what each means for the business. Never list figures.",
+      "End with what to do next on the website itself, in plain words.",
+      "Write for the business owner at a reading age of 12: short sentences and plain words.",
+    ].join("\n"));
+    expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT?.[1]).toMatch(/naming the page or part of the report/);
     expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT).not.toContain(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief);
   });
 

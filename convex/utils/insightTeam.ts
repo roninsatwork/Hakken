@@ -155,7 +155,7 @@ export const TEAM_AGENTS: Record<InsightsRole, { name: string; description: stri
   INSIGHTS_REPORT_WRITER: { name: "Insights: Report Writer", description: "Writes the weekly brief, the monthly report and the quarterly board report from the week's findings." },
   INSIGHTS_STRUCTURE: { name: "Insights: Site structure reviewer", description: "Writes the site structure review: how the website's pages are laid out, which share keywords on Google and what to change, page by page, with a plan in order." },
   INSIGHTS_TOPICAL_AUTHORITY: { name: "Insights: Topical Authority specialist", description: "Maps a topic's keywords into subtopics, picks the main page and the page for each subtopic, and writes what to do against the tracked websites' pages. Reads the Reading room's Topical Authority articles each time it works, so a new article there teaches it." },
-  INSIGHTS_SEO_REPORT: { name: "Insights: SEO Report Agent", description: "Writes each owned website's SEO Report once a month: gathers the last 30 days from every section's saved figures, then writes the summary from those figures alone. Never asks Google." },
+  INSIGHTS_SEO_REPORT: { name: "Insights: SEO Report Agent", description: "Gathers each owned website's SEO Report once a month from every section's saved figures for the last 30 days, then hands them to the Head of Strategy, who writes the summary. Never asks Google." },
 };
 
 /**

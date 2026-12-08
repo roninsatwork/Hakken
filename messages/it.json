@@ -7910,6 +7910,10 @@
       "unsupportedFiles": "File non supportati: {files}",
       "tooManyFiles": "Puoi aggiungere fino a 10 file a un messaggio.",
       "analyzedDocuments": "Documenti allegati analizzati.",
+      "corrected": {
+        "figure": "Alcune cifre di questa risposta non erano nei tuoi dati, quindi è stata riscritta.",
+        "words": "Il testo di questa risposta è stato controllato e reso più chiaro."
+      },
       "lookedUp": {
         "label": "Consultato",
         "websites": "I tuoi siti web",

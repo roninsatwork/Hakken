@@ -3140,6 +3140,13 @@ export default defineSchema({
     // apart from one that is genuinely still arriving.
     streamStartedAt: v.optional(v.number()),
     streamUpdatedAt: v.optional(v.number()),
+    // When the Editor put a figure in this answer right, after it had streamed in (ask-hakken-one-team-plan-2026-12-08.md,
+    // A2 and A5): the line under it says so.
+    correctedAt: v.optional(v.number()),
+    // What was put right: a figure, or only words Jev questioned (a guess said as fact, advice for any website).
+    correction: v.optional(v.union(v.literal("FIGURE"), v.literal("WORDS"))),
+    // Who on Ask Hakken's team answered it, by role ("INSIGHTS_SEARCH"); absent for the quick path (A1).
+    answeredBy: v.optional(v.string()),
   })
     .index("by_thread", ["threadId", "createdAt"])
     .index("by_thread_role_created", ["threadId", "role", "createdAt"])

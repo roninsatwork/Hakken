@@ -516,3 +516,20 @@ describe("Neon's slips (21 November 2026)", () => {
       .toMatchObject({ ok: true, says: ["Conversions fell to 28,623 from 31,880 in September."] });
   });
 });
+
+describe("the rules every Ask Hakken answer keeps, on the eye (ask-hakken-one-team-plan-2026-12-08.md, step 1)", () => {
+  const facts = factsByKey([
+    { key: "vol.top", value: 4.3, unit: "score", source: "searchConsole", label: "How much Google's results moved, out of 10" },
+    { key: "conv.total.now", value: 28623, unit: "count", source: "analytics", label: "conversions last month" },
+  ]);
+
+  test("a score with no scale goes back, and one that says it stands", () => {
+    expect(seesFrom({ says: ["Google's results moved [[vol.top]] on the busiest day."], steps: [] }, facts, links)).toMatchObject({ ok: false, why: expect.stringContaining("with no scale") });
+    expect(seesFrom({ says: ["Google's results moved [[vol.top]] out of 10 on the busiest day."], steps: [] }, facts, links)).toMatchObject({ ok: true, says: ["Google's results moved 4.3 out of 10 on the busiest day."] });
+  });
+
+  test("enquiries and advice for any website go back, in a sentence or a step", () => {
+    expect(seesFrom({ says: ["You had [[conv.total.now]] enquiries last month."], steps: [] }, facts, links)).toMatchObject({ ok: false, why: expect.stringContaining("Say conversions") });
+    expect(seesFrom({ says: ["You had [[conv.total.now]] conversions last month."], steps: [{ words: "Keep building helpful content.", link: 0 }] }, facts, links)).toMatchObject({ ok: false, why: expect.stringContaining("A step says") });
+  });
+});

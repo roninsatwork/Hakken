@@ -34,6 +34,8 @@ import {
 } from "./agentRuntimeService";
 import { getErrorMessage } from "./utils/lang";
 import { appError } from "./utils/appError";
+import { chatTeamSection, teamRoleFor } from "./utils/chatTeam";
+import { briefFor } from "./utils/insightBriefs";
 import {
   getToolConfirmationRequired,
   parseToolArguments,
@@ -351,8 +353,18 @@ export async function buildLoopExecutionContext(ctx: ActionCtx, args: {
         ...(thread.startedOn ? { startedOn: thread.startedOn } : {}),
       })
     : null;
+  // Ask Hakken in the company's own chat answers a question about figures as the team's specialist for it, with
+  // that specialist's brief (ask-hakken-one-team-plan-2026-12-08.md, step 4). A visitor's chat on the website, and
+  // a question about using Hakken, keep today's quick path (A1).
+  // The question is the conversation's newest from the person, so a resumed run keeps the same specialist.
+  const question = isAssistant && thread && !thread.widgetId && args.threadId
+    ? await ctx.runQuery(internal.chatEditorReads.latestQuestion, { threadId: args.threadId })
+    : null;
+  const specialist = question ? await chatSpecialistFor(ctx, question, thread?.startedOn?.path) : null;
   const systemInstruction = conversationInstructions
-    ? conversationInstructions.systemInstruction
+    ? (specialist
+        ? `${conversationInstructions.systemInstruction}\n\n## Who is answering\n${chatTeamSection(specialist.name, briefFor(specialist.role, specialist.instructions))}`
+        : conversationInstructions.systemInstruction)
     // Work nobody is waiting on in a conversation — a schedule, a workflow,
     // a webhook — is the agent's own instructions and memories, and the
     // company's always memories, which giving a company a memory has to reach.
@@ -406,7 +418,17 @@ export async function buildLoopExecutionContext(ctx: ActionCtx, args: {
     companyAlwaysMemories: conversationInstructions?.alwaysMemories ?? [],
     companySkillIds: (conversationInstructions?.companySkills ?? []).map((skill) => skill.skillId),
     reasoningEffort: args.reasoningEffort ?? agent.reasoningEffort,
+    /** The Insights team's specialist answering, for Ask Hakken's questions about figures; null on the quick path. */
+    specialist: specialist ? { role: specialist.role, name: specialist.name } : null,
   };
+}
+
+/** The specialist for a chat question, while it is made and switched on; null for the quick path. */
+async function chatSpecialistFor(ctx: ActionCtx, question: string, startedOnPath: string | undefined) {
+  const role = teamRoleFor(question, startedOnPath);
+  if (!role) return null;
+  const member = await ctx.runQuery(internal.chatEditorReads.chatSpecialist, { role });
+  return member?.isActive ? { ...member, role } : null;
 }
 
 export type LoopExecutionContext = Awaited<ReturnType<typeof buildLoopExecutionContext>>;

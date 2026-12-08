@@ -14,9 +14,12 @@ import { gatherMarket } from "./seoReportGatherMarket";
 import { gatherSearch } from "./seoReportGatherSearch";
 import { ROWS_A_WRITE, STAGGER_MS } from "./seoReports";
 import { briefFor } from "./utils/insightBriefs";
+import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
+import { SEES_MODEL_USE_CASE } from "./aiModelService";
+import { judgeWords, prepareSeesJudge } from "./seesJudge";
 import { GROUND_RULES } from "./utils/insightTeam";
-import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, SEO_REPORT_ROLE, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
-import { checkSummary, keepable, SEO_REPORT_FIXED, SUMMARY_READING_AGE, summaryDays, summaryFacts, summaryPrompt, type CheckedSummary, type SummaryUpdate } from "./utils/seoReportSummary";
+import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
+import { checkSummary, keepable, SEO_REPORT_FIXED, SEO_REPORT_TASK, SUMMARY_READING_AGE, summaryDays, summaryFacts, summaryPrompt, summarySentences, type CheckedSummary, type SummaryUpdate } from "./utils/seoReportSummary";
 import { MOST_READING_AGE } from "./utils/writingRules";
 import { appError } from "./utils/appError";
 
@@ -28,9 +31,11 @@ import { appError } from "./utils/appError";
  *
  * 1. **Gathering** (`gatherStep`): code reads each part's figures from where its section keeps them. The report never
  *    asks Google (R14). It saves the parts and the table rows.
- * 2. **The summary** (`summaryStep`): the agent writes the executive summary from the gathered figures alone. Every
- *    figure it names is keyed and filled in from what was gathered, and a summary at fault is asked for again. Only a
- *    summary that passes writes the report (I6).
+ * 2. **The summary** (`summaryStep`): Ask Hakken writes the executive summary from the gathered figures alone, as R12
+ *    asked: its Head of Strategy writes, on the eye's words model where Admin sets one, the Editor's rules check every
+ *    figure and word, and Jev reads it for guesses and advice that fits any website (ask-hakken-one-team-plan-2026-12-08.md,
+ *    step 2). Every figure it names is keyed and filled in from what was gathered, and a summary at fault is asked for
+ *    again. Only a summary that passes writes the report (I6).
  *
  * It runs in Node, as every Insights writer does: the model's library asks for a key in Convex's own runtime, and the
  * first real report failed three times on that (7 December 2026).
@@ -240,14 +245,33 @@ export const summaryStep = internalAction({
       await ctx.runMutation(internal.roleRuns.logRunLine, { runId: args.runId, companyId: report.companyId, heading, detail, failed });
     };
     try {
-      const member: TeamMember | null = await ctx.runQuery(internal.seoReports.agentMember, {});
-      if (!member) return await fail(ctx, args, "The Insights: SEO Report Agent isn't made, so no summary was written.");
+      // Ask Hakken's Head of Strategy writes it (A3), on the model Admin sets for the eye's words where one is set, as
+      // the eye's writers do; its own model otherwise.
+      const lead: TeamMember | null = await ctx.runQuery(internal.seoReports.summaryWriter, {});
+      if (!lead?.isActive) return await fail(ctx, args, `The Head of Strategy ${lead ? "is switched off" : "isn't made"}, so no summary was written.`);
+      const wordsModelId: string | null = await ctx.runQuery(internal.aiModels.jobModelIdInternal, { useCase: SEES_MODEL_USE_CASE, companyId: report.companyId });
+      const member: TeamMember = wordsModelId ? { ...lead, requestedModelId: wordsModelId } : lead;
+      await line("The team", `The Head of Strategy writes the summary${wordsModelId ? `, with ${wordsModelId}, the model set for the eye's words` : ""}.`);
       const updates: SummaryUpdate[] = await ctx.runQuery(internal.seoReportGatherHealth.updatesForSummary, { ids: body.coreUpdates });
       const facts = summaryFacts(body);
       const days = summaryDays(body, updates);
-      const system = [briefFor(SEO_REPORT_ROLE, member.instructions), GROUND_RULES, SEO_REPORT_FIXED].join("\n\n");
+      const system = [briefFor(INSIGHTS_LEAD_ROLE, lead.instructions), GROUND_RULES, SEO_REPORT_TASK, SEO_REPORT_FIXED].join("\n\n");
       const prompt = summaryPrompt(body, host, facts, updates);
       const run: AskRun = { runId: args.runId, companyId: report.companyId, host };
+      // Jev reads a summary the Editor's rules passed, as it reads the eye's words: a guess stated as fact, or a step that
+      // would fit any website, sends it back. Unreachable, it passes, and the rules have run.
+      const judgeRun = { companyId: report.companyId, runId: args.runId };
+      const prepared = await prepareSeesJudge(ctx, judgeRun);
+      const figuresForJev = facts.slice(0, 60).map((fact) => ({ what: fact.label, value: fact.value }));
+      const jevReads = async (checked: CheckedSummary): Promise<CheckedSummary> => {
+        if (!checked.paragraphs || checked.faults.some((fault) => !checked.overAim.includes(fault))) return checked;
+        const { says, steps } = summarySentences(checked.paragraphs);
+        const why = await judgeWords(ctx, judgeRun, prepared, host, says, steps, figuresForJev);
+        if (!why) return checked;
+        // Said back like any fault, and keepable on the last try: Jev's view is weighed, never a reason to write no report.
+        const fault = `Jev: ${why}`;
+        return { ...checked, faults: [...checked.faults, fault], overAim: [...checked.overAim, fault] };
+      };
       let best: CheckedSummary = { paragraphs: null, keyed: [], faults: ["No answer came back."], overAim: [] };
       // Whether the model answered at all, on any try: a model that couldn't be asked never broke a rule.
       let answered = false;
@@ -256,7 +280,7 @@ export const summaryStep = internalAction({
         try {
           const answer = await ask(ctx, run, member, attempt === 0 ? "the SEO Report's summary" : `the SEO Report's summary, try ${attempt + 1}`, system, attempt === 0 ? prompt : askedAgain(prompt, best.keyed, best.faults), SUMMARY_LIMIT_MS, undefined, false, "LOW", SUMMARY_TOKENS);
           answered = true;
-          checked = checkSummary(answer, facts, days);
+          checked = await jevReads(checkSummary(answer, facts, days));
         } catch (error) {
           checked = { paragraphs: null, keyed: [], faults: [failureSummary(error)], overAim: [] };
         }
@@ -267,7 +291,10 @@ export const summaryStep = internalAction({
       if (!best.paragraphs || !keepable(best)) {
         return await fail(ctx, args, `${host}'s SEO Report wasn't written: its summary broke the rules ${AGAIN + 1} times. ${best.faults.slice(0, 6).join(" ")}`);
       }
-      if (best.overAim.length) await line(`Summary kept over age ${SUMMARY_READING_AGE}`, `Under the checks' line of ${MOST_READING_AGE} after ${AGAIN + 1} tries. ${best.overAim.join(" ")}`);
+      const jevLeft = best.overAim.filter((fault) => fault.startsWith("Jev: "));
+      const ageLeft = best.overAim.filter((fault) => !fault.startsWith("Jev: "));
+      if (ageLeft.length) await line(`Summary kept over age ${SUMMARY_READING_AGE}`, `Under the checks' line of ${MOST_READING_AGE} after ${AGAIN + 1} tries. ${ageLeft.join(" ")}`);
+      if (jevLeft.length) await line("Jev", `Kept after ${AGAIN + 1} tries, though: ${jevLeft.join(" ")}`.slice(0, 900));
       await ctx.runMutation(internal.seoReports.markWritten, { reportId: args.reportId, paragraphs: best.paragraphs });
       await ctx.scheduler.runAfter(0, internal.seoReports.clearOldReports, {});
       const costUsd: number = await ctx.runQuery(internal.roleRuns.readRunCost, { runId: args.runId });

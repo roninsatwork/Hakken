@@ -167,6 +167,8 @@ const clientMessageValidator = v.object({
   taskProposal: v.optional(hakkenTaskProposalValidator),
   /** The chart drawn under the answer (hakken-tasks-plan.md, item 2.1). */
   chart: v.optional(answerChartValidator),
+  /** The Editor put the answer right once it was on screen: a figure, or only its words (ask-hakken-one-team-plan-2026-12-08.md, A5). */
+  correction: v.optional(v.union(v.literal("FIGURE"), v.literal("WORDS"))),
 });
 
 function toClientMessage(
@@ -198,6 +200,7 @@ function toClientMessage(
     ...(message.lookedUp && message.lookedUp.length > 0 ? { lookedUp: message.lookedUp } : {}),
     ...(message.taskProposal ? { taskProposal: message.taskProposal } : {}),
     ...(message.chart ? { chart: message.chart } : {}),
+    ...(message.correction ? { correction: message.correction } : {}),
   };
 }
 

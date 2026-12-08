@@ -6,6 +6,7 @@ import { memberValidator, teamMember } from "./insightsTeam";
 import { closeRoleRun, lastMoved, ROLE_RUN_LIVE_MS } from "./roleRuns";
 import { insightsOn } from "./topicResults";
 import { isTrackedHold } from "./utils/websitePairing";
+import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
 import { reportDates, reportRowValidator, SEO_REPORT_ROLE, seoReportBodyValidator } from "./utils/seoReportShape";
 
 /**
@@ -259,11 +260,14 @@ export const writeOneNow = internalMutation({
   handler: async (ctx, args) => await beginReport(ctx, { companyWebsiteId: args.companyWebsiteId, runDay: args.runDay ?? dayOf(Date.now()), delayMs: 0, ...(args.force ? { force: true } : {}) }),
 });
 
-/** The agent, as the summary step uses it: its model, its instructions and its limit; null while it isn't made. */
-export const agentMember = internalQuery({
+/**
+ * Who writes the summary for Ask Hakken: the Head of Strategy, with its model, its instructions and its limit; null while
+ * it isn't made (ask-hakken-one-team-plan-2026-12-08.md, A3). Until 8 December 2026 the SEO Report Agent wrote it.
+ */
+export const summaryWriter = internalQuery({
   args: {},
   returns: v.union(v.null(), memberValidator),
-  handler: async (ctx) => await teamMember(ctx, SEO_REPORT_ROLE),
+  handler: async (ctx) => await teamMember(ctx, INSIGHTS_LEAD_ROLE),
 });
 
 /** What a step reads: the report, its website and its company. */

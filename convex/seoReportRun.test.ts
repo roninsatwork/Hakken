@@ -5,6 +5,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { ask } from "./insightsAsk";
+import { judgeWords } from "./seesJudge";
 import { startAgentRun } from "./agentRunStartService";
 import { finishDueNow } from "../src/test/finishScheduled";
 import { aboutMs } from "@/src/test/realTime";
@@ -12,20 +13,26 @@ import { STAGGER_MS } from "./seoReports";
 import { assembleBody, EMPTY_ANALYTICS, EMPTY_SEARCH, reportDates, reportWeeks, SEO_REPORT_ROLE } from "./utils/seoReportShape";
 
 /**
- * The SEO Report's summary step (insights-seo-report-plan-2026-12-07.md, phase 6): the agent writes it from the
- * gathered figures alone, a summary that breaks the rules is asked for again, and a report is written only once one
- * passes. The model's answers are stubbed here; the checks they meet are the real ones.
+ * The SEO Report's summary step (insights-seo-report-plan-2026-12-07.md, phase 6): Ask Hakken's Head of Strategy writes
+ * it from the gathered figures alone (ask-hakken-one-team-plan-2026-12-08.md, A3), a summary that breaks the rules or
+ * that Jev questions is asked for again, and a report is written only once one passes. The model's and Jev's answers are
+ * stubbed here; the Editor's checks they meet are the real ones.
  */
 vi.mock("./topicResults", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicResults")>()), insightsOn: async () => true }));
 vi.mock("./insightsAsk", async (importOriginal) => ({ ...(await importOriginal<typeof import("./insightsAsk")>()), ask: vi.fn() }));
+// Jev, stubbed: it passes the words unless a test says otherwise.
+vi.mock("./seesJudge", async (importOriginal) => ({ ...(await importOriginal<typeof import("./seesJudge")>()), prepareSeesJudge: vi.fn(async () => ({ modes: {} })), judgeWords: vi.fn(async () => null) }));
 
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 const asked = vi.mocked(ask);
+const jev = vi.mocked(judgeWords);
 
 beforeEach(() => {
   // The rows carry fixed days (a report run on 4 December 2026), so the clock starts on a fixed day too.
   useFixedDay("2026-12-07");
   asked.mockReset();
+  jev.mockReset();
+  jev.mockResolvedValue(null);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -49,6 +56,7 @@ async function gathered(t: ReturnType<typeof harness>) {
     const websiteId = await ctx.db.insert("websites", { host: "ronins.co.uk", displayHost: "ronins.co.uk", firstSeenAt: now });
     const heldId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", locationCode: 2826, createdAt: now });
     const agentId = await ctx.db.insert("agents", { name: "Insights: SEO Report Agent", systemKey: SEO_REPORT_ROLE, modelId: "model-test", thinkingMode: false, isActive: true, createdAt: now, updatedAt: now });
+    await ctx.db.insert("agents", { name: "Insights: Head of Strategy", systemKey: "INSIGHTS_HEAD_OF_STRATEGY", modelId: "model-head", thinkingMode: false, isActive: true, createdAt: now, updatedAt: now });
     const runId = await ctx.db.insert("agentRuns", { agentId, triggerType: "EVENT", objective: "Write the report", title: "SEO Report: ronins.co.uk", status: "RUNNING", companyId, startedAt: now, updatedAt: now });
     const workflowExecutionId = await ctx.db.insert("workflowExecutions", { agentId, agentRunId: runId, triggerType: "EVENT", status: "RUNNING", startedAt: now });
     const dates = reportDates("2026-12-04");
@@ -84,6 +92,46 @@ describe("writing the summary", () => {
     expect(state.paragraphs?.[2]).toContain("64 searches");
     expect(state.run).toBe("SUCCESS");
     expect(asked).toHaveBeenCalledTimes(1);
+    // Ask Hakken's Head of Strategy wrote it, told the summary's job, and Jev read it.
+    expect(asked.mock.calls[0][2]).toMatchObject({ role: "INSIGHTS_HEAD_OF_STRATEGY", requestedModelId: "model-head" });
+    expect(asked.mock.calls[0][4]).toContain("You are writing the executive summary of the month's SEO report");
+    expect(jev).toHaveBeenCalledTimes(1);
+    // The last paragraph says what to do next, so Jev reads it as steps.
+    expect(jev.mock.calls[0][5]).toEqual(["Look at your pages with the most visits first.", "Make each one answer the search it shows for."]);
+  });
+
+  test("sends a summary Jev questions back, and keeps it after three tries rather than write no report", async () => {
+    const t = harness();
+    const ids = await gathered(t);
+    asked.mockResolvedValue({ paragraphs: GOOD });
+    jev.mockResolvedValueOnce("A step would fit any website: \"Look at your pages with the most visits first.\"").mockResolvedValueOnce(null);
+    await t.action(internal.seoReportRun.summaryStep, ids);
+    await finishDueNow(t);
+    expect(asked).toHaveBeenCalledTimes(2);
+    expect(asked.mock.calls[1][5]).toContain("Jev: A step would fit any website");
+    expect((await stateOf(t, ids.reportId, ids.runId)).status).toBe("WRITTEN");
+
+    const again = harness();
+    const second = await gathered(again);
+    jev.mockResolvedValue("A step would fit any website.");
+    await again.action(internal.seoReportRun.summaryStep, second);
+    await finishDueNow(again);
+    expect((await stateOf(again, second.reportId, second.runId)).status).toBe("WRITTEN");
+    const said = await again.run(async (ctx) => (await ctx.db.query("agentRunSteps").collect()).filter((step) => step.runId === second.runId).map((step) => `${step.input ?? ""} ${step.output ?? ""}`));
+    expect(said.some((line) => line.includes("Kept after 3 tries, though: Jev:"))).toBe(true);
+  });
+
+  test("writes no summary while Ask Hakken's Head of Strategy is switched off", async () => {
+    const t = harness();
+    const ids = await gathered(t);
+    await t.run(async (ctx) => {
+      const head = (await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", "INSIGHTS_HEAD_OF_STRATEGY")).first())!;
+      await ctx.db.patch(head._id, { isActive: false });
+    });
+    await t.action(internal.seoReportRun.summaryStep, ids);
+    await finishDueNow(t);
+    expect(asked).not.toHaveBeenCalled();
+    expect((await stateOf(t, ids.reportId, ids.runId)).problem).toContain("Head of Strategy is switched off");
   });
 
   test("asks again with what broke the rules, and takes the answer that passes", async () => {

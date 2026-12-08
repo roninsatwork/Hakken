@@ -978,6 +978,24 @@ export async function executeObjectiveLoop(ctx: ActionCtx, params: {
             ...(extras.chart ? { chart: extras.chart } : {}),
         });
         params.timing?.mark("done");
+        // Answered by the team's specialist: the Editor checks its figures once it's on screen, and the answer says
+        // who wrote it (ask-hakken-one-team-plan-2026-12-08.md, step 4; A2, words stream in and are put right after).
+        // The answer is saved: a step after it that fails is logged, and never fails the answer.
+        if (threadId && messageId !== undefined && finalStepStatus === "SUCCESS" && execution.specialist) {
+            try {
+                await ctx.runMutation(internal.chatEditorReads.markAnsweredBy, { messageId, answeredBy: execution.specialist.role });
+                await ctx.runMutation(internal.roleRuns.logRunLine, {
+                    runId,
+                    ...(owner.companyId ? { companyId: owner.companyId } : {}),
+                    heading: "The team",
+                    detail: `Answered by the ${execution.specialist.name.replace(/^Insights:\s*/, "")}. The Editor checks its figures next.`,
+                    failed: false,
+                });
+                await ctx.scheduler.runAfter(0, internal.chatEditor.checkReply, { runId, messageId, role: execution.specialist.role });
+            } catch (error) {
+                console.error("The Editor couldn't be booked; the answer stands", error);
+            }
+        }
         if (params.learning && finalStepStatus === "SUCCESS") {
             await learnFromAnswer(ctx, {
                 ...params.learning,

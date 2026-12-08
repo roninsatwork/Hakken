@@ -4,7 +4,7 @@ import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from
 import { INSIGHTS_LEAD_ROLE, INSIGHTS_ROLES, type InsightsRole } from "./utils/agentRoles";
 import { LEAD_LIMIT_USD, SEO_REPORT_LIMIT_USD, TEAM_AGENTS, TOPICAL_LIMIT_USD } from "./utils/insightTeam";
 import { superAdminQuery } from "./tenantFunctions";
-import { EARLIER_BRIEFS, INSIGHT_BRIEFS, fixedRulesFor } from "./utils/insightBriefs";
+import { EARLIER_BRIEFS, EARLIER_JOBS, INSIGHT_BRIEFS, fixedRulesFor } from "./utils/insightBriefs";
 
 /**
  * The Insights team's agents (docs/plans/active/insights-analyst-plan.md §6). The section itself was taken out on
@@ -76,7 +76,7 @@ export async function ensureTeam(ctx: MutationCtx): Promise<string[]> {
       // never over what an administrator wrote.
       const fill = {
         ...((!existing.systemPrompt?.trim() || EARLIER_BRIEFS[role]?.includes(existing.systemPrompt)) && INSIGHT_BRIEFS[role].brief && existing.systemPrompt !== INSIGHT_BRIEFS[role].brief ? { systemPrompt: INSIGHT_BRIEFS[role].brief } : {}),
-        ...(!existing.standingObjective?.trim() ? { standingObjective: INSIGHT_BRIEFS[role].job } : {}),
+        ...((!existing.standingObjective?.trim() || EARLIER_JOBS[role]?.includes(existing.standingObjective)) && existing.standingObjective !== INSIGHT_BRIEFS[role].job ? { standingObjective: INSIGHT_BRIEFS[role].job } : {}),
       };
       if (Object.keys(fill).length > 0) {
         await ctx.db.patch(existing._id, { ...fill, updatedAt: now });

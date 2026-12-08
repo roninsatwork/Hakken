@@ -1,6 +1,7 @@
 import type { Fact } from "./insightFacts";
 import { factsByKey, fillFacts } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
+import { keyedFaults, plainWordFaults } from "./answerRules";
 import { MOST_READING_AGE, readingAge, writingFaults } from "./writingRules";
 import { searchConsoleDates, type NowBefore, type SeoReportBody } from "./seoReportShape";
 import { AI_ENGINE_NAMES, type AiEngine } from "../seoAiEngines";
@@ -33,16 +34,21 @@ const MOST_PARAGRAPH_CHARS = 420;
 export const MOST_FIGURES = 3;
 /** The pages that rose and fell most, given by name so each step can say where to work. */
 const PAGES_TO_NAME = 3;
-/** Words a client never reads in the summary: a tool's own name for a figure, and the word the platform calls conversions. */
-const BANNED_WORDS: ReadonlyArray<{ pattern: RegExp; fix: string }> = [
-  { pattern: /\bvolatility\b/i, fix: "Say what it means in plain words, as \"Google's results moved most on 10 November\"." },
-  { pattern: /\bdomain rank\b/i, fix: "Say what it means in plain words, as \"strength in Google's eyes\"." },
-  { pattern: /\b(?:enquir|inquir)(?:y|ies)\b/i, fix: "Say conversions." },
-  // Advice with no place to do it (8 December 2026: "Keep building helpful content").
-  { pattern: /\b(?:helpful|quality|great|fresh|valuable) content\b|\bkeep up the good work\b|\bkeep (?:it )?up\b|\bcontinue to monitor\b|\bkeep an eye on\b/i, fix: "Say which page or searches to work on, and what to change." },
-];
+/**
+ * The summary's job, as the Head of Strategy is told it when it writes for Ask Hakken (ask-hakken-one-team-plan-2026-12-08.md,
+ * A3). Until 8 December 2026 this was the SEO Report Agent's own brief.
+ */
+export const SEO_REPORT_TASK = [
+  "You are writing the executive summary of the month's SEO report, as the agency account director would, for a business owner.",
+  "Start with what matters most to the business: more or fewer people finding the website, and more or fewer of them getting in touch or buying.",
+  "Say why it happened where the figures show it: a Google core update, pages that rose or fell, searches won or lost, AI assistants naming the website more or less.",
+  "Set the website against its tracked websites where the leaderboards show a change.",
+  "Pick the few figures that matter and say what each means for the business. Never list figures.",
+  "End with what to do next on the website itself, in plain words.",
+  "Write for the business owner at a reading age of 12: short sentences and plain words.",
+].join("\n");
 
-/** What the agent's Instructions page shows as always added, read-only. */
+/** What the Head of Strategy's Instructions page shows as always added for the summary, read-only. */
 export const SEO_REPORT_FIXED = [
   "Answer in JSON only: {\"paragraphs\": [\"…\", \"…\"]}.",
   `Write ${FEWEST_PARAGRAPHS} to ${MOST_PARAGRAPHS} short paragraphs, each one to three short sentences, for a business owner reading in two minutes.`,
@@ -93,8 +99,6 @@ const busiestDay = (body: SeoReportBody) => {
   return inDates.length ? inDates.reduce((best, row) => ((row.score ?? 0) > (best.score ?? 0) ? row : best)) : null;
 };
 
-/** A score's scale, read from its label ("out of 10"), so the summary always says it: "reaching 4.3" meant nothing. */
-const scaleOf = (fact: Fact): string | null => (fact.unit === "score" && !fact.key.endsWith(".change") ? (/out of \d+/.exec(fact.label)?.[0] ?? null) : null);
 
 /**
  * Every figure the summary may name, keyed. The boxes' own four are left out on purpose (R20): the summary is told
@@ -231,9 +235,6 @@ export function summaryPrompt(body: SeoReportBody, host: string, facts: readonly
 }
 
 const FIGURE_KEY = /\[\[([^\]]+)\]\]/g;
-const YOUR_FIGURE = /\byour\s+\[\[([^\]]+)\]\]/gi;
-const CHANGE_KEY = /\[\[[^\]]+\.change\]\]/;
-const DATE_RANGE = new RegExp(`\\b\\d{1,2} (?:${MONTHS.join("|")}) to \\d{1,2} (?:${MONTHS.join("|")})\\b`, "i");
 
 const DAY_MENTION = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?(?:\\s+(?:to|and|until)\\s+(\\d{1,2})(?:st|nd|rd|th)?)?\\s+(${MONTHS.join("|")})\\b`, "gi");
 
@@ -249,6 +250,24 @@ function daysNamed(text: string, allowed: ReadonlySet<string>): { unknown: strin
     return name;
   });
   return { unknown, bare };
+}
+
+/** A step's opening word: the summary's sentences that say what to do, which Jev reads for advice that fits any website. */
+const DOING = /^(?:next,?\s+)?(?:fix|update|improve|build|keep|focus|add|write|target|move|work|check|make|create|review|look|use|start|stop|grow|win|bring|aim|try|give|link|speed|cut|turn|put)\b/i;
+
+/**
+ * The summary's sentences as Jev reads them: what to do (a sentence that starts by saying it, and every sentence of the
+ * last paragraph, which says what to do next) as steps, the rest as what the figures show.
+ */
+export function summarySentences(paragraphs: readonly string[]): { says: string[]; steps: string[] } {
+  const says: string[] = [];
+  const steps: string[] = [];
+  for (const [at, paragraph] of paragraphs.entries()) {
+    for (const sentence of paragraph.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean)) {
+      (at === paragraphs.length - 1 || DOING.test(sentence) ? steps : says).push(sentence);
+    }
+  }
+  return { says, steps };
 }
 
 /** The summary, its figures filled in, and what broke the rules. A summary with any fault is asked for again. */
@@ -294,38 +313,15 @@ export function checkSummary(answer: unknown, facts: readonly Fact[], allowedDay
     if (text.length > MOST_PARAGRAPH_CHARS) faults.push(`${where} is too long. Keep each to three short sentences.`);
     const days = daysNamed(text, allowedDays);
     if (days.unknown.length) faults.push(`${where} names days the report doesn't hold: ${days.unknown.join(", ")}.`);
-    // A score's scale right after its key ("[[health.score.now]] out of 100") is the rule, not a typed figure.
-    const typed = typedNumbers(days.bare.replace(/\]\]\s*out of \d+\b/gi, "]]"));
+    const typed = typedNumbers(days.bare);
     if (typed.length) faults.push(`${where} types ${typed.join(", ")}. Name each figure by its key.`);
     const filled = fillFacts(text, byKey);
     if (filled.missing.length) faults.push(`${where} names figures that weren't given: ${filled.missing.join(", ")}.`);
     const named = new Set([...text.matchAll(FIGURE_KEY)].map((match) => match[1]));
     if (named.size > MOST_FIGURES) faults.push(`${where} names ${named.size} figures. Keep the ${MOST_FIGURES} that matter most and say what they mean for the business.`);
-    for (const word of BANNED_WORDS) {
-      const found = word.pattern.exec(filled.text);
-      if (found) faults.push(`${where} says "${found[0]}". ${word.fix}`);
-    }
-    for (const match of text.matchAll(FIGURE_KEY)) {
-      const fact = byKey.get(match[1]);
-      const scale = fact ? scaleOf(fact) : null;
-      if (scale && !text.slice((match.index ?? 0) + match[0].length).trimStart().toLowerCase().startsWith(scale)) {
-        faults.push(`${where} gives [[${match[1]}]] with no scale. Write "[[${match[1]}]] ${scale}".`);
-      }
-    }
-    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-      const keys = [...sentence.matchAll(FIGURE_KEY)].map((match) => byKey.get(match[1]));
-      if (keys.length && keys.every((fact) => fact && !fact.from) && DATE_RANGE.test(sentence)) {
-        faults.push(`${where} says "${sentence}" with dates, but its figures are from the newest check or audit. Say "at the newest check" or "at the newest audit".`);
-      }
-    }
-    for (const match of text.matchAll(YOUR_FIGURE)) {
-      if (byKey.get(match[1])?.value === 1) faults.push(`${where} writes "your [[${match[1]}]]", and it is 1. Write "your" and the thing, as "your tracked page".`);
-    }
-    for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-      if (!CHANGE_KEY.test(sentence) || /\bthan\b/i.test(sentence)) continue;
-      const during = earlierStarts.find((day) => new RegExp(`\\bfrom ${day}\\b`, "i").test(sentence));
-      if (during) faults.push(`${where} says "${sentence}", as if the change happened during the earlier dates. Write it with "than", as "more than from ${during} to …".`);
-    }
+    // The rules every Ask Hakken answer keeps (`answerRules.ts`), with a tool's own names for a figure as well: the
+    // summary is read by a business owner on no section's page.
+    for (const fault of [...plainWordFaults(filled.text, { toolNames: true }), ...keyedFaults(text, byKey, { earlierStarts, datelessIsNewest: true })]) faults.push(`${where} ${fault}`);
     // The writing rules' own reading age stops at 14; the summary is held to 12 just below, so only that one is said.
     for (const fault of writingFaults(filled.text)) if (fault.rule !== "reading-age") faults.push(`${where}: ${fault.fix}`);
     const age = readingAge(filled.text);

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { motion } from "framer-motion";
-import { Sparkles } from "lucide-react";
+import { PencilLine, Sparkles } from "lucide-react";
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useTranslations } from "next-intl";
 import { HakkenMarkdown } from "./HakkenMarkdown";
@@ -33,7 +33,7 @@ export type ChatMessageView = Pick<
   "_id" | "threadId" | "role" | "content" | "createdAt"
 > &
   Partial<
-    Pick<Doc<"messages">, "systemKey" | "photoActionProposal" | "photoActionTaskId" | "isStreaming" | "streamStartedAt" | "streamUpdatedAt" | "taskProposal" | "chart">
+    Pick<Doc<"messages">, "systemKey" | "photoActionProposal" | "photoActionTaskId" | "isStreaming" | "streamStartedAt" | "streamUpdatedAt" | "taskProposal" | "chart" | "correction">
   > & { imageAttachments?: Array<{ url: string }>; lookedUp?: Lookup[] };
 
 interface ChatMessageProps {
@@ -188,6 +188,15 @@ export default function ChatMessage({
       {/* What it looked up, each a link to the screen the figures came from
           (assistant-foundation-plan.md, item 7). Once the reply has finished. */}
       {!isStreaming && <LookedUpLine lookups={message.lookedUp} />}
+
+      {/* Put right once it was on screen (ask-hakken-one-team-plan-2026-12-08.md, A5), so a reader who saw the
+          first figure knows it changed. Plain grey words, as the line above. */}
+      {!isStreaming && message.correction && (
+        <p className="flex items-center gap-1.5 text-[11px] text-muted">
+          <PencilLine aria-hidden className="h-3 w-3 flex-shrink-0" />
+          <span>{t(message.correction === "FIGURE" ? "corrected.figure" : "corrected.words")}</span>
+        </p>
+      )}
 
       {/* The follow-up the model read out of an attached photo, waiting for
           the confirming tap. Only once the reply has finished writing. */}

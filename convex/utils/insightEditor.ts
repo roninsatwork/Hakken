@@ -4,7 +4,9 @@
  * only numbers a specialist may type.
  */
 export function typedNumbers(text: string): string[] {
-  const bare = text.replace(/\[\[[^\]]+\]\]/g, " ");
+  // A score's scale straight after its key ("[[volatility.highest]] out of 10") is the rule every writer keeps
+  // (`answerRules.ts`), never a typed figure.
+  const bare = text.replace(/\]\]\s*out of \d+\b/gi, "]]").replace(/\[\[[^\]]+\]\]/g, " ");
   const found: string[] = [];
   // A digit inside a name — a website ("handles4doors.co.uk"), a product ("M4 bolt", "Waltz knob 32mm") — is part of the
   // name, not a figure; a figure with its unit ("70k", "3x") still is. The whole number is taken at once: matched a digit

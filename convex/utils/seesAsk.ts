@@ -3,6 +3,7 @@ import type { InsightsRole } from "./agentRoles";
 import { ANALYTICS_READ } from "./agentTools";
 import { fillFacts, namedFacts, type Fact } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
+import { keyedFaults, plainWordFaults, SCALE_RULE, YOUR_ONE_RULE } from "./answerRules";
 import { seesScreenFor, sourceOfSection } from "./sees/screens";
 import { beforeOf } from "../searchConsoleDays";
 import { isCalendarPeriod, periodBounds, ukDay } from "./calendarPeriods";
@@ -185,6 +186,9 @@ export const SEES_FORMAT = [
   "The most useful thing first: what a client would act on, never what did not happen.",
   // The platform's word (Anthony, GA19, 2026-10-09), though some screens' own figures still say enquiries.
   "Call them conversions, never enquiries, even where the page's figures say enquiries.",
+  // The rules every Ask Hakken answer keeps (answerRules.ts, 8 December 2026).
+  SCALE_RULE,
+  YOUR_ONE_RULE,
   // Anthony, 2026-11-03: every word a client reads at a reading age of 14 ("we need to remember the reading age for
   // whenever you write text").
   "Write for a reading age of 14, as a helpful person would say it out loud. Never the system's words: no \"list\", \"row\", \"span\", \"share of\", \"the month before\" when the month has a name. Say \"visitors\" or \"people\", and \"more than September\" or \"fewer than September\". Keep Google's own names for channels (Cross-network, Organic Search, Direct).",
@@ -680,7 +684,9 @@ export function seesFrom(answer: unknown, facts: ReadonlyMap<string, Fact>, link
       : trackingTalk(filled.text) ? `A sentence spoke about tracking or what counts, and tracking health found nothing wrong: "${filled.text}".`
       : PART_TALK.test(filled.text) ? `A sentence named a part of the page ("${filled.text.match(PART_TALK)?.[0]}"): say what it shows, never where.`
       : CAUSE_TALK.test(filled.text) ? `A sentence said one figure caused another: "${filled.text}". The figures show both happened, never that one made the other: say each on its own.`
-      : null;
+      // The rules every Ask Hakken answer keeps (ask-hakken-one-team-plan-2026-12-08.md, step 1): a score's scale, "your"
+      // before a count of one, and the words no answer uses.
+      : [...keyedFaults(trimmed, facts), ...plainWordFaults(filled.text)].map((rule) => `A sentence ${rule}`)[0] ?? null;
     if (why) {
       fault(why);
       continue;
@@ -714,7 +720,7 @@ export function seesFrom(answer: unknown, facts: ReadonlyMap<string, Fact>, link
       : jargon(filled.text) ? `A step used "${jargon(filled.text)}", which the page never says: use the page's own words.`
       : trackingTalk(filled.text) ? `A step advised on tracking or what counts, and tracking health found nothing wrong: "${filled.text}".`
       : !link ? `A step's link was not one of the page's: "${filled.text}".`
-      : null;
+      : [...keyedFaults(words, facts), ...plainWordFaults(filled.text)].map((rule) => `A step ${rule}`)[0] ?? null;
     if (why || !link) {
       fault(why ?? "A step's link was not one of the page's.");
       continue;

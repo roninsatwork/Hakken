@@ -109,6 +109,19 @@ describe("chat status components", () => {
     expect(container.textContent).not.toContain("{{chart}}");
   });
 
+  it("says under an answer the Editor put right that it was put right, and nothing under one it didn't", () => {
+    // ask-hakken-one-team-plan-2026-12-08.md, A5: a reader who saw the first figure knows it changed.
+    useQueryMock.mockReturnValue(null);
+    const { rerender } = render(<ChatMessage message={{ ...baseMessage, role: "assistant", content: "You got 1,234 clicks.", correction: "FIGURE" } as Doc<"messages">} />);
+    expect(screen.getByText("corrected.figure")).toBeInTheDocument();
+
+    rerender(<ChatMessage message={{ ...baseMessage, role: "assistant", content: "You got 1,234 clicks.", correction: "WORDS" } as Doc<"messages">} />);
+    expect(screen.getByText("corrected.words")).toBeInTheDocument();
+
+    rerender(<ChatMessage message={{ ...baseMessage, role: "assistant", content: "You got 1,234 clicks." } as Doc<"messages">} />);
+    expect(screen.queryByText(/^corrected\./)).toBeNull();
+  });
+
   it("renders a user message as a labelled heading, not an avatared bubble", () => {
     useQueryMock.mockReturnValue({ image: "/user.png", name: "Ada" });
 

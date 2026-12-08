@@ -9,7 +9,7 @@ import { PAGE_ANSWER } from "./insightPageAgent";
 import { BOX_FORMAT, screensByRole } from "./insightBoxes";
 import { STRUCTURE_FIXED } from "./structureReviewWords";
 import { TOPICAL_FIXED } from "./topicalAuthority";
-import { SEO_REPORT_FIXED } from "./seoReportSummary";
+import { SEO_REPORT_FIXED, SEO_REPORT_TASK } from "./seoReportSummary";
 
 /**
  * Each Insights agent's job and brief, as Hakken first gives them (Anthony,
@@ -139,19 +139,12 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
       "Write for the business owner at a reading age of 12: short sentences and plain words. Each step says what to change, on which page, and against which tracked website's page.",
     ].join("\n"),
   },
-  // The SEO Report Agent (Anthony, 2026-12-07; insights-seo-report-plan-2026-12-07.md): code gathers every figure, and
-  // the agent writes only the summary, last, from those figures.
+  // The SEO Report Agent (Anthony, 2026-12-07; insights-seo-report-plan-2026-12-07.md): code gathers every figure. Since
+  // 8 December 2026 Ask Hakken's Head of Strategy writes the summary (ask-hakken-one-team-plan-2026-12-08.md, A3), as
+  // R12 asked: "the report is collated by the agent and then it passes the data to Ask Hakken to write the exec summary".
   INSIGHTS_SEO_REPORT: {
-    job: "Once a month, on its row of Admin's Schedules: writes each owned website's SEO Report for the last 30 days. Code gathers every part's figures from the sections' saved data, then the agent writes the executive summary from those figures alone. It never asks Google.",
-    brief: [
-      "You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.",
-      "Start with what matters most to the business: more or fewer people finding the website, and more or fewer of them getting in touch or buying.",
-      "Say why it happened where the figures show it: a Google core update, pages that rose or fell, searches won or lost, AI assistants naming the website more or less.",
-      "Set the website against its tracked websites where the leaderboards show a change.",
-      "Pick the few figures that matter and say what each means for the business. Never list figures.",
-      "End with what to do next on the website itself, in plain words.",
-      "Write for the business owner at a reading age of 12: short sentences and plain words.",
-    ].join("\n"),
+    job: "Once a month, on its row of Admin's Schedules: gathers each owned website's SEO Report for the last 30 days from the sections' saved data, then hands the figures to the Head of Strategy, who writes the executive summary. It never asks Google.",
+    brief: "You are the SEO Report Agent. Code gathers each part of the month's report from the sections' saved figures. You write nothing: the Head of Strategy writes the summary from what was gathered.",
   },
   INSIGHTS_REPORT_WRITER: {
     job: "Writes the week's brief after every run, the monthly report from the 4th, and the quarter's board report, each finished and ready to read.",
@@ -169,9 +162,21 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
  * administrator changed is never touched.
  */
 export const EARLIER_BRIEFS: Partial<Record<InsightsRole, readonly string[]>> = {
-  // 8 December 2026: the SEO Report Agent was told to name a page or part of the report, which its fixed rules forbid.
-  INSIGHTS_SEO_REPORT: [INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief.replace("Pick the few figures that matter and say what each means for the business. Never list figures.\nEnd with what to do next on the website itself, in plain words.", "End with what to do next, in plain words, naming the page or part of the report to look at.")],
+  // The SEO Report Agent's briefs from when it wrote the summary, 7 and 8 December 2026 (SEO_REPORT_TASK keeps the second).
+  INSIGHTS_SEO_REPORT: [
+    ["You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.", SEO_REPORT_TASK.split("\n").slice(1).join("\n")].join("\n"),
+    ["You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.", SEO_REPORT_TASK.split("\n").slice(1).join("\n").replace("Pick the few figures that matter and say what each means for the business. Never list figures.\nEnd with what to do next on the website itself, in plain words.", "End with what to do next, in plain words, naming the page or part of the report to look at.")].join("\n"),
+  ],
   INSIGHTS_HEAD_OF_STRATEGY: [INSIGHT_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY.brief.replace("You are the Head of Strategy: you see the whole picture across every source.", `You are the Head of Strategy: ${DISCIPLINE.strategy}.`)],
+};
+
+/**
+ * Jobs Hakken wrote before and has since reworded, taken up as `EARLIER_BRIEFS` are: a job still held word for word
+ * was never edited.
+ */
+export const EARLIER_JOBS: Partial<Record<InsightsRole, readonly string[]>> = {
+  // Until 8 December 2026 the SEO Report Agent wrote the summary itself (ask-hakken-one-team-plan-2026-12-08.md).
+  INSIGHTS_SEO_REPORT: ["Once a month, on its row of Admin's Schedules: writes each owned website's SEO Report for the last 30 days. Code gathers every part's figures from the sections' saved data, then the agent writes the executive summary from those figures alone. It never asks Google."],
 };
 
 /** The brief a run uses: the one on the agent's Instructions page, or Hakken's own while the page is blank. */
@@ -203,7 +208,8 @@ function rolesOwnRules(role: InsightsRole): Array<{ part: FixedPart; text: strin
   // Which page owns a search, as the Keyword cannibalisation screens decide it: for the agents who write about pages competing.
   const competing = { part: "competing" as const, text: COMPETING_RULE };
   switch (role) {
-    case "INSIGHTS_HEAD_OF_STRATEGY": return [...ground, competing, { part: "findings", text: FINDINGS_FORMAT }, { part: "strategy", text: STRATEGY_FORMAT }];
+    // The SEO Report's summary too, which it writes for Ask Hakken (ask-hakken-one-team-plan-2026-12-08.md, A3).
+    case "INSIGHTS_HEAD_OF_STRATEGY": return [...ground, competing, { part: "findings", text: FINDINGS_FORMAT }, { part: "strategy", text: STRATEGY_FORMAT }, { part: "seoReport", text: `${SEO_REPORT_TASK}\n${SEO_REPORT_FIXED}` }];
     case "INSIGHTS_SEARCH": return [...ground, competing, { part: "findings", text: FINDINGS_FORMAT }];
     case "INSIGHTS_CANNIBALISATION": return [...ground, { part: "owners", text: OWNER_RULE }, { part: "competingAnswer", text: COMPETING_ANSWER }];
     case "INSIGHTS_PAGE_DECISIONS": return [...ground, { part: "pageAnswer", text: PAGE_ANSWER }];
@@ -217,8 +223,8 @@ function rolesOwnRules(role: InsightsRole): Array<{ part: FixedPart; text: strin
     case "INSIGHTS_STRUCTURE": return [...ground, { part: "structure", text: STRUCTURE_FIXED }];
     // The ground rules only: its run adds no shop rule, and this list is what its Instructions page says is added.
     case "INSIGHTS_TOPICAL_AUTHORITY": return [ground[0], { part: "topical", text: TOPICAL_FIXED }];
-    // The ground rules and the summary's shape: its figures come keyed from the report's own gathering.
-    case "INSIGHTS_SEO_REPORT": return [ground[0], { part: "seoReport", text: SEO_REPORT_FIXED }];
+    // Nothing: it gathers in code and writes nothing (ask-hakken-one-team-plan-2026-12-08.md, A3).
+    case "INSIGHTS_SEO_REPORT": return [];
     default: return [...ground, { part: "findings", text: FINDINGS_FORMAT }];
   }
 }

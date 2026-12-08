@@ -3486,3 +3486,65 @@ describe("a tool that changes something on a connected server", () => {
     expect(toolCalls[0].status).toBe("SUCCESS");
   });
 });
+
+/**
+ * Ask Hakken answers a question about figures as the Insights team's specialist for it, and the Editor checks the answer
+ * once it's on screen (ask-hakken-one-team-plan-2026-12-08.md, step 4). Any other question keeps the quick path (A1).
+ */
+describe("Ask Hakken through the team", () => {
+  async function seedAssistant(t: TestConvex, specialistActive = true) {
+    const seeded = await seedAgentRun(t);
+    await t.run(async (ctx) => {
+      await ctx.db.patch(seeded.agentId, { systemKey: "ASSISTANT" });
+      await ctx.db.insert("agents", { name: "Insights: Search Specialist", systemKey: "INSIGHTS_SEARCH", systemPrompt: "You read Search Console's saved figures.", modelId: "test-model", thinkingMode: false, isActive: specialistActive, createdAt: Date.now(), updatedAt: Date.now() });
+    });
+    return seeded;
+  }
+  /** The person's question saved, as the chat saves it before the answer starts, then answered. */
+  async function ask(t: TestConvex, ids: { agentId: Id<"agents">; threadId: Id<"threads"> }, content: string) {
+    await t.run(async (ctx) => {
+      await ctx.db.insert("messages", { threadId: ids.threadId, role: "user", content, createdAt: Date.now() });
+    });
+    await t.action(internal.agentRuntime.runAgentObjective, { ...ids, content });
+  }
+  const instructionsSent = () => generateMock.mock.calls.map((call) => String((call[1] as { config?: { systemInstruction?: unknown } }).config?.systemInstruction ?? "")).join("\n");
+  const scheduledEditor = (t: TestConvex) => t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name.includes("chatEditor")));
+
+  test("a question about clicks is answered as the Search Specialist, with its brief, and the Editor is booked", async () => {
+    const t = makeTest();
+    const { agentId, threadId } = await seedAssistant(t);
+    generateMock.mockResolvedValue(textResponse("Clicks fell in November."));
+
+    await ask(t, { agentId, threadId }, "Why did clicks fall last month?");
+
+    expect(instructionsSent()).toContain("## Who is answering");
+    expect(instructionsSent()).toContain("as the Search Specialist,");
+    const reply = await t.run(async (ctx) => (await ctx.db.query("messages").collect()).find((message) => message.role === "assistant"));
+    expect(reply?.answeredBy).toBe("INSIGHTS_SEARCH");
+    expect(await scheduledEditor(t)).toHaveLength(1);
+  });
+
+  test("a question that isn't about figures keeps the quick path: no specialist, no Editor", async () => {
+    const t = makeTest();
+    const { agentId, threadId } = await seedAssistant(t);
+    generateMock.mockResolvedValue(textResponse("Here's how to connect it."));
+
+    await ask(t, { agentId, threadId }, "How do I connect Google Analytics?");
+
+    expect(instructionsSent()).not.toContain("## Who is answering");
+    const reply = await t.run(async (ctx) => (await ctx.db.query("messages").collect()).find((message) => message.role === "assistant"));
+    expect(reply?.answeredBy).toBeUndefined();
+    expect(await scheduledEditor(t)).toHaveLength(0);
+  });
+
+  test("a specialist switched off leaves the question on the quick path", async () => {
+    const t = makeTest();
+    const { agentId, threadId } = await seedAssistant(t, false);
+    generateMock.mockResolvedValue(textResponse("Clicks fell in November."));
+
+    await ask(t, { agentId, threadId }, "Why did clicks fall last month?");
+
+    expect(instructionsSent()).not.toContain("## Who is answering");
+    expect(await scheduledEditor(t)).toHaveLength(0);
+  });
+});
