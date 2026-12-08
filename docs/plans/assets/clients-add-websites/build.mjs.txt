@@ -1,0 +1,84 @@
+// Bundles the boards' source into one script for the browser, with the drawing kit's stand-ins for Next, Convex and the rest.
+// Drawn changes to real code: the client menu's Organization is called Settings, and gets Your company and Your websites
+// items between Dashboard and Team Members.
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const { build } = createRequire("/Users/ants/Projects/Kakken/package.json")("esbuild");
+const ROOT = "/Users/ants/Projects/Kakken";
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const STUBS = path.join(ROOT, "scripts/drawing-kit/stubs");
+const STUBBED = {
+  "next/link": path.join(STUBS, "next-link.tsx"),
+  "next/navigation": path.join(HERE, "src/nav.tsx"),
+  "next/image": path.join(STUBS, "next-image.tsx"),
+  "next-intl": path.join(STUBS, "next-intl.tsx"),
+  "framer-motion": path.join(STUBS, "framer-motion.tsx"),
+  "convex/react": path.join(HERE, "src/convex-react.tsx"),
+  "@convex-dev/auth/react": path.join(STUBS, "convex-auth-react.tsx"),
+  "next-themes": path.join(STUBS, "next-themes.tsx"),
+  "@/src/context/SystemSettingsContext": path.join(STUBS, "system-settings.tsx"),
+};
+const NAV = path.join(ROOT, "src/ui/components/layout/SidebarNavTrees.tsx");
+const HEADER = path.join(ROOT, "src/ui/components/layout/Header.tsx");
+// Anthony, 5 December 2026, on the canvas: "I asked for this to be settings". The client menu's Organization is drawn
+// as Settings, in the menu and the top bar.
+const ORG_LABEL = `label={t('organization')}`;
+// Anthony, 5 December 2026: "i never asked for a client billing page". The drawn menu leaves Billing out.
+// Anthony, 5 December 2026: "Auth diagnostics - wtf is this". The drawn client menu leaves it out too (Admin's stays).
+const AUTH_ITEM = `<SubNavItem label={t('authDiagnostics')} href="/app/settings/auth-diagnostics" isActive={activeItem === 'Auth Diagnostics' || pathname.startsWith('/app/settings/auth-diagnostics')} onClick={() => setActiveItem('Auth Diagnostics')} />`;
+const BILLING_ITEM = `<NavItem icon={CreditCard} label={t('billing')} href="/app/settings/billing"\n      isActive={pathname.startsWith('/app/settings/billing')} onClick={() => setActiveItem('Billing')} />`;
+const HEADER_ORG = [[`[t("organization"), t("teamMembers")]`, `["Settings", t("teamMembers")]`], [`[t("organization")]`, `["Settings"]`]];
+const TEAM_LINE = `<SubNavItem label={t('teamMembers')}`;
+const WEBSITES_LINE = `<SubNavItem label="Your company" href="/app/settings/company" isActive={activeItem === 'Organization Company'} onClick={() => setActiveItem('Organization Company')} />\n      <SubNavItem label="Your websites" href="/app/settings/websites" isActive={activeItem === 'Organization Websites'} onClick={() => setActiveItem('Organization Websites')} />\n      `;
+// Way 1 (the three ways, 5 December 2026): the lists sit on Visibility's pages, so its website menu gets the two pages
+// that don't exist today. Tracked searches under Organic search, Classifications under Site.
+const SITE_PAGES_FILE = path.join(ROOT, "src/app/(dashboard)/app/sites/_components/sitePages.ts");
+const AUDIT_PAGE = `{ id: "siteAudit", group: "site", segment: "audit", built: true },`;
+const KEYWORDS_PAGE = `{ id: "keywordsAll", group: "keywords", segment: "keywords", built: true, count: "keywords" },`;
+const MESSAGES = path.join(ROOT, "messages/en.json");
+await build({
+  entryPoints: [path.join(HERE, "src/main.tsx")],
+  outfile: path.join(HERE, "out/board.js"),
+  bundle: true, platform: "browser", format: "iife", jsx: "automatic", minify: true,
+  logLevel: "warning", tsconfig: path.join(ROOT, "tsconfig.json"), absWorkingDir: ROOT,
+  nodePaths: [path.join(ROOT, "node_modules")],
+  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+  loader: { ".json": "json" },
+  plugins: [{ name: "stubs", setup(b) {
+    const pattern = new RegExp(`^(${Object.keys(STUBBED).map((n) => n.replace(/[/.@-]/g, (c) => `\\${c}`)).join("|")})$`);
+    b.onResolve({ filter: pattern }, (args) => ({ path: STUBBED[args.path] }));
+    b.onLoad({ filter: /SidebarNavTrees\.tsx$/ }, () => {
+      const source = fs.readFileSync(NAV, "utf8");
+      if (!source.includes(TEAM_LINE)) throw new Error("Team Members line moved: update the drawn Websites item");
+      if (!source.includes(ORG_LABEL)) throw new Error("Organization's label moved: update the drawn Settings name");
+      if (!source.includes(BILLING_ITEM)) throw new Error("The client's Billing item moved: update the drawn menu");
+      if (!source.includes(AUTH_ITEM)) throw new Error("The client's Auth Diagnostics item moved: update the drawn menu");
+      return { contents: source.replace(TEAM_LINE, WEBSITES_LINE + TEAM_LINE).replace(ORG_LABEL, `label="Settings"`).replace(BILLING_ITEM, "null").replace(AUTH_ITEM, ""), loader: "tsx", resolveDir: path.dirname(NAV) };
+    });
+    b.onLoad({ filter: /sites\/_components\/sitePages\.ts$/ }, () => {
+      const source = fs.readFileSync(SITE_PAGES_FILE, "utf8");
+      if (!source.includes(AUDIT_PAGE) || !source.includes(KEYWORDS_PAGE)) throw new Error("Visibility's menu pages moved: update Way 1's two new pages");
+      const contents = source
+        .replace(AUDIT_PAGE, `${AUDIT_PAGE}\n  { id: "siteClassifications", group: "site", segment: "classifications", built: true },`)
+        .replace(KEYWORDS_PAGE, `${KEYWORDS_PAGE}\n  { id: "keywordsTracked", group: "keywords", segment: "keywords/tracked", built: true },`);
+      return { contents, loader: "ts", resolveDir: path.dirname(SITE_PAGES_FILE) };
+    });
+    b.onLoad({ filter: /messages\/en\.json$/ }, () => {
+      const words = JSON.parse(fs.readFileSync(MESSAGES, "utf8"));
+      Object.assign(words.sites.menu.pages, { keywordsTracked: "Tracked searches", siteClassifications: "Classifications" });
+      // The kit's count says "5 classifications" today; the boards say Classifications, as the app names them elsewhere.
+      words.ui.tableBar.classifications = "{count, plural, =1 {# Classification} other {# Classifications}}";
+      return { contents: JSON.stringify(words), loader: "json" };
+    });
+    b.onLoad({ filter: /layout\/Header\.tsx$/ }, () => {
+      let source = fs.readFileSync(HEADER, "utf8");
+      for (const [from, to] of HEADER_ORG) {
+        if (!source.includes(from)) throw new Error(`Header's ${from} moved: update the drawn Settings name`);
+        source = source.replace(from, to);
+      }
+      return { contents: source, loader: "tsx", resolveDir: path.dirname(HEADER) };
+    });
+  } }],
+});
+console.log("built");

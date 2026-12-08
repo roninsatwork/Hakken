@@ -6,7 +6,10 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { resolveDecisionModes } from "./decisionRuns";
 import { readClassificationSetup, readHoldPages, ruleInputs } from "./pageClassifications";
 import { closeRoleRun, failureSummary, writeRunLine } from "./roleRuns";
-import { superAdminMutation, superAdminQuery } from "./tenantFunctions";
+import { adminMutation, superAdminMutation, tenantQuery } from "./tenantFunctions";
+import { assertAdminCanAccessCompany, getActiveCompanyId } from "./authz";
+import { chargeCreditsNow, creditBalance, ensurePlanBatch, readCreditPrice } from "./creditLedger";
+import { creditsForUnits } from "./creditKinds";
 import { appError } from "./utils/appError";
 import { AUTO_CLASSIFY_DECISION, GROUPS_OFFERED, groupsStamp } from "./utils/autoClassify";
 import { AUTO_CLASSIFIER, AUTO_CLASSIFY_STALL_MS } from "./utils/autoClassifyAgent";
@@ -216,6 +219,53 @@ export const startAutoClassify = superAdminMutation({
   },
 });
 
+/**
+ * The Auto Classify button in Settings → Your websites → a website → Classify pages: a company admin's own press, on
+ * their company's own website. It's charged by the page asked about (`autoClassify`), refused before it starts when the
+ * company hasn't the credits (docs/plans/active/clients-mix-build-plan-2026-12-05.md). Admin's button charges nothing.
+ */
+export const startMyAutoClassify = adminMutation({
+  args: { companyWebsiteId: v.id("companyWebsites") },
+  returns: startOutcome,
+  handler: async (ctx, args) => {
+    const hold = await ownedHold(ctx, args.companyWebsiteId);
+    assertAdminCanAccessCompany(ctx.user, hold.companyId, "That website is no longer held by this company.");
+    const now = Date.now();
+    const pages = (await autoWorkOf(ctx, hold)).toAsk.length;
+    await ensurePlanBatch(ctx, hold.companyId, now);
+    const cost = creditsForUnits(await readCreditPrice(ctx, "autoClassify"), pages);
+    const left = await creditBalance(ctx, hold.companyId);
+    if (cost > 0 && left < cost) {
+      throw appError("CONFLICT", `Sorting these ${pages.toLocaleString("en-GB")} pages costs ${cost} ${cost === 1 ? "credit" : "credits"}, and you have ${Math.max(0, left)}. Ask for a pack to get more.`);
+    }
+    const outcome = await beginSiteRun(ctx, hold, "BUTTON");
+    const state = outcome === "STARTED"
+      ? await ctx.db.query("autoClassifyRuns").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first()
+      : null;
+    if (state?.agentRunId && state.total > 0) {
+      await chargeCreditsNow(ctx, {
+        companyId: hold.companyId,
+        kind: "autoClassify",
+        runKey: `autoClassify:${state.agentRunId}`,
+        how: "byHand",
+        userId: ctx.userId,
+        websiteId: hold.websiteId,
+        agentRunId: state.agentRunId,
+      }, state.total, {}, now);
+    }
+    await ctx.db.insert("auditLogs", {
+      actorId: ctx.userId,
+      actionType: "START_AUTO_CLASSIFY",
+      entityId: hold._id,
+      entityType: "companyWebsites",
+      companyId: hold.companyId,
+      metadata: JSON.stringify({ outcome, from: "SETTINGS" }),
+      timestamp: now,
+    });
+    return outcome;
+  },
+});
+
 /** One website's run for the agent's own Run button in Agents (`runAutoClassifyNow`). */
 export const startForWebsite = internalMutation({
   args: { companyWebsiteId: v.id("companyWebsites") },
@@ -238,13 +288,20 @@ const runShape = v.object({
   stopped: v.union(v.string(), v.null()),
 });
 
-/** What the Page classification screen shows of Auto Classify: whether it can run, and its last run. */
-export const autoClassifyStatus = superAdminQuery({
+/**
+ * What the Page classification screen shows of Auto Classify: whether it can run, and its last run. Admin's screen and a
+ * company admin's Classify pages, for their company's own websites.
+ */
+export const autoClassifyStatus = tenantQuery({
   args: { companyWebsiteId: v.id("companyWebsites") },
   returns: v.union(v.null(), v.object({ readiness: v.union(v.literal("ON"), v.literal("DECISION_OFF"), v.literal("AGENT_OFF")), groupsLeftOut: v.number(), run: v.union(runShape, v.null()) })),
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold || isTrackedHold(hold)) return null;
+    // Anyone in the company reads it, as everyone sees Classify pages in Settings; only an admin presses it.
+    if (ctx.user.role !== "SUPER_ADMIN" && ctx.user.role !== "READ_ONLY" && getActiveCompanyId(ctx.user) !== hold.companyId) {
+      throw appError("NOT_FOUND", "That website is no longer held by this company.");
+    }
     const [ready, state, groups] = await Promise.all([
       readiness(ctx, hold.companyId),
       ctx.db.query("autoClassifyRuns").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first(),

@@ -139,6 +139,8 @@ export const CODE_FIRST_SECTIONS: ReadonlySet<string> = new Set<string>([
   "bing",
   // 21 November: the client Dashboard joined with its own rules (dashboard-way-1-plan-2026-11-21.md), its four numbers found in code.
   "dashboard",
+  // 7 December: the SEO Report joined with its own rules (insights-seo-report-plan-2026-12-07.md, phase 9), its moves found in code.
+  "insights",
 ]);
 /** Pages on the brief ahead of their section. */
 export const CODE_FIRST_PAGES: ReadonlySet<string> = new Set(["googleAnalytics.services"]);

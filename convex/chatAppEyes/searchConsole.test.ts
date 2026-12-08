@@ -25,8 +25,8 @@ import { SEARCH_CONSOLE_EYES } from "./searchConsole";
  * brief names. The reads are the fixtures, in the shapes the screens' reader helpers answer.
  */
 
-type Period = "lastWeek" | "lastMonth" | "last3Months" | "last12Months";
-const PERIODS: Period[] = ["lastWeek", "lastMonth", "last3Months", "last12Months"];
+type Period = "lastWeek" | "last2Weeks" | "lastMonth" | "last3Months" | "last12Months";
+const PERIODS: Period[] = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last12Months"];
 type Fixture = Record<string, unknown>;
 const at = <Shape = Fixture>(fixture: unknown, period: Period) => (fixture as Record<Period, Shape>)[period];
 
@@ -67,7 +67,8 @@ const indexing = readFixture("moreHandlesSearchConsoleIndexing") as {
 const choicesOf = (names: Record<string, string>) => Object.entries(names).map(([id, name]) => ({ id, name }));
 type Figures = { totals: { clicks: number; impressions: number } | null; previous: { clicks: number; impressions: number } | null };
 
-beforeEach(() => useFixedDay("2026-11-21"));
+/** Each period on the day its figures were read: Last 2 weeks on 6 December 2026, the others on 21 November. */
+beforeEach(({ task }) => useFixedDay(task.name.endsWith(": last2Weeks") ? "2026-12-06" : "2026-11-21"));
 afterEach(() => vi.useRealTimers());
 
 describe("every Search Console screen built on the server gives its own findings on More Handles' saved figures", () => {

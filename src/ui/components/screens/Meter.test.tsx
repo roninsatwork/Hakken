@@ -29,7 +29,7 @@ describe("Meter", () => {
    * visits by search, both drawn by hand until then.
    */
   it("draws a whole in parts, each its share of what the hairs between them leave", () => {
-    const { container } = render(<Meter size="md" parts={[{ key: "top", share: 0.25, colour: "#f97316" }, { key: "rest", share: 0.75, colour: "#3b82f6" }]} />);
+    const { container } = render(<Meter size="md" parts={[{ key: "top", share: 0.25, colour: "#f97316" }, { key: "rest", share: 0.75, colour: "#3b82f6" }]} lit={null} bind={() => ({})} />);
     const part = (key: string) => container.querySelector(`[data-share="${key}"]`) as HTMLElement;
     // The browser writes the sum its own way round: what matters is the share and the hair taken off.
     expect(part("top").style.width).toMatch(/^calc\(0\.25 \* \(100% - 2px\)\)$/);

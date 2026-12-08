@@ -9,7 +9,7 @@ import { holdFirstCheck, holdSearch, holdSearches } from "./holdLists";
 import { searchVerdict, searchVerdictValidator } from "./utils/trackingVerdicts";
 import { MAX_LIST, type Site } from "./websiteSiteRows";
 import { bucketOf, stepValidator } from "./siteFigures";
-import { dailyPositionsKeptFrom } from "./seoCollectionPolicy";
+import { SEO_COMPETITORS_PER_WEBSITE, dailyPositionsKeptFrom } from "./seoCollectionPolicy";
 
 /**
  * The searches chosen for a site and how it does on each, for the client's
@@ -174,8 +174,12 @@ export const searchPositions = moduleQuery({
   handler: async (ctx, args) => await readSearchPositions(ctx, args),
 });
 
-/** A website and its tracked websites at most: the owned one and the most a company can track beside it. */
-const MAX_SITES_ACROSS = 12;
+/**
+ * A website and its tracked websites at most: the owned one and the most a company can track beside it. It was 12
+ * until 7 December 2026, which left the 12th tracked website on off the chart (Anthony: "the cap is the number of
+ * tracked websites").
+ */
+const MAX_SITES_ACROSS = 1 + SEO_COMPETITORS_PER_WEBSITE;
 const searchPositionsAcrossArgs = {
   siteIds: v.array(v.id("companyWebsites")),
   keyword: v.string(),

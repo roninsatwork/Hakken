@@ -179,7 +179,7 @@ describe("A question you asked, as drawn on 25 November 2026", () => {
     await waitFor(() => expect(calls.track).toHaveBeenCalledWith({ siteId: "site_1", askId: "ask_1" }));
     cleanup();
     open({ ...ANSWERS, tracked: true });
-    expect(await screen.findByText("It's asked again at every check. You'll find it on Tracked questions and in Mentions. You track 11 questions, and you can track up to 25.")).toBeInTheDocument();
+    expect(await screen.findByText("It's asked again at every check. You'll find it on Tracked AI searches and in Mentions. You track 11 questions, and you can track up to 25.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Track this question" })).toBeNull();
   });
 
@@ -189,11 +189,11 @@ describe("A question you asked, as drawn on 25 November 2026", () => {
   });
 });
 
-// Tracked questions was redrawn with the client's own add, change and pause on 5 December 2026: its tests are in
+// Tracked AI searches was redrawn with the client's own add, change and pause on 5 December 2026: its tests are in
 // clientChangesLook.test.tsx, beside the board it holds to.
 
 describe("The section's menu", () => {
-  it("lists Ask AI assistants and Tracked questions under Your questions, and opens them with no questions set up", async () => {
+  it("lists Ask AI assistants and Tracked AI searches under Your questions, and opens them with no questions set up", async () => {
     nav.pathname = "/app/generative-search/site_1/tracked";
     answer({ "sites:getMySite": { ...SITE, counts: { ...SITE.counts, questionsSetUp: false } } });
     render(<GenerativeSiteLayout><p>The page itself</p></GenerativeSiteLayout>);

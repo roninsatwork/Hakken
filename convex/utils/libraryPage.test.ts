@@ -9,9 +9,12 @@ import {
   libraryPageFrom,
   librarySearchTerms,
   isReferenceSection,
+  keptArticleLines,
   librarySections,
   libraryUrlKey,
+  numberedLines,
   publicationFrom,
+  readerArticleText,
   titleWithoutSite,
 } from "./libraryPage";
 
@@ -169,5 +172,115 @@ describe("dates from a page's structured data", () => {
       + `<script type='application/ld+json'> {"@type":"WebPage"} </script></head><body></body></html>`;
     expect(structuredDataBlocks(html)).toEqual([NACHO, '{"@type":"WebPage"}']);
     expect(structuredDataBlocks("<p>No data here.</p>")).toEqual([]);
+  });
+});
+
+/**
+ * Keeping only the article (helpful-content-whole-article-2026-12-06.md):
+ * the model is shown the page as numbered lines and names the first and last
+ * of the article; anything else keeps the page whole.
+ */
+describe("only the article", () => {
+  const ARTICLE_WORDS = Array.from({ length: 30 }, () => "Cover a topic from every side, and link the pages to each other.").join(" ");
+  const PAGE = [
+    "- [Blog](https://neilpatel.com/blog/)",
+    "",
+    "# Topical Authority",
+    "",
+    ARTICLE_WORDS,
+    "",
+    "## Related Content You Might Like",
+  ].join("\n");
+
+  test("the model sees each line with its number, blank lines left out but counted", () => {
+    expect(numberedLines(PAGE).split("\n").map((line) => line.slice(0, 12))).toEqual([
+      "1: - [Blog](",
+      "3: # Topical",
+      "5: Cover a t",
+      "7: ## Relate",
+    ]);
+    expect(numberedLines(`${"x".repeat(500)}`)).toHaveLength("1: ".length + 200);
+  });
+
+  test("the lines it names are kept, first to last, and nothing around them", () => {
+    expect(keptArticleLines(PAGE, 5, 5)).toBe(ARTICLE_WORDS);
+    expect(keptArticleLines(PAGE, 3, 6)).toBe(`# Topical Authority\n\n${ARTICLE_WORDS}`);
+  });
+
+  test("lines inside the article it says aren't the article go too: an embedded post, one by one or as a run", () => {
+    const withPost = [
+      ARTICLE_WORDS,
+      "",
+      "Twitter Embed",
+      "",
+      "[Visit this post on X](https://x.com/rustybrick/status/1)",
+      "",
+      "Follow",
+      "",
+      ARTICLE_WORDS,
+    ].join("\n");
+    expect(keptArticleLines(withPost, 1, 9, [[3, 7]])).toBe(`${ARTICLE_WORDS}\n\n${ARTICLE_WORDS}`);
+    expect(keptArticleLines(withPost, 1, 9, [3, 5, 7])).toBe(`${ARTICLE_WORDS}\n\n${ARTICLE_WORDS}`);
+    // Anything else in "drop" is passed over.
+    expect(keptArticleLines(withPost, 1, 9, "3-7")).toContain("Twitter Embed");
+    expect(keptArticleLines(withPost, 1, 9, [[7, 3], "x", 2.5])).toContain("Follow");
+  });
+
+  test("lines that aren't on the page, or too few words to be the article, keep the page whole", () => {
+    for (const [first, last] of [[0, 5], [6, 5], [5, 8], [5.5, 6], ["5", 6], [undefined, 5], [7, 7]] as Array<[unknown, unknown]>) {
+      expect(keptArticleLines(PAGE, first, last)).toBeNull();
+    }
+  });
+});
+
+/** What a reader sees of the article (helpful-content-whole-article-2026-12-06.md, W3): its text alone, in Hakken's layout. */
+describe("the article as readers see it", () => {
+  test("no pictures, linked or not, and a link is its words", () => {
+    const body = [
+      "![Google Jail](https://images.seroundtable.com/google-jail.jpg)",
+      "",
+      "[![](https://images.seroundtable.com/author.jpg)](https://www.seroundtable.com/author/barry-schwartz)",
+      "",
+      "Marie Haynes first posted about this on [X](https://x.com/Marie_Haynes/status/2107574453966148024).",
+      "",
+      "See [Google's guide (2026)](https://developers.google.com/search/docs/(guide)) and [this \"page\"](https://example.com \"its title\").",
+    ].join("\n");
+    expect(readerArticleText(body)).toBe([
+      "Marie Haynes first posted about this on X.",
+      "",
+      "See Google's guide (2026) and this \"page\".",
+    ].join("\n"));
+  });
+
+  test("a heading is never also bold, forced line breaks and lines with nothing to read go", () => {
+    const body = [
+      "## **Key Takeaways**",
+      "",
+      "Oct 3, 2025\\",
+      "Updated May 7, 2026",
+      "",
+      "·",
+      "",
+      "—",
+      "",
+      "https://neilpatel.com/blog/topical-authority/",
+      "",
+      "",
+      "",
+      "- Cover a topic from every side.",
+    ].join("\n");
+    expect(readerArticleText(body)).toBe("## Key Takeaways\n\nOct 3, 2025\nUpdated May 7, 2026\n\n- Cover a topic from every side.");
+  });
+
+  test("an opening heading that only repeats the page's title goes; any other heading stays", () => {
+    const body = "## Topical Authority: How to Dominate Google Rankings in 2026\n\nCover a topic from every side.";
+    expect(readerArticleText(body, "Topical Authority — How to Dominate Google Rankings in 2026")).toBe("Cover a topic from every side.");
+    expect(readerArticleText(body, "Quality at Google")).toBe(body);
+    expect(readerArticleText(body)).toBe(body);
+  });
+
+  test("an article that was already plain text is left as it was", () => {
+    const plain = "## The four pillars of quality\n\nQuality is judged on the whole site.\n\n- One\n- Two";
+    expect(readerArticleText(plain)).toBe(plain);
   });
 });

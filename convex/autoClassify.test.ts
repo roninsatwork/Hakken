@@ -297,4 +297,42 @@ describe("Auto Classify", () => {
     expect(run?.costUsd).toBeCloseTo(0.003, 6);
     expect(run).toMatchObject({ inputTokens: 4_700, outputTokens: 450 });
   });
+
+  test("a company admin's press in Settings is charged by the page checked, and refused without the credits", async () => {
+    const t = harness();
+    const s = await setUp(t, { on: true });
+    await s.create("Hinges", [{ kind: "STARTS_WITH", value: "/hinges/" }], "Pages for hinges.");
+    const { adminId, otherAdminId } = await t.run(async (ctx) => {
+      const otherId = await ctx.db.insert("companies", { name: "Other", createdAt: Date.now() });
+      return {
+        adminId: await ctx.db.insert("users", { name: "Admin", email: "admin@morehandles.test", role: "ADMIN", companyId: s.companyId, createdAt: Date.now() }),
+        otherAdminId: await ctx.db.insert("users", { name: "Other", email: "admin@other.test", role: "ADMIN", companyId: otherId, createdAt: Date.now() }),
+      };
+    });
+    const charges = () => t.run(async (ctx) => (await ctx.db.query("creditCharges").collect()).filter((charge) => charge.kind === "autoClassify"));
+
+    // Another company's admin can't press it on this website.
+    await expect(t.withIdentity({ subject: otherAdminId }).mutation(api.autoClassifyStart.startMyAutoClassify, { companyWebsiteId: s.siteId })).rejects.toThrow();
+
+    // Seven pages no rule catches, at a credit for every 100 (clients-mix-build-plan-2026-12-05.md): one credit.
+    expect(await t.withIdentity({ subject: adminId }).mutation(api.autoClassifyStart.startMyAutoClassify, { companyWebsiteId: s.siteId })).toBe("STARTED");
+    expect((await charges()).map((charge) => ({ creditsOut: charge.creditsOut, units: charge.units, userId: charge.userId }))).toEqual([{ creditsOut: 1, units: 7, userId: adminId }]);
+  });
+
+  test("Admin's button charges nothing, and a company with no credits is refused before anything starts", async () => {
+    const t = harness();
+    const s = await setUp(t, { on: true });
+    await s.create("Hinges", [{ kind: "STARTS_WITH", value: "/hinges/" }], "Pages for hinges.");
+    const adminId = await t.run(async (ctx) => {
+      await ctx.db.insert("creditSettings", { key: "platform", planCredits: 0, creditCoversUsd: 0.05, updatedAt: Date.now() } as never);
+      return await ctx.db.insert("users", { name: "Admin", email: "admin@morehandles.test", role: "ADMIN", companyId: s.companyId, createdAt: Date.now() });
+    });
+
+    await expect(t.withIdentity({ subject: adminId }).mutation(api.autoClassifyStart.startMyAutoClassify, { companyWebsiteId: s.siteId }))
+      .rejects.toThrow(/costs 1 credit, and you have 0/);
+    expect(await stateOf(t, s.siteId)).toBeNull();
+
+    expect(await s.as.mutation(api.autoClassifyStart.startAutoClassify, { companyWebsiteId: s.siteId })).toBe("STARTED");
+    expect(await t.run(async (ctx) => (await ctx.db.query("creditCharges").collect()).length)).toBe(0);
+  });
 });

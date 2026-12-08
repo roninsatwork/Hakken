@@ -1,0 +1,44 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire("/Users/ants/Projects/Kakken/package.json");
+const { chromium } = require("playwright");
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
+const HOST_PAGE = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/kit.css"><script src="/out/board.js"></script></head><body style="margin:0"><div id="live"></div></body></html>`;
+const http = await import("node:http");
+const server = http.createServer((req, res) => {
+  const url = req.url.split("?")[0];
+  if (url === "/") { res.writeHead(200, { "content-type": "text/html" }); return res.end(HOST_PAGE); }
+  if (url === "/kit.css") { res.writeHead(200, { "content-type": "text/css" }); return res.end(fs.readFileSync(KIT)); }
+  if (url === "/out/board.js") { res.writeHead(200, { "content-type": "text/javascript" }); return res.end(fs.readFileSync(path.join(HERE, "out/board.js"))); }
+  console.log("404", url); res.writeHead(404); res.end();
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const browser = await chromium.launch({ channel: "chrome" });
+for (const view of ["way1", "way2", "way3"]) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 806 } });
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.evaluate((v) => window.HakkenHoverBoards.mount(document.getElementById("live"), v), view);
+  await page.waitForTimeout(800);
+  const squares = await page.locator("[data-square]").all();
+  const headerBottom = await page.evaluate(() => Math.max(...[...document.querySelectorAll('[data-part="from-to-grid"] > div > span.text-center')].map((e) => e.getBoundingClientRect().bottom)));
+  const faults = [];
+  for (const square of squares) {
+    const id = await square.getAttribute("data-square");
+    await square.hover();
+    await page.waitForTimeout(60);
+    const box = await page.evaluate(() => { const r = document.querySelector('[data-part="mouse-readout"] > div')?.getBoundingClientRect(); return r ? { l: r.left, r: r.right, t: r.top, b: r.bottom, rows: document.querySelectorAll('[data-part="mouse-readout"] [data-readout-head]').length } : null; });
+    const outline = await square.evaluate((e) => getComputedStyle(e).outlineColor);
+    if (!box) { faults.push(`${id}: no hover`); continue; }
+    if (box.l < 0 || box.r > 1200 || box.b > 806) faults.push(`${id}: off the board ${JSON.stringify(box)}`);
+    if (box.t < headerBottom) faults.push(`${id}: covers the names`);
+    if (outline === "rgba(0, 0, 0, 0)") faults.push(`${id}: no outline`);
+  }
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(60);
+  const gone = await page.evaluate(() => !document.querySelector('[data-part="mouse-readout"]'));
+  console.log(view, squares.length, "squares", faults.length ? faults.join(" | ") : "all fine", gone ? "· goes when the mouse leaves" : "· STAYS after leaving");
+  await page.close();
+}
+await browser.close(); server.close();

@@ -262,26 +262,37 @@ export const setHoldBrandNames = superAdminMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
-    const read = args.names.length === 0 ? { ok: true as const, names: [] } : readBrandNames(args.names);
-    if (!read.ok) throw appError("INVALID_INPUT", BRAND_NAME_MESSAGES[read.problem]);
-    const before = await writeProfile(ctx, hold, { brandNames: read.names });
-    const website = await ctx.db.get(hold.websiteId);
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "SET_HOLD_BRAND_NAMES",
-      entityId: hold._id,
-      entityType: "companyWebsites",
-      companyId: hold.companyId,
-      metadata: JSON.stringify({
-        host: website?.host ?? "",
-        before: (before?.brandNames ?? []).map((entry) => entry.name),
-        after: read.names.map((entry) => entry.name),
-      }),
-      timestamp: Date.now(),
-    });
+    await saveBrandNames(ctx, hold, args.names, ctx.userId);
     return null;
   },
 });
+
+type NameInput = { name: string; isPrimary?: boolean; kind?: "NAME" | "MISSPELLING" };
+
+/**
+ * Save a website's names, checked and audited: Admin's save and a client's own (`siteSettings.ts`) both come here, so
+ * the two can't drift apart.
+ */
+export async function saveBrandNames(ctx: MutationCtx, hold: Doc<"companyWebsites">, names: readonly NameInput[], userId: Id<"users">, from?: string) {
+  const read = names.length === 0 ? { ok: true as const, names: [] } : readBrandNames([...names]);
+  if (!read.ok) throw appError("INVALID_INPUT", BRAND_NAME_MESSAGES[read.problem]);
+  const before = await writeProfile(ctx, hold, { brandNames: read.names });
+  const website = await ctx.db.get(hold.websiteId);
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "SET_HOLD_BRAND_NAMES",
+    entityId: hold._id,
+    entityType: "companyWebsites",
+    companyId: hold.companyId,
+    metadata: JSON.stringify({
+      host: website?.host ?? "",
+      before: (before?.brandNames ?? []).map((entry) => entry.name),
+      after: read.names.map((entry) => entry.name),
+      ...(from ? { from } : {}),
+    }),
+    timestamp: Date.now(),
+  });
+}
 
 /**
  * Set what one of the company's own websites' business is and where it
@@ -298,29 +309,40 @@ export const setHoldBusinessProfile = superAdminMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
-    if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "A tracked website's business is not this company's to describe.");
-    const tidy = (value: string | null, most: number, tooLong: string) => {
-      const read = (value ?? "").replace(/\s+/g, " ").trim();
-      if (read.length > most) throw appError("INVALID_INPUT", tooLong);
-      return read.length > 0 ? read : undefined;
-    };
-    const sector = tidy(args.sector, MAX_PROFILE_LABEL, "That is too long for a sector.");
-    const marketLabel = tidy(args.marketLabel, MAX_PROFILE_LABEL, "That is too long for a market.");
-    const businessDescription = tidy(args.description, MAX_BUSINESS_DESCRIPTION, `Keep what the business does to ${MAX_BUSINESS_DESCRIPTION} characters.`);
-    await writeProfile(ctx, hold, { sector, marketLabel, businessDescription });
-    const website = await ctx.db.get(hold.websiteId);
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "SET_HOLD_BUSINESS_PROFILE",
-      entityId: hold._id,
-      entityType: "companyWebsites",
-      companyId: hold.companyId,
-      metadata: JSON.stringify({ host: website?.host ?? "", sector, marketLabel, businessDescription }),
-      timestamp: Date.now(),
-    });
+    await saveBusinessProfile(ctx, hold, args, ctx.userId);
     return null;
   },
 });
+
+/** Save what an owned website's business is and where it sells, checked and audited: Admin's save and a client's own. */
+export async function saveBusinessProfile(
+  ctx: MutationCtx,
+  hold: Doc<"companyWebsites">,
+  args: { sector: string | null; marketLabel: string | null; description: string | null },
+  userId: Id<"users">,
+  from?: string,
+) {
+  if (isTrackedHold(hold)) throw appError("INVALID_INPUT", "A tracked website's business is not this company's to describe.");
+  const tidy = (value: string | null, most: number, tooLong: string) => {
+    const read = (value ?? "").replace(/\s+/g, " ").trim();
+    if (read.length > most) throw appError("INVALID_INPUT", tooLong);
+    return read.length > 0 ? read : undefined;
+  };
+  const sector = tidy(args.sector, MAX_PROFILE_LABEL, "That is too long for a sector.");
+  const marketLabel = tidy(args.marketLabel, MAX_PROFILE_LABEL, "That is too long for a market.");
+  const businessDescription = tidy(args.description, MAX_BUSINESS_DESCRIPTION, `Keep what the business does to ${MAX_BUSINESS_DESCRIPTION} characters.`);
+  await writeProfile(ctx, hold, { sector, marketLabel, businessDescription });
+  const website = await ctx.db.get(hold.websiteId);
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "SET_HOLD_BUSINESS_PROFILE",
+    entityId: hold._id,
+    entityType: "companyWebsites",
+    companyId: hold.companyId,
+    metadata: JSON.stringify({ host: website?.host ?? "", sector, marketLabel, businessDescription, ...(from ? { from } : {}) }),
+    timestamp: Date.now(),
+  });
+}
 
 /**
  * Add a spelling to the names a company knows its own website by, as taking

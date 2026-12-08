@@ -6,6 +6,7 @@ import { CHART_ENGAGEMENT_RAMP } from "@/src/ui/components/charts/chartPalette";
 import { ChartCard } from "./ChartCard";
 import { ChannelMap, type ChannelMapRow } from "./ChannelMap";
 import { Select } from "./Select";
+import { Tooltip } from "./Tooltip";
 
 /**
  * The Conversions map (docs/plans/active/conversion-charts-plan.md, agreed
@@ -175,15 +176,22 @@ export function ConversionsMap({ title, hint, controls, columns, rows, count, co
             const href = hrefFor?.(pickedRow, column);
             const beforeText = compare && value.before !== null ? words.hoverBefore(count === "rate" ? pct(value.before) : fmt(value.before), note) : "";
             const figure = <span className="shrink-0 font-mono text-[13px] font-semibold tabular-nums text-foreground">{value.now > 0 ? text : "–"}{note ? <span className="ml-2 text-[11px] font-normal text-secondary">{note}</span> : null}</span>;
+            // The row's sentence in the app's tooltip, the words its square says in the wide layout: never the browser's
+            // grey label (Anthony, 6 December 2026: "every chart needs a hover").
+            const said = words.hover(pickedRow, column, text, pickedRow.cells[at]) + beforeText;
             return (
-              <li key={column.key} className="flex flex-col gap-1" title={words.hover(pickedRow, column, text, pickedRow.cells[at]) + beforeText}>
-                <div className="flex items-center justify-between gap-3 text-[12px]">
-                  {href && value.now > 0 ? <a href={href} className="min-w-0 truncate text-foreground hover:underline">{column.name}</a> : <span className="min-w-0 truncate text-foreground">{column.name}</span>}
-                  {figure}
-                </div>
-                <div className="h-2 w-full rounded-[3px] bg-foreground/10">
-                  {value.now > 0 ? <div className="h-2 rounded-[3px]" style={{ width: `${Math.max(2, Math.round(100 * (top > 0 ? value.now / top : 0)))}%`, backgroundColor: shadeOf(share) }} /> : null}
-                </div>
+              <li key={column.key}>
+                <Tooltip label={said} className="relative flex w-full flex-col">
+                  <div data-conversions-bar="" className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between gap-3 text-[12px]">
+                      {href && value.now > 0 ? <a href={href} className="min-w-0 truncate text-foreground hover:underline">{column.name}</a> : <span className="min-w-0 truncate text-foreground">{column.name}</span>}
+                      {figure}
+                    </div>
+                    <div className="h-2 w-full rounded-[3px] bg-foreground/10">
+                      {value.now > 0 ? <div className="h-2 rounded-[3px]" style={{ width: `${Math.max(2, Math.round(100 * (top > 0 ? value.now / top : 0)))}%`, backgroundColor: shadeOf(share) }} /> : null}
+                    </div>
+                  </div>
+                </Tooltip>
               </li>
             );
           })}
@@ -201,7 +209,6 @@ export function ConversionsMap({ title, hint, controls, columns, rows, count, co
           conversionsWord={() => ""}
           legend={{ ...(words.figures ? { visits: words.figures } : {}), shades: words.shades, empty: words.empty }}
           headingTooltips
-          cellTooltips
           columnHovers={columns.map((column) => column.hover)}
         />}
       </div>

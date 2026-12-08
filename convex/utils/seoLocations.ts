@@ -20,13 +20,20 @@
  * name. One place list, two ways of naming it, so a client's chosen location
  * reaches every kind of collection without a second picker.
  */
-export type SeoLocation = { code: number; label: string; countryIso: string; city?: string };
+export type SeoLocation = {
+  code: number;
+  label: string;
+  countryIso: string;
+  city?: string;
+  /** Said with "the" in a sentence: "checked on Google from the United Kingdom". */
+  the?: true;
+};
 
 /** What an unset location resolves to, matching the registry's own defaults. */
 export const DEFAULT_LOCATION_CODE = 2826;
 
 export const SEO_LOCATIONS: readonly SeoLocation[] = [
-  { code: 2826, label: "United Kingdom", countryIso: "GB" },
+  { code: 2826, label: "United Kingdom", countryIso: "GB", the: true },
   { code: 1006886, label: "London, England", countryIso: "GB", city: "London" },
   { code: 1006654, label: "Birmingham, England", countryIso: "GB", city: "Birmingham" },
   { code: 1006974, label: "Manchester, England", countryIso: "GB", city: "Manchester" },

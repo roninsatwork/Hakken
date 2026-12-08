@@ -1,0 +1,9 @@
+# Visibility → Tracked websites → Compare with another website — the approved look (board "MixRivalMove" of docs/plans/assets/clients-add-websites/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Tracked websites
+  page-header: ‹the record's name›
+settings-card: Compare it with
+  select: Your website
+save

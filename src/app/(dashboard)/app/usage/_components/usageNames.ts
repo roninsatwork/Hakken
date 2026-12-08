@@ -40,6 +40,8 @@ export function sectionOfKind(kind: CreditKind): CreditSection | null {
     case "taskResearch":
       return "hakkenTasks";
     case "sees":
+    case "autoClassify":
+    case "autoSetup":
       return null;
   }
 }

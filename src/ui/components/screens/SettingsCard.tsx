@@ -27,6 +27,37 @@ import { Button } from "./Button";
  */
 export type CardFold = { open: boolean; onToggle: () => void; summary?: string };
 
+/**
+ * The row a fold opens and closes from: its title in small capitals as the button, an optional summary cut to the
+ * line while it's closed, and Search Console's chevron. `SettingsCard`'s folding card draws it inside its card, and
+ * `DetailsFold` draws it with no card round it, under a chart (the SEO Report, 7 December 2026). `tone` is the title's
+ * grey: the card's quiet muted, or the secondary grey a fold standing on the page needs to be read (6.1 to 1 against
+ * the page, where muted is 3.4 to 1; Anthony, 7 December 2026: "are you sure it's accessible").
+ */
+export function FoldButton({ title, open, onToggle, controls, summary, tone = "muted" }: {
+  title: string;
+  open: boolean;
+  onToggle: () => void;
+  /** The id of what it opens. */
+  controls: string;
+  summary?: string;
+  tone?: "muted" | "secondary";
+}) {
+  return (
+    <Button
+      variant="ghost"
+      aria-expanded={open}
+      aria-controls={controls}
+      onClick={onToggle}
+      className={cn("flex w-full items-center gap-4 rounded-none p-0 text-left hover:bg-transparent hover:text-foreground", tone === "muted" ? "text-muted" : "text-secondary")}
+    >
+      <span className="shrink-0 text-[13px] font-semibold uppercase tracking-[0.12em]">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-[13px] font-normal text-secondary">{open ? null : summary}</span>
+      <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden="true" />
+    </Button>
+  );
+}
+
 export function SettingsCard({ title, className, children, fold }: {
   title: string;
   className?: string;
@@ -38,17 +69,7 @@ export function SettingsCard({ title, className, children, fold }: {
     return (
       <section data-part="settings-card" className={cn("flex flex-col gap-3 rounded-[16px] border border-border-dim bg-card/40", fold.open ? "p-6" : "px-6 py-4", className)}>
         <h2 data-part-title className={cn("text-muted", fold.open && "mb-1")}>
-          <Button
-            variant="ghost"
-            aria-expanded={fold.open}
-            aria-controls={panelId}
-            onClick={fold.onToggle}
-            className="flex w-full items-center gap-4 rounded-none p-0 text-left text-muted hover:bg-transparent hover:text-foreground"
-          >
-            <span className="shrink-0 text-[13px] font-semibold uppercase tracking-[0.12em]">{title}</span>
-            <span className="min-w-0 flex-1 truncate text-[13px] font-normal text-secondary">{fold.open ? null : fold.summary}</span>
-            <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", fold.open && "rotate-180")} aria-hidden="true" />
-          </Button>
+          <FoldButton title={title} open={fold.open} onToggle={fold.onToggle} controls={panelId} summary={fold.summary} />
         </h2>
         {fold.open ? <div id={panelId} className="flex flex-col gap-3">{children}</div> : null}
       </section>

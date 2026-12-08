@@ -1,16 +1,22 @@
 "use client";
 
-import { useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { useQuery } from "convex/react";
+import { useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import { Swords } from "lucide-react";
+import { ArrowLeftRight, Plus, Swords, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { Change } from "@/src/ui/components/screens/Change";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { useTrackingPaths } from "../../../_components/trackingPaths";
 import { CUT_COLUMN, RecordLinkCell } from "../../_components/SiteCells";
 import { heldIcon } from "../../_components/siteGroups";
 import { MarkedHost } from "../../_components/SiteMark";
@@ -22,7 +28,7 @@ import { SiteSees } from "../../_components/SiteSees";
 import { sideBySideSeen } from "@/convex/utils/sees/eyeData/visibility";
 import { useSitePager } from "../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../_components/useSiteSort";
-import { useSiteParam, useSiteSearch, useSiteTicks } from "../../_components/useSiteParam";
+import { sharedSiteQuery, useSiteParam, useSiteSearch, useSiteTicks } from "../../_components/useSiteParam";
 import { ListDownload } from "../../_components/SiteDownloads";
 import { SiteViewSwitch } from "../../_components/SiteViewSwitch";
 import { YearChart } from "../../_components/YearChart";
@@ -71,6 +77,13 @@ function monthBefore(month: string): string {
  * then of the drawings "i think way 3"). This website beside the competitors it tracks: their last 12 months on one
  * chart, opening on organic traffic, then one lean table whose view switch picks where each stands at its newest check
  * or what each competitor did last month. Neither follows the dates, so the page has no dates menu.
+ *
+ * Since 5 December 2026 the company tracks its own websites here, where only a super admin could in Admin
+ * (clients-mix-build-plan-2026-12-05.md; drawn as `docs/plans/assets/clients-add-websites/look/mixRivals-1440.png`):
+ * Track a website opens its own page, and each tracked website's row has a move button, to compare it with another of
+ * the company's own websites instead (shown only where it has another), and a bin, to stop tracking it after a yes.
+ * People who can only read see none of them, and a tracked website's own page has none. The same page is copied inside
+ * the website's Settings as Tracked websites (`trackingPaths.ts`), with no eye and no row opening a page outside Settings.
  */
 export default function SiteSideBySidePage() {
   const t = useTranslations("sites.sideBySide");
@@ -79,6 +92,15 @@ export default function SiteSideBySidePage() {
   const site = useSite();
   const router = useRouter();
   const recordHref = useSiteRecordHref(siteId);
+  const query = sharedSiteQuery(useSearchParams());
+  const paths = useTrackingPaths(siteId);
+  const room = useQuery(api.siteTracking.trackedWebsiteRoom, { siteId });
+  const stopTracking = useMutation(api.siteTracking.stopTrackingMine);
+  const { run, isBusy } = useAdminAction({ scope: "sites-stop-tracking" });
+  const [stopping, setStopping] = useState<{ siteId: string; host: string } | null>(null);
+  // Changes are made from one of the company's own websites, by someone who can do more than read.
+  const canChange = useCanWriteHere() && site?.relationship === "OWNED";
+  const canMove = (room?.owned.length ?? 0) > 1;
   const year = useYearSeries(siteId, "tracked");
   const figures = useQuery(api.siteCharts.siteAndRivals, { siteId });
   const rivals = useQuery(api.siteCompetitors.listRivals, { siteId });
@@ -118,11 +140,37 @@ export default function SiteSideBySidePage() {
     ? moves.reduce<string | null>((newest, row) => (row.lastCheck && (!newest || row.lastCheck > newest) ? row.lastCheck : newest), null)
     : null;
 
-  // A competitor opens its own page; this site is the one being read.
+  // A competitor opens its own page; this site is the one being read. Inside Settings it opens nothing, so nobody leaves.
   const rivalHref = (host: string): string | null => {
+    if (paths.inSettings) return null;
     const hold = site?.rivals.find((entry) => entry.host === host);
     return hold ? recordHref({ kind: "rival", rivalId: hold.siteId }) : null;
   };
+  // A tracked website's move and stop buttons; the website itself has none.
+  const actionsColumn = (holdOf: (row: { host: string }) => string | null) => (canChange ? [{
+    key: "actions",
+    hiddenHeader: t("columns.actions"),
+    align: "right" as const,
+    className: "w-px",
+    cell: (row: { host: string }) => {
+      const hold = holdOf(row);
+      if (!hold) return null;
+      return (
+        <RowActions alwaysVisible>
+          {canMove ? (
+            <RowIconButton label={t("moveTip", { host: row.host })} navigates onClick={() => router.push(`${paths.moveWebsite}${query}${query ? "&" : "?"}website=${hold}`)}>
+              <ArrowLeftRight className="h-4 w-4" />
+            </RowIconButton>
+          ) : null}
+          <RowIconButton label={t("stopTip", { host: row.host })} onClick={() => setStopping({ siteId: hold, host: row.host })}>
+            <Trash2 className="h-4 w-4" />
+          </RowIconButton>
+        </RowActions>
+      );
+    },
+  }] : []);
+  const rivalHold = (row: { host: string }) => site?.rivals.find((entry) => entry.host === row.host)?.siteId ?? null;
+
   const websiteCell = (host: string, isYou: boolean) => {
     const href = isYou ? null : rivalHref(host);
     const className = `text-[13px] text-foreground ${isYou ? "font-medium" : ""}`;
@@ -150,8 +198,16 @@ export default function SiteSideBySidePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader icon={<Swords className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
-      <SiteSees screen="competitors" seen={rivals && sideBySideSees(rivals, (host) => site?.holds.find((entry) => entry.host === host)?.siteId ?? null)} data={seen} />
+      <PageHeader
+        icon={<Swords className="h-5 w-5 text-brand" />}
+        title={t("title")}
+        // Inside Settings a row opens nothing, so the line doesn't say to click one.
+        description={paths.inSettings ? t("descriptionSettings") : t("description")}
+        action={canChange ? (
+          <PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${paths.trackWebsite}${query}`)}>{t("track")}</PagePrimaryAction>
+        ) : undefined}
+      />
+      {paths.inSettings ? null : <SiteSees screen="competitors" seen={rivals && sideBySideSees(rivals, (host) => site?.holds.find((entry) => entry.host === host)?.siteId ?? null)} data={seen} />}
 
       <YearChart
         dated={false}
@@ -186,13 +242,15 @@ export default function SiteSideBySidePage() {
             { key: "change", header: head("change", changeHint), align: "right", sortable: true, cell: (row) => <Change by={row.change} format={formatNumber} /> },
             { key: "keywords", header: head("keywords", t("columns.keywordsHint")), align: "right", sortable: true, cell: (row) => number(row.keywords) },
             { key: "domains", header: head("domains", t("columns.domainsHint")), align: "right", sortable: true, cell: (row) => number(row.referringDomains) },
+            ...actionsColumn((row) => (standRows.find((one) => one.host === row.host)?.isYou ? null : rivalHold(row))),
           ]}
         />
       ) : (
         <DataTable
           rows={movePager.pageRows}
           rowKey={(row) => row.siteId}
-          onRowClick={(row) => router.push(recordHref({ kind: "rival", rivalId: row.siteId }))}
+          onRowClick={(row) => { if (!paths.inSettings) router.push(recordHref({ kind: "rival", rivalId: row.siteId })); }}
+          rowClickable={() => !paths.inSettings}
           search={{ value: search, onChange: setSearch, placeholder: t("findCompetitor") }}
           filters={filters}
           cardHeader={<TableBar footer={movePager.footer} noun="websites" {...(lastCheck ? { description: t("notChecked", { day: formatDay(lastCheck) }) } : {})} actions={<ListDownload fileName={`${site?.host ?? "site"}-tracked-websites-last-month`} rows={moved.rows ?? []} columns={[{ header: t("columns.competitor"), value: (row) => row.host }, { header: t("columns.newHint"), value: (row) => row.newSearches }, { header: t("columns.climbedHint"), value: (row) => row.climbed }, { header: t("columns.fellHint"), value: (row) => row.fell }, { header: changeHint, value: (row) => row.change }]} />} />}
@@ -205,9 +263,26 @@ export default function SiteSideBySidePage() {
             { key: "climbed", header: head("climbed", t("columns.climbedHint")), align: "right", sortable: true, cell: (row) => number(row.climbed) },
             { key: "fell", header: head("fell", t("columns.fellHint")), align: "right", sortable: true, cell: (row) => number(row.fell) },
             { key: "change", header: head("change", changeHint), align: "right", sortable: true, cell: (row) => <Change by={row.change} format={formatNumber} /> },
+            ...actionsColumn((row) => moveRows.find((one) => one.host === row.host)?.siteId ?? null),
           ]}
         />
       )}
+
+      <ConfirmationModal
+        isOpen={stopping !== null}
+        onClose={() => setStopping(null)}
+        title={t("stopConfirm.title", { host: stopping?.host ?? "" })}
+        cancelLabel={t("stopConfirm.keep")}
+        confirmLabel={t("stopConfirm.stop")}
+        isSubmitting={isBusy("stop")}
+        onConfirm={async () => {
+          if (!stopping) return;
+          const outcome = await run(() => stopTracking({ siteId: stopping.siteId as Id<"companyWebsites"> }), { key: "stop", fallbackMessage: t("stopConfirm.failed") });
+          if (outcome.ok) setStopping(null);
+        }}
+      >
+        <p>{t("stopConfirm.body")}</p>
+      </ConfirmationModal>
     </div>
   );
 }

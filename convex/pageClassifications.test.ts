@@ -122,6 +122,29 @@ describe("page classifications", () => {
     expect((await s.pages(siteId, { page: 9, rows: 3 }))?.page).toBe(3);
   });
 
+  test("Settings' tick list and headings: the Classifications ticked, and either way round over the whole list", async () => {
+    const t = harness();
+    const { siteId, superId, adminId } = await setUp(t);
+    const s = asSuper(t, superId);
+    const hub = await s.create(siteId, "Content hub", [{ kind: "STARTS_WITH", value: "/hub/" }]);
+    const journal = await s.create(siteId, "Journal", [{ kind: "SITEMAP_FILE", value: "post-sitemap.xml" }]);
+    // A company's own admin reads it, as Settings → Your websites → Classify pages does (clients-mix-build-plan-2026-12-05.md).
+    const admin = t.withIdentity({ subject: adminId });
+    const read = (extra: Record<string, unknown>) =>
+      admin.query(api.pageClassifications.pageClassificationPages, { companyWebsiteId: siteId, page: 1, rows: 25, ...extra });
+
+    const ticked = await read({ ticked: [journal, "NOT_SORTED"] });
+    expect(ticked?.rows.map((row) => row.page)).toEqual(["/ai-agency/", "/", "/venture-studio/", "/author/anthony/", "/our-new-office/"]);
+    expect((await read({ ticked: [hub] }))?.total).toBe(3);
+    // Nothing ticked shows nothing.
+    expect((await read({ ticked: [] }))?.total).toBe(0);
+
+    expect((await read({ ticked: [hub], sort: "page" }))?.rows.map((row) => row.page)).toEqual(["/hub/bad-websites/", "/hub/guides/seo/", "/hub/kapferer-brand-identity-prism/"]);
+    expect((await read({ sort: "clicks", direction: "asc" }))?.rows.map((row) => row.clicks)).toEqual([2, 15, 40, 62, 122, 150, 414, 453]);
+    // Sorted over the whole list before it's paged.
+    expect((await read({ sort: "page", direction: "desc", rows: 2, page: 2 }))?.rows.map((row) => row.page)).toEqual(["/hub/kapferer-brand-identity-prism/", "/hub/guides/seo/"]);
+  });
+
   test("sets, changes and removes a page's classification; removing goes back to its line, or takes it out of the line", async () => {
     const t = harness();
     const { siteId, superId } = await setUp(t);
@@ -247,17 +270,25 @@ describe("page classifications", () => {
     await expect(s.as.mutation(api.pageClassifications.removeClassificationFromPage, { companyWebsiteId: rivalId, page: "/" })).rejects.toThrow(/tracked website/);
   });
 
-  test("a company admin can neither read nor set them: super admin only", async () => {
+  test("a company admin reads and sets their own company's, and never another company's", async () => {
     const t = harness();
-    const { siteId, superId, adminId } = await setUp(t);
+    const { siteId, otherSiteId, superId, adminId } = await setUp(t);
     const hub = await asSuper(t, superId).create(siteId, "Content hub", [{ kind: "STARTS_WITH", value: "/hub/" }]);
+    const theirs = await asSuper(t, superId).create(otherSiteId, "Their hub", [{ kind: "STARTS_WITH", value: "/hub/" }]);
     const admin = t.withIdentity({ subject: adminId });
 
-    await expect(admin.mutation(api.pageClassifications.createPageClassification, { companyWebsiteId: siteId, name: "Mine", type: "OTHER", lines: [] })).rejects.toThrow();
-    await expect(admin.mutation(api.pageClassifications.setPageClassification, { companyWebsiteId: siteId, classificationId: hub, pages: ["/"] })).rejects.toThrow();
-    await expect(admin.mutation(api.pageClassifications.removePageClassification, { companyWebsiteId: siteId, classificationId: hub })).rejects.toThrow();
-    await expect(admin.query(api.pageClassifications.pageClassificationPages, { companyWebsiteId: siteId, page: 1, rows: 15 })).rejects.toThrow();
-    await expect(admin.query(api.pageClassifications.pageClassificationList, { companyWebsiteId: siteId })).rejects.toThrow();
+    // Settings → Your websites (clients-mix-build-plan-2026-12-05.md): their own website, as Admin's screen.
+    await admin.mutation(api.pageClassifications.createPageClassification, { companyWebsiteId: siteId, name: "Mine", type: "OTHER", lines: [] });
+    await admin.mutation(api.pageClassifications.setPageClassification, { companyWebsiteId: siteId, classificationId: hub, pages: ["/"] });
+    expect(rowOf(await admin.query(api.pageClassifications.pageClassificationPages, { companyWebsiteId: siteId, page: 1, rows: 15 }), "/")).toMatchObject({ how: "BY_HAND" });
+    expect((await admin.query(api.pageClassifications.pageClassificationList, { companyWebsiteId: siteId }))?.classifications.map((row) => row.name).sort()).toEqual(["Content hub", "Mine"]);
+    await admin.mutation(api.pageClassifications.removePageClassification, { companyWebsiteId: siteId, classificationId: hub });
+
+    // Another company's website, the same host, is refused, read and write.
+    await expect(admin.mutation(api.pageClassifications.createPageClassification, { companyWebsiteId: otherSiteId, name: "Mine", type: "OTHER", lines: [] })).rejects.toThrow();
+    await expect(admin.mutation(api.pageClassifications.removePageClassification, { companyWebsiteId: otherSiteId, classificationId: theirs })).rejects.toThrow();
+    await expect(admin.query(api.pageClassifications.pageClassificationPages, { companyWebsiteId: otherSiteId, page: 1, rows: 15 })).rejects.toThrow();
+    await expect(admin.query(api.pageClassifications.pageClassificationList, { companyWebsiteId: otherSiteId })).rejects.toThrow();
   });
 
   test("another company's website is never read or written through this one", async () => {
@@ -480,10 +511,11 @@ describe("the suggested start", () => {
     expect(await s.as.mutation(api.pageClassifications.suggestPageClassifications, { companyWebsiteId: full })).toEqual({ created: 1, names: ["Content hub"], overLimit: 1 });
   });
 
-  test("super admin only, and never a competitor's", async () => {
+  test("the company's own admins and the super admin, and never a competitor's", async () => {
     const t = harness();
-    const { siteId, rivalId, superId, adminId } = await setUp(t);
-    await expect(t.withIdentity({ subject: adminId }).mutation(api.pageClassifications.suggestPageClassifications, { companyWebsiteId: siteId })).rejects.toThrow();
+    const { siteId, otherSiteId, rivalId, superId, adminId } = await setUp(t);
+    await expect(t.withIdentity({ subject: adminId }).mutation(api.pageClassifications.suggestPageClassifications, { companyWebsiteId: otherSiteId })).rejects.toThrow();
+    expect((await t.withIdentity({ subject: adminId }).mutation(api.pageClassifications.suggestPageClassifications, { companyWebsiteId: siteId })).created).toBeGreaterThan(0);
     await expect(t.withIdentity({ subject: superId }).mutation(api.pageClassifications.suggestPageClassifications, { companyWebsiteId: rivalId })).rejects.toThrow();
   });
 });

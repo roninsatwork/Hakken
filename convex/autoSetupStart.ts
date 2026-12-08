@@ -8,6 +8,7 @@ import { holdQuestions, holdSearches } from "./holdLists";
 import { holdProfileOf } from "./holdProfiles";
 import { closeRoleRun, writeRunLine } from "./roleRuns";
 import { spentToday } from "./seoCollectionLimits";
+import { ukDayStart } from "./creditKinds";
 import { companyCollectionSchedule } from "./seoScheduleService";
 import { superAdminMutation, superAdminQuery } from "./tenantFunctions";
 import { appError } from "./utils/appError";
@@ -115,6 +116,32 @@ export async function dayBudget(ctx: Reader): Promise<{ spent: number; cap: numb
   return { spent: agent ? await spentToday(ctx, agent._id) : 0, cap: dayCapOf(agent) };
 }
 
+/**
+ * A company's share of Auto Setup's day when it adds websites itself in Settings: a fifth of the day's ceiling, $2 of
+ * the $10 (clients-do-their-own-setup-plan-2026-12-05.md: "It has a daily limit for each company"), so one company can't
+ * use up every company's day. A placeholder until the cost audit. A run cost 33 US cents on 19 October, so it allows
+ * about six websites a day.
+ */
+export const COMPANY_DAY_SHARE = 0.2;
+/** The most of today's Auto Setup runs read to add up one company's spend: far more than a day's ceiling allows. */
+const TODAYS_RUNS_READ = 500;
+
+/**
+ * Whether a website a company adds in Settings can be set up now: Auto Setup is on, its day's ceiling isn't reached,
+ * and nor is the company's share of it. A website isn't added while it can't be, so none is left half set up.
+ */
+export async function addedSetupReadiness(ctx: Reader, companyId: Id<"companies">): Promise<Readiness> {
+  const ready = await readiness(ctx);
+  const agent = await findAutoSetup(ctx);
+  if (ready !== "ON" || !agent) return ready;
+  const runs = await ctx.db
+    .query("agentRuns")
+    .withIndex("by_agent_started", (q) => q.eq("agentId", agent._id).gte("startedAt", ukDayStart(Date.now())))
+    .take(TODAYS_RUNS_READ);
+  const spent = runs.filter((run) => run.companyId === companyId).reduce((total, run) => total + (run.costUsd ?? 0), 0);
+  return spent >= dayCapOf(agent) * COMPANY_DAY_SHARE ? "DAY_CAP" : "ON";
+}
+
 async function readiness(ctx: Reader): Promise<Readiness> {
   const agent = await findAutoSetup(ctx);
   if (agent && agent.isActive === false) return "AGENT_OFF";
@@ -192,30 +219,49 @@ const list = (all: string[]) => (all.length <= 1 ? all.join("") : `${all.slice(0
 
 export type StartOutcome = "STARTED" | "GOING" | "NOTHING" | Exclude<Readiness, "ON">;
 
+/** A website added while the company's run is going, put on the end of its list, with its pieces added to the bar. */
+async function joinRun(ctx: MutationCtx, state: Doc<"autoSetupRuns">, hold: HoldId): Promise<void> {
+  const work = await setupWorkOf(ctx, state.companyId);
+  const gaps = work.own.find((site) => site.hold._id === hold)?.gaps ?? [];
+  if (gaps.length === 0) return;
+  const pieces = ownPieces({ gaps, companyEmpty: false, rivals: 0, webSearchesLeft: Math.max(0, WEB_SEARCHES_PER_RUN - state.webSearches) });
+  await ctx.db.patch(state._id, { ownLeft: [...state.ownLeft, hold], total: state.total + 1, ...(state.pieces === undefined ? {} : { pieces: state.pieces + pieces }) });
+}
+
 /**
  * A company's run, under the agent: its first step, and its row for the
  * Websites tab. A run still going is left to go; one whose last step was lost
  * is closed and a new one starts from what is still empty.
  */
-export async function beginCompanyRun(ctx: MutationCtx, companyId: Id<"companies">, pressedBy: Id<"users"> | undefined): Promise<StartOutcome> {
+export async function beginCompanyRun(ctx: MutationCtx, companyId: Id<"companies">, pressedBy: Id<"users"> | undefined, only?: HoldId): Promise<StartOutcome> {
   const ready = await readiness(ctx);
   if (ready !== "ON") return ready;
   const now = Date.now();
   const state = await ctx.db.query("autoSetupRuns").withIndex("by_company", (q) => q.eq("companyId", companyId)).first();
-  if (state?.status === "WORKING" && now - state.lastStepAt < AUTO_SETUP_STALL_MS) return "GOING";
-  const work = await setupWorkOf(ctx, companyId);
-  if (!work.company || (work.ownToDo.length === 0 && work.rivals.length === 0 && !(await eventsToNameOf(ctx, companyId)))) return "NOTHING";
+  if (state?.status === "WORKING" && now - state.lastStepAt < AUTO_SETUP_STALL_MS) {
+    // A website added while a run is going joins it, after the websites before it: one run a company at a time.
+    if (only && !state.ownLeft.includes(only)) await joinRun(ctx, state, only);
+    return "GOING";
+  }
+  const whole = await setupWorkOf(ctx, companyId);
+  // A website added in Settings fills that website alone (Anthony, 5 December 2026: "adding a website only fills that
+  // website"): not the company's description, its other websites or its tracked websites' names.
+  const work = only ? { ...whole, ownToDo: whole.own.filter((site) => site.hold._id === only && site.gaps.length > 0), rivals: [], companyEmpty: false } : whole;
+  if (!work.company || (work.ownToDo.length === 0 && work.rivals.length === 0 && (only !== undefined || !(await eventsToNameOf(ctx, companyId))))) return "NOTHING";
   if (state?.status === "WORKING" && state.agentRunId) {
     await closeRoleRun(ctx, { runId: state.agentRunId, status: "FAILED", summary: "Its last step was lost. A new run carries on from what is still empty." });
   }
 
   const agentId = await ensureAutoSetup(ctx);
   const name = work.company.name;
+  const added = only ? work.ownToDo[0]?.host ?? "" : null;
   const runId = await ctx.db.insert("agentRuns", {
     agentId,
     triggerType: "EVENT",
-    objective: `Fill ${name}'s empty setup boxes: its own websites' names, profile, Google searches and AI questions, its description, and its tracked websites' names.`,
-    title: `Auto Setup: ${name}`,
+    objective: added !== null
+      ? `Fill the empty setup boxes of ${added}, a website ${name} added: its names, profile, Google searches and AI questions.`
+      : `Fill ${name}'s empty setup boxes: its own websites' names, profile, Google searches and AI questions, its description, and its tracked websites' names.`,
+    title: added !== null ? `Auto Setup: ${added}` : `Auto Setup: ${name}`,
     status: "QUEUED",
     companyId,
     startedAt: now,
@@ -230,7 +276,7 @@ export async function beginCompanyRun(ctx: MutationCtx, companyId: Id<"companies
     companyId,
     heading: "What there is to do",
     detail: [
-      "Started from the Auto Setup button.",
+      added !== null ? `Started when ${added} was added in Settings. Only ${added} is filled in.` : "Started from the Auto Setup button.",
       `${name} has ${count(sites, "website", "websites")}.`,
       ...work.ownToDo.filter((site) => site.gaps.length > 0).map((site) => `Empty on ${site.host}: ${list(site.gaps.map((gap) => GAP_WORDS[gap]))}.`),
       work.rivals.length > 0 ? `${count(work.rivals.length, "tracked website has", "tracked websites have")} no names.` : "",
@@ -249,6 +295,7 @@ export async function beginCompanyRun(ctx: MutationCtx, companyId: Id<"companies
     done: 0,
     ownLeft: work.ownToDo.map((site) => site.hold._id),
     rivalsLeft: work.rivals.map((site) => site.hold._id),
+    websitesOnly: only ? true : undefined,
     pieces: runPieces(work, rivalHolds, searchesAllowed),
     piecesDone: 0,
     doing: undefined,

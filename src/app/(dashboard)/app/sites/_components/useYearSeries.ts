@@ -23,15 +23,17 @@ export function byMonth(line: YearSeriesLine | null | undefined): Map<string, Ye
  *
  * `own`, `tracked` and `years` answer a figure with the screen's own `read`, which picks it from a month's point. A page
  * whose chart opens on its competitors says so (`openingLines`), and `everyone` holds their lines for its table and eye.
+ * A competitor's page passes its competitor (`rival`), null while it isn't known yet.
  */
-export function useYearSeries(siteId: Id<"companyWebsites">, openingLines: YearLines = "you") {
+export function useYearSeries(siteId: Id<"companyWebsites">, openingLines: YearLines = "you", rival?: Id<"companyWebsites"> | null) {
   const today = ukDay();
   const months = useMemo(() => lastTwelveMonths(today), [today]);
   const first = `${months[0]}-01`;
   // The Compare choice the page's chart opens on (`YearChart`'s `openingLines`), so its competitors are read from the start.
   const [lines, setLines] = useState<YearLines>(openingLines);
   const series = useQuery(api.siteCharts.siteSeries, { siteId, from: first, to: today, step: "month" });
-  const everyone = useQuery(api.siteCharts.siteSeries, lines === "tracked" ? { siteId, from: first, to: today, step: "month", withRivals: true } : "skip");
+  // A competitor's own page reads its competitor alone (`rival`), so its line is there whichever five the others draw.
+  const everyone = useQuery(api.siteCharts.siteSeries, lines === "tracked" && rival !== null ? { siteId, from: first, to: today, step: "month", withRivals: true, ...(rival ? { rival } : {}) } : "skip");
   const thisYear = Number(today.slice(0, 4));
   const twoYears = useQuery(api.siteCharts.siteSeries, lines === "years" ? { siteId, from: `${thisYear - 1}-01-01`, to: today, step: "month" } : "skip");
   const yearByMonth = useMemo(() => byMonth(series?.[0]), [series]);

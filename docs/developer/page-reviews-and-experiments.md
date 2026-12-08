@@ -5,17 +5,22 @@ feature_area: page reviews, funnel and experiments
 audience: developers
 source_repository: roninsatwork/Hakken
 source_path: docs/developer/page-reviews-and-experiments.md
-last_reviewed: '2026-10-26T12:12:21+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
-status: Current
+status: Possibly deprecated
 ---
 # Page Reviews, Funnel And Experiments
 
-> **Taken out on 4 December 2026.** Anthony had the whole Insights section removed, to start again (`docs/plans/active/insights-removal-2026-12-04.md`). This guide describes code that is gone; git keeps it. The saved tables in `convex/insightsSchema.ts` and the eye's writers stay.
 
 > **Product:** Hakken · **Document type:** Developer guide · **Feature area:** page reviews, funnel and experiments
-> **Reviewed:** 26 October 2026, 12:12:21 GMT (Europe/London)
-> **Source path:** `docs/developer/page-reviews-and-experiments.md` · **Status:** Current
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
+> **Source path:** `docs/developer/page-reviews-and-experiments.md` · **Status:** Possibly deprecated
+
+> **Scope of this review:** availability and guide status only. The workflow below is retained as a record of the earlier implementation, last reviewed '2026-10-26T12:12:21+00:00'. It is not a guide to the current Insights menu.
+>
+> The old Insights pages were removed on 4 December 2026. Unmatched old addresses forward to the Dashboard through `src/app/(dashboard)/app/insights/[...rest]/page.tsx`. The current working tree also contains a new Topical Authority area: `/app/insights` now forwards to `/app/insights/topics`. That work has uncommitted files and needs its own documentation review. It does not restore the workflows below. No deployed behavior was checked.
+>
+> Removal evidence: commit `92362223`, `convex/insightsRetired.ts`, and `convex/collectionSteps.ts`. Saved Insights tables and the eye's writers remain. See the [current coverage queue](../index.md#7-december-review-and-remaining-queue). Keep this guide pending manual review; do not follow its old run or recovery steps as current instructions.
 
 `insightsConversion.ts` implements saved funnel/page-review reads and the proposed experiment lifecycle. `insightsRunAfter.reviewPages` builds the conversion summary from retained page checks, analytics and optional model output. `utils/insightConversion.ts` defines verdicts, projections and fallback rules. The workflow is observational and does not perform public page changes or randomized traffic allocation.
 

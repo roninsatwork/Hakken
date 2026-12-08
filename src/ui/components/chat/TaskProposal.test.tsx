@@ -112,7 +112,7 @@ describe("a task proposed in a reply", () => {
       target: { companyWebsiteId: "s1" as Id<"companyWebsites">, website: "example.co.uk" },
       answer: { prompt: "best agency uk", engine: "chatgpt", watch: "notRecommended" }, adds: { credits: 1 },
     }} />);
-    expect(screen.getByText("It isn’t one of your tracked questions yet, so I’ll add it")).toBeInTheDocument();
+    expect(screen.getByText("You don’t track this question yet, so I’ll add it")).toBeInTheDocument();
     expect(screen.getByText("About 1 credit each time it’s checked, from your monthly credits")).toBeInTheDocument();
   });
 

@@ -280,7 +280,8 @@ function TrackedWebsites({ extras }: { extras: Extras | undefined }) {
       labelled: true,
       // Whole visits, as the table shows them: the supplier's estimates carry decimals, and "126.513" reads as
       // thousands in Italian.
-      points: rivals.map((row) => ({ x: row.keywords ?? 0, y: Math.round(row.visits ?? 0), label: row.host })),
+      // A tracked website not checked yet has no totals: left off the chart, not drawn at nothing, and named in the hint.
+      points: rivals.filter((row) => !site?.rivalsNotChecked.includes(row.host)).map((row) => ({ x: row.keywords ?? 0, y: Math.round(row.visits ?? 0), label: row.host })),
     },
   ];
   const share = (part: number | null, whole: number) => (part === null ? "–" : percent(part, whole));
@@ -301,6 +302,7 @@ function TrackedWebsites({ extras }: { extras: Extras | undefined }) {
       dated={false}
       title={t("title")}
       hint={t("hint", { count: rivals.length, day: site?.latestDay ? formatDayInWords(site.latestDay) : "" })}
+      tracked
       controls={(
         <div className="flex flex-wrap items-center gap-3">
           <Select chip={{ label: `${t("count")}: ${t(`views.${view}`)}` }} aria-label={t("count")} value={view} onChange={(next) => setView(next as CompetitorView)}>

@@ -5,6 +5,7 @@ import { useSiteIdOnPage } from "@/src/hooks/useSiteIdOnPage";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { wordsOf } from "./eventWords";
 
 /**
  * A conversion's own name (GA19): the everyday name Auto Setup wrote for it if it has one ("Asked for a prospectus"), in the reader's
@@ -27,9 +28,4 @@ export function useThingDone(): (eventName: string) => string {
   const did = useTranslations("googleAnalytics.campaigns.squares.did");
   const nameOf = useEventName();
   return (eventName) => (did.has(eventName) ? did(eventName) : nameOf(eventName));
-}
-
-function wordsOf(eventName: string): string {
-  const words = eventName.replace(/[_-]+/g, " ").trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : eventName;
 }

@@ -36,7 +36,7 @@ describe("Web mentions at their largest", () => {
       for (let at = 0; at <= RIVALS; at += 1) websites.push(await ctx.db.insert("websites", { host: `business${at}.co.uk`, displayHost: `business${at}.co.uk`, firstSeenAt: Date.now() }));
       const holdId = await ctx.db.insert("companyWebsites", { companyId, websiteId: websites[0], relationship: "OWNED", locationCode: 2826, createdAt: Date.now() });
       for (const websiteId of websites.slice(1)) await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "TRACKED", againstWebsiteId: websites[0], locationCode: 2826, createdAt: Date.now() });
-      await ctx.db.insert("fanOutLimits", { companyId, radarQuestions: QUESTIONS, radarRivals: RIVALS, mentionsPerCheck: 200, updatedAt: Date.now() });
+      await ctx.db.insert("fanOutLimits", { companyId, radarQuestions: QUESTIONS, mentionsPerCheck: 200, updatedAt: Date.now() });
       const today = Math.round(Date.now() / 86_400_000);
       for (const [index, websiteId] of websites.entries()) {
         await ctx.db.insert("webMentionParts", {

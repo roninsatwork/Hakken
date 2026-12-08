@@ -23,7 +23,25 @@ import { LAYER } from "@/src/ui/lib/layers";
  * are kept.
  */
 const EDGE = 8;
-export function Tooltip({ label, children, shown: shownAtFirst = false, className = "relative inline-flex" }: { label: string; children: ReactElement<{ "aria-describedby"?: string }>; /** Shown from the start: the drawing kit's example. */ shown?: boolean; /** The wrapper's layout classes, for a wrapped part that must shrink or fill: never a colour. */ className?: string }) {
+export function Tooltip({ label, children, shown: shownAtFirst = false, className = "relative inline-flex", align = "centre", side = "above" }: {
+  label: string;
+  children: ReactElement<{ "aria-describedby"?: string }>;
+  /** Shown from the start: the drawing kit's example. */
+  shown?: boolean;
+  /** The wrapper's layout classes, for a wrapped part that must shrink or fill: never a colour. */
+  className?: string;
+  /**
+   * Where the tip sits over its control: centred, or ending at its right edge. A row's buttons sit at the table's right
+   * end, inside a box that scrolls sideways rather than spill, so a centred tip there was cut off and made the table
+   * scroll (5 December 2026). Ending at the button's edge keeps it inside the table.
+   */
+  align?: "centre" | "end";
+  /**
+   * Below its control rather than above: a table's heading, whose box hides a tip above it (the Topics canvas,
+   * 6 December 2026: "descriptive hover states over the table titles"). Below, it's kept inside the box that clips it.
+   */
+  side?: "above" | "below";
+}) {
   const id = useId();
   const [shown, setShown] = useState(shownAtFirst);
   const bubble = useRef<HTMLSpanElement | null>(null);
@@ -33,12 +51,16 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
     const rect = bubble.current.getBoundingClientRect();
     const width = typeof window === "undefined" ? 0 : window.innerWidth;
     if (!width || rect.width === 0) return;
+    // Below a heading, the tip keeps inside the nearest box that clips it, as the table's own box does.
+    let box: HTMLElement | null = side === "below" ? bubble.current.parentElement : null;
+    while (box && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
+    const edge = box ? box.getBoundingClientRect() : { left: 0, right: width };
     // The box is measured where it would sit unshifted: measured as shifted, every render asked for a new shift.
-    const over = Math.max(0, rect.right - shift - (width - EDGE));
-    const under = Math.max(0, EDGE - (rect.left - shift));
+    const over = Math.max(0, rect.right - shift - (edge.right - EDGE));
+    const under = Math.max(0, edge.left + EDGE - (rect.left - shift));
     const next = Math.round(under - over);
     if (next !== shift) setShift(next);
-  }, [shown, label, shift]);
+  }, [shown, label, shift, side]);
   return (
     <span
       className={className}
@@ -57,8 +79,8 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
           role="tooltip"
           id={id}
           data-part="tooltip"
-          className={`pointer-events-none absolute left-1/2 -top-2 w-max max-w-[14rem] whitespace-pre-line rounded-[12px] border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
-          style={{ transform: `translate(calc(-50% + ${shift}px), -100%)` }}
+          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${side === "below" ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line rounded-[12px] border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
+          style={{ transform: `translate(${align === "end" ? `${shift}px` : `calc(-50% + ${shift}px)`}, ${side === "below" ? "0" : "-100%"})` }}
         >
           {label}
         </span>

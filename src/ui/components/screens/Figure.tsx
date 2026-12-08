@@ -74,10 +74,15 @@ export function Figure({ label, value, detail, href, arrow = true, framed = true
   );
 }
 
-/** A row of figures: four across on a wide screen, two on a tablet, one on a phone. */
-export function FigureRow({ children, columns = 4 }: { children: ReactNode; columns?: 2 | 3 | 4 }) {
+/**
+ * A row of figures: four across on a wide screen, two on a tablet, one on a phone. `columns={1}` stands them one under
+ * another at every width, for boxes down the side of a part: the SEO Report's summary, its four boxes down the right of
+ * Ask Hakken's words (Anthony, 7 December 2026: "move the hero boxes to a second column in that summary down the right
+ * hand side").
+ */
+export function FigureRow({ children, columns = 4 }: { children: ReactNode; columns?: 1 | 2 | 3 | 4 }) {
   return (
-    <div data-part="figures" className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2", columns === 4 ? "xl:grid-cols-4" : columns === 3 ? "xl:grid-cols-3" : "")}>
+    <div data-part="figures" className={cn("grid grid-cols-1 gap-3", columns !== 1 && "sm:grid-cols-2", columns === 4 ? "xl:grid-cols-4" : columns === 3 ? "xl:grid-cols-3" : "")}>
       {children}
     </div>
   );

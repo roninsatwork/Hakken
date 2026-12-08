@@ -45,9 +45,11 @@ const KIND_NAMES: Record<CreditKind, string> = {
   taskResearch: "find out why",
   sees: "a press of the eye",
   aiQuestions: "a question asked of AI assistants",
-  questionChecks: "tracked questions checked",
+  questionChecks: "tracked AI searches checked",
   brandRadar: "Brand radar readings",
   chatApps: "an MCP question",
+  autoClassify: "pages checked by Auto Classify",
+  autoSetup: "websites added and set up",
 };
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;

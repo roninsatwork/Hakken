@@ -364,9 +364,22 @@ export const DAYS_KEPT = 60;
  */
 export const WEEKS_KEPT_DAYS = 183;
 
+/**
+ * Days the charts keep as days (`searchConsoleWeeks`, grain DAY): 90, past the 60 days of lines they are worked out
+ * from (Anthony, 7 December 2026: "if we need more data we strengthen the pillar it comes from"). Each day's row is
+ * written while its lines are kept, then kept as it was, so Volatility is held day by day for 90 days. A website held
+ * before then has its days from that night on, reaching 90 a month later.
+ */
+export const DAY_ROWS_KEPT = 90;
+
 /** The first day still kept as a day, with `newest` the newest day held. */
 export function firstDayKept(newest: string): string {
   return dayOf(time(newest) - (DAYS_KEPT - 1) * 86_400_000);
+}
+
+/** The first day the charts keep a day's row for (`DAY_ROWS_KEPT`), with `newest` the newest day held. */
+export function firstDayRowKept(newest: string): string {
+  return dayOf(time(newest) - (DAY_ROWS_KEPT - 1) * 86_400_000);
 }
 
 /**

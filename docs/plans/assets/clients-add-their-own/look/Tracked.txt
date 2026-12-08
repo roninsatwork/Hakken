@@ -1,7 +1,7 @@
-# Generative Search → Tracked questions — the approved look (board "Tracked" of docs/plans/assets/clients-add-their-own/).
+# Generative Search → Tracked AI searches — the approved look (board "Tracked" of docs/plans/assets/clients-add-their-own/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
-page-header: Tracked questions
+page-header: Tracked AI searches
   primary-action: Add a question
 figures
   figure: Questions tracked

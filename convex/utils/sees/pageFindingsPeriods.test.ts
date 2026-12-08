@@ -9,9 +9,9 @@ const moreHandles = readFixture("moreHandlesVisits");
 
 /**
  * Every page's own findings on every period the date menu offers, on More Handles' own figures as saved on 3 November
- * 2026 (ask-hakken-every-chart-page-plan-2026-11-03.md; Anthony, 2026-11-03, after the Visits eye found two things on
- * Last 3 months: "we have a date selection picker FFS … please add this to your tests"). A page whose rules go quiet on
- * one period fails here, before anyone opens the eye.
+ * 2026, and Last 2 weeks as saved on 6 December 2026 (ask-hakken-every-chart-page-plan-2026-11-03.md; Anthony,
+ * 2026-11-03, after the Visits eye found two things on Last 3 months: "we have a date selection picker FFS … please add
+ * this to your tests"). A page whose rules go quiet on one period fails here, before anyone opens the eye.
  */
 
 type Group = { key: string; visits: number; visitsBefore: number | null; engaged: number };
@@ -33,7 +33,7 @@ function visitsPage(period: Period) {
 describe("Visits finds the biggest things on every period the date menu offers (More Handles, 3 November 2026)", () => {
   // A whole period of days and its span before: always the headline, new against returning, and the groups that moved
   // and that leave at once, from different lists.
-  for (const period of ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"]) {
+  for (const period of ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"]) {
     test(period, () => {
       expectEyeHolds("googleAnalytics.visitors", visitsPage(PERIODS[period]));
       const said = pageFindings("googleAnalytics.visitors", visitsPage(PERIODS[period])).map(findingWords);

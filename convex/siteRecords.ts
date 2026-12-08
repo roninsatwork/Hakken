@@ -47,8 +47,6 @@ import { addressOf } from "./utils/pageAddresses";
  * one of ten thousand.
  */
 
-/** Rivals looked up for "your competitors on this search". A group is a handful. */
-const MAX_RIVALS = 12;
 
 /** A page's citation rows, one per form of its address per question, engine and place. */
 const CITED_ROWS = 400;
@@ -266,7 +264,7 @@ export const readKeywordRecord = seeing(async (ctx: SiteReader, args: { siteId: 
     : null;
 
   // Each competitor's own latest ranking for the same search, from the same place.
-  const rivalRanks = await Promise.all(rivals.slice(0, MAX_RIVALS).map(async (rival) => ({
+  const rivalRanks = await Promise.all(rivals.map(async (rival) => ({
     rival,
     row: await ctx.db
       .query("siteKeywordRanks")

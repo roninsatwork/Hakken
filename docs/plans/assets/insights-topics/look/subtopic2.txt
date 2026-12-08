@@ -1,0 +1,20 @@
+# Insights → Topical Authority → a subtopic's brief, a new page — the approved look (board "subtopic2" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: App development
+  page-header: ‹the record's name›
+figures
+  figure: Keywords on page one →
+  figure: Google's questions →
+  figure: Your pages linking to it →
+  figure: AI Overviews quoting you →
+chart-card: Who covers it
+settings-card: What to do
+  step-list
+table: Keyword | Volume | You | Their best | Who | To do
+  table-bar: Keywords to target
+  table-controls
+    search: Search keywords…
+  table-footer
+    select: Rows per page

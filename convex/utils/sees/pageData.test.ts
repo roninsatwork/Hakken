@@ -97,8 +97,10 @@ describe("every page's eye, described once", () => {
   test("Keyword research's pages write nothing new; every other page writes", () => {
     expect(seesWrites("visibility.researchPast")).toBe(false);
     expect(seesWrites("searchConsole.competing")).toBe(true);
-    // The Insights section went on 4 December 2026 (insights-removal-2026-12-04.md): a key of its writes nothing.
+    // The Insights section went on 4 December 2026 (insights-removal-2026-12-04.md): an old key of its writes nothing.
     expect(seesWrites("insights.strategy")).toBe(false);
+    // It comes back a page at a time: the SEO Report is the first (insights-seo-report-plan-2026-12-07.md).
+    expect(seesWrites("insights.seoReport")).toBe(true);
     expect(seesWrites("visibility.backlinksDomains")).toBe(true);
     expect(seesWrites("elsewhere.page")).toBe(false);
   });

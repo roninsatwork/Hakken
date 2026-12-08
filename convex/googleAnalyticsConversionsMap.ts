@@ -65,8 +65,8 @@ export const analyticsConversionsMap = moduleQuery({
   handler: async (ctx, args) => await readConversionsMap(ctx, args),
 });
 
-type Sums = { visits: number; visitsOf: Map<string, number>; timesOf: Map<string, number>; bothUnits: boolean };
-const sums = (): Sums => ({ visits: 0, visitsOf: new Map(), timesOf: new Map(), bothUnits: false });
+export type Sums = { visits: number; visitsOf: Map<string, number>; timesOf: Map<string, number>; bothUnits: boolean };
+export const sums = (): Sums => ({ visits: 0, visitsOf: new Map(), timesOf: new Map(), bothUnits: false });
 /** The busiest page kinds drawn apart; the rest one column, Other, as the old grid folded them (MAP_KINDS). */
 const MAP_KINDS = 8;
 
@@ -99,7 +99,7 @@ function foldKinds(now: Map<string, Sums>, before: Map<string, Sums>) {
 
 
 /** A row's figures added into a column's, each event in both units — Google's own count standing in for both on an older row. */
-function addRow(into: Sums, row: ListRow, events: readonly string[]) {
+export function addRow(into: Sums, row: ListRow, events: readonly string[]) {
   into.visits += row.visits;
   if (row.eventVisits && row.eventVisits.size > 0) into.bothUnits = true;
   for (const event of events) {
@@ -192,33 +192,54 @@ export async function readConversionsMap(ctx: SiteReader, args: { siteId: Id<"co
   const connection = await connectionOf(ctx, hold._id);
   const empty = { collecting: true, everyDevice: false, bothUnits: false, hasBefore: false, columns: [], rows: [] };
   if (!connection?.newestDay) return empty;
-  const counted = countedOf(connection);
-  const countedNames = new Set(counted.map((event) => event.eventName));
   const keyEvents = (connection.events ?? []).map((event) => event.eventName);
   const now = await columnSums(ctx, hold, args.period, "NOW", args.device, country, args.columns, keyEvents);
   if (!now.held) return empty;
   const before = await columnSums(ctx, hold, args.period, "BEFORE", now.everyDevice ? EVERY_DEVICE : args.device, country, args.columns, keyEvents);
-  if (args.columns === "kind") foldKinds(now.by, before.by);
-  const keys = orderColumns(args.columns, now.by, before.by);
-  const total = (event: string) => keys.reduce((sum, key) => sum + (now.by.get(key)?.visitsOf.get(event) ?? 0), 0);
+  const map = mapFromSums(connection, args.columns, now.by, before.held ? before.by : null, now.nameOf);
+  return {
+    collecting: false,
+    everyDevice: now.everyDevice,
+    bothUnits: [...now.by.values()].some((column) => column.bothUnits),
+    hasBefore: before.held,
+    ...map,
+  };
+}
+
+/**
+ * The map from each span's sums, however they were added up: the columns in the order drawn, the kinds past the busiest
+ * folded into Other, and a row for each conversion that happened, the counted ones first, the busiest first. The
+ * Conversions page reads a period's sums; the SEO Report adds up the days of its own dates (`seoReportGatherAnalytics.ts`).
+ * `before` is null when the span before isn't held, and each cell's before is then null too.
+ */
+export function mapFromSums(
+  connection: Doc<"googleAnalyticsConnections">,
+  columns: ConversionColumns,
+  now: Map<string, Sums>,
+  before: Map<string, Sums> | null,
+  nameOf: (key: string) => string | null,
+) {
+  const counted = countedOf(connection);
+  const countedNames = new Set(counted.map((event) => event.eventName));
+  const keyEvents = (connection.events ?? []).map((event) => event.eventName);
+  const earlier = before ?? new Map<string, Sums>();
+  if (columns === "kind") foldKinds(now, earlier);
+  const keys = orderColumns(columns, now, earlier);
+  const total = (event: string) => keys.reduce((sum, key) => sum + (now.get(key)?.visitsOf.get(event) ?? 0), 0);
   // The counted kinds, the busiest first, then the key events not counted that happened. A kind that never happened is not drawn.
   const rows = [
     ...counted.map((event) => event.eventName).filter((event) => total(event) > 0).sort((left, right) => total(right) - total(left)).map((eventName) => ({ eventName, counted: true })),
     ...keyEvents.filter((event) => !countedNames.has(event) && total(event) > 0).sort((left, right) => total(right) - total(left)).map((eventName) => ({ eventName, counted: false })),
   ];
   return {
-    collecting: false,
-    everyDevice: now.everyDevice,
-    bothUnits: [...now.by.values()].some((column) => column.bothUnits),
-    hasBefore: before.held,
-    columns: keys.map((key) => ({ key, name: now.nameOf(key), visits: now.by.get(key)?.visits ?? 0, visitsBefore: before.held ? before.by.get(key)?.visits ?? 0 : null })),
+    columns: keys.map((key) => ({ key, name: nameOf(key), visits: now.get(key)?.visits ?? 0, visitsBefore: before ? before.get(key)?.visits ?? 0 : null })),
     rows: rows.map((row) => ({
       ...row,
       cells: keys.map((key) => ({
-        visits: now.by.get(key)?.visitsOf.get(row.eventName) ?? 0,
-        times: now.by.get(key)?.timesOf.get(row.eventName) ?? 0,
-        visitsBefore: before.held ? before.by.get(key)?.visitsOf.get(row.eventName) ?? 0 : null,
-        timesBefore: before.held ? before.by.get(key)?.timesOf.get(row.eventName) ?? 0 : null,
+        visits: now.get(key)?.visitsOf.get(row.eventName) ?? 0,
+        times: now.get(key)?.timesOf.get(row.eventName) ?? 0,
+        visitsBefore: before ? before.get(key)?.visitsOf.get(row.eventName) ?? 0 : null,
+        timesBefore: before ? before.get(key)?.timesOf.get(row.eventName) ?? 0 : null,
       })),
     })),
   };

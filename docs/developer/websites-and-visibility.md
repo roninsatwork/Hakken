@@ -39,7 +39,7 @@ families remain separate queue items in the documentation inventory.
 
 ## Normalize once and reuse the shared record
 
-`websiteIdentity.readWebsiteHost` owns host normalization.
+`utils/websiteIdentity.readWebsiteHost` owns host normalization.
 `websites.requireHost` converts failures into application errors, and
 `findOrCreateWebsite` is the shared creation path. Scheme, ordinary `www`,
 path, query, fragment and a trailing hostname dot must not create duplicate
@@ -172,7 +172,7 @@ records.
 
 ## Verification and remaining subareas
 
-Useful tests include `websiteIdentity.test.ts`, `websites.test.ts`,
+Useful tests include `utils/websiteIdentity.test.ts`, `websites.test.ts`,
 `websiteAttachments.test.ts`, `websiteClientView.test.ts`,
 `websiteTenancyGuard.test.ts`, `websitePurge.test.ts` and the pagination drift
 guard. They cover distinct identity, relationship, privacy and cleanup shapes.

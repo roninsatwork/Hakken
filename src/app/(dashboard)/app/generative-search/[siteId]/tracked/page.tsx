@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { ListChecks, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { ukDay } from "@/convex/utils/calendarPeriods";
-import { generativeQuestionPath, generativeTrackedAddPath, generativeTrackedChangePath } from "@/convex/utils/generativeSearchPaths";
+import { generativeQuestionPath } from "@/convex/utils/generativeSearchPaths";
 import { trackedSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { mentionsSees } from "@/convex/utils/sees/aiAnswers";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
@@ -23,6 +23,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { useTrackingPaths } from "../../../_components/trackingPaths";
 import { RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { useSiteRange } from "../../../sites/_components/SiteDateRange";
 import { SiteSees } from "../../../sites/_components/SiteSees";
@@ -54,7 +55,8 @@ const promptOf = (row: Tracked) => row.prompt;
  * admin could in Admin (clients-make-their-own-changes-plan-2026-12-05.md; drawn as
  * `docs/plans/assets/clients-add-their-own/Tracked.dc.html`). A paused question isn't asked or charged, so a check's
  * credits count only those asked, but it still counts towards the most the website can track. People who can only read
- * see none of the buttons.
+ * see none of the buttons. The same page is copied inside the website's Settings (`trackingPaths.ts`), with no eye and no
+ * question opening a page outside Settings.
  */
 export default function GenerativeTrackedPage() {
   const t = useTranslations("generativeSearch.tracked");
@@ -71,7 +73,9 @@ export default function GenerativeTrackedPage() {
   const { run, isBusy } = useAdminAction({ scope: "generative-search-stop-tracking" });
   const [stopping, setStopping] = useState<Tracked | null>(null);
   const query = sharedSiteQuery(params);
-  const opens = (prompt: string) => `${generativeQuestionPath(siteId, prompt)}${query.replace(/^\?/, "&")}`;
+  const paths = useTrackingPaths(siteId);
+  // A question opens its own page in Generative Search; inside Settings it opens nothing, so nobody leaves Settings.
+  const opens = (prompt: string) => (paths.inSettings ? null : `${generativeQuestionPath(siteId, prompt)}${query.replace(/^\?/, "&")}`);
 
   const [search, setSearch, settled] = useSiteSearch();
   const matches = wordStartMatcher(settled.toLowerCase());
@@ -86,8 +90,9 @@ export default function GenerativeTrackedPage() {
 
   // What the eye reads: the same figures Mentions gives it, as these are the questions Mentions counts.
   const te = useTranslations("sites.aiMentions.eye");
-  const eyeRows = useQuery(api.siteAi.listMentions, { siteId });
-  const eyeSeries = useQuery(api.siteCharts.siteSeries, { siteId, from: range.from, to: range.to, step: range.step });
+  // Settings draws no eye, so it reads neither.
+  const eyeRows = useQuery(api.siteAi.listMentions, paths.inSettings ? "skip" : { siteId });
+  const eyeSeries = useQuery(api.siteCharts.siteSeries, paths.inSettings ? "skip" : { siteId, from: range.from, to: range.to, step: range.step });
   // Tracked questions' own eye (generative-search-four-pages-plan-2026-11-25.md, F7): Mentions' figures, with the
   // questions tracked of the most and those no assistant names you on.
   const seen = useMemo(() => (eyeRows && data
@@ -100,9 +105,9 @@ export default function GenerativeTrackedPage() {
         icon={<ListChecks className="h-5 w-5 text-brand" />}
         title={t("title")}
         description={t("description")}
-        action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${generativeTrackedAddPath(siteId)}${query}`)}>{t("add")}</PagePrimaryAction>}
+        action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={() => router.push(`${paths.addQuestion}${query}`)}>{t("add")}</PagePrimaryAction>}
       />
-      <SiteSees section="generativeSearch" screen="aiMentions" eye="tracked" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />
+      {paths.inSettings ? null : <SiteSees section="generativeSearch" screen="aiMentions" eye="tracked" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />}
       <FigureRow columns={3}>
         <Figure emphasis label={t("boxes.tracked")} value={data ? String(all.length) : "–"} detail={data ? t("boxes.trackedDetail", { limit: data.limit }) : undefined} />
         <Figure label={t("boxes.credits")} value={data ? credits.toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perCheck }) : undefined} />
@@ -113,12 +118,15 @@ export default function GenerativeTrackedPage() {
         rows={pager.pageRows}
         rowKey={promptOf}
         search={{ value: search, onChange: setSearch, placeholder: tm("table.search") }}
-        cardHeader={<TableBar footer={pager.footer} noun="questions" title={t("table.title")} description={t("table.description")} />}
+        cardHeader={<TableBar footer={pager.footer} noun="questions" title={t("table.title")} {...(paths.inSettings ? {} : { description: t("table.description") })} />}
         empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: all.length > 0 ? tm("table.noMatch") : t("table.empty") }}
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "question", header: t("table.columns.question"), sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={opens(row.prompt)}>{row.prompt}</RecordLinkCell> },
+          { key: "question", header: t("table.columns.question"), sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => {
+            const href = opens(row.prompt);
+            return href ? <RecordLinkCell cut href={href}>{row.prompt}</RecordLinkCell> : <span className="block truncate text-[13px] text-foreground" title={row.prompt}>{row.prompt}</span>;
+          } },
           {
             key: "status",
             header: t("table.columns.status"),
@@ -140,7 +148,7 @@ export default function GenerativeTrackedPage() {
             align: "right" as const,
             cell: (row: Tracked) => (
               <RowActions alwaysVisible>
-                <RowIconButton label={t("table.change", { question: row.prompt })} navigates onClick={() => router.push(`${generativeTrackedChangePath(siteId, row.prompt)}${query.replace(/^\?/, "&")}`)}>
+                <RowIconButton label={t("table.change", { question: row.prompt })} navigates onClick={() => router.push(`${paths.changeQuestion(row.prompt)}${query.replace(/^\?/, "&")}`)}>
                   <Pencil className="h-4 w-4" />
                 </RowIconButton>
                 {row.isActive ? (

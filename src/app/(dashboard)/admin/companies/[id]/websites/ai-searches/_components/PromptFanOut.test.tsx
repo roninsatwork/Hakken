@@ -67,8 +67,12 @@ describe("a prompt's fan-out queries", () => {
     expect(screen.getAllByText("admin.promptFanOut.seen")).toHaveLength(2);
     const edits = screen.getAllByRole("button", { name: "admin.promptFanOut.editRow" });
     expect(edits).toHaveLength(3);
-    expect(edits[0]).toHaveAttribute("title", "admin.promptFanOut.editRow");
-    expect(screen.getAllByRole("button", { name: "admin.promptFanOut.deleteRow" })[0]).toHaveAttribute("title", "admin.promptFanOut.deleteRow");
+    // The kit's own hover tip, shown while the mouse rests on the button (RowIconButton).
+    fireEvent.mouseEnter(edits[0].parentElement!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("admin.promptFanOut.editRow");
+    fireEvent.mouseLeave(edits[0].parentElement!);
+    fireEvent.mouseEnter(screen.getAllByRole("button", { name: "admin.promptFanOut.deleteRow" })[0].parentElement!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("admin.promptFanOut.deleteRow");
     // Nothing that came back: no Google position, no switch.
     expect(screen.queryByText(/position/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("switch")).not.toBeInTheDocument();

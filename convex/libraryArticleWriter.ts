@@ -7,15 +7,17 @@ import { internalAction } from "./_generated/server";
 import { generateTextWithResolvedModel } from "./aiProviderRegistry";
 import { superAdminAction } from "./tenantFunctions";
 import { parseTranslation } from "./utils/contentTranslator";
-import { LIBRARY_MAX_MEANING_LENGTH, LIBRARY_MAX_SUMMARY_LENGTH } from "./utils/libraryPage";
+import { countWords, keptArticleLines, LIBRARY_MAX_MEANING_LENGTH, LIBRARY_MAX_SUMMARY_LENGTH, numberedLines } from "./utils/libraryPage";
 
 /**
  * What readers see of a Helpful content article (docs/plans/active/insights-
- * helpful-content-plan.md, IH1, IH2): Hakken's own summary and what it means
- * for someone who runs a website, written by a model from the article's words
- * — never a copy of them. The admin's editor asks for it once a page is read,
- * and again on Write again; nothing is stored here, the admin saves it. On
- * Node, because the model's provider signs in only there.
+ * helpful-content-plan.md, IH2): Hakken's own summary — its TL;DR — and what
+ * it means for someone who runs a website, written by a model from the
+ * article's words, never a copy of them. The admin's editor asks for it once
+ * a page is read, and again on Write again; nothing is stored here, the admin
+ * saves it. And, since readers see the whole article (helpful-content-whole-
+ * article-2026-12-06.md), which lines of a page Firecrawl read are the
+ * article itself. On Node, because the model's provider signs in only there.
  *
  * The model is the News Collector agent's (`writerModelInternal`), and each
  * call's cost goes on that agent, as its News summaries' do.
@@ -31,7 +33,7 @@ const WRITER_INSTRUCTIONS = [
   "You are given an article from another website: its title, its publication and its words.",
   `Write, in your own words and plain English: "summary" — two or three sentences on what the article says, at most ${LIBRARY_MAX_SUMMARY_LENGTH} characters;`,
   `and "meaning" — one or two sentences on what it means for someone who runs a website, what to do or watch, at most ${LIBRARY_MAX_MEANING_LENGTH} characters, or "" when there is nothing for them.`,
-  "Never copy or quote the article's sentences: it is someone else's writing, and readers open the original to read it.",
+  "Never copy or quote the article's sentences: it is someone else's writing, shown in full below yours.",
   'Reply with only a JSON object with the two string keys "summary" and "meaning", and nothing else.',
 ].join(" ");
 
@@ -42,32 +44,111 @@ const writtenValidator = v.union(
 );
 type Written = Infer<typeof writtenValidator>;
 
-async function write(ctx: ActionCtx, article: { title: string; publication: string; body: string }): Promise<Written> {
-  const body = article.body.trim();
-  if (!body) return { status: "failed", why: "no_words" };
+/** One call to the News Collector's model, its cost on that agent (IH2); the reply's words. */
+async function askWriterModel(ctx: ActionCtx, instructions: string, prompt: string, actionContext: string): Promise<string> {
   const { requestedModelId } = await ctx.runQuery(internal.libraryArticles.writerModelInternal, {});
   const model = await ctx.runQuery(internal.aiModels.resolveModelConfigForExecution, {
     ...(requestedModelId ? { requestedModelId } : {}),
     useCase: "agent",
   });
-  const prompt = JSON.stringify({ title: article.title, publication: article.publication, words: body.slice(0, WORDS_READ) });
-  const response = await generateTextWithResolvedModel({ model, systemInstruction: WRITER_INSTRUCTIONS, contents: [{ type: "text", text: prompt }] });
+  const response = await generateTextWithResolvedModel({ model, systemInstruction: instructions, contents: [{ type: "text", text: prompt }] });
   await ctx.runMutation(internal.wikiStaff.recordStaffModelCallInternal, {
     systemKey: COLLECTOR_ROLE,
-    actionContext: `Writing what readers see of "${article.title.slice(0, 80)}" (Helpful content)`,
+    actionContext,
     modelId: model.modelId,
     ...(model.providerKey ? { providerKey: model.providerKey } : {}),
     ...(model.providerModelId ? { providerModelId: model.providerModelId } : {}),
-    inputTokens: response.inputTokens ?? 0,
-    outputTokens: response.outputTokens ?? 0,
+    inputTokens: response?.inputTokens ?? 0,
+    outputTokens: response?.outputTokens ?? 0,
     promptContent: prompt.slice(0, 2000),
-    responseContent: response.text ?? "",
+    responseContent: response?.text ?? "",
   });
-  const written = parseTranslation(response.text ?? "", ["summary", "meaning"]);
+  return response?.text ?? "";
+}
+
+async function write(ctx: ActionCtx, article: { title: string; publication: string; body: string }): Promise<Written> {
+  const body = article.body.trim();
+  if (!body) return { status: "failed", why: "no_words" };
+  const prompt = JSON.stringify({ title: article.title, publication: article.publication, words: body.slice(0, WORDS_READ) });
+  const reply = await askWriterModel(ctx, WRITER_INSTRUCTIONS, prompt, `Writing what readers see of "${article.title.slice(0, 80)}" (Helpful content)`);
+  const written = parseTranslation(reply, ["summary", "meaning"]);
   const summary = written?.summary.trim().slice(0, LIBRARY_MAX_SUMMARY_LENGTH) ?? "";
   if (!summary) return { status: "failed", why: "model" };
   return { status: "written", summary, meaning: (written?.meaning ?? "").trim().slice(0, LIBRARY_MAX_MEANING_LENGTH) };
 }
+
+const KEEP_INSTRUCTIONS = [
+  "You are given a web page as numbered lines: an article from another website, with whatever was around it when it was read.",
+  "Find the article's own text. Start at the first line after its title, author line and dates: its opening picture, key points or first paragraph.",
+  "End at the last line of its own words, before any author box, sharing buttons, comments, related posts, sign-up forms or footer.",
+  "Between those two, list in \"drop\" every line that is not the author's own article: embedded posts from X, YouTube or other sites with their names, handles, dates, buttons and replies; adverts; sign-up and newsletter boxes; share, follow and comment buttons; \"Filed under\" tags; author boxes; a table of contents; picture captions.",
+  "Keep the author's own headings, paragraphs, lists, tables, questions and answers, and references.",
+  'Reply with only a JSON object: "first" and "last", the numbers of the first and last lines to keep, and "drop", a list of line numbers or [from, to] pairs to leave out between them. Nothing else.',
+].join(" ");
+
+/** The model's line numbers, or null when the reply isn't a JSON object. */
+function lineNumbers(reply: string): { first: unknown; last: unknown; drop: unknown } | null {
+  const start = reply.indexOf("{");
+  const end = reply.lastIndexOf("}");
+  if (start < 0 || end < start) return null;
+  try {
+    const parsed = JSON.parse(reply.slice(start, end + 1)) as Record<string, unknown>;
+    return { first: parsed.first, last: parsed.last, drop: parsed.drop };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Only the article, from a page as Firecrawl read it (Anthony, 2026-12-06:
+ * "we need good clean articles only displayed"): the lines the model names,
+ * without the embedded posts and boxes inside it, or the page whole when it
+ * can't say — no model set up, a reply that isn't lines of the page, or too
+ * few words between them.
+ */
+async function keepArticle(ctx: ActionCtx, article: { title: string; body: string }): Promise<string> {
+  const body = article.body.trim();
+  if (!body) return body;
+  try {
+    const reply = await askWriterModel(ctx, KEEP_INSTRUCTIONS, JSON.stringify({ title: article.title, lines: numberedLines(body) }),
+      `Keeping only the article "${article.title.slice(0, 80)}" (Helpful content)`);
+    const lines = lineNumbers(reply);
+    return (lines && keptArticleLines(body, lines.first, lines.last, lines.drop)) ?? body;
+  } catch {
+    return body;
+  }
+}
+
+/** For "Read the page" and a News story kept in Knowledge, both outside Node: the article alone, and its words counted again. */
+export const keepArticleInternal = internalAction({
+  args: { title: v.string(), body: v.string() },
+  returns: v.object({ body: v.string(), words: v.number() }),
+  handler: async (ctx, args) => {
+    const body = await keepArticle(ctx, args);
+    return { body, words: countWords(body) };
+  },
+});
+
+/**
+ * The articles saved before readers saw them whole (2026-12-06), each kept
+ * to the article alone. Only what Firecrawl read: words the admin pasted by
+ * hand are theirs. What readers see above it is not written again. Run by hand.
+ */
+export const keepSavedArticlesInternal = internalAction({
+  args: { limit: v.optional(v.number()) },
+  returns: v.object({ kept: v.number(), unchanged: v.number() }),
+  handler: async (ctx, args) => {
+    const saved = await ctx.runQuery(internal.libraryArticles.readTextsInternal, { limit: args.limit ?? 50 });
+    let kept = 0;
+    let unchanged = 0;
+    for (const article of saved) {
+      const body = await keepArticle(ctx, article);
+      if (body !== article.body.trim() && (await ctx.runMutation(internal.libraryArticles.saveKeptTextInternal, { articleId: article.articleId, body }))) kept += 1;
+      else unchanged += 1;
+    }
+    return { kept, unchanged };
+  },
+});
 
 /** For the admin's editor: once a page is read, and on Write again. Nothing is stored until the article is saved. */
 export const writeForReaders = superAdminAction({

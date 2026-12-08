@@ -11,6 +11,7 @@ import { CARETAKER } from "./utils/hakkenCaretaker";
 import { AUTO_CLASSIFIER } from "./utils/autoClassifyAgent";
 import { AUTO_SETUP } from "./utils/autoSetupAgent";
 import { CLARITY_COLLECTOR } from "./utils/clarityCollectorAgent";
+import { SEO_REPORT_ROLE } from "./utils/seoReportShape";
 
 /**
  * How an agent's run starts, once its run record exists: the one decision the
@@ -156,6 +157,13 @@ export async function startAgentRun(
   if (isBingWebmasterRole(agent.systemKey)) {
     await ctx.scheduler.runAfter(0, internal.bingWebmasterAgentRun.runBingCollectorNow, { runId, workflowExecutionId });
     return "BING_WEBMASTER_JOB";
+  }
+
+  // The Insights: SEO Report Agent has a run of its own (insights-seo-report-plan-2026-12-07.md, R17): every owned
+  // website due its monthly SEO Report gets one. Every other Insights agent's run still ends at once, below.
+  if (agent.systemKey === SEO_REPORT_ROLE) {
+    await ctx.scheduler.runAfter(0, internal.seoReportRun.runSeoReportsNow, { runId, workflowExecutionId });
+    return "INSIGHTS_JOB";
   }
 
   // The Insights section was taken out on 4 December 2026 (insights-removal-2026-12-04.md): its agents' own runs end at once.

@@ -27,7 +27,9 @@ const live = readFixture("moreHandlesLive");
 /**
  * Google Analytics' pages, each on its own rules, on every period the date menu offers, on More Handles' own figures as
  * saved on 3–4 November 2026 (ask-hakken-every-chart-page-plan-2026-11-03.md, section 5; Anthony, 2026-11-03: "every page
- * we touch needs its own finding", "we have a date selection picker FFS … please add this to your tests"). Each page's
+ * we touch needs its own finding", "we have a date selection picker FFS … please add this to your tests"). Last 2 weeks
+ * was saved on 6 December 2026, from what the dev deployment held that day; Hurtwood House's is written by hand, as
+ * `hurtwoodHouseOverview.json` says, as it has no Google Analytics connection on dev. Each page's
  * figures are built as the page builds them (its `AnalyticsSees` data and its `useSeesPart` parts), cut as the eye cuts
  * them (`pageDataFor`), then read by its rules. A page whose rules go quiet on one period, or speak of money, a browser's
  * market or Hakken's own housekeeping, fails here before anyone opens the eye. Visits is in `pageFindingsPeriods.test.ts`.
@@ -35,7 +37,7 @@ const live = readFixture("moreHandlesLive");
  * beside the usual half hour worked out from More Handles' saved October.
  */
 
-const WHOLE = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+const WHOLE = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
 const BEGUN = ["thisWeek", "thisMonth"] as const;
 const NAMES = en.googleAnalytics.eyeNames;
 type Rows = Array<Record<string, unknown>>;
@@ -163,6 +165,9 @@ function allPagesPage(period: Period) {
 }
 
 // A page's own screen, /cupboard-handles-knobs/cupboard-handles.html: its boxes, its channels' visits, who looks at it.
+// Last 2 weeks was saved on 6 December 2026, before Google Analytics held its devices and how far people read; those were
+// read on dev on 8 December, from the page's own story (`googleAnalyticsInternal`, part "story"). Google knew no ages or
+// genders for it, as on Last week.
 const DEVICES: Record<string, string> = { mobile: "Mobile", desktop: "Desktop", tablet: "Tablet" };
 const GENDERS: Record<string, string> = { female: "Female", male: "Male" };
 function pagePage(period: Period) {
@@ -257,7 +262,7 @@ describe("Google Analytics' pages find the biggest things on every period the da
   describe("Funnel: the whole website's visits, and never the shop's own pages as a page that moved", () => everyPeriod("googleAnalytics.landing", funnelPage, (words) => startsWith(`${NAMES.website}: visits`)(words) && !words.some((line) => /\/checkout|\/catalogsearch/.test(line) || /^(Basket|Checkout|Search results|Log in|Your account)[^:]*:/.test(line))));
   describe("All pages: the whole website's views", () => everyPeriod("googleAnalytics.allPages", allPagesPage, startsWith(`${NAMES.website}: views`)));
   describe("A page's own screen: its views", () => everyPeriod("googleAnalytics.page", pagePage, startsWith(`${NAMES.thisPage}: views`), { lastWeek: 3 }));
-  describe("The pages behind a square: the pages that made most of its conversions", () => everyPeriod("googleAnalytics.conversionPages", conversionPagesPage, (_words, findings) => findings.some((one) => one.kind === "holdsMost"), { lastWeek: 2, lastMonth: 3, last3Months: 3, last6Months: 3 }, 1));
+  describe("The pages behind a square: the pages that made most of its conversions", () => everyPeriod("googleAnalytics.conversionPages", conversionPagesPage, (_words, findings) => findings.some((one) => one.kind === "holdsMost"), { lastWeek: 2, last2Weeks: 3, lastMonth: 3, last3Months: 3, last6Months: 3 }, 1));
   describe("Products: the step the shop loses most at", () => everyPeriod("googleAnalytics.products", productsPage, (_words, findings) => findings.some((one) => one.kind === "step")));
 });
 

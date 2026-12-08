@@ -1,0 +1,4108 @@
+{
+ "subjects": [
+  {
+   "name": "AI",
+   "topics": [
+    {
+     "name": "AI development companies",
+     "pageGroup": 1,
+     "searches": [
+      "ai development agency",
+      "artificial intelligence development company",
+      "ai software development company",
+      "ai software development services",
+      "artificial intelligence companies in london",
+      "artificial intelligence companies london",
+      "london ai company",
+      "ai app developers",
+      "ai companies in london",
+      "ai software solutions",
+      "ai app developer",
+      "hire ai developer",
+      "hire artificial intelligence developers",
+      "ai development services",
+      "artificial intelligence developers"
+     ]
+    },
+    {
+     "name": "AI agencies",
+     "pageGroup": null,
+     "searches": [
+      "ai agency",
+      "ai agency london",
+      "ai agency near me",
+      "ai agency uk",
+      "ai agents company",
+      "ai automation agencies",
+      "ai automation agency",
+      "ai automation agency london",
+      "ai automation agency uk",
+      "ai automation services",
+      "ai services",
+      "ai-automation agency",
+      "artificial intelligence automation agency",
+      "automated agency"
+     ]
+    },
+    {
+     "name": "AI consultancy",
+     "pageGroup": 0,
+     "searches": [
+      "ai consultancy",
+      "ai consultant",
+      "artificial intelligence consulting firms",
+      "consulting ai",
+      "ai automation consultant",
+      "ai consultancy london",
+      "ai consultancy uk",
+      "ai consultant near me",
+      "ai consultant uk",
+      "ai implementation consultant",
+      "ai strategy consultant",
+      "artificial intelligence consultant",
+      "ai consulting companies"
+     ]
+    },
+    {
+     "name": "Supervised and unsupervised learning",
+     "pageGroup": null,
+     "searches": [
+      "difference between supervised and unsupervised learning",
+      "difference between supervised and unsupervised machine learning",
+      "difference between supervised learning and unsupervised learning",
+      "different between supervised learning and unsupervised learning",
+      "supervised and unsupervised learning",
+      "supervised learning vs unsupervised",
+      "supervised learning vs unsupervised learning",
+      "supervised vs unsupervised learning",
+      "supervised vs unsupervised machine learning",
+      "unsupervised",
+      "unsupervised definition",
+      "unsupervised meaning"
+     ]
+    },
+    {
+     "name": "Machine learning models",
+     "pageGroup": null,
+     "searches": [
+      "different ai models",
+      "machine learning models",
+      "what are machine learning models",
+      "what is a ml model",
+      "where to use machine learning"
+     ]
+    },
+    {
+     "name": "AI in games",
+     "pageGroup": null,
+     "searches": [
+      "ai and gaming",
+      "ai and video games",
+      "ai in computer games",
+      "ai in games"
+     ]
+    },
+    {
+     "name": "Chatbot development",
+     "pageGroup": 8,
+     "searches": [
+      "chatbot development agency",
+      "chatbot service",
+      "texting bots"
+     ]
+    },
+    {
+     "name": "Python for AI",
+     "pageGroup": null,
+     "searches": [
+      "ai python",
+      "python ai",
+      "python for ai"
+     ]
+    },
+    {
+     "name": "ChatGPT shopping",
+     "pageGroup": null,
+     "searches": [
+      "chatgpt merchant",
+      "chatgpt merchants",
+      "chatgpt shopify"
+     ]
+    },
+    {
+     "name": "AI glossary",
+     "pageGroup": null,
+     "searches": [
+      "artificial intelligence terminologies",
+      "artificial intelligence terminology"
+     ]
+    },
+    {
+     "name": "Automation tools",
+     "pageGroup": null,
+     "searches": [
+      "make pricing",
+      "n8n example"
+     ]
+    },
+    {
+     "name": "AI in finance",
+     "pageGroup": null,
+     "searches": [
+      "ai in fintech"
+     ]
+    },
+    {
+     "name": "AI frameworks",
+     "pageGroup": null,
+     "searches": [
+      "ai framework"
+     ]
+    },
+    {
+     "name": "AI and APIs",
+     "pageGroup": null,
+     "searches": [
+      "what is api in ai"
+     ]
+    },
+    {
+     "name": "ChatGPT Atlas",
+     "pageGroup": null,
+     "searches": [
+      "what is chatgpt atlas"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Apps",
+   "topics": [
+    {
+     "name": "App development",
+     "pageGroup": 2,
+     "searches": [
+      "android app development agency",
+      "android app making company",
+      "android application development agency",
+      "app agencies",
+      "app agency",
+      "app builder companies",
+      "app builder company",
+      "app builders london",
+      "app builders uk",
+      "app building agency",
+      "app building companies",
+      "app building company",
+      "app company london",
+      "app creating company",
+      "app creation companies uk",
+      "app creator company",
+      "app creators london",
+      "app design companies",
+      "app design company",
+      "app design london",
+      "app designer london",
+      "app designer uk",
+      "app designers near me",
+      "app dev agency",
+      "app dev company",
+      "app dev london",
+      "app developers in london",
+      "app developers in uk",
+      "app developers london",
+      "app developers london uk",
+      "app developers uk",
+      "app development agencies london",
+      "app development agency",
+      "app development agency london",
+      "app development companies in london",
+      "app development company london",
+      "app development service uk",
+      "app making companies",
+      "app/agency",
+      "app/website development",
+      "application developer london",
+      "application developer near me",
+      "application developers near me",
+      "application development company",
+      "application development services",
+      "apps development services",
+      "companies that build mobile apps",
+      "custom application development company",
+      "custom web app development service",
+      "custom web app development services",
+      "custom web application development services",
+      "development application web",
+      "london app developers",
+      "london app development agency",
+      "london app development company",
+      "mobile app developers companies",
+      "mobile app development agency in london",
+      "mobile app development london",
+      "mobile application agency",
+      "mobile application developers near me",
+      "mobile application development company in london",
+      "mobile application development company london",
+      "mobile developers",
+      "mobile developers london",
+      "mobile development agency in london",
+      "mobile development agency london",
+      "uk app developers",
+      "web and app development company",
+      "web and application development company",
+      "web app agency",
+      "web app companies",
+      "web app developers",
+      "web app development agency",
+      "web app development companies",
+      "web app development company",
+      "web app development firm",
+      "web app development firms",
+      "web app development services",
+      "web app development uk",
+      "web application developers",
+      "web application development agency",
+      "web application development firm",
+      "web application development in uk",
+      "web application development services",
+      "web application development uk",
+      "web apps development company",
+      "web apps development services",
+      "website and app development companies",
+      "website and app development company",
+      "website and application development company",
+      "website app developers",
+      "website app development",
+      "website app development agency",
+      "website app development company",
+      "website development applications",
+      "app design agency",
+      "mobile app agency",
+      "android app development companies",
+      "android app development company",
+      "android app development company uk",
+      "android app development firm",
+      "android application development company uk",
+      "android apps development company",
+      "android development company in uk",
+      "android development company uk",
+      "app building company uk",
+      "app companies london",
+      "app company uk",
+      "app creation companies",
+      "app design agencies",
+      "app dev companies",
+      "app developer",
+      "app developers for hire",
+      "app development agencies",
+      "app development business",
+      "app development companies",
+      "app development companies in the uk",
+      "app development companies in uk",
+      "app development companies uk",
+      "app development company uk",
+      "app development firms",
+      "app development for businesses",
+      "app development for companies",
+      "app development london",
+      "app development services uk",
+      "app development uk",
+      "app development united kingdom",
+      "app making company",
+      "application development companies",
+      "application development firms",
+      "best app development agencies",
+      "best app development agency",
+      "best app development companies",
+      "best app development firm",
+      "best app development firms",
+      "best app making companies",
+      "best mobile app developers",
+      "best mobile app development companies",
+      "best mobile application development companies",
+      "business mobile app development",
+      "companies that develop apps",
+      "companies that make apps",
+      "company app development",
+      "corporate app development",
+      "custom app development service",
+      "custom mobile app development",
+      "custom mobile application development services",
+      "good app developers",
+      "mobile app agencies",
+      "mobile app companies",
+      "mobile app company",
+      "mobile app developers company",
+      "mobile app developers uk",
+      "mobile app development agencies",
+      "mobile app development agency",
+      "mobile app development business",
+      "mobile app development companies",
+      "mobile app development company uk",
+      "mobile app development services",
+      "mobile app development services uk",
+      "mobile app development uk",
+      "mobile application design company",
+      "mobile application developer company",
+      "mobile application developers uk",
+      "mobile application development agency",
+      "mobile application development companies",
+      "mobile application development company",
+      "mobile application development company in uk",
+      "mobile application development company uk",
+      "mobile application development in uk",
+      "mobile apps development company in uk",
+      "mobile company app development",
+      "mobile dev agency",
+      "mobile development company uk",
+      "top app developer",
+      "top app development agency",
+      "top app development company",
+      "uk app development",
+      "web app dev",
+      "web app developer",
+      "app companies uk",
+      "application development firm",
+      "mobile app creation companies",
+      "web application development",
+      "webapp dev",
+      "customized mobile app development",
+      "mobile application developer near me",
+      "android app development firms",
+      "android app development service",
+      "android app development services",
+      "android application development services",
+      "android development companies",
+      "android development company",
+      "android software development companies",
+      "android software development company",
+      "app development in manchester",
+      "app development liverpool",
+      "app development software",
+      "best app builder company",
+      "best app developer",
+      "best app developer companies",
+      "best app developers",
+      "best app development company",
+      "best app making company",
+      "best application developers",
+      "best apps developers",
+      "best mobile application development company",
+      "best mobile apps developers",
+      "best mobile development companies",
+      "best mobile development company",
+      "birmingham app development",
+      "custom app development",
+      "glasgow app developers",
+      "london app developer",
+      "mobile app design agency",
+      "mobile app developer glasgow",
+      "mobile app development agency london",
+      "mobile app development birmingham",
+      "mobile app development in birmingham",
+      "mobile app development liverpool",
+      "mobile app development services in uk",
+      "mobile application companies",
+      "mobile application development london",
+      "mobile apps companies",
+      "mobile apps development birmingham",
+      "mobile developer",
+      "mobile development companies",
+      "top app developers",
+      "top app development agencies",
+      "top apps development companies",
+      "top rated mobile app development company",
+      "android app development company in uk",
+      "app developer for hire",
+      "app developer hire",
+      "best mobile app development company",
+      "hire app developer",
+      "mobile app development firm",
+      "mobile app development vendors",
+      "top app development companies",
+      "top application developers",
+      "uk mobile app developers",
+      "web & mobile development",
+      "web and mobile development",
+      "app development firm",
+      "application development platform",
+      "application web development",
+      "custom app development services",
+      "mobile application development agencies",
+      "software application developers",
+      "software application development company",
+      "web and app development",
+      "web and application development",
+      "web and applications developer",
+      "web and mobile application development",
+      "web app development",
+      "web mobile development"
+     ]
+    },
+    {
+     "name": "What web apps are",
+     "pageGroup": 12,
+     "searches": [
+      "describe web application",
+      "we application",
+      "web app",
+      "web app definition",
+      "web app meaning",
+      "web app means",
+      "web app what is",
+      "web application",
+      "web application and",
+      "web application and design",
+      "web application definition",
+      "web application mean",
+      "web application meaning",
+      "web application software definition",
+      "web application what is",
+      "web applications meaning",
+      "web applications means",
+      "web apps definition",
+      "web apps meaning",
+      "web apps means",
+      "web based application definition",
+      "web based applications definition",
+      "web based apps",
+      "web-based application",
+      "webapps",
+      "website application",
+      "what are online applications",
+      "what are web application",
+      "what are web applications",
+      "what are web apps",
+      "what is a web app",
+      "what is a web application",
+      "what is a web apps",
+      "what is online applications",
+      "what is the web app",
+      "what is web app",
+      "what is web application",
+      "what is web applications",
+      "what is web apps",
+      "what is web based application",
+      "what is web-based application",
+      "what web application",
+      "web based application software",
+      "webapps web",
+      "what is an online application",
+      "what is online application",
+      "what is web based applications",
+      "web app vs website",
+      "web apps"
+     ]
+    },
+    {
+     "name": "App costs",
+     "pageGroup": 3,
+     "searches": [
+      "app development cost",
+      "how much does it cost to design an app",
+      "app building cost",
+      "app creation cost",
+      "app creation costs",
+      "app dev cost",
+      "app developers cost",
+      "app developers price",
+      "app development companies cost",
+      "app development company cost",
+      "app development cost uk",
+      "app development costs uk",
+      "app development fees",
+      "app development price",
+      "app development prices",
+      "app development pricing",
+      "app production cost",
+      "application development costs",
+      "application development price",
+      "cost app development",
+      "cost for app development",
+      "cost for application development",
+      "cost for creating an app",
+      "cost of creating app",
+      "cost of developing an app",
+      "cost of developing app",
+      "cost to make an app",
+      "costs of app development",
+      "developing an app cost",
+      "developing app cost",
+      "how much app development cost",
+      "how much cost develop app",
+      "how much do apps cost to make",
+      "how much does an app cost",
+      "how much does an app cost to make",
+      "how much does an app development cost",
+      "how much does developing an app cost",
+      "how much does it cost to create an app",
+      "how much does it cost to develop an app",
+      "how much does it cost to make an app",
+      "how much does it cost to produce an app",
+      "how much for create an app",
+      "how much is an app to develop",
+      "how much is it to develop an app",
+      "how much to make an app",
+      "price of app development",
+      "price of developing an app",
+      "how much does it cost to build an app"
+     ]
+    },
+    {
+     "name": "Types of apps",
+     "pageGroup": null,
+     "searches": [
+      "android system app",
+      "applications apps",
+      "apps examples",
+      "different apps",
+      "how many mobile applications are there",
+      "mobile app",
+      "mobile app brands",
+      "mobile application categories",
+      "mobile application type",
+      "mobile application types",
+      "mobile applications for android",
+      "mobile apps description",
+      "mobile apps mobile",
+      "type of apps",
+      "types of app",
+      "types of apps",
+      "types of apps in mobile",
+      "types of mobile application",
+      "types of mobile apps",
+      "what are mobile applications",
+      "what mobile apps"
+     ]
+    },
+    {
+     "name": "Single page apps",
+     "pageGroup": 40,
+     "searches": [
+      "single page app benefits",
+      "single page app meaning",
+      "single page application websites",
+      "single page interface",
+      "single page web application",
+      "single page web applications",
+      "what is single page application",
+      "single page applications",
+      "spa web",
+      "what are single page applications",
+      "what are single page web applications",
+      "what is single page web application",
+      "what single page application",
+      "sample single page application",
+      "single page application example",
+      "single page apps examples",
+      "single page web application examples",
+      "spa single page application example"
+     ]
+    },
+    {
+     "name": "iOS app developers",
+     "pageGroup": 15,
+     "searches": [
+      "ios app development agency",
+      "ios app development companies",
+      "ios app development company",
+      "ios app development firm",
+      "ios app development services",
+      "ios developers",
+      "app to ios",
+      "application development ios",
+      "custom ios app development",
+      "custom ios application development",
+      "hire ios developers",
+      "hire iphone app developer",
+      "hire iphone app developers",
+      "hire iphone app programmer",
+      "hire iphone application developer",
+      "hiring iphone app developers",
+      "ios application dev",
+      "ios developer"
+     ]
+    },
+    {
+     "name": "Making money from apps",
+     "pageGroup": null,
+     "searches": [
+      "can you make money from apps",
+      "earning money from app",
+      "free apps make money",
+      "how do companies use freemium games to make money",
+      "how do free apps make money",
+      "how do mobile applications make money",
+      "how do the free apps make money",
+      "how do you make money from free apps",
+      "how do you make money with apps",
+      "how does free apps make money",
+      "how to make money from apps",
+      "how to make money from free app",
+      "how to make money from free apps",
+      "how to monetize mobile apps",
+      "paid for free apps",
+      "paid to free apps"
+     ]
+    },
+    {
+     "name": "React or React Native",
+     "pageGroup": null,
+     "searches": [
+      "native vs react native",
+      "react js vs react native",
+      "react native vs",
+      "react native vs native",
+      "react native vs react",
+      "react native vs reactjs",
+      "react v react native",
+      "react vs native",
+      "reactjs vs native",
+      "reactjs vs react native",
+      "what is react and react native"
+     ]
+    },
+    {
+     "name": "Tech for building apps",
+     "pageGroup": null,
+     "searches": [
+      "android developer language",
+      "application languages",
+      "ios app dev language",
+      "ios app development languages",
+      "ios application development language",
+      "ios apps coding language",
+      "ios dev language",
+      "programming language for android",
+      "mobile technologies",
+      "mobile technology"
+     ]
+    },
+    {
+     "name": "Designing Android apps",
+     "pageGroup": null,
+     "searches": [
+      "designing an app for android",
+      "design app for android",
+      "design apps android",
+      "design apps for android",
+      "designing a app for android",
+      "designing app for android",
+      "designing apps for android"
+     ]
+    },
+    {
+     "name": "Mobile app costs",
+     "pageGroup": 14,
+     "searches": [
+      "how much does it cost to develop mobile app",
+      "cost of making mobile app",
+      "cost of mobile app",
+      "cost to make mobile app",
+      "how much does a mobile app cost to develop",
+      "how much does mobile app development cost"
+     ]
+    },
+    {
+     "name": "Designing an app",
+     "pageGroup": null,
+     "searches": [
+      "app design",
+      "applications design",
+      "apps design",
+      "design an application",
+      "design of application",
+      "how do you design apps"
+     ]
+    },
+    {
+     "name": "What makes apps good",
+     "pageGroup": null,
+     "searches": [
+      "app for good",
+      "what makes a good app",
+      "what makes a good mobile app",
+      "what makes a good mobile application",
+      "what makes a great app",
+      "what makes a great mobile app"
+     ]
+    },
+    {
+     "name": "Hybrid app developers",
+     "pageGroup": null,
+     "searches": [
+      "hybrid app development companies",
+      "hybrid app development company",
+      "hybrid app development service",
+      "hybrid app development services",
+      "hybrid application development services",
+      "hybrid mobile app development service"
+     ]
+    },
+    {
+     "name": "Developing a web app",
+     "pageGroup": 4,
+     "searches": [
+      "application website",
+      "web application and development",
+      "develop web app",
+      "develop web application",
+      "developing web app"
+     ]
+    },
+    {
+     "name": "Mobile app UI design",
+     "pageGroup": null,
+     "searches": [
+      "mobile app ui",
+      "mobile interface design",
+      "mobile ui",
+      "mobile user interface",
+      "ux design for app"
+     ]
+    },
+    {
+     "name": "Flutter developers",
+     "pageGroup": null,
+     "searches": [
+      "flutter app",
+      "flutter developer",
+      "hire flutter developer",
+      "hire flutter developers",
+      "hiring flutter developer"
+     ]
+    },
+    {
+     "name": "React Native developers",
+     "pageGroup": null,
+     "searches": [
+      "react native app development companies",
+      "react native app development company",
+      "react native developer",
+      "react native development companies",
+      "react native development company"
+     ]
+    },
+    {
+     "name": "AR and VR developers",
+     "pageGroup": null,
+     "searches": [
+      "augmented reality agencies",
+      "augmented reality agency",
+      "augmented reality services",
+      "augmented reality uk",
+      "virtual reality agency"
+     ]
+    },
+    {
+     "name": "Building an app",
+     "pageGroup": 7,
+     "searches": [
+      "building an app",
+      "build.an app",
+      "how to build an app",
+      "how to create an app"
+     ]
+    },
+    {
+     "name": "App Store guidelines",
+     "pageGroup": null,
+     "searches": [
+      "app guidelines",
+      "get app store",
+      "apple design system",
+      "guidelines ios"
+     ]
+    },
+    {
+     "name": "App optimisation",
+     "pageGroup": null,
+     "searches": [
+      "app optimisation",
+      "application optimisation",
+      "what does it mean to optimize an app",
+      "what does optimising apps mean"
+     ]
+    },
+    {
+     "name": "Apps for small businesses",
+     "pageGroup": null,
+     "searches": [
+      "field apps",
+      "mobile app businesses",
+      "mobile apps business",
+      "small business applications"
+     ]
+    },
+    {
+     "name": "Bespoke apps",
+     "pageGroup": null,
+     "searches": [
+      "bespoke app",
+      "bespoke application",
+      "bespoke apps",
+      "customized application"
+     ]
+    },
+    {
+     "name": "What app development is",
+     "pageGroup": 43,
+     "searches": [
+      "what is app dev",
+      "ios in android",
+      "what is ios application"
+     ]
+    },
+    {
+     "name": "App testing",
+     "pageGroup": null,
+     "searches": [
+      "app quality assurance",
+      "q a app",
+      "qa apps"
+     ]
+    },
+    {
+     "name": "Native or hybrid apps",
+     "pageGroup": null,
+     "searches": [
+      "native app vs web app",
+      "what is hybrid app"
+     ]
+    },
+    {
+     "name": "Gamification in apps",
+     "pageGroup": null,
+     "searches": [
+      "gamification applications",
+      "gamification in apps"
+     ]
+    },
+    {
+     "name": "Launching an app",
+     "pageGroup": null,
+     "searches": [
+      "launching app"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Websites",
+   "topics": [
+    {
+     "name": "Web design agencies",
+     "pageGroup": 13,
+     "searches": [
+      "guildford web designer",
+      "website designers guildford",
+      "best web design companies in london",
+      "best web design companies london",
+      "best web design company in london",
+      "best website design companies in london",
+      "best website design company in london",
+      "company website designers",
+      "designing web services",
+      "full service web design agency",
+      "local web design company",
+      "local website design companies",
+      "local website design company",
+      "london web design agency",
+      "london web design company",
+      "london web design services",
+      "london web designers",
+      "london website design agency",
+      "london website design company",
+      "professional web design company",
+      "professional web design service",
+      "professional website design company",
+      "professional website designers",
+      "surrey web design companies",
+      "uk website designers",
+      "web design agency london",
+      "web design agency surrey",
+      "web design business website",
+      "web design companies in london",
+      "web design companies in london uk",
+      "web design companies in surrey",
+      "web design companies london",
+      "web design companies surrey",
+      "web design company london uk",
+      "web design company surrey",
+      "web design consultants",
+      "web design dorking",
+      "web design farnham",
+      "web design in london uk",
+      "web design north london",
+      "web design reigate",
+      "web design service london",
+      "web design services in london",
+      "web design services london",
+      "web design specialists",
+      "web design studio london",
+      "web design surrey",
+      "web designer london uk",
+      "web designers company",
+      "web designers farnham",
+      "web designers in surrey",
+      "web designers london",
+      "web designers london uk",
+      "web designers surrey",
+      "web designers uk",
+      "web designing company in london",
+      "web designing company near me",
+      "web designing services near me",
+      "website companies in london",
+      "website company in london",
+      "website company london",
+      "website design agency surrey",
+      "website design company london",
+      "website design company near me",
+      "website design dorking",
+      "website design ealing",
+      "website design farnham",
+      "website design in surrey",
+      "website design leatherhead",
+      "website design north london",
+      "website design service london",
+      "website design services in london",
+      "website design services london",
+      "website design specialists",
+      "website design surrey",
+      "website designer farnham",
+      "website designer london uk",
+      "website designers companies",
+      "website designers company",
+      "website designers farnham",
+      "website designers in the uk",
+      "website designers london",
+      "website designers london uk",
+      "website designers surrey",
+      "best company for website design",
+      "best uk web design",
+      "best uk web design companies",
+      "best uk website design",
+      "best uk website designers",
+      "best web design agencies in uk",
+      "best web design agencies uk",
+      "best web design agency",
+      "best web design agency in uk",
+      "best web design agency london",
+      "best web design companies in the uk",
+      "best web design companies uk",
+      "best web design company uk",
+      "best web design company website",
+      "best web design firm",
+      "best web design uk",
+      "best web designers",
+      "best web designing companies in uk",
+      "best website agency",
+      "best website companies",
+      "best website design agencies",
+      "best website design agency uk",
+      "best website design company",
+      "best website design company website",
+      "best website design firms",
+      "best website design services",
+      "best website designers",
+      "best website designing companies",
+      "best website designing company",
+      "best websites design company",
+      "big web design companies",
+      "biggest web design companies",
+      "camberley web design",
+      "create website agency",
+      "creative web design",
+      "creative web designers",
+      "creative website design company",
+      "creative website designers",
+      "design agency website",
+      "design web service",
+      "design web services",
+      "design website company",
+      "design website service",
+      "design website services",
+      "digital agency website design",
+      "digital and web design",
+      "digital web agency",
+      "digital web design",
+      "famous web design company",
+      "full service website design agency",
+      "full-service web design agency",
+      "local web design companies",
+      "london web agencies",
+      "london web design studio",
+      "london website agency",
+      "polished website",
+      "site design",
+      "the web design company",
+      "the website design company",
+      "top company website design",
+      "top uk web design agencies",
+      "top uk web designers",
+      "top web design agencies",
+      "top web design agencies london",
+      "top web design agency london",
+      "top web design companies",
+      "top web design companies in london",
+      "top web design companies london",
+      "top web design companies uk",
+      "top web design firm",
+      "top web design firms",
+      "top web designers uk",
+      "top web designing company",
+      "top website design agencies",
+      "top website design companies",
+      "top website design companies london",
+      "top website design companies uk",
+      "top website design company uk",
+      "top website design firms",
+      "top website designing companies",
+      "top websites design company",
+      "top-rated web design companies",
+      "uk web agencies",
+      "uk web design agencies",
+      "uk web design companies",
+      "uk web design services",
+      "web & design",
+      "web agencies london",
+      "web agency london",
+      "web agency web design",
+      "web companies in london",
+      "web design agencies",
+      "web design agencies in uk",
+      "web design agency",
+      "web design agency england",
+      "web design agency in uk",
+      "web design agency services",
+      "web design best companies",
+      "web design chelsea",
+      "web design company",
+      "web design company in england",
+      "web design company in london",
+      "web design company uk",
+      "web design epsom",
+      "web design firms",
+      "web design guildford",
+      "web design orpington",
+      "web design service agency",
+      "web design service uk",
+      "web design services agency",
+      "web design services company",
+      "web design services uk",
+      "web design shoreditch",
+      "web design solution",
+      "web design studio",
+      "web designers best",
+      "web designing company in uk",
+      "web designing company services",
+      "web designing company websites",
+      "web page design companies",
+      "webmaster design",
+      "website agencies london",
+      "website agencies near me",
+      "website agency",
+      "website agency london",
+      "website agency uk",
+      "website companies in uk",
+      "website companies london",
+      "website companies uk",
+      "website company in uk",
+      "website company uk",
+      "website design agency",
+      "website design agency services",
+      "website design agency uk",
+      "website design andover",
+      "website design businesses",
+      "website design company",
+      "website design company uk",
+      "website design firms",
+      "website design godalming",
+      "website design it company",
+      "website design pro",
+      "website design services company",
+      "website design services in uk",
+      "website design services uk",
+      "website design shoreditch",
+      "website design solution",
+      "website design solutions",
+      "website designer professional",
+      "website designing company in london",
+      "website digital agency",
+      "website makers near me",
+      "uk website design agency",
+      "web design fleet",
+      "web design godalming",
+      "web design high wycombe",
+      "web design in high wycombe",
+      "web design south west",
+      "web design watford",
+      "web design woking",
+      "website design bromsgrove",
+      "website design in high wycombe",
+      "website design woking",
+      "companies that design websites",
+      "company that design website"
+     ]
+    },
+    {
+     "name": "Web development companies",
+     "pageGroup": 9,
+     "searches": [
+      "companies that build websites",
+      "custom web design",
+      "custom web developer",
+      "custom web development services",
+      "custom website developers",
+      "custom website development",
+      "custom website development service",
+      "custom website development services",
+      "development company website",
+      "london website development",
+      "responsive web development services",
+      "responsive website development company",
+      "uk web development company",
+      "web design & development london",
+      "web design agency in london",
+      "web design company london",
+      "web developer surrey",
+      "web developers in london",
+      "web development agencies in london",
+      "web development agency london",
+      "website creation companies",
+      "website design london",
+      "website design partner",
+      "website development agencies london",
+      "website development london",
+      "best web development company london",
+      "best website developers in uk",
+      "best website developers uk",
+      "companies that make websites",
+      "professional web designing company",
+      "professional website developer",
+      "professional website development company",
+      "uk web development agency",
+      "web design & development agency",
+      "web design & development company",
+      "web design and web development company",
+      "web design development agency",
+      "web design web development company",
+      "web designing development companies",
+      "web developers agency",
+      "web development agency in uk",
+      "web development agency uk",
+      "web development companies in london",
+      "web development companies london",
+      "web development in uk",
+      "web development london",
+      "web development services london",
+      "website design & dev",
+      "website design and development companies",
+      "website design and development company",
+      "website design development agency",
+      "website designing & development company",
+      "website designing and development company",
+      "website developer agency",
+      "website developers",
+      "website development agency uk",
+      "website development and design services",
+      "website development companies london",
+      "website development company london",
+      "website programmer",
+      "websites developers",
+      "best web developers",
+      "best website development companies",
+      "best websites developers",
+      "company web development",
+      "corporate website development services",
+      "custom web development",
+      "development website company",
+      "development websites",
+      "software development company website",
+      "uk web developers",
+      "uk web development companies",
+      "web design and development companies",
+      "web design and development service",
+      "web design and development services",
+      "web design and web development services",
+      "web design development service",
+      "web designing development services",
+      "web dev agency",
+      "web dev companies",
+      "web developer in uk",
+      "web developers company",
+      "web developers uk",
+      "web development and design services",
+      "web development and designing services",
+      "web development company",
+      "web development company in united kingdom",
+      "web development company united kingdom",
+      "web development company websites",
+      "web development development company",
+      "web development service",
+      "web development service uk",
+      "web development services in uk",
+      "web development services uk",
+      "web development solutions",
+      "web development united kingdom",
+      "web-development company",
+      "website and software development company",
+      "website design and development services",
+      "website designing and development services",
+      "website developer",
+      "website development companies",
+      "website development company",
+      "website development company in uk",
+      "website development company uk",
+      "website development company website",
+      "website development firm",
+      "website development firms",
+      "website development service in uk",
+      "website development services",
+      "website development services company",
+      "website development services in uk",
+      "website development solutions",
+      "website development websites",
+      "bespoke website design agency",
+      "bespoke website design london",
+      "companies that create websites",
+      "company that makes websites",
+      "custom web design london",
+      "custom web design service",
+      "custom website design company",
+      "responsive web development company",
+      "surrey website development",
+      "web building services",
+      "web design and development agency london",
+      "web design custom",
+      "web development surrey",
+      "website development surrey",
+      "agency website development",
+      "bespoke web design agency",
+      "bespoke web design london",
+      "companies who create websites",
+      "custom web design company",
+      "partners web design",
+      "web design and development agencies",
+      "web design and development agency",
+      "web design and development london",
+      "web design partners",
+      "web design partnership",
+      "web development agency in london",
+      "web development company about us",
+      "web development creative",
+      "website building agency",
+      "website design & development agency",
+      "website design and development agency",
+      "website design and development uk",
+      "website designers and developers",
+      "website developer and designer",
+      "website developers and designers",
+      "website developers uk",
+      "website development & designing",
+      "website development agency",
+      "website development near me",
+      "bespoke web development agency",
+      "custom web development company",
+      "development web design",
+      "web design development services",
+      "web dev company london",
+      "web dev company near me",
+      "web dev design",
+      "web development & design",
+      "web development company london",
+      "web development services in london",
+      "website builder near me",
+      "website design and development",
+      "website design development",
+      "website designing development",
+      "website development & design",
+      "website development and designing",
+      "website development companies in london",
+      "websites design and development",
+      "best website developers",
+      "development company websites",
+      "top web developers uk",
+      "web dev near me",
+      "web development companies",
+      "web development companies in uk",
+      "web development companies websites",
+      "web development company near me",
+      "web development solution",
+      "web development websites",
+      "website and software development companies",
+      "website developer company",
+      "website development services uk",
+      "website software development company",
+      "best company for web development",
+      "best web dev companies",
+      "best web developer",
+      "best web developers uk",
+      "best web development agencies",
+      "best web development agency",
+      "biggest web development companies",
+      "business web development",
+      "custom web development service",
+      "dev website",
+      "dev websites",
+      "developer web",
+      "front-end web development services",
+      "local web developer",
+      "programmer for website",
+      "responsive website development services",
+      "software web development",
+      "top web development agencies",
+      "top web development agency",
+      "top web development companies",
+      "top web development companies uk",
+      "top web development firms",
+      "top website development agencies",
+      "top website development agency",
+      "top website development companies",
+      "uk web developer",
+      "web and software development company",
+      "web design & development service",
+      "web design and development uk",
+      "web designers and developers",
+      "web designing & development services",
+      "web designing and development services",
+      "web dev agency near me",
+      "web dev consultant",
+      "web dev solutions",
+      "web developer",
+      "web developer scotland",
+      "web developer uk",
+      "web developer website",
+      "web developers",
+      "web developers devon",
+      "web development agencies uk",
+      "web development agency",
+      "web development b2b",
+      "web development companies services",
+      "web development design services",
+      "web development for small business",
+      "web development service company",
+      "web development services companies",
+      "web development small business",
+      "website dev",
+      "website developer site",
+      "website development agencies",
+      "website development company services",
+      "website development consulting",
+      "website development service company",
+      "website development solution",
+      "website service company",
+      "website services company"
+     ]
+    },
+    {
+     "name": "WordPress agencies",
+     "pageGroup": 16,
+     "searches": [
+      "london wordpress developer",
+      "uk wordpress agency",
+      "wordpress agencies london",
+      "wordpress agency",
+      "wordpress agency london",
+      "wordpress agency uk",
+      "wordpress design agency",
+      "wordpress design agency london",
+      "wordpress design company",
+      "wordpress developers london",
+      "wordpress development agencies",
+      "wordpress development company uk",
+      "wordpress site development company",
+      "wordpress web design agency",
+      "wordpress web design companies",
+      "wordpress web design firms",
+      "wordpress web design london",
+      "wordpress web development agencies",
+      "wordpress web development agency",
+      "wordpress website design agency",
+      "wordpress website development agency",
+      "wordpress companies",
+      "wordpress consultants",
+      "wordpress development company in uk",
+      "wordpress web designers uk",
+      "wordpress website design companies",
+      "wordpress website design london",
+      "enterprise wordpress",
+      "wordpress designer",
+      "wordpress developer london",
+      "wordpress developers uk",
+      "wordpress web design agencies",
+      "wordpress web design company",
+      "wordpress web development company",
+      "wordpress website design company",
+      "wordpress website designers near me",
+      "wordpress website development company",
+      "freelance wordpress developers",
+      "wordpress web design firm"
+     ]
+    },
+    {
+     "name": "Law firm websites",
+     "pageGroup": null,
+     "searches": [
+      "attorney website design",
+      "attorney websites design",
+      "best law firm websites",
+      "best websites for law firms",
+      "law and design",
+      "law firm design",
+      "law firm sites",
+      "law firm web design",
+      "law firm web design company",
+      "law firm website design agency",
+      "law firm website design companies",
+      "law firm website design company",
+      "law firm websites",
+      "law office website",
+      "law office website design",
+      "law web design",
+      "lawyer site design",
+      "lawyer sites",
+      "lawyer website design",
+      "lawyer website development",
+      "legal web design",
+      "legal website design",
+      "web design attorney",
+      "web design for attorneys",
+      "web design for law firms",
+      "web design for solicitors",
+      "web design lawyer",
+      "website design for attorneys",
+      "website design for lawyer",
+      "website design law firm",
+      "website design law firms",
+      "website design lawyer",
+      "website development for lawyers",
+      "website law firm",
+      "websites for lawyers"
+     ]
+    },
+    {
+     "name": "Web design and marketing",
+     "pageGroup": null,
+     "searches": [
+      "marketing web agency",
+      "web design and marketing agency",
+      "website design and marketing agency",
+      "website design marketing services",
+      "design marketing digital",
+      "design marketing web",
+      "marketing agency web design",
+      "marketing and web design agency",
+      "marketing and web development",
+      "marketing web design company",
+      "marketing website development",
+      "web design and digital marketing company",
+      "web design and marketing",
+      "web design and marketing company",
+      "web design digital marketing",
+      "web design marketing",
+      "web design marketing agency",
+      "web design marketing company",
+      "web development for marketing",
+      "web development marketing",
+      "web marketing and design",
+      "web marketing design",
+      "website design advertising",
+      "website design and digital marketing agency",
+      "website design and digital marketing company",
+      "website design and marketing",
+      "website design and marketing company",
+      "website design and marketing services",
+      "website design marketing",
+      "website design marketing agency",
+      "website design marketing company",
+      "website designing and digital marketing company",
+      "website marketing london",
+      "web development and marketing"
+     ]
+    },
+    {
+     "name": "Bad website design",
+     "pageGroup": null,
+     "searches": [
+      "bad design website",
+      "bad design websites",
+      "bad site",
+      "bad site design",
+      "bad web",
+      "bad web design websites",
+      "bad web designs",
+      "bad website",
+      "bad website design",
+      "bad website designs",
+      "bad websites",
+      "bad websites design",
+      "badly designed website",
+      "badly designed websites",
+      "poor design websites",
+      "poor web design",
+      "poor website design",
+      "poor website examples",
+      "poor websites examples",
+      "poorly designed websites",
+      "terrible websites",
+      "website disadvantages",
+      "website with bad design",
+      "websites disadvantages",
+      "websites that are poorly designed",
+      "what makes a bad website",
+      "what makes a poor website",
+      "what makes a website bad",
+      "worst design websites",
+      "worst designed websites",
+      "worst website design",
+      "worst website designs",
+      "worst websites design"
+     ]
+    },
+    {
+     "name": "Responsive web design",
+     "pageGroup": 18,
+     "searches": [
+      "responsive web services",
+      "mobile responsive",
+      "responsive web design images",
+      "responsive web meaning",
+      "responsive web mobile",
+      "rwd web design",
+      "website mobile responsive",
+      "design web responsive",
+      "responsive design and development",
+      "responsive design web development",
+      "responsive design website development",
+      "responsive development",
+      "responsive web design",
+      "responsive web design & development",
+      "responsive web design and development",
+      "responsive website design and development",
+      "responsive website designing",
+      "responsive website development",
+      "web page responsive",
+      "what are responsive websites",
+      "what does a responsive website mean",
+      "what does responsive web design mean",
+      "what does responsive website mean",
+      "what is a responsive design website",
+      "what is responsive design website",
+      "what is responsive web development",
+      "what is web responsive"
+     ]
+    },
+    {
+     "name": "Website speed",
+     "pageGroup": null,
+     "searches": [
+      "how to improve site speed",
+      "how to improve speed of website",
+      "how to improve website speed",
+      "how to increase site speed",
+      "how to increase speed of website",
+      "how to increase the speed of website",
+      "how to increase the website speed",
+      "improve website speed",
+      "improving website speed",
+      "increase speed of website",
+      "increase website speed",
+      "optimise website speed",
+      "optimize page speed",
+      "page speed optimisation",
+      "page speed optimization",
+      "site speed optimization",
+      "slow site loading",
+      "website performance optimisation",
+      "website performance optimization",
+      "website speed increase",
+      "website speed optimization"
+     ]
+    },
+    {
+     "name": "Architect websites",
+     "pageGroup": null,
+     "searches": [
+      "architect page",
+      "architect web",
+      "architect websites",
+      "architectural design site",
+      "architectural pages",
+      "architecture page",
+      "architecture pages",
+      "architecture web",
+      "architecture websites",
+      "good architecture website",
+      "good architecture websites",
+      "portfolio websites for architects",
+      "website for architect",
+      "website for architects",
+      "website for architecture portfolio",
+      "website of architects"
+     ]
+    },
+    {
+     "name": "Responsive design agencies",
+     "pageGroup": 17,
+     "searches": [
+      "responsive web design companies",
+      "responsive website design company",
+      "mobile web design company",
+      "mobile website design company",
+      "responsive web design agency",
+      "responsive web design company",
+      "responsive web design london",
+      "responsive web design service",
+      "responsive web design services",
+      "responsive web design uk",
+      "responsive website company",
+      "responsive website design agency",
+      "responsive website design london",
+      "responsive website design uk"
+     ]
+    },
+    {
+     "name": "Recruitment websites",
+     "pageGroup": null,
+     "searches": [
+      "recruiter web",
+      "recruiting website design",
+      "recruiting websites design",
+      "recruitment agencies websites",
+      "recruitment design",
+      "recruitment website build",
+      "recruitment website builder",
+      "recruitment website builders",
+      "recruitment website design",
+      "recruitment website development",
+      "web design recruitment",
+      "web design recruitment agencies",
+      "website builder recruitment"
+     ]
+    },
+    {
+     "name": "Benefits of a website",
+     "pageGroup": null,
+     "searches": [
+      "advantages of a website",
+      "advantages of websites",
+      "benefit of a website",
+      "benefits of a website",
+      "benefits of website marketing",
+      "do i need a website for my business",
+      "need of website for business",
+      "uses of the website",
+      "uses of website",
+      "website advantages for business",
+      "websites benefits",
+      "benefits web",
+      "the benefits website"
+     ]
+    },
+    {
+     "name": "Branding and web design",
+     "pageGroup": null,
+     "searches": [
+      "branding and web design agency",
+      "brand and web design",
+      "brand web design",
+      "branding and website design agency",
+      "logo and web design",
+      "web design and graphics",
+      "web design brands",
+      "website branding and design",
+      "website design and graphic design"
+     ]
+    },
+    {
+     "name": "Webflow agencies",
+     "pageGroup": 26,
+     "searches": [
+      "webflow development agency",
+      "webflow agencies",
+      "webflow agency",
+      "webflow agency uk",
+      "webflow designers",
+      "webflow web design agency",
+      "webflow web designers",
+      "webflow website designer"
+     ]
+    },
+    {
+     "name": "Bespoke web design",
+     "pageGroup": 5,
+     "searches": [
+      "bespoke web dev",
+      "bespoke web development",
+      "bespoke website development",
+      "bespoke digital agency",
+      "bespoke web design",
+      "bespoke web designs",
+      "bespoke website design"
+     ]
+    },
+    {
+     "name": "Website testing",
+     "pageGroup": null,
+     "searches": [
+      "qa site",
+      "qa testing for websites",
+      "qa website testing",
+      "quality assurance website testing",
+      "web qa testing",
+      "website qa testing",
+      "website quality assurance testing"
+     ]
+    },
+    {
+     "name": "Web development with SEO",
+     "pageGroup": null,
+     "searches": [
+      "seo web development services",
+      "web content seo",
+      "web design seo agency",
+      "seo and web development company",
+      "web development and seo companies",
+      "web development and seo services"
+     ]
+    },
+    {
+     "name": "Web design or development",
+     "pageGroup": null,
+     "searches": [
+      "design and web development",
+      "job role of a web designer",
+      "web design and web development",
+      "web design development",
+      "web design or web development",
+      "web designing web development"
+     ]
+    },
+    {
+     "name": "Sustainable web design",
+     "pageGroup": 22,
+     "searches": [
+      "sustainable web design",
+      "sustainability in web design",
+      "sustainable design websites",
+      "sustainable website",
+      "sustainable website design"
+     ]
+    },
+    {
+     "name": "WordPress plugins",
+     "pageGroup": null,
+     "searches": [
+      "plugins for websites",
+      "website plugin",
+      "what wordpress plugins",
+      "wordpress plugins",
+      "wordpress plugins free"
+     ]
+    },
+    {
+     "name": "Affordable web design",
+     "pageGroup": null,
+     "searches": [
+      "affordable web design london",
+      "affordable website design london",
+      "cheap web design in london",
+      "cheap web design london",
+      "affordable web developers"
+     ]
+    },
+    {
+     "name": "Website maintenance costs",
+     "pageGroup": null,
+     "searches": [
+      "charges for website maintenance",
+      "maintenance web",
+      "web maintenance uk",
+      "website maintenance cost uk",
+      "website maintenance costs uk"
+     ]
+    },
+    {
+     "name": "Web design contractors",
+     "pageGroup": 25,
+     "searches": [
+      "web design contractors",
+      "website design contractor",
+      "web design construction",
+      "website design and construction"
+     ]
+    },
+    {
+     "name": "US web design companies",
+     "pageGroup": 24,
+     "searches": [
+      "web design company us",
+      "web design company new york city",
+      "us web development company",
+      "web development company in us"
+     ]
+    },
+    {
+     "name": "Website redesign",
+     "pageGroup": null,
+     "searches": [
+      "custom website redesign",
+      "website redesign and seo",
+      "website redesign company",
+      "website redesign specialist"
+     ]
+    },
+    {
+     "name": "Freelance web designers",
+     "pageGroup": null,
+     "searches": [
+      "freelance website designers london",
+      "freelance web designer london",
+      "uk freelance web developer",
+      "freelance web developers uk"
+     ]
+    },
+    {
+     "name": "Mobile first design",
+     "pageGroup": 38,
+     "searches": [
+      "mobile first",
+      "design for mobile first",
+      "mobile design first"
+     ]
+    },
+    {
+     "name": "Choosing a web designer",
+     "pageGroup": null,
+     "searches": [
+      "good website designers",
+      "looking for a web designer",
+      "looking for web designers"
+     ]
+    },
+    {
+     "name": "Headless CMS development",
+     "pageGroup": null,
+     "searches": [
+      "cms website development",
+      "headless website",
+      "web development cms"
+     ]
+    },
+    {
+     "name": "Site development companies",
+     "pageGroup": 21,
+     "searches": [
+      "site development company"
+     ]
+    },
+    {
+     "name": "Website production companies",
+     "pageGroup": 36,
+     "searches": [
+      "website production company"
+     ]
+    },
+    {
+     "name": "Medical websites",
+     "pageGroup": null,
+     "searches": [
+      "medical website design company"
+     ]
+    },
+    {
+     "name": "Web hosting",
+     "pageGroup": null,
+     "searches": [
+      "web hosting for web developers"
+     ]
+    },
+    {
+     "name": "Is web development dying",
+     "pageGroup": null,
+     "searches": [
+      "is web development dying"
+     ]
+    },
+    {
+     "name": "Personal brand websites",
+     "pageGroup": null,
+     "searches": [
+      "personal brand websites"
+     ]
+    },
+    {
+     "name": "Drupal developers",
+     "pageGroup": null,
+     "searches": [
+      "drupal developer"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Ecommerce",
+   "topics": [
+    {
+     "name": "Ecommerce development",
+     "pageGroup": 44,
+     "searches": [
+      "e commerce web development agency",
+      "ecommerce web development agencies",
+      "ecommerce web development company",
+      "ecommerce website developer uk",
+      "ecommerce development surrey",
+      "ecommerce agency near me",
+      "custom e commerce solution",
+      "custom e commerce solutions",
+      "custom e-commerce website development company",
+      "custom ecommerce website development",
+      "design development ecommerce site web",
+      "develop ecommerce",
+      "developing e commerce website",
+      "development e commerce",
+      "development ecommerce",
+      "development ecommerce website",
+      "development of e commerce website",
+      "e commerce developers",
+      "e commerce development",
+      "e commerce development agency",
+      "e commerce development service",
+      "e commerce development services",
+      "e commerce site developer",
+      "e commerce site development",
+      "e commerce software development",
+      "e commerce web design and development",
+      "e commerce web service",
+      "e commerce website design and development",
+      "e commerce website development",
+      "e commerce website development agency",
+      "e commerce website development uk",
+      "e commerce website service",
+      "e commerce website services",
+      "e commerce websites development",
+      "e-commerce developers",
+      "e-commerce development",
+      "e-commerce development agency",
+      "e-commerce software development",
+      "e-commerce web design and development",
+      "e-commerce website design & development",
+      "e-commerce website developers",
+      "e-commerce website development",
+      "e-commerce website development agency",
+      "e-commerce website development uk",
+      "e-commerce website services",
+      "ecommerce agency uk",
+      "ecommerce developer",
+      "ecommerce developers",
+      "ecommerce development companies",
+      "ecommerce development company",
+      "ecommerce development service",
+      "ecommerce development software",
+      "ecommerce development website",
+      "ecommerce service",
+      "ecommerce site developers",
+      "ecommerce site development",
+      "ecommerce site development companies",
+      "ecommerce software development",
+      "ecommerce web agency",
+      "ecommerce web design & development",
+      "ecommerce web design and development",
+      "ecommerce web design development company",
+      "ecommerce web development",
+      "ecommerce web development agency",
+      "ecommerce web development firm",
+      "ecommerce web development services",
+      "ecommerce web development uk",
+      "ecommerce web services",
+      "ecommerce website agencies",
+      "ecommerce website design & development",
+      "ecommerce website design and development",
+      "ecommerce website design and development company",
+      "ecommerce website design development",
+      "ecommerce website developer",
+      "ecommerce website developers uk",
+      "ecommerce website development",
+      "ecommerce website development agencies",
+      "ecommerce website development agency",
+      "ecommerce website development company",
+      "ecommerce website development services",
+      "ecommerce website development uk",
+      "ecommerce website service",
+      "ecommerce website services",
+      "ecommerce website uk",
+      "service e commerce website",
+      "web agency ecommerce",
+      "web development e commerce",
+      "web development ecommerce",
+      "web development for e commerce",
+      "web development for ecommerce",
+      "web ecommerce development",
+      "website development ecommerce",
+      "website ecommerce development"
+     ]
+    },
+    {
+     "name": "Ecommerce web design",
+     "pageGroup": 32,
+     "searches": [
+      "e commerce website design uk",
+      "ecommerce web design uk",
+      "ecommerce web development london",
+      "ecommerce website development agency london",
+      "e commerce web design london",
+      "e commerce web designers",
+      "e commerce website designers",
+      "ecommerce design agency",
+      "ecommerce web design agencies",
+      "ecommerce web design agency",
+      "ecommerce web design london",
+      "ecommerce web design solution",
+      "ecommerce web design solutions",
+      "ecommerce website design agencies",
+      "ecommerce website design agency",
+      "ecommerce website design london",
+      "uk ecommerce website design",
+      "web design company ecommerce",
+      "website design and ecommerce",
+      "e commerce web design agency",
+      "e commerce web design services",
+      "e-commerce web design agency",
+      "ecommerce web design companies",
+      "ecommerce web design company",
+      "ecommerce web design firm",
+      "ecommerce web design services",
+      "ecommerce web designing company",
+      "ecommerce website design companies",
+      "ecommerce website design company",
+      "ecommerce website design firms",
+      "ecommerce website design uk",
+      "ecommerce website designers near me",
+      "ecommerce website development london"
+     ]
+    },
+    {
+     "name": "Magento agencies",
+     "pageGroup": 33,
+     "searches": [
+      "london magento agency",
+      "magento agency london",
+      "magento web design",
+      "magento web design agency",
+      "magento web design london",
+      "hire a magento developer",
+      "hire magento developers",
+      "magento 2 agency",
+      "magento 2 developer",
+      "magento agency in london",
+      "magento designers",
+      "magento developer",
+      "magento developer for hire",
+      "magento developer hire",
+      "magento developers for hire",
+      "magento developers uk",
+      "magento development agencies",
+      "magento development agency",
+      "magento expert",
+      "magento experts uk",
+      "magento web dev",
+      "magento web development service",
+      "magento web development services",
+      "magento website developers",
+      "magento website developers uk",
+      "magento website development company",
+      "uk magento developers",
+      "web development magento"
+     ]
+    },
+    {
+     "name": "Shopify agencies",
+     "pageGroup": 20,
+     "searches": [
+      "shopify agencies london",
+      "hire shopify developer",
+      "hire shopify developers",
+      "shopify agencies uk",
+      "shopify agency",
+      "shopify agency uk",
+      "shopify design agency",
+      "shopify developer uk",
+      "shopify developers",
+      "shopify development agencies",
+      "shopify development agency",
+      "shopify development companies",
+      "shopify development company",
+      "shopify development service",
+      "shopify ecommerce development",
+      "shopify ecommerce development company",
+      "shopify experts london",
+      "shopify experts uk",
+      "shopify support agency",
+      "shopify web design company",
+      "shopify web developer",
+      "shopify website builder uk",
+      "shopify website design agency",
+      "shopify website developer",
+      "uk shopify expert"
+     ]
+    },
+    {
+     "name": "What Magento is",
+     "pageGroup": null,
+     "searches": [
+      "adobe commerce",
+      "adobe marketplace",
+      "e commerce magento",
+      "ecommerce in magento",
+      "latest magento version",
+      "magento online shop",
+      "magento online store",
+      "magento software",
+      "magento webshop",
+      "site e commerce magento",
+      "what is magento"
+     ]
+    },
+    {
+     "name": "How Shopify works",
+     "pageGroup": null,
+     "searches": [
+      "how does shopify work",
+      "how does shopify work uk",
+      "how does shopify works",
+      "shopify ecommerce platform",
+      "shopify how does it work",
+      "shopify online shopping",
+      "shopify platform",
+      "what does shopify do",
+      "what is shopify",
+      "what is shopify uk",
+      "who are shopify"
+     ]
+    },
+    {
+     "name": "WooCommerce agencies",
+     "pageGroup": 28,
+     "searches": [
+      "woocommerce agency",
+      "woocommerce agency london",
+      "woocommerce agency uk",
+      "woocommerce developers london",
+      "woocommerce web design agency",
+      "woocommerce development agency",
+      "woocommerce development companies",
+      "woocommerce development service",
+      "woocommerce website designer"
+     ]
+    },
+    {
+     "name": "Ecommerce consultants",
+     "pageGroup": null,
+     "searches": [
+      "e-commerce consulting services",
+      "ecommerce consultancy services",
+      "ecommerce growth",
+      "ecommerce marketing consultants"
+     ]
+    },
+    {
+     "name": "Magento support",
+     "pageGroup": null,
+     "searches": [
+      "magento support",
+      "magento support service",
+      "magento support services"
+     ]
+    },
+    {
+     "name": "Shopify support",
+     "pageGroup": null,
+     "searches": [
+      "shopify customer service uk",
+      "shopify live chat help",
+      "shopify packages"
+     ]
+    },
+    {
+     "name": "Magento stock management",
+     "pageGroup": null,
+     "searches": [
+      "inventory management magento",
+      "magento stock management"
+     ]
+    },
+    {
+     "name": "Hyv\u00e4 theme development",
+     "pageGroup": null,
+     "searches": [
+      "hyva theme development",
+      "hyv\u00e4 theme development"
+     ]
+    },
+    {
+     "name": "Shopify Plus",
+     "pageGroup": null,
+     "searches": [
+      "shopify plus",
+      "shopify plus ecommerce platform"
+     ]
+    },
+    {
+     "name": "Shopify dropshipping",
+     "pageGroup": null,
+     "searches": [
+      "shopify dropshipping",
+      "shopify dropshipping uk"
+     ]
+    },
+    {
+     "name": "Boosting online sales",
+     "pageGroup": null,
+     "searches": [
+      "how to boost online sales",
+      "how to boost sales online"
+     ]
+    },
+    {
+     "name": "Ecommerce awards",
+     "pageGroup": null,
+     "searches": [
+      "ecommerce awards",
+      "shopify awards"
+     ]
+    },
+    {
+     "name": "Magento 2 migration",
+     "pageGroup": null,
+     "searches": [
+      "magento 2 migration"
+     ]
+    },
+    {
+     "name": "Magento security",
+     "pageGroup": null,
+     "searches": [
+      "magento security"
+     ]
+    },
+    {
+     "name": "Ecommerce apps",
+     "pageGroup": null,
+     "searches": [
+      "ecommerce mobile"
+     ]
+    },
+    {
+     "name": "B2B ecommerce",
+     "pageGroup": null,
+     "searches": [
+      "b2b market online"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Software",
+   "topics": [
+    {
+     "name": "Custom software development",
+     "pageGroup": 37,
+     "searches": [
+      "bespoke software development companies",
+      "bespoke software development london",
+      "custom software development in london",
+      "custom software development london",
+      "customized software",
+      "software agency",
+      "software development agency",
+      "software development agency london",
+      "software development agency uk",
+      "software development company",
+      "software development company london",
+      "bespoke software development companies uk",
+      "custom software company",
+      "custom software development",
+      "custom software development firms",
+      "custom software development services",
+      "custom software firm",
+      "custom software london",
+      "custom solutions",
+      "london software company",
+      "software company london",
+      "software development agencies london",
+      "software development companies in england",
+      "software development company near me",
+      "software development company uk",
+      "software development for startups",
+      "software development uk",
+      "software in london",
+      "bespoke software development agency",
+      "bespoke software london",
+      "custom software development agency",
+      "software solutions development",
+      "developing bespoke software",
+      "it companies in surrey",
+      "it companies surrey"
+     ]
+    },
+    {
+     "name": "What an MVP is",
+     "pageGroup": 39,
+     "searches": [
+      "mvp product",
+      "mvp business definition",
+      "mvp business meaning",
+      "mvp full form",
+      "mvp meaning",
+      "mvp meaning in business",
+      "what does mvp mean in business",
+      "what does mvp stand for in business",
+      "what is an mvp in business",
+      "what is mvp",
+      "what is mvp stand for",
+      "what mvp means",
+      "what mvp stand for",
+      "mvp design",
+      "mvp for startups",
+      "mvp in startups",
+      "mvp product development",
+      "mvp products",
+      "mvp project",
+      "mvp projects",
+      "mvp startup",
+      "mvp startups",
+      "product development mvp",
+      "startup mvp",
+      "startups mvp"
+     ]
+    },
+    {
+     "name": "Game developers",
+     "pageGroup": null,
+     "searches": [
+      "british game companies",
+      "british game developers",
+      "game companies uk",
+      "game design company",
+      "game dev company",
+      "game developer",
+      "game developers london",
+      "game studio uk",
+      "game studios in london",
+      "game studios near me",
+      "games creators",
+      "games design companies",
+      "games studios in uk",
+      "gaming companies in london",
+      "gaming companies near me",
+      "gaming design companies",
+      "london game companies",
+      "london games companies",
+      "london gaming companies",
+      "london video game companies",
+      "uk game studios",
+      "video game companies london",
+      "video game developer company",
+      "video game developers in london"
+     ]
+    },
+    {
+     "name": "What AAA games are",
+     "pageGroup": null,
+     "searches": [
+      "aaa game definition",
+      "aaa game meaning",
+      "aaa games definition",
+      "aaa games meaning",
+      "triple a game",
+      "triple a game meaning",
+      "triple a meaning",
+      "triple aaa game",
+      "triplea game",
+      "triplea games",
+      "what does triple a stand for",
+      "what does triple-a stand for",
+      "what is a triple a game",
+      "what is aaa game",
+      "what is aaa games",
+      "what is aaa gaming",
+      "what is an aaa game",
+      "what is triple a",
+      "what is triple a game",
+      "what is triple-a games"
+     ]
+    },
+    {
+     "name": "Game programming languages",
+     "pageGroup": null,
+     "searches": [
+      "coding language for games",
+      "coding languages for games",
+      "game code language",
+      "game coding languages",
+      "game programing language",
+      "game programming language",
+      "game programming languages",
+      "games coding language",
+      "games programming language",
+      "gaming coding language",
+      "gaming language programming",
+      "language for game development",
+      "languages for game development",
+      "video game coding language"
+     ]
+    },
+    {
+     "name": "Software consultancy",
+     "pageGroup": 41,
+     "searches": [
+      "software consultant",
+      "software consultant services",
+      "software consultants",
+      "software consulting service",
+      "soft consulting",
+      "software consultancy",
+      "software consulting",
+      "software consulting company",
+      "software development consultancies",
+      "software development consultant company",
+      "software development consultants",
+      "software development consulting company",
+      "software engineer consulting"
+     ]
+    },
+    {
+     "name": "Spiral model",
+     "pageGroup": null,
+     "searches": [
+      "software development life cycle spiral model",
+      "software development spiral model",
+      "spiral development",
+      "spiral life cycle model",
+      "spiral methodology",
+      "spiral model",
+      "spiral model in software engineering",
+      "spiral model of software development",
+      "spiral model of software development life cycle",
+      "spiral model software engineering",
+      "spiral software",
+      "system development life cycle spiral model"
+     ]
+    },
+    {
+     "name": "Off the shelf software",
+     "pageGroup": null,
+     "searches": [
+      "example of off the shelf software",
+      "off the shelf software definition",
+      "off the shelf software meaning",
+      "off the shelf system",
+      "off the-shelf application software",
+      "off the-shelf system",
+      "off-the-shelf software definition",
+      "off-the-shelf software example",
+      "off-the-shelf software examples",
+      "off-the-shelf system",
+      "what is off the shelf software"
+     ]
+    },
+    {
+     "name": "React developers",
+     "pageGroup": 48,
+     "searches": [
+      "react js developers",
+      "reactjs developers",
+      "reactjs team",
+      "hire react developers",
+      "hire react js developer",
+      "hire react js developers",
+      "hire reactjs developer",
+      "react development service",
+      "react js developer",
+      "reactjs developer"
+     ]
+    },
+    {
+     "name": "MVP development",
+     "pageGroup": 46,
+     "searches": [
+      "mvp mobile app development",
+      "app development mvp",
+      "dev mvp",
+      "mobile app development mvp",
+      "mvp application development",
+      "mvp development",
+      "mvp development companies",
+      "mvp development company",
+      "mvp development services",
+      "mvp software"
+     ]
+    },
+    {
+     "name": "PHP developers",
+     "pageGroup": 47,
+     "searches": [
+      "php web development company",
+      "developer of php",
+      "developer php",
+      "php developer",
+      "php developers",
+      "php development companies",
+      "php website development company",
+      "php development service",
+      "php development services",
+      "php web development"
+     ]
+    },
+    {
+     "name": "Outsourcing software development",
+     "pageGroup": null,
+     "searches": [
+      "custom software development outsourcing",
+      "outsource custom software development",
+      "outsourced custom software development",
+      "outsourcing custom software development",
+      "outsourcing software development company",
+      "outsourcing software development services",
+      "software development outsource",
+      "software development outsource company",
+      "outsourced web development"
+     ]
+    },
+    {
+     "name": "Agile or waterfall",
+     "pageGroup": null,
+     "searches": [
+      "agile development waterfall",
+      "agile versus waterfall methodology",
+      "software development methodologies waterfall",
+      "waterfall and agile development methodologies",
+      "waterfall and agile model",
+      "waterfall versus agile",
+      "waterfall vs agile",
+      "waterfall vs agile methodology"
+     ]
+    },
+    {
+     "name": "Development methodologies",
+     "pageGroup": null,
+     "searches": [
+      "development methodologies",
+      "methodologies types",
+      "methods software development",
+      "software development approach",
+      "software development methodologies",
+      "software methodologies",
+      "structured methodologies"
+     ]
+    },
+    {
+     "name": "What blockchain is",
+     "pageGroup": null,
+     "searches": [
+      "blockchain database",
+      "blockchain technology",
+      "crypto and blockchain",
+      "cryptocurrency and blockchain",
+      "different categories of technology",
+      "node blockchain",
+      "what is blockchain technology"
+     ]
+    },
+    {
+     "name": "Software life cycle",
+     "pageGroup": null,
+     "searches": [
+      "4 stages of project life cycle",
+      "ai life cycle",
+      "models of sdlc life cycle",
+      "project life cycle 4 stages",
+      "software life cycle waterfall model",
+      "model software development life cycle"
+     ]
+    },
+    {
+     "name": "What full stack means",
+     "pageGroup": null,
+     "searches": [
+      "full stack definition",
+      "full stack developer definition",
+      "full stack meaning",
+      "what does full stack mean",
+      "what is full stack",
+      "what is the full stack"
+     ]
+    },
+    {
+     "name": "Fintech software",
+     "pageGroup": null,
+     "searches": [
+      "finance software development",
+      "financial services software development",
+      "financial software development",
+      "fintech software development",
+      "software development for finance",
+      "software development for financial services"
+     ]
+    },
+    {
+     "name": "Cryptography in blockchain",
+     "pageGroup": null,
+     "searches": [
+      "blockchain and cryptography",
+      "cryptographic blockchain",
+      "cryptography and blockchain",
+      "cryptography blockchain",
+      "cryptography for blockchain",
+      "cryptography in blockchain"
+     ]
+    },
+    {
+     "name": "Game design",
+     "pageGroup": null,
+     "searches": [
+      "game design",
+      "game design fundamentals",
+      "game designing",
+      "gaming and design",
+      "rules of play: game design fundamentals",
+      "what is games development"
+     ]
+    },
+    {
+     "name": "CRM development",
+     "pageGroup": null,
+     "searches": [
+      "crm dev",
+      "crm development software",
+      "crm developments",
+      "crm for software development",
+      "crm software development"
+     ]
+    },
+    {
+     "name": "Blockchain developers",
+     "pageGroup": null,
+     "searches": [
+      "blockchain developers",
+      "blockchain development company",
+      "blockchain dev",
+      "blockchain development companies",
+      "blockchain developments"
+     ]
+    },
+    {
+     "name": "Game engines",
+     "pageGroup": null,
+     "searches": [
+      "game engine",
+      "game engines",
+      "graphics engine",
+      "what is a game engine",
+      "what is a games engine"
+     ]
+    },
+    {
+     "name": "React development companies",
+     "pageGroup": 34,
+     "searches": [
+      "react computer partnership",
+      "react js web app",
+      "reactjs development companies",
+      "reactjs development company"
+     ]
+    },
+    {
+     "name": "Laravel developers",
+     "pageGroup": 45,
+     "searches": [
+      "laravel development agency",
+      "hiring laravel developer",
+      "laravel development services",
+      "laravel development companies"
+     ]
+    },
+    {
+     "name": "What software development is",
+     "pageGroup": null,
+     "searches": [
+      "software development blogs",
+      "s/w development",
+      "software development",
+      "software solution development"
+     ]
+    },
+    {
+     "name": "Embedded systems",
+     "pageGroup": null,
+     "searches": [
+      "embedded computer example",
+      "embedded computer examples",
+      "examples of an embedded system",
+      "examples of embedded computer systems"
+     ]
+    },
+    {
+     "name": "What SaaS is",
+     "pageGroup": null,
+     "searches": [
+      "saas app",
+      "saas product",
+      "what is a saas product",
+      "what is saas app"
+     ]
+    },
+    {
+     "name": "Hiring dedicated developers",
+     "pageGroup": null,
+     "searches": [
+      "dedicated developers",
+      "full stack developer hire",
+      "hire dedicated developers",
+      "staff augmentation"
+     ]
+    },
+    {
+     "name": "PHP or JavaScript",
+     "pageGroup": null,
+     "searches": [
+      "is php still relevant",
+      "js vs php",
+      "php vs js"
+     ]
+    },
+    {
+     "name": "Laravel framework",
+     "pageGroup": null,
+     "searches": [
+      "laravel framework",
+      "laravel php",
+      "php laravel"
+     ]
+    },
+    {
+     "name": "Ruby on Rails developers",
+     "pageGroup": null,
+     "searches": [
+      "rails consulting",
+      "rails services",
+      "ruby rails services"
+     ]
+    },
+    {
+     "name": "Next.js developers",
+     "pageGroup": null,
+     "searches": [
+      "next js developer",
+      "next js developers",
+      "next.js developers"
+     ]
+    },
+    {
+     "name": "Node.js developers",
+     "pageGroup": null,
+     "searches": [
+      "node js development companies",
+      "node js development company",
+      "node.js development company"
+     ]
+    },
+    {
+     "name": "What a CRM does",
+     "pageGroup": null,
+     "searches": [
+      "cloud computing and crm",
+      "crm cookies",
+      "crm for website"
+     ]
+    },
+    {
+     "name": "Software support",
+     "pageGroup": null,
+     "searches": [
+      "it support and maintenance services",
+      "software servicing",
+      "support maintenance services"
+     ]
+    },
+    {
+     "name": "Game prototyping",
+     "pageGroup": null,
+     "searches": [
+      "game prototyping",
+      "prototype development",
+      "prototyping a game"
+     ]
+    },
+    {
+     "name": ".NET developers",
+     "pageGroup": null,
+     "searches": [
+      "dotnet developers",
+      "net developer"
+     ]
+    },
+    {
+     "name": "JavaScript developers",
+     "pageGroup": null,
+     "searches": [
+      "hire js developer",
+      "js developers"
+     ]
+    },
+    {
+     "name": "DevOps consultants",
+     "pageGroup": null,
+     "searches": [
+      "devops consultancy",
+      "devops consulting services"
+     ]
+    },
+    {
+     "name": "Automated testing",
+     "pageGroup": null,
+     "searches": [
+      "test automation benefit",
+      "test automation benefits"
+     ]
+    },
+    {
+     "name": "Game mechanics",
+     "pageGroup": null,
+     "searches": [
+      "game mechanic",
+      "games mechanics"
+     ]
+    },
+    {
+     "name": "Software services",
+     "pageGroup": 42,
+     "searches": [
+      "software services"
+     ]
+    },
+    {
+     "name": "Front and back end",
+     "pageGroup": null,
+     "searches": [
+      "front end"
+     ]
+    },
+    {
+     "name": "Angular or React",
+     "pageGroup": null,
+     "searches": [
+      "angular vs react"
+     ]
+    },
+    {
+     "name": "Python developers",
+     "pageGroup": null,
+     "searches": [
+      "developers python"
+     ]
+    },
+    {
+     "name": "Decentralised finance",
+     "pageGroup": null,
+     "searches": [
+      "decentralised finance"
+     ]
+    },
+    {
+     "name": "What Web3 is",
+     "pageGroup": null,
+     "searches": [
+      "internet 3.0"
+     ]
+    },
+    {
+     "name": "System integration",
+     "pageGroup": null,
+     "searches": [
+      "internal system"
+     ]
+    },
+    {
+     "name": "Level design",
+     "pageGroup": null,
+     "searches": [
+      "level design for games"
+     ]
+    },
+    {
+     "name": "Sound design for games",
+     "pageGroup": null,
+     "searches": [
+      "sound design for games"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Design",
+   "topics": [
+    {
+     "name": "UX design agencies",
+     "pageGroup": 23,
+     "searches": [
+      "ui design agency",
+      "ui design company",
+      "ui designing company",
+      "ui ux design agency",
+      "ui/ ux design agency",
+      "user experience consultancy",
+      "ux agencies london",
+      "ux companies london",
+      "ux company london",
+      "ux design agency",
+      "ux design consultants",
+      "agency ux",
+      "ui and ux company",
+      "ui design companies",
+      "ui design firm",
+      "ui ux agencies",
+      "ui ux company",
+      "ui ux design companies",
+      "ui ux design company",
+      "ui ux design firms",
+      "ui ux design service",
+      "ui ux design services",
+      "ui ux design services company",
+      "ui ux designing service",
+      "ui ux designing services",
+      "ui/ux agencies",
+      "ui/ux company",
+      "ui/ux design companies",
+      "ui/ux design firm",
+      "ui/ux designing company",
+      "user experience design company",
+      "user experience design service",
+      "user experience design services",
+      "ux agency",
+      "ux agency london",
+      "ux and ui design company",
+      "ux design agencies london",
+      "ux design agency in london",
+      "ux design agency london",
+      "ux design company",
+      "ux design service",
+      "consulting ux",
+      "interface design agency",
+      "services ui design",
+      "ui / ux design agency",
+      "user experience consultants",
+      "ux consulting",
+      "ux design services",
+      "service design agency",
+      "ui design firms",
+      "ui/ux design service",
+      "ui/ux design services",
+      "user experience agencies",
+      "user experience design companies",
+      "user interface design agency",
+      "ux companies",
+      "ux design firms",
+      "services ux",
+      "ui / ux design services company",
+      "ui/ux design services company",
+      "user research agency",
+      "ux design consultant",
+      "ux designer hire",
+      "ux london"
+     ]
+    },
+    {
+     "name": "Web design software",
+     "pageGroup": null,
+     "searches": [
+      "best software for web page design",
+      "site design online",
+      "web design app",
+      "best programs for designing",
+      "best programs for web design",
+      "best software to design websites",
+      "best software to make a website",
+      "best web design software",
+      "best web designing",
+      "best web graphic design",
+      "best website editor software",
+      "design online software",
+      "design tool",
+      "design web",
+      "design web online",
+      "design website program",
+      "designer web",
+      "designing tool",
+      "online design tool",
+      "program design website",
+      "program web design",
+      "programs for web design",
+      "site design tool",
+      "software and web design",
+      "software for designing website",
+      "software for designing websites",
+      "software for website design",
+      "software for website development",
+      "software web design",
+      "software web page design",
+      "tools for design and technology",
+      "tools for designing",
+      "top web designing softwares",
+      "web authoring programs",
+      "web authoring software",
+      "web create software",
+      "web design and software",
+      "web design applications",
+      "web design programme",
+      "web design software",
+      "web design softwares",
+      "web design tools",
+      "web designing applications",
+      "web making software",
+      "web page authoring software",
+      "web page design programs",
+      "web page design tools",
+      "web page designing app",
+      "webpage tool",
+      "website design app",
+      "website design applications",
+      "website design software",
+      "website design tool",
+      "website designing programs",
+      "website designing software",
+      "website development software",
+      "website development softwares",
+      "website for web designing",
+      "website software",
+      "website software design",
+      "which web designer"
+     ]
+    },
+    {
+     "name": "Graphic design agencies",
+     "pageGroup": null,
+     "searches": [
+      "company of graphic design",
+      "graphic design agencies",
+      "graphic design agency",
+      "graphic design business services",
+      "graphic design companies",
+      "graphic design companies in london",
+      "graphic design companies in london uk",
+      "graphic design companies uk",
+      "graphic design company",
+      "graphic design company in london",
+      "graphic design company london",
+      "graphic design firms",
+      "graphic design firms in london",
+      "graphic design service company",
+      "graphic design service london",
+      "graphic design services in london",
+      "graphic design services london",
+      "graphic designing firm",
+      "graphic designing services",
+      "graphics companies",
+      "graphics design agency london",
+      "graphics design companies",
+      "graphics design company",
+      "london graphic design companies",
+      "london graphic design company",
+      "london graphic design firms",
+      "london graphic designers",
+      "graphic design agencies in london"
+     ]
+    },
+    {
+     "name": "Design agencies",
+     "pageGroup": null,
+     "searches": [
+      "design agencies surrey",
+      "guildford design agencies",
+      "guildford design agency",
+      "design agencies in surrey",
+      "design agency oxfordshire",
+      "design agency surrey",
+      "design companies uk",
+      "design company in uk",
+      "design company uk",
+      "digital design agency",
+      "digital design service",
+      "surrey design agency",
+      "design agencies",
+      "design agency",
+      "design agency in london",
+      "design agency london",
+      "digital design agency london",
+      "london design consultancy",
+      "london digital design agency"
+     ]
+    },
+    {
+     "name": "User testing",
+     "pageGroup": null,
+     "searches": [
+      "user experience testing",
+      "user testing",
+      "user testing app",
+      "user testing for websites",
+      "user testing services",
+      "website testing",
+      "website usability testing",
+      "website user testing"
+     ]
+    },
+    {
+     "name": "UI and UX explained",
+     "pageGroup": null,
+     "searches": [
+      "ui vs ux design",
+      "ui web design",
+      "ux ui designer meaning",
+      "ux design analysis",
+      "ux designer means"
+     ]
+    },
+    {
+     "name": "Digital product agencies",
+     "pageGroup": null,
+     "searches": [
+      "digital product agency",
+      "digital product design agency",
+      "digital product design companies",
+      "product agency",
+      "product design companies near me"
+     ]
+    },
+    {
+     "name": "Don't make me think",
+     "pageGroup": null,
+     "searches": [
+      "don t make me think book",
+      "don't make me think",
+      "don't make me think book",
+      "steve krug don't make me think"
+     ]
+    },
+    {
+     "name": "Ecommerce icons",
+     "pageGroup": null,
+     "searches": [
+      "e commerce icon",
+      "e commerce icons",
+      "e-commerce icon",
+      "ecommerce icon"
+     ]
+    },
+    {
+     "name": "Improving user experience",
+     "pageGroup": null,
+     "searches": [
+      "improve the user experience",
+      "improve user experience",
+      "improve ux"
+     ]
+    },
+    {
+     "name": "Site structure",
+     "pageGroup": null,
+     "searches": [
+      "information architecture in ux",
+      "site architecture",
+      "ux site map"
+     ]
+    },
+    {
+     "name": "UI UX design firms",
+     "pageGroup": 35,
+     "searches": [
+      "ui ux design firm",
+      "user experience design agency"
+     ]
+    },
+    {
+     "name": "Spatial design",
+     "pageGroup": null,
+     "searches": [
+      "spatial experiences",
+      "spatial lighting"
+     ]
+    },
+    {
+     "name": "Progressive disclosure",
+     "pageGroup": null,
+     "searches": [
+      "progressive disclosure"
+     ]
+    },
+    {
+     "name": "UX design tools",
+     "pageGroup": null,
+     "searches": [
+      "tools for ux design"
+     ]
+    },
+    {
+     "name": "Visual hierarchy",
+     "pageGroup": null,
+     "searches": [
+      "web hierarchy"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Branding",
+   "topics": [
+    {
+     "name": "Why branding matters",
+     "pageGroup": 27,
+     "searches": [
+      "why is branding important for a business",
+      "branding importance",
+      "branding important",
+      "importance of a brand",
+      "importance of brand",
+      "importance of branding",
+      "importance of brands",
+      "important branding",
+      "why branding is important to a business",
+      "why is brand important to a business",
+      "why is branding important for a company",
+      "why is branding important in business",
+      "why is branding important to a business",
+      "why is branding important to a company",
+      "why is branding important to businesses",
+      "why is company branding important",
+      "benefits of branding",
+      "branding advantages",
+      "branding benefit",
+      "branding benefits"
+     ]
+    },
+    {
+     "name": "Brand examples",
+     "pageGroup": null,
+     "searches": [
+      "best branding",
+      "brand ideas",
+      "branding examples",
+      "brands examples",
+      "cool branding",
+      "coolest branding",
+      "corporate branding examples",
+      "cute branding",
+      "example of corporate brand",
+      "examples of great branding",
+      "good examples of branding",
+      "name brand examples",
+      "product brand example",
+      "product brand examples",
+      "product branding example",
+      "product branding examples",
+      "product brands examples",
+      "unique branding"
+     ]
+    },
+    {
+     "name": "Logo designers",
+     "pageGroup": null,
+     "searches": [
+      "brand and logo designers",
+      "brand logo designers",
+      "logo branding agency",
+      "logo branding company",
+      "logo design companies london",
+      "logo design companies uk",
+      "logo design company uk",
+      "logo design firms",
+      "logo design in london",
+      "logo designer london",
+      "logo designer uk",
+      "logo designers uk",
+      "london logo design",
+      "uk logo design companies",
+      "logos for digital marketing"
+     ]
+    },
+    {
+     "name": "Straplines",
+     "pageGroup": null,
+     "searches": [
+      "logo and strapline",
+      "strapline",
+      "strapline definition",
+      "strapline example",
+      "strapline examples",
+      "strapline logo",
+      "strapline meaning",
+      "strapline newspaper",
+      "straplines definition",
+      "straplines examples",
+      "what are straplines",
+      "what is a strapline",
+      "what is a strapline in business",
+      "what is strapline"
+     ]
+    },
+    {
+     "name": "Branding agencies",
+     "pageGroup": 29,
+     "searches": [
+      "brand development company uk",
+      "brand designers",
+      "branding designers",
+      "online branding company",
+      "visual identity agency",
+      "brand development service",
+      "brand development services",
+      "branding as a service",
+      "branding companies",
+      "branding company",
+      "branding design services",
+      "branding development services",
+      "branding service"
+     ]
+    },
+    {
+     "name": "What branding is",
+     "pageGroup": 30,
+     "searches": [
+      "brand of business",
+      "what is branding of a product",
+      "brand of a company",
+      "branding",
+      "branding for a company",
+      "branding of the company",
+      "branding space",
+      "branding the business",
+      "business branding definition",
+      "what is company branding"
+     ]
+    },
+    {
+     "name": "Brand identity prism",
+     "pageGroup": null,
+     "searches": [
+      "brand identity prism",
+      "brand identity prism kapferer",
+      "brand identity prism template",
+      "kapferer",
+      "kapferer brand identity prism",
+      "kapferer brand identity prism template",
+      "kapferer prism",
+      "kapferer's brand identity prism",
+      "kapferer's brand identity prism template",
+      "kapferer's prism"
+     ]
+    },
+    {
+     "name": "Why typography matters",
+     "pageGroup": null,
+     "searches": [
+      "fonts social media",
+      "typography and branding",
+      "why is typography important",
+      "why typography is important"
+     ]
+    },
+    {
+     "name": "Brand audits",
+     "pageGroup": null,
+     "searches": [
+      "brand audit",
+      "what is a brand audit",
+      "what is brand audit"
+     ]
+    },
+    {
+     "name": "Brand guidelines",
+     "pageGroup": null,
+     "searches": [
+      "branding bible",
+      "web brand guidelines",
+      "website branding guide"
+     ]
+    },
+    {
+     "name": "Branding an app",
+     "pageGroup": null,
+     "searches": [
+      "branding an app",
+      "app brand"
+     ]
+    },
+    {
+     "name": "Financial services branding",
+     "pageGroup": null,
+     "searches": [
+      "financial branding services",
+      "financial web design"
+     ]
+    },
+    {
+     "name": "Branding and positioning",
+     "pageGroup": null,
+     "searches": [
+      "branding and positioning"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Marketing",
+   "topics": [
+    {
+     "name": "Digital marketing agencies",
+     "pageGroup": 6,
+     "searches": [
+      "brand agency surrey",
+      "digital marketing agency surrey",
+      "marketing agencies surrey",
+      "digital agencies in surrey",
+      "digital agencies surrey",
+      "digital agency surrey",
+      "guildford digital agency",
+      "guildford marketing agency",
+      "marketing consultant surrey",
+      "branding agency surrey",
+      "creative digital agency london",
+      "digital agency retail",
+      "digital marketing agency guildford",
+      "digital marketing consulting firms",
+      "do digital agency",
+      "marketing agencies guildford",
+      "marketing and sales agency",
+      "b2b digital agency",
+      "digital marketing agency for restaurant"
+     ]
+    },
+    {
+     "name": "SEO agencies",
+     "pageGroup": 19,
+     "searches": [
+      "search engine optimisation surrey",
+      "international seo agency london",
+      "seo agency services",
+      "seo services company london",
+      "seo agencies surrey",
+      "seo agency surrey",
+      "seo companies in surrey",
+      "seo companies surrey",
+      "seo company in surrey",
+      "seo company surrey",
+      "seo in surrey",
+      "seo service surrey",
+      "seo services in surrey",
+      "seo services surrey",
+      "surrey seo agency",
+      "surrey seo company",
+      "surrey seo services",
+      "web optimisation agency"
+     ]
+    },
+    {
+     "name": "Google Ad Grants",
+     "pageGroup": null,
+     "searches": [
+      "advertise on google for free",
+      "google ad grant",
+      "google ad grant for nonprofits",
+      "google ad grants",
+      "google ad grants for charities",
+      "google ad grants nonprofits",
+      "google ads for charities",
+      "google adwords nonprofit grant",
+      "google for nonprofits uk",
+      "google funding for charities",
+      "google grants",
+      "google grants for nonprofits",
+      "google grants nonprofits",
+      "google nonprofit uk",
+      "grants google"
+     ]
+    },
+    {
+     "name": "Conversion rate optimisation",
+     "pageGroup": 11,
+     "searches": [
+      "conversion rate optimisation agency london",
+      "conversion rate optimisation services london",
+      "conversion optimisation agency london",
+      "conversion optimisation agency uk",
+      "conversion optimization agencies",
+      "conversion rate optimisation agency uk",
+      "conversion rate optimisation london",
+      "conversion rate optimization agency",
+      "conversion rate optimization companies",
+      "conversion rate optimization company",
+      "conversion rate optimization consultant",
+      "ecommerce conversion rate optimisation agency"
+     ]
+    },
+    {
+     "name": "Domain authority",
+     "pageGroup": null,
+     "searches": [
+      "check moz",
+      "domain authority",
+      "domain authority moz",
+      "moz check",
+      "moz da",
+      "moz da checker",
+      "moz domain authority checker",
+      "seo moz domain authority"
+     ]
+    },
+    {
+     "name": "Marketing automation agencies",
+     "pageGroup": null,
+     "searches": [
+      "ai advertising agency",
+      "artificial intelligence marketing agency",
+      "automated marketing agency",
+      "automation marketing agency",
+      "marketing automation agencies",
+      "marketing automation agency"
+     ]
+    },
+    {
+     "name": "Changing your domain",
+     "pageGroup": null,
+     "searches": [
+      "changing a url name",
+      "how to change url",
+      "seo when changing domain name",
+      "url changes"
+     ]
+    },
+    {
+     "name": "YouTube tips",
+     "pageGroup": null,
+     "searches": [
+      "channel yt",
+      "hashtag youtube",
+      "youtube hashtag",
+      "youtube hashtags"
+     ]
+    },
+    {
+     "name": "Choosing SEO keywords",
+     "pageGroup": null,
+     "searches": [
+      "how to pick keywords for seo",
+      "keywords for seo examples",
+      "search engine keyword ranking"
+     ]
+    },
+    {
+     "name": "Serial position effect",
+     "pageGroup": null,
+     "searches": [
+      "murdock serial position curve study",
+      "murdock's study",
+      "serial positioning effect"
+     ]
+    },
+    {
+     "name": "PPC agencies",
+     "pageGroup": null,
+     "searches": [
+      "ppc agency services",
+      "ppc agency surrey"
+     ]
+    },
+    {
+     "name": "Hreflang tags",
+     "pageGroup": null,
+     "searches": [
+      "hreflang canonical",
+      "hreflang seo"
+     ]
+    },
+    {
+     "name": "Web3 marketing agencies",
+     "pageGroup": null,
+     "searches": [
+      "web3 marketing agencies",
+      "web3 marketing agency"
+     ]
+    },
+    {
+     "name": "Boosting website conversions",
+     "pageGroup": null,
+     "searches": [
+      "boost conversion rate",
+      "lead generation for website design"
+     ]
+    },
+    {
+     "name": "AI SEO agencies",
+     "pageGroup": null,
+     "searches": [
+      "ai seo agency"
+     ]
+    },
+    {
+     "name": "Ecommerce SEO agencies",
+     "pageGroup": null,
+     "searches": [
+      "ecommerce seo agency london"
+     ]
+    },
+    {
+     "name": "Inbound marketing",
+     "pageGroup": null,
+     "searches": [
+      "inbound marketing defined"
+     ]
+    },
+    {
+     "name": "Snapchat engagement",
+     "pageGroup": null,
+     "searches": [
+      "snap engagement"
+     ]
+    },
+    {
+     "name": "Video content agencies",
+     "pageGroup": null,
+     "searches": [
+      "video content agency"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Business",
+   "topics": [
+    {
+     "name": "Internal and external stakeholders",
+     "pageGroup": null,
+     "searches": [
+      "connected stakeholders",
+      "define external stakeholders",
+      "difference between external and internal stakeholders",
+      "difference between internal and external stakeholders",
+      "different stakeholders",
+      "example of external stakeholders",
+      "examples of external stakeholders",
+      "examples of internal stakeholders",
+      "external stakeholder",
+      "external stakeholders",
+      "external stakeholders examples",
+      "how do you identify stakeholders",
+      "identifying stakeholders",
+      "internal and external stakeholders",
+      "internal external stakeholders",
+      "internal stakeholder",
+      "internal stakeholder definition",
+      "internal stakeholder meaning",
+      "internal stakeholders",
+      "internal stakeholders business",
+      "internal stakeholders definition",
+      "internal stakeholders examples",
+      "internal stakeholders in a business",
+      "internal stakeholders in a company",
+      "internal stakeholders of a business",
+      "internal stakeholders of a company",
+      "internal stakeholders vs external stakeholders",
+      "internal versus external stakeholders",
+      "internal vs external stakeholders",
+      "project stakeholders",
+      "stakeholder internal",
+      "stakeholder types",
+      "stakeholders construction",
+      "stakeholders external",
+      "stakeholders for a construction project",
+      "stakeholders for construction project",
+      "stakeholders identification",
+      "stakeholders in a project",
+      "stakeholders in construction",
+      "stakeholders internal",
+      "stakeholders internal and external",
+      "stakeholders of a project",
+      "what are external stakeholders",
+      "what are internal and external stakeholders",
+      "what are internal stakeholders and external stakeholders",
+      "what are project stakeholders",
+      "what are stakeholders in a project",
+      "what are stakeholders in project management",
+      "what is a stakeholder in project management",
+      "what is the difference between internal and external stakeholders",
+      "who are internal stakeholders",
+      "who are project stakeholders",
+      "who are the external stakeholders",
+      "who is an internal stakeholder",
+      "who is stakeholder in project"
+     ]
+    },
+    {
+     "name": "Digital transformation",
+     "pageGroup": 31,
+     "searches": [
+      "business transformation agency",
+      "consulting business transformation",
+      "digital consultant",
+      "digital transformation agencies london",
+      "digital transformation agency",
+      "digital transformation agency london",
+      "digital transformation consultancy",
+      "digital transformation consultancy uk",
+      "digital transformation consultant",
+      "digital transformation it services",
+      "digital transformation service",
+      "digital transformation service provider",
+      "digital transformation services",
+      "digital transformation strategy consultant",
+      "digital transformation strategy consulting",
+      "it consultancies in uk",
+      "it consultancies uk",
+      "it consulting companies in uk",
+      "it consulting firms in uk",
+      "it consulting in uk",
+      "technology consulting london",
+      "transform consulting",
+      "transform uk"
+     ]
+    },
+    {
+     "name": "Web design jobs",
+     "pageGroup": null,
+     "searches": [
+      "pinterest london jobs",
+      "web design careers",
+      "web design jobs london",
+      "web designer jobs london",
+      "web designer vacancies london",
+      "web page design jobs",
+      "website design career",
+      "website designer hiring",
+      "website designer jobs london",
+      "wordpress jobs uk"
+     ]
+    },
+    {
+     "name": "Venture studios",
+     "pageGroup": null,
+     "searches": [
+      "informatics ventures",
+      "startup studio",
+      "surrey venture studio",
+      "venture london",
+      "venture studio london",
+      "ventures london",
+      "ventures studios london"
+     ]
+    },
+    {
+     "name": "Job interview tips",
+     "pageGroup": null,
+     "searches": [
+      "how to impress at an interview",
+      "how to impress for an interview",
+      "how to impress in an interview",
+      "how to impress interviewer",
+      "how to impress the interviewer"
+     ]
+    },
+    {
+     "name": "Marketing executive role",
+     "pageGroup": null,
+     "searches": [
+      "what do marketing executive do",
+      "what does a marketing executive do",
+      "what marketing executive do"
+     ]
+    },
+    {
+     "name": "Communication plans",
+     "pageGroup": null,
+     "searches": [
+      "communication plan",
+      "what is communication planning"
+     ]
+    },
+    {
+     "name": "Digital planning",
+     "pageGroup": null,
+     "searches": [
+      "digital planning",
+      "digital plans"
+     ]
+    },
+    {
+     "name": "Project goals",
+     "pageGroup": null,
+     "searches": [
+      "goal projects",
+      "goal web"
+     ]
+    },
+    {
+     "name": "Working out ROI",
+     "pageGroup": null,
+     "searches": [
+      "business roi",
+      "work out roi"
+     ]
+    },
+    {
+     "name": "Business strategy",
+     "pageGroup": null,
+     "searches": [
+      "what is strategy in business"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Off topic",
+   "topics": [
+    {
+     "name": "Architecture firms",
+     "pageGroup": null,
+     "searches": [
+      "architect brands",
+      "architect database",
+      "architect design companies",
+      "architect design company",
+      "architect design firm",
+      "architect design firms",
+      "architect design solutions",
+      "architect offices near me",
+      "architect services online",
+      "architects building",
+      "architects library",
+      "architects list",
+      "architectural brands",
+      "architectural design companies",
+      "architectural design company",
+      "architectural design firm",
+      "architectural design firms",
+      "architectural forums",
+      "architectural services online",
+      "architecture and design company",
+      "architecture brands",
+      "architecture design companies",
+      "architecture design company",
+      "architecture design firm",
+      "architecture design firms",
+      "architecture forums",
+      "architecture groups",
+      "architecture list",
+      "artistic architects",
+      "best architect",
+      "best architecture",
+      "best design firms",
+      "best modern architects",
+      "companies for architecture",
+      "company architecture design",
+      "cool architects",
+      "greatest architecture",
+      "list architects",
+      "modern design architects",
+      "name for architect company",
+      "name of architecture firms",
+      "names for architectural firms",
+      "names for architecture company",
+      "names for architecture firms",
+      "online architects",
+      "online architectural",
+      "online architectural services",
+      "online architecture",
+      "site architects",
+      "top architecture company",
+      "top architecture firms",
+      "unique architect",
+      "unique architects"
+     ]
+    },
+    {
+     "name": "Other businesses by name",
+     "pageGroup": null,
+     "searches": [
+      "soulspace at the boathouse guildford",
+      "app land",
+      "dalziel and pow",
+      "isode",
+      "j marklew engineering ltd",
+      "lan app",
+      "london play design",
+      "m&s amazon",
+      "marks and spencer amazon",
+      "microsoft partners logo",
+      "powerleague book a pitch",
+      "pull and bear guildford",
+      "random 42",
+      "random42",
+      "third space locations london",
+      "zenopa ltd",
+      "interview with the ceo",
+      "kaleido london bridge",
+      "the fellas studios acquisition price",
+      "the local glasgow",
+      "limitless travel holidays",
+      "the organised method",
+      "ubt team",
+      "ubteam login uk",
+      "123 sheets",
+      "123 sheets login",
+      "123 sheets mtd",
+      "debtors register",
+      "gsa applications",
+      "gsa courses",
+      "keybridge",
+      "salesforce event platform",
+      "supervet new series 2025"
+     ]
+    },
+    {
+     "name": "Vague searches",
+     "pageGroup": null,
+     "searches": [
+      "ins development",
+      "newsletter blogs",
+      "search engines 100",
+      "web design events",
+      "artistry loyal",
+      "evolution development",
+      "have an idea",
+      "how much do it cost",
+      "how much it would cost",
+      "this app",
+      "we create digital",
+      "quickly website",
+      "disrupting business",
+      "entwurf",
+      "web lighting",
+      "website powered"
+     ]
+    },
+    {
+     "name": "Plugs and sockets",
+     "pageGroup": null,
+     "searches": [
+      "adapter plug for portugal",
+      "can you plug an extension cord into another extension cord",
+      "electric plug jordan",
+      "ghome smart plug",
+      "ikea matter smart plug",
+      "laos power plug",
+      "new plug",
+      "plug christmas lights",
+      "plug socket abu dhabi",
+      "remote plug in switch",
+      "type g electrical plug"
+     ]
+    },
+    {
+     "name": "Unrelated questions",
+     "pageGroup": null,
+     "searches": [
+      "browser london",
+      "distance from america to australia",
+      "facebook customer support number",
+      "google homepage uk",
+      "not so fun facts",
+      "tablets with internet",
+      "what year was ice bucket challenge"
+     ]
+    },
+    {
+     "name": "Carbon footprint calculator",
+     "pageGroup": null,
+     "searches": [
+      "carbon calculator wwf",
+      "ecological footprint wwf calculator",
+      "wwf calculator",
+      "wwf carbon calculator",
+      "wwf carbon footprint calculator",
+      "wwf footprint calculator"
+     ]
+    },
+    {
+     "name": "Apple as a company",
+     "pageGroup": null,
+     "searches": [
+      "app apple",
+      "apple company vision",
+      "opportunities for apple",
+      "opportunities of apple company",
+      "which apple",
+      "why apple is successful"
+     ]
+    },
+    {
+     "name": "Cheap flights",
+     "pageGroup": null,
+     "searches": [
+      "flight ticket offer",
+      "how to book a flight ticket online",
+      "how to book flight ticket online",
+      "how to buy cheapest flight tickets",
+      "small airlines"
+     ]
+    },
+    {
+     "name": "Surrey Research Park",
+     "pageGroup": null,
+     "searches": [
+      "guildford research park",
+      "surrey research park",
+      "surrey tech centre",
+      "surrey technology centre",
+      "the surrey research park"
+     ]
+    },
+    {
+     "name": "London gin distillery",
+     "pageGroup": null,
+     "searches": [
+      "city of london gin",
+      "digital distillery",
+      "london distillery tour",
+      "london distillery tours"
+     ]
+    },
+    {
+     "name": "Career quotes",
+     "pageGroup": null,
+     "searches": [
+      "career quotations",
+      "career quotes",
+      "quotes career",
+      "steve jobs about life"
+     ]
+    },
+    {
+     "name": "Guildford businesses",
+     "pageGroup": null,
+     "searches": [
+      "companies guildford",
+      "companies in guildford",
+      "guildford companies"
+     ]
+    },
+    {
+     "name": "Property developers",
+     "pageGroup": null,
+     "searches": [
+      "house builder developer",
+      "property development company near me"
+     ]
+    },
+    {
+     "name": "Chrome extensions",
+     "pageGroup": null,
+     "searches": [
+      "best extensions for chrome",
+      "best plugins for chrome"
+     ]
+    }
+   ]
+  }
+ ]
+}

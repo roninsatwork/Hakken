@@ -23,7 +23,9 @@ const said = (period: string) => pageFindings("visibility.pageRecord", pageOn(pe
  * /cupboard-handles-knobs.html as saved on 27 November 2026 (Way 3; Anthony: "remember to wire up the page to what hakken
  * sees too"; AGENTS.md: the eye is never weak, empty or broken, for any dates). The page was checked on 5 October and
  * 15 November: a period holding both compares them, one holding one sets the page beside its tracked websites, and one
- * holding neither says nothing rather than make something up, as the screen says "Not checked".
+ * holding neither says nothing rather than make something up, as the screen says "Not checked". Last 2 weeks was added on
+ * 6 December 2026 with the dates it had on 27 November, 14 to 27 November, and its checks in them read that day: it holds
+ * the 15 November check.
  */
 describe("a page's own screen finds its biggest things on every period (More Handles, 27 November 2026)", () => {
   for (const period of ["last3Months", "last6Months", "last12Months"]) {
@@ -37,7 +39,7 @@ describe("a page's own screen finds its biggest things on every period (More Han
     });
   }
 
-  for (const period of ["thisMonth", "lastMonth"]) {
+  for (const period of ["last2Weeks", "thisMonth", "lastMonth"]) {
     test(`${period}: one check, so the page beside its tracked websites`, () => {
       expectEyeHolds("visibility.pageRecord", pageOn(period));
       const lines = said(period);

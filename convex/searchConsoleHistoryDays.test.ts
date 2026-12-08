@@ -60,7 +60,8 @@ describe("the days before collection began", () => {
     // only when clicked, as the keep rule that went on 18 November kept it only then.
     const row = (key: string, position: number, clicks: number) => ({ key, position, clicks, impressions: 50 });
     expect(periodFigures([row("acme shoes", 1.5, 30), row("red shoes", 7, 4), row("blue shoes", 15, 0), row("green shoes", 42, 0), row("odd shoes", 60, 1)], ["acme"]))
-      .toEqual({ top3: 1, top10: 1, top20: 1, rest: 2, brandClicks: 30, otherClicks: 5 });
+      // 7th and 15th are 4th to 15th: the SEO Report's quick wins (7 December 2026).
+      .toEqual({ top3: 1, top10: 1, top20: 1, rest: 2, brandClicks: 30, otherClicks: 5, near: 2 });
   });
 
   test("a week's or month's chart row is written where none is held, never over a collected one", async () => {

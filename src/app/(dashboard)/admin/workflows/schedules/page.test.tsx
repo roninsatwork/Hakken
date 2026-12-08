@@ -135,11 +135,11 @@ describe("SchedulesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Armed/i }));
     await waitFor(() => expect(toggleSchedule).toHaveBeenCalledWith({ scheduleId: "schedule_1", isActive: false }));
 
-    fireEvent.click(screen.getAllByTitle("Force Run")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Force Run" })[0]);
     await waitFor(() => expect(manualRunSchedule).toHaveBeenCalledWith({ workflowId: "workflow_1", agentId: undefined }));
     expect(await screen.findByText("Execution queued")).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByTitle("Delete")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
     expect(await screen.findByText("Delete Schedule")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1) as HTMLButtonElement);
     await waitFor(() => expect(deleteSchedule).toHaveBeenCalledWith({ scheduleId: "schedule_1" }));

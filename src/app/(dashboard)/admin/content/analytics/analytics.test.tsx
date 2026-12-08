@@ -1,5 +1,5 @@
 import { fireEvent, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
 import { renderWithProviders } from "@/src/test/renderWithProviders";
@@ -118,7 +118,11 @@ describe("Admin Analytics", () => {
     expect(replace).toHaveBeenCalledWith("/admin/content/analytics?period=7");
   });
 
+  afterEach(() => vi.restoreAllMocks());
+
   it("Articles: narrowed and sorted on the server, each row with its trend, opening the article's page", () => {
+    // The trend is the kit's small line, drawn at its measured width: give it one, as a browser would.
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 96, height: 24, top: 0, left: 0, right: 96, bottom: 24, x: 0, y: 0, toJSON: () => ({}) });
     renderWithProviders(<AnalyticsArticlesPage />);
     expect(lastArgs("analyticsArticles")).toMatchObject({ period: "30", sort: "views", direction: "desc", page: 1, rows: 15 });
 

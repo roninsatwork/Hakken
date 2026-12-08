@@ -31,7 +31,7 @@ export function lastTwelveMonths(today: string): string[] {
  * picked in a Show tick list; one figure for the website and its competitors, the websites it tracks, on one scale,
  * the websites picked in a tick list; and this year against last year, January to December.
  */
-export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, years, onLinesChange, dated = true, businesses = false, reversed = [] }: {
+export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, notChecked, years, onLinesChange, dated = true, businesses = false, reversed = [] }: {
   title: string;
   exportName: string;
   /** The website the chart is about, for its own line among the tracked websites: "example.co.uk (you)". */
@@ -51,6 +51,11 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   own: (month: string, measure: string) => number | null;
   /** The websites the company tracks, the website among them, and the figures that are counted the same way for each. */
   tracked?: { websites: readonly YearWebsite[]; measures: readonly string[]; value: (website: string, month: string, measure: string) => number | null };
+  /**
+   * The tracked websites its hint names as not checked yet, which the lines leave out (`SiteChartCard`'s `tracked`):
+   * every one the website tracks unless a page names fewer, as a competitor's page names its own. Never for businesses.
+   */
+  notChecked?: readonly string[];
   /** The website's figure in any month (`2025-03`), for this year against last. */
   years?: (month: string, measure: string) => number | null;
   /** Told when the Compare menu changes, so a page asks for the tracked websites' figures only once they're drawn. */
@@ -186,6 +191,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
       exportName={`${exportName}-${lines}`}
       csv={() => toCsv(headers, rows.map((row) => [String(row.month ?? row.label ?? ""), ...valueKeys.map((key) => row[key] as number | null)]))}
       enoughData={rows.length > 0 && drawn}
+      tracked={lines === "tracked" && !businesses ? (notChecked ?? true) : undefined}
       dates={lines === "years" ? t("yearsCaption", { year: Number(thisMonth.slice(0, 4)), lastYear: Number(thisMonth.slice(0, 4)) - 1 }) : t("caption")}
       controls={
         <div className="flex flex-wrap items-center gap-3">

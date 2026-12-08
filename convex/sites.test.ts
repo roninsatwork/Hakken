@@ -217,6 +217,29 @@ describe("one site", () => {
     expect(monthly[0].points).toHaveLength(1);
     expect(monthly[0].points[0]).toMatchObject({ day: "2026-09-01", estimatedTraffic: 2100, rankedUp: 9 });
   });
+
+  test("a tracked website not checked yet is named, and left off the lines rather than drawn empty", async () => {
+    const t = harness();
+    const ronins = await company(t, "Ronins");
+    const own = await hold(t, ronins, "ronins.co.uk", "OWNED");
+    const checked = await hold(t, ronins, "lightflows.co.uk", "TRACKED", own.websiteId);
+    // Added after the last collection: nothing filed for it yet.
+    const added = await hold(t, ronins, "kyan.com", "TRACKED", own.websiteId);
+    await summary(t, own.websiteId, "2026-09-10", { estimatedTraffic: 1937 });
+    await summary(t, checked.websiteId, "2026-09-10", { estimatedTraffic: 900 });
+
+    const asRonins = await member(t, ronins);
+    const site = await asRonins.query(api.sites.getMySite, { siteId: own.holdId });
+    expect(site?.rivalsNotChecked).toEqual(["kyan.com"]);
+    const lines = await asRonins.query(api.siteCharts.siteSeries, { siteId: own.holdId, from: "2026-09-01", to: DAY, step: "month", withRivals: true });
+    expect(lines.map((line) => line.host)).toEqual(["ronins.co.uk", "lightflows.co.uk"]);
+
+    // A competitor's own page reads its competitor alone.
+    const alone = await asRonins.query(api.siteCharts.siteSeries, { siteId: own.holdId, from: "2026-09-01", to: DAY, step: "month", withRivals: true, rival: checked.holdId });
+    expect(alone.map((line) => line.host)).toEqual(["ronins.co.uk", "lightflows.co.uk"]);
+    const none = await asRonins.query(api.siteCharts.siteSeries, { siteId: own.holdId, from: "2026-09-01", to: DAY, step: "month", withRivals: true, rival: added.holdId });
+    expect(none.map((line) => line.host)).toEqual(["ronins.co.uk"]);
+  });
 });
 
 describe("rankings, as they are filed", () => {

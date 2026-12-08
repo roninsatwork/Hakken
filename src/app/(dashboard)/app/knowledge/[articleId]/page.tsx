@@ -15,7 +15,7 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { formatDate } from "@/src/lib/dates";
 import { LearnShell } from "../../_learn/LearnShell";
-import { ArticleFacts, LIST_HEADING, StoryList, readingMinutes } from "../../_learn/StoryParts";
+import { ARTICLE_TEXT, ArticleFacts, LIST_HEADING, StoryList, readingMinutes } from "../../_learn/StoryParts";
 import { useTopicNames } from "../../_learn/useTopicNames";
 import { useCountReading } from "../../_learn/useReading";
 import { StoryKicker } from "../../news/_components/NewsStory";
@@ -74,13 +74,8 @@ export default function KnowledgeArticlePage() {
         <StoryKicker kind="KNOWLEDGE" sourceName={platformName} publishedAt={article.publishedAt} />
         <ArticleFacts facts={[topicName(article.topic), t("readingTime", { minutes: readingMinutes(article.words) }), t("updated", { date: formatDate(article.updatedAt) })]} />
       </div>
-      {/*
-        No box around it (Anthony, 2026-10-01: no cards). A long line is harder
-        to read, so the words keep a column (AGENTS.md, fluid layouts). An
-        article's own table — the traffic article's "who clicks" — is styled
-        from here, so the renderer stays as chat uses it.
-      */}
-      <article className="max-w-2xl pt-2 text-[14px] leading-relaxed text-foreground [&_table]:mb-4 [&_table]:w-full [&_table]:border-collapse [&_table]:text-[13px] [&_td]:border-t [&_td]:border-border-dim [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-[0.12em] [&_th]:text-secondary">
+      {/* The traffic article's own "who clicks" table is styled by ARTICLE_TEXT. */}
+      <article className={ARTICLE_TEXT}>
         <HakkenMarkdown content={article.body} />
       </article>
       <div ref={endRef} aria-hidden="true" />

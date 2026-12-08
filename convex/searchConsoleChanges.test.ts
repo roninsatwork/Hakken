@@ -314,7 +314,7 @@ describe("Position bands and Brand charts, in the dates and step chosen (2026-10
     });
     expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-09-20", "day"))).toMatchObject({ step: "day", byWeek: false });
     // Every website's charts reach 52 weeks (calendar-periods-plan.md, phase 8): 1 June is inside them.
-    expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-01", "day"))).toMatchObject({ step: "week", byWeek: true, reach: null, chartWeeks: 52 });
+    expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-01", "day"))).toMatchObject({ step: "week", byWeek: true, dayFrom: "2026-07-29", reach: null, chartWeeks: 52 });
     // Set to sixteen for this website, 1 June reaches past them: drawn from the first.
     const limits = await t.run(async (ctx) => await ctx.db.insert("fanOutLimits", { companyId, companyWebsiteId: siteId, consoleChartWeeks: 16, updatedAt: 1 }));
     const reaching = await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-01", "day"));
@@ -325,6 +325,42 @@ describe("Position bands and Brand charts, in the dates and step chosen (2026-10
     });
     expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-08-10", "week"))).toMatchObject({ reach: null, chartWeeks: 8 });
     expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-07-01", "week"))).toMatchObject({ reach: "2026-08-03", chartWeeks: 8 });
+  });
+
+  test("a day's row kept past its 60 days of lines is drawn as a day, and the note names the first day held (7 December 2026)", async () => {
+    const { t, siteId, reader } = await setup();
+    await t.run(async (ctx) => {
+      // 1 July is 88 days before the newest day: inside the 90 kept as days, past the 60 of lines.
+      await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", "2026-07-01", 4, 1));
+      await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", NEWEST, 1, 1));
+      await ctx.db.insert("searchConsoleWeeks", row(siteId, "WEEK", "2026-06-29", 2, 7));
+      const connection = await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", siteId)).first();
+      await ctx.db.patch(connection!._id, { oldestDay: "2026-03-02" });
+    });
+    const days = await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-07-01", "day"));
+    expect(days).toMatchObject({ step: "day", byWeek: false });
+    expect(days.periods.map((period) => period.start)).toEqual(["2026-07-01", NEWEST]);
+    expect(days).not.toHaveProperty("dayFrom");
+    // A day before the first held: by week, from 1 July.
+    expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-30", "day"))).toMatchObject({ step: "week", byWeek: true, dayFrom: "2026-07-01" });
+  });
+
+  test("a build keeps each day's row for 90 days, and writes a first collection's early days only where none is held (7 December 2026)", async () => {
+    const { t, siteId } = await setup();
+    const figure = (week: string, top3: number) => ({ grain: "DAY" as const, week, days: 1, top3, top10: 0, top20: 0, rest: 0, brandClicks: 0, otherClicks: 0 });
+    await t.run(async (ctx) => {
+      // Before the 90 days: goes. Inside them, past the 60 of lines: stays as it was written.
+      await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", "2026-06-20", 9, 1));
+      await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", "2026-07-01", 7, 1));
+    });
+    await t.mutation(internal.searchConsolePeriods.writeWeeks, {
+      companyWebsiteId: siteId, searchType: "web",
+      weeks: [figure("2026-07-29", 1), figure(NEWEST, 2)],
+      earlyDays: [figure("2026-07-01", 3), figure("2026-07-02", 4)],
+      dayLine: "2026-07-29", dayRowsFrom: "2026-06-29", reach: "2026-06-08", builtAt: 2,
+    });
+    const days = await t.run(async (ctx) => (await ctx.db.query("searchConsoleWeeks").collect()).map((one) => [one.week, one.top3]).sort());
+    expect(days).toEqual([["2026-07-01", 7], ["2026-07-02", 4], ["2026-07-29", 1], [NEWEST, 2]]);
   });
 
   test("weekly dates reaching past the six months kept as weeks are drawn by month (store less round two)", async () => {

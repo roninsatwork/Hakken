@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import { stripLegacySharedLearningNotes } from "./utils/agentPromptScope";
-import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
-import { INSIGHTS_LEAD_ROLE, INSIGHTS_ROLES } from "./utils/agentRoles";
-import { LEAD_LIMIT_USD, TEAM_AGENTS } from "./utils/insightTeam";
+import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { INSIGHTS_LEAD_ROLE, INSIGHTS_ROLES, type InsightsRole } from "./utils/agentRoles";
+import { LEAD_LIMIT_USD, SEO_REPORT_LIMIT_USD, TEAM_AGENTS, TOPICAL_LIMIT_USD } from "./utils/insightTeam";
 import { superAdminQuery } from "./tenantFunctions";
 import { EARLIER_BRIEFS, INSIGHT_BRIEFS, fixedRulesFor } from "./utils/insightBriefs";
 
@@ -13,7 +13,7 @@ import { EARLIER_BRIEFS, INSIGHT_BRIEFS, fixedRulesFor } from "./utils/insightBr
  */
 
 /** A role's agent: its model, its instructions, its limit. */
-const memberValidator = v.object({
+export const memberValidator = v.object({
   role: v.string(),
   agentId: v.id("agents"),
   name: v.string(),
@@ -31,22 +31,28 @@ export const teamSetup = internalQuery({
   handler: async (ctx) => {
     const members: Array<typeof memberValidator.type> = [];
     for (const role of INSIGHTS_ROLES) {
-      const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", role)).first();
-      if (!agent) continue;
-      members.push({
-        role,
-        agentId: agent._id,
-        name: agent.name,
-        isActive: agent.isActive,
-        ...(agent.modelSelectionMode === "inherit" ? {} : { requestedModelId: agent.modelId }),
-        instructions: stripLegacySharedLearningNotes(agent.systemPrompt) ?? "",
-        ...(agent.maxCostUsd !== undefined ? { maxCostUsd: agent.maxCostUsd } : {}),
-        mode: agent.plannerMode ?? "TEST",
-      });
+      const member = await teamMember(ctx, role);
+      if (member) members.push(member);
     }
     return { members };
   },
 });
+
+/** One role's agent, as the team's writers use it: its model, its instructions and its limit; null while it isn't made. */
+export async function teamMember(ctx: Pick<QueryCtx, "db">, role: InsightsRole): Promise<typeof memberValidator.type | null> {
+  const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", role)).first();
+  if (!agent) return null;
+  return {
+    role,
+    agentId: agent._id,
+    name: agent.name,
+    isActive: agent.isActive,
+    ...(agent.modelSelectionMode === "inherit" ? {} : { requestedModelId: agent.modelId }),
+    instructions: stripLegacySharedLearningNotes(agent.systemPrompt) ?? "",
+    ...(agent.maxCostUsd !== undefined ? { maxCostUsd: agent.maxCostUsd } : {}),
+    mode: agent.plannerMode ?? "TEST",
+  };
+}
 
 /**
  * The team's agents, made once: each role missing an agent gets one. Idempotent: never changes an agent an
@@ -80,7 +86,10 @@ export async function ensureTeam(ctx: MutationCtx): Promise<string[]> {
     }
     // A specialist joining a team already running takes the Conversion specialist's model, as an administrator set it:
     // the eye's writers run on the strongest model (what-hakken-sees-guide.md), and a new one should not start weaker.
-    const peer = role !== "INSIGHTS_CONVERSION" ? await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", "INSIGHTS_CONVERSION")).first() : null;
+    // The Topical Authority specialist sets strategy, so it takes the Head of Strategy's (Anthony, 2026-11-21: "hydrogen
+    // is the cheaper work horse and neon is the thinker").
+    const peerRole = role === "INSIGHTS_TOPICAL_AUTHORITY" ? INSIGHTS_LEAD_ROLE : "INSIGHTS_CONVERSION";
+    const peer = role !== peerRole ? await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", peerRole)).first() : null;
     const model = peer && peer.modelSelectionMode !== "inherit" ? { modelId: peer.modelId, ...(peer.modelSelectionMode ? { modelSelectionMode: peer.modelSelectionMode } : {}) } : { modelId: "agent (resolved at run time)", modelSelectionMode: "inherit" as const };
     await ctx.db.insert("agents", {
       name: TEAM_AGENTS[role].name,
@@ -93,6 +102,8 @@ export async function ensureTeam(ctx: MutationCtx): Promise<string[]> {
       isActive: true,
       isGlobal: true,
       ...(role === INSIGHTS_LEAD_ROLE ? { maxCostUsd: LEAD_LIMIT_USD, plannerMode: "TEST" as const } : {}),
+      ...(role === "INSIGHTS_TOPICAL_AUTHORITY" ? { maxCostUsd: TOPICAL_LIMIT_USD } : {}),
+      ...(role === "INSIGHTS_SEO_REPORT" ? { maxCostUsd: SEO_REPORT_LIMIT_USD } : {}),
       createdAt: now,
       updatedAt: now,
     });

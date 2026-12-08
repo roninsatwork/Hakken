@@ -37,8 +37,11 @@ export const CORE_MODULES = {
  * checks read them as they read any module.
  */
 export const MENU_FEATURES = {
-  // Insights was first, until the section was taken out on 4 December 2026, to be started again
-  // (insights-removal-2026-12-04.md). A saved "off" list still naming it is read without it.
+  // Insights, under Ask Hakken: taken out on 4 December 2026 to be started again (insights-removal-2026-12-04.md),
+  // and back on 6 December with Topical Authority. Anthony chose it for Ronins only that day, so every other company
+  // was switched off; a new company has it unless it's switched off too. Its monthly topic check, and the Google
+  // pages bought for it, run only for a company that has it (`topicResults.ts`, `insightsOn`).
+  insights: "insights",
   visibility: "visibility",
   // What AI assistants say about a company's websites, a section of its own since 24 November 2026
   // (docs/plans/active/generative-search-mentions-plan-2026-11-24.md). It reads what Visibility's collection saved.

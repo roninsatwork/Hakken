@@ -13,7 +13,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { FieldHint, FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 import { useSiteId } from "../../../../sites/_components/useSite";
 import { sharedSiteQuery } from "../../../../sites/_components/useSiteParam";
-import { GenerativeForm } from "../../../_components/GenerativeForm";
+import { TrackingForm } from "../../../../_components/TrackingForm";
 
 /**
  * Fan-out queries → Add a search (clients-make-their-own-changes-plan-2026-12-05.md; drawn as
@@ -43,7 +43,7 @@ export default function AddFanOutSearchPage() {
   };
 
   return (
-    <GenerativeForm
+    <TrackingForm
       back={{ label: t("form.back"), href: back }}
       icon={<Telescope className="h-6 w-6 text-brand" />}
       title={t("form.addTitle")}
@@ -69,6 +69,6 @@ export default function AddFanOutSearchPage() {
           <FieldHint>{t("form.questionHint")}</FieldHint>
         </div>
       </div>
-    </GenerativeForm>
+    </TrackingForm>
   );
 }

@@ -563,6 +563,8 @@ export const forgetHold = internalAction({
     await ctx.runMutation(internal.googleAnalyticsConnect.purgeHold, { companyWebsiteId: args.companyWebsiteId });
     // Bing Webmaster's too: its weeks name pages by the same numbers (bing-webmaster-plan.md §4.3).
     await ctx.runMutation(internal.bingWebmasterCollect.purgeHold, { companyWebsiteId: args.companyWebsiteId });
+    // Microsoft Clarity's connection, figures and recordings too (`clarity.purgeHold`).
+    await ctx.runMutation(internal.clarity.purgeHold, { companyWebsiteId: args.companyWebsiteId });
     // The website's page numbers last, once no section's lists point to them.
     await ctx.runMutation(internal.holdPageRefs.purgeHold, { companyWebsiteId: args.companyWebsiteId });
     return null;

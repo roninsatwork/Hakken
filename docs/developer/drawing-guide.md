@@ -70,6 +70,20 @@ agent does it again. The why and the record of what was built:
   Impressions on hover); the name cut to one line with "…", whole on hover, and
   never under 160 pixels. Look at every board's table in a window about 1,330
   wide as well as 1,440. `npm run check:drawing` fails a board on each.
+- **Nothing hidden: everything on a screen opens its detail** (Anthony,
+  2026-12-06: "i hate things being hidden - no detail pages, links that go
+  nowhere - please remember this too", then "if it goes on a screen we need
+  to show the details, always the detail … stop … hiding things"). Every name,
+  row, page, keyword, website and figure box opens its detail, and that page
+  is drawn on the same canvas and built in the same piece of work. No link to
+  `#`, nothing that looks clickable and does nothing, no name shown as plain
+  text when it has a page. A figure box opens the list behind its number. On a
+  canvas, draw each kind of detail page at least once, say in its title which
+  example it shows, and click every link on every board before handing back.
+- **One table a page** (Anthony, 2026-12-06: "i hate table on table on table
+  on the same page", then "remember this"). Never stack tables down a page. A
+  second list becomes a chart, a figure box that opens it (`Figure`'s `href`),
+  or a page of its own opened from this one.
 - **A table's search, filters and view switch sit inside its box**, under
   its title and count (Anthony, 2026-11-26: "why is this not in the table",
   then "make this a rule"). Never above it. `DataTable` draws it there: pass

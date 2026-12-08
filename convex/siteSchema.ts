@@ -644,6 +644,8 @@ export const siteTables = {
     textRate: maybeNumber,
   })
     .index("by_pull", ["pullId"])
+    // One audit's pages read a part at a time, from the page last read (Insights' Topics, `topicReads.ts`).
+    .index("by_pull_page", ["pullId", "page"])
     .index("by_site", ["websiteId"])
     // A page's own screen: what the newest crawl found on it.
     .index("by_site_page", ["websiteId", "page"]),
@@ -778,7 +780,6 @@ export const siteTables = {
     localMarketKm: v.optional(v.number()),
     localRivalReviews: v.optional(v.number()),
     radarQuestions: v.optional(v.number()),
-    radarRivals: v.optional(v.number()),
     mentionsPerCheck: v.optional(v.number()),
     // Only the platform sets these: each is about something every company
     // shares (`sharedLimits.ts`).

@@ -7,6 +7,7 @@ import { findOrCreateWebsite, requireHost } from "./websites";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { requestListRecount } from "./siteListAi";
+import { askFirstCollection } from "./seoFirstCollection";
 
 /**
  * A company's choice of which websites it owns and which it watches.
@@ -72,6 +73,8 @@ export async function trackWebsiteCore(
     against: Doc<"companyWebsites"> | null;
     userId: Id<"users">;
     via: "added" | "discovered";
+    /** Where a person did it, when not Admin: "SITES" for a client's Track a website. */
+    from?: string;
   },
 ): Promise<Id<"companyWebsites">> {
   const identity = requireHost(args.url);
@@ -106,6 +109,8 @@ export async function trackWebsiteCore(
     // A new rival is counted in the answers to the owned site's questions; the
     // site's content gap reads it as soon as it is read (`siteContentGap.ts`).
     await requestListRecount(ctx, args.against._id);
+    // Its own figures bought now, not on its pair's next monthly day (Anthony, 6 December 2026, "First collection").
+    await askFirstCollection(ctx, holdId);
   }
 
   await ctx.db.insert("auditLogs", {
@@ -118,6 +123,7 @@ export async function trackWebsiteCore(
       host: identity.host,
       via: args.via,
       paired: Boolean(args.against),
+      ...(args.from ? { from: args.from } : {}),
     }),
     timestamp: now,
   });
@@ -138,6 +144,7 @@ export async function trackCompetitorCore(
     url: string;
     userId: Id<"users">;
     via: "added" | "discovered";
+    from?: string;
   },
 ): Promise<Id<"companyWebsites">> {
   const against = await ctx.db.get(args.companyWebsiteId);
@@ -150,6 +157,7 @@ export async function trackCompetitorCore(
     against: owned,
     userId: args.userId,
     via: args.via,
+    ...(args.from ? { from: args.from } : {}),
   });
 }
 
@@ -209,52 +217,67 @@ export const setTrackedPairing = superAdminMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.id);
     if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
-    if (!isTrackedHold(hold)) {
-      throw appError("INVALID_INPUT", "Only a tracked site is watched against another.");
-    }
-
-    const against = args.againstCompanyWebsiteId
-      ? await requireOwnedHold(ctx, hold.companyId, args.againstCompanyWebsiteId)
-      : null;
-    if (against && against.websiteId === hold.websiteId) {
-      throw appError("INVALID_INPUT", "A website cannot compete with itself.");
-    }
-    const before = await pairedOwnedHold(ctx, hold);
-
-    // Pairing takes the pair's day and place, so any schedule or place this
-    // site had of its own stops meaning anything. Cleared rather than kept:
-    // a stored value nothing reads is a setting that lies the moment somebody
-    // unpairs it again and finds last spring's override still in force.
-    await ctx.db.patch(args.id, {
-      againstWebsiteId: against?.websiteId,
-      ...(against
-        ? {
-          refreshIntervalStr: undefined,
-          collectionEnabled: undefined,
-          locationCode: undefined,
-          locationLabel: undefined,
-        }
-        : {}),
-      updatedAt: Date.now(),
-    });
-    // It leaves one owned site's group and joins another's: both lists count
-    // again. Their content gaps read their groups as they now stand (`siteContentGap.ts`).
-    for (const owner of [before, against]) {
-      if (owner) await requestListRecount(ctx, owner._id);
-    }
-
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "SET_TRACKED_PAIRING",
-      entityId: args.id,
-      entityType: "companyWebsites",
-      companyId: hold.companyId,
-      metadata: JSON.stringify({ against: against?.websiteId ?? null }),
-      timestamp: Date.now(),
-    });
+    await pairTrackedCore(ctx, hold, args.againstCompanyWebsiteId, ctx.userId);
     return null;
   },
 });
+
+/**
+ * Pair a tracked website with one of the company's own, or unpair it, audited: Admin's choice and a client's move
+ * (`siteTracking.moveMyTracked`). A client's move keeps the website's own switch (`keepSwitch`): a competitor someone
+ * switched off stays off when it is compared with another website.
+ */
+export async function pairTrackedCore(
+  ctx: MutationCtx,
+  hold: Doc<"companyWebsites">,
+  againstCompanyWebsiteId: Id<"companyWebsites"> | null,
+  userId: Id<"users">,
+  options: { keepSwitch?: boolean; from?: string } = {},
+): Promise<void> {
+  if (!isTrackedHold(hold)) {
+    throw appError("INVALID_INPUT", "Only a tracked site is watched against another.");
+  }
+
+  const against = againstCompanyWebsiteId
+    ? await requireOwnedHold(ctx, hold.companyId, againstCompanyWebsiteId)
+    : null;
+  if (against && against.websiteId === hold.websiteId) {
+    throw appError("INVALID_INPUT", "A website cannot compete with itself.");
+  }
+  const before = await pairedOwnedHold(ctx, hold);
+
+  // Pairing takes the pair's day and place, so any schedule or place this
+  // site had of its own stops meaning anything. Cleared rather than kept:
+  // a stored value nothing reads is a setting that lies the moment somebody
+  // unpairs it again and finds last spring's override still in force.
+  await ctx.db.patch(hold._id, {
+    againstWebsiteId: against?.websiteId,
+    ...(against
+      ? {
+        refreshIntervalStr: undefined,
+        ...(options.keepSwitch ? {} : { collectionEnabled: undefined }),
+        locationCode: undefined,
+        locationLabel: undefined,
+      }
+      : {}),
+    updatedAt: Date.now(),
+  });
+  // It leaves one owned site's group and joins another's: both lists count
+  // again. Their content gaps read their groups as they now stand (`siteContentGap.ts`).
+  for (const owner of [before, against]) {
+    if (owner) await requestListRecount(ctx, owner._id);
+  }
+
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "SET_TRACKED_PAIRING",
+    entityId: hold._id,
+    entityType: "companyWebsites",
+    companyId: hold.companyId,
+    metadata: JSON.stringify({ against: against?.websiteId ?? null, ...(options.from ? { from: options.from } : {}) }),
+    timestamp: Date.now(),
+  });
+}
 
 /**
  * The sites a company owns, for a pairing picker, in the order it added them.

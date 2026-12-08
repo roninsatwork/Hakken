@@ -82,7 +82,8 @@ beforeEach(() => {
     "libraryArticles:getPinnedForReaders": null,
     "libraryArticles:getReaderOverview": { all: 8, publications: [{ name: "Google Search Central", count: 4 }, { name: "Ahrefs", count: 1 }, { name: "Nacho Mascort", count: 1 }] },
     "libraryArticles:listForReadersSince": HELPFUL.slice(0, 4),
-    "libraryArticles:getForReader": HELPFUL[0],
+    // On its own page, the whole article under its credit (helpful-content-whole-article-2026-12-06.md).
+    "libraryArticles:getForReader": { ...HELPFUL[0], body: "## The four pillars of quality\n\nQuality is judged on the whole site." },
     "libraryArticles:listMoreForReaders": HELPFUL.slice(2, 4),
     "knowledgeArticles:getPublishedArticle": { ...KNOWLEDGE[0], body: "The traffic figure is our best estimate.\n\n## Where you rank matters most\n\nThe first result gets far more clicks." },
     "knowledgeArticles:listMoreForReaders": [KNOWLEDGE[1]],

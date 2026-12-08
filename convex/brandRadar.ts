@@ -5,6 +5,7 @@ import { internalMutation, type ActionCtx, type MutationCtx, type QueryCtx } fro
 import type { PlannedCheck } from "./fanOutFirstCheckSteps";
 import { partIsOn } from "./collectionParts";
 import { readFanOutLimits } from "./fanOutLimits";
+import { trackedHoldsAgainst } from "./siteAccess";
 import { localPeriodStart } from "./dataForSeoLocalOperations";
 import { CHATGPT_RADAR_OPERATION, RADAR_DAYS, chatGptCovers, radarHostAskedFor, radarParams } from "./dataForSeoRadarOperations";
 import type { PullForParse } from "./seoCollectionParse";
@@ -28,14 +29,10 @@ const SOURCES_KEPT = 10;
 /** Months kept in a website's series. */
 const MONTHS_KEPT = 36;
 
-/** The rivals watched beside a website: the company's competitors tracked against it, first tracked first. */
-export async function radarRivals(ctx: Reader, hold: Doc<"companyWebsites">, limit: number): Promise<Doc<"websites">[]> {
-  const holds = await ctx.db
-    .query("companyWebsites")
-    .withIndex("by_company_against", (q) => q.eq("companyId", hold.companyId).eq("againstWebsiteId", hold.websiteId))
-    .take(limit);
+/** The rivals watched beside a website: every website the company tracks against it, first tracked first. */
+export async function radarRivals(ctx: Reader, hold: Doc<"companyWebsites">): Promise<Doc<"websites">[]> {
   const websites = [];
-  for (const rival of holds.filter(isTrackedHold)) {
+  for (const rival of await trackedHoldsAgainst(ctx, hold)) {
     const website = await ctx.db.get(rival.websiteId);
     if (website) websites.push(website);
   }
@@ -53,7 +50,7 @@ export async function radarSteps(
   const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
   const own = await ctx.db.get(hold.websiteId);
   if (!own) return [];
-  const websites = [own, ...await radarRivals(ctx, hold, limits.radarRivals)];
+  const websites = [own, ...await radarRivals(ctx, hold)];
   const month = localPeriodStart(cycle.startedAt, RADAR_DAYS);
   return websites.map((website) => async (sendIndex: number, room: number) => {
     if (room < 1) return { planned: 0, reused: 0, capped: true };
@@ -77,7 +74,7 @@ export async function chatGptRadarSteps(
   const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
   const own = await ctx.db.get(hold.websiteId);
   if (!own) return [];
-  const websites = [own, ...await radarRivals(ctx, hold, limits.radarRivals)];
+  const websites = [own, ...await radarRivals(ctx, hold)];
   const month = localPeriodStart(cycle.startedAt, RADAR_DAYS);
   return websites.map((website) => async (sendIndex: number, room: number) => {
     if (room < 1) return { planned: 0, reused: 0, capped: true };

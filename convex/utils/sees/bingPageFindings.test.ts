@@ -23,7 +23,7 @@ const byHand: BingByHandFixture = readFixture("bingMoreHandlesByHand");
  */
 
 const { PERIODS, performanceOf, crawlingOf, wholeListOf, tablePageOf, recordOf: recordAnswerOf } = bingByHandReads(byHand);
-const WHOLE: readonly CalendarPeriod[] = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"];
+const WHOLE: readonly CalendarPeriod[] = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"];
 const BEGUN: readonly CalendarPeriod[] = ["thisWeek", "thisMonth"];
 
 /** A keyword's or a page's own screen, as it hands its eye. */

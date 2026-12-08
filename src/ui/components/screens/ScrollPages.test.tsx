@@ -10,8 +10,8 @@ vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLi
  * people scrolled, the whole website's average as a dashed line, each page opening its own screen.
  */
 const pages = [
-  { key: "/about-us/", label: "/about-us/", href: "/app/clarity/s/pages?page=%2Fabout-us%2F", visits: 36, scroll: 68.8, colour: "#14b8a6" },
-  { key: "/ai-agency/", label: "/ai-agency/", visits: 135, scroll: 31.6, colour: "#f97316" },
+  { key: "/about-us/", label: "/about-us/", href: "/app/clarity/s/pages?page=%2Fabout-us%2F", visits: 36, scroll: 68.8, colour: "#14b8a6", readout: [{ value: "69%", label: "How far down people read" }, { value: "36", label: "Visits" }] },
+  { key: "/ai-agency/", label: "/ai-agency/", visits: 135, scroll: 31.6, colour: "#f97316", readout: [{ value: "32%", label: "How far down people read" }, { value: "135", label: "Visits" }] },
 ];
 
 describe("ScrollPages", () => {
@@ -39,9 +39,8 @@ describe("ScrollPages", () => {
   });
 
   it("shows a page's figures when pointed at, each on one line", () => {
-    // Anthony, 23 November 2026: "i want hovers on all charts".
-    const withReadout = pages.map((page) => ({ ...page, readout: [{ value: `${Math.round(page.scroll)}%`, label: "How far down people read" }, { value: String(page.visits), label: "Visits" }] }));
-    const { container } = render(<ScrollPages pages={withReadout} average={33} visitsWord={(count) => `${count} visits`} averageWord="Your whole website, 33%" />);
+    // Anthony, 23 November 2026: "i want hovers on all charts"; 6 December 2026: "every chart needs a hover".
+    const { container } = render(<ScrollPages pages={pages} average={33} visitsWord={(count) => `${count} visits`} averageWord="Your whole website, 33%" />);
     fireEvent.mouseMove(container.firstElementChild!, { clientX: 20, clientY: 20 });
     fireEvent.mouseEnter(screen.getByRole("img", { name: "/ai-agency/: 32%" }).parentElement!);
     expect(screen.getByText("How far down people read")).toBeInTheDocument();

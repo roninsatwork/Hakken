@@ -193,51 +193,62 @@ export const setSearchConsoleCountries = superAdminMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold) throw appError("NOT_FOUND", "That website is no longer held by this company.");
-    if (isTrackedHold(hold)) {
-      throw appError("INVALID_INPUT", "Search Console is only connected to the company's own websites, so a tracked website has no countries to keep ready.");
-    }
-
-    const countries: string[] = [];
-    for (const raw of args.countries) {
-      const code = raw.trim().toLowerCase();
-      if (!isGoogleCountry(code) || code === UNKNOWN_COUNTRY) throw appError("INVALID_INPUT", `"${raw}" is not a country Google names.`);
-      if (!countries.includes(code)) countries.push(code);
-    }
-
-    const before = hold.searchConsoleCountries ?? [];
-    const { consoleCountriesPerSite: limit } = await readFanOutLimits(ctx, hold.companyId, hold._id);
-    if (countries.length > limit && countries.length > before.length) {
-      throw appError(
-        "INVALID_INPUT",
-        `This website keeps ${limit} ${limit === 1 ? "home country" : "home countries"}. Raise "Countries kept ready per website" on the Limits page to add more.`,
-      );
-    }
-
-    const changed = countries.join(",") !== before.join(",");
-    await ctx.db.patch(args.companyWebsiteId, {
-      searchConsoleCountries: countries.length > 0 ? countries : undefined,
-      // A person's change makes the choice theirs: Auto Setup's note under it goes.
-      ...(changed ? { searchConsoleCountriesBy: undefined } : {}),
-      updatedAt: Date.now(),
-    });
-    // A country no longer kept ready beside the main one goes; a main country
-    // that changes is cleared whole by the next collection (`switchMainCountry`).
-    for (const country of before.slice(1).filter((code) => !countries.slice(1).includes(code))) {
-      await ctx.scheduler.runAfter(0, internal.searchConsoleCountries.clearCountry, { companyWebsiteId: args.companyWebsiteId, country });
-    }
-
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "SET_SEARCH_CONSOLE_COUNTRIES",
-      entityId: args.companyWebsiteId,
-      entityType: "companyWebsites",
-      companyId: hold.companyId,
-      metadata: JSON.stringify({ before, after: countries }),
-      timestamp: Date.now(),
-    });
+    await saveCountries(ctx, hold, args.countries, ctx.userId, (limit) =>
+      `This website keeps ${limit} ${limit === 1 ? "home country" : "home countries"}. Raise "Countries kept ready per website" on the Limits page to add more.`);
     return null;
   },
 });
+
+/**
+ * Save where an owned website trades, checked and audited: Admin's whole list and a client's added country
+ * (`siteSettings.addMyCountry`) both come here. `overLimit` says the refusal in the caller's own words.
+ */
+export async function saveCountries(
+  ctx: MutationCtx,
+  hold: Doc<"companyWebsites">,
+  raws: readonly string[],
+  userId: Id<"users">,
+  overLimit: (limit: number) => string,
+  from?: string,
+) {
+  if (isTrackedHold(hold)) {
+    throw appError("INVALID_INPUT", "Search Console is only connected to the company's own websites, so a tracked website has no countries to keep ready.");
+  }
+
+  const countries: string[] = [];
+  for (const raw of raws) {
+    const code = raw.trim().toLowerCase();
+    if (!isGoogleCountry(code) || code === UNKNOWN_COUNTRY) throw appError("INVALID_INPUT", `"${raw}" is not a country Google names.`);
+    if (!countries.includes(code)) countries.push(code);
+  }
+
+  const before = hold.searchConsoleCountries ?? [];
+  const { consoleCountriesPerSite: limit } = await readFanOutLimits(ctx, hold.companyId, hold._id);
+  if (countries.length > limit && countries.length > before.length) throw appError("INVALID_INPUT", overLimit(limit));
+
+  const changed = countries.join(",") !== before.join(",");
+  await ctx.db.patch(hold._id, {
+    searchConsoleCountries: countries.length > 0 ? countries : undefined,
+    // A person's change makes the choice theirs: Auto Setup's note under it goes.
+    ...(changed ? { searchConsoleCountriesBy: undefined } : {}),
+    updatedAt: Date.now(),
+  });
+  // A country no longer kept ready beside the main one goes; a main country
+  // that changes is cleared whole by the next collection (`switchMainCountry`).
+  for (const country of before.slice(1).filter((code) => !countries.slice(1).includes(code))) {
+    await ctx.scheduler.runAfter(0, internal.searchConsoleCountries.clearCountry, { companyWebsiteId: hold._id, country });
+  }
+
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "SET_SEARCH_CONSOLE_COUNTRIES",
+    entityId: hold._id,
+    entityType: "companyWebsites",
+    companyId: hold.companyId,
+    metadata: JSON.stringify({ before, after: countries, ...(from ? { from } : {}) }),
+    timestamp: Date.now(),
+  });
+}
 
 /** One batch of a country's kept figures, from every table that keeps them; true when none were left. */
 async function clearSomeOf(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsites">, country: string): Promise<boolean> {

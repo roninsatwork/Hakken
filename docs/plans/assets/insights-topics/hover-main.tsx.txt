@@ -1,0 +1,236 @@
+// The hover on "Who covers each subtopic", a topic's own page in Topical Authority (Anthony, 7 December 2026: "these
+// hover states are terrible - all other charts hovers a more elegant - can you draw me a better lookign hover that
+// matches our state"). Today's hover is the real FromToGrid; the three ways draw the same squares with the app's own
+// chart readout (ChartReadoutTable on ChartTooltipSurface, beside the mouse as MouseReadout puts it).
+// The squares are AI development agency's on dev, read from the running app on 7 December 2026.
+import "./opening";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { createRoot } from "react-dom/client";
+import { useTranslations } from "next-intl";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
+import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
+import { CHART_SERIES_ORANGE, inkOn } from "@/src/ui/components/charts/chartPalette";
+import { rivalColour } from "@/src/ui/components/charts/SiteCharts";
+import { LAYER } from "@/src/ui/lib/layers";
+
+const OWN = "ronins.co.uk";
+const HOSTS = [OWN, "lightflows.co.uk", "chilliapple.co.uk", "pixelfield.co.uk", "plugandplaydesign.co.uk", "kyan.com", "cow-shed.com", "tomandco.co.uk"];
+const COLOUR: Record<string, string> = Object.fromEntries(HOSTS.map((host, at) => [host, at === 0 ? CHART_SERIES_ORANGE : rivalColour(at - 1)]));
+
+type Subtopic = { key: string; name: string; total: number | null; cells: Record<string, [number, string]> };
+// Each square: keywords on Google's page one, and the website's page that ranks for most of them.
+const SUBTOPICS: Subtopic[] = [
+  { key: "ai-development-agency", name: "AI development agency", total: 6, cells: { [OWN]: [5, "/ai-agency/"], "chilliapple.co.uk": [1, "/ai-software-development"], "pixelfield.co.uk": [1, "/ai-development-services/"] } },
+  { key: "ai-companies-in-london", name: "AI companies in London", total: 4, cells: { [OWN]: [1, "/ai-software-development-company/"] } },
+  { key: "hire-ai-developers", name: "Hire AI developers", total: 5, cells: { "chilliapple.co.uk": [2, "/hire-ai-developers"] } },
+  { key: "ai-services", name: "AI services", total: null, cells: {} },
+  {
+    key: "ai-software-development-company",
+    name: "AI software development company",
+    total: 7,
+    cells: { [OWN]: [1, "/ai-software-development-company/"], "chilliapple.co.uk": [4, "/ai-software-development"], "pixelfield.co.uk": [1, "/blog/custom-software-development-company-for-business-growth/"] },
+  },
+  { key: "ai-frameworks", name: "AI frameworks", total: null, cells: {} },
+  { key: "ai-app-developers", name: "AI app developers", total: 2, cells: { "chilliapple.co.uk": [1, "/hybrid-app-development"] } },
+  { key: "ai-agents-company", name: "AI agents company", total: null, cells: {} },
+];
+// The square the drawing shows pointed at: the one in Anthony's picture.
+const PINNED = { row: "ai-development-agency", column: OWN };
+// Each square opens its subtopic's brief, drawn on this canvas for Web apps.
+const BRIEF = "Subtopic.dc.html";
+
+const named = (host: string) => (host === OWN ? `${host} (you)` : host);
+const fmt = (n: number) => n.toLocaleString("en-GB");
+
+function Card({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("insights.topics.topic.coverage");
+  return (
+    <ChartCard title={t("title")} hint={t("hint")} exportName="ronins.co.uk-ai-development-agency-subtopics" caption="ronins.co.uk · Hakken" enoughData>
+      {children}
+    </ChartCard>
+  );
+}
+
+function Today() {
+  const t = useTranslations("insights.topics.topic.coverage");
+  const byKey = new Map(SUBTOPICS.map((subtopic) => [subtopic.key, subtopic]));
+  return (
+    <Card>
+      <FromToGrid
+        rows={SUBTOPICS.map((subtopic) => ({ key: subtopic.key, label: subtopic.name }))}
+        columns={HOSTS.map((host) => ({ key: host, label: named(host) }))}
+        cell={(key, host) => {
+          const subtopic = byKey.get(key);
+          const square = subtopic?.cells[host];
+          if (!subtopic || !square) return null;
+          const words = { host, count: fmt(square[0]), total: fmt(subtopic.total ?? 0), subtopic: subtopic.name };
+          return { count: square[0], text: fmt(square[0]), label: t("cellPage", { ...words, page: square[1] }), colour: COLOUR[host], href: BRIEF };
+        }}
+        legend={[]}
+      />
+    </Card>
+  );
+}
+
+type Way = "way1" | "way2" | "way3";
+type Hover = { row: string; column: string; x: number; y: number };
+/**
+ * How far the readout sits from the mouse, as MouseReadout. It opens to the left of the mouse when it wouldn't fit to
+ * the right, measured by its own width, and slides in from the edge when it fits neither side (a long page address),
+ * as the app's Tooltip does. It always opens below the mouse, never above, so it never covers the websites' names over
+ * the squares.
+ */
+const GAP = 14;
+
+/** The readout for a square: its subtopic, then this website alone (Way 1) or every website (Ways 2 and 3). */
+function Readout({ hover, way }: { hover: Hover; way: Way }) {
+  const subtopic = SUBTOPICS.find((row) => row.key === hover.row);
+  if (!subtopic || subtopic.total === null) return null;
+  const hosts = way === "way1" ? [hover.column] : HOSTS;
+  return (
+    <ChartReadoutTable
+      heading={subtopic.name}
+      note={`${fmt(subtopic.total)} ${subtopic.total === 1 ? "keyword" : "keywords"}`}
+      columns={[{ key: "on", label: "On page one", tone: "band" }, { key: "page", label: "Page" }]}
+      rows={hosts.map((host) => {
+        const square = subtopic.cells[host];
+        return {
+          key: host,
+          name: named(host),
+          colour: COLOUR[host],
+          cells: {
+            on: square ? { text: `${fmt(square[0])} of ${fmt(subtopic.total ?? 0)}` } : { text: "–", quiet: true },
+            page: square ? { text: square[1] } : { text: "–", quiet: true },
+          },
+        };
+      })}
+    />
+  );
+}
+
+/**
+ * The squares as FromToGrid draws them, with the new hover: the square under the mouse gets an outline, as a box on
+ * the map of pages does, and the readout follows the mouse. In Way 3 the rest step back, and the square's subtopic
+ * and website light up in the headings.
+ */
+function Ways({ way }: { way: Way }) {
+  const area = useRef<HTMLDivElement>(null);
+  const [hover, setHover] = useState<Hover | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const panel = useRef<HTMLDivElement>(null);
+  const [panelWidth, setPanelWidth] = useState(0);
+  useLayoutEffect(() => {
+    const width = panel.current?.getBoundingClientRect().width ?? 0;
+    if (width !== panelWidth) setPanelWidth(width);
+  });
+  // The drawing opens pointed at the square in Anthony's picture, until the mouse moves.
+  useLayoutEffect(() => {
+    const box = area.current;
+    const square = box?.querySelector<HTMLElement>(`[data-square="${PINNED.row}|${PINNED.column}"]`);
+    if (!box || !square) return;
+    const outer = box.getBoundingClientRect();
+    const inner = square.getBoundingClientRect();
+    setSize({ width: outer.width, height: outer.height });
+    setHover({ ...PINNED, x: inner.left - outer.left + inner.width * 0.62, y: inner.top - outer.top + inner.height * 0.6 });
+  }, []);
+  const moved = (event: MouseEvent<HTMLDivElement>) => {
+    const box = area.current?.getBoundingClientRect();
+    if (!box) return;
+    const square = (event.target as HTMLElement).closest<HTMLElement>("[data-square]");
+    setSize({ width: box.width, height: box.height });
+    if (!square) return void setHover(null);
+    const [row, column] = (square.dataset.square ?? "").split("|");
+    setHover({ row, column, x: event.clientX - box.left, y: event.clientY - box.top });
+  };
+  const lit = way === "way3" && hover !== null;
+  const grid = { "--from-to-columns": HOSTS.length } as CSSProperties;
+  const right = hover ? hover.x + GAP : 0;
+  const leftOf = hover ? hover.x - GAP - panelWidth : 0;
+  const at = !hover ? 0 : right + panelWidth <= size.width ? right : leftOf >= 0 ? leftOf : Math.max(0, size.width - panelWidth);
+  return (
+    <Card>
+      <div ref={area} data-part="from-to-grid" className="relative" onMouseMove={moved} onMouseLeave={() => setHover(null)}>
+        <div style={grid} className="grid grid-cols-[84px_repeat(var(--from-to-columns),minmax(0,1fr))] gap-1 text-[12px] sm:grid-cols-[120px_repeat(var(--from-to-columns),minmax(0,1fr))]">
+          <span />
+          {HOSTS.map((host) => (
+            <span key={host} className={`text-center text-[11px] transition-colors ${lit && hover?.column === host ? "font-medium text-foreground" : "text-secondary"}`}>{named(host)}</span>
+          ))}
+          {SUBTOPICS.map((subtopic) => (
+            <div key={subtopic.key} className="contents">
+              <span className={`flex items-center text-[11px] transition-colors ${lit && hover?.row === subtopic.key ? "font-medium text-foreground" : "text-secondary"}`}>{subtopic.name}</span>
+              {HOSTS.map((host) => {
+                const square = subtopic.cells[host];
+                if (!square) return <span key={host} className="flex h-9 items-center justify-center font-mono text-muted/60">·</span>;
+                const on = hover?.row === subtopic.key && hover?.column === host;
+                const look: CSSProperties = {
+                  backgroundColor: COLOUR[host],
+                  color: inkOn(COLOUR[host]),
+                  outline: on ? "2px solid var(--color-foreground)" : "2px solid transparent",
+                  outlineOffset: 2,
+                  opacity: lit && !on ? 0.35 : 1,
+                  transition: "opacity 120ms ease-out, outline-color 120ms ease-out",
+                };
+                return (
+                  <a
+                    key={host}
+                    href={BRIEF}
+                    data-square={`${subtopic.key}|${host}`}
+                    aria-label={`${named(host)}, ${subtopic.name}`}
+                    className="flex h-9 w-full items-center justify-center rounded-md font-mono"
+                    style={look}
+                  >
+                    {fmt(square[0])}
+                  </a>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        {hover ? (
+          <div
+            ref={panel}
+            data-part="mouse-readout"
+            className={`pointer-events-none absolute ${LAYER.RAISED}`}
+            style={{
+              left: at,
+              top: hover.y + GAP,
+            }}
+          >
+            <Readout hover={hover} way={way} />
+          </div>
+        ) : null}
+        {hover ? <Pointer x={hover.x} y={hover.y} /> : null}
+      </div>
+    </Card>
+  );
+}
+
+/** The mouse, drawn where the drawing points, so the picture reads as a hover. */
+function Pointer({ x, y }: { x: number; y: number }) {
+  return (
+    <svg aria-hidden="true" data-part="pointer" width="18" height="22" viewBox="0 0 18 22" className={`pointer-events-none absolute text-foreground ${LAYER.RAISED}`} style={{ left: x - 2, top: y - 2 }}>
+      <path d="M2 2 L2 17 L6 13.5 L8.8 19.5 L11.4 18.4 L8.7 12.5 L14 12.5 Z" fill="currentColor" stroke="var(--color-background)" strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const VIEWS = { today: Today, way1: () => <Ways way="way1" />, way2: () => <Ways way="way2" />, way3: () => <Ways way="way3" /> } as const;
+type View = keyof typeof VIEWS;
+
+function mount(element: HTMLElement, view: View = "today") {
+  const Page = VIEWS[view] ?? VIEWS.today;
+  const root = createRoot(element);
+  root.render(
+    <div className="dark">
+      {/* Room under the card for the hover on the last rows, which opens below the mouse. */}
+      <div className="bg-background px-8 py-8 font-sans tracking-tight text-foreground antialiased" style={{ paddingBottom: 340 }}>
+        <Page />
+      </div>
+    </div>,
+  );
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenHoverBoards?: { mount: typeof mount } } }
+window.HakkenHoverBoards = { mount };

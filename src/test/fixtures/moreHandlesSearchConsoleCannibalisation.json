@@ -1,5 +1,5 @@
 {
- "_note": "More Handles' Keyword cannibalisation, the United Kingdom, web results, read on dev 20 November 2026 with no asks of Google: each period's summary fields the page hands its eye and the first 25 rows, the most shown first (searchConsoleListPage, view competing).",
+ "_note": "More Handles' Keyword cannibalisation, the United Kingdom, web results, read on dev 20 November 2026 with no asks of Google: each period's summary fields the page hands its eye and the first 25 rows, the most shown first (searchConsoleListPage, view competing). Last 2 weeks (21 November to 4 December 2026, against 7 to 20 November) was read on dev on 6 December 2026 the same way.",
  "periods": {
   "thisWeek": {
    "summary": {
@@ -504,6 +504,259 @@
      "impressions": 196,
      "clicks": 1,
      "position": 5.75
+    }
+   ]
+  },
+  "last2Weeks": {
+   "summary": {
+    "rows": 5536,
+    "of": 26078,
+    "clicks": 185,
+    "impressions": 113747,
+    "pagesInvolved": 2955,
+    "pagesShown": 5353,
+    "cannibalisation": {
+     "averagePages": 2.3347182080924855,
+     "averageSwaps": 2.026914739884393,
+     "busiest": {
+      "clicks": 4,
+      "count": 3,
+      "impressions": 1697,
+      "key": "handles",
+      "nextShare": 0.27586206896551724,
+      "swaps": 8,
+      "topShare": 0.3879310344827586
+     },
+     "closest": {
+      "clicks": 2,
+      "count": 2,
+      "impressions": 396,
+      "key": "internal door latch types",
+      "nextShare": 0.46458923512747874,
+      "swaps": 1,
+      "topShare": 0.5283286118980169
+     },
+     "crowded": {
+      "clicks": 1,
+      "count": 4,
+      "impressions": 350,
+      "key": "alexander & wilks",
+      "nextShare": 0.1334841628959276,
+      "swaps": 0,
+      "topShare": 0.4253393665158371
+     },
+     "mostSwapped": {
+      "clicks": 4,
+      "count": 3,
+      "impressions": 1697,
+      "key": "handles",
+      "nextShare": 0.27586206896551724,
+      "swaps": 8,
+      "topShare": 0.3879310344827586
+     },
+     "swapped": 4182
+    }
+   },
+   "rows": [
+    {
+     "key": "handles",
+     "count": 3,
+     "swaps": 8,
+     "impressions": 1697,
+     "clicks": 4,
+     "position": 11.495580436063642
+    },
+    {
+     "key": "tubular latch",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 963,
+     "clicks": 0,
+     "position": 6.851505711318795
+    },
+    {
+     "key": "door catch",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 842,
+     "clicks": 3,
+     "position": 4.761282660332542
+    },
+    {
+     "key": "cupboard handles",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 677,
+     "clicks": 2,
+     "position": 16.376661742983753
+    },
+    {
+     "key": "alexander and wilks",
+     "count": 3,
+     "swaps": 0,
+     "impressions": 674,
+     "clicks": 5,
+     "position": 35.26261127596439
+    },
+    {
+     "key": "bathroom locks",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 524,
+     "clicks": 1,
+     "position": 7.971374045801527
+    },
+    {
+     "key": "door locks",
+     "count": 2,
+     "swaps": 2,
+     "impressions": 505,
+     "clicks": 0,
+     "position": 17.38811881188119
+    },
+    {
+     "key": "window furniture",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 458,
+     "clicks": 1,
+     "position": 16.034934497816593
+    },
+    {
+     "key": "sliding door lock",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 445,
+     "clicks": 0,
+     "position": 24.31685393258427
+    },
+    {
+     "key": "internal door latch types",
+     "count": 2,
+     "swaps": 1,
+     "impressions": 396,
+     "clicks": 2,
+     "position": 5.161616161616162
+    },
+    {
+     "key": "art deco door handles",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 391,
+     "clicks": 8,
+     "position": 11.255754475703325
+    },
+    {
+     "key": "door spindle",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 389,
+     "clicks": 0,
+     "position": 5.326478149100257
+    },
+    {
+     "key": "carlisle brass door handles",
+     "count": 2,
+     "swaps": 4,
+     "impressions": 362,
+     "clicks": 0,
+     "position": 12.533149171270718
+    },
+    {
+     "key": "black cabinet handles",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 351,
+     "clicks": 0,
+     "position": 8.957264957264957
+    },
+    {
+     "key": "alexander & wilks",
+     "count": 4,
+     "swaps": 0,
+     "impressions": 350,
+     "clicks": 1,
+     "position": 38.16285714285714
+    },
+    {
+     "key": "chrome door handles",
+     "count": 2,
+     "swaps": 2,
+     "impressions": 343,
+     "clicks": 1,
+     "position": 12.189504373177842
+    },
+    {
+     "key": "from the anvil door handles",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 338,
+     "clicks": 0,
+     "position": 20.337278106508876
+    },
+    {
+     "key": "copper door handles",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 326,
+     "clicks": 1,
+     "position": 13.110429447852761
+    },
+    {
+     "key": "ceramic door knobs",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 305,
+     "clicks": 1,
+     "position": 12.888524590163934
+    },
+    {
+     "key": "zoo door handles",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 305,
+     "clicks": 0,
+     "position": 14.334426229508196
+    },
+    {
+     "key": "heritage brass",
+     "count": 2,
+     "swaps": 0,
+     "impressions": 296,
+     "clicks": 0,
+     "position": 25.125
+    },
+    {
+     "key": "drawer handles",
+     "count": 3,
+     "swaps": 4,
+     "impressions": 283,
+     "clicks": 0,
+     "position": 21.33922261484099
+    },
+    {
+     "key": "frelan hardware",
+     "count": 2,
+     "swaps": 4,
+     "impressions": 278,
+     "clicks": 0,
+     "position": 10.406474820143885
+    },
+    {
+     "key": "eurospec",
+     "count": 4,
+     "swaps": 6,
+     "impressions": 276,
+     "clicks": 0,
+     "position": 18.445652173913043
+    },
+    {
+     "key": "front door handles",
+     "count": 3,
+     "swaps": 0,
+     "impressions": 275,
+     "clicks": 0,
+     "position": 30.37818181818182
     }
    ]
   },

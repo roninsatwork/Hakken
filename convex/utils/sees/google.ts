@@ -43,3 +43,34 @@ export function featureRecordSees(rows: ReadonlyArray<{ keyword: string; positio
   ];
   return seen(says, steps);
 }
+
+/**
+ * Organic search → Tracked searches (docs/plans/active/clients-mix-build-plan-2026-12-05.md): of the searches checked, those
+ * on Google's first page; the one that fell furthest since the check before, or out of the top 100; and the one closest to
+ * page one. A paused search isn't checked, so it isn't counted.
+ */
+export function trackedSearchesBox(rows: ReadonlyArray<{ keyword: string; isActive: boolean; verdict: string; lastPosition: number | null; previousPosition: number | null; lastCheckedDay: string | null }>): Seen {
+  if (rows.length === 0) return seen([{ code: "none" }]);
+  const checked = rows.filter((row) => row.isActive && row.lastCheckedDay !== null);
+  if (checked.length === 0) return seen([{ code: rows.every((row) => !row.isActive) ? "allPaused" : "notChecked" }]);
+  const pageOne = checked.filter((row) => row.lastPosition !== null && row.lastPosition <= 10).length;
+  const fell = (row: (typeof rows)[number]) => (row.lastPosition ?? 101) - (row.previousPosition ?? 0);
+  const dropped = checked.filter((row) => row.verdict === "SLIPPING" && row.previousPosition !== null).sort((left, right) => fell(right) - fell(left))[0];
+  const close = checked
+    .filter((row) => row.lastPosition !== null && row.lastPosition > 10 && row.lastPosition <= 20)
+    .sort((left, right) => (left.lastPosition as number) - (right.lastPosition as number))[0];
+  const says: Array<Maybe<SeenPhrase>> = [
+    { code: "pageOne", a: pageOne, b: checked.length },
+    dropped
+      ? dropped.lastPosition === null
+        ? { code: "droppedOut", text: dropped.keyword, a: dropped.previousPosition as number }
+        : { code: "dropped", text: dropped.keyword, a: dropped.previousPosition as number, b: dropped.lastPosition }
+      : null,
+    close ? { code: "justOff", text: close.keyword, a: close.lastPosition as number } : null,
+  ];
+  const steps: Array<Maybe<SeenStep>> = [
+    dropped ? { code: "seeDropped", text: dropped.keyword, link: "seeSearch", to: toRecord("keyword", dropped.keyword) } : null,
+    close ? { code: "pushUp", text: close.keyword, link: "seeSearch", to: toRecord("keyword", close.keyword) } : null,
+  ];
+  return seen(says, steps);
+}

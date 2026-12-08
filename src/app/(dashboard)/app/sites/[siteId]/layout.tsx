@@ -1,6 +1,9 @@
 "use client";
 
 import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
+import { AccessLevelProvider } from "@/src/ui/components/screens/AccessLevel";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -35,6 +38,17 @@ import { sharedSiteQuery } from "../_components/useSiteParam";
  * the company's answers "not found", and this shows the same for a missing one.
  */
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
+  // Anyone in the company changes what's tracked here, but people who can only read: the kit's buttons hide for them
+  // (clients-mix-build-plan-2026-12-05.md, as Generative Search's). The backend refuses them whatever a screen shows.
+  const me = useQuery(api.users.getMe);
+  return (
+    <AccessLevelProvider role={me?.role} policy="app">
+      <SiteFrame>{children}</SiteFrame>
+    </AccessLevelProvider>
+  );
+}
+
+function SiteFrame({ children }: { children: React.ReactNode }) {
   const t = useTranslations("sites.site");
   const search = useSearchParams();
   const siteId = useSiteId();

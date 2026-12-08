@@ -1,0 +1,40 @@
+// Way 1's frame: a website in Visibility, as the app draws it (sites/[siteId]/layout.tsx), with Visibility's real
+// side menu (SiteMenu). build.mjs adds the two pages Way 1 would need to the menu: Tracked searches under Organic
+// search, and Classifications under Site. Every figure is made up, for ronins.co.uk.
+import type { ReactNode } from "react";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { SiteMenu, type MenuCounts } from "@/src/app/(dashboard)/app/sites/_components/SiteMenu";
+import { formatDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+import { Shell } from "./frame";
+
+/** The address's website: Way 1's boards sit at /app/sites/ronins/… */
+export const VIS_SITE = "ronins";
+const COUNTS: MenuCounts = { keywords: 412, pages: 63, top3: 18, referringDomains: 240, brokenBacklinks: 6, aiNamed: 12, aiAsked: 42, citedPages: 9 };
+
+export function VisFrame({ children }: { children: ReactNode }) {
+  return (
+    <Shell active="Sites" open="sites">
+      <DetailHeader
+        layout="compact"
+        back={{ label: "Websites", href: "#" }}
+        icon={<SiteMark host="ronins.co.uk" owned />}
+        title="ronins.co.uk"
+        pills={
+          <>
+            <TagLabel>Your website · Watched from United Kingdom</TagLabel>
+            <StatusLabel tone="success">{`Last checked ${formatDay("2026-11-14")}`}</StatusLabel>
+          </>
+        }
+      />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <SiteMenu siteId={VIS_SITE} counts={COUNTS} />
+        </aside>
+        <section className="flex min-w-0 flex-col gap-3">{children}</section>
+      </div>
+    </Shell>
+  );
+}

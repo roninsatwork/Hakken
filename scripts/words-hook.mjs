@@ -10,7 +10,10 @@
 //   real lines from the redone screens, and asks for each new line to be set beside the redone line it copies.
 // - After that, each write's new words are checked as they go in. A write that adds a fault is refused.
 // - A canvas publish (the Artifact tool) runs check:drawing on every board and the notes. Then it waits until a fresh
-//   reader has read every new line (scripts/words-read.mjs).
+//   reader has read every new line (scripts/words-read.mjs). A wireframe skips the read: a board marked
+//   `<!-- wireframe -->`, and a canvas.json whose boards are all wireframes (Anthony, 7 December 2026: "Skip for
+//   wireframes"). A wireframe agrees what a screen holds before its real figures, so its words are few and stand-ins;
+//   the board drawn in full afterwards is read as before.
 // - A turn that changed lines in messages/en.json can't end until a fresh reader has read them.
 //
 // It reads the hook's JSON on stdin and answers in the JSON Claude Code expects. A file it doesn't judge costs a quick
@@ -26,6 +29,8 @@ const BUILDS_BOARDS = /\bdrawing-kit\b|from-app\.mjs|copy-page\.js|build-boards|
 export const isBoard = (file) => /\.dc\.html$/.test(file);
 export const isCanvas = (file) => /(?:^|[/\\])canvas\.json$/.test(file);
 export const isMessages = (file) => /(?:^|[/\\])messages[/\\]en\.json$/.test(file);
+/** A board drawn as a wireframe, to agree what a screen holds before its real figures and full look. */
+export const isWireframe = (html) => /<!--\s*wireframe\b/.test(html);
 
 // ─── What a write leaves behind ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -204,7 +209,21 @@ export function publishedFiles(input, cwd) {
   return [...new Set(found)].filter((file) => existsSync(file));
 }
 
-/** A canvas publish: check:drawing on every board and the notes, then a fresh read of every new line. */
+/**
+ * The published files whose words wait for a fresh read: every board not marked as a wireframe, and a canvas.json
+ * unless every board it lists is a wireframe.
+ */
+export function filesToRead(files) {
+  return files.filter((file) => {
+    if (!isCanvas(file)) return !isWireframe(readFileSync(file, "utf8"));
+    const boards = Object.keys(JSON.parse(readFileSync(file, "utf8")).boards ?? {})
+      .map((name) => path.resolve(path.dirname(file), name))
+      .filter((board) => existsSync(board));
+    return boards.length === 0 || !boards.every((board) => isWireframe(readFileSync(board, "utf8")));
+  });
+}
+
+/** A canvas publish: check:drawing on every board and the notes, then a fresh read of every new line not on a wireframe. */
 async function onPublish(input, { home, root, drawingContext }) {
   const files = publishedFiles(input.tool_input ?? {}, input.cwd ?? root);
   if (files.length === 0) return null;
@@ -214,9 +233,11 @@ async function onPublish(input, { home, root, drawingContext }) {
   const problems = files.flatMap((file) => drawing.checkFile(file, context).map((problem) => `- ${path.basename(file)}: ${problem}`));
   if (problems.length > 0) return deny(["The drawing check found problems. Fix them, then publish again.", ...problems].join("\n"));
 
+  const reading = filesToRead(files);
+  if (reading.length === 0) return null;
   const words = await import("./words-read.mjs");
   const known = words.appWords(root);
-  const { unread, faulted, fine } = words.standing(words.canvasWords(files), words.loadReads(home), known);
+  const { unread, faulted, fine } = words.standing(words.canvasWords(reading), words.loadReads(home), known);
   if (unread.length > 0) {
     const packet = words.makePacket(unread, { context: [...fine.filter((line) => !known.has(line)), ...faulted.map(({ line }) => line)], sectionText: words.canvasAbout(files), home, root });
     return deny([`A fresh reader hasn't read ${countOf(unread.length, "new line")} on this canvas yet.`, ...readerSteps(packet), "Then publish again."].join("\n"));

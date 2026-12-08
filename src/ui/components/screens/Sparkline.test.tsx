@@ -14,10 +14,13 @@ const wide = (width: number) => vi.spyOn(HTMLElement.prototype, "getBoundingClie
 
 afterEach(() => vi.restoreAllMocks());
 
+/** Every small line has its hover: the days in words, the figure and what it counts. */
+const HOVER = { days: ["1 Oct", "2 Oct", "3 Oct", "4 Oct"], figure: (value: number) => String(value), name: "Visits" };
+
 describe("Sparkline", () => {
   it("draws at the width it's given, in real pixels, never stretched", () => {
     wide(240);
-    render(<Sparkline values={[1, 4, 2, 6]} colour="#f97316" label="Visits each day in October" />);
+    render(<Sparkline values={[1, 4, 2, 6]} colour="#f97316" label="Visits each day in October" hover={HOVER} />);
     const drawing = screen.getByRole("img", { name: "Visits each day in October" });
     expect(drawing).toHaveAttribute("width", "240");
     expect(drawing).not.toHaveAttribute("viewBox");
@@ -38,10 +41,10 @@ describe("Sparkline", () => {
 
   it("draws nothing until it knows its width, or with fewer than two days", () => {
     wide(0);
-    const { rerender } = render(<Sparkline values={[1, 4]} colour="#f97316" label="Visits" />);
+    const { rerender } = render(<Sparkline values={[1, 4]} colour="#f97316" label="Visits" hover={HOVER} />);
     expect(screen.queryByRole("img")).toBeNull();
     wide(240);
-    rerender(<Sparkline values={[5]} colour="#f97316" label="Visits" />);
+    rerender(<Sparkline values={[5]} colour="#f97316" label="Visits" hover={HOVER} />);
     expect(screen.queryByRole("img")).toBeNull();
   });
 
@@ -63,7 +66,7 @@ describe("a figure with its days at its foot", () => {
   it("puts the line at the foot of the box, so a row's lines line up", () => {
     wide(240);
     const { container } = render(
-      <Figure label="Events" value="5" detail="2.0 for every 100 visits." foot={<Sparkline values={[0, 1, 0, 2]} colour="#f43f5e" label="Events each day" />} />,
+      <Figure label="Events" value="5" detail="2.0 for every 100 visits." foot={<Sparkline values={[0, 1, 0, 2]} colour="#f43f5e" label="Events each day" hover={HOVER} />} />,
     );
     expect(container.firstElementChild).toHaveClass("flex", "flex-col");
     expect(container.querySelector('[data-part="figure-foot"]')).toHaveClass("mt-auto");

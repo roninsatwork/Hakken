@@ -17,6 +17,12 @@ import { Tooltip } from "./Tooltip";
  * owner reads intensity, not hue. An empty square is grey. The square's own
  * shade picks its words' colour, so they read in either theme. A key under
  * the map says what its numbers and shades mean.
+ *
+ * Every square with a count says its `hover` in the app's own tooltip, on every
+ * map (Anthony, 2026-10-29, on the Conversions map; 2026-12-06: "every chart
+ * needs a hover"). It was a choice a screen could leave off until 6 December
+ * 2026, and the Dashboard's AI map left it off, showing only the browser's grey
+ * label (`src/chart-hover-drift.test.ts`).
  */
 export type ChannelMapCell = {
   visits: number;
@@ -43,7 +49,7 @@ function shadeOf(share: number): string {
   return CHART_ENGAGEMENT_RAMP[0];
 }
 
-export function ChannelMap({ columns, rows, rowVisits, conversionsWord, legend, headingTooltips = false, cellTooltips = false, columnHovers }: {
+export function ChannelMap({ columns, rows, rowVisits, conversionsWord, legend, headingTooltips = false, columnHovers }: {
   columns: readonly string[];
   rows: readonly ChannelMapRow[];
   /** Each row's visits, to shade its squares by their share. */
@@ -57,8 +63,6 @@ export function ChannelMap({ columns, rows, rowVisits, conversionsWord, legend, 
   legend: { visits?: string; conversions?: string; shades: string; empty: string };
   /** Column headings say their full name on hover, in the app's own tooltip: the Conversions map, whose kinds truncate. */
   headingTooltips?: boolean;
-  /** Each square says its words on hover in the app's own tooltip, standard on the Conversions map (Anthony, 2026-10-29). */
-  cellTooltips?: boolean;
   /** A heading's hover where it says more than its name: Channels' Other groups names what's in it. In `columns`' order. */
   columnHovers?: ReadonlyArray<string | undefined>;
 }) {
@@ -100,11 +104,11 @@ export function ChannelMap({ columns, rows, rowVisits, conversionsWord, legend, 
               );
               const squareClass = "flex h-11 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-md leading-tight";
               const square = cell.href && !empty ? (
-                <Link href={cell.href} title={cellTooltips ? undefined : cell.hover} aria-label={cell.hover} data-channel-square="" className={`${squareClass} hover:opacity-90`} style={style}>{inside}</Link>
+                <Link href={cell.href} aria-label={cell.hover} data-channel-square="" className={`${squareClass} hover:opacity-90`} style={style}>{inside}</Link>
               ) : (
-                <span tabIndex={cellTooltips && !empty ? 0 : undefined} title={cellTooltips ? undefined : cell.hover} aria-label={cell.hover} data-channel-square="" className={squareClass} style={style}>{inside}</span>
+                <span tabIndex={empty ? undefined : 0} aria-label={cell.hover} data-channel-square="" className={squareClass} style={style}>{inside}</span>
               );
-              return cellTooltips && !empty ? (
+              return !empty ? (
                 <Tooltip key={columns[index] ?? index} label={cell.hover} className="relative flex min-w-0">{square}</Tooltip>
               ) : (
                 <span key={columns[index] ?? index} className="flex min-w-0">{square}</span>

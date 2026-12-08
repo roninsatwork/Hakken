@@ -25,7 +25,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
-import { AddBar } from "../../companies/[id]/websites/_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 import { ContentDeleteDialog } from "../_components/ContentDialogs";
 import { KnowledgeTick, WordsKept } from "../_components/KnowledgeTick";
 import { useContentDelete } from "../_components/useContentDelete";

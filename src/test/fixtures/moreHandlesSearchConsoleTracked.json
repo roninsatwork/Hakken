@@ -1,6 +1,6 @@
 {
  "recorded": "2026-11-18",
- "about": "More Handles' United Kingdom on 18 November 2026, web results: the 10 keywords and 8 pages the Tracked keywords and Tracked pages boards draw as if tracked (only the black door handles page is), each asked of Google once a period through the app's own read (searchConsoleKeySeries: its figures for the dates and the dates before). Each period's three rows with most clicks are the ticked ones, as the screens open: their days are kept only for the 14 days either side of the newest Google update that finished inside the dates. The country's clicks are the Pages fixture's boxes, and the updates those kept on dev that began inside the dates.",
+ "about": "More Handles' United Kingdom on 18 November 2026, web results: the 10 keywords and 8 pages the Tracked keywords and Tracked pages boards draw as if tracked (only the black door handles page is), each asked of Google once a period through the app's own read (searchConsoleKeySeries: its figures for the dates and the dates before). Each period's three rows with most clicks are the ticked ones, as the screens open: their days are kept only for the 14 days either side of the newest Google update that finished inside the dates. The country's clicks are the Pages fixture's boxes, and the updates those kept on dev that began inside the dates. Last 2 weeks (21 November to 4 December 2026, against 7 to 20 November) was read on dev on 6 December 2026 from the saved lists instead (searchConsoleListPage: each keyword's and page's own row, the United Kingdom's pages), with no asks of Google; no Google update began inside those dates.",
  "periods": {
   "thisWeek": {
    "from": "2026-11-16",
@@ -550,6 +550,279 @@
       "clicks": 1,
       "impressions": 445,
       "position": 15.728
+     }
+    }
+   ]
+  },
+  "last2Weeks": {
+   "from": "2026-11-21",
+   "to": "2026-12-04",
+   "comparable": true,
+   "website": {
+    "clicks": 2541
+   },
+   "updates": [],
+   "keywords": [
+    {
+     "key": "door handles",
+     "now": {
+      "clicks": 9,
+      "impressions": 5825,
+      "position": 13.976
+     },
+     "previous": {
+      "clicks": 12,
+      "impressions": 7923,
+      "position": 13.572
+     },
+     "ticked": true,
+     "days": [],
+     "daysBefore": []
+    },
+    {
+     "key": "brass door handles",
+     "now": {
+      "clicks": 0,
+      "impressions": 355,
+      "position": 23.301
+     },
+     "previous": {
+      "clicks": 0,
+      "impressions": 275,
+      "position": 23.916
+     }
+    },
+    {
+     "key": "door knobs",
+     "now": {
+      "clicks": 0,
+      "impressions": 192,
+      "position": 27.76
+     },
+     "previous": {
+      "clicks": 5,
+      "impressions": 262,
+      "position": 21.748
+     }
+    },
+    {
+     "key": "cupboard handles",
+     "now": {
+      "clicks": 2,
+      "impressions": 677,
+      "position": 16.377
+     },
+     "previous": {
+      "clicks": 6,
+      "impressions": 930,
+      "position": 14.334
+     }
+    },
+    {
+     "key": "antique brass kitchen handles",
+     "now": {
+      "clicks": 4,
+      "impressions": 608,
+      "position": 8.505
+     },
+     "previous": {
+      "clicks": 4,
+      "impressions": 496,
+      "position": 8.008
+     },
+     "ticked": true,
+     "days": [],
+     "daysBefore": []
+    },
+    {
+     "key": "art deco door handles",
+     "now": {
+      "clicks": 8,
+      "impressions": 391,
+      "position": 11.256
+     },
+     "previous": {
+      "clicks": 7,
+      "impressions": 340,
+      "position": 6.038
+     },
+     "ticked": true,
+     "days": [],
+     "daysBefore": []
+    },
+    {
+     "key": "front door furniture",
+     "now": {
+      "clicks": 0,
+      "impressions": 260,
+      "position": 10.054
+     },
+     "previous": {
+      "clicks": 2,
+      "impressions": 335,
+      "position": 7.43
+     }
+    },
+    {
+     "key": "kitchen cupboard handles",
+     "now": {
+      "clicks": 2,
+      "impressions": 2558,
+      "position": 8.387
+     },
+     "previous": {
+      "clicks": 3,
+      "impressions": 3046,
+      "position": 6.972
+     }
+    },
+    {
+     "key": "wardrobe handles",
+     "now": {
+      "clicks": 0,
+      "impressions": 228,
+      "position": 24.93
+     },
+     "previous": {
+      "clicks": 1,
+      "impressions": 230,
+      "position": 18.43
+     }
+    },
+    {
+     "key": "door furniture",
+     "now": {
+      "clicks": 0,
+      "impressions": 667,
+      "position": 14.31
+     },
+     "previous": {
+      "clicks": 0,
+      "impressions": 657,
+      "position": 13.706
+     }
+    }
+   ],
+   "pages": [
+    {
+     "key": "https://www.morehandles.co.uk/door-handles/black-door-handles.html",
+     "title": "Black Door Handles | Matt Black & Antique | More Handles",
+     "now": {
+      "clicks": 0,
+      "impressions": 351,
+      "position": 29.154
+     },
+     "previous": {
+      "clicks": 0,
+      "impressions": 755,
+      "position": 40.057
+     }
+    },
+    {
+     "key": "https://www.morehandles.co.uk/door-handles.html",
+     "title": "Door Handles | More Handles",
+     "now": {
+      "clicks": 20,
+      "impressions": 13201,
+      "position": 17.999
+     },
+     "previous": {
+      "clicks": 21,
+      "impressions": 15371,
+      "position": 16.668
+     },
+     "ticked": true,
+     "days": [],
+     "daysBefore": []
+    },
+    {
+     "key": "https://www.morehandles.co.uk/cupboard-handles-knobs.html",
+     "title": "Cupboard Handles, Drawer & Wardrobe Handles | More Handles",
+     "now": {
+      "clicks": 8,
+      "impressions": 8559,
+      "position": 21.115
+     },
+     "previous": {
+      "clicks": 26,
+      "impressions": 12231,
+      "position": 22.318
+     }
+    },
+    {
+     "key": "https://www.morehandles.co.uk/front-door-furniture.html",
+     "title": "Front Door Furniture & Accessories at More Handles",
+     "now": {
+      "clicks": 6,
+      "impressions": 4908,
+      "position": 16.359
+     },
+     "previous": {
+      "clicks": 6,
+      "impressions": 4865,
+      "position": 13.949
+     }
+    },
+    {
+     "key": "https://www.morehandles.co.uk/handles/art-deco-door-knobs-handles.html",
+     "title": "Art Deco Door Handles & Art Deco Door Knobs at More Handles",
+     "now": {
+      "clicks": 12,
+      "impressions": 1049,
+      "position": 7.895
+     },
+     "previous": {
+      "clicks": 9,
+      "impressions": 889,
+      "position": 9.387
+     },
+     "ticked": true,
+     "days": [],
+     "daysBefore": []
+    },
+    {
+     "key": "https://www.morehandles.co.uk/cupboard-handles-knobs/cupboard-handles/antique-brass-cupboard-handles.html",
+     "title": "Antique Brass Cupboard and Cabinet Handles | More Handles",
+     "now": {
+      "clicks": 17,
+      "impressions": 3777,
+      "position": 13.413
+     },
+     "previous": {
+      "clicks": 21,
+      "impressions": 3722,
+      "position": 14.783
+     },
+     "ticked": true,
+     "days": [],
+     "daysBefore": []
+    },
+    {
+     "key": "https://www.morehandles.co.uk/cupboard-handles-knobs/cupboard-handles/black-cupboard-handles.html",
+     "title": "Black Cupboard and Cabinet Handles | More Handles",
+     "now": {
+      "clicks": 7,
+      "impressions": 4402,
+      "position": 12.659
+     },
+     "previous": {
+      "clicks": 5,
+      "impressions": 5202,
+      "position": 12.183
+     }
+    },
+    {
+     "key": "https://www.morehandles.co.uk/hinges/specialist-hinges.html",
+     "title": "180 Degree Hinges | More Handles",
+     "now": {
+      "clicks": 2,
+      "impressions": 810,
+      "position": 10.63
+     },
+     "previous": {
+      "clicks": 5,
+      "impressions": 966,
+      "position": 12.572
      }
     }
    ]

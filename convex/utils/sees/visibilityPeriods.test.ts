@@ -23,12 +23,16 @@ const moreHandles = readFixture("moreHandlesVisibility");
  * website checked as Visibility checks one, a month apart (October 2025, then July to November 2026), written by hand in the
  * shape of the reads' answers from More Handles' own October figures: every page must find its headline and the
  * biggest things on every period that holds a check.
+ *
+ * Last 2 weeks came into the date menu on 6 December 2026, and its dated answers were read on dev that day: 23 November to
+ * 6 December, after More Handles' second check on 15 November, holding its AI answers of 26 November. The pages' other
+ * answers are 3 November's, as for every other period.
  */
 
 type Row = Record<string, unknown>;
-type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
+type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
 type Range = { from: string; to: string; step: "day" | "week" | "month"; before: { from: string; to: string } };
-const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
 const HELD = moreHandles as unknown as { periods: Record<Period, Row & { range: Range }>; undated: Record<string, unknown> };
 const UNDATED = HELD.undated as Record<string, never>;
 
@@ -79,8 +83,9 @@ describe("Visibility's second half on More Handles' own figures (one check, 5 Oc
       // The top competitors section shows on every period.
       expect(lines.some((line) => line.startsWith("morehandles.co.uk: estimated visitors from Google 11820")), lines.join("\n")).toBe(true);
       expect(lines.some((line) => line.startsWith("handles4u.co.uk · searches you share")), lines.join("\n")).toBe(true);
-      // The AI Overviews linking to it grew between the two days of October the dates hold as points.
-      const twoPoints = (own as { points: unknown[] }).points.length >= 2;
+      // The AI Overviews linking to it grew between the two days of October the dates hold as points. Last 2 weeks' two
+      // points, 26 and 27 November, hold its AI answers and its links, and no count of AI Overviews.
+      const twoPoints = (own as { points: Array<{ aiOverviewRefs?: number }> }).points.filter((point) => point.aiOverviewRefs !== undefined).length >= 2;
       expect(lines.some((line) => line.includes("searches showing it in Google's AI Overviews up 23.7%")), lines.join("\n")).toBe(twoPoints);
     });
 
@@ -289,8 +294,8 @@ describe("Visibility's second half with a check a month apart (by hand, from Mor
     const own = lines[0] as never;
     const enough = begun(period) ? 2 : 4;
 
-    // A period whose dates hold no check of the website (Last week, 26 October to 1 November): its dated pages show
-    // nothing, and say nothing.
+    // A period whose dates hold no check of the website (Last week, 26 October to 1 November; Last 2 weeks, 23 November
+    // to 6 December, as read on 6 December): its dated pages show nothing, and say nothing.
     test(`${period}: the dated pages find their headline and the biggest things, or say nothing with no check in the dates`, () => {
       const pages: Array<[string, unknown, RegExp, number]> = [
         ["visibility.overview", overviewSeen(own, UNDATED.extras, engine, { middle: "The rival in the middle of your group", shared: "searches you share" }), /^morehandles\.co\.uk: (estimated visitors from Google|searches ranked for)/, enough],

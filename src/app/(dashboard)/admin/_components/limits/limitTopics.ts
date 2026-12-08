@@ -24,7 +24,7 @@ export const LIMIT_TOPICS: readonly LimitTopic[] = [
   // Visibility's Local pages (discovery-local-reputation-ai-plan.md, D9): a website's offices, its rivals' profiles, Maps and the local market.
   { id: "local", keys: ["localOffices", "localRivalsPerOffice", "localMapDepth", "localRankingSearches", "localMarketBusinesses", "localMarketKm", "localRivalReviews"] },
   // Visibility's Brand radar (the same plan, D9): Google's AI answers naming the website and its rivals, monthly.
-  { id: "radar", keys: ["radarQuestions", "radarRivals", "mentionsPerCheck"] },
+  { id: "radar", keys: ["radarQuestions", "mentionsPerCheck"] },
   { id: "ai", keys: ["promptsPerSite", "fanOutTrackedPerSite", "searchesPerEngine", "wordingsPerAngle", "anglesShown", "googleSearchesRead"] },
   {
     id: "matching",
@@ -146,7 +146,6 @@ export const LIMIT_UNITS: Record<string, LimitUnit> = {
   localMarketKm: "kilometres",
   localRivalReviews: "reviews",
   radarQuestions: "questions",
-  radarRivals: "websites",
   mentionsPerCheck: "pages",
   fanOutPerAnswer: "searches",
   sourcesPerAnswer: "sources",

@@ -8,7 +8,7 @@ import { readMentions } from "./siteAi";
 import { readPerformance } from "./searchConsoleReads";
 import { readList } from "./searchConsoleLists";
 import { calendarPeriodValidator, periodSpan, ukDay } from "./utils/calendarPeriods";
-import { readWebsiteHost } from "./websiteIdentity";
+import { readWebsiteHost } from "./utils/websiteIdentity";
 import { isTrackedHold } from "./utils/websitePairing";
 import { generativeBuyerQuestionPath, generativeBuyerQuestionsPath, generativeMentionsPath } from "./utils/generativeSearchPaths";
 import { readBuyerQuestion, readBuyerQuestions } from "./generativeBuyer";

@@ -43,6 +43,96 @@ export function countWords(text: string): number {
 }
 
 /**
+ * Keeping only the article (Anthony, 2026-12-06: readers see the whole
+ * article, docs/plans/active/helpful-content-whole-article-2026-12-06.md).
+ * Firecrawl's "main content" still kept Neil Patel's menu and Ahrefs' cookie
+ * notice, so a model names the article's first and last lines and the rest
+ * goes. These two are the model's side, pure so they are tested without one.
+ */
+
+/** A line the model is shown: enough of it to tell a menu from a paragraph. */
+const SHOWN_LINE_LENGTH = 200;
+
+/** The page as numbered lines from 1, each cut short; blank lines keep their number but are not shown. */
+export function numberedLines(body: string): string {
+  return body
+    .split("\n")
+    .map((line, at) => (line.trim() ? `${at + 1}: ${line.trim().slice(0, SHOWN_LINE_LENGTH)}` : ""))
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** Lines the model says aren't the article, inside it: each a line number, or [from, to]. Anything else is passed over. */
+function droppedLines(drop: unknown): Set<number> {
+  const lines = new Set<number>();
+  for (const item of Array.isArray(drop) ? drop : []) {
+    const [from, to] = Array.isArray(item) ? item : [item, item];
+    if (!Number.isInteger(from) || !Number.isInteger(to) || to < from || to - from > 10_000) continue;
+    for (let line = from as number; line <= (to as number); line += 1) lines.add(line);
+  }
+  return lines;
+}
+
+/**
+ * The article between the lines the model named, first to last, counted
+ * from 1, without the lines inside it it said aren't the article (an
+ * embedded post, a sign-up box, "Filed under"); null when they aren't lines
+ * of the page, or keep too few words to be an article — the page is then
+ * kept whole, no worse than before.
+ */
+export function keptArticleLines(body: string, first: unknown, last: unknown, drop: unknown = []): string | null {
+  const lines = body.split("\n");
+  if (typeof first !== "number" || typeof last !== "number" || !Number.isInteger(first) || !Number.isInteger(last)) return null;
+  if (first < 1 || last < first || last > lines.length) return null;
+  const dropped = droppedLines(drop);
+  const kept = lines
+    .map((line, at) => ({ line, number: at + 1 }))
+    .filter(({ number }) => number >= first && number <= last && !dropped.has(number))
+    .map(({ line }) => line)
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return countWords(kept) >= LIBRARY_MIN_WORDS ? kept : null;
+}
+
+/** A line left with no words once pictures and addresses are gone: a dot, a dash, a bar. */
+const NO_WORDS = /^[\s>*_|·•–—\-:.,]*$/;
+
+/**
+ * The article as a reader sees it in Reading room (Anthony, 2026-12-06: "i
+ * only want the text of the article and for it to be formatted nicely"):
+ * its words in Hakken's layout. No pictures; a link is its words; a heading
+ * is never also bold; Firecrawl's forced line breaks and lines left with no
+ * words go, and so does an opening heading that only repeats the title the
+ * page already shows. The stored copy keeps its links, for the admin and Ask
+ * Hakken.
+ */
+export function readerArticleText(body: string, title = ""): string {
+  const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  const text = body
+    // Pictures, with any link around one.
+    .replace(/\[\s*!\[[^\]]*\]\([^)]*\)\s*\]\([^)]*\)/g, "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    // A link is its words.
+    .replace(/\[([^\]]*)\]\((?:[^()\s]|\([^()]*\))*(?:\s+"[^"]*")?\)/g, "$1")
+    .split("\n")
+    .map((line) => line
+      .replace(/\\\s*$/, "")
+      .replace(/\\(?=\s)/g, "")
+      .replace(/^(#{1,6})\s+\*\*(.+?)\*\*\s*$/, "$1 $2")
+      .replace(/\s+$/, ""))
+    // An address alone on a line, and a line with nothing left to read.
+    .filter((line) => !/^\s*https?:\/\/\S+\s*$/.test(line))
+    .map((line) => (NO_WORDS.test(line) ? "" : line))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  const [first, ...rest] = text.split("\n");
+  const opening = first?.match(/^#{1,6}\s+(.+)$/);
+  return opening && title && plain(opening[1]) === plain(title) ? rest.join("\n").trim() : text;
+}
+
+/**
  * One address per article (L2): the same page however it was pasted — no
  * `#section`, no slash at the end of its path, the host in lower case.
  */

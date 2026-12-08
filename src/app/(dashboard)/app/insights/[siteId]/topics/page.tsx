@@ -1,0 +1,120 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "convex/react";
+import { Network } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Select } from "@/src/ui/components/screens/Select";
+import { TopicChartCard } from "../../_components/TopicChartCard";
+import { useSiteParam } from "../../../sites/_components/useSiteParam";
+import { useTopics } from "../../_components/TopicsContext";
+import { fmt } from "../../_components/TopicCells";
+import { everyTopicHref, groupHref, yourPagesHref } from "../../_components/topicHrefs";
+import { coversBest, type TopicsModel } from "../../_components/topicsModel";
+import { BubbleMap, DRAWN, type BubbleSize } from "../../_components/map/BubbleMap";
+import { MindMap } from "../../_components/map/MindMap";
+import { useTopicTable } from "../../_components/map/TopicTable";
+import { CheckedOn, NoTopics, RivalLine, showStands, useOffTopics, useShown } from "../../_components/map/TopicMapParts";
+
+/**
+ * Topics, Topical Authority's front page for a website (the Topics canvas's `TopicsPage`, boards "way1" and "way2",
+ * signed off on 6 December 2026): the figures, the topic map, then every group in a lean table. The canvas drew the two
+ * maps as two boards; here one map shows at a time, picked from the chart's Map menu (Anthony, 6 December 2026: "can we
+ * have a toggle to let the user switch between the two to see which they prefer"), the mind map first.
+ */
+
+type MapKind = "mind" | "molecule";
+const MAPS: MapKind[] = ["mind", "molecule"];
+const SIZES: BubbleSize[] = ["volume", "searches"];
+
+export default function TopicsPage() {
+  const { siteId, model, loading } = useTopics();
+  if (loading) return null;
+  if (!model) return <NoTopics />;
+  return <TopicsScreen model={model} siteId={siteId} />;
+}
+
+function TopicsFigures({ model, siteId }: { model: TopicsModel; siteId: string }) {
+  const t = useTranslations("insights.topics.map");
+  const ranks = (host: string) => model.topics.filter((topic) => (topic.sites[host]?.ranked ?? 0) > 0).length;
+  const best = (host: string) => model.topics.filter((topic) => coversBest(model, topic, host)).length;
+  const pages = (host: string) => model.pageCounts.all[host] ?? 0;
+  const missing = model.topics.reduce((sum, topic) => sum + topic.missing, 0);
+  const missingVolume = model.topics.reduce((sum, topic) => sum + topic.missingVolume, 0);
+  const rivals = model.tracked.length > 0;
+  return (
+    <FigureRow columns={4}>
+      <Figure emphasis label={t("rankIn")} value={fmt(ranks(model.host))} href={`${everyTopicHref(siteId)}${showStands(["LEAD", "BEHIND"])}#topics`} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
+      <Figure label={t("coverBest")} value={fmt(best(model.host))} href={`${everyTopicHref(siteId)}${showStands(["LEAD"])}#topics`} detail={rivals ? <RivalLine model={model} count={best} words="coverBestRival" /> : undefined} />
+      <Figure label={t("missing")} value={fmt(missing)} href={`${everyTopicHref(siteId)}#topics`} detail={t("missingSearched", { volume: fmt(missingVolume) })} />
+      <Figure label={t("yourPages")} value={fmt(pages(model.host))} href={`${yourPagesHref(siteId)}?show=ranks#pages`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
+    </FigureRow>
+  );
+}
+
+function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"companyWebsites"> }) {
+  const t = useTranslations("insights.topics.map");
+  const { menu, keep } = useShown(model);
+  const [map, setMap] = useSiteParam<MapKind>("map", "mind", MAPS);
+  const [size, setSize] = useState<BubbleSize>("volume");
+  const subtopics = useQuery(api.topicMapScreens.topicMapSubtopics, { siteId });
+  const offTopics = useOffTopics(model, siteId);
+  const shown = model.topics.filter(keep).length;
+  const mapWords: Record<MapKind, string> = { mind: t("mindMap"), molecule: t("bubbleMap") };
+  const sizeWords: Record<BubbleSize, string> = { volume: t("sizeVolume"), searches: t("sizeKeywords") };
+  const groups = useTopicTable({
+    model,
+    siteId,
+    list: model.groups,
+    title: t("everyGroup"),
+    word: "group",
+    href: (row) => groupHref(siteId, row.id),
+    description: [t("groupsDescription"), offTopics].filter(Boolean).join(" "),
+  });
+  return (
+    <div className="flex flex-col gap-6 pb-8">
+      <PageHeader
+        icon={<Network className="h-5 w-5 text-brand" />}
+        title={t("title")}
+        description={t("description", { host: model.host })}
+        pills={<CheckedOn span={model.checked} day={model.rankedOn} />}
+        divider
+      />
+      <TopicsFigures model={model} siteId={siteId} />
+      <TopicChartCard
+        tracked
+        title={t("mapTitle")}
+        hint={map === "mind"
+          ? t("mindHint")
+          : [t("bubbleHint", { size }), shown > DRAWN ? t("bubbleDrawn", { count: DRAWN }) : null].filter(Boolean).join(" ")}
+        exportName={`${model.host}-topic-map`}
+        enoughData={shown > 0}
+        controls={
+          <div className="flex flex-wrap items-center gap-3">
+            <Select chip={{ label: t("mapChip", { map: mapWords[map] }) }} aria-label={t("mapLabel")} value={map} onChange={(next) => setMap(next as MapKind)}>
+              {MAPS.map((choice) => <option key={choice} value={choice}>{mapWords[choice]}</option>)}
+            </Select>
+            {menu}
+            {map === "molecule" ? (
+              <Select chip={{ label: t("sizeChip", { size: sizeWords[size] }) }} aria-label={t("sizeLabel")} value={size} onChange={(next) => setSize(next as BubbleSize)}>
+                {SIZES.map((choice) => <option key={choice} value={choice}>{sizeWords[choice]}</option>)}
+              </Select>
+            ) : null}
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {map === "mind"
+            ? <MindMap model={model} siteId={siteId} keep={keep} subtopics={subtopics ?? []} />
+            : <BubbleMap model={model} siteId={siteId} keep={keep} size={size} />}
+        </div>
+      </TopicChartCard>
+      <DataTable {...groups} footer={groups.footer} />
+    </div>
+  );
+}

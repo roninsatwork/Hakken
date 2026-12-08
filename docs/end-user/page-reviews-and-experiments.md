@@ -5,17 +5,22 @@ feature_area: page reviews, funnel and experiments
 audience: company members
 source_repository: roninsatwork/Hakken
 source_path: docs/end-user/page-reviews-and-experiments.md
-last_reviewed: '2026-10-26T12:12:21+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
-status: Current
+status: Possibly deprecated
 ---
 # Page Reviews, Funnel And Experiments
 
-> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
 
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** page reviews, funnel and experiments
-> **Reviewed:** 26 October 2026, 12:12:21 GMT (Europe/London)
-> **Source path:** `docs/end-user/page-reviews-and-experiments.md` · **Status:** Current
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
+> **Source path:** `docs/end-user/page-reviews-and-experiments.md` · **Status:** Possibly deprecated
+
+> **Scope of this review:** availability and guide status only. The workflow below is retained as a record of the earlier implementation, last reviewed '2026-10-26T12:12:21+00:00'. It is not a guide to the current Insights menu.
+>
+> The old Insights pages were removed on 4 December 2026. Unmatched old addresses forward to the Dashboard through `src/app/(dashboard)/app/insights/[...rest]/page.tsx`. The current working tree also contains a new Topical Authority area: `/app/insights` now forwards to `/app/insights/topics`. That work has uncommitted files and needs its own documentation review. It does not restore the workflows below. No deployed behavior was checked.
+>
+> Removal evidence: commit `92362223`, `convex/insightsRetired.ts`, and `convex/collectionSteps.ts`. Saved Insights tables and the eye's writers remain. See the [current coverage queue](../index.md#7-december-review-and-remaining-queue). Keep this guide pending manual review; do not follow its old run or recovery steps as current instructions.
 
 Insights Page reviews and Experiments help a company inspect suggested conversion improvements and compare retained page figures after a person says a change went live. The Funnel page places Google visibility, clicks, visits and enquiries beside one another. These are reporting and follow-up tools; they do not edit public pages, deploy a variant or run a randomized A/B test.
 

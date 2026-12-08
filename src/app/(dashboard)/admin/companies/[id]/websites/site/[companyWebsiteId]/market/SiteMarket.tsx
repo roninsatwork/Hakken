@@ -20,7 +20,7 @@ import { RowIconButton } from "@/src/ui/components/screens/Table";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { countryName } from "@/src/app/(dashboard)/app/search-console/_components/countries";
-import { AddBar } from "../../../_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 import { siteBase } from "../siteView";
 
 /** Google's "we could not tell" — never a country a website trades in. */

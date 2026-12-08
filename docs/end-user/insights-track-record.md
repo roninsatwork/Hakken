@@ -5,17 +5,22 @@ feature_area: Insights Track record
 audience: end-user
 source_repository: roninsatwork/Hakken
 source_path: docs/end-user/insights-track-record.md
-last_reviewed: '2026-10-26T14:10:32+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
-status: Current
+status: Possibly deprecated
 ---
 # Insights Track Record
 
-> **Taken out on 4 December 2026.** These Insights pages have gone while the section is started again. An old link to one opens the Dashboard. The words of What Hakken sees on each page are unchanged.
 
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** Insights Track record
-> **Reviewed:** 26 October 2026, 14:10:32 GMT (Europe/London)
-> **Source path:** `docs/end-user/insights-track-record.md` · **Status:** Current
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
+> **Source path:** `docs/end-user/insights-track-record.md` · **Status:** Possibly deprecated
+
+> **Scope of this review:** availability and guide status only. The workflow below is retained as a record of the earlier implementation, last reviewed '2026-10-26T14:10:32+00:00'. It is not a guide to the current Insights menu.
+>
+> The old Insights pages were removed on 4 December 2026. Unmatched old addresses forward to the Dashboard through `src/app/(dashboard)/app/insights/[...rest]/page.tsx`. The current working tree also contains a new Topical Authority area: `/app/insights` now forwards to `/app/insights/topics`. That work has uncommitted files and needs its own documentation review. It does not restore the workflows below. No deployed behavior was checked.
+>
+> Removal evidence: commit `92362223`, `convex/insightsRetired.ts`, and `convex/collectionSteps.ts`. Saved Insights tables and the eye's writers remain. See the [current coverage queue](../index.md#7-december-review-and-remaining-queue). Keep this guide pending manual review; do not follow its old run or recovery steps as current instructions.
 
 Track record brings together findings, the changes Hakken observed, and what the saved figures showed afterwards. Open `/app/insights/track-record` inside the company workspace. Use it when you need to review earlier advice, see whether someone marked a finding as acted on, or compare a recorded change with later enquiries. It is a record assembled from held data. It does not establish that every recommended action was published or that a change caused a sale.
 

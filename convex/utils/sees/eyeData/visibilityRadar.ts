@@ -95,7 +95,9 @@ export function sourcesSees(answer: SourcesAnswer | null | undefined, kindName: 
     kinds: [...kinds.entries()].map(([kind, held]) => ({ name: kindName(kind), quotes: held.quotes, besideYou: held.besideYou, websites: held.websites, rivals: kind === "RIVAL" ? 1 : 0, yours: kind === "YOURS" ? 1 : 0 })).sort((left, right) => right.quotes - left.quotes),
     mostQuoted: sorted.filter((one) => one.kind !== "YOURS").slice(0, 10).map(row),
     missing: missing.slice(0, 5).map(row),
-    rivalSites: sorted.filter((one) => one.kind === "RIVAL").slice(0, 5).map(row),
+    // Every tracked website AI answers quote, never the first 5 (Anthony, 7 December 2026: "the cap is the number of
+    // tracked websites").
+    rivalSites: sorted.filter((one) => one.kind === "RIVAL").map(row),
     names,
   };
 }

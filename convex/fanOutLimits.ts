@@ -209,8 +209,6 @@ export const FAN_OUT_LIMITS = {
   localRivalReviews: { choices: [20, 50, 100], fallback: 50, scope: "site" },
   /** Questions read each month where Google's AI answers name the website, and each rival watched (D9): Brand radar. */
   radarQuestions: { choices: [50, 100, 200, 500], fallback: 200, scope: "site" },
-  /** Rivals Brand radar reads beside the website, its tracked competitors first. */
-  radarRivals: { choices: [2, 4, 6], fallback: 4, scope: "site" },
   /** Pages read each week for each name a website is searched by, and its rivals' (D9): Web mentions. */
   mentionsPerCheck: { choices: [50, 100, 200], fallback: 100, scope: "site" },
 } as const satisfies Record<string, LimitSpec>;
@@ -330,7 +328,6 @@ const limitsArg = v.object({
   localMarketKm: limitValue,
   localRivalReviews: limitValue,
   radarQuestions: limitValue,
-  radarRivals: limitValue,
   mentionsPerCheck: limitValue,
 });
 

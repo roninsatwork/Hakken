@@ -8,6 +8,7 @@ import {
   bySide,
   firstDayKept,
   firstDayKeptFor,
+  firstDayRowKept,
   firstWeekKept,
   fromGoogle,
   monthStart,
@@ -144,6 +145,11 @@ describe("days, weeks and months", () => {
   test("60 days are kept as days (keep-less-history-plan.md, part 3); a chart's weeks shown as weeks to six months", () => {
     expect(firstDayKept("2026-09-26")).toBe("2026-07-29");
     expect(firstWeekKept("2026-09-26")).toBe("2026-03-27");
+  });
+
+  test("the charts keep a day's row for 90 days, past the 60 days of lines (7 December 2026)", () => {
+    expect(firstDayRowKept("2026-09-26")).toBe("2026-06-29");
+    expect(firstDayRowKept("2026-09-26") < firstDayKept("2026-09-26")).toBe(true);
   });
 
   test("every kind of result keeps its 60 days, image search's too", () => {

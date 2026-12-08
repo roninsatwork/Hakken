@@ -13,21 +13,22 @@ import { indexingBoxes, indexingPageData, indexingRows, pageNameOf, reasonPageDa
  * Indexing's eye (search-console-indexing-v1-plan-2026-11-18.md, "The eye"), and a reason's own page's, on every period
  * the date menu offers, on More Handles' own checks: Google's URL inspection answers for 1,238 of its pages on
  * 18 November 2026, with each period's clicks from its kept page list (every country's; This week's wasn't built, so
- * it has none). The checks don't follow the dates, so the reasons are the same on every period; the clicks do.
+ * it has none; Last 2 weeks' was read on 6 December 2026). The checks don't follow the dates, so the reasons are the
+ * same on every period; the clicks do.
  * Each page's figures are built here the way the page builds them for its eye (`IndexingParts`, `indexingSees`).
  */
 
 type Problem = ProblemPage & { indexed: boolean };
-type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
+type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
 const read = readFixture("moreHandlesSearchConsoleIndexing") as {
   indexed: number;
   checked: number;
   problems: Problem[];
   periods: Record<Period, { clicks: number; impressions: number; pages: Array<[string, number, number]> }>;
 };
-const PERIODS: Period[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+const PERIODS: Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
 const BEFORE: Record<Period, string> = {
-  thisWeek: "The same days last week", lastWeek: "The week before", thisMonth: "The same days last month", lastMonth: "The month before",
+  thisWeek: "The same days last week", lastWeek: "The week before", last2Weeks: "The 2 weeks before", thisMonth: "The same days last month", lastMonth: "The month before",
   last3Months: "The 3 months before", last6Months: "The 6 months before", last12Months: "The 12 months before",
 };
 const PRINT = process.env.PRINT_SEES === "1";

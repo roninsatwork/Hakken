@@ -118,6 +118,7 @@ export default function SiteMarketMapPage() {
         dated={false}
         title={t("chartTitle")}
         hint={t("chartHint")}
+        tracked
         exportName={`${site?.host ?? "site"}-competitive-map`}
         controls={
           <div className="flex flex-wrap items-center gap-3">

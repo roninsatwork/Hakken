@@ -60,8 +60,9 @@ export function useChartPeriods(list: {
     ? t("noSearches", { kind: list.kind })
     : figures?.byMonth
       ? t("byMonth")
-      : figures?.byWeek
-    ? t("byWeek")
+      // Names the first day held as a day (`dayFrom`): 90 days back since 7 December 2026.
+      : figures?.byWeek && figures.dayFrom
+    ? t("byWeek", { day: formatDay(figures.dayFrom) })
     : figures?.reach
       ? t("reach", { weeks: figures.chartWeeks, from: formatDay(figures.reach) })
       : null;

@@ -72,7 +72,9 @@ export default function BrandRadarWebsitePage() {
   }
 
   const month = data?.month ? formatMonth(data.month) : "";
-  const beside = [...(data?.businesses ?? [])].sort((left, right) => right.quotedBeside - left.quotedBeside);
+  // A tracked website with no reading yet is left off, not drawn at nothing, and the hint names it.
+  const notRead = data?.notRead ?? [];
+  const beside = [...(data?.businesses ?? [])].filter((row) => row.you || !notRead.includes(row.host)).sort((left, right) => right.quotedBeside - left.quotedBeside);
   const most = beside.find((row) => row.quotedBeside > 0);
   const bars = beside.map((row) => ({ label: row.you ? t("you") : shortHost(row.host), host: row.host, times: row.quotedBeside }));
   const youHost = beside.find((row) => row.you)?.host;
@@ -101,6 +103,7 @@ export default function BrandRadarWebsitePage() {
         dated={false}
         title={t("chart.title")}
         hint={month ? t("chart.hint", { month }) : ""}
+        radar={{ notRead, nextDay: data?.nextDay ?? null }}
         exportName={`${site?.host ?? "site"}-${data?.host ?? "website"}-beside`}
         csv={() => toCsv([t("chart.business"), t("chart.times")], beside.map((row) => [row.host, row.quotedBeside]))}
         enoughData={beside.some((row) => row.quotedBeside > 0)}

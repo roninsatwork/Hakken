@@ -538,24 +538,29 @@ export const setWebsiteKeywordActive = superAdminMutation({
   handler: async (ctx, args) => {
     const keyword = await ctx.db.get(args.keywordId);
     if (!keyword) throw appError("NOT_FOUND", "That search is no longer tracked.");
-    // Resuming a fan-out query ticks it again, within its website's limit for them.
-    if (args.isActive && !keyword.isActive && keyword.addedFrom === "AI_SEARCH") {
-      const hold = await ctx.db.get(keyword.companyWebsiteId);
-      if (hold) await requireFanOutRoom(ctx, hold);
-    }
-
-    await ctx.db.patch(args.keywordId, { isActive: args.isActive });
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: args.isActive ? "RESUME_WEBSITE_KEYWORD" : "PAUSE_WEBSITE_KEYWORD",
-      entityId: args.keywordId,
-      entityType: "websiteKeywords",
-      metadata: JSON.stringify({ keyword: keyword.keyword, ...(await listCompanyOf(ctx, keyword.companyWebsiteId)) }),
-      timestamp: Date.now(),
-    });
+    await setWebsiteKeywordActiveCore(ctx, keyword, args.isActive, ctx.userId);
     return null;
   },
 });
+
+/** Pause a tracked search or check it again, audited: Admin's button and a client's own (`siteTracking.ts`). */
+export async function setWebsiteKeywordActiveCore(ctx: MutationCtx, keyword: Doc<"websiteKeywords">, isActive: boolean, userId: Id<"users">, from?: string): Promise<void> {
+  // Resuming a fan-out query ticks it again, within its website's limit for them.
+  if (isActive && !keyword.isActive && keyword.addedFrom === "AI_SEARCH") {
+    const hold = await ctx.db.get(keyword.companyWebsiteId);
+    if (hold) await requireFanOutRoom(ctx, hold);
+  }
+
+  await ctx.db.patch(keyword._id, { isActive });
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: isActive ? "RESUME_WEBSITE_KEYWORD" : "PAUSE_WEBSITE_KEYWORD",
+    entityId: keyword._id,
+    entityType: "websiteKeywords",
+    metadata: JSON.stringify({ keyword: keyword.keyword, ...(await listCompanyOf(ctx, keyword.companyWebsiteId)), ...(from ? { from } : {}) }),
+    timestamp: Date.now(),
+  });
+}
 
 export const removeWebsiteKeyword = superAdminMutation({
   args: { keywordId: v.id("websiteKeywords") },
@@ -563,21 +568,25 @@ export const removeWebsiteKeyword = superAdminMutation({
   handler: async (ctx, args) => {
     const keyword = await ctx.db.get(args.keywordId);
     if (!keyword) return null;
-
-    await ctx.db.delete(args.keywordId);
-    // One of a prompt's fan-out queries is unticked there, and stays listed (fan-out-opt-in-plan.md).
-    await ctx.scheduler.runAfter(0, internal.promptFanOut.afterSearchRemoved, { holdId: keyword.companyWebsiteId, keyword: keyword.keyword });
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "REMOVE_WEBSITE_KEYWORD",
-      entityId: args.keywordId,
-      entityType: "websiteKeywords",
-      metadata: JSON.stringify({ keyword: keyword.keyword, ...(await listCompanyOf(ctx, keyword.companyWebsiteId)) }),
-      timestamp: Date.now(),
-    });
+    await removeWebsiteKeywordCore(ctx, keyword, ctx.userId);
     return null;
   },
 });
+
+/** Stop tracking a search, audited: Admin's bin and a client's own (`siteTracking.ts`). Its rankings so far are kept. */
+export async function removeWebsiteKeywordCore(ctx: MutationCtx, keyword: Doc<"websiteKeywords">, userId: Id<"users">, from?: string): Promise<void> {
+  await ctx.db.delete(keyword._id);
+  // One of a prompt's fan-out queries is unticked there, and stays listed (fan-out-opt-in-plan.md).
+  await ctx.scheduler.runAfter(0, internal.promptFanOut.afterSearchRemoved, { holdId: keyword.companyWebsiteId, keyword: keyword.keyword });
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "REMOVE_WEBSITE_KEYWORD",
+    entityId: keyword._id,
+    entityType: "websiteKeywords",
+    metadata: JSON.stringify({ keyword: keyword.keyword, ...(await listCompanyOf(ctx, keyword.companyWebsiteId)), ...(from ? { from } : {}) }),
+    timestamp: Date.now(),
+  });
+}
 
 /* --------------------------------------------------------------------- engines */
 

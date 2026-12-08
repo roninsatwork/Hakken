@@ -29,9 +29,9 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useToast } from "@/src/context/ToastContext";
 import useDebounce from "@/src/hooks/useDebounce";
 import { SECTION_ICONS } from "../../../_components/websitesSection";
-import { AddBar } from "../../../_components/AddBar";
-import { classificationBase, useClassificationTypes, useClassificationWords } from "./classificationWords";
-import { RemoveClassificationDialog, type RemovingClassification } from "./RemoveClassificationDialog";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
+import { ADMIN_CLASSIFICATION_WORDS, classificationBase, useClassificationTypes, useClassificationWords } from "./classificationWords";
+import { RemoveClassificationDialog, type RemovingClassification } from "@/src/app/(dashboard)/_features/classification/RemoveClassificationDialog";
 
 type View = "pages" | "classifications";
 type PagesData = NonNullable<FunctionReturnType<typeof api.pageClassifications.pageClassificationPages>>;
@@ -516,7 +516,7 @@ function ClassificationList({ companyWebsiteId, base, host, data }: {
                 <RowIconButton
                   tone="danger"
                   label={t("list.remove", { name: row.name })}
-                  onClick={() => setRemoving({ _id: row._id, name: row.name, lines: row.lines.length, byHand: row.byHand })}
+                  onClick={() => setRemoving({ _id: row._id, name: row.name, lines: row.lines.length, byHand: row.byHand, pages: row.pages })}
                 >
                   <Trash2 className="h-4 w-4" />
                 </RowIconButton>
@@ -526,6 +526,7 @@ function ClassificationList({ companyWebsiteId, base, host, data }: {
         ]}
       />
       <RemoveClassificationDialog
+        words={`${ADMIN_CLASSIFICATION_WORDS}.remove`}
         companyWebsiteId={companyWebsiteId}
         removing={removing}
         onClose={() => setRemoving(null)}

@@ -1,0 +1,56 @@
+// Clicks through every board: each link must land on a drawn board, and an anchor on an id that board has.
+// Also lists figure boxes and table rows whose name opens nothing.
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire("/Users/ants/Projects/Kakken/package.json");
+const { chromium } = require("playwright");
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const http = await import("node:http");
+const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
+const server = http.createServer((q, s) => {
+  const u = q.url.split("?")[0];
+  if (u === "/") { s.writeHead(200, { "content-type": "text/html" }); return s.end(`<!doctype html><html><head><link rel="stylesheet" href="/kit.css"><script src="/out/board.js"></script></head><body style="margin:0"><div id="live"></div></body></html>`); }
+  if (u === "/kit.css") { s.writeHead(200, { "content-type": "text/css" }); return s.end(fs.readFileSync(KIT)); }
+  if (u === "/out/board.js") { s.writeHead(200, { "content-type": "text/javascript" }); return s.end(fs.readFileSync(path.join(HERE, "out/board.js"))); }
+  s.writeHead(404); s.end();
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const FILES = { way1: "Main.dc.html", way2: "Way2.dc.html", group: "Group.dc.html", topic: "Topic.dc.html", topic2: "Topic2.dc.html", subtopic: "Subtopic.dc.html", subtopic2: "Subtopic2.dc.html", subtopic3: "Subtopic3.dc.html", pages: "TopicPages.dc.html", keys: "TopicKeys.dc.html", missing: "TopicMissing.dc.html", keyword: "Keyword.dc.html", page: "TrackedPage.dc.html", alltopics: "AllTopics.dc.html", yourpages: "YourPages.dc.html", yourpage: "YourPage.dc.html" };
+const VIEW_OF = Object.fromEntries(Object.entries(FILES).map(([v, f]) => [f, v]));
+const browser = await chromium.launch({ channel: "chrome" });
+const found = {};
+for (const view of Object.keys(FILES)) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, colorScheme: "dark" });
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.evaluate((v) => window.HakkenKeywordBoards.mount(document.getElementById("live"), v), view);
+  await page.waitForTimeout(1200);
+  found[view] = await page.evaluate(() => ({
+    links: [...document.querySelectorAll("a[href]")].map((a) => ({ href: a.getAttribute("href"), text: a.textContent.trim().slice(0, 50) })),
+    ids: [...document.querySelectorAll("[id]")].map((el) => el.id),
+    deadBoxes: [...document.querySelectorAll('[data-part="figures"] > *')].filter((box) => !box.closest("a[href]") && !box.querySelector("a[href]")).map((box) => box.textContent.trim().slice(0, 40)),
+    deadRows: [...document.querySelectorAll("tbody tr")].filter((tr) => tr.cells.length > 1 && !tr.cells[0].querySelector("a[href]") && !tr.closest("a[href]") && !tr.onclick && getComputedStyle(tr).cursor !== "pointer").map((tr) => tr.cells[0].textContent.trim().slice(0, 40)).slice(0, 5),
+    plainNames: [...document.querySelectorAll("td, td *, [data-part='figures'] *")].filter((el) => el.children.length === 0 && !el.closest("a[href]") && /^(\/[a-z0-9-\/]+\/?|[a-z0-9-]+\.co\.uk( \(you\))?)$/.test(el.textContent.trim())).map((el) => el.textContent.trim()).slice(0, 8),
+    hashOnly: [...document.querySelectorAll('a[href="#"], a[href=""]')].length,
+  }));
+  await page.close();
+}
+await browser.close(); server.close();
+let faults = 0;
+for (const [view, f] of Object.entries(found)) {
+  const bad = [];
+  for (const { href, text } of f.links) {
+    const [file, hash] = href.split("#");
+    const target = file ? VIEW_OF[file] : view;
+    if (!target) { bad.push(`no board: ${href} (${text})`); continue; }
+    if (hash && !found[target].ids.includes(hash)) bad.push(`no #${hash} on ${FILES[target]} (${text})`);
+  }
+  if (f.hashOnly) bad.push(`${f.hashOnly} link(s) to #`);
+  for (const box of f.deadBoxes) bad.push(`figure opens nothing: ${box}`);
+  for (const name of f.plainNames) bad.push(`plain name: ${name}`);
+  for (const row of f.deadRows) bad.push(`row opens nothing: ${row}`);
+  faults += bad.length;
+  const targets = [...new Set(f.links.map((l) => l.href))];
+  console.log(`${view}: ${f.links.length} links to ${targets.length} places${bad.length ? "\n  " + bad.join("\n  ") : ""}`);
+}
+console.log(faults ? `${faults} fault(s)` : "every link lands");

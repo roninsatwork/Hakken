@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { CHART_RAMP_INK_ON_DARK, CHART_RAMP_INK_ON_LIGHT, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET, inkOn } from "@/src/ui/components/charts/chartPalette";
@@ -27,9 +27,11 @@ describe("FromToGrid", () => {
       rows={FROM}
       columns={BANDS}
       cell={(row, column) => squares[`${row}.${column}`] ?? null}
+      readout={(row, column) => <p>{`Readout for ${row} to ${column}`}</p>}
       legend={[{ key: "up", label: "Moved up a band", colour: CHART_SERIES_TEAL }, { key: "stayed", label: "Stayed" }]}
     />,
   );
+  const readout = () => document.querySelector('[data-part="mouse-readout"]');
 
   it("paints each move's square in its colour at full strength, opening its own records", () => {
     draw();
@@ -42,10 +44,70 @@ describe("FromToGrid", () => {
 
   it("says what stayed as a plain number, even nought, and a move nothing made as a dot", () => {
     draw();
-    expect(screen.getByTitle("47 searches stayed in 1–3")).toHaveTextContent("47");
-    expect(screen.getByTitle("No searches stayed in 4–10")).toHaveTextContent("0");
+    expect(screen.getByLabelText("47 searches stayed in 1–3")).toHaveTextContent("47");
+    expect(screen.getByLabelText("No searches stayed in 4–10")).toHaveTextContent("0");
     expect(screen.queryByRole("link", { name: "No searches from Not ranking to 4–10" })).toBeNull();
     expect(screen.getAllByText("·")).toHaveLength(1);
+  });
+
+  it("opens the grid's readout below the mouse when a count is pointed at, never the browser's grey label", () => {
+    // Anthony, 6 December 2026: "every chart needs a hover"; 7 December, Way 3 on the Topics canvas: "Build Way 3".
+    const { container } = draw();
+    expect(container.querySelector("[title]")).toBeNull();
+    expect(readout()).toBeNull();
+    const square = screen.getByRole("link", { name: "5 searches from 1–3 to 4–10" });
+    fireEvent.mouseEnter(square);
+    fireEvent.mouseMove(container.querySelector('[data-part="from-to-grid"] > div')!, { clientX: 40, clientY: 30 });
+    expect(readout()).toHaveTextContent("Readout for top to rest");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    // Below the mouse, never above it, so it never covers the names along the top.
+    expect((readout() as HTMLElement).style.top).toBe("44px");
+    expect((readout() as HTMLElement).style.transform).toBe("");
+  });
+
+  it("outlines the count pointed at, steps the rest back and lights its row's and column's names", () => {
+    draw();
+    const square = screen.getByRole("link", { name: "5 searches from 1–3 to 4–10" });
+    fireEvent.mouseEnter(square);
+    expect(square.className).toContain("outline-foreground");
+    expect(square.className).not.toContain("opacity-35");
+    expect(screen.getByRole("link", { name: "4 searches from 4–10 to 1–3" }).className).toContain("opacity-35");
+    expect(screen.getByLabelText("47 searches stayed in 1–3").className).toContain("opacity-35");
+    expect(screen.getByText("from 1–3").className).toContain("text-foreground");
+    expect(screen.getByText("to 4–10").className).toContain("text-foreground");
+    expect(screen.getByText("from 4–10").className).toContain("text-secondary");
+    expect(screen.getByText("to 1–3").className).toContain("text-secondary");
+  });
+
+  it("lets go on a dot, a name or leaving the grid, and keeps hold crossing the gaps between squares", () => {
+    const { container } = draw();
+    const area = container.querySelector('[data-part="from-to-grid"] > div')!;
+    fireEvent.mouseEnter(screen.getByRole("link", { name: "5 searches from 1–3 to 4–10" }));
+    fireEvent.mouseMove(area, { clientX: 40, clientY: 30 });
+    expect(readout()).not.toBeNull();
+    fireEvent.mouseEnter(screen.getByText("·"));
+    expect(readout()).toBeNull();
+    fireEvent.mouseEnter(screen.getByRole("link", { name: "4 searches from 4–10 to 1–3" }));
+    expect(readout()).toHaveTextContent("Readout for rest to top");
+    fireEvent.mouseEnter(screen.getByText("from Not ranking"));
+    expect(readout()).toBeNull();
+    fireEvent.mouseEnter(screen.getByLabelText("47 searches stayed in 1–3"));
+    expect(readout()).toHaveTextContent("Readout for top to top");
+    fireEvent.mouseLeave(area);
+    expect(readout()).toBeNull();
+  });
+
+  it("opens the readout at a count with keyboard focus, and Escape or leaving it closes it", () => {
+    draw();
+    const square = screen.getByRole("link", { name: "2 searches from Not ranking to 1–3" });
+    fireEvent.focus(square);
+    expect(readout()).toHaveTextContent("Readout for none to top");
+    expect(square.className).toContain("outline-foreground");
+    fireEvent.keyDown(square, { key: "Escape" });
+    expect(readout()).toBeNull();
+    fireEvent.focus(square);
+    fireEvent.blur(square);
+    expect(readout()).toBeNull();
   });
 
   it("names its rows, its columns and each colour in words", () => {

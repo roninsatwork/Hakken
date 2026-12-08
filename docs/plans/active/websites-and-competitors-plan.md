@@ -58,7 +58,7 @@ of them.
 `https://www.example.com/uk` and `http://example.com` are one record.
 `shop.example.com` is a **different** record — a subdomain has its own rankings
 and its own backlinks, and DataForSEO targets work the same way.
-`convex/websiteIdentity.ts` is the one place that decides this.
+`convex/utils/websiteIdentity.ts` is the one place that decides this.
 
 **No divisions.** Tried and removed the same day. A company holds its websites
 directly; grouping them added a level that earned nothing once competitors moved
@@ -169,7 +169,7 @@ names those companies before it happens.
 
 ### Built and working
 
-- `convex/websiteIdentity.ts` — what counts as one website. Pure, 41 tests.
+- `convex/utils/websiteIdentity.ts` — what counts as one website. Pure, 41 tests.
 - `convex/websites.ts` — `findOrCreateWebsite` is the **only** place a
   `websites` row is created. Company-website and competitor CRUD, the global
   list, purge internals. 41 tests.

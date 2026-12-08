@@ -1,6 +1,7 @@
 import { v, type ObjectType } from "convex/values";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
+import { DAY_BEFORE_PERIODS } from "./utils/calendarPeriods";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { shiftDay } from "./searchConsoleDays";
 import { periodRange, slotKey } from "./googleAnalyticsCollect";
@@ -100,11 +101,8 @@ export async function readChart(ctx: SiteReader, args: ObjectType<typeof analyti
   return { points: [], events };
 }
 
-/**
- * The periods whose span before is drawn day for day (calendar-periods-plan.md, phase 6): the weeks and months, whose
- * span before is among the days kept ("only keep the second line for another 30 days or below").
- */
-const PERIODS_DRAWN_BEFORE: ReadonlySet<string> = new Set(["thisWeek", "lastWeek", "thisMonth", "lastMonth"]);
+/** The periods whose span before is drawn day for day (calendar-periods-plan.md, phase 6): `DAY_BEFORE_PERIODS`. */
+const PERIODS_DRAWN_BEFORE = DAY_BEFORE_PERIODS;
 
 /**
  * Conversions' "Visits needed for one conversion" (Anthony, 2026-10-20): the

@@ -19,8 +19,8 @@ import {
 const TODAY = "2026-10-20";
 
 describe("calendar periods (calendar-periods-plan.md, rules 1–9; sees-header-and-rolling-dates-plan.md, part two)", () => {
-  it("names the seven, in the menu's order, with the quarters and the year gone (Anthony, 2026-10-29)", () => {
-    expect(CALENDAR_PERIODS).toEqual(["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"]);
+  it("names the eight, in the menu's order, Last 2 weeks after Last week, with the quarters and the year gone (Anthony, 2026-10-29 and 2026-12-06)", () => {
+    expect(CALENDAR_PERIODS).toEqual(["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"]);
     expect(isCalendarPeriod("lastMonth")).toBe(true);
     expect(isCalendarPeriod("lastQuarter")).toBe(false);
     expect(isCalendarPeriod("30")).toBe(false);
@@ -46,6 +46,21 @@ describe("calendar periods (calendar-periods-plan.md, rules 1–9; sees-header-a
     expect(sameDayBefore("last3Months", "2026-10-15")).toBe("2026-07-15");
     // The end of a shorter month: 31 May back three months is 28 February, so the span starts 1 March.
     expect(periodSpan("last3Months", "2026-06-01", "2026-05-31")).toEqual({ from: "2026-03-01", to: "2026-05-31", whole: true });
+  });
+
+  it("runs Last 2 weeks back 14 days from the newest day held, that day included, and sets it against the 14 days before (Anthony, 2026-12-06)", () => {
+    // Sunday 6 December 2026: the Dashboard's newest day is today, Google Analytics' yesterday.
+    expect(periodSpan("last2Weeks", "2026-12-06", "2026-12-06")).toEqual({ from: "2026-11-23", to: "2026-12-06", whole: true });
+    expect(periodSpan("last2Weeks", "2026-12-06", "2026-12-05")).toEqual({ from: "2026-11-22", to: "2026-12-05", whole: true });
+    // A source ahead of today still ends on today.
+    expect(periodSpan("last2Weeks", "2026-12-06", "2026-12-07")).toEqual({ from: "2026-11-23", to: "2026-12-06", whole: true });
+    expect(periodBounds("last2Weeks", "2026-12-06")).toEqual({ from: "2026-11-23", to: "2026-12-06" });
+    const fortnight = periodSpan("last2Weeks", "2026-12-06", "2026-12-06")!;
+    expect(spanBefore("last2Weeks", fortnight)).toEqual({ from: "2026-11-09", to: "2026-11-22", whole: true });
+    expect(spanYearBefore("last2Weeks", fortnight)).toBeNull();
+    // Each day beside the day 14 before it, across a month's end.
+    expect(sameDayBefore("last2Weeks", "2026-12-03")).toBe("2026-11-19");
+    expect(stepOf("last2Weeks")).toBe("day");
   });
 
   it("gives custom dates the same number of days before them, and a step by their length", () => {
@@ -83,8 +98,8 @@ describe("calendar periods (calendar-periods-plan.md, rules 1–9; sees-header-a
     expect(spanBefore("thisWeek", { from: "2026-10-19", to: "2026-10-20", whole: false })).toEqual({ from: "2026-10-12", to: "2026-10-13", whole: false });
   });
 
-  it("draws weeks and months by the day, 3 and 6 months by the week and 12 months by the month", () => {
-    expect(CALENDAR_PERIODS.map(stepOf)).toEqual(["day", "day", "day", "day", "week", "week", "month"]);
+  it("draws weeks, 2 weeks and months by the day, 3 and 6 months by the week and 12 months by the month", () => {
+    expect(CALENDAR_PERIODS.map(stepOf)).toEqual(["day", "day", "day", "day", "day", "week", "week", "month"]);
   });
 
   it("moves a day by months, keeping its day or the month's last", () => {

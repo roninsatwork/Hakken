@@ -145,6 +145,8 @@ export const keepWholeInternal = internalAction({
       });
       return null;
     }
+    // Readers see the whole article (2026-12-06): only the article, without the menus and notices around it.
+    const kept: { body: string } = await ctx.runAction(internal.libraryArticleWriter.keepArticleInternal, { title: read.title, body: read.body });
     await ctx.runMutation(internal.newsKnowledge.saveKeptInternal, {
       itemId: args.itemId,
       read: {
@@ -156,7 +158,7 @@ export const keepWholeInternal = internalAction({
         ...(read.updatedOn ? { updatedOn: read.updatedOn } : {}),
         ...(read.description ? { description: read.description } : {}),
         ...(read.language ? { language: read.language } : {}),
-        body: read.body,
+        body: kept.body,
       },
     });
     return null;

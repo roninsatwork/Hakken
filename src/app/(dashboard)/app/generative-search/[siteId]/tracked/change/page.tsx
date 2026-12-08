@@ -7,13 +7,13 @@ import { useTranslations } from "next-intl";
 import { ListChecks } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { generativeTrackedPath } from "@/convex/utils/generativeSearchPaths";
 import { MAX_PROMPT_LENGTH } from "@/convex/utils/promptLimits";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Field } from "@/src/ui/components/screens/Field";
 import { useSiteId } from "../../../../sites/_components/useSite";
 import { sharedSiteQuery } from "../../../../sites/_components/useSiteParam";
-import { GenerativeForm } from "../../../_components/GenerativeForm";
+import { TrackingForm } from "../../../../_components/TrackingForm";
+import { useTrackingPaths } from "../../../../_components/trackingPaths";
 
 /**
  * Tracked questions → Change the question (clients-make-their-own-changes-plan-2026-12-05.md; drawn as
@@ -29,7 +29,7 @@ export default function ChangeTrackedQuestionPage() {
   const query = sharedSiteQuery(params);
   const question = params.get("question") ?? "";
   const data = useQuery(api.generativeAsk.trackedQuestions, { siteId });
-  const back = `${generativeTrackedPath(siteId)}${query}`;
+  const back = `${useTrackingPaths(siteId).questions}${query}`;
   const found = data ? data.rows.find((row) => row.prompt === question) ?? null : undefined;
   // The question as the page opened on it: once saved, its old words leave the list, and the page must not say it's gone
   // on its way back.
@@ -71,7 +71,7 @@ function ChangeForm({ back, icon, siteId, question, loading, gone, done }: {
   };
 
   return (
-    <GenerativeForm
+    <TrackingForm
       back={back}
       icon={icon}
       title={t("form.changeTitle")}
@@ -95,6 +95,6 @@ function ChangeForm({ back, icon, siteId, question, loading, gone, done }: {
         disabled={loading}
         onChange={(event) => setText(event.target.value)}
       />
-    </GenerativeForm>
+    </TrackingForm>
   );
 }

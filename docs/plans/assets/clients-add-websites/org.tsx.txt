@@ -1,0 +1,163 @@
+// Organization's company pages. Your company: the description and About (companies.updateCompanyProfile, super admin
+// only today; the name stays his). Team Members: today's page, with an invite that sends the stored invite email
+// (invites.dispatchInviteEmail) and a page in place of today's pop-up with fields. Every row is made up, for Ronins.
+import { useState } from "react";
+import { Building2, Mail, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FieldLabel, FieldHint, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { SaveAction } from "@/src/ui/components/screens/SaveControls";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { NAME_COLUMN, NARROW, Shell, go, noop } from "./frame";
+
+export function CompanyPage() {
+  return (
+    <Shell active="Organization Company">
+      <PageHeader icon={<Building2 className="h-6 w-6 text-brand" />} title="Your company" description="What Ronins does, in your own words." />
+      <SettingsCard title="About Ronins">
+        <Field label="One line about the company" value="A digital agency building websites, apps and AI products in London." onChange={noop} />
+        <TextAreaField
+          label="About the company"
+          rows={5}
+          value="Ronins designs and builds websites, apps and AI products for UK businesses. It also runs a venture studio that helps new founders build their first product. Most clients are in London and the South East."
+          onChange={noop}
+        />
+        <div className="flex justify-end"><SaveAction isSaving={false} label="Save" savingLabel="Saving…" /></div>
+      </SettingsCard>
+    </Shell>
+  );
+}
+
+type Person = { name: string; email: string; role: "Administrator" | "User"; joined: string | null; invited?: string };
+const PEOPLE: Person[] = [
+  { name: "Anthony Basker", email: "anthony@ronins.co.uk", role: "Administrator", joined: "21/09/2026" },
+  { name: "Sam Carter", email: "sam@ronins.co.uk", role: "User", joined: "02/10/2026" },
+  { name: "Priya Shah", email: "priya@ronins.co.uk", role: "User", joined: "18/11/2026" },
+  { name: "Jo Turner", email: "jo@ronins.co.uk", role: "User", joined: null, invited: "03/12/2026" },
+];
+const initials = (name: string) => name.split(" ").map((part) => part[0]).join("").slice(0, 2);
+
+export function TeamPage() {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const pager = useSitePager(PEOPLE.filter((row) => !matches || matches(`${row.name} ${row.email}`)));
+  return (
+    <Shell active="Organization Team">
+      <PageHeader
+        icon={<Users className="h-6 w-6 text-brand" />}
+        title="Team Members"
+        description="The people in Ronins who can sign in. Invite someone, or change what they can do."
+        action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("TeamInvite.dc.html")}>Invite someone</PagePrimaryAction>}
+      />
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.email}
+        search={{ value: search, onChange: setSearch, placeholder: "Find someone…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="people" title="People" description="Click the pencil to change someone's name, email or role." />}
+        empty={{ icon: <Users className="h-8 w-8 text-muted/30" />, label: "Nobody matches that." }}
+        footer={pager.footer}
+        columns={[
+          {
+            key: "person",
+            header: "Person",
+            className: NAME_COLUMN,
+            cell: (row) => (
+              <span className="flex min-w-0 items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border-dim bg-card text-[11px] font-medium text-secondary">{initials(row.name)}</span>
+                <span className="min-w-0 truncate text-[13px] text-foreground" title={row.email}>{row.name}</span>
+              </span>
+            ),
+          },
+          { key: "role", header: "Role", className: NARROW, cell: (row) => <StatusLabel tone="neutral" icon={row.role === "Administrator" ? "admin" : "member"}>{row.role}</StatusLabel> },
+          {
+            key: "status",
+            header: "Status",
+            className: NARROW,
+            cell: (row) => (row.invited ? <StatusLabel tone="info" icon="waiting">{`Invite sent ${row.invited}`}</StatusLabel> : <StatusLabel tone="success">{`Joined ${row.joined}`}</StatusLabel>),
+          },
+          {
+            key: "actions",
+            hiddenHeader: "Change, send again, cancel or remove",
+            align: "right",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                {row.invited ? (
+                  <RowIconButton label={`Send ${row.name}'s invite again`} onClick={noop}><Mail className="h-4 w-4" /></RowIconButton>
+                ) : (
+                  <RowIconButton label={`Change ${row.name}`} navigates onClick={go("TeamChange.dc.html")}><Pencil className="h-4 w-4" /></RowIconButton>
+                )}
+                <RowIconButton label={row.invited ? `Cancel ${row.name}'s invite` : `Remove ${row.name}`} onClick={noop}><Trash2 className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+    </Shell>
+  );
+}
+
+export function TeamInvitePage() {
+  const [role, setRole] = useState("User");
+  return (
+    <Shell active="Organization Team">
+      <DetailHeader back={{ label: "Team Members", href: "Team.dc.html" }} icon={<Users className="h-6 w-6 text-brand" />} title="Invite someone" description="They get an email with a link to sign in to Ronins." />
+      <form onSubmit={(event) => { event.preventDefault(); go("Team.dc.html")(); }} className="flex flex-col gap-5">
+        <SettingsCard title="Who to invite">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name" value="Jo Turner" required onChange={noop} />
+            <Field label="Email" type="email" value="jo@ronins.co.uk" required onChange={noop} />
+          </div>
+          <div className="flex max-w-md flex-col gap-1.5">
+            <FieldLabel htmlFor="invite-role">Role</FieldLabel>
+            <Select id="invite-role" value={role} onChange={setRole} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+              <option value="User">User</option>
+              <option value="Administrator">Administrator</option>
+            </Select>
+            <FieldHint>Pick Administrator if they should add websites and invite people.</FieldHint>
+          </div>
+        </SettingsCard>
+        <Notice>If they don&apos;t sign in, you can send the invite again from Team Members.</Notice>
+        <div className="flex items-center justify-end gap-4 border-t border-border-dim pt-5">
+          <SaveAction type="submit" isSaving={false} label="Send the invite" savingLabel="Sending…" />
+        </div>
+      </form>
+    </Shell>
+  );
+}
+
+/** Changing someone: today's edit pop-up's fields (users.updateUser), as a page of its own, since fields never go in a pop-up. */
+export function TeamChangePage() {
+  const [role, setRole] = useState("User");
+  return (
+    <Shell active="Organization Team">
+      <DetailHeader back={{ label: "Team Members", href: "Team.dc.html" }} icon={<Users className="h-6 w-6 text-brand" />} title="Sam Carter" description="Change their name, email or role." />
+      <form onSubmit={(event) => { event.preventDefault(); go("Team.dc.html")(); }} className="flex flex-col gap-5">
+        <SettingsCard title="Their details">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name" value="Sam Carter" required onChange={noop} />
+            <Field label="Email" type="email" value="sam@ronins.co.uk" required onChange={noop} />
+          </div>
+          <div className="flex max-w-md flex-col gap-1.5">
+            <FieldLabel htmlFor="change-role">Role</FieldLabel>
+            <Select id="change-role" value={role} onChange={setRole} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+              <option value="User">User</option>
+              <option value="Administrator">Administrator</option>
+            </Select>
+            <FieldHint>Pick Administrator if they should add websites and invite people.</FieldHint>
+          </div>
+        </SettingsCard>
+        <div className="flex items-center justify-end gap-4 border-t border-border-dim pt-5">
+          <SaveAction type="submit" isSaving={false} label="Save changes" savingLabel="Saving…" />
+        </div>
+      </form>
+    </Shell>
+  );
+}

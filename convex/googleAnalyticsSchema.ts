@@ -581,9 +581,11 @@ export const googleAnalyticsTables = {
   /**
    * A day of one of the two small lists (§4.2): one record per website, list,
    * device and day — `device` empty for every device — split into parts of
-   * 2,000 rows. Kept 90 days (ga-stored-figures-plan.md SF2), for the charts
-   * and the days' own figures; then a channel day goes into its week
-   * (`googleAnalyticsHistory`) and a total day goes.
+   * 2,000 rows. Kept 92 days (`ANALYTICS_DAYS_KEPT`; ga-stored-figures-plan.md
+   * SF2), for the charts and the days' own figures, the day totals 183
+   * (`TOTAL_DAYS_KEPT`, 7 December 2026) for the SEO Report; then a day goes
+   * into its week (`googleAnalyticsHistory.rollHistory`), a days-only list's
+   * day goes.
    */
   googleAnalyticsDays: defineTable({
     companyWebsiteId: v.id("companyWebsites"),

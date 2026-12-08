@@ -189,14 +189,14 @@ describe("which days and lists a run asks for", () => {
     // 2026-10-30.md, phase 3), the campaigns and their words, Visitors' six, Insights' first channel and landing pages by
     // channel, and AI assistants' landing pages among them (§18.6.5, §18.6.6; insights-analyst-plan.md I35, §8;
     // ga-channel-pages-plan.md CH13). The charts read the days, weeks and months kept (ga-stored-figures-plan.md SF12).
-    // Each period with its span before: This Week, This Month and the last 3, 6 and 12 months, 2 each — and, weekly,
-    // Insights' 12 months a day.
+    // Each period with its span before: This Week, the last 2 weeks, This Month and the last 3, 6 and 12 months, 2
+    // each — and, weekly, Insights' 12 months a day.
     const LISTS = 18;
-    expect(dueJobs({ weeklyPeriodsAt: undefined }, NOW)).toHaveLength((2 + 2 + 2 + 2 + 2) * LISTS + 1);
-    // Not weekly: This Week and This Month alone.
+    expect(dueJobs({ weeklyPeriodsAt: undefined }, NOW)).toHaveLength((2 + 2 + 2 + 2 + 2 + 2) * LISTS + 1);
+    // Not weekly: This Week, the last 2 weeks and This Month alone, which go stale in a week (Anthony, 2026-12-06).
     const daily = dueJobs({ weeklyPeriodsAt: NOW - 24 * 60 * 60 * 1000 }, NOW);
-    expect(daily).toHaveLength((2 + 2) * LISTS);
-    expect(new Set(daily.map((job) => job.period))).toEqual(new Set(["thisWeek", "thisMonth"]));
+    expect(daily).toHaveLength((2 + 2 + 2) * LISTS);
+    expect(new Set(daily.map((job) => job.period))).toEqual(new Set(["thisWeek", "last2Weeks", "thisMonth"]));
     expect(daily.some((job) => job.list === "series")).toBe(false);
 
     // Nothing fetched yet: every finished period is due — Last Week 2, Last Month 2 — beside the rest.
@@ -204,7 +204,7 @@ describe("which days and lists a run asks for", () => {
     expect(finished).toEqual(["lastWeek", "lastMonth", HOURS_DUE]);
     const first = dueJobs({ weeklyPeriodsAt: undefined }, NOW, [], NEWEST, finished);
     // The series beside the lists: the website's own hours are one of them, so last month's is never asked a second time.
-    expect(first).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2) * LISTS + 1);
+    expect(first).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2 + 2) * LISTS + 1);
     expect(first.filter((job) => job.list === "totalHour" && job.period === "lastMonth" && job.which === "NOW")).toHaveLength(1);
     expect(first.filter((job) => job.period === "last12Months").map((job) => job.which)).toEqual([
       ...Array(LISTS).fill("NOW"), ...Array(LISTS).fill("BEFORE"),
@@ -214,25 +214,25 @@ describe("which days and lists a run asks for", () => {
     expect(insightsYearJobs()).toHaveLength(7 * 2);
     expect(insightsYearJobs().every((job) => job.period === "365" && (job.which === "NOW" || job.which === "YEAR"))).toBe(true);
     // A shop's products beside them.
-    expect(dueJobs({ weeklyPeriodsAt: undefined, shop: true }, NOW, [], NEWEST, finished)).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2) * (LISTS + 1) + 1);
+    expect(dueJobs({ weeklyPeriodsAt: undefined, shop: true }, NOW, [], NEWEST, finished)).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2 + 2) * (LISTS + 1) + 1);
 
     // On the 1st, Google has sent none of This Month: it is not asked; the rolling periods always are.
     const firstOfMonth = dueJobs({ weeklyPeriodsAt: undefined }, NOW, [], "2026-09-30");
-    expect(new Set(firstOfMonth.map((job) => job.period))).toEqual(new Set(["thisWeek", "last3Months", "last6Months", "last12Months", "365"]));
+    expect(new Set(firstOfMonth.map((job) => job.period))).toEqual(new Set(["thisWeek", "last2Weeks", "last3Months", "last6Months", "last12Months", "365"]));
     // On a Monday, none of This Week.
     expect(dueJobs({ weeklyPeriodsAt: undefined }, NOW, [], "2026-10-11").some((job) => job.period === "thisWeek")).toBe(false);
 
     // The shared page lists (ga-stored-figures-plan.md SF13) follow the same periods, each device's parts a job.
     const periodsOf = (jobs: ReturnType<typeof pageListJobs>) => [...new Set(jobs.map((job) => job.period))];
-    expect(periodsOf(pageListJobs(false, [], NEWEST))).toEqual(["thisWeek", "thisMonth"]);
-    expect(periodsOf(pageListJobs(true, [], NEWEST, finished))).toEqual(["thisWeek", "thisMonth", "last3Months", "last6Months", "last12Months", "lastWeek", "lastMonth"]);
-    expect(periodsOf(pageListJobs(true, [], "2026-09-30"))).toEqual(["thisWeek", "last3Months", "last6Months", "last12Months"]);
+    expect(periodsOf(pageListJobs(false, [], NEWEST))).toEqual(["thisWeek", "last2Weeks", "thisMonth"]);
+    expect(periodsOf(pageListJobs(true, [], NEWEST, finished))).toEqual(["thisWeek", "last2Weeks", "thisMonth", "last3Months", "last6Months", "last12Months", "lastWeek", "lastMonth"]);
+    expect(periodsOf(pageListJobs(true, [], "2026-09-30"))).toEqual(["thisWeek", "last2Weeks", "last3Months", "last6Months", "last12Months"]);
     // Every device's parts with its readers by country and its devices; each device's without its devices.
     expect(pageListJobs(false, [], NEWEST).filter((job) => job.period === "thisWeek")).toHaveLength(15 + 3 * 14);
     // Another home country's finished periods are its own record: due only where its own key is.
     const fra = pageListJobs(true, ["fra"], NEWEST, ["lastMonth|fra"]);
-    expect(periodsOf(fra.filter((job) => !job.country))).toEqual(["thisWeek", "thisMonth", "last3Months", "last6Months", "last12Months"]);
-    expect(periodsOf(fra.filter((job) => job.country === "fra"))).toEqual(["thisWeek", "thisMonth", "last3Months", "last6Months", "last12Months", "lastMonth"]);
+    expect(periodsOf(fra.filter((job) => !job.country))).toEqual(["thisWeek", "last2Weeks", "thisMonth", "last3Months", "last6Months", "last12Months"]);
+    expect(periodsOf(fra.filter((job) => job.country === "fra"))).toEqual(["thisWeek", "last2Weeks", "thisMonth", "last3Months", "last6Months", "last12Months", "lastMonth"]);
   });
 
   test("the website's people and views by the hour: once for a website with none yet, then as last month ends and settles, and no other time", () => {
@@ -797,8 +797,8 @@ describe("collecting a website's Google Analytics", () => {
 
     // What the night asks for them: the visits that converted twice a date range now (by device and whole), each new list
     // once a date range and device — the browser and system with the key events, twice — and the website's funnel. Seven
-    // date ranges now on 9 October: the four periods still going and the three just finished, each asked once.
-    const RANGES = 7;
+    // date ranges now on 9 October: the five periods still going and the three just finished, each asked once.
+    const RANGES = 8;
     const asks = google.calls.filter((call) => call.url.endsWith(":runReport")).map((call) => JSON.parse(call.body) as { dimensions: { name: string }[]; metrics: { name: string }[] });
     const named = (ask: (typeof asks)[number]) => ask.dimensions.map((dimension) => dimension.name);
     expect(asks.filter((ask) => named(ask).includes("sessionDefaultChannelGroup") && named(ask).includes("landingPage") && ask.metrics.length === 1).length).toBe(RANGES * 2);
@@ -878,7 +878,9 @@ describe("collecting a website's Google Analytics", () => {
     await t.run(async (ctx) => await ctx.db.patch(connectionId, { status: "COUNTING", property: "properties/999" }));
     await save(admin, siteId);
     expect((await connectionOf(t, connectionId))?.clearing).toBe(true);
-    await finishScheduled(t);
+    // Long by design: the old property's figures cleared, then the new one's first run, every period's lists a step
+    // or two each. With Last 2 weeks it took 103 hops (2026-12-06), past the default 100.
+    await finishScheduled(t, { rounds: 200 });
     const connection = (await connectionOf(t, connectionId))!;
     expect(connection.clearing).toBeUndefined();
     expect(connection.dataProperty).toBe("properties/999");

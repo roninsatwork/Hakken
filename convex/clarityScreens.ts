@@ -172,6 +172,16 @@ async function pageLines(ctx: Reader, holdId: HoldId, now: ClarityPeriodRead | n
     .sort((a, b) => b.now.visits - a.now.visits || a.page.localeCompare(b.page));
 }
 
+/**
+ * Every page of a period, the busiest first, with its figures now and the span before, on every device: the SEO
+ * Report's "Pages people read" (insights-seo-report-plan-2026-12-07.md), read as the Overview and Pages read them.
+ */
+export async function periodPageLines(ctx: Reader, holdId: HoldId, period: ClarityPeriodArg): Promise<PageLine[]> {
+  const now = await readClarityPeriod(ctx, holdId, period);
+  const before = await readBefore(ctx, holdId, period, now);
+  return await pageLines(ctx, holdId, now, before, undefined);
+}
+
 /** Titles for the rows a screen shows: one read a page, only for those (`pageTitles.ts`). */
 async function titled<Row extends { page: string; title: string | null }>(ctx: Reader, holdId: HoldId, rows: readonly Row[]): Promise<Row[]> {
   const titles = await titlesOf(ctx, holdId, rows.map((row) => row.page));

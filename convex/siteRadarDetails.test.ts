@@ -61,12 +61,29 @@ async function seed() {
       { question: COST, volume: 2900, firstAt: 90, pages: ["https://clutch.co/pricing/web-design"] },
     ]);
     await ctx.db.insert("linkGapPairs", { websiteId: own, rivals: ["brightside.co.uk", "kestrel.co.uk"], month: "2026-10", domains: ["clutch.co"], strength: packColumn([712]), updatedAt: Date.now() } as never);
-    return { userId, holdId };
+    return { userId, holdId, companyId, own };
   });
-  return { as: t.withIdentity({ subject: ids.userId }), siteId: ids.holdId };
+  /** A tracked website added after the readings. */
+  const add = (host: string) => t.run(async (ctx) => {
+    const websiteId = await ctx.db.insert("websites", { host, displayHost: host, firstSeenAt: Date.now() });
+    await ctx.db.insert("companyWebsites", { companyId: ids.companyId, websiteId, relationship: "TRACKED", againstWebsiteId: ids.own, locationCode: 2826, createdAt: Date.now() });
+  });
+  return { as: t.withIdentity({ subject: ids.userId }), siteId: ids.holdId, add };
 }
 
 describe("One website", () => {
+  test("names every tracked website with no reading yet, the fifth and later too", async () => {
+    const { as, siteId, add } = await seed();
+    // Added since the month's reading, so with no reading of their own yet. Brand radar read only the first 4 tracked
+    // websites until 7 December 2026, and left the fifth off unread; now it reads every one.
+    await add("kyan.com");
+    await add("cow-shed.com");
+    await add("tomandco.co.uk");
+    const clutch = await as.query(api.siteRadarDetails.websiteDetail, { siteId, host: "clutch.co" });
+    expect(clutch.notRead).toEqual(["kyan.com", "cow-shed.com", "tomandco.co.uk"]);
+    expect(clutch).not.toHaveProperty("pastLimit");
+  });
+
   test("how often it is quoted beside you and your rivals, the questions, its pages and who it links to", async () => {
     const { as, siteId } = await seed();
     const clutch = await as.query(api.siteRadarDetails.websiteDetail, { siteId, host: "www.clutch.co" });

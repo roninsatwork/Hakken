@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { allowedColours, checkDrawing, selectorFor } from "./check-drawing.mjs";
+import { allowedColours, checkDrawing, drawingWordProblems, selectorFor } from "./check-drawing.mjs";
 
 // A sliver of the app's stylesheet, and the look's colours.
 const kitCss = `${selectorFor("text-foreground")}{} ${selectorFor("bg-brand/5")}{} ${selectorFor("hover:text-info")}:hover{} ${selectorFor("border-[#161616]")}{}`;
@@ -7,6 +7,13 @@ const colours = allowedColours({ darkBg: "#222224", brandColorHex: "#E8E4DC" }, 
 const check = (html) => checkDrawing(html, { kitCss, colours });
 
 describe("check:drawing", () => {
+  test("a third party's words marked data-words=\"source\" are left as they wrote them, and ours beside them are still read", () => {
+    const google = "Preannounced the December 2026 core update, which focuses on multiple improvements to how our systems understand and rank relevant content (including for longer and more complex questions), as well as improving personalized results for people who have personalization turned on.";
+    expect(drawingWordProblems(`<p data-words="source" class="text-[16.5px]">${google}</p>`)).toEqual([]);
+    expect(drawingWordProblems(`<p>${google}</p>`)[0]).toMatch(/^reading age/);
+    expect(drawingWordProblems(`<div><p data-words="source">${google}</p><p>${google}</p></div>`)[0]).toMatch(/^reading age/);
+  });
+
   test("a drawing made of the app's classes and colours passes", () => {
     expect(check(`<style>.hk-own{}</style><div class="text-foreground bg-brand/5 hover:text-info {{row.cls}} hk-own"><svg stroke="#f97316"></svg><span style="color: #E8E4DC">x</span></div>`)).toEqual([]);
   });
@@ -98,6 +105,12 @@ describe("check:drawing", () => {
     ]);
     // A keyword left to wrap a word to a line.
     expect(check(table(["Keyword", "Clicks"], ["antique brass kitchen handles", "13"]))).toEqual([
+      'the name column wraps — cut it to one line with "…", whole on hover (RecordLinkCell\'s `cut`), with min-w-[160px] on the column',
+    ]);
+    // A leaderboard's Position comes first ("place needs to be the first column", "Place is Position"), and the name
+    // after it is still cut.
+    expect(check(table(["Position", "Website", "Traffic"], ["1", `<a class="truncate">pixelfield.co.uk</a>`, "4,900"]))).toEqual([]);
+    expect(check(table(["Position", "Website", "Traffic"], ["1", "pixelfield.co.uk", "4,900"]))).toEqual([
       'the name column wraps — cut it to one line with "…", whole on hover (RecordLinkCell\'s `cut`), with min-w-[160px] on the column',
     ]);
     // A row across the whole table (loading, empty, an opened row's detail) isn't a row of cells.

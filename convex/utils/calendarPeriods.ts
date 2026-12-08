@@ -10,18 +10,22 @@ import { monthStart, stepEnd, stepStart, weekStart, type ChartStep } from "./sea
  *
  * - Weeks run Monday to Sunday; months are calendar ones; "today" is the UK's date (calendar-periods-plan.md, rule 1).
  * - A week or month runs from its first day to the newest day its source holds, never past its own end (rules 2 and 3).
- * - **A rolling period** — Last 3, 6 or 12 months — runs back from the newest day its source holds, the same number of
- *   whole months: with 28 October held, Last 3 months is 29 July to 28 October. It is always whole.
+ * - **A rolling period** — Last 2 weeks, or Last 3, 6 or 12 months — runs back from the newest day its source holds, the
+ *   same number of days or whole months: with 28 October held, Last 2 weeks is 15 to 28 October and Last 3 months is
+ *   29 July to 28 October. It is always whole, and set against the same length straight before it.
  * - A whole period is set against the whole period before; one still going — or one its source hasn't sent all of
  *   yet — against the same dates of the period before, cut at its end (rule 4: "same days").
  *
  * The quarters and This year left the menu on 2026-10-29 (Anthony: "what was built was the financial quarter. Which
  * is what I never asked for"); the rows prepared for them were deleted the same day on his word, and the names went
  * from the type and the validator with them.
+ *
+ * Last 2 weeks came in on 2026-12-06 (Anthony: "this is the last 14 days from today"), after Last week, set against
+ * the 14 days before it.
  */
 
 /** The menu's periods, in its order. */
-export const CALENDAR_PERIODS = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+export const CALENDAR_PERIODS = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
 export type MenuPeriod = (typeof CALENDAR_PERIODS)[number];
 /** The same list by its older name, which most of the code reads. */
 export type CalendarPeriod = MenuPeriod;
@@ -29,6 +33,7 @@ export type CalendarPeriod = MenuPeriod;
 export const calendarPeriodValidator = v.union(
   v.literal("thisWeek"),
   v.literal("lastWeek"),
+  v.literal("last2Weeks"),
   v.literal("thisMonth"),
   v.literal("lastMonth"),
   v.literal("last3Months"),
@@ -42,13 +47,27 @@ export const OPENING_PERIOD: MenuPeriod = "lastMonth";
 /** The periods set against the same period a year before as well (rule 5, narrowed 2026-10-29): Last 12 months, whose year before is the 12 months before it. */
 export const YEAR_BEFORE_PERIODS: readonly CalendarPeriod[] = ["last12Months"];
 
+/**
+ * The periods Google Analytics asks Google for every run: the ones that move each day and are short enough to go
+ * stale in a week. The longer rolling periods are asked with the weekly lists (`googleAnalyticsJobs.ts`).
+ */
+export const DAILY_PERIODS: readonly CalendarPeriod[] = ["thisWeek", "last2Weeks", "thisMonth"];
+
+/**
+ * The periods whose span before is drawn day for day beside them on a chart: the weeks, 2 weeks and months, whose
+ * span before is among the days kept ("only keep the second line for another 30 days or below").
+ */
+export const DAY_BEFORE_PERIODS: ReadonlySet<string> = new Set(["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth"]);
+
 /** A value the menu offers today. */
 export function isCalendarPeriod(value: unknown): value is MenuPeriod {
   return typeof value === "string" && (CALENDAR_PERIODS as readonly string[]).includes(value);
 }
 
-/** A rolling period: the last so many whole months, back from the newest day held. */
-export const isRolling = (period: CalendarPeriod) => period.startsWith("last") && period.endsWith("Months");
+/** How many days a rolling period of days reaches back: 14 for Last 2 weeks; 0 for any other period. */
+export function daysOf(period: CalendarPeriod): number {
+  return period === "last2Weeks" ? 14 : 0;
+}
 
 /** How many months a rolling period reaches back: 3, 6 or 12; 0 for any other period, which callers rule out first (`unitOf`). */
 export function monthsOf(period: CalendarPeriod): number {
@@ -58,12 +77,16 @@ export function monthsOf(period: CalendarPeriod): number {
   return 0;
 }
 
-export type PeriodUnit = "week" | "month" | "months";
+/** A rolling period: the last so many days or whole months, back from the newest day held. */
+export const isRolling = (period: CalendarPeriod) => daysOf(period) > 0 || monthsOf(period) > 0;
+
+/** A calendar week or month, or a rolling period of so many days or so many months. */
+export type PeriodUnit = "week" | "month" | "days" | "months";
 
 export function unitOf(period: CalendarPeriod): PeriodUnit {
   if (period === "thisWeek" || period === "lastWeek") return "week";
   if (period === "thisMonth" || period === "lastMonth") return "month";
-  return "months";
+  return daysOf(period) > 0 ? "days" : "months";
 }
 
 /**
@@ -72,7 +95,7 @@ export function unitOf(period: CalendarPeriod): PeriodUnit {
  */
 export const isRunning = (period: CalendarPeriod) => period.startsWith("this") || isRolling(period);
 
-/** The step a chart draws a period in (rule 8): days for weeks and months, weeks for 3 and 6 months, months for 12 months. */
+/** The step a chart draws a period in (rule 8): days for weeks, 2 weeks and months, weeks for 3 and 6 months, months for 12 months. */
 export function stepOf(period: CalendarPeriod): ChartStep {
   const unit = unitOf(period);
   if (unit === "months") return monthsOf(period) >= 12 ? "month" : "week";
@@ -104,32 +127,38 @@ export function shiftMonths(day: string, months: number): string {
   return first.toISOString().slice(0, 10);
 }
 
-const MONTHS_IN: Record<Exclude<PeriodUnit, "week" | "months">, number> = { month: 1 };
+/** A calendar unit: a week from Monday, or a month from the 1st. */
+type CalendarUnit = Exclude<PeriodUnit, "days" | "months">;
 
 /** A day moved back or forward by whole units: seven days a week, else months with the day kept or cut. */
-function shiftUnits(day: string, unit: Exclude<PeriodUnit, "months">, by: number): string {
-  return unit === "week" ? shiftDay(day, 7 * by) : shiftMonths(day, MONTHS_IN[unit] * by);
+function shiftUnits(day: string, unit: CalendarUnit, by: number): string {
+  return unit === "week" ? shiftDay(day, 7 * by) : shiftMonths(day, by);
 }
 
 /** The first day of the unit a day falls in. */
-function unitStart(day: string, unit: Exclude<PeriodUnit, "months">): string {
+function unitStart(day: string, unit: CalendarUnit): string {
   return unit === "week" ? weekStart(day) : monthStart(day);
 }
 
 /** The whole unit starting on `start`: its first and last days. */
-function wholeUnit(start: string, unit: Exclude<PeriodUnit, "months">): { from: string; to: string } {
+function wholeUnit(start: string, unit: CalendarUnit): { from: string; to: string } {
   return { from: start, to: shiftDay(shiftUnits(start, unit, 1), -1) };
 }
 
-/** The so many whole months ending on `to`: from the day after the same day of the month so many months back. */
-function rollingTo(to: string, months: number): { from: string; to: string } {
-  return { from: shiftDay(shiftMonths(to, -months), 1), to };
+/**
+ * The rolling period ending on `to`: so many days back, `to` the last of them (Last 2 weeks on 6 December is 23
+ * November to 6 December), or so many whole months, from the day after the same day of the month so many months back.
+ */
+function rollingTo(to: string, period: CalendarPeriod): { from: string; to: string } {
+  const days = daysOf(period);
+  if (days > 0) return { from: shiftDay(to, -(days - 1)), to };
+  return { from: shiftDay(shiftMonths(to, -monthsOf(period)), 1), to };
 }
 
 /** The period's whole days on the UK day `today`, whatever its source holds; a rolling period's end on today itself. */
 export function periodBounds(period: CalendarPeriod, today: string): { from: string; to: string } {
-  const unit = unitOf(period);
-  if (unit === "months") return rollingTo(today, monthsOf(period));
+  if (isRolling(period)) return rollingTo(today, period);
+  const unit = unitOf(period) as CalendarUnit;
   const current = unitStart(today, unit);
   return wholeUnit(isRunning(period) ? current : shiftUnits(current, unit, -1), unit);
 }
@@ -156,7 +185,7 @@ export type PeriodSpan = { from: string; to: string; whole: boolean };
  * source holds none of it yet — This Week on a Monday, when Google's newest day is the Saturday before (rule 9).
  */
 export function periodSpan(period: CalendarPeriod, today: string, newest: string): PeriodSpan | null {
-  if (isRolling(period)) return { ...rollingTo(newest < today ? newest : today, monthsOf(period)), whole: true };
+  if (isRolling(period)) return { ...rollingTo(newest < today ? newest : today, period), whole: true };
   const bounds = periodBounds(period, today);
   const to = newest < bounds.to ? newest : bounds.to;
   if (to < bounds.from) return null;
@@ -167,7 +196,7 @@ export function periodSpan(period: CalendarPeriod, today: string, newest: string
  * The span `units` whole units before (1 the period before): the whole one for a whole period, the same dates of it
  * — cut at its end — for one in part (This Month on 31 October: 1–30 September).
  */
-function spanBack(span: PeriodSpan, unit: Exclude<PeriodUnit, "months">, units: number): PeriodSpan {
+function spanBack(span: PeriodSpan, unit: CalendarUnit, units: number): PeriodSpan {
   const from = shiftUnits(span.from, unit, -units);
   if (span.whole) return { ...wholeUnit(from, unit), whole: true };
   const end = wholeUnit(from, unit).to;
@@ -175,24 +204,28 @@ function spanBack(span: PeriodSpan, unit: Exclude<PeriodUnit, "months">, units: 
   return { from, to: to < end ? to : end, whole: false };
 }
 
-/** The same number of months straight before a rolling span: the 3 months before 29 July to 28 October are 29 April to 28 July. */
-function rollingBefore(span: PeriodSpan, months: number): PeriodSpan {
-  return { from: shiftMonths(span.from, -months), to: shiftDay(span.from, -1), whole: true };
+/**
+ * The same length straight before a rolling span: the 14 days before 23 November to 6 December are 9 to 22 November;
+ * the 3 months before 29 July to 28 October are 29 April to 28 July.
+ */
+function rollingBefore(span: PeriodSpan, period: CalendarPeriod): PeriodSpan {
+  const days = daysOf(period);
+  const from = days > 0 ? shiftDay(span.from, -days) : shiftMonths(span.from, -monthsOf(period));
+  return { from, to: shiftDay(span.from, -1), whole: true };
 }
 
-/** What a period is set against (rule 4): the period before, whole or the same dates; a rolling period, the same months before. */
+/** What a period is set against (rule 4): the period before, whole or the same dates; a rolling period, the same length before. */
 export function spanBefore(period: CalendarPeriod, span: PeriodSpan): PeriodSpan {
-  const unit = unitOf(period);
-  if (unit === "months") return rollingBefore(span, monthsOf(period));
-  return spanBack(span, unit, 1);
+  if (isRolling(period)) return rollingBefore(span, period);
+  return spanBack(span, unitOf(period) as CalendarUnit, 1);
 }
 
 /**
  * The same period a year before (rule 5): Last 12 months against the 12 months before it (the same as its span
- * before). Null for weeks, months, and 3 or 6 months, which have none.
+ * before). Null for weeks, 2 weeks, months, and 3 or 6 months, which have none.
  */
 export function spanYearBefore(period: CalendarPeriod, span: PeriodSpan): PeriodSpan | null {
-  return YEAR_BEFORE_PERIODS.includes(period) ? rollingBefore(span, 12) : null;
+  return YEAR_BEFORE_PERIODS.includes(period) ? rollingBefore(span, "last12Months") : null;
 }
 
 /** The days of custom dates, and the same number of days straight before them (part two, rule 4). */
@@ -220,10 +253,11 @@ export function stepsOf(span: { from: string; to: string }, step: ChartStep): Ar
 
 /**
  * A day's match in the period before (rule 4): seven days back for a week, the same day of the month a month back —
- * or that month's last — and so many months back for a rolling period, so a chart sets each day beside its own.
+ * or that month's last — 14 days back for Last 2 weeks, and so many months back for a rolling period of months, so a
+ * chart sets each day beside its own.
  */
 export function sameDayBefore(period: CalendarPeriod, day: string): string {
-  const unit = unitOf(period);
-  if (unit === "months") return shiftMonths(day, -monthsOf(period));
-  return shiftUnits(day, unit, -1);
+  if (daysOf(period) > 0) return shiftDay(day, -daysOf(period));
+  if (monthsOf(period) > 0) return shiftMonths(day, -monthsOf(period));
+  return shiftUnits(day, unitOf(period) as CalendarUnit, -1);
 }

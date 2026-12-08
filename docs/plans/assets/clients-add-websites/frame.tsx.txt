@@ -1,0 +1,61 @@
+// The frame every board shares: the app's menu, Settings (Organization today) open on its new Your websites item, and the top bar.
+import type { ReactNode } from "react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Header from "@/src/ui/components/layout/Header";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import type { Doc } from "@/convex/_generated/dataModel";
+
+export const noop = () => {};
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "clarity", "hakkenTasks"]);
+/** Signed in as the company's admin: Organization shows only to them (SidebarNavTrees.tsx). */
+export const ADMIN = { _id: "user", role: "ADMIN", companyId: "company", name: "Anthony Basker" } as unknown as Doc<"users">;
+
+export const fmt = (value: number) => value.toLocaleString("en-GB");
+/** Where a link leads. The mix's boards lead to the mix's own copies (main.tsx sets the map before drawing). */
+const LINKS: Record<string, string> = {};
+export const setLinks = (links: Record<string, string>) => { Object.assign(LINKS, links); };
+export const to = (board: string) => LINKS[board] ?? board;
+/** Another board: the canvas opens it. */
+export const go = (board: string) => () => { window.location.href = to(board); };
+export const NARROW = "w-px whitespace-nowrap";
+export const NAME_COLUMN = "w-full max-w-0 min-w-[160px]";
+export const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+export const FILLING = "Filled in while it's set up";
+export const count = (value: number | null) =>
+  value === null ? <span className="text-[12px] text-muted" title={FILLING}>–</span> : <span className="font-mono text-[12px]">{fmt(value)}</span>;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu, Organization open on its new Websites item, and the top bar.
+
+export function Shell({ active = "Organization Websites", open = "organization", children }: { active?: string; open?: "organization" | "sites"; children: ReactNode }) {
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav>
+                    <UserNavTree activeItem={active} setActiveItem={noop} openSections={{ sites: open === "sites", organization: open === "organization" }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={ADMIN} />
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-5 pb-8">{children}</div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+

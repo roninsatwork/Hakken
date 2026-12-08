@@ -77,6 +77,9 @@ export const SITE_PAGES: SitePage[] = [
   { id: "reviewsRivals", group: "reviews", segment: "reviews/rivals", built: true },
 
   { id: "keywordsAll", group: "keywords", segment: "keywords", built: true, count: "keywords" },
+  // Tracked searches, the company's own, which it adds, pauses and stops itself (clients-mix-build-plan-2026-12-05.md;
+  // Anthony picked the mix on 5 December 2026). Adding one is a page of its own under it (`keywords/tracked/add`).
+  { id: "keywordsTracked", group: "keywords", segment: "keywords/tracked", built: true },
   { id: "keywordsPages", group: "keywords", segment: "keywords/pages", built: true, count: "pages" },
   { id: "keywordsBands", group: "keywords", segment: "keywords/bands", built: true, count: "top3" },
   { id: "keywordsNewLost", group: "keywords", segment: "keywords/new-lost", built: true },

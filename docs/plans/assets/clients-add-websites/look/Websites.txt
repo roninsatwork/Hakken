@@ -1,0 +1,12 @@
+# Settings → Your websites — the approved look (board "Websites" of docs/plans/assets/clients-add-websites/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Your websites
+  primary-action: Add a website
+notice (info)
+table: Website | Status | Tracked | Keywords | Questions | Remove a website
+  table-bar: Websites
+  table-controls
+    search: Find a website…
+  table-footer
+    select: Rows per page

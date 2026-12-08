@@ -1,0 +1,446 @@
+// A website's settings, continued: tracked searches, tracked websites and collection. Client versions of Admin's
+// Searches, Competitors and Schedules tabs (searches/page.tsx, competitors/TrackedCompetitors.tsx, schedules/,
+// WebsiteSources.tsx), with the functions they call: websiteCanonical.ts, websiteAttachments.ts, websites.ts,
+// websiteSources.ts. Every row is made up, for ronins.co.uk.
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowRightLeft, CalendarClock, Crosshair, Pause, Play, Plus, Swords, Trash2 } from "lucide-react";
+import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FieldHint, FieldLabel, SettingsCard, Switch } from "@/src/ui/components/screens/SettingsCard";
+import { Field } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { SaveAction } from "@/src/ui/components/screens/SaveControls";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { NAME_COLUMN, NARROW, fmt, go, head, noop } from "./frame";
+import { HOST, ListPlace, SiteFormFrame, SiteFrame, type Place } from "./site";
+import { Change } from "@/src/ui/components/screens/Change";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { formatNumber } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tracked searches. Each is checked on Google from the website's place at its monthly collection, up to the website's
+// limit (1,000 unless Admin lowers it). A paused one isn't checked. Buying is shared: a search two companies track is
+// checked once, and removing it here touches no other company's list (holdLists.ts).
+
+const SEARCH_LIMIT = 1000;
+type Doing = "Top 3" | "Page one" | "Dropping" | "Below page one" | "Not found yet" | "Paused";
+const DOING_TONE: Record<Doing, StatusTone> = { "Top 3": "success", "Page one": "success", Dropping: "warning", "Below page one": "neutral", "Not found yet": "neutral", Paused: "neutral" };
+type Search = { search: string; position: number | null; checked: string; doing: Doing };
+const SEARCHES: Search[] = [
+  { search: "venture studio london", position: 2, checked: "14/11/2026", doing: "Top 3" },
+  { search: "ai agency london", position: 6, checked: "14/11/2026", doing: "Page one" },
+  { search: "web design agency surrey", position: 9, checked: "14/11/2026", doing: "Dropping" },
+  { search: "app development company uk", position: 14, checked: "14/11/2026", doing: "Below page one" },
+  { search: "guildford ecommerce web design", position: 4, checked: "14/11/2026", doing: "Page one" },
+  { search: "startup product development agency", position: null, checked: "14/11/2026", doing: "Not found yet" },
+  { search: "mobile app developers london", position: 18, checked: "14/10/2026", doing: "Paused" },
+];
+const searchOf = (row: Search) => row.search;
+type SearchKey = "search" | "position" | "checked";
+const SEARCH_SORTS: SiteSortColumns<Search, SearchKey> = {
+  search: { value: (row) => row.search, first: "asc" },
+  position: { value: (row) => row.position, first: "asc" },
+  checked: { value: (row) => row.checked.split("/").reverse().join(""), first: "desc" },
+};
+
+export function SearchesPage({ place = "way3" }: { place?: Place }) {
+  const [rows, setRows] = useState(SEARCHES);
+  const [confirm, setConfirm] = useState<Search | null>(null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => !matches || matches(row.search)), SEARCH_SORTS, { opening: "position", name: searchOf });
+  const pager = useSitePager(sorted);
+  const setPaused = (row: Search, paused: boolean) => setRows((all) => all.map((each) => (each === row ? { ...each, doing: paused ? "Paused" : "Page one" } : each)));
+  return (
+    <ListPlace
+      place={place}
+      current="searches"
+      icon={<Crosshair className="h-5 w-5 text-brand" />}
+      title="Tracked searches"
+      description="The Google searches checked every month, so you can see where you rank."
+      action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("SearchAdd.dc.html")}>Add a search</PagePrimaryAction>}
+    >
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={searchOf}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a search…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="searches" title="Searches" description={`Checked on Google from the United Kingdom. You can track up to ${fmt(SEARCH_LIMIT)}.`} />}
+        empty={{ icon: <Crosshair className="h-8 w-8 text-muted/30" />, label: "No search matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "search", header: "Search", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href="#">{row.search}</RecordLinkCell> },
+          { key: "position", header: head("Position", "Where you ranked at the last check"), align: "right", sortable: true, className: NARROW, cell: (row) => (row.position === null ? <span className="text-[12px] text-muted">Not in the top 100</span> : <span className="font-mono text-[12px]">{row.position}</span>) },
+          { key: "doing", header: head("Status", "How it's doing"), className: NARROW, cell: (row) => <StatusLabel tone={DOING_TONE[row.doing]}>{row.doing}</StatusLabel> },
+          { key: "checked", header: head("Checked", "Last checked"), sortable: true, className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{row.checked}</span> },
+          {
+            key: "actions",
+            hiddenHeader: "Pause or stop checking",
+            align: "right",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                {row.doing === "Paused" ? (
+                  <RowIconButton label={`Start checking “${row.search}” again`} onClick={() => setPaused(row, false)}><Play className="h-4 w-4" /></RowIconButton>
+                ) : (
+                  <RowIconButton label={`Pause “${row.search}”`} onClick={() => setPaused(row, true)}><Pause className="h-4 w-4" /></RowIconButton>
+                )}
+                <RowIconButton label={`Stop checking “${row.search}”`} onClick={() => setConfirm(row)}><Trash2 className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Stop checking this search?"
+        cancelLabel="Keep it"
+        confirmLabel="Stop checking"
+        isSubmitting={false}
+        onConfirm={() => { setRows((all) => all.filter((each) => each !== confirm)); setConfirm(null); }}
+      >
+        <p>{`“${confirm?.search ?? ""}” comes off ${HOST}'s tracked searches. It isn't checked for you from the next collection on.`}</p>
+        <p className="mt-3">Its rankings so far are kept, and show again if you add it back. If it&apos;s ticked on Fan-out queries, it&apos;s unticked there too.</p>
+      </ConfirmationModal>
+    </ListPlace>
+  );
+}
+
+export function SearchAddPage({ place = "way3" }: { place?: Place }) {
+  return (
+    <SiteFormFrame
+      back="Tracked searches"
+      backTo="Searches.dc.html"
+      visibility={place === "mix"}
+      icon={<Crosshair className="h-6 w-6 text-brand" />}
+      title="Add a search"
+      description="Add a search your customers type into Google. It's checked at your next monthly collection."
+      save="Add the search"
+    >
+      <SettingsCard title="The search">
+        <Field label="Search" placeholder="web design agency london" hint="Checked on Google from the United Kingdom." value="" required onChange={noop} />
+      </SettingsCard>
+      <Notice>{`You're tracking ${SEARCHES.length} searches. You can track up to ${fmt(SEARCH_LIMIT)}.`}</Notice>
+    </SiteFormFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tracked websites, compared with ronins.co.uk. One table: Suggested competitors came off the client screens on
+// 1 December 2026 (organic-suggested-removal-2026-12-01.md), and Admin's Websites you could track stays in Admin.
+
+const RIVAL_LIMIT = 100;
+type Compare = "Ahead of you" | "Level with you" | "Behind you" | "Too early to tell";
+const COMPARE_TONE: Record<Compare, StatusTone> = { "Ahead of you": "warning", "Level with you": "neutral", "Behind you": "success", "Too early to tell": "neutral" };
+type Rival = { host: string; compare: Compare; named: number | null; of: number };
+const RIVALS: Rival[] = [
+  { host: "studiograft.co.uk", compare: "Ahead of you", named: 4, of: 42 },
+  { host: "makerstudio.london", compare: "Level with you", named: 2, of: 42 },
+  { host: "brightpixel.co.uk", compare: "Behind you", named: 1, of: 42 },
+  { host: "northlabs.io", compare: "Too early to tell", named: null, of: 42 },
+];
+const MOVED = RIVALS[3];
+const hostOf = (row: { host: string }) => row.host;
+type RivalKey = "website" | "compare";
+const RIVAL_SORTS: SiteSortColumns<Rival, RivalKey> = {
+  website: { value: (row) => row.host, first: "asc" },
+  compare: { value: (row) => row.compare, first: "asc" },
+};
+
+export function RivalsPage({ place = "way3" }: { place?: Place }) {
+  if (place === "way1" || place === "mix") return <VisRivalsPage />;
+  const [rows, setRows] = useState(RIVALS);
+  const [confirm, setConfirm] = useState<Rival | null>(null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => !matches || matches(row.host)), RIVAL_SORTS, { opening: "website", name: hostOf });
+  const pager = useSitePager(sorted);
+  return (
+    <ListPlace
+      place={place}
+      current="rivals"
+      icon={<ArrowRightLeft className="h-5 w-5 text-brand" />}
+      title="Tracked websites"
+      description={`The websites you compare with ${HOST}. Only your company sees this list.`}
+      action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("RivalAdd.dc.html")}>Track a website</PagePrimaryAction>}
+    >
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={hostOf}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a website…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="websites" title="Tracked websites" description={`You can track up to ${RIVAL_LIMIT} for ${HOST}.`} />}
+        empty={{ icon: <ArrowRightLeft className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "website", header: "Website", sortable: true, className: NAME_COLUMN, cell: (row) => <span className="flex min-w-0 items-center gap-3"><SiteMark host={row.host} /><RecordLinkCell cut href="#">{row.host}</RecordLinkCell></span> },
+          { key: "compare", header: head("Compared", "Who ranks higher on your tracked searches"), sortable: true, className: NARROW, cell: (row) => <StatusLabel tone={COMPARE_TONE[row.compare]}>{row.compare}</StatusLabel> },
+          { key: "named", header: head("Named by AI", "How many answers to your Tracked questions named them"), className: NARROW, cell: (row) => <span className="text-[12px] text-secondary">{row.named === null ? "Not yet" : `${row.named} of ${row.of} answers`}</span> },
+          {
+            key: "actions",
+            hiddenHeader: "Compare or stop tracking",
+            align: "right",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                <RowIconButton label={`Compare ${row.host} with another of your websites`} navigates onClick={go("RivalMove.dc.html")}><ArrowRightLeft className="h-4 w-4" /></RowIconButton>
+                <RowIconButton label={`Stop tracking ${row.host}`} onClick={() => setConfirm(row)}><Trash2 className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Stop tracking this website?"
+        cancelLabel="Keep it"
+        confirmLabel="Stop tracking"
+        isSubmitting={false}
+        onConfirm={() => { setRows((all) => all.filter((each) => each !== confirm)); setConfirm(null); }}
+      >
+        <p>{`${confirm?.host ?? ""} comes off ${HOST}'s tracked websites, and isn't collected for you after that.`}</p>
+        <p className="mt-3">Its figures so far are kept, and show again if you track it again.</p>
+      </ConfirmationModal>
+    </ListPlace>
+  );
+}
+
+// Way 1: today's Tracked websites page in Visibility (sites/[siteId]/competitors/page.tsx), with its own words and
+// columns, and the client's Track a website button and row actions put on it. The chart and the Show menu above the
+// table stay as they are today; the board draws the page's header and its table.
+type VisRival = { host: string; you?: boolean; traffic: number; change: number | null; keywords: number; domains: number };
+const VIS_RIVALS: VisRival[] = [
+  { host: HOST, you: true, traffic: 1240, change: 86, keywords: 412, domains: 240 },
+  { host: "studiograft.co.uk", traffic: 2310, change: 140, keywords: 690, domains: 410 },
+  { host: "makerstudio.london", traffic: 1180, change: -35, keywords: 380, domains: 205 },
+  { host: "brightpixel.co.uk", traffic: 640, change: 12, keywords: 215, domains: 98 },
+  { host: "northlabs.io", traffic: 90, change: null, keywords: 40, domains: 22 },
+];
+type VisKey = "website" | "traffic" | "change" | "keywords" | "domains";
+const VIS_SORTS: SiteSortColumns<VisRival, VisKey> = {
+  website: { value: (row) => row.host, first: "asc" },
+  traffic: { value: (row) => row.traffic, first: "desc" },
+  change: { value: (row) => row.change, first: "desc" },
+  keywords: { value: (row) => row.keywords, first: "desc" },
+  domains: { value: (row) => row.domains, first: "desc" },
+};
+const visNumber = (value: number, strong = false) => <span className={`font-mono text-[12px] ${strong ? "text-foreground" : "text-secondary"}`}>{formatNumber(value)}</span>;
+
+function VisRivalsPage() {
+  const [rows, setRows] = useState(VIS_RIVALS);
+  const [confirm, setConfirm] = useState<VisRival | null>(null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => !matches || matches(row.host)), VIS_SORTS, { opening: "traffic", name: hostOf });
+  const pager = useSitePager(sorted);
+  return (
+    <ListPlace
+      place="way1"
+      current="rivals"
+      icon={<Swords className="h-5 w-5 text-brand" />}
+      title="Tracked websites"
+      description="Your website beside your tracked websites. Click one to see the keywords where it ranks above you."
+      action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("RivalAdd.dc.html")}>Track a website</PagePrimaryAction>}
+    >
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={hostOf}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a tracked website…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="websites" />}
+        empty={{ icon: <Swords className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          {
+            key: "website",
+            header: "Website",
+            sortable: true,
+            className: NAME_COLUMN,
+            cell: (row) => (
+              <span className="flex min-w-0 items-center gap-3">
+                <SiteMark host={row.host} owned={row.you} />
+                {row.you ? <span className="truncate text-[13px] font-medium text-foreground">{row.host}</span> : <RecordLinkCell cut href="#">{row.host}</RecordLinkCell>}
+              </span>
+            ),
+          },
+          { key: "traffic", header: head("Traffic", "Organic traffic"), align: "right", sortable: true, className: NARROW, cell: (row) => visNumber(row.traffic, true) },
+          { key: "change", header: head("Up or down", "Organic traffic, up or down since October"), align: "right", sortable: true, className: NARROW, cell: (row) => <Change by={row.change} format={formatNumber} /> },
+          { key: "keywords", header: head("Keywords", "Organic keywords"), align: "right", sortable: true, className: NARROW, cell: (row) => visNumber(row.keywords) },
+          { key: "domains", header: head("Ref. domains", "Referring domains"), align: "right", sortable: true, className: NARROW, cell: (row) => visNumber(row.domains) },
+          {
+            key: "actions",
+            hiddenHeader: "Compare or stop tracking",
+            align: "right",
+            cell: (row) => (row.you ? null : (
+              <RowActions alwaysVisible>
+                <RowIconButton label={`Compare ${row.host} with another of your websites`} navigates onClick={go("RivalMove.dc.html")}><ArrowRightLeft className="h-4 w-4" /></RowIconButton>
+                <RowIconButton label={`Stop tracking ${row.host}`} onClick={() => setConfirm(row)}><Trash2 className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            )),
+          },
+        ]}
+      />
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Stop tracking this website?"
+        cancelLabel="Keep it"
+        confirmLabel="Stop tracking"
+        isSubmitting={false}
+        onConfirm={() => { setRows((all) => all.filter((each) => each !== confirm)); setConfirm(null); }}
+      >
+        <p>{`${confirm?.host ?? ""} comes off ${HOST}'s tracked websites, and isn't collected for you after that.`}</p>
+        <p className="mt-3">Its figures so far are kept, and show again if you track it again.</p>
+      </ConfirmationModal>
+    </ListPlace>
+  );
+}
+
+export function RivalAddPage({ place = "way3" }: { place?: Place }) {
+  return (
+    <SiteFormFrame
+      back="Tracked websites"
+      backTo="Rivals.dc.html"
+      visibility={place === "mix"}
+      icon={<ArrowRightLeft className="h-6 w-6 text-brand" />}
+      title="Track a website"
+      description={`Add a website to compare with ${HOST}. It's first collected on ${HOST}'s next collection day.`}
+      save="Track this website"
+    >
+      <SettingsCard title="The website">
+        <Field label="Website address" placeholder="example.co.uk" hint="Saved as studioforge.co.uk" value="https://www.studioforge.co.uk/" required onChange={noop} />
+      </SettingsCard>
+      <Notice>{`You're tracking ${RIVALS.length} websites for ${HOST}. You can track up to ${RIVAL_LIMIT}.`}</Notice>
+    </SiteFormFrame>
+  );
+}
+
+export function RivalMovePage({ place = "way3" }: { place?: Place }) {
+  const [against, setAgainst] = useState("newshop.co.uk");
+  return (
+    <SiteFormFrame
+      back="Tracked websites"
+      backTo="Rivals.dc.html"
+      visibility={place === "mix"}
+      icon={<ArrowRightLeft className="h-6 w-6 text-brand" />}
+      title={`Compare ${MOVED.host} with another of your websites instead`}
+      description="Pick which of your websites it's compared with."
+      save="Save changes"
+    >
+      <SettingsCard title="Compare it with">
+        <div className="flex max-w-md flex-col gap-1.5">
+          <FieldLabel htmlFor="rival-against">Your website</FieldLabel>
+          <Select id="rival-against" value={against} onChange={setAgainst} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+            {["newshop.co.uk", "ronins.studio"].map((host) => <option key={host} value={host}>{host}</option>)}
+          </Select>
+          <FieldHint>{`Once you save, ${MOVED.host} is checked on the searches and questions you track for the website you pick. It's collected on the same day as that website, and checked on Google from the same place.`}</FieldHint>
+        </div>
+      </SettingsCard>
+    </SiteFormFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Collection: the website's collection day (SiteSchedule.tsx) and each source's On (WebsiteSources.tsx). A client
+// switches only the sources Features has on for the company. Rankings and AI answers stay the super admin's switch.
+
+type Source = { name: string; status: string; tone: StatusTone; collected: string | null; on: boolean | null; connect?: string };
+const SOURCES: Source[] = [
+  { name: "Rankings and AI answers", status: "Collecting", tone: "success", collected: "14/11/2026", on: null },
+  { name: "Search Console", status: "Collecting", tone: "success", collected: "04/12/2026", on: true },
+  { name: "Google Analytics", status: "Collecting", tone: "success", collected: "04/12/2026", on: true },
+  { name: "Bing Webmaster", status: "Switched off", tone: "neutral", collected: "21/11/2026", on: false },
+  { name: "Microsoft Clarity", status: "Not connected", tone: "neutral", collected: null, on: null, connect: "Connect" },
+];
+
+export function CollectionPage() {
+  const [rows, setRows] = useState(SOURCES);
+  const pager = useSitePager(rows);
+  return (
+    <SiteFrame current="collection">
+      <PageHeader icon={<CalendarClock className="h-5 w-5 text-brand" />} title="Collection" description={`What's collected for ${HOST}, and when.`} />
+      <CollectionDayCard />
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.name}
+        footer={pager.footer}
+        cardHeader={<TableBar footer={pager.footer} noun="sources" title="Sources" description="Off stops collecting, and you keep every figure so far." />}
+        empty={{ icon: <CalendarClock className="h-8 w-8 text-muted/30" />, label: "No sources." }}
+        columns={[
+          { key: "source", header: "Source", className: NAME_COLUMN, cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.name}>{row.name}</span> },
+          { key: "status", header: "Status", className: NARROW, cell: (row) => <StatusLabel tone={row.tone}>{row.status}</StatusLabel> },
+          { key: "collected", header: head("Collected", "Last collected"), className: NARROW, cell: (row) => (row.collected ? <span className="font-mono text-[12px]">{row.collected}</span> : <span className="text-[12px] text-muted">–</span>) },
+          {
+            key: "on",
+            header: "On",
+            className: "w-px",
+            cell: (row) => (row.connect ? (
+              <Link href="#" className="text-[13px] text-brand hover:underline">{row.connect}</Link>
+            ) : row.on === null ? (
+              <span className="text-[12px] text-muted" title="Switched on or off for you">–</span>
+            ) : (
+              <Switch label={`Collect ${row.name} for ${HOST}`} checked={row.on} onChange={(next) => setRows((all) => all.map((each) => (each === row ? { ...each, on: next, status: next ? "Collecting" : "Switched off", tone: next ? "success" : "neutral" } : each)))} />
+            )),
+          },
+        ]}
+      />
+      <FieldHint>Switched back on, Search Console and Google Analytics fill in the days they missed, up to 3 months back. Bing Webmaster fills in up to 6 months. Microsoft Clarity keeps only 3 days, so it fills in those.</FieldHint>
+    </SiteFrame>
+  );
+}
+
+/** The collection day: Way 3's Collection page, and a card on the one page of Ways 1 and 2, with the sources in it. */
+export function CollectionDayCard({ sources = false }: { sources?: boolean }) {
+  const [day, setDay] = useState("14");
+  const [rows, setRows] = useState(SOURCES);
+  return (
+      <SettingsCard title={sources ? "Collection" : "Collection day"}>
+        <div className="flex max-w-md flex-col gap-1.5">
+          <FieldLabel htmlFor="collection-day">Once a month</FieldLabel>
+          <Select id="collection-day" value={day} onChange={setDay} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+            {Array.from({ length: 28 }, (_, index) => String(index + 1)).map((each) => <option key={each} value={each}>{`Day ${each}`}</option>)}
+          </Select>
+          <FieldHint>{`Rankings and AI answers all come in on the day you choose. Next is 14 December 2026.`}</FieldHint>
+        </div>
+        {sources ? (
+          <>
+            <CompactList
+              rows={rows}
+              rowKey={(row) => row.name}
+              empty="No sources."
+              columns={[
+                { key: "source", cell: (row) => <span className="text-[13px] text-foreground">{row.name}</span> },
+                { key: "status", cell: (row) => <StatusLabel tone={row.tone}>{row.status}</StatusLabel> },
+                {
+                  key: "on",
+                  align: "right",
+                  cell: (row) => (row.connect ? (
+                    <Link href="#" className="text-[13px] text-brand hover:underline">{row.connect}</Link>
+                  ) : row.on === null ? (
+                    <span className="text-[12px] text-muted" title="Switched on or off for you">–</span>
+                  ) : (
+                    <Switch label={`Collect ${row.name} for ${HOST}`} checked={row.on} onChange={(next) => setRows((all) => all.map((each) => (each === row ? { ...each, on: next, status: next ? "Collecting" : "Switched off", tone: next ? "success" : "neutral" } : each)))} />
+                  )),
+                },
+              ]}
+            />
+            <FieldHint>Off stops collecting, and you keep every figure so far.</FieldHint>
+          </>
+        ) : null}
+        <div className="flex justify-end"><SaveAction isSaving={false} label="Save the collection day" savingLabel="Saving…" /></div>
+      </SettingsCard>
+  );
+}

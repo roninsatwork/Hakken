@@ -83,4 +83,59 @@ describe("a bar's figure", () => {
       measured.mockRestore();
     }
   });
+
+  // Anthony, 7 December 2026, of kyan.com's empty column on "Who covers these topics": "Write 0".
+  it("writes a nought where its bar would stand, with zeros, and none without", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const measured = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const text = this.id === "recharts_measurement_span";
+      const width = text ? (this.textContent ?? "").length * 7 : 800;
+      const height = text ? 16 : parseFloat((this as HTMLElement).style?.height ?? "") || 300;
+      return { width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+    try {
+      const rows = [{ label: "pixelfield.co.uk", value: 37 }, { label: "kyan.com", value: 0 }, { label: "ronins.co.uk", value: 36 }];
+      const chart = (zeros: boolean) => renderWithProviders(
+        <SiteBarChart named data={rows} series={[{ key: "value", name: "Keywords", colour: "#3b82f6" }]} labels={(value) => String(value)} zeros={zeros} />,
+      ).container;
+      const written = chart(true);
+      await waitFor(() => expect([...written.querySelectorAll(".recharts-label-list text")].map((text) => text.textContent)).toEqual(["37", "36"]));
+      expect([...written.querySelectorAll(".recharts-reference-dot text")].map((text) => text.textContent)).toEqual(["0"]);
+      const plain = chart(false);
+      await waitFor(() => expect(plain.querySelectorAll(".recharts-label-list text")).toHaveLength(2));
+      expect(plain.querySelectorAll(".recharts-reference-dot text")).toHaveLength(0);
+    } finally {
+      measured.mockRestore();
+    }
+  });
+
+  // Anthony, 7 December 2026, drawn on the Topics canvas's websites in a group: a 0 where a website has no keyword in a
+  // place, and each website's total over its column.
+  it("writes each side-by-side bar's figure, 0 included, and a stacked column's total over it", async () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const measured = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const text = this.id === "recharts_measurement_span";
+      // The key under a chart of two series is a line high, not the chart's whole height.
+      const key = this.classList.contains("recharts-legend-wrapper");
+      const width = text ? (this.textContent ?? "").length * 7 : 800;
+      const height = text || key ? 16 : parseFloat((this as HTMLElement).style?.height ?? "") || 300;
+      return { width, height, top: 0, left: 0, right: width, bottom: height, x: 0, y: 0, toJSON() {} } as DOMRect;
+    });
+    try {
+      const places = [{ label: "Top three", its: 2, you: 0 }, { label: "Page two", its: 0, you: 3 }];
+      const side = renderWithProviders(
+        <SiteBarChart named data={places} series={[{ key: "its", name: "lightflows.co.uk", colour: "#3b82f6" }, { key: "you", name: "ronins.co.uk (you)", colour: "#f97316" }]} labels={(value) => String(value)} zeros />,
+      ).container;
+      await waitFor(() => expect([...side.querySelectorAll(".recharts-label-list text")].map((text) => text.textContent).sort()).toEqual(["0", "0", "2", "3"]));
+
+      const sites = [{ label: "lightflows.co.uk", top: 2, one: 1 }, { label: "kyan.com", top: 0, one: 0 }];
+      const stacked = renderWithProviders(
+        <SiteBarChart named stacked zeros data={sites} series={[{ key: "top", name: "Top three", colour: "#1d4ed8" }, { key: "one", name: "Rest of page one", colour: "#60a5fa" }]} labels={(value, key) => (key === "whole" ? String(value) : null)} />,
+      ).container;
+      await waitFor(() => expect([...stacked.querySelectorAll(".recharts-reference-dot text")].map((text) => text.textContent)).toEqual(["3", "0"]));
+      expect(stacked.querySelectorAll(".recharts-label-list text")).toHaveLength(0);
+    } finally {
+      measured.mockRestore();
+    }
+  });
 });

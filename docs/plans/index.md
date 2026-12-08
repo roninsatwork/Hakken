@@ -91,6 +91,15 @@ completed work.
   disagree. **Built on dev 2026-10-13 and checked on ronins.co.uk (6 of 12
   checks failing, as found by hand); not committed. Backfilling past
   enquiries is a separate plan, to discuss.**
+- [Insights: the vision and ground rules (6 December 2026)](./active/insights-vision-2026-12-06.md)
+  — the service firm and the app's strongest intelligence and strategy: advice
+  leads, own data first with more and agents when needed, it stays inside
+  Insights, Ask Hakken prominent with the eye. Read before any Insights work.
+- [Insights Reports: the SEO Report (7 December 2026)](./active/insights-seo-report-plan-2026-12-07.md)
+  One report a month for each website, written by an agent on an Admin
+  schedule, covering the last 30 days. Reports is first in the Insights menu.
+  What's agreed part by part, what the build needs and what's still open.
+  **A wireframe only; nothing built.**
 - [Insights — Hakken as the SEO and CRO agency](./active/insights-analyst-plan.md)
   — the new Insights item under Ask Hakken: where the data sources combine.
   A team of specialist agents under a Head of Strategy reads every source for

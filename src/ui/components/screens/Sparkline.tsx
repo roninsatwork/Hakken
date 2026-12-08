@@ -15,8 +15,10 @@ import { ChartReveal } from "./ChartReveal";
  * charts use (recharts' "monotone", d3's monotone X), so a small line and a big chart of the same days have the same shape.
  * No axis and no words: the figure above it says what it is, and the chart on its own page says the rest.
  *
- * With `hover`, pointing along it shows that day's figure, as every chart does (Anthony, 23 November 2026: "i want hovers
- * on all charts"): a dashed mark on the day and the app's readout, its one line never wrapped.
+ * Pointing along it shows that day's figure, as every chart does (Anthony, 23 November 2026: "i want hovers on all
+ * charts"): a dashed mark on the day and the app's readout, its one line never wrapped. `hover` is required, never a
+ * choice a screen can leave off: the Dashboard's small lines were drawn without one until 6 December 2026 (Anthony:
+ * "every chart needs a hover"; `src/chart-hover-drift.test.ts`).
  */
 export function Sparkline({ values, colour, height = 40, label, hover }: {
   values: readonly number[];
@@ -26,14 +28,14 @@ export function Sparkline({ values, colour, height = 40, label, hover }: {
   /** Said to a screen reader, as the figure's days in words. */
   label: string;
   /** Each value's day in words, the figure written as the box writes it, and what it counts: the readout when pointed at. */
-  hover?: { days: readonly string[]; figure: (value: number) => string; name: string };
+  hover: { days: readonly string[]; figure: (value: number) => string; name: string };
 }) {
   const [watch, width] = useElementWidth();
   const gradient = useId();
   const area = useRef<HTMLDivElement | null>(null);
   const [at, setAt] = useState<number | null>(null);
   const path = width > 0 && values.length > 1 ? sparkPath(values, width, height) : null;
-  const pointed = hover && at !== null && at < values.length ? at : null;
+  const pointed = at !== null && at < values.length ? at : null;
   return (
     <div ref={area} className="relative w-full" onMouseLeave={() => setAt(null)}>
     <div ref={watch} data-part="sparkline" className="w-full" style={{ height }}>
@@ -54,7 +56,7 @@ export function Sparkline({ values, colour, height = 40, label, hover }: {
         </ChartReveal>
       ) : null}
     </div>
-      {hover && path ? (
+      {path ? (
         <div className="absolute inset-0 flex" data-part="sparkline-hover">
           {values.map((_, index) => <div key={index} className="h-full flex-1" onMouseEnter={() => setAt(index)} />)}
         </div>
@@ -62,15 +64,13 @@ export function Sparkline({ values, colour, height = 40, label, hover }: {
       {pointed !== null ? (
         <div aria-hidden className="pointer-events-none absolute inset-y-0 border-l border-dashed border-foreground/45" style={{ left: `${(pointed / Math.max(values.length - 1, 1)) * 100}%` }} />
       ) : null}
-      {hover ? (
-        <MouseReadout area={area}>
-          {pointed !== null ? (
-            <ChartTooltipSurface heading={hover.days[pointed]}>
-              <ChartTooltipRow colour={colour} value={hover.figure(values[pointed])} label={hover.name} />
-            </ChartTooltipSurface>
-          ) : null}
-        </MouseReadout>
-      ) : null}
+      <MouseReadout area={area}>
+        {pointed !== null ? (
+          <ChartTooltipSurface heading={hover.days[pointed]}>
+            <ChartTooltipRow colour={colour} value={hover.figure(values[pointed])} label={hover.name} />
+          </ChartTooltipSurface>
+        ) : null}
+      </MouseReadout>
     </div>
   );
 }

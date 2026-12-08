@@ -36,3 +36,21 @@ export function collectionDayOf(intervalStr: string | null | undefined): number 
   if (!config || !("version" in config) || config.kind !== "recurring" || config.cadence !== "monthly") return null;
   return config.dayOfMonth;
 }
+
+const LONDON_MONTH = new Intl.DateTimeFormat("en-GB", { timeZone: COLLECTION_TIMEZONE, year: "numeric", month: "2-digit" });
+
+/** The calendar month a moment falls in, UK time, as "2026-12". */
+export function londonMonthOf(ms: number): string {
+  const parts = LONDON_MONTH.formatToParts(new Date(ms));
+  const part = (type: string) => parts.find((each) => each.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}`;
+}
+
+/**
+ * Whether a website collected at `lastCollectedAt` has had this month's collection already: a website is collected
+ * at most once a calendar month, UK time (clients-do-their-own-setup-plan-2026-12-05.md, item 5). Moving the day
+ * later in a month already collected waits for next month, where it once bought a second collection.
+ */
+export function collectedThisMonth(lastCollectedAt: number | undefined, now: Date): boolean {
+  return lastCollectedAt !== undefined && londonMonthOf(lastCollectedAt) === londonMonthOf(now.getTime());
+}

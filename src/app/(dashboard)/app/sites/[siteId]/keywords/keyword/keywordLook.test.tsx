@@ -57,7 +57,7 @@ afterEach(() => vi.useRealTimers());
 describe("a keyword's approved look", () => {
   it("Way 3", async () => {
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1" },
+      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1", rivalsNotChecked: [] },
       "siteRecords:keywordRecord": RECORD,
       "siteGoogle:searchPositionsAcross": [
         { siteId: "site_1", points: checks(12), weeklyBefore: null },

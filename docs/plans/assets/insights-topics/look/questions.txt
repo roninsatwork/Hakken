@@ -1,0 +1,20 @@
+# Insights → Topical Authority → a topic's questions — the approved look (board "questions" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: App development
+  page-header: ‹the record's name›
+figures
+  figure: Questions →
+  figure: Questions to answer →
+  figure: About cost →
+  figure: No page for now →
+chart-card: Questions in each subtopic
+table: Question | Subtopic | Shown for | Keywords
+  table-bar: Every question
+  table-controls
+    search: Search questions…
+    filter: Show
+    filter: Subtopic
+  table-footer
+    select: Rows per page

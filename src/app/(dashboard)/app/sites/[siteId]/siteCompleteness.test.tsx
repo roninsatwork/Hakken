@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 
@@ -133,6 +133,17 @@ describe("a site whose list holds only part of what it ranks for", () => {
     expect(screen.queryByText(/sites.bands.moves.someChanged/)).toBeNull();
     expect(screen.getAllByText(/sites.bands.moves.newToList/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/sites.bands.moves.notRanking/)).toBeNull();
+    // Pointing at a count lists where every search in its row went, band by band (Way 3, 7 December 2026): the
+    // searches new to the list are named so in the hover too, never as a band they left.
+    const grid = document.querySelector('[data-part="from-to-grid"] > div')!;
+    fireEvent.mouseEnter(grid.querySelector("a")!);
+    fireEvent.mouseMove(grid, { clientX: 200, clientY: 60 });
+    const readout = document.querySelector('[data-part="mouse-readout"]')!.textContent ?? "";
+    expect(readout).toContain("sites.bands.moves.legendNewToList");
+    expect(readout).toContain("200");
+    expect(readout).toContain("37");
+    expect(readout).not.toContain("sites.bands.moves.readoutFrom");
+    expect(readout).not.toContain("sites.bands.moves.readoutStayed");
   });
 
   it("Site structure's shares are of the whole site, with the rest named", () => {

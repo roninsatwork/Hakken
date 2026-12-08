@@ -156,7 +156,9 @@ describe("a website's Page classification", () => {
     renderWithProviders(<PageClassificationPage />);
 
     // Given by a line: taken out of it. Set by hand over a line: back to the line. Set by hand alone: Not sorted.
-    expect(within(rowOf("/hub/kapferer/")).getByRole("button", { name: `${T}.removeTakeOut` })).toHaveAttribute("title", `${T}.removeTakeOut`);
+    // The kit's own hover tip, shown while the mouse rests on the bin (RowIconButton).
+    fireEvent.mouseEnter(within(rowOf("/hub/kapferer/")).getByRole("button", { name: `${T}.removeTakeOut` }).parentElement!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(`${T}.removeTakeOut`);
     expect(within(rowOf("/hub/brand-audit/")).getByRole("button", { name: `${T}.removeBackTo` })).toBeInTheDocument();
     expect(within(rowOf("/about-us/")).getByRole("button", { name: `${T}.removeNotSorted` })).toBeInTheDocument();
 

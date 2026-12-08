@@ -48,6 +48,13 @@ const linesWithBands = (lines: readonly Line[]): Line[] => lines.map((line) => (
 /** Each website's searches as the supplier counts them at the end of the dates: ranked for, on page one, moved at its newest check. */
 const SEARCH_FIELDS = ["rankedKeywordsTotal", "estimatedTraffic", "pageOneSearches", "top3", "pageTwoSearches", "furtherSearches", "bandSearches", "pageOnePercent", "top3Percent", "furtherPercent", "pageTwoPercent", "keywordsNew", "keywordsUp", "keywordsDown", "keywordsLost"] as const;
 
+/**
+ * New and lost's own: each website's searches ranked for and those new, up, down and lost at its newest check, the only
+ * figures its screen and its findings read. The bands and estimated visits are the other Keywords pages', and took its
+ * brief past its size on Last 2 weeks (Anthony, 8 December 2026: "limit it to 5,000").
+ */
+const NEW_LOST_FIELDS = ["rankedKeywordsTotal", "keywordsNew", "keywordsUp", "keywordsDown", "keywordsLost"] as const;
+
 /** A row of a keyword list, as the eye may read it: never its cost per click or the worth of its visits. */
 const searchRow = (row: { keyword: string; position: number | null; change: number; volume: number | null; traffic: number | null; page: string; status?: string }) => ({
   name: row.keyword,
@@ -252,7 +259,7 @@ export function newLostSees(
     ...(checks.newest ? { newest: { day: checks.newest.day, start: checks.newest.rankedNew === null } } : {}),
     ...(moves ? { moves: { rows: moves.rows.map((row) => ({ name: row.keyword, ...(row.position !== null ? { position: row.position } : {}), ...(row.previousPosition !== null ? { positionBefore: row.previousPosition } : {}), ...(row.volume !== null ? { volume: row.volume } : {}) })), total: moves.total, page: moves.page, pages: moves.pages } } : {}),
     ...(every && every.fresh !== null ? { everySearch: { searchesNew: every.fresh, searchesUp: every.up ?? 0, searchesDown: every.down ?? 0, searchesLost: every.lost ?? 0 } } : {}),
-    ...(lines ? { websites: websitesOf(linesWithBands(lines), SEARCH_FIELDS) } : {}),
+    ...(lines ? { websites: websitesOf(lines, NEW_LOST_FIELDS) } : {}),
     names,
   };
 }
@@ -466,5 +473,52 @@ export function bandSquareSees(
       ranked,
     },
     moved: [...moved.rows].sort((left, right) => (right.volume ?? 0) - (left.volume ?? 0)).map((row) => ({ name: row.keyword, was: row.was, now: row.now, volume: row.volume, page: row.page ?? null })),
+  };
+}
+
+/** A tracked search as Tracked searches shows it (`siteGoogle.listSearches`). */
+type TrackedSearch = {
+  keyword: string;
+  isActive: boolean;
+  verdict: string;
+  lastPosition: number | null;
+  previousPosition: number | null;
+  lastCheckedDay: string | null;
+};
+
+/**
+ * Organic search › Tracked searches (docs/plans/active/clients-mix-build-plan-2026-12-05.md): the searches the company
+ * checks on Google every month, each with its place at the newest check and the check before. Counted over the searches
+ * checked and still tracked: a paused one keeps its last place but isn't checked, so it's counted apart. A search that fell
+ * more than three places since the check before (`searchVerdict`'s Slipping) is marked, never named by its code.
+ */
+export function trackedSearchesSees(
+  rows: ReadonlyArray<TrackedSearch> | undefined,
+  limit: number,
+  names: { pageOne: string; topThree: string; notFound: string; dropped: string; paused: string },
+) {
+  if (!rows) return undefined;
+  const checked = rows.filter((row) => row.isActive && row.lastCheckedDay !== null);
+  const placed = checked.filter((row) => row.lastPosition !== null);
+  const at = (row: TrackedSearch) => row.lastPosition ?? Number.POSITIVE_INFINITY;
+  return {
+    tracked: {
+      searches: rows.length,
+      limit,
+      checked: checked.length,
+      paused: rows.filter((row) => !row.isActive).length,
+      pageOne: placed.filter((row) => (row.lastPosition as number) <= 10).length,
+      topThree: placed.filter((row) => (row.lastPosition as number) <= 3).length,
+      notFound: checked.length - placed.length,
+      dropped: checked.filter((row) => row.verdict === "SLIPPING").length,
+    },
+    searches: [...rows].sort((left, right) => at(left) - at(right) || left.keyword.localeCompare(right.keyword)).map((row) => ({
+      name: row.keyword,
+      ...(row.lastPosition !== null ? { position: row.lastPosition } : {}),
+      ...(row.previousPosition !== null ? { before: row.previousPosition } : {}),
+      ...(row.isActive ? {} : { paused: true }),
+      ...(row.isActive && row.verdict === "SLIPPING" ? { dropped: true } : {}),
+    })),
+    names,
   };
 }

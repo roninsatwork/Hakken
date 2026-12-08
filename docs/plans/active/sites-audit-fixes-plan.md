@@ -292,6 +292,9 @@ screens. Nothing here calls DataForSEO; every fix reads what is already stored.
 - 4.11 Side by side's Top 3 is the Sites list's; a group of more than five
   draws the five with the most traffic, and the charts on Side by side and
   the Overview say so.
+  **Changed 2026-12-07:** every tracked website now gets its own line, first
+  added first (Anthony, asked whether to draw them all: "Yes all"). The five
+  had left kyan.com and cow-shed.com off Ronins' charts with no word.
 - 4.12 The Backlinks summary's four figures by one rule: as each stood at the
   end of the dates.
 - 4.13 "Nofollow linking websites" opens the live linking websites with a

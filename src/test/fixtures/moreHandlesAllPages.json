@@ -863,6 +863,438 @@
    }
   ]
  },
+ "last2Weeks": {
+  "website": {
+   "views": 57083,
+   "viewsBefore": 55072,
+   "visits": 15836,
+   "visitsBefore": 13441
+  },
+  "gained": [
+   {
+    "key": "~1xr",
+    "label": "https://www.morehandles.co.uk/dartington-internal-letter-tidy-with-draught-excluder.html",
+    "views": 987,
+    "viewsBefore": 48,
+    "visits": 974,
+    "visitsBefore": 24,
+    "conversions": 38,
+    "conversionsBefore": 24
+   },
+   {
+    "key": "~u84",
+    "label": "https://www.morehandles.co.uk/sale/black-friday-2026.html",
+    "views": 798,
+    "viewsBefore": 0,
+    "visits": 443,
+    "visitsBefore": 0,
+    "conversions": 30,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~to",
+    "label": "https://www.morehandles.co.uk/sale.html",
+    "views": 336,
+    "viewsBefore": 76,
+    "visits": 187,
+    "visitsBefore": 57,
+    "conversions": 8,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~1vt",
+    "label": "https://www.morehandles.co.uk/alexander-and-wilks-bardom-ridged-cup-handle.html",
+    "views": 278,
+    "viewsBefore": 113,
+    "visits": 173,
+    "visitsBefore": 81,
+    "conversions": 62,
+    "conversionsBefore": 36
+   },
+   {
+    "key": "~1u",
+    "label": "https://www.morehandles.co.uk/returns-policy",
+    "views": 270,
+    "viewsBefore": 148,
+    "visits": 164,
+    "visitsBefore": 114,
+    "conversions": 3,
+    "conversionsBefore": 1
+   },
+   {
+    "key": "~7p1",
+    "label": "https://www.morehandles.co.uk/m-marcus-heritage-brass-cable-solid-brass-shelf-bracket.html",
+    "views": 127,
+    "viewsBefore": 11,
+    "visits": 101,
+    "visitsBefore": 9,
+    "conversions": 23,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~tsw",
+    "label": "https://www.morehandles.co.uk/architectural-quality-heavy-duty-double-sprung-tubular-latch.html",
+    "views": 131,
+    "viewsBefore": 18,
+    "visits": 106,
+    "visitsBefore": 12,
+    "conversions": 57,
+    "conversionsBefore": 2
+   },
+   {
+    "key": "~by",
+    "label": "https://www.morehandles.co.uk/alexander-and-wilks-architectural-handrail-bracket.html",
+    "views": 144,
+    "viewsBefore": 45,
+    "visits": 93,
+    "visitsBefore": 37,
+    "conversions": 66,
+    "conversionsBefore": 12
+   },
+   {
+    "key": "~2",
+    "label": "https://www.morehandles.co.uk/cupboard-handles-knobs.html",
+    "views": 782,
+    "viewsBefore": 683,
+    "visits": 274,
+    "visitsBefore": 274,
+    "conversions": 9,
+    "conversionsBefore": 16
+   },
+   {
+    "key": "~u82",
+    "label": "https://www.morehandles.co.uk/mprma/request/form/",
+    "views": 95,
+    "viewsBefore": 0,
+    "visits": 63,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   }
+  ],
+  "lost": [
+   {
+    "key": "~2i",
+    "label": "https://www.morehandles.co.uk/handles/door-handles-on-rose.html",
+    "views": 495,
+    "viewsBefore": 809,
+    "visits": 119,
+    "visitsBefore": 140,
+    "conversions": 1,
+    "conversionsBefore": 20
+   },
+   {
+    "key": "~7e",
+    "label": "https://www.morehandles.co.uk/ztlka-double-sprung-tubular-latch-architectural-quality.html",
+    "views": 0,
+    "viewsBefore": 178,
+    "visits": 0,
+    "visitsBefore": 117,
+    "conversions": 0,
+    "conversionsBefore": 62
+   },
+   {
+    "key": "~7hk",
+    "label": "https://www.morehandles.co.uk/front-door-furniture/letterplates-letterboxes/letter-tidy/dartington-internal-letter-tidy-with-draught-excluder.html",
+    "views": 46,
+    "viewsBefore": 145,
+    "visits": 40,
+    "visitsBefore": 114,
+    "conversions": 7,
+    "conversionsBefore": 37
+   },
+   {
+    "key": "~3m",
+    "label": "https://www.morehandles.co.uk/handles/thumblatches.html",
+    "views": 44,
+    "viewsBefore": 139,
+    "visits": 23,
+    "visitsBefore": 124,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~47",
+    "label": "https://www.morehandles.co.uk/cupboard-handles-knobs/kitchen-door-handles/kitchen-cupboard-handles.html",
+    "views": 187,
+    "viewsBefore": 276,
+    "visits": 50,
+    "visitsBefore": 44,
+    "conversions": 0,
+    "conversionsBefore": 2
+   },
+   {
+    "key": "~45",
+    "label": "https://www.morehandles.co.uk/cupboard-handles-knobs/cupboard-knobs/brass-cupboard-knobs.html",
+    "views": 42,
+    "viewsBefore": 119,
+    "visits": 21,
+    "visitsBefore": 31,
+    "conversions": 0,
+    "conversionsBefore": 4
+   },
+   {
+    "key": "~14v",
+    "label": "https://www.morehandles.co.uk/locks/tubular-latches.html",
+    "views": 113,
+    "viewsBefore": 190,
+    "visits": 39,
+    "visitsBefore": 63,
+    "conversions": 0,
+    "conversionsBefore": 2
+   },
+   {
+    "key": "~2u",
+    "label": "https://www.morehandles.co.uk/cupboard-handles-knobs/cupboard-knobs/bronze-antique-brass-cupboard-knobs.html",
+    "views": 143,
+    "viewsBefore": 211,
+    "visits": 34,
+    "visitsBefore": 52,
+    "conversions": 2,
+    "conversionsBefore": 3
+   },
+   {
+    "key": "~7hd",
+    "label": "https://www.morehandles.co.uk/cupboard-handles-knobs/luxury-cupboard-handles-knobs/alexander-and-wilks-bardom-ridged-cup-handle.html",
+    "views": 22,
+    "viewsBefore": 87,
+    "visits": 16,
+    "visitsBefore": 71,
+    "conversions": 1,
+    "conversionsBefore": 33
+   },
+   {
+    "key": "~86",
+    "label": "https://www.morehandles.co.uk/handles/door-handles-on-rose/brass-door-handles-on-rose.html",
+    "views": 31,
+    "viewsBefore": 96,
+    "visits": 9,
+    "visitsBefore": 16,
+    "conversions": 0,
+    "conversionsBefore": 3
+   }
+  ],
+  "conversionsLost": [
+   {
+    "key": "~fu",
+    "label": "https://www.morehandles.co.uk/waltz-round-cupboard-knob-on-stepped-rose.html",
+    "views": 608,
+    "viewsBefore": 609,
+    "visits": 438,
+    "visitsBefore": 397,
+    "conversions": 206,
+    "conversionsBefore": 362
+   },
+   {
+    "key": "~7e",
+    "label": "https://www.morehandles.co.uk/ztlka-double-sprung-tubular-latch-architectural-quality.html",
+    "views": 0,
+    "viewsBefore": 178,
+    "visits": 0,
+    "visitsBefore": 117,
+    "conversions": 0,
+    "conversionsBefore": 62
+   },
+   {
+    "key": "~8tp",
+    "label": "https://www.morehandles.co.uk/other-ironmongery/eurospec-oval-bell-push.html",
+    "views": 0,
+    "viewsBefore": 3,
+    "visits": 0,
+    "visitsBefore": 2,
+    "conversions": 0,
+    "conversionsBefore": 38
+   },
+   {
+    "key": "~4q",
+    "label": "https://www.morehandles.co.uk/hafele-boston-cabinet-bar-handle.html",
+    "views": 35,
+    "viewsBefore": 45,
+    "visits": 23,
+    "visitsBefore": 42,
+    "conversions": 4,
+    "conversionsBefore": 40
+   },
+   {
+    "key": "~7hd",
+    "label": "https://www.morehandles.co.uk/cupboard-handles-knobs/luxury-cupboard-handles-knobs/alexander-and-wilks-bardom-ridged-cup-handle.html",
+    "views": 22,
+    "viewsBefore": 87,
+    "visits": 16,
+    "visitsBefore": 71,
+    "conversions": 1,
+    "conversionsBefore": 33
+   },
+   {
+    "key": "~13a",
+    "label": "https://www.morehandles.co.uk/eurospec-5-pin-euro-profile-cylinder-and-turn.html",
+    "views": 3,
+    "viewsBefore": 61,
+    "visits": 4,
+    "visitsBefore": 25,
+    "conversions": 1,
+    "conversionsBefore": 32
+   },
+   {
+    "key": "~7hk",
+    "label": "https://www.morehandles.co.uk/front-door-furniture/letterplates-letterboxes/letter-tidy/dartington-internal-letter-tidy-with-draught-excluder.html",
+    "views": 46,
+    "viewsBefore": 145,
+    "visits": 40,
+    "visitsBefore": 114,
+    "conversions": 7,
+    "conversionsBefore": 37
+   },
+   {
+    "key": "~8en",
+    "label": "https://www.morehandles.co.uk/stainless-steel-escutcheon-all-profiles-6mm-rose.html",
+    "views": 2,
+    "viewsBefore": 18,
+    "visits": 2,
+    "visitsBefore": 7,
+    "conversions": 0,
+    "conversionsBefore": 30
+   },
+   {
+    "key": "~9y",
+    "label": "https://www.morehandles.co.uk/zoo-standard-bathroom-lock.html",
+    "views": 11,
+    "viewsBefore": 36,
+    "visits": 11,
+    "visitsBefore": 27,
+    "conversions": 1,
+    "conversionsBefore": 25
+   },
+   {
+    "key": "~121",
+    "label": "https://www.morehandles.co.uk/m-marcus-heritage-brass-metro-cupboard-handle.html",
+    "views": 10,
+    "viewsBefore": 24,
+    "visits": 8,
+    "visitsBefore": 19,
+    "conversions": 0,
+    "conversionsBefore": 22
+   }
+  ],
+  "bands": {
+   "busy": 122,
+   "busyFewer": 45,
+   "busyVisits": 23,
+   "quiet": 5582,
+   "quietMore": 1218
+  },
+  "concentration": {
+   "noViews": 9569,
+   "noViewsBefore": 9735,
+   "pagesForHalf": 168,
+   "pagesForHalfBefore": 209
+  },
+  "shop": {
+   "pages": 204,
+   "views": 12349,
+   "viewsBefore": 11216
+  },
+  "classifications": [
+   {
+    "kind": "SHOP_PAGES",
+    "name": null,
+    "views": 12349,
+    "viewsBefore": 11216,
+    "pages": 118
+   },
+   {
+    "kind": "wd7gypktgn56xbm5mnfn18nzpd8fpe7y",
+    "name": "Cupboard Handles",
+    "views": 10722,
+    "viewsBefore": 11058,
+    "pages": 693
+   },
+   {
+    "kind": "NOT_SORTED",
+    "name": null,
+    "views": 9064,
+    "viewsBefore": 6417,
+    "pages": 2074
+   },
+   {
+    "kind": "wd7g22xtmm8vbey36yt0yq2qmn8fpzq3",
+    "name": "Handles",
+    "views": 6555,
+    "viewsBefore": 7422,
+    "pages": 955
+   },
+   {
+    "kind": "wd7tn09d1q10x9jb132wqgdren8fpaar",
+    "name": "Brand",
+    "views": 4335,
+    "viewsBefore": 4023,
+    "pages": 13
+   },
+   {
+    "kind": "wd7pkyx3k3fhj5v26wcbynr8818fpeg3",
+    "name": "Other Ironmongery",
+    "views": 4090,
+    "viewsBefore": 3279,
+    "pages": 487
+   },
+   {
+    "kind": "wd7vq3bf1scmtd2nydqagshzfs8fq789",
+    "name": "Locks",
+    "views": 2439,
+    "viewsBefore": 3401,
+    "pages": 441
+   },
+   {
+    "kind": "wd7rpxcppd92vnfm3bekvjw96s8fqk2s",
+    "name": "Door Knobs",
+    "views": 2206,
+    "viewsBefore": 2156,
+    "pages": 236
+   },
+   {
+    "kind": "wd7g7tmxj10hpm1gcrpxwfgdbs8fq3e4",
+    "name": "Hinges",
+    "views": 1633,
+    "viewsBefore": 1852,
+    "pages": 257
+   },
+   {
+    "kind": "wd7v4vfhvptptqywkbhj0xasj98fqh3z",
+    "name": "Buy By Brand",
+    "views": 1293,
+    "viewsBefore": 1640,
+    "pages": 153
+   },
+   {
+    "kind": "wd7pt18wktvq97zt56hzk0v9xx8fp3cw",
+    "name": "Blog",
+    "views": 1046,
+    "viewsBefore": 1125,
+    "pages": 76
+   },
+   {
+    "kind": "wd7j8x3m6zjrw1r64rgk5prfqx8fprjm",
+    "name": "Window Furniture",
+    "views": 819,
+    "viewsBefore": 836,
+    "pages": 149
+   },
+   {
+    "kind": "wd7zysd1g7vd5gemq1e6csdesd8gdh2s",
+    "name": "Electrical",
+    "views": 314,
+    "viewsBefore": 354,
+    "pages": 120
+   },
+   {
+    "kind": "wd7skb9qz4tsn4np0jzemv70b18gcspx",
+    "name": "Lighting",
+    "views": 218,
+    "viewsBefore": 293,
+    "pages": 43
+   }
+  ]
+ },
  "thisMonth": {
   "website": {
    "views": 13237,

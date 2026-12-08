@@ -6,13 +6,13 @@ import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { ListChecks } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { generativeTrackedPath } from "@/convex/utils/generativeSearchPaths";
 import { MAX_PROMPT_LENGTH } from "@/convex/utils/promptLimits";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Field } from "@/src/ui/components/screens/Field";
 import { useSiteId } from "../../../../sites/_components/useSite";
 import { sharedSiteQuery } from "../../../../sites/_components/useSiteParam";
-import { GenerativeForm } from "../../../_components/GenerativeForm";
+import { TrackingForm } from "../../../../_components/TrackingForm";
+import { useTrackingPaths } from "../../../../_components/trackingPaths";
 
 /**
  * Tracked questions → Add a question (clients-make-their-own-changes-plan-2026-12-05.md; drawn as
@@ -30,7 +30,7 @@ export default function AddTrackedQuestionPage() {
   const track = useMutation(api.generativeAsk.trackQuestion);
   const action = useAdminAction({ scope: "generative-search-track-question" });
   const [text, setText] = useState("");
-  const back = `${generativeTrackedPath(siteId)}${query}`;
+  const back = `${useTrackingPaths(siteId).questions}${query}`;
 
   const save = async () => {
     const outcome = await action.run(() => track({ siteId, question: text.trim() }), { fallbackMessage: t("form.addFailed"), suppressErrorToast: true });
@@ -38,7 +38,7 @@ export default function AddTrackedQuestionPage() {
   };
 
   return (
-    <GenerativeForm
+    <TrackingForm
       back={{ label: t("form.back"), href: back }}
       icon={<ListChecks className="h-6 w-6 text-brand" />}
       title={t("form.addTitle")}
@@ -62,6 +62,6 @@ export default function AddTrackedQuestionPage() {
         required
         onChange={(event) => setText(event.target.value)}
       />
-    </GenerativeForm>
+    </TrackingForm>
   );
 }

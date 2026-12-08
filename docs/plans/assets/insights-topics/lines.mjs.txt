@@ -1,0 +1,36 @@
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire("/Users/ants/Projects/Kakken/package.json");
+const { chromium } = require("playwright");
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const http = await import("node:http");
+const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
+const FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
+const server = http.createServer((q, s) => {
+  const u = q.url.split("?")[0];
+  if (u === "/") { s.writeHead(200, { "content-type": "text/html" }); return s.end(`<!doctype html><html><head><link href="${FONTS}" rel="stylesheet"><link rel="stylesheet" href="/kit.css"><script src="/out/board.js"></script></head><body style="margin:0"><div id="live"></div></body></html>`); }
+  if (u === "/kit.css") { s.writeHead(200, { "content-type": "text/css" }); return s.end(fs.readFileSync(KIT)); }
+  if (u === "/out/board.js") { s.writeHead(200, { "content-type": "text/javascript" }); return s.end(fs.readFileSync(path.join(HERE, "out/board.js"))); }
+  s.writeHead(404); s.end();
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const browser = await chromium.launch({ channel: "chrome" });
+for (const width of [1440, 1330]) for (const view of ["way1", "way2", "group", "topic", "topic2", "subtopic", "subtopic2", "subtopic3", "pages", "keys", "missing", "keyword", "page", "alltopics", "yourpages", "yourpage"]) {
+  const page = await browser.newPage({ viewport: { width, height: 1000 }, colorScheme: "dark" });
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.evaluate((v) => window.HakkenKeywordBoards.mount(document.getElementById("live"), v), view);
+  await page.waitForTimeout(1500);
+  const lines = await page.evaluate(() => [...document.querySelectorAll('[data-part="figures"] *')].filter((el) => el.children.length === 0 && el.textContent.trim()).map((el) => {
+    const range = document.createRange(); range.selectNodeContents(el);
+    const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)));
+    return `${tops.size} line(s): ${el.textContent.trim()}`;
+  }));
+  // Every table fits its box: nothing wider than the page, as the table rule has it.
+  const wide = await page.evaluate(() => [...document.querySelectorAll("table")].filter((table) => table.parentElement && table.scrollWidth > table.parentElement.clientWidth + 1).map((table) => `${table.scrollWidth} > ${table.parentElement.clientWidth}`));
+  const cut = await page.evaluate(() => [...document.querySelectorAll('[data-part="figures"] .truncate')].filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => `cut: ${el.textContent.trim()}`));
+  const faults = [...lines.filter((line) => !line.startsWith("1 line")), ...cut];
+  console.log(width, view, faults.length || wide.length ? `\n  ${[...faults, ...wide.map((w) => `wide table ${w}`)].join("\n  ")}` : "ok");
+  await page.close();
+}
+await browser.close(); server.close();

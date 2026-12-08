@@ -74,7 +74,7 @@ const row = v.object({
   companyName: v.string(),
   /** The website, for a Search Console download. */
   host: v.union(v.string(), v.null()),
-  how: v.union(v.literal("COLLECT_NOW"), v.literal("SCHEDULE"), v.literal("PLANNER_TEST"), v.literal("FIRST_DAYS"), v.literal("NEWEST_DAYS")),
+  how: v.union(v.literal("COLLECT_NOW"), v.literal("SCHEDULE"), v.literal("PLANNER_TEST"), v.literal("FIRST_DAYS"), v.literal("NEWEST_DAYS"), v.literal("FIRST_COLLECTION")),
   startedAt: v.number(),
   finishedAt: v.union(v.number(), v.null()),
   startedBy: v.union(v.string(), v.null()),
@@ -208,7 +208,7 @@ async function collectionRow(
     kind: "COLLECTION",
     companyName: company?.name ?? "—",
     host: null,
-    how: cycle.trigger !== "MANUAL" ? "SCHEDULE" : run?.title?.startsWith("Collect now") ? "COLLECT_NOW" : "PLANNER_TEST",
+    how: cycle.trigger === "FIRST" ? "FIRST_COLLECTION" : cycle.trigger !== "MANUAL" ? "SCHEDULE" : run?.title?.startsWith("Collect now") ? "COLLECT_NOW" : "PLANNER_TEST",
     startedAt: cycle.startedAt,
     finishedAt,
     startedBy: starter?.name ?? null,

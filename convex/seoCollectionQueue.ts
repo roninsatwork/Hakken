@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { featureOffCheck } from "./utils/featureSwitchReads";
-
 import { discoveryPartOf } from "./discoveryParts";
 import { engineForOperationId } from "./seoAiEngines";
-import { SEO_KEYWORD_CHECK_OPERATION } from "./dataForSeoRegistry";
+import { SEO_KEYWORD_CHECK_OPERATION, TOPIC_RESULTS_OPERATION } from "./dataForSeoRegistry";
+import { insightsOnForAny } from "./topicResults";
 import { AI_OVERVIEW_FAN_OUT_OPERATION } from "./dataForSeoAiOverviewOperations";
 import { RADAR_OPERATION } from "./dataForSeoRadarOperations";
 import { partIsOn } from "./collectionParts";
@@ -178,6 +178,7 @@ async function stillWanted(ctx: MutationCtx, pull: Doc<"seoDataPulls">): Promise
   const lines = await ctx.db.query("seoCycleLines").withIndex("by_pull", (q) => q.eq("pullId", pull._id)).take(LINES_READ_FOR_SWITCH);
   for (const line of lines) companies.add(line.companyId);
   if (companies.size === 0) return true;
+  if (pull.operationId === TOPIC_RESULTS_OPERATION) return await insightsOnForAny(ctx, companies);
 
   // A company wants what its sections buy (features-switches-plan-2026-11-21.md, FS8; data-follows-features-2026-11-25.md):
   // everything while Visibility is on; an assistant's answer, a Google check (a fan-out query's first) or Brand radar's
@@ -759,15 +760,17 @@ export async function finishSeoCycle(
   await ctx.scheduler.runAfter(SEO_MOVES_DELAY_MS, internal.websiteMoves.deriveCycleMoves, { cycleId });
   // The website rebuilds asked for while it ran, waiting for its end: one each, now (dataforseo-cost-plan.md, B4).
   await ctx.scheduler.runAfter(0, internal.siteRankings.releaseHeldRebuilds, { cycleId });
-  // Each of the company's own websites' sitemaps, read at each collection, free (page-groups-plan.md).
-  await ctx.scheduler.runAfter(0, internal.sitemaps.readCycleSitemaps, { cycleId });
-  // And their Search Console figures added up after it (Anthony, 2026-10-05: "after each website collection").
-  await ctx.scheduler.runAfter(0, internal.searchConsoleSettling.afterCompanyCollection, { cycleId });
+  // A tracked site's first collection (`seoFirstCollection.ts`) bought its figures alone, so the company's own websites
+  // wait for their own day: their sitemaps (page-groups-plan.md), Search Console sums (Anthony, 2026-10-05: "after each
+  // website collection") and topics, once a month while Insights is on (topical-authority-plan-2026-12-06.md).
+  if (!(await ctx.db.get(cycleId))?.firstFor) {
+    const after = [internal.sitemaps.readCycleSitemaps, internal.searchConsoleSettling.afterCompanyCollection, internal.topicMap.afterCompanyCollection];
+    for (const next of after) await ctx.scheduler.runAfter(0, next, { cycleId });
+  }
   // Your assets is no longer worked out after a collection: the page came off Visibility on 30 November 2026
   // (your-assets-and-pages-removal-2026-11-30.md). Its stored rows are still cleared (`keepRules.ts`, `localSweep.ts`).
   await creditCycleFinished(ctx, cycleId);
 }
-
 
 /** A row still queued or claimed has not gone out yet; one submitted has. */
 function inFlightIsUnsent(row: Doc<"seoDataPulls">) {

@@ -15,7 +15,8 @@ import type { EyeAsk, EyeRun } from "./types";
  * Microsoft Clarity's screens built on the server for a chat app's question (ask-hakken-from-ai-chat-apps-plan-2026-11-21.md,
  * Option B) hand the eye exactly what the screens hand it, in the screens' own English words, and so find the screens'
  * own findings. The reads answer from Ronins' figures as its screens read them (`src/test/fixtures/roninsClarity*.json`),
- * the same the rules' test of every period reads (`convex/utils/sees/clarityFindingsPeriods.test.ts`).
+ * the same the rules' test of every period reads (`convex/utils/sees/clarityFindingsPeriods.test.ts`): Last 2 weeks as
+ * read on dev on 6 December 2026, the rest as read on 3 November.
  */
 
 const fixtures: { overview: Record<string, unknown>; errors: Record<string, unknown>; pages: Record<string, unknown>; page: Record<string, Record<string, unknown>> } = {
@@ -25,7 +26,7 @@ const fixtures: { overview: Record<string, unknown>; errors: Record<string, unkn
   page: readFixture("roninsClarityPage"),
 };
 const SITE = "site" as Id<"companyWebsites">;
-const PERIODS: readonly CalendarPeriod[] = ["lastWeek", "lastMonth", "last3Months", "last12Months"];
+const PERIODS: readonly CalendarPeriod[] = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last12Months"];
 const SCREENS = ["clarity.overview", "clarity.errors", "clarity.pages", "clarity.page"] as const;
 type Screen = (typeof SCREENS)[number];
 /** The page a page's own screen is asked about: the home page, as a chat app might name it, by its whole address. */

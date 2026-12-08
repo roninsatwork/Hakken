@@ -113,6 +113,25 @@ describe("what one website runs at", () => {
     expect(resolveWebsiteSchedule(company(true), { collectionEnabled: false }, NOW)).toMatchObject({ active: false, nextRunAt: null });
   });
 
+  test("a day moved later in a month already collected waits for next month", () => {
+    // Collected on 5 December; the day moved to the 20th. On the 20th it was due again and bought a second collection.
+    const day = (dayOfMonth: number) => JSON.stringify({ version: 2, kind: "recurring", cadence: "monthly", dayOfMonth, timeLocal: "00:00", timezone: "Europe/London" });
+    const fifth = at("2026-12-05T00:20:00Z");
+    expect(isWebsiteDue(company(true), { refreshIntervalStr: day(20) }, fifth, new Date("2026-12-20T09:00:00Z"))).toBe(false);
+    expect(isWebsiteDue(company(true), { refreshIntervalStr: day(20) }, fifth, new Date("2027-01-20T09:00:00Z"))).toBe(true);
+    // Moved earlier, it waits for its day next month, as before.
+    expect(isWebsiteDue(company(true), { refreshIntervalStr: day(2) }, fifth, new Date("2026-12-28T09:00:00Z"))).toBe(false);
+    expect(isWebsiteDue(company(true), { refreshIntervalStr: day(2) }, fifth, new Date("2027-01-02T09:00:00Z"))).toBe(true);
+    // Never collected: due on its day.
+    expect(isWebsiteDue(company(true), { refreshIntervalStr: day(20) }, undefined, new Date("2026-12-20T09:00:00Z"))).toBe(true);
+  });
+
+  test("the month is the UK's: just before midnight UK time on 31 December is still December", () => {
+    const first = JSON.stringify({ version: 2, kind: "recurring", cadence: "monthly", dayOfMonth: 1, timeLocal: "00:00", timezone: "Europe/London" });
+    // Collected 1 December; on 1 January at 00:30 UK time it's a new month.
+    expect(isWebsiteDue(company(true), { refreshIntervalStr: first }, at("2026-12-01T00:20:00Z"), new Date("2027-01-01T00:30:00Z"))).toBe(true);
+  });
+
   test("no company schedule at all means nothing is pulled, whatever the website says", () => {
     expect(resolveWebsiteSchedule(null, ownDaily, NOW).active).toBe(false);
   });

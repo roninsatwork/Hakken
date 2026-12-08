@@ -165,6 +165,8 @@ describe("Read the page", () => {
 
   beforeEach(() => {
     vi.stubEnv("FIRECRAWL_API_KEY", "test-key");
+    // No model answer unless a test gives one: the page is then kept whole.
+    generate.mockReset();
   });
 
   test("reads the page's words and details, and stores nothing", async () => {
@@ -198,6 +200,40 @@ describe("Read the page", () => {
     expect(read).not.toHaveProperty("author");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(await t.run((ctx) => ctx.db.query("libraryArticles").collect())).toEqual([]);
+  });
+
+  test("keeps only the article: the menu before it and the related posts after it go, and its words are counted again", async () => {
+    const t = harness();
+    const { superAdmin } = await people(t);
+    firecrawlAnswers({
+      success: true,
+      data: {
+        markdown: [
+          "- [Blog](https://developers.google.com/blog)",
+          "- [Let's talk](https://developers.google.com/talk)",
+          "",
+          "# AI features and your website",
+          "",
+          WORDS,
+          "",
+          "## Related posts",
+          "",
+          "- [Another post](https://developers.google.com/other)",
+        ].join("\n"),
+        metadata: { title: "AI features and your website", ogSiteName: "Google Search Central" },
+      },
+    });
+    generate.mockResolvedValue({ text: '```json\n{"first": 6, "last": 6}\n```', inputTokens: 400, outputTokens: 12 });
+
+    const read = await superAdmin.action(api.libraryArticleActions.readPage, { url: ARTICLE.url });
+    expect(read).toMatchObject({ status: "read", body: WORDS, words: 440 });
+    const asked = generate.mock.calls[0][0];
+    expect(asked.systemInstruction).toContain("Find the article's own text");
+    expect(JSON.parse(asked.contents[0].text)).toMatchObject({ title: "AI features and your website", lines: expect.stringContaining("6: Clicks and impressions") });
+
+    // A reply that names no lines of the page keeps it whole, no worse than before.
+    generate.mockResolvedValue({ text: "Sorry, I cannot help with that." });
+    expect(await superAdmin.action(api.libraryArticleActions.readPage, { url: ARTICLE.url })).toMatchObject({ status: "read", body: expect.stringContaining("## Related posts") });
   });
 
   test("a page that is only a sign-in box is not read, and says how little it held", async () => {
@@ -332,7 +368,7 @@ describe("Helpful content for readers", () => {
     vi.useRealTimers();
   });
 
-  test("readers get a published article with a summary — its details and Hakken's words, never the article's", async () => {
+  test("readers get a published article with a summary: its details and Hakken's words on a list, the whole article on its own page", async () => {
     const t = harness();
     const { superAdmin, member } = await people(t);
     const shownId = await superAdmin.mutation(api.libraryArticles.createArticle, {
@@ -355,7 +391,33 @@ describe("Helpful content for readers", () => {
     })]);
     expect(Object.keys(listed[0])).not.toContain("body");
     expect((await member.query(api.libraryArticles.listForReaders, { language: "en", topic: "TRAFFIC", paginationOpts: { numItems: 50, cursor: null } })).page).toEqual([]);
-    expect(await member.query(api.libraryArticles.getForReader, { articleId: shownId, language: "en" })).toMatchObject({ summary: expect.any(String) });
+    expect(await member.query(api.libraryArticles.getForReader, { articleId: shownId, language: "en" })).toMatchObject({ summary: expect.any(String), body: BODY });
+    // Only the article's text: a picture goes and a link is its words; the stored copy keeps both.
+    const linked = `![A chart](https://example.com/chart.png)\n\n${BODY} See [Google's guide](https://developers.google.com/search).`;
+    const linkedId = await superAdmin.mutation(api.libraryArticles.createArticle, { ...ARTICLE, url: "https://example.com/linked", body: linked, summaryEn: "Linked." });
+    expect((await member.query(api.libraryArticles.getForReader, { articleId: linkedId, language: "en" }))?.body).toBe(`${BODY} See Google's guide.`);
+    expect((await superAdmin.query(api.libraryArticles.getArticle, { articleId: linkedId }))?.body).toBe(linked);
+  });
+
+  test("the articles saved before readers saw them whole are kept to the article alone; words pasted by hand are left as written", async () => {
+    const t = harness();
+    const { superAdmin, member } = await people(t);
+    const article = Array.from({ length: 30 }, () => "Let Google crawl the page and keep structured data true.").join(" ");
+    const page = ["We value your privacy. Accept All.", "", "# AI features and your website", "", article, "", "## Keep learning", "", "Sign up for our newsletter."].join("\n");
+    const readId = await superAdmin.mutation(api.libraryArticles.createArticle, { ...ARTICLE, body: page, readAt: 1, summaryEn: "How AI features pick pages." });
+    const pastedId = await superAdmin.mutation(api.libraryArticles.createArticle, { ...ARTICLE, url: "https://example.com/pasted", body: page, summaryEn: "Pasted by hand." });
+    generate.mockReset().mockResolvedValue({ text: 'Here you are: {"first": 5, "last": 9, "drop": [[7, 9]]}' });
+
+    expect(await t.action(internal.libraryArticleWriter.keepSavedArticlesInternal, {})).toEqual({ kept: 1, unchanged: 0 });
+    expect(await member.query(api.libraryArticles.getForReader, { articleId: readId, language: "en" })).toMatchObject({ body: article, words: 300, summary: "How AI features pick pages." });
+    expect((await superAdmin.query(api.libraryArticles.getArticle, { articleId: pastedId }))?.body).toBe(page);
+    // Ask Hakken reads the article alone too.
+    const sections = await t.run((ctx) => ctx.db.query("libraryArticleSections").withIndex("by_article", (q) => q.eq("articleId", readId)).collect());
+    expect(sections.map((section) => section.text).join(" ")).not.toMatch(/privacy|newsletter/);
+
+    // Run again, an article already kept is left as it is.
+    generate.mockResolvedValue({ text: '{"first": 1, "last": 1}' });
+    expect(await t.action(internal.libraryArticleWriter.keepSavedArticlesInternal, {})).toEqual({ kept: 0, unchanged: 1 });
   });
 
   test("readers' lists come through their indexes: by topic or publication, the overview's counts, and more on a topic without the one being read", async () => {

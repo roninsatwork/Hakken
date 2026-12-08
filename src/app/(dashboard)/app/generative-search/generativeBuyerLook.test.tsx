@@ -241,13 +241,13 @@ describe("A buyer question's page, as picked on 4 December 2026", () => {
 });
 
 describe("The section's menu", () => {
-  it("lists Buyer questions under Your questions after Tracked questions, and opens it with no questions set up", async () => {
+  it("lists Buyer questions under Your questions after Tracked AI searches, and opens it with no questions set up", async () => {
     nav.pathname = "/app/generative-search/site_1/buyer-questions";
     answer({ "sites:getMySite": { ...SITE, counts: { ...SITE.counts, questionsSetUp: false } } });
     render(<GenerativeSiteLayout><p>The page itself</p></GenerativeSiteLayout>);
     expect(await screen.findByText("Your questions")).toBeInTheDocument();
     const links = screen.getAllByRole("link").map((link) => link.textContent);
-    expect(links.indexOf("Buyer questions")).toBe(links.indexOf("Tracked questions") + 1);
+    expect(links.indexOf("Buyer questions")).toBe(links.indexOf("Tracked AI searches") + 1);
     expect(screen.getByRole("link", { name: "Buyer questions" })).toHaveAttribute("href", "/app/generative-search/site_1/buyer-questions");
     expect(screen.getByText("The page itself")).toBeInTheDocument();
   });

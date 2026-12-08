@@ -51,6 +51,13 @@ export function allowedColours(theme, paletteSource) {
 const shown = (cell) => cell.replace(/<span\b[^>]*class="[^"]*\bsr-only\b[^"]*"[^>]*>[\s\S]*?<\/span>/g, "").replace(/<[^>]+>/g, "").trim();
 
 /**
+ * Which column holds the name, from the table's headings. It's the first, unless that column has no heading, the tick
+ * box that draws a row on the chart, or is a leaderboard's Position (Anthony, 2026-12-07, on the SEO Report's
+ * leaderboards: "place needs to be the first column", then "Place is Position").
+ */
+const nameColumn = (cells) => (cells.length > 0 && ["", "Position"].includes(shown(cells[0])) ? 1 : 0);
+
+/**
  * The words in a table's rows that are ours. The name column holds the website's own words, a page's title as the
  * website wrote it, so it's left to the website. Every other cell is ours: a Features table's descriptions, a status,
  * a row across the table that says it's empty. On 21 November 2026 board 3 of the Features canvas carried "The phone
@@ -62,8 +69,7 @@ export function tableCellWords(html) {
     const head = table[0].match(/<thead\b[\s\S]*?<\/thead>/)?.[0] ?? "";
     const headRow = [...head.matchAll(/<tr\b[\s\S]*?<\/tr>/g)].at(-1)?.[0] ?? "";
     const cells = [...headRow.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map((cell) => cell[1]);
-    // The first column with a heading is the name. One with no heading is the tick box that draws a row on the chart.
-    const nameAt = cells.length > 0 && shown(cells[0]) === "" ? 1 : 0;
+    const nameAt = nameColumn(cells);
     const body = table[0].match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? "";
     for (const row of body.matchAll(/<tr\b[\s\S]*?<\/tr>/g)) {
       const tds = [...row[0].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((td) => td[1]);
@@ -220,7 +226,7 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
       if (letters > MOST_HEADING_LETTERS) problems.push(`heading "${cell}" has ${letters} letters, and the most is ${MOST_HEADING_LETTERS} — use a shorter word, with the full one on hover (title)`);
     }
     // One line a row: "its the two lines thats not good", "remove the %". Nothing stacked in a cell, a move shown alone.
-    const nameAt = cells.length > 0 && shown(cells[0]) === "" ? 1 : 0;
+    const nameAt = nameColumn(cells);
     const body = table[0].match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? "";
     for (const bodyRow of body.matchAll(/<tr\b[\s\S]*?<\/tr>/g)) {
       const tds = [...bodyRow[0].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((td) => td[1]);
@@ -248,13 +254,21 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
 }
 
 /**
+ * A third party's words, shown as they wrote them and marked `data-words="source"`, such as Google's post on an update as
+ * the Reading room shows it. The words rules are for our own words (Anthony, 7 December 2026: "the check is for our own
+ * words not a third party's"), so these are taken out before the rules read a board.
+ */
+export const withoutSourceWords = (html) => html.replace(/<(\w+)\b[^>]*\bdata-words="source"[^>]*>[\s\S]*?<\/\1>/g, "\n");
+
+/**
  * The words faults on a board (scripts/reading-age.mjs, scripts/word-style.mjs): a line over the reading age, a style
  * fault, a sentence said twice, or a "Compare with" that isn't a period. A board copied from the app carries
  * `<!-- copied-from-app -->` and is let through: its words are today's, which is what a redraw is there to fix.
  * The words hook (scripts/words-hook.mjs) runs this on each write of a board.
  */
-export function drawingWordProblems(html) {
-  if (/<!--\s*copied-from-app/.test(html)) return [];
+export function drawingWordProblems(board) {
+  if (/<!--\s*copied-from-app/.test(board)) return [];
+  const html = withoutSourceWords(board);
   const problems = [];
   for (const line of drawingLines(html)) {
     if (tooHard(line)) problems.push(`reading age ${readingAge(line).toFixed(1)}, and the most is ${MOST_READING_AGE}. Say it more simply: "${line}"`);

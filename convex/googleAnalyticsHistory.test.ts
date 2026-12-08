@@ -9,9 +9,9 @@ import { fakeGoogle, NEWEST, dayOf, type Visit } from "@/src/test/googleAnalytic
 import { FINISHED_ON_9_OCTOBER, collectedWebsite } from "@/src/test/googleAnalyticsCollected";
 import { shiftDay } from "./searchConsoleDays";
 import { encryptConnectorToken } from "./connectorTokenCrypto";
-import { fillPieces } from "./googleAnalyticsHistory";
+import { fillPieces, readDayPoints } from "./googleAnalyticsHistory";
 import { unpackPart, type PackedPart } from "./googleAnalyticsLists";
-import { historyFloors } from "./utils/analyticsHistory";
+import { dayFloorOf, historyFloors } from "./utils/analyticsHistory";
 
 /**
  * Google Analytics' channels over time (docs/plans/active/ga-stored-figures-plan.md
@@ -183,7 +183,9 @@ describe("channels over time", () => {
     await finishScheduled(t);
     const after = await held();
     const floors = historyFloors(newest);
-    expect(after.days.every((day) => day.day >= floors.day)).toBe(true);
+    // The day totals keep their days 183 (7 December 2026): those past the 92 stay days.
+    expect(after.days.every((day) => day.day >= dayFloorOf(day.list, newest))).toBe(true);
+    expect(after.days.some((day) => day.list === "total" && day.day < floors.day)).toBe(true);
     expect(after.history.filter((record) => record.grain === "week").every((record) => record.start >= floors.week)).toBe(true);
     // Every visit still held once, but those past two years — and a days-only list's days past 90 (DAY_ONLY_LISTS: the
     // landing pages by kind), which go rather than roll on, and never reach the weeks and months.
@@ -195,5 +197,30 @@ describe("channels over time", () => {
     expect(before.days.some((day) => day.list === "landingKind" && day.day < floors.day)).toBe(true);
     expect(after.days.filter((day) => day.list === "landingKind").every((day) => day.day >= floors.day)).toBe(true);
     expect(after.history.some((record) => record.list === "landingKind")).toBe(false);
+  });
+
+  test("the day totals past the 92 days add into their weeks' points beside what was rolled before: each day counted once (7 December 2026)", async () => {
+    const t = harness();
+    const { siteId } = await collectedWebsite(t, twoYears(), encryptConnectorToken, FETCHED);
+    const points = async (newest: string) => await t.run(async (ctx) => {
+      const connection = (await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", siteId)).first())!;
+      const read = await readDayPoints(ctx, { ...connection, newestDay: newest }, "total", "", shiftDay(newest, -150), newest);
+      // Plain figures out of the test database: a row's counts are maps.
+      return (read ?? []).map((point) => [point.grain, point.start, point.rows.reduce((all, row) => all + row.visits, 0)] as const);
+    });
+    const sum = (read: Awaited<ReturnType<typeof points>>) => read;
+    const before = sum(await points(NEWEST));
+    // A week on, read on the same newest day: the total days a week past the 92 stayed days, never rolled into their week.
+    await t.mutation(internal.googleAnalyticsHistory.rollHistory, { companyWebsiteId: siteId, newest: shiftDay(NEWEST, 7) });
+    await finishScheduled(t);
+    expect(sum(await points(NEWEST))).toEqual(before);
+    // Read on the newer day: the same points as every chart draws, the days past the 92 added into their weeks.
+    const later = sum(await points(shiftDay(NEWEST, 7)));
+    const perDay = before.at(-1)![2];
+    expect(later.filter(([grain]) => grain === "day")).toHaveLength(92);
+    for (const [grain, start, visits] of later.filter(([grain]) => grain === "week").slice(1)) {
+      const end = shiftDay(start, 6) < historyFloors(shiftDay(NEWEST, 7)).day ? shiftDay(start, 6) : shiftDay(historyFloors(shiftDay(NEWEST, 7)).day, -1);
+      expect([grain, start, visits]).toEqual(["week", start, perDay * ((Date.parse(end) - Date.parse(start)) / 86_400_000 + 1)]);
+    }
   });
 });

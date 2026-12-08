@@ -203,3 +203,11 @@ export const LEAD_SECTION = "grid grid-cols-1 gap-8 border-b border-border-dim p
 export const LEAD_TITLE = "text-[28px] font-extrabold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[38px]";
 /** A section heading over a one-line list, as News's "Earlier". */
 export const LIST_HEADING = "text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted";
+
+/**
+ * A whole article's text on its own page, Knowledge's and Helpful content's
+ * alike (2026-12-06). No box around it (Anthony, 2026-10-01: no cards). An
+ * article's own tables are styled from here, so the renderer stays as chat
+ * uses it, and its pictures never grow past the column or stretch.
+ */
+export const ARTICLE_TEXT = "pt-2 text-[14px] leading-relaxed text-foreground [&_table]:mb-4 [&_table]:w-full [&_table]:border-collapse [&_table]:text-[13px] [&_td]:border-t [&_td]:border-border-dim [&_td]:px-3 [&_td]:py-2 [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:text-[11px] [&_th]:font-medium [&_th]:uppercase [&_th]:tracking-[0.12em] [&_th]:text-secondary [&_img]:my-4 [&_img]:h-auto [&_img]:max-w-full";

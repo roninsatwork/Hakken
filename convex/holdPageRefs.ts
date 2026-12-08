@@ -120,6 +120,12 @@ export async function addressesOf(ctx: ActionCtx, holdId: Id<"companyWebsites">,
   return await reading;
 }
 
+/** An address's reference in a page list read whole, or null when the website holds no such page. Nothing is added. */
+export function refIn(list: PageList, address: string): string | null {
+  const number = list.numbers.get(address);
+  return number === undefined ? null : refOf(number);
+}
+
 /** References back to addresses, from a page list read whole; an address kept before references is returned as it is. */
 export function decodeWith(list: PageList, values: readonly string[]): string[] {
   return values.map((value) => (isPageRef(value) ? list.addresses[numberOf(value)] ?? value : value));

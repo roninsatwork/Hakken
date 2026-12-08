@@ -1,0 +1,20 @@
+# Insights → Topical Authority → a topic's links — the approved look (board "links" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: App development
+  page-header: ‹the record's name›
+figures
+  figure: Pages with no links in →
+  figure: Pages with no links out →
+  figure: Pages your main page links to →
+  figure: Pages linking to your main page →
+chart-card: Links to each of your pages
+table: Page | Kind | Links in | Links out
+  table-bar: Your pages in the topic
+  table-controls
+    search: Search pages…
+    filter: Show
+    filter: Classification
+  table-footer
+    select: Rows per page

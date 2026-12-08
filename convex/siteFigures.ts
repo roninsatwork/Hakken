@@ -86,6 +86,19 @@ export async function checkStarts(ctx: Reader, websiteId: Id<"websites">, locati
   return { firstCheck, firstList: firstList !== null && firstList !== firstCheck ? firstList : null };
 }
 
+/**
+ * Whether anything is filed for a website from a place: a tracked website added since the last collection has nothing
+ * until its first check, and every chart of tracked websites leaves it out and says so (Anthony, 6 December 2026: "fix
+ * and collect … across all charts that mention tracked sites").
+ */
+export async function hasFiled(ctx: Reader, websiteId: Id<"websites">, locationCode: number): Promise<boolean> {
+  const row = await ctx.db
+    .query("siteDaySummaries")
+    .withIndex("by_site_day", (q) => q.eq("websiteId", websiteId).eq("locationCode", locationCode))
+    .first();
+  return row !== null;
+}
+
 /** The newest day row carrying each kind of figure, from the last few weeks. */
 export async function latestFigures(ctx: Reader, websiteId: Id<"websites">, locationCode: number) {
   const recent = await ctx.db

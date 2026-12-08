@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { Change } from "./Change";
+import { Tooltip } from "./Tooltip";
 
 /**
  * Things that gained and lost, in two columns either side of a centre line
@@ -15,7 +16,9 @@ import { Change } from "./Change";
  * its move against the biggest, the app's bar size (24px, 3px corners, 16px
  * between rows, as `SiteBarChart`). The move is the kit's `Change` — its arrow
  * carries the meaning, the colour only repeats it. The figure's own words
- * show on hover.
+ * show on hover, in the app's own tooltip: the browser's grey label until
+ * 6 December 2026 (Anthony: "every chart needs a hover";
+ * `src/chart-hover-drift.test.ts`).
  */
 export type ChangeBar = {
   key: string;
@@ -50,7 +53,13 @@ export function ChangeBars({ rows, lostLabel, gainedLabel }: { rows: readonly Ch
             <span className="shrink-0 font-mono text-[11px] text-secondary">{row.detail}</span>
           </span>
         );
-        const bar = (colour: string) => <span title={row.hover} className="block h-6 rounded-[3px]" style={{ width: share, backgroundColor: colour }} />;
+        const bar = (colour: string) => (
+          <span className="flex" style={{ width: share }}>
+            <Tooltip label={row.hover} className="relative flex w-full">
+              <span tabIndex={0} aria-label={row.hover} data-change-bar="" className="block h-6 w-full rounded-[3px]" style={{ backgroundColor: colour }} />
+            </Tooltip>
+          </span>
+        );
         return row.change >= 0 ? (
           <div key={row.key} className="grid grid-cols-2 items-center">
             <span className="flex min-w-0 justify-end pr-3">{words}</span>

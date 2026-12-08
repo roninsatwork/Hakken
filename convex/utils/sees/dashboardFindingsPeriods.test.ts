@@ -9,16 +9,17 @@ const fixture = readFixture("moreHandlesDashboard");
 
 /**
  * The client Dashboard's own findings on every period its date menu offers, on More Handles' figures as
- * `dashboard.dashboardFigures` read them on 21 November 2026 (dashboard-way-1-plan-2026-11-21.md, "The eye"; Anthony,
- * 2026-11-03: "we have a date selection picker FFS … please add this to your tests"). More Handles is a shop, so what was
- * done is its sales, the Bought box.
+ * `dashboard.dashboardFigures` read them on 21 November 2026, and Last 2 weeks as they read on 6 December 2026, added up
+ * from the same section reads (dashboard-way-1-plan-2026-11-21.md, "The eye"; Anthony, 2026-11-03: "we have a date
+ * selection picker FFS … please add this to your tests"). More Handles is a shop, so what was done is its sales, the
+ * Bought box.
  *
  * Search Console keeps 16 months, and the Dashboard's clicks have no span before on the last 6 and 12 months: there the eye
  * says nothing about clicks moving. On every other period it finds the biggest move first, and at least four things.
  */
 
-type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
-const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
+const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
 /** The periods with no span before in Search Console, on More Handles' figures. */
 const NO_CONSOLE_BEFORE: readonly Period[] = ["last6Months", "last12Months"];
 

@@ -111,9 +111,12 @@ Check every line against this list before anyone sees it.
 
 And always:
 
-- **Reading age 14 at most, measured, never judged by feel.** Aim for 12.
-  Anthony set that aim on 21 November 2026. The redone screens average
-  about 8. `scripts/reading-age.mjs` measures it.
+- **Hakken's reading age is 12, measured, never judged by feel.** Every
+  line and paragraph is 12 or under. It's Hakken's standard, not Anthony's
+  own (6 December 2026: "hakken's standard is 12 years old this is not mine,
+  this is hakken's"). The checks fail a line over 14, but 14 is only their
+  limit, never the target. The redone screens average about 8.
+  `scripts/reading-age.mjs` measures it.
 - **Copy the redone screens' own phrases.** Look them up in
   `messages/en.json` before you write. Don't invent a menu name or a hint.
 - **Promise nothing the screen or the board can't do.** If a row opens
@@ -266,7 +269,11 @@ written, so nobody has to remember.
   was there before doesn't stop you, so you can fix one at a time.
 - **A canvas publish waits for the checks and a fresh reader.** It runs
   `npm run check:drawing` on every board and the notes. Then it waits until
-  a fresh reader has read every new line.
+  a fresh reader has read every new line. A wireframe skips the fresh read
+  (Anthony, 2026-12-07: "Skip for wireframes"): a board marked
+  `<!-- wireframe -->`, and a `canvas.json` whose boards are all wireframes.
+  The checks still run on it, and the board drawn in full afterwards is read
+  as before.
 - **A turn that changed screen lines waits for a fresh reader too.** If the
   session changed lines in `messages/en.json`, it can't end its turn until a
   fresh reader has read them. If it ends anyway, Anthony is told.

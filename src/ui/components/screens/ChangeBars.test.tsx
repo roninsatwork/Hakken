@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
 import { describe, expect, it, vi } from "vitest";
 
 import { ChangeBars } from "./ChangeBars";
@@ -16,16 +16,24 @@ describe("ChangeBars", () => {
     const { container } = render(<ChangeBars rows={rows} lostLabel="Lost visits" gainedLabel="Gained visits" />);
     const [gain, loss] = Array.from(container.querySelectorAll("[data-part='change-bars'] > div")).slice(1);
     expect(gain.firstElementChild).toHaveTextContent("/blog/a/");
-    expect(gain.lastElementChild?.querySelector("[title]")).toHaveAttribute("title", "/blog/a/: 90 visits, 0 before");
-    expect(loss.firstElementChild?.querySelector("[title]")).toHaveAttribute("title", "/services/web/: 0 visits, 150 before");
+    expect(gain.lastElementChild?.querySelector("[data-change-bar]")).toHaveAttribute("aria-label", "/blog/a/: 90 visits, 0 before");
+    expect(loss.firstElementChild?.querySelector("[data-change-bar]")).toHaveAttribute("aria-label", "/services/web/: 0 visits, 150 before");
     expect(loss.lastElementChild).toHaveTextContent("/services/web/");
   });
 
   it("sizes each bar against the biggest move, and links a row that leads somewhere", () => {
     const { container } = render(<ChangeBars rows={rows} lostLabel="Lost visits" gainedLabel="Gained visits" />);
-    const bars = Array.from(container.querySelectorAll<HTMLElement>("[title]"));
-    expect(bars.map((bar) => bar.style.width)).toEqual(["60%", "100%"]);
+    const bars = Array.from(container.querySelectorAll<HTMLElement>("[data-change-bar]"));
+    expect(bars.map((bar) => (bar.parentElement!.parentElement as HTMLElement).style.width)).toEqual(["60%", "100%"]);
     expect(screen.getByRole("link", { name: "/blog/a/" })).toHaveAttribute("href", "/x");
     expect(screen.getByText("◀ Lost visits")).toBeInTheDocument();
+  });
+
+  it("says a bar's words in the app's own tooltip when pointed at, never the browser's grey label", () => {
+    // Anthony, 6 December 2026: "every chart needs a hover".
+    const { container } = render(<ChangeBars rows={rows} lostLabel="Lost visits" gainedLabel="Gained visits" />);
+    expect(container.querySelector("[title]")).toBeNull();
+    fireEvent.mouseEnter(container.querySelector("[data-change-bar]")!.parentElement!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("/blog/a/: 90 visits, 0 before");
   });
 });

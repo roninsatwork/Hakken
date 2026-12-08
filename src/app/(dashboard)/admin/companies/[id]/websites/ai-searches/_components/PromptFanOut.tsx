@@ -20,7 +20,7 @@ import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { sectionBase } from "../../_components/websitesSection";
-import { AddBar } from "../../_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 import { smallDollars } from "../../money";
 import { useAiLists } from "./AiLists";
 

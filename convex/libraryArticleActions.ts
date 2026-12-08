@@ -9,7 +9,8 @@ import { fetchPage } from "./webScrapeActions";
 
 /**
  * "Read the page" (docs/plans/active/content-library-plan.md, L3): one page
- * through Firecrawl, its words and details handed back to the form. Nothing
+ * through Firecrawl, its words and details handed back to the form, the words
+ * kept to the article alone (helpful-content-whole-article-2026-12-06.md). Nothing
  * is stored here — the admin checks what came back and saves it. One press is
  * one paid page; an address already in the Library is named before Firecrawl
  * is asked (L2).
@@ -86,6 +87,8 @@ export const readPage = superAdminAction({
     if (read.words < LIBRARY_MIN_WORDS) {
       return { status: "unread" as const, why: "few_words" as const, words: read.words, publication: read.publication };
     }
-    return { status: "read" as const, url, readAt: Date.now(), ...read };
+    // Readers see the whole article (2026-12-06): only the article, without the menus and notices around it.
+    const kept: { body: string; words: number } = await ctx.runAction(internal.libraryArticleWriter.keepArticleInternal, { title: read.title, body: read.body });
+    return { status: "read" as const, url, readAt: Date.now(), ...read, ...kept };
   },
 });

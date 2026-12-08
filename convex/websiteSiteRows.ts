@@ -40,8 +40,13 @@ export const MAX_LIST = 1_000;
 /** A site's searches a rival is compared on. Enough to rank it; bounded so a big list stays one query. */
 const COMPARED_SEARCHES = 100;
 
-/** Rivals compared in full on one read. More than this against one site is a plan conversation. */
-const MAX_RIVALS = 25;
+/**
+ * Lookups shared out among the tracked websites, each compared on its share: with the site's own standings, a thousand
+ * searches and every tracked website stay inside what one request may read (docs/plans/active/sites-audit-fixes-plan.md,
+ * 3.5). Admin's Competitors tab compared only the first 25 tracked websites until 7 December 2026 (Anthony: "the cap is
+ * the number of tracked websites").
+ */
+export const RIVAL_READS = 2_500;
 
 /** Rivals nobody tracks, suggested from the answers. */
 const MAX_UNTRACKED = 10;
@@ -309,9 +314,10 @@ export async function loadRivalRows(
   questions: readonly QuestionRow[],
   costs: Map<string, number>,
 ): Promise<RivalRow[]> {
-  const holds = (await loadRivalHolds(ctx, site)).slice(0, MAX_RIVALS);
-  // Compared on searches this site has actually been checked for, from its place.
-  const compared = searches.filter((row) => row.isActive && row.lastCheckedDay).slice(0, COMPARED_SEARCHES);
+  const holds = await loadRivalHolds(ctx, site);
+  // Compared on searches this site has actually been checked for, from its place, each tracked website on its share.
+  const perRival = Math.max(1, Math.min(COMPARED_SEARCHES, Math.floor(RIVAL_READS / Math.max(1, holds.length))));
+  const compared = searches.filter((row) => row.isActive && row.lastCheckedDay).slice(0, perRival);
   const answersCounted = questions.reduce((sum, row) => sum + (row.isActive ? row.asked : 0), 0);
 
   return await Promise.all(holds.map(async (hold) => {

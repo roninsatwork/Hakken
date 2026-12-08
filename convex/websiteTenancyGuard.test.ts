@@ -187,6 +187,8 @@ describe("Search Console is read only through the company's own hold", () => {
     "searchConsoleSeenDays",
     "searchConsoleTracked",
     "searchConsoleWeeks",
+    // Each page's clicks a week, for the SEO Report (7 December 2026).
+    "searchConsolePageWeeks",
     "searchConsoleRuns",
     // Each keyword the daily lines hold, once a month (keep-less-history-plan.md, part 8.3).
     "searchConsoleKeywordBooks",

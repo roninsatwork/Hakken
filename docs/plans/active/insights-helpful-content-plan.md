@@ -269,7 +269,7 @@ What was found before anything was planned, checked in the code and on dev
 
 | # | Decision |
 |---|---|
-| IH1 | **Readers see a Helpful content article, never its words.** Hakken's summary, what it means for them, its facts, "Read it on <site>" (the original, in a new tab) and "Ask Hakken about this". The article's words stay in Admin and Ask Hakken (L7's reason: other publishers' words). |
+| IH1 | **Superseded 2026-12-06: an article's own page shows the whole article** ([helpful-content-whole-article-2026-12-06.md](helpful-content-whole-article-2026-12-06.md); Anthony never set this rule). Was: **Readers see a Helpful content article, never its words.** Hakken's summary, what it means for them, its facts, "Read it on <site>" (the original, in a new tab) and "Ask Hakken about this". The article's words stay in Admin and Ask Hakken (L7's reason: other publishers' words). |
 | IH2 | **Hakken writes the summary and "What it means for you"** when a page is read (Read the page, Read again) or on **Write again**, in its own words — told never to copy the article's sentences — with the model chosen in Admin → AI for content (the News summaries' — agreed), never a model named in code. The admin may change both; they are translated by the Translator (`contentTranslation.ts`). An article without a summary is not shown to readers. |
 | IH3 | **Two states, new words: Published** (readers in Insights, and Ask Hakken) and **Draft** (kept in Admin only) — agreed. The stored value stays `IN_KNOWLEDGE`; only the words change. |
 | IH4 | **Insights' side menu gains a Helpful content group** under Knowledge: All articles and each topic with articles, with counts. |

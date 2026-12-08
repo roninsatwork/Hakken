@@ -22,7 +22,7 @@ import useDebounce from "@/src/hooks/useDebounce";
 import { SEARCH_TONE } from "../siteView";
 import { useAutoSetupWords } from "../../../../_components/useAutoSetupWords";
 import { RemoveSearchDialog, type SearchToRemove } from "../RemoveSearchDialog";
-import { AddBar } from "../../../_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 
 /**
  * The Google searches this company tracks for its site, and how the site does

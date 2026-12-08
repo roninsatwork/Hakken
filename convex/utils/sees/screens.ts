@@ -6,6 +6,7 @@ import { CLARITY_SCREENS } from "./screenEntries/clarity";
 import { DASHBOARD_SCREENS } from "./screenEntries/dashboard";
 import { GENERATIVE_SEARCH_SCREENS } from "./screenEntries/generativeSearch";
 import { GOOGLE_ANALYTICS_SCREENS } from "./screenEntries/googleAnalytics";
+import { INSIGHTS_SCREENS } from "./screenEntries/insights";
 import { KEYWORD_RESEARCH_SCREENS } from "./screenEntries/keywordResearch";
 import { SEARCH_CONSOLE_SCREENS } from "./screenEntries/searchConsole";
 import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
@@ -20,7 +21,7 @@ import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
  * the eye with a few lines here and its own figures handed over, never new code. No database here.
  */
 
-export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "dashboard"] as const;
+export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "dashboard", "insights"] as const;
 export type SeesSection = (typeof SEES_SECTIONS)[number];
 
 /**
@@ -37,6 +38,8 @@ export const SEES_SECTION_FEATURE: Record<SeesSection, MenuFeature | null> = {
   visibility: MENU_FEATURES.visibility,
   generativeSearch: MENU_FEATURES.generativeSearch,
   dashboard: null,
+  // The SEO Report (insights-seo-report-plan-2026-12-07.md): Insights' pages answer to Insights' switch.
+  insights: MENU_FEATURES.insights,
 };
 
 export type SeesScreen = {
@@ -64,6 +67,7 @@ const SECTION: Record<SeesSection, { writer: InsightsRole; source: FactSource; n
   visibility: { writer: "INSIGHTS_SEARCH", source: "market", name: "Visibility" },
   generativeSearch: { writer: "INSIGHTS_AI_VISIBILITY", source: "market", name: "Generative Search" },
   dashboard: { writer: "INSIGHTS_ANALYST", source: "analytics", name: "Dashboard" },
+  insights: { writer: "INSIGHTS_SEO_REPORT", source: "searchConsole", name: "Insights" },
 };
 
 /**
@@ -81,6 +85,7 @@ export const SEES_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about
   ...KEYWORD_RESEARCH_SCREENS,
   ...GENERATIVE_SEARCH_SCREENS,
   ...DASHBOARD_SCREENS,
+  ...INSIGHTS_SCREENS,
 };
 
 /**
@@ -117,7 +122,9 @@ export function seesScreenFor(key: string): (SeesScreen & { key: string }) | nul
     about: own?.about ?? `the ${spaced(screen)} page of ${SECTION[section].name}`,
     ...(own?.parts ? { parts: own.parts } : {}),
     ...(own?.never ? { never: own.never } : {}),
-    writes: own?.writes ?? true,
+    // Insights went on 4 December 2026 and comes back a page at a time (insights-seo-report-plan-2026-12-07.md): only
+    // a page listed for it writes, so an old key of the section's writes nothing.
+    writes: own?.writes ?? (own !== undefined || section !== "insights"),
   };
 }
 

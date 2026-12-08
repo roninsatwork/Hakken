@@ -24,14 +24,20 @@ import type { EyeRun } from "./types";
  * Visibility's screens built on the server for a chat app's question (ask-hakken-from-ai-chat-apps-plan-2026-11-21.md,
  * Option B) hand the eye what the screens hand it, built by the same functions in the screens' own English words, and
  * so find the screens' own findings. The reads answer from More Handles' saved figures (`moreHandlesVisibility.json`,
- * saved on 3 November 2026, the day each test runs on), the same `convex/utils/sees/visibilityPeriods.test.ts` reads.
+ * saved on 3 November 2026, the day each test runs on, and Last 2 weeks' on 6 December, the day its test runs on), the same
+ * `convex/utils/sees/visibilityPeriods.test.ts` reads.
  */
 
 type Row = Record<string, unknown>;
 type Range = { from: string; to: string; step: "day" | "week" | "month"; before: { from: string; to: string } };
 const HELD = readFixture<{ periods: Record<string, Row & { range: Range }>; undated: Record<string, never> }>("moreHandlesVisibility");
 const UNDATED = HELD.undated;
-const PERIODS: readonly CalendarPeriod[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+const PERIODS: readonly CalendarPeriod[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+/**
+ * Last 2 weeks' dated answers were read on dev on 6 December 2026, the rest on 3 November: each period's test runs on the
+ * day its answers were read, so its screens ask for the dates those answers hold.
+ */
+const READ_ON: Partial<Record<CalendarPeriod, string>> = { last2Weeks: "2026-12-06" };
 const SITE = "site" as Id<"companyWebsites">;
 const HOST = "morehandles.co.uk";
 
@@ -159,6 +165,7 @@ describe("Visibility's screens built on the server, on More Handles' saved figur
 
   for (const period of PERIODS) {
     test(`${period}: each screen hands the eye what the screen hands it, and the screens that compare find their own findings`, async () => {
+      if (READ_ON[period]) useFixedDay(READ_ON[period]);
       for (const screen of [...FINDING, ...QUIET]) {
         const built = await build(screen, period, KEYED[screen]);
         expect(built, screen).toEqual(screenData(screen, period));
@@ -205,7 +212,7 @@ const LINKS = readFixture<{ periods: Record<string, LinksPeriod>; undated: Recor
 const U = LINKS.undated;
 const NAMES = en.sites.seesNames;
 /** The periods that have ended: each holds its whole span, as the Backlinks and Keywords every-period test reads them. */
-const WHOLE: readonly CalendarPeriod[] = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"];
+const WHOLE: readonly CalendarPeriod[] = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"];
 /** More Handles' rival, whose keyword list the deployment held that day: Top pages and Site structure are read on it. */
 const RIVAL = "doorhandlecompany.co.uk";
 
@@ -281,6 +288,7 @@ describe("Backlinks, Keywords and Brand radar built on the server, on More Handl
 
   for (const period of WHOLE) {
     test(`${period}: each screen hands the eye what the screen hands it, and finds its own findings`, async () => {
+      if (READ_ON[period]) useFixedDay(READ_ON[period]);
       for (const screen of [...OWN_SCREENS, ...RIVAL_SCREENS]) {
         const rival = RIVAL_SCREENS.includes(screen);
         const built = await VISIBILITY_EYES[screen](linksRun(period, rival), { siteId: SITE, period, ...(LINKS_KEYED[screen] ? { key: LINKS_KEYED[screen] } : {}) });

@@ -54,12 +54,25 @@ Three things to hold onto:
 - **Everything in `docs/product/` is a dated record.** Do not edit those files
   to match later decisions. Supersede them with a new dated document, or record
   the change in PRODUCT.md's change log.
-- **Insights draws only on what the sections have downloaded** (Anthony,
-  2026-10-29). Its sources are five sections: Visibility, Search Console, Bing
-  Webmaster, Google Analytics and Microsoft Clarity. Insights reads their saved
-  data and never fetches anything itself; when something is missing, it goes
-  back to the relevant section, whose collector gets it. Never add a fetch to
-  Insights. The rule holds for the new section.
+- **Insights is the service firm, and the app's strongest intelligence and
+  strategy** (Anthony, 2026-12-06: "insights is supposed to act like a service
+  firm, it replaces them", "this needs to be the strongest area in the app in
+  terms of intelligence and strategy"). Read
+  `docs/plans/active/insights-vision-2026-12-06.md` before any Insights work.
+  - **Advice and strategy lead.** The other sections report; Insights finds
+    what they don't show, sets the strategy and takes the client on a journey.
+    Every page says what should change, where, and against which tracked
+    website.
+  - **Hakken's own data first**: every section's saved figures and Reading
+    room. More data, and agents, when the strategy needs them. How it's got
+    was settled on 2026-12-07: "if we need more data we strengthen the pillar
+    it comes from - as that's the whole point of hakken". The section the
+    figure comes from (Search Console, Google Analytics and the rest) keeps it
+    or collects it, and Insights reads it from there. Insights never asks
+    Google or another source itself.
+  - **It stays inside Insights.** A click on an Insights page opens an
+    Insights page, never another section's page or another website.
+  - **Ask Hakken is prominent on every Insights page, with the eye.**
 - **The Insights section was taken out on 4 December 2026, to start again**
   (Anthony: "i want to delete the insights section and start again"). Its
   pages, runs, Admin screens and Ask Hakken read are gone; old addresses
@@ -138,6 +151,13 @@ test environment when one is available; otherwise report the check as pending.
 - Translate technical terms into product meaning. For example, explain "schema-v3 packet is missing" as "we do not have a current saved recording with the new evidence format."
 - Keep progress updates short and practical: what was checked, what was found, what will happen next, and whether the user needs to act.
 - Do not hide blockers behind jargon. State the blocker plainly, the evidence for it, and the next useful action.
+- **Every question is explicit about what it asks** (Anthony, 2026-12-05: "we need to make a rule to remember you need to be explicit and clear around what you are asking"). He couldn't answer "Add and remove websites, or connect Google?", which spoke of "the Sites list" when a company's websites are listed in every section. Ask it like this:
+  - **Use one real example.** Name a company, a website, a page ("say Ronins buys newshop.co.uk"), never a category ("websites") or a code name.
+  - **Name where it is as he sees it.** The section and page by the name on the menu, never a route, a table or a part of the app he can't point to.
+  - **Say what happens today**, in that example, and who does it: him, the client's admin or Hakken.
+  - **Say what changes under each answer**, in the same example, with what it costs or deletes.
+  - **End with short reply words** he can send back for each answer.
+  - **"I don't understand" is not an answer.** Ask the same question again, in plainer words and with the example, and never choose for him.
 
 ## User Alignment And Approval
 
@@ -576,7 +596,11 @@ standard is the screens redone with him, and the guide lists them.
   redone lines. Put each new line beside the redone line it copies, then
   write again. After that each write is checked as it goes in. A canvas
   publish waits for `check:drawing` and a fresh read, and a turn that
-  changed screen lines can't end without one. Don't work around it. Codex
+  changed screen lines can't end without one. A wireframe skips the fresh
+  read (Anthony, 2026-12-07: "Skip for wireframes"): a board marked
+  `<!-- wireframe -->`, and a `canvas.json` whose boards are all
+  wireframes. The board drawn in full afterwards is read as before. Don't
+  work around it. Codex
   sessions don't run these hooks, so run `words-read.mjs` by hand there.
 - **Every line must be true, and a copied line is no proof** (Anthony,
   2026-12-04: "question everything", after a canvas copied Fan-out queries'
@@ -601,6 +625,21 @@ standard is the screens redone with him, and the guide lists them.
 **Read [docs/developer/drawing-guide.md](docs/developer/drawing-guide.md)
 before drawing or building any screen** (Anthony, 2026-10-04, after drawings
 drifted from the app: "We cannot go through this with every agent").
+
+- **A new screen starts as a wireframe** (Anthony, 2026-12-07, after the SEO
+  Report canvas waited on real figures and a long word read: "i want to
+  create a wireframe first going forward to other screens, agree the scope
+  and then bring in the data we need and fidelity"). Draw the parts in order
+  (figure boxes, charts, steps, a table) with headings and stand-in figures,
+  mark each board `<!-- wireframe -->`, and agree the scope on it. It's
+  still drawn from the kit's components, with new ones where the screen
+  needs them, and follows every standard here ("it still needs to follow
+  standards"): only its figures are stand-ins. Read no
+  figures from dev and start no data helper before he agrees. Then bring in
+  the real data and draw in full, which takes the mark off. The point is
+  speed ("wireframes only if its faster"): when drawing in full is quicker,
+  as for a small change to a screen already drawn, draw it in full, and
+  still gather no figures before he agrees the parts.
 
 - **The look has one record: `hakken.theme.json`**, copied from Admin →
   System Settings → Global Aesthetics by `npm run theme:pull`. Never take a
@@ -648,6 +687,22 @@ drifted from the app: "We cannot go through this with every agent").
   52 once Search Console's 13 lists were made lean the same day),
   which may shrink, never grow: adding an entry is not the fix. The rest of a
   built table's look is on whoever builds it, so look.
+- **Nothing hidden: everything on a screen opens its detail** (Anthony,
+  2026-12-06: "i hate things being hidden - no detail pages, links that go
+  nowhere - please remember this too", then "if it goes on a screen we need
+  to show the details, always the detail … stop … hiding things"). Every name,
+  row, page, keyword, website and figure box opens its detail, and that page
+  is drawn on the same canvas and built in the same piece of work. No link to
+  `#`, nothing that looks clickable and does nothing, no name shown as plain
+  text when it has a page. A figure box opens the list behind its number. On a
+  canvas, draw each kind of detail page at least once, say in its title which
+  example it shows, and click every link on every board before handing back.
+- **One table a page** (Anthony, 2026-12-06, on the Insights Topics canvas,
+  where a topic's page stacked its plan over its keywords: "i hate table on
+  table on table on the same page", then "remember this"). Draw and build one
+  table on a page at most. A second list becomes a chart, a figure box that
+  opens it (`Figure`'s `href`), or a page of its own opened from this one.
+  Built screens with more than one aren't changed unasked; a redo fixes it.
 - **Filters are tick lists** (Anthony, 2026-11-26: "make this a rule - multi
   select drop downs"). A filter that narrows a list is a `TickSelect` beside
   the search box, every choice ticked to start, as Mentions' Show. Never a
@@ -699,6 +754,20 @@ drifted from the app: "We cannot go through this with every agent").
   competitors are all solid lines, yours orange and the rest in
   `RIVAL_COLOURS` (no amber beside your orange). A dashed line always means an
   earlier period.
+- **Every chart has a hover** (Anthony, 2026-11-23: "i want hovers on all
+  charts", then 2026-12-06: "every chart needs a hover"). Pointing at a bar,
+  a square, a shape, a ring or a small line shows its figures in the app's
+  readout (`MouseReadout` or `useHoverReadout` with `ChartTooltipSurface`), or
+  in the app's `Tooltip` on a square. The browser's grey `title` label doesn't
+  count. A kit part's hover is never a choice a screen can leave off: the
+  Dashboard's AI squares, scroll shapes and small lines had none for two
+  weeks because `cellTooltips`, `readout` and `hover` were optional. Now
+  `Sparkline`, `ScrollPages` and `Ring` take theirs by type, `ChannelMap`
+  always shows its own, and a `Meter` in parts needs `lit` and `bind`.
+  `src/chart-hover-drift.test.ts` fails a Recharts chart with no `Tooltip`, a
+  hand-drawn chart with no readout, and a kit chart whose hover is optional.
+  It can't spot a bar drawn from plain boxes on one page, so point at every
+  chart you build before handing it back.
 - **A part not in the kit** is new to the screen kit: name it to Anthony
   before drawing it.
 
@@ -747,7 +816,13 @@ drifted from the app: "We cannot go through this with every agent").
   narrow column. `ApprovalExpirySection` is the screen to copy.
 
 - Keep English and Italian locale dictionaries in parity: `messages/en.json` and `messages/it.json`.
-- **Words a client reads have a reading age of 14, and it's measured** (Anthony,
+- **Hakken's reading age is 12. Write every line and paragraph at 12 or under**
+  (Anthony, 2026-12-06: "hakken's standard is 12 years old this is not mine,
+  this is hakken's, i can never get any agent to remember this"). It's the
+  product's standard, not Anthony's own aim. Measure every paragraph with
+  `readingAge` (`scripts/reading-age.mjs`) before anyone sees it. 14 is only
+  the line the checks below enforce, never the target.
+- **Words a client reads are measured, and the checks fail them over 14** (Anthony,
   2026-11-06: "i asked for a reading age of 14"). `npm run check:reading`, inside
   `check:guards`, reads `messages/en.json` and fails a line of 8 words or more
   over 14 (Flesch-Kincaid, `scripts/reading-age.mjs`). `npm run check:drawing`

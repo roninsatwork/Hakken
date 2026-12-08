@@ -75,7 +75,9 @@ export default function BrandRadarOverviewPage() {
 
   const nameOf = (host: string) => (host === you?.host ? t("you") : host);
   // Short names on the axis, the whole address in the hover (`shortHost`).
-  const bars = ranked.map((row) => ({ label: row.you ? t("you") : shortHost(row.host), host: row.host, mentions: row.mentions ?? 0 }));
+  // A tracked website with no reading yet is left off, not drawn at nothing, and the hint names it.
+  const notRead = ranked.filter((row) => !row.you && row.mentions === null).map((row) => row.host);
+  const bars = ranked.filter((row) => row.you || row.mentions !== null).map((row) => ({ label: row.you ? t("you") : shortHost(row.host), host: row.host, mentions: row.mentions ?? 0 }));
   // What the eye reads: each business's mentions against the month before, and the questions naming rivals and not you.
   const te = useTranslations("sites.radar.eye");
   const seen = useMemo(() => (data ? radarSeen(data, { rivalsNotYou: te("rivalsNotYou") }) : undefined), [data, te]);
@@ -99,6 +101,7 @@ export default function BrandRadarOverviewPage() {
         dated={false}
         title={t("chart.title")}
         hint={month ? t("chart.hint", { month }) : ""}
+        radar={{ notRead, nextDay: data?.nextDay ?? null }}
         exportName={`${fileBase}-who-it-names`}
         csv={() => toCsv([t("chart.business"), t("chart.named")], ranked.map((row) => [row.host, row.mentions]))}
         enoughData={ranked.some((row) => (row.mentions ?? 0) > 0)}

@@ -20,11 +20,12 @@ const moreHandles = readFixture("moreHandlesVisibility");
  * the cards, a business's answers, its pages' links and ChatGPT's reads, a question asked, the questions tracked and asked,
  * and the searches the assistants ran. Most of these pages read each question's newest answers, so they find the same on
  * every period; Your pages counts who got the links over the dates, and Tracked questions sets Mentions' chart beside them.
+ * Last 2 weeks' chart line was read on dev on 6 December 2026, and holds More Handles' AI answers of 26 November.
  */
 
 type Row = Record<string, unknown>;
-type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
-const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
+const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
 const HELD = moreHandles as unknown as { periods: Record<Period, Row & { series: Array<{ points: Array<{ ai: unknown[] }> }> }>; undated: Record<string, unknown> };
 const UNDATED = HELD.undated as Record<string, never>;
 

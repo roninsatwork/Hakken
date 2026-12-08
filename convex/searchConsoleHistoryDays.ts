@@ -12,6 +12,7 @@ import { holdBrandNames } from "./holdProfiles";
 import { chartReach, daysBetween } from "./searchConsolePeriods";
 import { firstWeekKept, monthStart, stepEnd, weekStart } from "./utils/searchConsolePacks";
 import { bandOf, isBrand } from "./utils/searchConsoleViews";
+import { isNearPlace } from "./utils/searchConsoleChartDays";
 
 /**
  * A website's day totals fetched back to Google's sixteen-month line, once
@@ -230,9 +231,10 @@ export const fetchChartPeriods = internalAction({
  * (`searchConsoleKeep.ts`).
  */
 export function periodFigures(rows: ReadonlyArray<{ key: string; clicks: number; impressions: number; position: number }>, brandWords: readonly string[]) {
-  const out = { top3: 0, top10: 0, top20: 0, rest: 0, brandClicks: 0, otherClicks: 0 };
+  const out = { top3: 0, top10: 0, top20: 0, rest: 0, brandClicks: 0, otherClicks: 0, near: 0 };
   for (const row of rows) {
     if (row.impressions > 0) {
+      if (isNearPlace(row.position)) out.near += 1;
       const band = bandOf(row.position);
       if (band === "1-3") out.top3 += 1;
       else if (band === "4-10") out.top10 += 1;
@@ -297,7 +299,7 @@ export async function chartFillOf(ctx: { db: QueryCtx["db"] }, connection: Doc<"
 export const writeChartPeriod = internalMutation({
   args: {
     connectionId: v.id("searchConsoleConnections"), property: v.string(), country: v.optional(v.string()), searchType: searchTypeValidator, grain: v.union(v.literal("WEEK"), v.literal("MONTH")), start: v.string(), days: v.number(),
-    figures: v.object({ top3: v.number(), top10: v.number(), top20: v.number(), rest: v.number(), brandClicks: v.number(), otherClicks: v.number() }),
+    figures: v.object({ top3: v.number(), top10: v.number(), top20: v.number(), rest: v.number(), brandClicks: v.number(), otherClicks: v.number(), near: v.optional(v.number()) }),
   },
   returns: v.boolean(),
   handler: async (ctx, args) => {

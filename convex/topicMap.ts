@@ -1,0 +1,656 @@
+import { v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internal } from "./_generated/api";
+import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
+import { holdProfileOf } from "./holdProfiles";
+import { listPlace } from "./siteListAi";
+import { checkDaysValidator, subtopicPageValidator, topicLeftOutValidator, topicMapValidator, topicSiteFiguresValidator } from "./topicMapSchema";
+import { topicFactsValidator, MOST_SUBTOPICS } from "./utils/topicalAuthority";
+import { insightsOn, measuredTopics } from "./topicResults";
+import { buildTopics, topicKeywords } from "./topicReads";
+import { isTrackedHold } from "./utils/websitePairing";
+import { addressOf } from "./utils/pageAddresses";
+import { MOST_TRACKED } from "./utils/topicCounts";
+
+/**
+ * Reads and saves for Insights' topic map (topicMapSchema.ts). The sorting itself is `topicMapRun.ts`; the rules it
+ * follows are `utils/topicMap.ts`.
+ */
+
+const ROLE = "INSIGHTS_TOPICAL_AUTHORITY" as const;
+
+/** Ranked keywords read at a time: each row is small, as only what the sorting needs is handed back. */
+const RANK_PAGE = 2_000;
+/** Rows saved at a time. */
+export const SAVE_CHUNK = 400;
+
+type Reader = Pick<QueryCtx, "db">;
+
+/** The last finished build for a website, if any. */
+export async function lastBuild(ctx: Reader, companyWebsiteId: Id<"companyWebsites">): Promise<Doc<"insightTopicBuilds"> | null> {
+  for await (const build of ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", companyWebsiteId)).order("desc")) {
+    if (build.status === "DONE") return build;
+  }
+  return null;
+}
+
+const siteValidator = v.object({ websiteId: v.id("websites"), host: v.string() });
+
+/** Who is compared, where from, what the business does and last month's places: all the sorting needs but the keywords. */
+export const buildInputsInternal = internalQuery({
+  args: { companyWebsiteId: v.id("companyWebsites") },
+  returns: v.union(v.null(), v.object({
+    companyId: v.id("companies"),
+    websiteId: v.id("websites"),
+    locationCode: v.number(),
+    sites: v.array(siteValidator),
+    business: v.string(),
+    brandNames: v.array(v.string()),
+    previousBuildId: v.union(v.null(), v.id("insightTopicBuilds")),
+    previousGroups: v.array(v.string()),
+  })),
+  handler: async (ctx, args) => {
+    const hold = await ctx.db.get(args.companyWebsiteId);
+    if (!hold || isTrackedHold(hold)) return null;
+    const tracked = (await ctx.db.query("companyWebsites").withIndex("by_company_against", (q) => q.eq("companyId", hold.companyId).eq("againstWebsiteId", hold.websiteId)).take(MOST_TRACKED)).filter(isTrackedHold);
+    const sites: { websiteId: Id<"websites">; host: string }[] = [];
+    for (const each of [hold, ...tracked]) {
+      const website = await ctx.db.get(each.websiteId);
+      if (website) sites.push({ websiteId: website._id, host: website.host });
+    }
+    const brandNames: string[] = [];
+    for (const each of [hold, ...tracked]) {
+      const profile = await holdProfileOf(ctx, each._id);
+      for (const brand of profile?.brandNames ?? []) brandNames.push(brand.name);
+    }
+    const profile = await holdProfileOf(ctx, hold._id);
+    const business = [profile?.businessDescription, profile?.sector ? `Sector: ${profile.sector}.` : "", profile?.marketLabel ? `Sells to: ${profile.marketLabel}.` : ""].filter(Boolean).join(" ");
+    const previous = await lastBuild(ctx, hold._id);
+    const previousGroups = previous ? (await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", previous._id)).take(100)).map((group) => group.name) : [];
+    return {
+      companyId: hold.companyId,
+      websiteId: hold.websiteId,
+      locationCode: listPlace(hold),
+      sites,
+      business,
+      brandNames,
+      previousBuildId: previous?._id ?? null,
+      previousGroups,
+    };
+  },
+});
+
+const rankRowValidator = v.object({ keyword: v.string(), page: v.string(), url: v.union(v.string(), v.null()), position: v.union(v.number(), v.null()), volume: v.number(), traffic: v.number(), day: v.string() });
+
+/**
+ * One page of a website's ranked keywords, slimmed to what the sorting reads, with each ranking page's full address.
+ *
+ * Only the places its latest keyword check found (`from`, `siteSummaries.latestKeywordCheck`), as Visibility counts
+ * them (Anthony, 8 December 2026: "i dont trust the data i am seeing"). A tracked website's check returns part of its
+ * list, so a place it didn't find again is never marked lost, and the topics had counted chilliapple.co.uk's places from
+ * 26 September beside the first website built's from 27 November. A keyword lost, with no place, isn't read either.
+ */
+export const rankPageInternal = internalQuery({
+  args: { websiteId: v.id("websites"), host: v.string(), locationCode: v.number(), cursor: v.union(v.null(), v.string()), from: v.optional(v.union(v.null(), v.string())) },
+  returns: v.object({ rows: v.array(rankRowValidator), day: v.union(v.null(), v.string()), cursor: v.string(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db.query("siteKeywordRanks").withIndex("by_site_keyword", (q) => q.eq("websiteId", args.websiteId).eq("locationCode", args.locationCode)).paginate({ cursor: args.cursor, numItems: RANK_PAGE });
+    let day: string | null = null;
+    const rows = page.page
+      .filter((row) => row.position !== undefined && (!args.from || row.day >= args.from))
+      .map((row) => {
+        if (!day || row.day > day) day = row.day;
+        return { keyword: row.keyword, page: row.page, url: addressOf(row, args.host) ?? null, position: row.position ?? null, volume: row.volume, traffic: typeof row.traffic === "number" ? row.traffic : 0, day: row.day };
+      });
+    return { rows, day, cursor: page.continueCursor, done: page.isDone };
+  },
+});
+
+/** Pages looked up at once for where their addresses land. */
+const LANDED_LOOKUP_MOST = 200;
+
+/**
+ * Where some addresses land, this month or last: checked by the build's landing step (`topicPageLandings`) or read
+ * whole for a topic (`topicPageReads`). pixelfield.co.uk's Leeds, Birmingham, Glasgow, Liverpool and startups
+ * addresses all landed on its London page on 8 December 2026, and the topics counted them as five more pages. Only
+ * addresses landing elsewhere are returned.
+ */
+export const landedAddressesInternal = internalQuery({
+  args: { urls: v.array(v.string()), months: v.array(v.string()) },
+  returns: v.array(v.object({ url: v.string(), landedUrl: v.string() })),
+  handler: async (ctx, args) => {
+    const out: { url: string; landedUrl: string }[] = [];
+    for (const url of args.urls.slice(0, LANDED_LOOKUP_MOST)) {
+      for (const month of args.months) {
+        // Checked where it lands, or read whole, the newest month first.
+        const landing = await ctx.db.query("topicPageLandings").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", month)).first();
+        const read = landing?.landedUrl ? null : await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", month)).first();
+        const landedUrl = landing?.landedUrl ?? (read?.status === "READ" ? read.landedUrl : null);
+        if (!landedUrl) continue;
+        if (landedUrl !== url) out.push({ url, landedUrl });
+        break;
+      }
+    }
+    return out;
+  },
+});
+
+/** Last month's topic for each keyword, a page at a time. */
+export const previousPlacesInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), cursor: v.union(v.null(), v.string()) },
+  returns: v.object({ places: v.array(v.object({ keyword: v.string(), topicKey: v.string(), topicName: v.string() })), cursor: v.string(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId)).paginate({ cursor: args.cursor, numItems: RANK_PAGE });
+    const names = new Map<string, string>();
+    const places: { keyword: string; topicKey: string; topicName: string }[] = [];
+    for (const row of page.page) {
+      if (!row.topicKey) continue;
+      if (!names.has(row.topicKey)) {
+        const topic = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId).eq("key", row.topicKey as string)).first();
+        names.set(row.topicKey, topic?.name ?? row.topicKey);
+      }
+      places.push({ keyword: row.keyword, topicKey: row.topicKey, topicName: names.get(row.topicKey) as string });
+    }
+    return { places, cursor: page.continueCursor, done: page.isDone };
+  },
+});
+
+/** A build started, with the Topical Authority specialist's run to log it on; null while the specialist isn't made or is switched off. */
+export const startBuildInternal = internalMutation({
+  args: { companyWebsiteId: v.id("companyWebsites"), companyId: v.id("companies"), websiteId: v.id("websites"), locationCode: v.number(), sites: v.array(siteValidator), month: v.string() },
+  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), runId: v.id("agentRuns") })),
+  handler: async (ctx, args) => {
+    const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", ROLE)).first();
+    if (!agent || agent.isActive === false) return null;
+    const now = Date.now();
+    const host = args.sites[0]?.host ?? "the website";
+    const runId = await ctx.db.insert("agentRuns", {
+      agentId: agent._id,
+      triggerType: "EVENT",
+      objective: `Sort ${host}'s keywords, and its tracked websites', into topics and groups for ${args.month}.`,
+      title: `Topics for ${host}, ${args.month}`,
+      status: "RUNNING",
+      companyId: args.companyId,
+      startedAt: now,
+      updatedAt: now,
+    });
+    const buildId = await ctx.db.insert("insightTopicBuilds", {
+      companyId: args.companyId,
+      companyWebsiteId: args.companyWebsiteId,
+      websiteId: args.websiteId,
+      locationCode: args.locationCode,
+      month: args.month,
+      status: "RUNNING",
+      runId,
+      sites: args.sites,
+      keywords: 0, topics: 0, groups: 0, brand: 0, unrelated: 0, byPages: 0, byAi: 0,
+      startedAt: now,
+    });
+    return { buildId, runId };
+  },
+});
+
+export const saveGroupsInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), groups: v.array(v.object({ key: v.string(), name: v.string(), topics: v.number() })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    // Saved afresh, so a finishing step begun again doesn't save them twice.
+    for (const held of await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", args.buildId)).take(MOST_GROUPS)) await ctx.db.delete(held._id);
+    for (const group of args.groups) await ctx.db.insert("insightTopicGroups", { buildId: args.buildId, ...group });
+    return null;
+  },
+});
+
+/** Topics named while the sorting runs, saved with their figures to come (`finishTopicsInternal`). */
+export const addTopicsInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), topics: v.array(v.object({ key: v.string(), name: v.string() })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const topic of args.topics) {
+      const held = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId).eq("key", topic.key)).first();
+      if (held) continue;
+      await ctx.db.insert("insightTopics", { buildId: args.buildId, key: topic.key, name: topic.name, groupKey: "", inBusiness: true, from: "AI", keywords: 0, volume: 0, sites: [] });
+    }
+    return null;
+  },
+});
+
+const buildStateValidator = v.object({
+  companyWebsiteId: v.id("companyWebsites"),
+  companyId: v.id("companies"),
+  status: v.union(v.literal("RUNNING"), v.literal("DONE"), v.literal("FAILED")),
+  runId: v.union(v.null(), v.id("agentRuns")),
+  locationCode: v.number(),
+  sites: v.array(siteValidator),
+  /** Its group once the topics are grouped, else empty. */
+  topics: v.array(v.object({ key: v.string(), name: v.string(), groupKey: v.string(), inBusiness: v.boolean() })),
+});
+
+/** A build while it runs: who it's for and the topics named so far. */
+export const buildStateInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds") },
+  returns: v.union(v.null(), buildStateValidator),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return null;
+    const topics = await buildTopics(ctx, args.buildId);
+    return {
+      companyWebsiteId: build.companyWebsiteId, companyId: build.companyId, status: build.status, runId: build.runId ?? null,
+      locationCode: build.locationCode, sites: build.sites, topics: topics.map((topic) => ({ key: topic.key, name: topic.name, groupKey: topic.groupKey, inBusiness: topic.inBusiness })),
+    };
+  },
+});
+
+/** Groups one build holds at most: a build sorts its topics into ten to thirty. */
+export const MOST_GROUPS = 200;
+
+/** Subtopics one build holds at most: twenty measured topics' maps of `MOST_SUBTOPICS` each. */
+export const MOST_BUILD_SUBTOPICS = 20 * MOST_SUBTOPICS;
+
+/** Websites one build compares at most, each with its parts in a topic: the company's own and its tracked websites. */
+export const MOST_SITES = 50;
+
+/** Plans one build holds at most: one for each topic it measures, carried on or mapped. */
+export const MOST_PLANS = 100;
+
+const keywordRowValidator = v.object({ keyword: v.string(), topicKey: v.optional(v.string()), leftOut: v.optional(topicLeftOutValidator), volume: v.number(), byAi: v.optional(v.boolean()) });
+
+/** A build's keywords, a page at a time, with where each sits so far. */
+export const keywordPageInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), cursor: v.union(v.null(), v.string()) },
+  returns: v.object({ rows: v.array(keywordRowValidator), cursor: v.string(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const page = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId)).paginate({ cursor: args.cursor, numItems: RANK_PAGE });
+    return {
+      rows: page.page.map((row) => ({ keyword: row.keyword, volume: row.volume, ...(row.topicKey ? { topicKey: row.topicKey } : {}), ...(row.leftOut ? { leftOut: row.leftOut } : {}), ...(row.byAi ? { byAi: true } : {}) })),
+      cursor: page.continueCursor,
+      done: page.isDone,
+    };
+  },
+});
+
+/** The topics a build measures, with their keywords. */
+export const measuredInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds") },
+  returns: v.array(v.object({ key: v.string(), name: v.string(), keywords: v.array(v.object({ keyword: v.string(), volume: v.number(), subtopicKey: v.optional(v.string()) })) })),
+  handler: async (ctx, args) => {
+    const out = [];
+    for (const topic of measuredTopics(await buildTopics(ctx, args.buildId))) {
+      const rows = await topicKeywords(ctx, args.buildId, topic.key);
+      out.push({ key: topic.key, name: topic.name, keywords: rows.map((row) => ({ keyword: row.keyword, volume: row.volume, ...(row.subtopicKey ? { subtopicKey: row.subtopicKey } : {}) })) });
+    }
+    return out;
+  },
+});
+
+/** Google's top results this month for some keywords, from any purchase that filed them, the newest day first. */
+export const serpTopsInternal = internalQuery({
+  args: { keywords: v.array(v.string()), locationCode: v.number(), from: v.string(), most: v.number() },
+  returns: v.array(v.object({ keyword: v.string(), urls: v.array(v.string()) })),
+  handler: async (ctx, args) => {
+    const out = [];
+    for (const keyword of args.keywords.slice(0, LOOKUP_MOST)) {
+      const page = await ctx.db.query("siteSerpPages").withIndex("by_keyword_place_day", (q) => q.eq("keyword", keyword).eq("locationCode", args.locationCode).gte("day", args.from)).order("desc").first();
+      if (!page) continue;
+      out.push({ keyword, urls: page.results.filter((row) => row.url).sort((a, b) => a.position - b.position).slice(0, args.most).map((row) => row.url as string) });
+    }
+    return out;
+  },
+});
+
+/** Lookups one query makes at most. */
+const LOOKUP_MOST = 200;
+
+/** Which measured topics have a plan already, mapped or failed: a step begun again doesn't map one twice. */
+export const plannedTopicsInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds") },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId)).take(MOST_PLANS);
+    // A plan with neither a map nor a failure is waiting for the AI, so it's still to map.
+    return rows.filter((row) => row.map || row.failed).map((row) => row.topicKey);
+  },
+});
+
+/** Times the AI was too busy to map a topic in this build. */
+export const planWaitsInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
+  returns: v.number(),
+  handler: async (ctx, args) => {
+    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
+    return plan?.waits ?? 0;
+  },
+});
+
+/** Last month's map of a topic and the keywords it placed, from the website's newest finished build before this one. */
+export const previousPlanInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
+  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), map: topicMapValidator, searches: v.array(v.string()) })),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return null;
+    const before = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", build.companyWebsiteId).lt("startedAt", build.startedAt)).order("desc").take(12);
+    const previous = before.find((each) => each.status === "DONE");
+    if (!previous) return null;
+    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", previous._id).eq("topicKey", args.topicKey)).first();
+    return plan?.map ? { buildId: previous._id, map: plan.map, searches: plan.facts.keywords.map((row) => row.search) } : null;
+  },
+});
+
+/** One topic's plan, its subtopics and each keyword's subtopic, saved afresh so a step begun again saves them once. */
+export const savePlanInternal = internalMutation({
+  args: {
+    buildId: v.id("insightTopicBuilds"),
+    topicKey: v.string(),
+    facts: topicFactsValidator,
+    map: v.optional(topicMapValidator),
+    mended: v.optional(v.number()),
+    failed: v.optional(v.string()),
+    waits: v.optional(v.number()),
+    runId: v.optional(v.id("agentRuns")),
+    subtopics: v.array(v.object({
+      key: v.string(), mapId: v.string(), name: v.string(), target: v.string(), keywords: v.array(v.string()), volume: v.number(), questions: v.array(v.string()),
+      wants: v.string(), page: subtopicPageValidator, why: v.string(),
+    })),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const table of ["insightTopicPlans", "insightSubtopics"] as const) {
+      const held = await ctx.db.query(table).withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(500);
+      for (const row of held) await ctx.db.delete(row._id);
+    }
+    const { subtopics, ...plan } = args;
+    await ctx.db.insert("insightTopicPlans", { ...plan, at: Date.now() });
+    for (const { keywords, ...subtopic } of subtopics) {
+      await ctx.db.insert("insightSubtopics", { buildId: args.buildId, topicKey: args.topicKey, ...subtopic, keywords: keywords.length });
+      for (const keyword of keywords) {
+        const held = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId).eq("keyword", keyword)).first();
+        if (held) await ctx.db.patch(held._id, { subtopicKey: subtopic.key });
+      }
+    }
+    return null;
+  },
+});
+
+/** A build's subtopics. */
+export const subtopicsInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds") },
+  returns: v.array(v.object({ topicKey: v.string(), key: v.string(), name: v.string(), target: v.string(), questions: v.array(v.string()), page: v.optional(subtopicPageValidator) })),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId)).take(MOST_BUILD_SUBTOPICS);
+    return rows.map((row) => ({ topicKey: row.topicKey, key: row.key, name: row.name, target: row.target, questions: row.questions, ...(row.page ? { page: row.page } : {}) }));
+  },
+});
+
+/** Keywords placed by one answer: a topic, or left out. */
+export const placeInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), rows: v.array(v.object({ keyword: v.string(), topicKey: v.optional(v.string()), leftOut: v.optional(topicLeftOutValidator), byAi: v.boolean() })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const row of args.rows) {
+      const held = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId).eq("keyword", row.keyword)).first();
+      if (!held) continue;
+      await ctx.db.patch(held._id, { topicKey: row.topicKey, leftOut: row.leftOut, byAi: row.byAi || undefined });
+    }
+    return null;
+  },
+});
+
+/** Each topic's group and figures, once every keyword is placed. */
+export const finishTopicsInternal = internalMutation({
+  args: {
+    buildId: v.id("insightTopicBuilds"),
+    topics: v.array(v.object({
+      key: v.string(), groupKey: v.string(), inBusiness: v.boolean(), from: v.union(v.literal("PAGES"), v.literal("AI")),
+      keywords: v.number(), volume: v.number(), sites: v.array(topicSiteFiguresValidator),
+      missing: v.optional(v.number()), missingVolume: v.optional(v.number()), links: v.optional(v.array(v.object({ key: v.string(), shared: v.number() }))),
+    })),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const { key, ...figures } of args.topics) {
+      const held = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId).eq("key", key)).first();
+      if (held) await ctx.db.patch(held._id, figures);
+    }
+    return null;
+  },
+});
+
+/** What the Topics screens read beside each topic's figures: each website's pages in each group and in all. */
+export const savePageCountsInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), groups: v.array(v.object({ key: v.string(), pages: v.array(v.number()) })), all: v.array(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const pagesOf = new Map(args.groups.map((group) => [group.key, group.pages]));
+    for (const group of await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", args.buildId)).take(MOST_GROUPS)) {
+      const pages = pagesOf.get(group.key);
+      if (pages) await ctx.db.patch(group._id, { pages });
+    }
+    await ctx.db.patch(args.buildId, { pages: args.all });
+    return null;
+  },
+});
+
+/** Each topic's missing keywords and links, for a build made before they were saved (`topicMapRun.fillScreenFigures`). */
+export const patchTopicExtrasInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), topics: v.array(v.object({ key: v.string(), missing: v.number(), missingVolume: v.number(), links: v.array(v.object({ key: v.string(), shared: v.number() })) })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const { key, ...extra } of args.topics) {
+      const held = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId).eq("key", key)).first();
+      if (held) await ctx.db.patch(held._id, extra);
+    }
+    return null;
+  },
+});
+
+/** Each keyword's places, saved on its row for the keyword lists and a keyword's own page. */
+export const saveKeywordPlacesInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), keywords: v.array(v.object({ keyword: v.string(), places: v.array(v.object({ site: v.number(), position: v.number(), page: v.string() })) })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const { keyword, places } of args.keywords) {
+      const held = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId).eq("keyword", keyword)).first();
+      if (held) await ctx.db.patch(held._id, { places });
+    }
+    return null;
+  },
+});
+
+/** A named topic left with no keyword, such as a page group the AI later split, is taken out. */
+export const dropEmptyTopicsInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), keys: v.array(v.string()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const key of args.keys) {
+      const held = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId).eq("key", key)).first();
+      if (held) await ctx.db.delete(held._id);
+    }
+    return null;
+  },
+});
+
+/** How long a step may go without moving before it's begun again: past an action's ten minutes, with room. */
+const STEP_STALLED_MS = 13 * 60 * 1000;
+/** Times a stalled step is begun again before the build is called failed. */
+const MOST_RESTARTS = 2;
+
+const STEP_NAMES = { PLACE: "placing", LAND: "landing check", FINISH: "grouping", MAP: "mapping", READ: "page reading", MEASURE: "measuring", ADVISE: "advice", BRIEF: "briefs", PLAIN: "plainer words" } as const;
+
+/** A step begins: marked, and watched. */
+export const stepInternal = internalMutation({
+  args: {
+    buildId: v.id("insightTopicBuilds"),
+    stage: v.union(v.literal("PLACE"), v.literal("LAND"), v.literal("FINISH"), v.literal("MAP"), v.literal("READ"), v.literal("MEASURE"), v.literal("ADVISE"), v.literal("BRIEF"), v.literal("PLAIN")),
+    /** How long the next step waits before it starts, while the AI is too busy: the watch allows for it. */
+    waitMs: v.optional(v.number()),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const stepAt = Date.now();
+    await ctx.db.patch(args.buildId, { stage: args.stage, stepAt });
+    await ctx.scheduler.runAfter(STEP_STALLED_MS + (args.waitMs ?? 0), internal.topicMap.watchBuild, { buildId: args.buildId, stepAt });
+    return null;
+  },
+});
+
+/**
+ * A step that never handed on, begun again where it stopped: placing reads what's still to place, and finishing
+ * saves its groups afresh. A build that stalls a third time is failed, saying so, rather than left running.
+ */
+export const watchBuild = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), stepAt: v.number() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build || build.status !== "RUNNING" || build.stepAt !== args.stepAt) return null;
+    const restarts = build.restarts ?? 0;
+    if (!build.stage || restarts >= MOST_RESTARTS) {
+      const why = build.stage ? `The ${STEP_NAMES[build.stage]} step stopped ${restarts + 1} times without handing on.` : "The first step stopped without handing on.";
+      await ctx.db.patch(args.buildId, { status: "FAILED", why, finishedAt: Date.now() });
+      if (build.runId) await ctx.scheduler.runAfter(0, internal.roleRuns.finishRoleRun, { runId: build.runId, status: "FAILED", summary: why });
+      return null;
+    }
+    await ctx.db.patch(args.buildId, { restarts: restarts + 1 });
+    const step = { PLACE: internal.topicMapRun.placeStep, LAND: internal.topicMapRun.landStep, FINISH: internal.topicMapRun.finishStep, MAP: internal.topicMapRun.mapStep, READ: internal.topicMapRun.readStep, MEASURE: internal.topicMapRun.measureStep,
+      ADVISE: internal.topicAdviceRun.adviseStep, BRIEF: internal.topicAdviceRun.briefStep, PLAIN: internal.topicAdviceRun.plainStep }[build.stage];
+    await ctx.scheduler.runAfter(0, step, { buildId: args.buildId });
+    return null;
+  },
+});
+
+export const saveTopicsInternal = internalMutation({
+  args: {
+    buildId: v.id("insightTopicBuilds"),
+    topics: v.array(v.object({
+      key: v.string(), name: v.string(), groupKey: v.string(), inBusiness: v.boolean(), from: v.union(v.literal("PAGES"), v.literal("AI")),
+      keywords: v.number(), volume: v.number(), sites: v.array(topicSiteFiguresValidator),
+    })),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const topic of args.topics) await ctx.db.insert("insightTopics", { buildId: args.buildId, ...topic });
+    return null;
+  },
+});
+
+export const saveKeywordsInternal = internalMutation({
+  args: { buildId: v.id("insightTopicBuilds"), keywords: v.array(v.object({ keyword: v.string(), topicKey: v.optional(v.string()), leftOut: v.optional(topicLeftOutValidator), volume: v.number(), byAi: v.optional(v.boolean()) })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    for (const keyword of args.keywords) await ctx.db.insert("insightTopicKeywords", { buildId: args.buildId, ...keyword });
+    return null;
+  },
+});
+
+export const finishBuildInternal = internalMutation({
+  args: {
+    buildId: v.id("insightTopicBuilds"),
+    /** Absent: still running, saving only the day Visibility checked the keywords, or the counts once the topics are saved. */
+    status: v.optional(v.union(v.literal("DONE"), v.literal("FAILED"))),
+    why: v.optional(v.string()),
+    rankedOn: v.optional(v.string()),
+    /** The tracked websites with no rankings saved yet, read with the keywords. */
+    notChecked: v.optional(v.array(v.string())),
+    /** Each website's oldest and newest check among the places saved, in the order of the build's websites. */
+    checkDays: v.optional(v.array(checkDaysValidator)),
+    counts: v.optional(v.object({ keywords: v.number(), topics: v.number(), groups: v.number(), brand: v.number(), unrelated: v.number(), byPages: v.number(), byAi: v.number() })),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return null;
+    if (!args.status) {
+      await ctx.db.patch(args.buildId, {
+        ...(args.rankedOn ? { rankedOn: args.rankedOn } : {}),
+        ...(args.notChecked ? { notChecked: args.notChecked } : {}),
+        ...(args.checkDays ? { checkDays: args.checkDays } : {}),
+        ...(args.counts ?? {}),
+      });
+      return null;
+    }
+    const run = build.runId ? await ctx.db.get(build.runId) : null;
+    await ctx.db.patch(args.buildId, {
+      status: args.status,
+      ...(args.why ? { why: args.why } : {}),
+      ...(args.rankedOn ? { rankedOn: args.rankedOn } : {}),
+      ...(args.counts ?? {}),
+      ...(typeof run?.costUsd === "number" ? { costUsd: run.costUsd } : {}),
+      finishedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** Builds kept for a website: a year and the month before it, so each month has its month a year back. */
+const BUILDS_KEPT_DAYS = 13 * 31;
+/** A failed build is kept a month, to read why. */
+const FAILED_KEPT_DAYS = 31;
+
+/**
+ * A website's builds past keeping, cleared with their groups, topics and keywords, a part at a time: called after each
+ * new build, and again by itself until none is left.
+ */
+export const clearOldBuilds = internalMutation({
+  args: { companyWebsiteId: v.id("companyWebsites") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const now = Date.now();
+    const builds = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).order("asc").take(50);
+    const old = builds.find((build) => build.status !== "RUNNING" && now - build.startedAt > (build.status === "FAILED" ? FAILED_KEPT_DAYS : BUILDS_KEPT_DAYS) * 86_400_000);
+    if (!old) return null;
+    let left = SAVE_CHUNK * 4;
+    for (const table of ["insightTopicKeywords", "insightTopics", "insightTopicGroups", "insightSubtopics", "insightTopicParts", "insightTopicPlans", "insightTopicAdvice"] as const) {
+      const rows = table === "insightTopicKeywords"
+        ? await ctx.db.query(table).withIndex("by_build_keyword", (q) => q.eq("buildId", old._id)).take(left)
+        : table === "insightTopics"
+          ? await ctx.db.query(table).withIndex("by_build_key", (q) => q.eq("buildId", old._id)).take(left)
+          : table === "insightSubtopics" || table === "insightTopicParts" || table === "insightTopicPlans" || table === "insightTopicAdvice"
+            ? await ctx.db.query(table).withIndex("by_build_topic", (q) => q.eq("buildId", old._id)).take(left)
+            : await ctx.db.query(table).withIndex("by_build", (q) => q.eq("buildId", old._id)).take(left);
+      for (const row of rows) await ctx.db.delete(row._id);
+      left -= rows.length;
+      if (left <= 0) break;
+    }
+    if (left > 0) await ctx.db.delete(old._id);
+    await ctx.scheduler.runAfter(0, internal.topicMap.clearOldBuilds, args);
+    return null;
+  },
+});
+
+/** Own websites read after a collection, at most. */
+const OWNERS_READ = 200;
+/** How long after a collection ends the sorting starts: its last answers are filed and its rebuilds released by then. */
+const AFTER_COLLECTION_MS = 15 * 60 * 1000;
+
+/**
+ * After a company's monthly collection: each of its own websites collected is sorted into topics again, once a month,
+ * while Insights is on for the company (Anthony, 6 December 2026: "Monthly"). It reads what Visibility saved and buys
+ * nothing. The AI cost about $1.60 the first month for the first website built, against 7 tracked websites, 4,160 keywords (6
+ * December 2026), and less after, as last month's places carry on.
+ */
+export const afterCompanyCollection = internalMutation({
+  args: { cycleId: v.id("seoCollectionCycles") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const cycle = await ctx.db.get(args.cycleId);
+    if (!cycle) return null;
+    if (!(await insightsOn(ctx, cycle.companyId))) return null;
+    const month = new Date().toISOString().slice(0, 7);
+    const holds = await ctx.db.query("companyWebsites").withIndex("by_company", (q) => q.eq("companyId", cycle.companyId)).take(OWNERS_READ);
+    for (const hold of holds) {
+      if (isTrackedHold(hold) || hold.collectionEnabled === false) continue;
+      // Only a website this collection checked: a company's websites each have their own day, and one built on another's
+      // day would be built from last month's rankings, then skipped on its own day as built this month.
+      const collected = await ctx.db
+        .query("seoCycleLines")
+        .withIndex("by_company_website", (q) => q.eq("companyId", cycle.companyId).eq("websiteId", hold.websiteId).gte("createdAt", cycle.startedAt))
+        .first();
+      if (!collected) continue;
+      const latest = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", hold._id)).order("desc").first();
+      if (latest && latest.month === month && latest.status !== "FAILED") continue;
+      await ctx.scheduler.runAfter(AFTER_COLLECTION_MS, internal.topicMapRun.buildTopicMap, { companyWebsiteId: hold._id, month });
+    }
+    return null;
+  },
+});

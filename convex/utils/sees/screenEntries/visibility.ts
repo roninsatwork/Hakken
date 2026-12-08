@@ -86,6 +86,13 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: LINKS_KEYWORDS_NEVER,
   },
+  // Tracked searches joined Organic search on 5 December 2026 (clients-mix-build-plan-2026-12-05.md): the company's own
+  // searches, which it adds, pauses and stops there. Its rules in `own/visibilityLinks.ts`.
+  "visibility.keywordsTracked": {
+    about: "Keywords › Tracked searches: the Google searches this company checks every month for this website, each with its place on Google at the newest check, how it stands and the day it was last checked; some may be paused",
+    parts: ["the table: each search with its place on Google, how it stands (top 3, page one, dropping, dropped out, below page one, not found yet, paused) and the day it was last checked"],
+    never: [...LINKS_KEYWORDS_NEVER, "the dates chosen: this page has no dates menu, and shows each search at its newest check", "what tracking a search costs"],
+  },
   "visibility.keywordsStructure": {
     about: "Keywords › Site structure: the website's sections, each with its pages, searches, top-three places and estimated visitors",
     parts: ["the sections as a map, each sized by its searches", "the table: each section with its pages, searches, top three and estimated visitors"],

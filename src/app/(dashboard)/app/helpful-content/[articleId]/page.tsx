@@ -13,14 +13,15 @@ import { LearnShell } from "../../_learn/LearnShell";
 import { LIST_HEADING, StoryList } from "../../_learn/StoryParts";
 import { useTopicNames } from "../../_learn/useTopicNames";
 import { StoryKicker } from "../../news/_components/NewsStory";
-import { HelpfulBody, helpfulStory, type HelpfulArticle } from "../_components/HelpfulArticle";
+import { AskAboutArticle, HelpfulWhole, helpfulStory, type HelpfulArticle } from "../_components/HelpfulArticle";
 import { useCountReading } from "../../_learn/useReading";
 
 /**
  * One Helpful content article on its own page (docs/plans/active/insights-
- * helpful-content-plan.md, IH7, board 2): Hakken's summary, what it means, its
- * facts, the original in a new tab, Ask Hakken about it, and more on its
- * topic. A draft, or one taken down, reads as not here.
+ * helpful-content-plan.md, IH7, board 2; the whole article since
+ * helpful-content-whole-article-2026-12-06.md): the TL;DR, what it means, the
+ * credit with the original in a new tab, the whole article, Ask Hakken about
+ * it, and more on its topic. A draft, or one taken down, reads as not here.
  */
 export default function HelpfulArticlePage() {
   const t = useTranslations("learn.helpful");
@@ -53,9 +54,12 @@ export default function HelpfulArticlePage() {
     <LearnShell current={article.topic ? `helpful-${article.topic}` : "helpful"} header={<DetailHeader back={back} icon={icon} title={article.title} />}>
       <article className="flex flex-col gap-5">
         <StoryKicker kind="HELPFUL" sourceName={article.publication} publishedAt={article.addedAt} />
-        <HelpfulBody article={article} />
+        <HelpfulWhole article={article} />
       </article>
       <div ref={endRef} aria-hidden="true" />
+      <p className="text-[13px] text-secondary">
+        <AskAboutArticle article={article} />
+      </p>
       <MoreOnTopic article={article} />
     </LearnShell>
   );

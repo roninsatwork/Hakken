@@ -28,9 +28,9 @@ import { CLARITY_COLLECTOR } from "./utils/clarityCollectorAgent";
 
 export const SOURCES = ["SEARCH_CONSOLE", "GOOGLE_ANALYTICS", "BING", "CLARITY"] as const;
 export type Source = (typeof SOURCES)[number];
-const sourceValidator = v.union(v.literal("SEARCH_CONSOLE"), v.literal("GOOGLE_ANALYTICS"), v.literal("BING"), v.literal("CLARITY"));
+export const sourceValidator = v.union(v.literal("SEARCH_CONSOLE"), v.literal("GOOGLE_ANALYTICS"), v.literal("BING"), v.literal("CLARITY"));
 
-const SOURCE_NAMES: Record<Source, string> = {
+export const SOURCE_NAMES: Record<Source, string> = {
   SEARCH_CONSOLE: "Search Console",
   GOOGLE_ANALYTICS: "Google Analytics",
   BING: "Bing Webmaster",
@@ -46,10 +46,10 @@ const COLLECTOR_KEYS: Record<Source, string> = {
 };
 
 /** A connection as the page shows it. */
-const stateValidator = v.union(v.literal("NOT_CONNECTED"), v.literal("SETTING_UP"), v.literal("CONNECT_AGAIN"), v.literal("CONNECTED"));
-type State = "NOT_CONNECTED" | "SETTING_UP" | "CONNECT_AGAIN" | "CONNECTED";
+export const stateValidator = v.union(v.literal("NOT_CONNECTED"), v.literal("SETTING_UP"), v.literal("CONNECT_AGAIN"), v.literal("CONNECTED"));
+export type State = "NOT_CONNECTED" | "SETTING_UP" | "CONNECT_AGAIN" | "CONNECTED";
 
-function stateOf(status: string | undefined): State {
+export function stateOf(status: string | undefined): State {
   if (!status || status === "DISCONNECTED") return "NOT_CONNECTED";
   if (status === "CONNECTED") return "CONNECTED";
   if (status === "NEEDS_RECONNECT") return "CONNECT_AGAIN";
@@ -63,7 +63,7 @@ type Connection =
   | Doc<"bingConnections">
   | Doc<"clarityConnections">;
 
-async function connectionOf(ctx: { db: QueryCtx["db"] }, source: Source, holdId: Id<"companyWebsites">): Promise<Connection | null> {
+export async function connectionOf(ctx: { db: QueryCtx["db"] }, source: Source, holdId: Id<"companyWebsites">): Promise<Connection | null> {
   switch (source) {
     case "SEARCH_CONSOLE":
       return await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
@@ -208,29 +208,37 @@ export const setSourceOn = superAdminMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold) throw appError("NOT_FOUND", "Website not found");
-    const connection = await connectionOf(ctx, args.source, hold._id);
-    if (!connection || stateOf(connection.status) === "NOT_CONNECTED") {
-      throw appError("NOT_FOUND", `${SOURCE_NAMES[args.source]} is not connected for this website.`);
-    }
-    const patch = { switchedOff: args.on ? undefined : true, updatedAt: Date.now() };
-    switch (args.source) {
-      case "SEARCH_CONSOLE":
-        await ctx.db.patch(connection._id as Id<"searchConsoleConnections">, patch);
-        break;
-      case "GOOGLE_ANALYTICS":
-        await ctx.db.patch(connection._id as Id<"googleAnalyticsConnections">, patch);
-        break;
-      case "BING":
-        await ctx.db.patch(connection._id as Id<"bingConnections">, patch);
-        break;
-      case "CLARITY":
-        await ctx.db.patch(connection._id as Id<"clarityConnections">, patch);
-        break;
-    }
-    await audit(ctx, hold, "SET_WEBSITE_SOURCE_ON", { source: args.source, on: args.on });
+    await switchSourceOn(ctx, hold, args.source, args.on, ctx.userId);
     return null;
   },
 });
+
+/**
+ * One connected source switched on or off, audited: Admin's switch and a client's own (`siteSettings.setMySourceOn`)
+ * both come here. Nothing is booked either way: the collector skips a source switched off.
+ */
+export async function switchSourceOn(ctx: MutationCtx, hold: Doc<"companyWebsites">, source: Source, on: boolean, userId: Id<"users">, from?: string) {
+  const connection = await connectionOf(ctx, source, hold._id);
+  if (!connection || stateOf(connection.status) === "NOT_CONNECTED") {
+    throw appError("NOT_FOUND", `${SOURCE_NAMES[source]} is not connected for this website.`);
+  }
+  const patch = { switchedOff: on ? undefined : true, updatedAt: Date.now() };
+  switch (source) {
+    case "SEARCH_CONSOLE":
+      await ctx.db.patch(connection._id as Id<"searchConsoleConnections">, patch);
+      break;
+    case "GOOGLE_ANALYTICS":
+      await ctx.db.patch(connection._id as Id<"googleAnalyticsConnections">, patch);
+      break;
+    case "BING":
+      await ctx.db.patch(connection._id as Id<"bingConnections">, patch);
+      break;
+    case "CLARITY":
+      await ctx.db.patch(connection._id as Id<"clarityConnections">, patch);
+      break;
+  }
+  await audit({ ...ctx, userId }, hold, "SET_WEBSITE_SOURCE_ON", { source, on, ...(from ? { from } : {}) });
+}
 
 /**
  * Rankings and AI answers switched on or off for one website: its own switch,

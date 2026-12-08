@@ -10,6 +10,7 @@ import { cn } from "@/src/ui/lib/utils";
 import { useCanWriteHere } from "./AccessLevel";
 import { pageSlots } from "./pagination";
 import { Select } from "./Select";
+import { Tooltip } from "./Tooltip";
 
 type AdminSearchBarProps = {
   value: string;
@@ -316,19 +317,22 @@ export function RowIconButton({
 
   if (!canWriteHere && !navigates) return null;
 
+  // The app's own hover tip, shown at once, where the browser's `title` came late and looked different in every
+  // browser (Anthony, 5 December 2026, of a row's icons: "there are also no hover states for important functionality").
   return (
-    <Button
-      variant="icon"
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-      className={tone === "danger" ? "hover:bg-red-500/10 hover:text-red-500" : undefined}
-      title={label}
-      aria-label={label}
-    >
-      {children}
-    </Button>
+    <Tooltip label={label} align="end">
+      <Button
+        variant="icon"
+        onClick={(event) => {
+          event.stopPropagation();
+          onClick();
+        }}
+        className={tone === "danger" ? "hover:bg-red-500/10 hover:text-red-500" : undefined}
+        aria-label={label}
+      >
+        {children}
+      </Button>
+    </Tooltip>
   );
 }
 

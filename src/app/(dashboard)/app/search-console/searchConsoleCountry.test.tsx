@@ -494,12 +494,13 @@ describe("charts in the dates and step chosen (2026-10-04)", () => {
       "searchConsoleLists:searchConsoleListPage": LIST,
       "searchConsolePeriods:searchConsoleChartFigures": {
         periods: [{ start: "2026-09-21", lastDay: "2026-09-26", days: 6, length: 7, top3: 1, top10: 2, top20: 0, rest: 3, brandClicks: 0, otherClicks: 0 }],
-        step: "week", byWeek: true, reach: null, chartWeeks: 16, notReady: false, preparing: false, notBuilt: false,
+        step: "week", byWeek: true, dayFrom: "2026-06-29", reach: null, chartWeeks: 16, notReady: false, preparing: false, notBuilt: false,
       },
     });
     render(<SearchConsoleBandsPage />);
     expect(askedOf("searchConsoleChartFigures").at(-1)).toMatchObject({ from: "2025-09-27", to: "2026-09-26", step: "day" });
-    expect(screen.getByText("searchConsole.chart.byWeek")).toBeInTheDocument();
+    // Names the first day held as a day (7 December 2026).
+    expect(screen.getByText(/^searchConsole\.chart\.byWeek .*29/)).toBeInTheDocument();
   });
 
   it("Position bands says how far the charts reach when the dates go further", () => {

@@ -10,6 +10,7 @@ import {
   ComposedChart,
   DefaultLegendContent,
   LabelList,
+  ReferenceDot,
   Legend,
   Line,
   Pie,
@@ -205,7 +206,13 @@ export function SiteLineChart({
   readout,
   formatScale = formatCompact,
   pointDots = true,
+  keyless = false,
 }: {
+  /**
+   * No key under the chart, as its hover names every line: the SEO Report draws none (Anthony, 6 December 2026: "i dont
+   * want these labels if we have hover states on any chart"). Off, the key is drawn as before.
+   */
+  keyless?: boolean;
   /**
    * Whether a short line (two checks) marks its points with dots. Off draws plain lines, as Search Console's charts do,
    * and only a single point keeps its dot so it still shows (Generative Search's Mentions; Anthony picked "2, no dots"
@@ -316,7 +323,7 @@ export function SiteLineChart({
               filterNull={!keepEmptyRows}
               content={readout ? <ChartReadoutTooltip title={google.readoutTitle} render={readout} /> : <ChartTooltip title={google.readoutTitle} formatValue={formatValue} seriesLabel={seriesLabel} />}
             />
-            <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={inSeriesOrder(series)} content={lineLegend(google, updateKey, marked)} />
+            {keyless ? null : <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={inSeriesOrder(series)} content={lineLegend(google, updateKey, marked)} />}
             {filled ? (
               <Area
                 yAxisId={axisOf(filled)}
@@ -430,7 +437,14 @@ export function SiteBarChart({
   faded,
   readout,
   named = false,
+  zeros = false,
+  keyless = false,
 }: {
+  /**
+   * No key under the chart, as its hover names every bar: the SEO Report draws none (Anthony, 6 December 2026: "i dont
+   * want these labels if we have hover states on any chart"). Off, the key is drawn as before.
+   */
+  keyless?: boolean;
   data: Array<Record<string, unknown>>;
   series: SiteSeries[];
   xKey?: string;
@@ -489,6 +503,14 @@ export function SiteBarChart({
    * chart drawn so, extended here rather than drawn again.
    */
   line?: SiteSeries & { domain?: [number, number]; formatScale?: (value: number) => string };
+  /**
+   * Upright bars with `labels` only: a nought written where its bar would stand, as `labels` words it. The chart
+   * library draws no bar for a nought, so an empty column read as a website left out, not one checked and found with
+   * none (Anthony, 7 December 2026, of kyan.com on "Who covers these topics": "Write 0"). Bars side by side draw a
+   * nought as a sliver with its 0 over it, and stacked bars write each column's total over it, 0 included (a group's
+   * websites, drawn and built on 7 December 2026, "jsut uilc it").
+   */
+  zeros?: boolean;
 }) {
   const scale = formatScale ? { allowDecimals: true, tickFormatter: formatScale } : { allowDecimals: false, tickFormatter: formatCompact };
   // Bars along compare named things; upright bars may run over dates.
@@ -496,6 +518,9 @@ export function SiteBarChart({
   // How wide the chart is drawn, for an axis of months worded to the room each bar has.
   const [drawnWidth, setDrawnWidth] = useState(0);
   const months = !horizontal && data.length > 0 && data.every((row) => typeof row.month === "string");
+  // Bars side by side with `zeros`: a nought gets a sliver of a bar, so its 0 is written where the bar stands and each
+  // series' labels count every row.
+  const sideNoughts = zeros && !!labels && !stacked && !horizontal && series.length > 1;
   // Each series' figures, worked out here and drawn the same way between draws: the chart library layers
   // each label list and re-layers it when its drawing changes, which looped on a split chart's rivals
   // (2026-10-12). A series with no figure to write gets no label list at all.
@@ -506,7 +531,7 @@ export function SiteBarChart({
   const labelWords = JSON.stringify(labels ? series.map((entry) => [entry.key, data.map((row) => {
     const value = Number(row[entry.key]);
     return Number.isFinite(value) ? labels(value, entry.key, row) : null;
-  }), drawnRows(data, entry.key)]) : []);
+  }), sideNoughts ? data.map((_, at) => at) : drawnRows(data, entry.key)]) : []);
   const labelContents = useMemo(() => new Map((JSON.parse(labelWords) as Array<[string, Array<string | null>, number[]]>).map(([key, words, drawn]) => {
     const widest = words.reduce((most, word) => Math.max(most, word?.length ?? 0), 0);
     return [key, widest > 0 ? barLabel((_value, index) => words[drawn[index] ?? index] ?? null, { horizontal, stacked, widest }) : null] as const;
@@ -517,6 +542,22 @@ export function SiteBarChart({
     const widest = (JSON.parse(labelWords) as Array<[string, Array<string | null>, number[]]>).reduce((most, [, words]) => Math.max(most, ...words.map((word) => word?.length ?? 0)), 0);
     return Math.max(BAR_LABEL_ROOM, Math.ceil(widest * LABEL_LETTER) + 12);
   }, [labelWords]);
+  // The noughts `zeros` writes: one series' rows at nought, worded by `labels`, where each name has its own column.
+  const only = series.length === 1 ? series[0] : null;
+  const noughts = zeros && labels && only && !horizontal && !stacked
+    ? data.flatMap((row, at) => {
+      const text = Number(row[only.key]) === 0 ? labels(0, only.key, row) : null;
+      return text ? [{ at, text }] : [];
+    })
+    : [];
+  // A stacked column's total written over it, 0 included, as `labels` words it with the key "whole".
+  const wholes = zeros && labels && stacked && !horizontal
+    ? data.flatMap((row, at) => {
+      const whole = series.reduce((sum, entry) => sum + (Number(row[entry.key]) || 0), 0);
+      const text = labels(whole, "whole", row);
+      return text ? [{ at, text, whole }] : [];
+    })
+    : [];
   if (line && !horizontal) return <BarLineChart data={data} series={series} line={line} xKey={xKey} height={height} scale={scale} google={google} formatValue={formatValue} seriesLabel={seriesLabel} />;
   const barsPerRow = stacked ? 1 : series.length;
   const rowHeight = barsPerRow * ALONG_BAR + (barsPerRow - 1) * ALONG_BAR_GAP + ALONG_ROW_SPACE;
@@ -539,7 +580,7 @@ export function SiteBarChart({
             layout={horizontal ? "vertical" : "horizontal"}
             barSize={horizontal ? ALONG_BAR : undefined}
             barGap={horizontal ? ALONG_BAR_GAP : undefined}
-            margin={{ top: labels && !horizontal && !stacked ? 20 : 8, right: labels && horizontal ? (stacked ? BAR_LABEL_ROOM : labelRoom) : 8, bottom: 0, left: horizontal ? 8 : 0 }}
+            margin={{ top: labels && !horizontal && (!stacked || wholes.length > 0) ? 20 : 8, right: labels && horizontal ? (stacked ? BAR_LABEL_ROOM : labelRoom) : 8, bottom: 0, left: horizontal ? 8 : 0 }}
           >
             {rowLines ? (
               <CartesianGrid vertical={false} horizontal horizontalCoordinatesGenerator={rowLines} stroke="currentColor" className="text-border-dim" />
@@ -575,7 +616,7 @@ export function SiteBarChart({
               cursor={CHART_CURSOR}
               content={readout ? <ChartReadoutTooltip title={google.readoutTitle} render={readout} /> : <ChartTooltip title={google.readoutTitle} formatValue={formatValue} seriesLabel={seriesLabel} />}
             />
-            {series.length > 1 || (google.shown && updateKey) ? (
+            {!keyless && (series.length > 1 || (google.shown && updateKey)) ? (
               <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={inSeriesOrder(series)} content={updateKey ? googleLegend(google, { seriesShown: series.length > 1 }) : undefined} />
             ) : null}
             {series.map((entry) => (
@@ -586,6 +627,7 @@ export function SiteBarChart({
                 fill={entry.colour}
                 {...(entry.scale && horizontal ? { xAxisId: entry.scale } : {})}
                 stackId={stacked ? "stack" : undefined}
+                {...(sideNoughts ? { minPointSize: (value: number | undefined | null) => (Number(value) === 0 ? 1 : 0) } : {})}
                 radius={stacked ? 0 : 3}
                 activeBar={CHART_ACTIVE_BAR}
                 isAnimationActive={false}
@@ -595,6 +637,24 @@ export function SiteBarChart({
                   : null}
                 {labelContents.get(entry.key) ? <LabelList dataKey={entry.key} content={labelContents.get(entry.key)!} /> : null}
               </Bar>
+            ))}
+            {wholes.map(({ at, text, whole }) => (
+              <ReferenceDot
+                key={`whole-${at}`}
+                x={data[at][xKey] as string}
+                y={whole}
+                ifOverflow="visible"
+                shape={(dot) => <text x={Number(dot.cx ?? 0)} y={Number(dot.cy ?? 0) - 5} textAnchor="middle" fontSize={11} className="fill-foreground font-mono">{text}</text>}
+              />
+            ))}
+            {noughts.map(({ at, text }) => (
+              <ReferenceDot
+                key={at}
+                x={data[at][xKey] as string}
+                y={0}
+                ifOverflow="visible"
+                shape={(dot) => <text x={Number(dot.cx ?? 0)} y={Number(dot.cy ?? 0) - 5} textAnchor="middle" fontSize={11} className="fill-foreground font-mono">{text}</text>}
+              />
             ))}
             <GoogleUpdateMarkers google={google} />
           </BarChart>

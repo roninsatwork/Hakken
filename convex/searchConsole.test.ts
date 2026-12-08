@@ -680,7 +680,13 @@ describe("collecting", () => {
     const shown = (grain: string) => charted.filter((row) => row.grain === grain && row.top3 + row.top10 + row.top20 + row.rest > 0);
     expect(shown("WEEK").map((week) => [week.week, week.top3, week.top10, week.brandClicks, week.otherClicks])).toEqual([["2026-09-21", 0, 2, 0, 12]]);
     // Each day of the 60 kept (keep-less-history-plan.md, part 3); a first collection's weeks and months over all its 90.
+    // A day before the 60 read in this first collection keeps its row too (7 December 2026): Google sent none here.
     expect(charted.filter((row) => row.grain === "DAY")).toHaveLength(60);
+    // The SEO Report's weeks (7 December 2026): the searches 4th to 15th beside the top 3, and each page's clicks that week.
+    // Its two searches sit 3.5th: past the top 3, short of 4th, as Insights' `isNear` counts.
+    expect(shown("WEEK").map((week) => [week.week, week.top3, week.near])).toEqual([["2026-09-21", 0, 0]]);
+    expect(await t.query(internal.searchConsoleReportWeeks.pageWeek, { companyWebsiteId: siteId, week: "2026-09-21", pages: ["https://acme-shop.test/"] }))
+      .toMatchObject({ days: 6, rows: [{ page: "https://acme-shop.test/", clicks: 8 }] });
     expect(charted.filter((row) => row.grain === "MONTH").map((month) => [month.week, month.days])).toEqual([
       ["2026-06-01", 2], ["2026-07-01", 31], ["2026-08-01", 31], ["2026-09-01", 26],
     ]);

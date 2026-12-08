@@ -28,12 +28,15 @@ const KIND_COLOURS = [CHART_SERIES_ORANGE, CHART_SERIES_VIOLET, CHART_SERIES_TEA
 export function DashboardClarity({ siteId, period }: { siteId: Id<"companyWebsites">; period: MenuPeriod }) {
   const t = useTranslations("dashboard.clarity");
   const tm = useTranslations("dashboard.menus");
+  // The readout's words are Clarity's own, so a page's hover reads as it does on Clarity's Overview.
+  const tc = useTranslations("clarity.common");
   const [device, setDevice] = useSiteParam<ScrollDevice>("scrollDevice", "all", SCROLL_DEVICES);
   const list = useQuery(api.clarityScreens.clarityPagesList, { siteId, period, page: 1, rows: 8, ...(device === "all" ? {} : { device }) });
   const busiest = (list?.busiest ?? []).slice(0, 8);
   const kinds = [...new Set(busiest.map((page) => page.kindName ?? page.kind))];
   const colourOf = (kind: string) => KIND_COLOURS[kinds.indexOf(kind) % KIND_COLOURS.length];
   const average = list?.website.scroll ?? null;
+  const percent = (value: number | null) => (value === null ? "–" : `${Math.round(value)}%`);
   return (
     <ChartCard
       title={t("title")}
@@ -50,6 +53,11 @@ export function DashboardClarity({ siteId, period }: { siteId: Id<"companyWebsit
           visits: page.now.visits,
           scroll: page.now.scroll ?? 0,
           colour: colourOf(page.kindName ?? page.kind),
+          readout: [
+            { value: percent(page.now.scroll), label: tc("read") },
+            { value: formatNumber(page.now.visits), label: tc("visits") },
+            { value: percent(average), label: tc("wholeWebsite") },
+          ],
         }))}
         average={average}
         visitsWord={(count) => t("visits", { count, figure: formatNumber(count) })}

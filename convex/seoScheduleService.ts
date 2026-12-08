@@ -1,6 +1,6 @@
 import type { Expression, FilterBuilder, NamedTableInfo } from "convex/server";
 import { getNextWorkflowScheduleRunAt, shouldRunWorkflowSchedule } from "./workflowScheduleService";
-import { LAST_COLLECTION_DAY, collectionDayOf, monthlyCollectionInterval } from "./utils/collectionDay";
+import { LAST_COLLECTION_DAY, collectedThisMonth, collectionDayOf, monthlyCollectionInterval } from "./utils/collectionDay";
 import { appError } from "./utils/appError";
 import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -236,11 +236,14 @@ export function isWebsiteDue(
   const resolved = resolveWebsiteSchedule(companySchedule, website, now);
   if (!resolved.active || !resolved.intervalStr) return false;
 
-  return shouldRunWorkflowSchedule({
+  const due = shouldRunWorkflowSchedule({
     intervalStr: resolved.intervalStr,
     lastRunTs: lastPulledAt,
     now,
   });
+  // Once a calendar month at most: a day moved later in a month already collected was due again on its new day, and
+  // bought a second collection (clients-do-their-own-setup-plan-2026-12-05.md, item 5).
+  return due && !(collectionDayOf(resolved.intervalStr) !== null && collectedThisMonth(lastPulledAt, now));
 }
 
 /**

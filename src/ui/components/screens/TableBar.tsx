@@ -83,6 +83,7 @@ export function TableBar({
   children,
   actions,
   of,
+  counted = true,
 }: {
   /** The table's footer: its total, and whether the list is still on its way. */
   footer: Pick<PagedFooterSpec, "isLoading" | "totalCount">;
@@ -99,6 +100,12 @@ export function TableBar({
    * beside all it sends (backlinks-charts-plan-2026-12-01.md). Added to the shared bar rather than drawn beside it.
    */
   of?: number;
+  /**
+   * False leaves the count out, for a short list whose rows are all in plain sight (Anthony, 5 December 2026, of
+   * Settings → Your websites' "Websites 1 website": "we can see on the table there is only 1 website, remove it from
+   * the table header"). Only a table with a title can leave it out, as the title is then all the bar says.
+   */
+  counted?: boolean;
 }) {
   const t = useTranslations("ui.tableBar");
   const count = footer.isLoading ? "…" : of !== undefined ? t("of", { count: footer.totalCount, of }) : t(noun, { count: footer.totalCount });
@@ -109,7 +116,7 @@ export function TableBar({
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
             <h3 data-part-title className="text-[14px] font-medium tracking-wide text-foreground">{title}</h3>
             {/* Read out when a filter changes it. */}
-            <span aria-live="polite" className="text-[12px] text-secondary">{count}</span>
+            {counted ? <span aria-live="polite" className="text-[12px] text-secondary">{count}</span> : null}
           </div>
           {description ? <p className="mt-0.5 text-[12px] text-secondary">{description}</p> : null}
         </div>

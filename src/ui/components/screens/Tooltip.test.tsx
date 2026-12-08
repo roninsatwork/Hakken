@@ -56,3 +56,17 @@ describe("Tooltip at the window's edge", () => {
     }
   });
 });
+
+describe("Tooltip below a table's heading", () => {
+  it("sits under its heading, so the table's own box doesn't hide it", () => {
+    render(
+      <Tooltip side="below" label="Estimated searches a month">
+        <span tabIndex={0}>Volume</span>
+      </Tooltip>,
+    );
+    fireEvent.focus(screen.getByText("Volume"));
+    const tip = screen.getByRole("tooltip");
+    expect(tip.className).toContain("top-full");
+    expect(tip.style.transform).toContain(", 0)");
+  });
+});

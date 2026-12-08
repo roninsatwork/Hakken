@@ -105,7 +105,7 @@ export function KnowledgeLeadBody({ article }: { article: KnowledgeSummary }) {
   const link = `${ABOVE_PANEL} underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground`;
   return (
     <div className="flex flex-col gap-6">
-      {article.excerpt ? <p className="max-w-2xl text-[16.5px] leading-relaxed text-foreground/85">{article.excerpt}</p> : null}
+      {article.excerpt ? <p className="text-[16.5px] leading-relaxed text-foreground/85">{article.excerpt}</p> : null}
       <ArticleFacts facts={[topicName(article.topic), tArticle("readingTime", { minutes: readingMinutes(article.words) })]} />
       <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-secondary">
         <Link href={knowledgeHref(article._id)} className={`${link} inline-flex items-center gap-1.5`}>

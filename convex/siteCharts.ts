@@ -3,7 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { listHold, myRivals, requireMySite, type SiteReader } from "./siteAccess";
-import { checkStarts, dayBefore, latestBands, latestFigures, linkingWebsitesOf, overlayListAi, pointValidator, searchTotalOf, seriesFor, stepValidator, type Step } from "./siteFigures";
+import { checkStarts, dayBefore, hasFiled, latestBands, latestFigures, linkingWebsitesOf, overlayListAi, pointValidator, searchTotalOf, seriesFor, stepValidator, type Step } from "./siteFigures";
 
 /**
  * The figures behind the Sites charts: a site over time and its rivals beside it.
@@ -15,9 +15,6 @@ import { checkStarts, dayBefore, latestBands, latestFigures, linkingWebsitesOf, 
  * docs/plans/active/user-sites-plan.md, "Charts", and
  * docs/plans/active/private-tracking-lists-plan.md.
  */
-
-/** Rivals drawn as extra lines at once. More would be a chart nobody can read. */
-const MAX_OVERLAY_RIVALS = 5;
 
 const lineValidator = v.object({
   websiteId: v.id("websites"),
@@ -40,13 +37,17 @@ export const siteSeries = moduleQuery({
     to: v.string(),
     step: stepValidator,
     withRivals: v.optional(v.boolean()),
+    /**
+     * With `withRivals`, only this tracked website beside the site: a competitor's own page, which draws its line alone.
+     */
+    rival: v.optional(v.id("companyWebsites")),
   },
   returns: v.array(lineValidator),
   handler: async (ctx, args) => await readSiteSeries(ctx, args),
 });
 
 /** siteSeries's answer for the company the reader carries: the screen's, and Ask Hakken's Visibility read's (`assistantVisibilityReads.ts`, ask-hakken-every-chart-page-plan-2026-11-03.md, section 10). */
-export async function readSiteSeries(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; from: string; to: string; step: Step; withRivals?: boolean }) {
+export async function readSiteSeries(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; from: string; to: string; step: Step; withRivals?: boolean; rival?: Id<"companyWebsites"> }) {
   const site = await requireMySite(ctx, args.siteId);
   // Whose questions the AI figures come from: this company's own list for
   // the owned site. The owned site's line is its answers; every other
@@ -67,19 +68,14 @@ export async function readSiteSeries(ctx: SiteReader, args: { siteId: Id<"compan
   if (!args.withRivals) return lines;
 
   // Each rival from the place this site is read from: it is collected there,
-  // on this site's day, so the lines compare like with like. A group of
-  // more than five draws the five with the most traffic at their newest
-  // check, and the chart says so (4.11).
-  const group = await myRivals(ctx, site);
-  const rivals = group.length <= MAX_OVERLAY_RIVALS
-    ? group
-    : (await Promise.all(group.map(async (rival) => ({
-      rival,
-      traffic: (await latestFigures(ctx, rival.website._id, site.place)).metrics?.estimatedTraffic ?? -1,
-    }))))
-      .sort((left, right) => right.traffic - left.traffic || left.rival.website.host.localeCompare(right.rival.website.host))
-      .slice(0, MAX_OVERLAY_RIVALS)
-      .map((entry) => entry.rival);
+  // on this site's day, so the lines compare like with like. One with nothing
+  // filed yet is left out, and the chart names it (`rivalsNotChecked`). Every
+  // other tracked website gets a line, first added first. Five with the most
+  // traffic were drawn until 7 December 2026 (4.11), which left the rest off
+  // unnamed (Anthony, asked whether to draw them all: "Yes all").
+  const all = (await myRivals(ctx, site)).filter((rival) => !args.rival || rival.hold._id === args.rival);
+  const filed = await Promise.all(all.map((rival) => hasFiled(ctx, rival.website._id, site.place)));
+  const rivals = all.filter((_, at) => filed[at]);
   for (const rival of rivals) {
     lines.push({
       websiteId: rival.website._id,
@@ -103,6 +99,8 @@ const figuresValidator = v.object({
   backlinks: v.union(v.number(), v.null()),
   referringDomains: v.union(v.number(), v.null()),
   domainRank: v.union(v.number(), v.null()),
+  /** Searches whose AI Overview names the website, at its newest check: the SEO Report's fourth leaderboard. */
+  aiOverview: v.union(v.number(), v.null()),
 });
 
 /** The site and each tracked rival, side by side, as each stood at its newest check. */
@@ -133,6 +131,7 @@ export async function readSiteAndRivals(ctx: SiteReader, args: { siteId: Id<"com
       backlinks: latest.links?.backlinks ?? null,
       referringDomains: linkingWebsitesOf(latest.links),
       domainRank: latest.links?.domainRank ?? null,
+      aiOverview: latest.metrics?.aiOverviewRefs ?? null,
     };
   }));
 }

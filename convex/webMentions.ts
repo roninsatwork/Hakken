@@ -6,6 +6,8 @@ import type { PlannedCheck } from "./fanOutFirstCheckSteps";
 import { partIsOn } from "./collectionParts";
 import { readFanOutLimits } from "./fanOutLimits";
 import { holdBrandNames } from "./holdProfiles";
+import { trackedHoldsAgainst } from "./siteAccess";
+import { SEO_COMPETITORS_PER_WEBSITE } from "./seoCollectionPolicy";
 import { localPeriodStart } from "./dataForSeoLocalOperations";
 import {
   LINK_GAP_DAYS,
@@ -52,15 +54,6 @@ export const MENTION_KINDS = ["OTHER", "NEWS", "BLOG", "FORUM", "SHOP", "ORGANIS
 export const MENTION_TONES = ["NEUTRAL", "WELL", "BADLY"] as const;
 export const MENTION_ABOUT_DECISION = "discovery.mention-about";
 
-/** A company's rivals watched beside a website, as holds, first tracked first. */
-async function rivalHolds(ctx: Reader, hold: Doc<"companyWebsites">, limit: number): Promise<Doc<"companyWebsites">[]> {
-  const holds = await ctx.db
-    .query("companyWebsites")
-    .withIndex("by_company_against", (q) => q.eq("companyId", hold.companyId).eq("againstWebsiteId", hold.websiteId))
-    .take(limit);
-  return holds.filter(isTrackedHold);
-}
-
 /** What a website is searched by: its address, and its first name where it differs from it. */
 async function phrasesOf(ctx: Reader, hold: Doc<"companyWebsites">, website: Doc<"websites">): Promise<string[]> {
   const names = await holdBrandNames(ctx, hold._id);
@@ -80,7 +73,7 @@ export async function mentionSteps(
   const own = await ctx.db.get(hold.websiteId);
   if (!own) return [];
   const rivals: Array<{ hold: Doc<"companyWebsites">; website: Doc<"websites"> }> = [];
-  for (const rival of await rivalHolds(ctx, hold, limits.radarRivals)) {
+  for (const rival of await trackedHoldsAgainst(ctx, hold)) {
     const website = await ctx.db.get(rival.websiteId);
     if (website) rivals.push({ hold: rival, website });
   }
@@ -248,12 +241,19 @@ export function rowsOf(part: Doc<"webMentionParts">): MentionRow[] {
   }));
 }
 
+/**
+ * The most rival pairs a website can have: every two of the most websites it may track (`SEO_COMPETITORS_PER_WEBSITE`).
+ * The pairs were read 50 at a time until 7 December 2026, enough only for 10 tracked websites: past that a pair was
+ * never found again, so it was added twice and left off the screens.
+ */
+export const MOST_LINK_GAP_PAIRS = (SEO_COMPETITORS_PER_WEBSITE * (SEO_COMPETITORS_PER_WEBSITE - 1)) / 2;
+
 /** A rival pair's linking websites kept: replaced each month, written only when it moved. */
 export const writeLinkGap = internalMutation({
   args: { websiteId: v.id("websites"), rivals: v.array(v.string()), month: v.string(), domains: v.array(v.object({ domain: v.string(), strength: v.number() })) },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const pairs = await ctx.db.query("linkGapPairs").withIndex("by_website", (q) => q.eq("websiteId", args.websiteId)).take(50);
+    const pairs = await ctx.db.query("linkGapPairs").withIndex("by_website", (q) => q.eq("websiteId", args.websiteId)).take(MOST_LINK_GAP_PAIRS);
     const held = pairs.find((pair) => pair.rivals.join("|") === args.rivals.join("|"));
     const record = {
       websiteId: args.websiteId, rivals: args.rivals, month: args.month,

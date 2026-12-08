@@ -1,0 +1,23 @@
+// Sorts a topic's keywords into subtopics by meaning, standing in for Gemini (as the topics were). Rules run in order;
+// the first that fits a keyword wins. Keywords that differ only by wording (company, firm, agency) stay together.
+export const SUBTOPICS = [
+  // Kinds of app developer (Anthony, 6 December 2026: "app developers for fitness app - or react native app developers.
+  // Surely this is how we can topical authority when we cover all the sub topics"). They were topics of their own in Apps.
+  { id: "ios", name: "iOS app development", test: /\b(ios|iphone|ipad)\b/ },
+  { id: "reactnative", name: "React Native app development", test: /\breact native\b/ },
+  { id: "flutter", name: "Flutter app development", test: /\bflutter\b/ },
+  { id: "hybrid", name: "Hybrid app development", test: /\bhybrid\b/ },
+  { id: "cities", name: "App developers in other UK cities", test: /\b(birmingham|glasgow|liverpool|manchester|leeds|bristol|edinburgh)\b/ },
+  { id: "android", name: "Android app development", test: /\bandroid\b/ },
+  { id: "best", name: "The best app development companies", test: /\b(best|top|good|top rated)\b/ },
+  { id: "london", name: "App developers in London", test: /\b(london|near me)\b/ },
+  { id: "web", name: "Web app development", test: /\b(web ?apps?|webapp|web applications?|application web|website|web and|web &|web mobile|development application web|website development)\b|app\/website/ },
+  { id: "design", name: "App design", test: /\bdesign(er|ers)?\b/ },
+  { id: "custom", name: "Custom app development", test: /\bcustom(ized)?\b/ },
+  { id: "hire", name: "Hiring an app developer", test: /\bhire\b/ },
+  { id: "services", name: "App development services", test: /\bservices?\b/ },
+  { id: "business", name: "Apps for businesses", test: /\b(business|businesses|corporate|for companies|company app development|startups?)\b/ },
+  { id: "software", name: "App development software", test: /\b(software|platform)\b/ },
+  { id: "companies", name: "App development companies", test: /./ },
+];
+export const subtopicOf = (keyword) => SUBTOPICS.find((subtopic) => subtopic.test.test(keyword.toLowerCase())).id;

@@ -37,6 +37,25 @@ const ROUTE_SECTIONS: Record<string, MenuFeature> = {
   "hakken-tasks": "hakkenTasks",
 };
 
+/**
+ * Settings' copies of a section's tracked pages (docs/plans/active/clients-mix-build-plan-2026-12-05.md): Tracked searches
+ * and Tracked websites are Visibility's, Tracked questions Generative Search's. Each folder's layout closes the copy with
+ * its section (`TrackedSectionGate`), so what it shows is that section's. The last test holds each layout to that gate.
+ */
+const SETTINGS_TRACKED = "src/app/(dashboard)/app/settings/websites/[siteId]/(tracked)/";
+const SETTINGS_COPIES: Record<string, MenuFeature> = {
+  "tracked-searches": "visibility",
+  "tracked-websites": "visibility",
+  "tracked-questions": "generativeSearch",
+};
+
+/** The section a page or layout is in: its route's, or a Settings copy's. */
+function sectionOfPage(page: string): MenuFeature | undefined {
+  const route = ROUTE_SECTIONS[page.match(/^src\/app\/\(dashboard\)\/app\/([^/]+)\//)?.[1] ?? ""];
+  if (route) return route;
+  return page.startsWith(SETTINGS_TRACKED) ? SETTINGS_COPIES[page.slice(SETTINGS_TRACKED.length).split("/")[0] ?? ""] : undefined;
+}
+
 /** A section's own files, by name, for the functions no page shows yet. */
 const FILE_SECTIONS: [RegExp, MenuFeature][] = [
   [/^googleAnalytics[A-Z]/, "googleAnalytics"],
@@ -87,7 +106,7 @@ const importsOf = new Map(pageFiles.map((file) => [file, [...(text.get(file) ?? 
 /** For every file, the sections whose pages show it and the open pages that do. */
 const shownOn = new Map(pageFiles.map((file) => [file, { sections: new Set<MenuFeature>(), open: new Set<string>() }]));
 for (const page of pageFiles.filter((file) => /^src\/app\/(.*\/)?(page|layout)\.tsx?$/.test(file) && !file.startsWith("src/app/(dashboard)/admin/"))) {
-  const pageSection = ROUTE_SECTIONS[page.match(/^src\/app\/\(dashboard\)\/app\/([^/]+)\//)?.[1] ?? ""];
+  const pageSection = sectionOfPage(page);
   // Each file with the section it's shown on: the page's, or, past one of the Dashboard's switched parts, that part's.
   const seen = new Set([`${page}|${pageSection ?? ""}`]);
   const stack: Array<[string, MenuFeature | undefined]> = [[page, pageSection]];
@@ -190,6 +209,18 @@ describe("a switched-off section is refused on the server", () => {
         return drawn === 0 || drawn !== behind ? [`${DASHBOARD_PAGE}: <${name}> is drawn outside on(MENU_FEATURES.${section})`] : [];
       });
     });
+    expect(faults, faults.join("\n")).toEqual([]);
+  });
+
+  test("Settings' copy of a section's tracked page closes with that section", () => {
+    const faults = Object.entries(SETTINGS_COPIES).flatMap(([folder, section]) => {
+      const layout = `${SETTINGS_TRACKED}${folder}/layout.tsx`;
+      if (!known.has(layout)) return [`${layout} is missing: Settings' copy of ${folder} must close with ${section}`];
+      return readRepoFile(layout).includes(`<TrackedSectionGate section={MENU_FEATURES.${section}}>`) ? [] : [`${layout} doesn't close with MENU_FEATURES.${section}`];
+    });
+    // Every tracked folder in Settings is one the check knows, so a new copy can't sit outside a section's gate.
+    const folders = new Set(files.filter((file) => file.startsWith(SETTINGS_TRACKED)).map((file) => file.slice(SETTINGS_TRACKED.length).split("/")).filter((parts) => parts.length > 1).map((parts) => parts[0]));
+    for (const folder of folders) if (!(folder in SETTINGS_COPIES)) faults.push(`${SETTINGS_TRACKED}${folder} isn't in SETTINGS_COPIES: name its section`);
     expect(faults, faults.join("\n")).toEqual([]);
   });
 

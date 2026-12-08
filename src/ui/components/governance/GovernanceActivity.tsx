@@ -12,6 +12,8 @@ import type { RiskMix } from "@/convex/governanceActivityService";
 import { RISK_COLOURS, RUN_OUTCOME_COLOURS, SIDE_EFFECT_COLOURS } from "./governanceColours";
 import { OPENING_PERIOD, type MenuPeriod } from "@/convex/utils/calendarPeriods";
 import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
+import { HoverArea, useHoverReadout } from "@/src/app/(dashboard)/app/sites/_components/HoverReadout";
 
 const GovernanceRunsChart = dynamic(() =>
   import("./GovernanceRunsChart").then((module) => module.GovernanceRunsChart),
@@ -59,25 +61,41 @@ type Segment = { key: string; label: string; value: number; colour: string };
  * off the width of a segment is guesswork, so every segment repeats itself in
  * words with its count.
  */
-function ProportionBar({ segments, empty }: { segments: Segment[]; empty: string }) {
+function ProportionBar({ segments, empty, shareWord }: { segments: Segment[]; empty: string; shareWord: (share: number) => string }) {
   const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  // Each segment answers the mouse with its count, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").
+  const { hover, bind } = useHoverReadout<string>();
 
   return (
     <div>
-      <div className="flex h-[22px] gap-[2px] overflow-hidden rounded-[4px]">
-        {total === 0 ? (
-          <div className="w-full bg-border-dim" />
-        ) : (
-          segments
-            .filter((segment) => segment.value > 0)
-            .map((segment) => (
-              <div
-                key={segment.key}
-                style={{ width: `${(segment.value / total) * 100}%`, backgroundColor: segment.colour }}
-              />
-            ))
-        )}
-      </div>
+      <HoverArea
+        hover={hover}
+        readout={(key) => {
+          const segment = segments.find((one) => one.key === key);
+          if (!segment || total === 0) return null;
+          return (
+            <ChartTooltipSurface heading={segment.label}>
+              <ChartTooltipRow colour={segment.colour} value={segment.value.toLocaleString()} label={shareWord(Math.round((segment.value / total) * 100))} />
+            </ChartTooltipSurface>
+          );
+        }}
+      >
+        <div className="flex h-[22px] gap-[2px] overflow-hidden rounded-[4px]">
+          {total === 0 ? (
+            <div className="w-full bg-border-dim" />
+          ) : (
+            segments
+              .filter((segment) => segment.value > 0)
+              .map((segment) => (
+                <div
+                  key={segment.key}
+                  {...bind(segment.key)}
+                  style={{ width: `${(segment.value / total) * 100}%`, backgroundColor: segment.colour }}
+                />
+              ))
+          )}
+        </div>
+      </HoverArea>
 
       {total === 0 ? (
         <p className="mt-2.5 text-[12px] text-muted">{empty}</p>
@@ -209,6 +227,7 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
         <Panel title={t("touched.title")}>
           <ProportionBar
             empty={t("touched.empty")}
+            shareWord={(share) => t("shareOfActions", { share })}
             segments={[
               { key: "read", label: t("touched.read"), value: actions.read, colour: SIDE_EFFECT_COLOURS.read },
               { key: "write", label: t("touched.write"), value: actions.write, colour: SIDE_EFFECT_COLOURS.write },
@@ -231,6 +250,7 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
         <Panel title={t("risk.title", { count: systems })}>
           <ProportionBar
             empty={t("risk.empty")}
+            shareWord={(share) => t("shareOfSystems", { share })}
             segments={[
               { key: "high", label: t("risk.high"), value: riskMix.high, colour: RISK_COLOURS.high },
               { key: "medium", label: t("risk.medium"), value: riskMix.medium, colour: RISK_COLOURS.medium },

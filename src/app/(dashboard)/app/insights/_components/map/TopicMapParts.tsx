@@ -1,0 +1,188 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "convex/react";
+import { Network } from "lucide-react";
+import { useTranslations } from "next-intl";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { formatDayInWords } from "../../../sites/_components/siteFormat";
+import { api } from "@/convex/_generated/api";
+import type { Id } from "@/convex/_generated/dataModel";
+import { MOST_TRACKED } from "@/convex/utils/topicCounts";
+import { RivalName, andList, fmt, pct } from "../TopicCells";
+import { sitePageHref, topicHref } from "../topicHrefs";
+import { bestTracked, standOf, type Stand, type Topic, type TopicsModel } from "../topicsModel";
+
+/**
+ * The parts the Topics, group and Every topic screens share (the Topics canvas, `main.tsx.txt`, signed off on 6 December
+ * 2026): the Show menu, a topic's hover readout, how its keywords split between the websites, the tracked website with
+ * the most of something, and the day Visibility last checked the keywords.
+ */
+
+export const STANDS: Stand[] = ["LEAD", "BEHIND", "NONE"];
+
+/** Where you stand in the topics a box on Topics counts, as its address asks the Show menu to open: `?show=LEAD,BEHIND`. */
+export const showStands = (stands: readonly Stand[]) => `?show=${stands.join(",")}`;
+
+/**
+ * The Show menu every way shares: which topics are drawn and listed. It opens on what the address asks, so a box on
+ * Topics opens Every topic narrowed to the topics it counts (Anthony, 6 December 2026: "always the detail").
+ */
+export function useShown(model: Pick<TopicsModel, "sites" | "host">) {
+  const t = useTranslations("insights.topics.map");
+  const asked = (useSearchParams().get("show") ?? "").split(",").filter((stand): stand is Stand => (STANDS as string[]).includes(stand));
+  const [shown, setShown] = useState<string[]>(asked.length > 0 ? asked : [...STANDS]);
+  const words: Record<Stand, string> = { LEAD: t("standLead"), BEHIND: t("standBehind"), NONE: t("standNone") };
+  const menu = (
+    <TickSelect
+      align="end"
+      changed={false}
+      label={t("show")}
+      everyWord={t("everyTopic")}
+      choices={STANDS.map((stand) => ({ key: stand, label: words[stand] }))}
+      ticked={shown}
+      onChange={setShown}
+    />
+  );
+  return { shown, menu, keep: (topic: Topic) => shown.includes(standOf(model, topic)) };
+}
+
+/**
+ * The line saying how many topics are left out as not about the business, naming the most searched, or null when none
+ * is: Topics and Every topic both say it, so a list never reads as every topic when some are left out.
+ */
+export function useOffTopics(model: Pick<TopicsModel, "offTopics">, siteId: Id<"companyWebsites"> | string): string | null {
+  const t = useTranslations("insights.topics.map");
+  // The same read the section's model comes from, for the name of a topic left out.
+  const home = useQuery(api.topicScreens.topicsHome, { siteId: siteId as Id<"companyWebsites"> });
+  const example = home?.topics.filter((topic) => !topic.inBusiness).sort((a, b) => b.volume - a.volume)[0]?.name ?? null;
+  return model.offTopics > 0 && example ? t("offTopics", { count: model.offTopics, example }) : null;
+}
+
+/** A website as a table or chart names it: yours with "(you)". */
+export function useNamed(model: Pick<TopicsModel, "host">) {
+  const t = useTranslations("insights.topics.common");
+  return (host: string) => (host === model.host ? t("you", { host }) : host);
+}
+
+/** How the keywords ranking in a topic split between the websites, yours first: a website ranking for more takes more. */
+export function partsOf(model: Pick<TopicsModel, "sites" | "colour">, topic: Topic) {
+  const total = model.sites.reduce((sum, host) => sum + (topic.sites[host]?.ranked ?? 0), 0) || 1;
+  return model.sites.map((host) => ({ key: host, share: (topic.sites[host]?.ranked ?? 0) / total, colour: model.colour[host] }));
+}
+
+/**
+ * The hover over a topic: every website, the share of its keywords it ranks for, how many, and its pages. A group's box
+ * on the mind map leaves its pages out (`pages={false}`): it adds up the topics shown, and a page ranking in two of them
+ * would be counted twice.
+ */
+export function TopicReadout({ model, topic, pages: withPages = true }: { model: Pick<TopicsModel, "sites" | "colour">; topic: Topic; pages?: boolean }) {
+  const t = useTranslations("insights.topics.map");
+  return (
+    <ChartReadoutTable
+      heading={topic.name}
+      note={t("readoutNote", { keywords: topic.searches, volume: fmt(topic.volume) })}
+      columns={[
+        { key: "cover", label: t("readoutCovers"), tone: "band" },
+        { key: "ranked", label: t("readoutKeywords") },
+        ...(withPages ? [{ key: "pages", label: t("readoutPages") }] : []),
+      ]}
+      rows={model.sites.map((host) => {
+        const site = topic.sites[host];
+        const ranked = site?.ranked ?? 0;
+        const pages = site?.pages ?? 0;
+        return {
+          key: host,
+          name: host,
+          colour: model.colour[host],
+          cells: {
+            cover: { text: ranked ? pct(site?.share ?? null) : "–", quiet: !ranked },
+            ranked: { text: fmt(ranked), quiet: ranked === 0 },
+            pages: { text: fmt(pages), quiet: pages === 0 },
+          },
+        };
+      })}
+    />
+  );
+}
+
+/**
+ * A figure's line about the tracked website with the most, one line however many tie: "chilliapple.co.uk ranks in 69",
+ * or "Two tracked websites rank in 69" with the two named on hover. Nothing while no tracked website is compared.
+ */
+export function RivalLine({ model, count, words }: {
+  model: Pick<TopicsModel, "tracked">;
+  count: (host: string) => number;
+  /** The words after the website, from `insights.topics.map`, given `tied` (how many tie) and `value`. */
+  words: "rankInRival" | "coverBestRival" | "pagesRival" | "keywordsRival";
+}): ReactNode {
+  const t = useTranslations("insights.topics.map");
+  const rival = bestTracked(model, count);
+  if (rival.hosts.length === 0) return undefined;
+  return (
+    <>
+      <RivalName hosts={rival.hosts} />
+      {` ${t(words, { tied: rival.hosts.length, value: fmt(rival.value) })}`}
+    </>
+  );
+}
+
+/** A website with no finished topic build yet: the section front's own words for it. */
+export function NoTopics() {
+  const t = useTranslations("insights.topics.front");
+  return <HakkenEmptyState icon={Network} title={t("noneTitle")} description={t("none")} />;
+}
+
+/**
+ * Why tracked websites are missing from the Topics charts, said on every Topics page that draws them (Anthony,
+ * 6 December 2026: "fix and collect … across all charts that mention tracked sites"): not checked yet and the day they
+ * join, past the most one check compares, or ranking for none of the topics' keywords. Null when none is missing.
+ */
+export function useLeftOut(model: Pick<TopicsModel, "unchecked" | "waiting"> | null): string | null {
+  const tc = useTranslations("insights.topics.common");
+  if (!model) return null;
+  const { hosts, day, cut } = model.waiting;
+  const lines = [
+    hosts.length === 0 ? null
+      : day === null ? tc("waitingOff", { count: hosts.length, hosts: andList(hosts) })
+        : tc("waiting", { count: hosts.length, hosts: andList(hosts), day: formatDayInWords(day) }),
+    cut.length ? tc("cut", { count: cut.length, hosts: andList(cut), most: MOST_TRACKED }) : null,
+    model.unchecked.length ? tc("unchecked", { count: model.unchecked.length, hosts: andList(model.unchecked) }) : null,
+  ];
+  return lines.filter(Boolean).join(" ") || null;
+}
+
+/** "Last checked 27 November": the day Visibility last checked the keywords the topics are built from. */
+export function LastChecked({ day }: { day: string | null }) {
+  const t = useTranslations("insights.topics.map");
+  if (!day) return null;
+  return <StatusLabel tone="success">{t("lastChecked", { day: formatDayInWords(day) })}</StatusLabel>;
+}
+
+/**
+ * "Checked between 26 September and 6 December" when a page's places come from more than one check, else "Last
+ * checked" (Anthony, 7 December 2026: Web design said "Last checked 6 December" when most of its places were from
+ * 27 November). A build made before its check days were saved says the newest day, as before.
+ */
+export function CheckedOn({ span, day }: { span: { from: string; to: string } | null; day: string | null }) {
+  const t = useTranslations("insights.topics.map");
+  if (span && span.from !== span.to) return <StatusLabel tone="success">{t("checkedBetween", { from: formatDayInWords(span.from), to: formatDayInWords(span.to) })}</StatusLabel>;
+  return <LastChecked day={span?.to ?? day} />;
+}
+
+/**
+ * Where a leader's name opens: the page of theirs that ranks for the most of the topic's keywords, inside Insights. A
+ * group's leader opens their page in the group's topic they rank for most. With no such page, the topic's own page.
+ */
+export function leaderHref(siteId: string, row: Topic & { topics?: Topic[] }, host: string): string {
+  const topics = row.topics ?? [row];
+  const best = [...topics]
+    .filter((topic) => topic.sites[host]?.page)
+    .sort((a, b) => (b.sites[host]?.ranked ?? 0) - (a.sites[host]?.ranked ?? 0))[0];
+  if (best) return sitePageHref(siteId, best.id, host, best.sites[host]?.page as string);
+  return topicHref(siteId, topics[0]?.id ?? row.id);
+}

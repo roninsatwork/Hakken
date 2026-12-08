@@ -1,0 +1,542 @@
+// A website's own settings, opened from Your websites (Anthony, 5 December 2026: "how do they do everything i ask for").
+// Each page is a client's version of one of Admin's tabs for a website (admin/companies/[id]/websites/site/...): the
+// same fields and the same functions, the website checked as the caller's own. What stays with the super admin is left
+// off. Every row is made up, for ronins.co.uk.
+import { useState, type ReactNode } from "react";
+import { FileText, IdCard, MapPin, Pencil, Plus, Sparkles, SpellCheck, Star, Tags, Trash2, X } from "lucide-react";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FieldHint, FieldLabel, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { SaveAction } from "@/src/ui/components/screens/SaveControls";
+import { Button } from "@/src/ui/components/screens/Button";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { AddBar } from "@/src/app/(dashboard)/admin/companies/[id]/websites/_components/AddBar";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { NAME_COLUMN, NARROW, Shell, fmt, go, head, noop, to } from "./frame";
+import { VisFrame } from "./vis";
+
+export const HOST = "ronins.co.uk";
+
+/**
+ * The three ways (Anthony, 5 December 2026: "redraw 3 ways please", "in an easy way i can review and understand").
+ * Way 1 puts a list on Visibility's page for it. Way 2 opens it from the website's one settings page. Way 3 is this
+ * morning's drawing, a page in the website's settings menu. The mix (Anthony, 5 December 2026: "draw the mix on a
+ * different page") keeps Way 1's two tracked lists in Visibility and Way 2's one page for everything else.
+ */
+export type Place = "way1" | "way2" | "way3" | "mix";
+
+/** One list, in each way's frame, with the same header words. */
+export function ListPlace({ place, current, icon, title, description, action, children }: {
+  place: Place;
+  current: SettingsPage;
+  icon: ReactNode;
+  title: string;
+  description: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const header = <PageHeader icon={icon} title={title} description={description} action={action} />;
+  const inVisibility = place === "way1" || (place === "mix" && (current === "searches" || current === "rivals"));
+  if (inVisibility) return <VisFrame>{header}{children}</VisFrame>;
+  if (place === "way2" || place === "mix") {
+    return (
+      <Shell>
+        <DetailHeader back={{ label: HOST, href: place === "mix" ? "MixSite.dc.html" : "W2Site.dc.html" }} icon={icon} title={title} description={description} action={action} />
+        {children}
+      </Shell>
+    );
+  }
+  return <SiteFrame current={current}>{header}{children}</SiteFrame>;
+}
+const LEAD = "max-w-2xl text-[12px] leading-relaxed text-secondary";
+
+export type SettingsPage = "names" | "countries" | "searches" | "rivals" | "classes" | "pages" | "collection";
+
+/** A website's settings: its header, then its own menu, as each section's website pages are (GenerativeFrame). */
+export function SiteFrame({ current, children }: { current: SettingsPage; children: ReactNode }) {
+  return (
+    <Shell>
+      <DetailHeader
+        layout="compact"
+        back={{ label: "Your websites", href: "Main.dc.html" }}
+        icon={<SiteMark host={HOST} owned />}
+        title={HOST}
+        pills={<TagLabel>Your website</TagLabel>}
+      />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
+        <aside className="lg:sticky lg:top-4 lg:self-start">
+          <SectionMenu
+            label={`Settings for ${HOST}`}
+            currentId={current}
+            openAtFirst={["about", "tracking", "pages", "collection"]}
+            groups={[
+              { id: "about", label: "About it", items: [
+                { id: "names", label: "Names and profile", href: "Names.dc.html" },
+                { id: "countries", label: "Countries", href: "Countries.dc.html" },
+              ] },
+              { id: "tracking", label: "What's tracked", items: [
+                { id: "searches", label: "Tracked searches", href: "Searches.dc.html" },
+                { id: "rivals", label: "Tracked websites", href: "Rivals.dc.html" },
+              ] },
+              { id: "pages", label: "Its pages", items: [
+                { id: "classes", label: "Classifications", href: "Classes.dc.html" },
+                { id: "pages", label: "Classify pages", href: "ClassPages.dc.html" },
+              ] },
+              { id: "collection", label: "Collection", items: [
+                { id: "collection", label: "Collection", href: "Collection.dc.html" },
+              ] },
+            ]}
+          />
+        </aside>
+        <section className="flex min-w-0 flex-col gap-5">{children}</section>
+      </div>
+    </Shell>
+  );
+}
+
+/** A record's own page inside a website's settings: its header leads back (ListForm.tsx). */
+export function SiteFormFrame({ back, backTo, icon, title, description, save, extra, visibility = false, children }: {
+  back: string;
+  backTo: string;
+  icon: ReactNode;
+  title: string;
+  description: string;
+  save: string;
+  extra?: ReactNode;
+  /** Inside ronins.co.uk's menu in Visibility, as Visibility's record pages are (sites/[siteId]/layout.tsx). */
+  visibility?: boolean;
+  children: ReactNode;
+}) {
+  const page = (
+    <>
+      <DetailHeader back={{ label: back, href: to(backTo) }} icon={icon} title={title} description={description} />
+      <form onSubmit={(event) => { event.preventDefault(); go(backTo)(); }} className="flex flex-col gap-5">
+        {children}
+        <div className="flex items-center justify-between gap-4 border-t border-border-dim pt-5">
+          <span>{extra}</span>
+          <SaveAction type="submit" isSaving={false} label={save} savingLabel="Saving…" />
+        </div>
+      </form>
+    </>
+  );
+  return visibility ? <VisFrame>{page}</VisFrame> : <Shell>{page}</Shell>;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Names and profile (profile/page.tsx and HoldBrandNames.tsx in Admin; holdProfiles.ts). Saving buys nothing.
+
+type Name = { name: string; main?: boolean; misspelling?: boolean };
+const NAMES: Name[] = [{ name: "Ronins", main: true }, { name: "Ronins Agency" }, { name: "Ronnins", misspelling: true }];
+const MOST_NAMES = 5;
+
+export function NamesPage() {
+  return (
+    <SiteFrame current="names">
+      <PageHeader icon={<IdCard className="h-5 w-5 text-brand" />} title="Names and profile" description="The names people use for your business, and what it does." />
+      <NamesCard />
+      <ProfileCard />
+    </SiteFrame>
+  );
+}
+
+/** The website's names: on Way 3's Names and profile page, and on the one page of Ways 1 and 2. */
+export function NamesCard() {
+  const [names, setNames] = useState(NAMES);
+  return (
+      <SettingsCard title="Names">
+        <p className={LEAD}>AI answers are read for these names, and Brand and non-brand counts searches with them. Mark a spelling people often get wrong as a misspelling.</p>
+        <div className="flex flex-col gap-2">
+          {names.map((row, index) => (
+            <div key={index} className="flex items-end gap-2">
+              <Field label={`Name ${index + 1}`} labelHidden value={row.name} onChange={noop} wrapperClassName="flex-1" />
+              <Button variant="icon" disabled={row.main} aria-label="Mark as a misspelling" title={row.main ? "The main name is always spelt right" : "Mark as a misspelling"} className={row.misspelling ? "text-warning" : "text-muted hover:text-foreground"}>
+                <SpellCheck className="h-4 w-4" />
+              </Button>
+              <Button variant="icon" aria-label="Make this the main name" title="Make this the main name" className={row.main ? "text-brand" : "text-muted hover:text-foreground"}>
+                <Star className="h-4 w-4" />
+              </Button>
+              <Button variant="icon" aria-label="Remove this name" title="Remove this name" onClick={() => setNames((all) => all.filter((each) => each !== row))} className="text-muted hover:text-destructive">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <Button variant="quiet" className="w-fit px-3 py-1.5 text-[12px]" disabled={names.length >= MOST_NAMES}>
+              <Plus className="mr-1 inline h-3.5 w-3.5" />
+              {`Add a name (${names.length} of ${MOST_NAMES})`}
+            </Button>
+            <span className="text-[11px] text-muted">Two words are safer than one. A single short word can match text about something else.</span>
+          </div>
+          <SaveAction isSaving={false} label="Save names" savingLabel="Saving…" />
+        </div>
+      </SettingsCard>
+  );
+}
+
+/** What the business does, beside the names. */
+export function ProfileCard() {
+  return (
+      <SettingsCard title="What the business does">
+        <p className={LEAD}>AI reads this to judge which websites are real competitors, and which of your pages answers a search.</p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Sector" value="Digital agency" onChange={noop} />
+          <Field label="Where it sells" value="London, United Kingdom" onChange={noop} />
+        </div>
+        <TextAreaField
+          label="What the business does"
+          hint="A sentence or two on what it sells, and to whom."
+          rows={3}
+          value="Web design, apps and AI products for UK businesses, from start-ups to large firms."
+          onChange={noop}
+        />
+        <div className="flex justify-end"><SaveAction isSaving={false} label="Save profile" savingLabel="Saving…" /></div>
+      </SettingsCard>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Countries (market/SiteMarket.tsx's Where it trades; searchConsoleCountries.ts). A client adds one, up to the
+// website's limit (3 unless Admin changes it). Removing one or changing the main one deletes its figures, so they stay
+// with the super admin, as does Where you watch from.
+
+const COUNTRY_LIMIT = 3;
+const COUNTRY_CHOICES = ["Australia", "Canada", "France", "Germany", "Netherlands", "Spain", "United States"];
+
+export function CountriesPage() {
+  return (
+    <SiteFrame current="countries">
+      <PageHeader icon={<MapPin className="h-5 w-5 text-brand" />} title="Countries" description="The countries your customers are in. Search Console and Google Analytics keep their figures for these countries." />
+      <CountriesCard />
+    </SiteFrame>
+  );
+}
+
+/** The website's countries: Way 3's Countries page, and a card on the one page of Ways 1 and 2. */
+export function CountriesCard() {
+  const [picked, setPicked] = useState("United States");
+  const countries = ["United Kingdom", "Ireland"];
+  return (
+      <SettingsCard title="Your countries">
+        <Notice>{`You can keep up to ${COUNTRY_LIMIT} countries. The first is your main country, and every Search Console page opens on it.`}</Notice>
+        <CompactList
+          rows={countries}
+          rowKey={(country) => country}
+          empty="No countries yet."
+          columns={[
+            { key: "country", cell: (country) => <span className="text-[13px] text-foreground">{country}</span> },
+            { key: "main", align: "right", cell: (country) => (country === countries[0] ? <TagLabel>Main country</TagLabel> : null) },
+          ]}
+        />
+        <AddBar label="Add" disabled={countries.length >= COUNTRY_LIMIT} onAdd={noop}>
+          <div className="flex min-w-[16rem] flex-1 flex-col gap-1.5">
+            <FieldLabel htmlFor="client-country">Add a country</FieldLabel>
+            <Select id="client-country" value={picked} onChange={setPicked} className="w-full" selectClassName="h-[46px] rounded-[12px]">
+              {COUNTRY_CHOICES.map((country) => <option key={country} value={country}>{country}</option>)}
+            </Select>
+          </div>
+        </AddBar>
+        <FieldHint>A new country&apos;s figures come in overnight, in Search Console and Google Analytics.</FieldHint>
+        <div className="flex justify-end"><SaveAction isSaving={false} label="Save changes" savingLabel="Saving…" /></div>
+      </SettingsCard>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Classifications (classification/ in Admin; pageClassifications.ts). Admin's Pages and Classifications switch becomes
+// two pages in the menu: no view switches (AGENTS.md, 2026-12-01).
+
+type Classification = { name: string; type: string; pages: number; rules: string; byHand: number };
+const CLASSIFICATIONS: Classification[] = [
+  { name: "Services", type: "Service", pages: 24, rules: "Starts with /services/", byHand: 2 },
+  { name: "Case studies", type: "Case study", pages: 18, rules: "Starts with /work/", byHand: 0 },
+  { name: "Articles", type: "Informational content", pages: 96, rules: "Starts with /blog/ · Starts with /insights/", byHand: 0 },
+  { name: "Company", type: "Company", pages: 7, rules: "Is exactly /about/ · Is exactly /contact/", byHand: 5 },
+  { name: "Legal", type: "Legal", pages: 3, rules: "Set by hand only", byHand: 3 },
+];
+const CLASS_LIMIT = 25;
+const TYPES = ["Informational content", "Service", "Product", "Case study", "Company", "Legal", "Other"];
+const nameOf = (row: Classification) => row.name;
+type ClassKey = "name" | "type" | "pages";
+const CLASS_SORTS: SiteSortColumns<Classification, ClassKey> = {
+  name: { value: (row) => row.name, first: "asc" },
+  type: { value: (row) => row.type, first: "asc" },
+  pages: { value: (row) => row.pages, first: "desc" },
+};
+
+export function ClassesPage({ removing = false, empty = false, place = "way3" }: { removing?: boolean; empty?: boolean; place?: Place }) {
+  const [rows, setRows] = useState(empty ? [] : CLASSIFICATIONS);
+  const [confirm, setConfirm] = useState<Classification | null>(removing ? CLASSIFICATIONS[0] : null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => !matches || matches(row.name)), CLASS_SORTS, { opening: "pages", name: nameOf });
+  const pager = useSitePager(sorted);
+  return (
+    <ListPlace
+      place={place}
+      current="classes"
+      icon={<Tags className="h-5 w-5 text-brand" />}
+      title="Classifications"
+      description="Group your pages, such as services or case studies. Visibility, Search Console, Google Analytics, Bing Webmaster and Microsoft Clarity can then split their figures by them."
+      action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("ClassEdit.dc.html")}>Add a Classification</PagePrimaryAction>}
+    >
+      {empty ? (
+        <Notice action={<Button variant="quiet" onClick={noop}><Sparkles className="mr-1.5 inline h-3.5 w-3.5" />Suggest Classifications</Button>}>
+          You haven&apos;t grouped any pages yet. Start from a suggestion made from your website&apos;s folders and sitemaps.
+        </Notice>
+      ) : (
+        <Notice>A change to a Classification shows in your figures at once, for past dates too. One chart keeps the Classification each page had when that day&apos;s figures came in. It&apos;s on a conversion&apos;s own page in Google Analytics, with Columns set to Classification.</Notice>
+      )}
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={nameOf}
+        onRowClick={go("ClassEdit.dc.html")}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a Classification…" }}
+        cardHeader={
+          <TableBar
+            footer={pager.footer}
+            noun="classifications"
+            title="Classifications"
+            description={empty ? `You can add up to ${CLASS_LIMIT}.` : `Click one to change it. You can add up to ${CLASS_LIMIT}.`}
+            // Way 3 has Pages in its menu; Ways 1 and 2 open it from here.
+            actions={place === "way3" ? undefined : <Button variant="quiet" onClick={go("ClassPages.dc.html")}>Classify pages</Button>}
+          />
+        }
+        empty={{ icon: <Tags className="h-8 w-8 text-muted/30" />, label: "No Classifications yet." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "name", header: "Name", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href={to("ClassEdit.dc.html")}>{row.name}</RecordLinkCell> },
+          { key: "type", header: "Type", sortable: true, className: NARROW, cell: (row) => <TagLabel>{row.type}</TagLabel> },
+          { key: "pages", header: "Pages", align: "right", sortable: true, className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{fmt(row.pages)}</span> },
+          { key: "rules", header: head("Rules", "The address rules that catch its pages"), className: "w-[240px] min-w-[240px] max-w-[240px]", cell: (row) => <span className="block truncate text-[12px] text-secondary" title={row.rules}>{row.rules}</span> },
+          {
+            key: "actions",
+            hiddenHeader: "Change or remove",
+            align: "right",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                <RowIconButton label={`Change ${row.name}`} navigates onClick={go("ClassEdit.dc.html")}><Pencil className="h-4 w-4" /></RowIconButton>
+                <RowIconButton label={`Remove ${row.name}`} onClick={() => setConfirm(row)}><Trash2 className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Remove this Classification?"
+        cancelLabel="Keep it"
+        confirmLabel="Remove the Classification"
+        isSubmitting={false}
+        onConfirm={() => { setRows((all) => all.filter((each) => each !== confirm)); setConfirm(null); }}
+      >
+        <p>{`${confirm?.name ?? ""} and its rules are deleted. Its name goes from your figures, for past dates too.`}</p>
+        <p className="mt-3">{`Its ${confirm?.pages ?? 0} pages show as Unclassified, unless another rule catches them. You can't undo this.`}</p>
+      </ConfirmationModal>
+    </ListPlace>
+  );
+}
+
+type Rule = { kind: string; text: string; catches: number };
+const RULES: Rule[] = [{ kind: "Starts with", text: "/services/", catches: 22 }];
+const ITS_PAGES = [
+  { page: "/services/web-design/", by: "Starts with /services/" },
+  { page: "/services/app-development/", by: "Starts with /services/" },
+  { page: "/services/ai-products/", by: "Starts with /services/" },
+  { page: "/pricing/", by: "Set by hand" },
+  { page: "/venture-studio/", by: "Set by hand" },
+];
+
+export function ClassEditPage() {
+  const [kind, setKind] = useState("Starts with");
+  return (
+    <SiteFormFrame
+      back="Classifications"
+      backTo="Classes.dc.html"
+      icon={<Tags className="h-6 w-6 text-brand" />}
+      title="Services"
+      description="Change its name, type and description, or the rules that catch its pages."
+      save="Save changes"
+      extra={<Button variant="quiet" onClick={go("ClassRemove.dc.html")} className="text-destructive"><Trash2 className="mr-1.5 inline h-3.5 w-3.5" />Remove this Classification</Button>}
+    >
+      <SettingsCard title="The Classification">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Name" value="Services" onChange={noop} />
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel htmlFor="class-type">Type</FieldLabel>
+            <Select id="class-type" value="Service" onChange={noop} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+              {TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+            </Select>
+            <FieldHint>Figures add up by type too, such as every informational page.</FieldHint>
+          </div>
+        </div>
+        <TextAreaField label="Description" hint="What belongs here, and the nearest thing that doesn't. Auto Classify reads it to sort the pages no rule catches." rows={2} value="The pages for each service Ronins sells." onChange={noop} />
+      </SettingsCard>
+      <SettingsCard title="Which pages">
+        <p className={LEAD}>If two rules catch a page, the more exact one wins. A page you set by hand keeps its Classification.</p>
+        <CompactList
+          rows={RULES}
+          rowKey={(rule) => rule.text}
+          empty="No rules yet. Its pages are only the ones set by hand."
+          columns={[
+            { key: "rule", cell: (rule) => <span className="text-[13px] text-foreground">{`${rule.kind} ${rule.text}`}</span> },
+            { key: "catches", cell: (rule) => <span className="text-[12px] text-secondary">{`Catches ${rule.catches} pages`}</span> },
+            { key: "remove", align: "right", className: "w-12", cell: (rule) => <RowIconButton label={`Remove ${rule.kind} ${rule.text}`} tone="danger" onClick={noop}><Trash2 className="h-4 w-4" /></RowIconButton> },
+          ]}
+        />
+        <AddBar label="Add the rule" disabled={false} onAdd={noop}>
+          <div className="flex min-w-[12rem] flex-col gap-1.5">
+            <FieldLabel htmlFor="rule-kind">Kind of rule</FieldLabel>
+            <Select id="rule-kind" value={kind} onChange={setKind} className="w-full" selectClassName="h-[46px] rounded-[12px]">
+              {["Starts with", "Contains", "Is exactly", "Listed in sitemap file"].map((each) => <option key={each} value={each}>{each}</option>)}
+            </Select>
+          </div>
+          <Field label="What the address has" placeholder="/services/" value="" onChange={noop} wrapperClassName="min-w-[16rem] flex-1" />
+        </AddBar>
+      </SettingsCard>
+      <SettingsCard title="Its pages · 24">
+        <CompactList
+          rows={ITS_PAGES}
+          rowKey={(row) => row.page}
+          empty="No pages yet."
+          columns={[
+            { key: "page", cell: (row) => <span className="font-mono text-[12px] text-foreground">{row.page}</span> },
+            { key: "by", align: "right", cell: (row) => <span className="text-[12px] text-secondary">{row.by}</span> },
+          ]}
+        />
+        <FieldHint>And 19 more.</FieldHint>
+      </SettingsCard>
+    </SiteFormFrame>
+  );
+}
+
+// Pages with their Classification: Admin's Pages view, its own page here. A page's Classification is changed in its
+// row, and the X takes it out: a page set by hand goes back to whatever rule catches it, or shows as Unclassified.
+type SitePage = { page: string; classification: string; how: "Rule" | "By hand" | "Auto" | "Unclassified"; clicks: number };
+const PAGES: SitePage[] = [
+  { page: "/", classification: "Unclassified", how: "Unclassified", clicks: 4120 },
+  { page: "/services/web-design/", classification: "Services", how: "Rule", clicks: 1310 },
+  { page: "/blog/ai-agents-guide/", classification: "Articles", how: "Rule", clicks: 980 },
+  { page: "/work/nec/", classification: "Case studies", how: "Rule", clicks: 640 },
+  { page: "/pricing/", classification: "Services", how: "By hand", clicks: 410 },
+  { page: "/about/", classification: "Company", how: "Rule", clicks: 260 },
+  { page: "/careers/", classification: "Company", how: "Auto", clicks: 120 },
+  { page: "/privacy/", classification: "Legal", how: "By hand", clicks: 30 },
+  { page: "/services/app-development/", classification: "Services", how: "Rule", clicks: 290 },
+  { page: "/services/ai-products/", classification: "Services", how: "Rule", clicks: 240 },
+  { page: "/work/more-handles/", classification: "Case studies", how: "Rule", clicks: 210 },
+  { page: "/blog/what-is-a-venture-studio/", classification: "Articles", how: "Rule", clicks: 190 },
+  { page: "/contact/", classification: "Company", how: "Rule", clicks: 180 },
+  { page: "/venture-studio/", classification: "Services", how: "By hand", clicks: 170 },
+  { page: "/insights/ai-in-retail/", classification: "Articles", how: "Rule", clicks: 150 },
+  { page: "/services/webflow/", classification: "Services", how: "Rule", clicks: 140 },
+  { page: "/blog/webflow-vs-wordpress/", classification: "Articles", how: "Rule", clicks: 110 },
+  { page: "/work/retail-app/", classification: "Case studies", how: "Rule", clicks: 95 },
+  { page: "/team/", classification: "Unclassified", how: "Unclassified", clicks: 90 },
+  { page: "/blog/ai-agents-for-small-business/", classification: "Articles", how: "Rule", clicks: 85 },
+  { page: "/services/seo/", classification: "Services", how: "Rule", clicks: 80 },
+  { page: "/work/booking-platform/", classification: "Case studies", how: "Rule", clicks: 70 },
+  { page: "/events/", classification: "Unclassified", how: "Unclassified", clicks: 60 },
+  { page: "/terms/", classification: "Legal", how: "By hand", clicks: 45 },
+  { page: "/cookies/", classification: "Legal", how: "By hand", clicks: 35 },
+  ...quietPages(),
+];
+
+/**
+ * The rest of ronins.co.uk's 160 pages, each under 30 clicks, so the numbers agree with the Classifications list
+ * (96 Articles, 24 Services, 18 Case studies, 7 Company, 3 Legal) and 12 pages stay Unclassified.
+ */
+function quietPages(): SitePage[] {
+  const topics = ["ai", "webflow", "seo", "apps", "design", "startups", "ecommerce"];
+  const kinds = ["guide", "checklist", "costs", "trends", "mistakes", "tools", "examples", "questions", "tips", "faq", "myths", "basics", "glossary"];
+  const groups: [string, SitePage["how"], string[]][] = [
+    ["Articles", "Rule", topics.flatMap((topic) => kinds.map((kind) => `/blog/${topic}-${kind}/`))],
+    ["Services", "Rule", ["ui-design", "ux-research", "branding", "ecommerce", "shopify", "mobile-apps", "ios-apps", "android-apps", "mvp", "product-strategy", "ai-consultancy", "ai-agents", "automation", "hosting", "support", "maintenance", "discovery"].map((slug) => `/services/${slug}/`)],
+    ["Case studies", "Rule", ["fintech-app", "charity-site", "festival-tickets", "fashion-store", "property-portal", "gym-app", "law-firm", "school-site", "recruitment-app", "travel-site", "food-delivery", "museum-guide", "energy-dashboard", "sports-club"].map((slug) => `/work/${slug}/`)],
+    ["Company", "By hand", ["/about/team/", "/about/values/", "/jobs/designer/", "/jobs/developer/"]],
+    ["Unclassified", "Unclassified", ["/thank-you/", "/search/", "/newsletter/", "/sitemap/", "/offers/", "/links/", "/press/", "/partners/", "/brochure/"]],
+  ];
+  const rows = groups.flatMap(([classification, how, pages]) => pages.map((page) => ({ page, classification, how })));
+  return rows.map((row, index) => ({ ...row, clicks: Math.max(0, 28 - Math.floor(index / 6)) }));
+}
+const HOW_WORDS: Record<SitePage["how"], string> = { Rule: "By a rule", "By hand": "By hand", Auto: "By Auto Classify", Unclassified: "Not set" };
+type PageKey = "page" | "clicks";
+const PAGE_SORTS: SiteSortColumns<SitePage, PageKey> = {
+  page: { value: (row) => row.page, first: "asc" },
+  clicks: { value: (row) => row.clicks, first: "desc" },
+};
+
+export function ClassPagesPage({ place = "way3" }: { place?: Place }) {
+  const [rows, setRows] = useState(PAGES);
+  const [classes, setClasses] = useState(["Unclassified", ...CLASSIFICATIONS.map(nameOf)]);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => (!matches || matches(row.page)) && classes.includes(row.classification)), PAGE_SORTS, { opening: "clicks", name: (row) => row.page });
+  const pager = useSitePager(sorted);
+  const set = (row: SitePage, classification: string) => setRows((all) => all.map((each) => (each === row ? { ...each, classification, how: classification === "Unclassified" ? "Unclassified" : "By hand" } : each)));
+  return (
+    <ListPlace
+      place={place}
+      current="pages"
+      icon={<FileText className="h-5 w-5 text-brand" />}
+      title="Classify pages"
+      description={`Every page of ${HOST} with its Classification. A page you change here keeps it, whatever the rules say.`}
+      action={<PagePrimaryAction icon={<Sparkles className="h-4 w-4" />} onClick={noop}>Auto Classify</PagePrimaryAction>}
+    >
+      <Notice>Auto Classify sorts the pages no rule catches, the busiest first. A page it isn&apos;t sure about stays Unclassified. Each press uses credits.</Notice>
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={(row) => row.page}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a page…" }}
+        filters={<TickSelect align="end" label="Classification" everyWord="Every Classification" choices={["Unclassified", ...CLASSIFICATIONS.map(nameOf)].map((key) => ({ key, label: key }))} ticked={classes} onChange={setClasses} />}
+        cardHeader={<TableBar footer={pager.footer} noun="pages" title="Pages" description="Clicks are from Search Console, over the last 90 days." />}
+        empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: "No page matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          { key: "page", header: "Page", sortable: true, className: NAME_COLUMN, cell: (row) => <span className="block truncate font-mono text-[12px] text-foreground" title={row.page}>{row.page}</span> },
+          {
+            key: "classification",
+            header: head("Classified", "Its Classification"),
+            className: "w-px",
+            cell: (row) => (
+              <Select value={row.classification} onChange={(next) => set(row, next)} className="w-[190px]" selectClassName="h-9 w-[190px] rounded-[10px] text-[12px]">
+                {row.classification === "Unclassified" ? <option value="Unclassified" disabled>Unclassified</option> : null}
+                {CLASSIFICATIONS.map(nameOf).map((name) => <option key={name} value={name}>{name}</option>)}
+              </Select>
+            ),
+          },
+          { key: "how", header: head("Set", "How its Classification was set"), className: NARROW, cell: (row) => <span className="text-[12px] text-secondary">{HOW_WORDS[row.how]}</span> },
+          { key: "clicks", header: "Clicks", align: "right", sortable: true, className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{fmt(row.clicks)}</span> },
+          {
+            key: "actions",
+            hiddenHeader: "Take out of its Classification",
+            align: "right",
+            cell: (row) => (row.how === "Unclassified" ? null : (
+              <RowActions alwaysVisible>
+                <RowIconButton label={`Take ${row.page} out of ${row.classification}`} onClick={() => set(row, "Unclassified")}><X className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            )),
+          },
+        ]}
+      />
+    </ListPlace>
+  );
+}

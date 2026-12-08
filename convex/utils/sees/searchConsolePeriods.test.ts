@@ -60,18 +60,26 @@ const demandRead = readFixture("moreHandlesSearchConsoleDemand") as {
  * - morehandles.co.uk's days are held from 23 April 2026, though its connection says 11 June 2025: Last 6 months' span
  *   before holds 9 days of 181, and Last 12 months has none. The rules call no such span a span before (`fairBefore`)
  *   and set the newest weeks against those before them instead.
+ * - Last 2 weeks came in on 6 December 2026 and was read on dev that day, from the saved figures with no asks of Google:
+ *   21 November to 4 December, Google's newest day, against 7 to 20 November, both whole.
  */
 
-type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
-const WHOLE: Period[] = ["lastWeek", "lastMonth", "last3Months"];
+type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
+const WHOLE: Period[] = ["lastWeek", "last2Weeks", "lastMonth", "last3Months"];
 const NO_FAIR_BEFORE: Period[] = ["last6Months", "last12Months"];
 const ALL: Period[] = [...WHOLE, "thisMonth", ...NO_FAIR_BEFORE];
+/**
+ * A keyword's and a page's own screens on their own figures: every period but Last 2 weeks. Those screens ask Google for
+ * their figures whenever they open and keep nothing, so their Last 2 weeks can't be read from dev's saved figures; it
+ * waits for a recording that may ask Google (6 December 2026).
+ */
+const OWN_SCREEN_PERIODS: Period[] = ALL.filter((period) => period !== "last2Weeks");
 type Fixture = Record<string, unknown>;
 const at = (fixture: unknown, period: Period) => (fixture as Record<Period, Fixture>)[period];
 
 /** The words `SearchConsoleSees` hands every page, in English: what each period is set against, and the page's names. */
 const BEFORE: Record<Period, string> = {
-  thisWeek: "The same days last week", lastWeek: "The week before", thisMonth: "The same days last month", lastMonth: "The month before", last3Months: "The 3 months before",
+  thisWeek: "The same days last week", lastWeek: "The week before", last2Weeks: "The 2 weeks before", thisMonth: "The same days last month", lastMonth: "The month before", last3Months: "The 3 months before",
   last6Months: "The 6 months before", last12Months: "The 12 months before",
 };
 const wordsFor = (period: Period) => ({
@@ -83,7 +91,7 @@ const wordsFor = (period: Period) => ({
 });
 /** A day as the chart names it ("Sat 31 Oct"), a month by its name. */
 const dayName = (start: string, step: string) => new Date(`${start}T12:00:00Z`).toLocaleDateString("en-GB", step === "month" ? { month: "long", year: "numeric", timeZone: "UTC" } : { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const STEP: Record<Period, string> = { thisWeek: "day", lastWeek: "day", thisMonth: "day", lastMonth: "day", last3Months: "week", last6Months: "week", last12Months: "month" };
+const STEP: Record<Period, string> = { thisWeek: "day", lastWeek: "day", last2Weeks: "day", thisMonth: "day", lastMonth: "day", last3Months: "week", last6Months: "week", last12Months: "month" };
 
 const PRINT = process.env.PRINT_SEES === "1";
 function said(screen: string, period: Period, data: Fixture): string[] {
@@ -317,8 +325,10 @@ describe("Search Console finds the biggest things on every period the date menu 
     const lines = said("searchConsole.performance", period, chartsPage(period));
     clean(lines);
     // The charts' own findings, two or more on every period: the squares' searches Google hides, a Classification's
-    // clicks or click rate, a device, or the dots' group Google shows a lot but people seldom click.
-    const charts = lines.filter((line) => /^Searches Google hides|for All your pages\.$| impressions or more, and under [\d.]+ clicks for every 100 |^(Mobile|Desktop|Tablet):|^(Handles|Hinges|Cupboard Handles|Window Furniture|Other Ironmongery|Blog|Door Knobs|Lighting|Brand|Buy By Brand|Locks|Electrical): clicks (up|down)/.test(line));
+    // clicks or click rate, a device, the dots' group Google shows a lot but people seldom click, or the searches split's
+    // brand against non-brand. The brand line was left out until 8 December 2026, when Last 2 weeks found it beside one
+    // Classification (Anthony: "we dont always need 2 unless the eye code is weak").
+    const charts = lines.filter((line) => /^Searches Google hides|for All your pages\.$| impressions or more, and under [\d.]+ clicks for every 100 |^(Mobile|Desktop|Tablet):|^(Brand|Non-brand): clicks (up|down)|^(Handles|Hinges|Cupboard Handles|Window Furniture|Other Ironmongery|Blog|Door Knobs|Lighting|Brand|Buy By Brand|Locks|Electrical): clicks (up|down)/.test(line));
     expect(charts.length, lines.join("\n")).toBeGreaterThanOrEqual(2);
     // A Classification's clicks against the span before, only where that span is fair.
     const classMoved = lines.some((line) => /^(Handles|Hinges|Cupboard Handles|Window Furniture|Other Ironmongery|Blog|Door Knobs|Lighting|Brand|Buy By Brand|Locks|Electrical): clicks (up|down)/.test(line));
@@ -368,7 +378,7 @@ describe("Search Console finds the biggest things on every period the date menu 
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
   });
 
-  test.each(ALL)("A keyword's own screen, on its own figures: %s", (period) => {
+  test.each(OWN_SCREEN_PERIODS)("A keyword's own screen, on its own figures: %s", (period) => {
     const page = keywordScreenPage(period);
     const lines = said("searchConsole.keyword", period, page);
     clean(lines);
@@ -380,7 +390,7 @@ describe("Search Console finds the biggest things on every period the date menu 
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(2);
   });
 
-  test.each(ALL)("A page's own screen, on its own figures: %s", (period) => {
+  test.each(OWN_SCREEN_PERIODS)("A page's own screen, on its own figures: %s", (period) => {
     const page = pageScreenPage(period);
     const lines = said("searchConsole.page", period, page);
     clean(lines);
@@ -431,7 +441,7 @@ describe("Search Console finds the biggest things on every period the date menu 
     clean(lines);
     expect(lines[0], lines.join("\n")).toMatch(/^Pages shown a lot, clicked a little: clicks/);
     // The page short by most clicks is named by its title, never its address.
-    expect(lines.some((line) => /^(Guide To Bathroom|What is a|Top Guide|Black Cupboard|Contact Us)/.test(line)), lines.join("\n")).toBe(true);
+    expect(lines.some((line) => /^(Guide To Bathroom|What is a|Top Guide|Black Cupboard|Contact Us|Door Handles)/.test(line)), lines.join("\n")).toBe(true);
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(period === "thisWeek" ? 3 : 5);
   });
 
@@ -461,7 +471,7 @@ describe("Search Console finds the biggest things on every period the date menu 
     expect(lines[0], lines.join("\n")).toMatch(/^Keywords two pages share holds [\d.]+% of the list's keywords Google showed/);
     expect(lines.some((line) => line.startsWith("Pages competing holds ")), lines.join("\n")).toBe(true);
     // Swaps are counted for a month or less, never part-counted for a longer period.
-    const counted = ["thisWeek", "lastWeek", "thisMonth", "lastMonth"].includes(period);
+    const counted = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth"].includes(period);
     expect(lines.some((line) => /days Google swapped pages/.test(line)), lines.join("\n")).toBe(counted);
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
   });
@@ -677,7 +687,7 @@ describe("Tracked keywords and Tracked pages find the biggest things on every pe
 });
 
 describe("Search Console's overview on Ronins' figures, every period (3 November 2026)", () => {
-  test.each(["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months", "thisMonth"] as Period[])("%s", (period) => {
+  test.each(["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months", "thisMonth"] as Period[])("%s", (period) => {
     const data = at(roninsPerformance, period);
     const lines = said("searchConsole.performance", period, { ...data, names: { brand: "Brand", other: "Non-brand" } });
     clean(lines);

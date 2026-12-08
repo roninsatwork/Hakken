@@ -9,7 +9,7 @@ import {
   WEBSITE_IDENTITY_MESSAGES,
   readWebsiteHost,
   type WebsiteIdentity,
-} from "./websiteIdentity";
+} from "./utils/websiteIdentity";
 import {
   assertCollectionInterval,
   resolveWebsiteSchedule,
@@ -18,16 +18,13 @@ import {
 } from "./seoScheduleService";
 import * as websiteShapes from "./utils/websiteShapes";
 import { anyCompanyOwns, isTrackedHold, pairedOwnedHold, refuseIfPaired } from "./utils/websitePairing";
-import { countOpenMoves, purgeHoldMoves } from "./websiteMoves";
+import { countOpenMoves } from "./websiteMoves";
+import { removeHoldCore } from "./holdRemoval";
 import { noteHoldPagesChanged } from "./holdPages";
 import { requestListRecount } from "./siteListAi";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { purgeHoldDataLimits, readCompanyDataLimits, resolveSiteDataLimits } from "./companyDataLimits";
-import { purgeHoldFanOutLimits } from "./fanOutLimits";
-import { purgeHoldClassifications } from "./pageClassifications";
-import { purgeHoldProfile } from "./holdProfiles";
-import { purgeHoldLocal } from "./localSweep";
+import { readCompanyDataLimits, resolveSiteDataLimits } from "./companyDataLimits";
 import { forgetWebsiteIcon, iconAnswered, requestWebsiteIcon, websiteIconUrl } from "./websiteIcons";
 
 /**
@@ -608,7 +605,7 @@ export const getWebsiteById = superAdminQuery({
  */
 export async function holdOwnWebsite(
   ctx: MutationCtx,
-  args: { companyId: Id<"companies">; url: string; actorId: Id<"users">; now: number },
+  args: { companyId: Id<"companies">; url: string; actorId: Id<"users">; now: number; from?: string },
 ): Promise<Id<"companyWebsites">> {
   const identity = requireHost(args.url);
   const { websiteId, created } = await findOrCreateWebsite(ctx, identity, args.now);
@@ -635,7 +632,7 @@ export async function holdOwnWebsite(
     entityType: "companyWebsites",
     companyId: args.companyId,
     // Whether this is new spend or joins a host already being fetched.
-    metadata: JSON.stringify({ host: identity.host, websiteCreated: created }),
+    metadata: JSON.stringify({ host: identity.host, websiteCreated: created, ...(args.from ? { from: args.from } : {}) }),
     timestamp: args.now,
   });
 
@@ -663,49 +660,57 @@ export const setCompanyWebsiteSchedule = superAdminMutation({
   handler: async (ctx, args) => {
     const companyWebsite = await ctx.db.get(args.id);
     if (!companyWebsite) throw appError("NOT_FOUND", "Website not found");
-    await refuseIfPaired(ctx, companyWebsite, "schedule");
-
-    // Checked here and not only in the screen: once a month on a day from 1 to
-    // 28, never anything else (monthly-collection-plan-2026-11-30.md). This
-    // mutation once took whatever the old generic builder produced, an hourly
-    // pull included, which is money on a per-call service.
-    if (args.refreshIntervalStr) assertCollectionInterval(args.refreshIntervalStr);
-
-    const now = Date.now();
-    await ctx.db.patch(args.id, {
-      refreshIntervalStr: args.refreshIntervalStr,
-      // The website's switch has its own row on its Schedules page since
-      // 2026-10-15 (`websiteSources.setRankingsOn`): saving the schedule
-      // leaves it alone unless it is sent.
-      ...(args.collectionEnabled === undefined ? {} : { collectionEnabled: args.collectionEnabled }),
-      updatedAt: now,
-    });
-
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "UPDATE_COMPANY_WEBSITE_SCHEDULE",
-      entityId: args.id,
-      entityType: "companyWebsites",
-      companyId: companyWebsite.companyId,
-      metadata: JSON.stringify({
-        interval: args.refreshIntervalStr ?? "inherit",
-        collecting: args.collectionEnabled ?? "inherit",
-      }),
-      timestamp: now,
-    });
-
+    await saveWebsiteSchedule(ctx, companyWebsite, args, ctx.userId);
     return args.id;
   },
 });
 
-
 /**
- * Remove one of a company's websites.
- *
- * The `websites` row survives, and so does the host's competition graph: who a
- * site competes with is a fact about the market, not about this company's
- * interest in it. What goes is only the hold.
+ * Save a website's own collection day (and, for the super admin, its switch), checked and audited: Admin's save and a
+ * client's own day (`siteSettings.setMyCollectionDay`) both come here.
  */
+export async function saveWebsiteSchedule(
+  ctx: MutationCtx,
+  companyWebsite: Doc<"companyWebsites">,
+  args: { refreshIntervalStr?: string; collectionEnabled?: boolean },
+  userId: Id<"users">,
+  from?: string,
+) {
+  await refuseIfPaired(ctx, companyWebsite, "schedule");
+
+  // Checked here and not only in the screen: once a month on a day from 1 to
+  // 28, never anything else (monthly-collection-plan-2026-11-30.md). This
+  // mutation once took whatever the old generic builder produced, an hourly
+  // pull included, which is money on a per-call service.
+  if (args.refreshIntervalStr) assertCollectionInterval(args.refreshIntervalStr);
+
+  const now = Date.now();
+  await ctx.db.patch(companyWebsite._id, {
+    refreshIntervalStr: args.refreshIntervalStr,
+    // The website's switch has its own row on its Schedules page since
+    // 2026-10-15 (`websiteSources.setRankingsOn`): saving the schedule
+    // leaves it alone unless it is sent.
+    ...(args.collectionEnabled === undefined ? {} : { collectionEnabled: args.collectionEnabled }),
+    updatedAt: now,
+  });
+
+  await ctx.db.insert("auditLogs", {
+    actorId: userId,
+    actionType: "UPDATE_COMPANY_WEBSITE_SCHEDULE",
+    entityId: companyWebsite._id,
+    entityType: "companyWebsites",
+    companyId: companyWebsite.companyId,
+    metadata: JSON.stringify({
+      interval: args.refreshIntervalStr ?? "inherit",
+      collecting: args.collectionEnabled ?? "inherit",
+      ...(from ? { from } : {}),
+    }),
+    timestamp: now,
+  });
+}
+
+
+/** Remove one of a company's websites: only the hold goes (`removeHoldCore`). */
 export const removeCompanyWebsite = superAdminMutation({
   args: { id: v.id("companyWebsites") },
   returns: v.boolean(),
@@ -713,40 +718,7 @@ export const removeCompanyWebsite = superAdminMutation({
     const companyWebsite = await ctx.db.get(args.id);
     if (!companyWebsite) throw appError("NOT_FOUND", "Website not found");
 
-    const website = await ctx.db.get(companyWebsite.websiteId);
-    await purgeHoldMoves(ctx, args.id);
-    await purgeHoldDataLimits(ctx, args.id);
-    await purgeHoldFanOutLimits(ctx, args.id);
-    await purgeHoldClassifications(ctx, args.id);
-    await purgeHoldProfile(ctx, args.id);
-    await purgeHoldLocal(ctx, args.id);
-    // The company's own searches, questions and AI lines for it go too; what
-    // was collected stays with the website (docs/plans/active/
-    // private-tracking-lists-plan.md, V9).
-    await ctx.scheduler.runAfter(0, internal.websitePurge.purgeHoldListsInternal, { companyWebsiteId: args.id });
-    // Its Search Console connection and figures are the company's alone, and go too, as do its fan-out angles.
-    await ctx.scheduler.runAfter(0, internal.googleConnection.forgetHold, { companyWebsiteId: args.id });
-    await ctx.scheduler.runAfter(0, internal.fanOutAngles.purgeHoldAngles, { holdId: args.id });
-    // Its every page once (Your pages) goes with it.
-    await ctx.scheduler.runAfter(0, internal.holdPages.purgeHoldPages, { holdId: args.id });
-    // A rival that goes leaves the content gap of the site it was tracked
-    // against as soon as it is read (`siteContentGap.ts`).
-    const pairedWith = await pairedOwnedHold(ctx, companyWebsite);
-    await ctx.db.delete(args.id);
-    if (pairedWith) {
-      // Nor is it counted in the answers to that site's questions any more.
-      await requestListRecount(ctx, pairedWith._id);
-    }
-
-    await ctx.db.insert("auditLogs", {
-      actorId: ctx.userId,
-      actionType: "REMOVE_COMPANY_WEBSITE",
-      entityId: args.id,
-      entityType: "companyWebsites",
-      companyId: companyWebsite.companyId,
-      metadata: JSON.stringify({ host: website?.host }),
-      timestamp: Date.now(),
-    });
+    await removeHoldCore(ctx, companyWebsite, ctx.userId);
 
     return true;
   },

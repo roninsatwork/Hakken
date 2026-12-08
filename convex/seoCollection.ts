@@ -4,6 +4,8 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import {
   SEO_KEYWORD_CHECK_OPERATION,
+  TOPIC_RESULTS_OPERATION,
+  topicResultsParams,
   findSeoOperation,
   aiAskFor,
   seoKeywordCheckParams,
@@ -30,6 +32,8 @@ import { collectedOnItsOwn, dueByCadence } from "./seoCollectionDue";
 import { countingReads } from "./utils/countingReads";
 import { isTrackedHold } from "./utils/websitePairing";
 import { holdBuyerQuestions, holdQuestions, holdSearches } from "./holdLists";
+import { insightsOn, monthStartOf, pageThisMonth, topicKeywordsToBuy } from "./topicResults";
+import { listPlace } from "./siteListAi";
 import { PANEL_SIZE } from "./utils/insightPanel";
 import { counted, firstCheckSteps, withinFanOutLimit, type PlannedCheck } from "./fanOutFirstCheckSteps";
 import { reusableByKey } from "./seoPullReuse";
@@ -177,6 +181,8 @@ export const expandSeoCycle = internalMutation({
       reusedCount,
       cursor: outcome.lastCursor ?? cycle.cursor,
     });
+    // A tracked site's first collection goes now, not when the hourly check next finds it waiting (`seoFirstCollection.ts`).
+    if (cycle.firstFor && plannedCount > 0) await ctx.scheduler.runAfter(0, internal.seoAgentRuns.sendIfWaiting, {});
     // A cycle served entirely by reuse closes here, finished the one way a
     // collection is: its report built — it had none, sending nothing
     // (reliability plan 2.5) — and its moves drawn from what it was served.
@@ -303,6 +309,10 @@ async function websiteSteps(
   now: Date,
   resuming: boolean,
 ): Promise<PlanStep[]> {
+  // A tracked site's first collection (`seoFirstCollection.ts`): the sites it's for, as targets of the website they're
+  // compared with, and nothing of that website's own.
+  const first = cycle.firstFor ? new Set<Id<"websites">>(cycle.firstFor) : null;
+  if (first && isTrackedHold(companyWebsite)) return [];
   const resolved = await collectedOnItsOwn(ctx, schedule, companyWebsite, now);
   if (!resolved) return [];
   // How far apart this website's runs come: a call with its own cadence is
@@ -312,8 +322,9 @@ async function websiteSteps(
   // A website is collected on its own day of the month, not because another
   // website's day came round: a website with no day of its own follows its
   // company's. Nothing collects a website off its day any more (Collect now
-  // and the Planner's Test mode went on 2026-11-30).
-  if (!resuming && !await dueByCadence(ctx, cycle.companyId, schedule, companyWebsite, now)) return [];
+  // and the Planner's Test mode went on 2026-11-30), but a tracked site's
+  // first collection, which buys none of the website's own figures.
+  if (!first && !resuming && !await dueByCadence(ctx, cycle.companyId, schedule, companyWebsite, now)) return [];
 
   /*
     What this company has chosen to watch against this site, and nothing else.
@@ -347,7 +358,8 @@ async function websiteSteps(
     const cut = (await ctx.db.get(cycle._id))?.competitorsCut ?? [];
     if (!cut.includes(companyWebsite.websiteId)) await ctx.db.patch(cycle._id, { competitorsCut: [...cut, companyWebsite.websiteId] });
   }
-  const tracked = against.slice(0, rivalsKept).filter(isTrackedHold);
+  const tracked = against.slice(0, rivalsKept).filter((row) => isTrackedHold(row) && (!first || first.has(row.websiteId)));
+  if (first && tracked.length === 0) return [];
 
   // What the company's sections ask for (data-follows-features-2026-11-25.md; Anthony, 25 November 2026: "it's just the
   // generative search section as we have divorced that from the visibility section"). Generative Search buys the answers
@@ -359,7 +371,7 @@ async function websiteSteps(
 
   // A tracked site is collected at the rate of the one it is measured
   // against. Numbers from different weeks are not a comparison.
-  const targets = [companyWebsite.websiteId, ...tracked.map((row) => row.websiteId)];
+  const targets = [...(first ? [] : [companyWebsite.websiteId]), ...tracked.map((row) => row.websiteId)];
   // Each target's own hold, for the limits it may set for itself.
   const holdOf = new Map<Id<"websites">, Doc<"companyWebsites">>([
     [companyWebsite.websiteId, companyWebsite],
@@ -370,7 +382,7 @@ async function websiteSteps(
   // of its own (docs/plans/active/private-tracking-lists-plan.md, V8) — it is
   // named in the answers to the owned site's questions and found on the pages
   // of its searches.
-  const steps: PlanStep[] = isTrackedHold(companyWebsite) ? [] : [
+  const steps: PlanStep[] = isTrackedHold(companyWebsite) || first ? [] : [
     // The questions this company asks the AI engines about its website, while Generative Search is on.
     // Planned once per website, not per target: a competitor is named *in*
     // the answer, it is not asked its own question.
@@ -431,7 +443,38 @@ async function websiteSteps(
       });
     }
   }
+  // Last, Google's top 20 for its topics' keywords, while Insights is on (`topicResults.ts`): after everything
+  // Visibility buys, so a run that reaches its ceiling stops short of these and never of a website's own figures.
+  if (!first && !isTrackedHold(companyWebsite) && await insightsOn(ctx, cycle.companyId)) steps.push(...await topicSteps(ctx, cycle, companyWebsite, visibilityOn));
   return steps;
+}
+
+/**
+ * Google's top 20 for each keyword of the topics a website's newest topic map measures, one step a keyword. A keyword
+ * on its Tracked keywords list is checked a hundred deep in this run already, and one whose page anyone bought this
+ * month is used again: each step looks for it before it buys. Keyed by the month and shared, like a tracked search.
+ */
+async function topicSteps(
+  ctx: MutationCtx,
+  cycle: Doc<"seoCollectionCycles">,
+  companyWebsite: Doc<"companyWebsites">,
+  trackedChecked: boolean,
+): Promise<PlanStep[]> {
+  const operation = findSeoOperation(TOPIC_RESULTS_OPERATION);
+  if (!operation) return [];
+  const keywords = await topicKeywordsToBuy(ctx, companyWebsite);
+  if (keywords.length === 0) return [];
+  const tracked = new Set(trackedChecked
+    ? (await holdSearches(ctx, companyWebsite._id, SEO_KEYWORD_CHECKS_PER_WEBSITE, { activeOnly: true })).map((search) => search.keyword)
+    : []);
+  const locationCode = listPlace(companyWebsite);
+  const monthStart = monthStartOf(cycle.startedAt);
+  return keywords.filter((keyword) => !tracked.has(keyword)).map((keyword) => async (sendIndex: number) => {
+    if (await pageThisMonth(ctx, keyword, locationCode, monthStart)) return { planned: 0, reused: 0 };
+    return counted(await planSharedPull(ctx, cycle, {
+      operation, params: topicResultsParams(keyword, { locationCode }), sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt: monthStart,
+    }));
+  });
 }
 
 // Where a failed request may be asked again the same day: `seoPullReuse.ts`.

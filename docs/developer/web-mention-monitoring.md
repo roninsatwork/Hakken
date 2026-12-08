@@ -25,7 +25,7 @@ Web mentions is a shared retained page list with tenant-scoped report context an
 
 ## Planning And Provider Operations
 
-`mentionSteps` skips tracked holdings and companies with `webMentions` off. It resolves the owned website, bounded rival holds and each site's address plus a useful distinct primary brand name through `holdBrandNames`. Rival scope uses `radarRivals` limits; it is not an automatic crawl of all discovered competitors.
+`mentionSteps` skips tracked holdings and companies with `webMentions` off. It resolves the owned website, every tracked holding against it (`trackedHoldsAgainst` in `brandRadar.ts`, the same set the monthly check collects) and each site's address plus a useful distinct primary brand name through `holdBrandNames`. It is not an automatic crawl of all discovered competitors. The link gap checks every pair of tracked websites, so its cost grows with the square of their number; pairs are read up to `MOST_LINK_GAP_PAIRS`.
 
 `dataForSeoMentionOperations.ts` declares `web_mentions` on Content Analysis search and `link_gap` on Backlinks domain intersection. Mention period keys use seven days; pair gaps use thirty. For every sorted rival pair, planning excludes the owned host and asks for up to one hundred intersection rows. The number of pairs grows with the selected rival set, so per-request pricing comments should never be read as a total run budget.
 

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { useSiteRange } from "./SiteDateRange";
-import { formatDay } from "./siteFormat";
+import { andList, formatDay, formatDayInWords } from "./siteFormat";
 import { useSite } from "./useSite";
 
 /**
@@ -23,6 +23,8 @@ export function SiteChartCard({
   dated = true,
   dates,
   weeklyBefore,
+  tracked,
+  radar,
   children,
 }: {
   title: string;
@@ -47,6 +49,17 @@ export function SiteChartCard({
    * shows only its last check (dataforseo-cost-plan.md, B1).
    */
   weeklyBefore?: string | null;
+  /**
+   * It draws the tracked websites beside this one: its hint names any not checked yet, which it leaves out (Anthony,
+   * 6 December 2026, "across all charts that mention tracked sites"). True reads them from the website's own read; a
+   * list names fewer, as a competitor's page names its own.
+   */
+  tracked?: true | readonly string[];
+  /**
+   * It draws Brand radar's readings of the tracked websites: its hint names those with no reading yet. Brand radar reads
+   * every tracked website, so none is left out (7 December 2026).
+   */
+  radar?: { notRead: readonly string[]; nextDay: string | null };
   children: ReactNode;
 }) {
   const tr = useTranslations("sites.range");
@@ -60,9 +73,30 @@ export function SiteChartCard({
     dates ? null : dated ? steps[range.step] : null,
     platformName,
   ].filter(Boolean).join(" · ");
+  const tc = useTranslations("sites.common");
+  const notChecked = useNotCheckedLine(tracked === true ? site?.rivalsNotChecked ?? [] : tracked ?? []);
+  const lines = [
+    hint,
+    weeklyBefore ? tr("weeklyBefore", { day: formatDay(weeklyBefore) }) : null,
+    notChecked,
+    radar?.notRead.length
+      ? radar.nextDay
+        ? tc("notRead", { count: radar.notRead.length, hosts: andList(radar.notRead), day: formatDayInWords(radar.nextDay) })
+        : tc("notReadOff", { count: radar.notRead.length, hosts: andList(radar.notRead) })
+      : null,
+  ];
   return (
-    <ChartCard title={title} hint={weeklyBefore ? [hint, tr("weeklyBefore", { day: formatDay(weeklyBefore) })].filter(Boolean).join(" ") : hint} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={enoughData}>
+    <ChartCard title={title} hint={lines.filter(Boolean).join(" ") || undefined} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={enoughData}>
       {children}
     </ChartCard>
   );
+}
+
+/**
+ * The line naming the tracked websites a chart leaves out because nothing is filed for them yet, or null when there are
+ * none: `SiteChartCard`'s, and a chart drawn outside the Sites screens (the Dashboard's tracked websites).
+ */
+export function useNotCheckedLine(hosts: readonly string[]): string | null {
+  const tc = useTranslations("sites.common");
+  return hosts.length ? tc("rivalsNotChecked", { count: hosts.length, hosts: andList(hosts) }) : null;
 }

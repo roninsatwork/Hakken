@@ -8,7 +8,7 @@ import { lineKeywords } from "./searchConsoleKeywordBooks";
 import { addressesOf, decodeWith, isPageRef } from "./holdPageRefs";
 import { unpackedPart, type Packed, type StoredPacked } from "./utils/searchConsolePacks";
 import { KeywordSums, RowSums, Terms, addKeywords, addPart, numbered } from "./utils/searchConsoleSums";
-import { LINES_READ_DAYS, chartPeriods, daysBetween, daysFrom, lastDayOf, type ChartGrain, type ChartPeriod } from "./utils/searchConsoleChartDays";
+import { LINES_READ_DAYS, chartPeriods, daysBetween, daysFrom, isNearPlace, lastDayOf, type ChartGrain, type ChartPeriod } from "./utils/searchConsoleChartDays";
 import { bandOf, isBrand, pageWithoutSection } from "./utils/searchConsoleViews";
 import { isHome, pathOfPage } from "./utils/cannibalisationRule";
 import { dayVolatility, periodVolatility, type Volatility } from "./utils/searchConsoleVolatility";
@@ -102,8 +102,12 @@ export type PairPlan = {
   pairSpans: readonly Span[];
   /** The periods whose keywords alone are kept: the fan-out's 14 and 28 days. */
   keywordSpans: readonly Span[];
-  /** The charts' days, weeks and months, when the build writes them. */
-  chart: { chartWeeks: number; brandWords: readonly string[]; dayLine: string } | null;
+  /**
+   * The charts' days, weeks and months, when the build writes them. `dayRowsFrom`: the first day the charts keep a day's
+   * row for (`DAY_ROWS_KEPT`, 7 December 2026); a day read before `dayLine` from it, as a first collection's 90 days are,
+   * is worked out too (`earlyDays`), so its Volatility is held from the start.
+   */
+  chart: { chartWeeks: number; brandWords: readonly string[]; dayLine: string; dayRowsFrom?: string } | null;
   /**
    * Each day's keywords worked out for the volatility day and the charts: left out (false) when a search's own lines are
    * read for them (fix 1, `searchLinesCover`), so the pairs give only the periods' pairs and swaps, and the work is done
@@ -139,6 +143,8 @@ export class PairStream {
   private readonly dayPeriods: Set<string>;
   private readonly open: OpenPeriod[];
   private readonly figures = new Map<string, ChartPeriod>();
+  /** The days read before the 60 days of lines, from `dayRowsFrom`: a first collection's. */
+  private readonly early = new Map<string, ChartPeriod>();
   private readonly volatility = new Map<string, Volatility>();
   private readonly recent = new Map<string, KeywordSums>();
   private day: string | null = null;
@@ -193,6 +199,14 @@ export class PairStream {
   /** The charts' figures, in the charts' order: what `chartFigures` gives for the same days. */
   weeks(): ChartPeriod[] {
     return this.chartList.map(({ grain, start }) => this.figures.get(`${grain}|${start}`) ?? this.figureOf(grain, start, null));
+  }
+
+  /**
+   * The days read before the 60 days of lines and on or after `dayRowsFrom`, oldest first: only a first collection's 90
+   * days reach there. The first has no Volatility, as no day before it was read.
+   */
+  earlyDays(): ChartPeriod[] {
+    return [...this.early.values()];
   }
 
   /** One of the last days' keywords; undefined when not among them. */
@@ -279,10 +293,17 @@ export class PairStream {
     if (this.before && this.before.day === shiftDay(day, -1)) this.volatility.set(day, dayVolatility(standings, this.before.standings));
     this.before = { day, standings };
     if (this.dayPeriods.has(day)) this.figures.set(`DAY|${day}`, this.figureOf("DAY", day, this.dayKeywords));
+    else if (this.isEarly(day)) this.early.set(day, this.figureOf("DAY", day, this.dayKeywords));
     this.recent.set(day, this.dayKeywords);
     if (this.recent.size > RECENT_DAYS) this.recent.delete(this.recent.keys().next().value!);
     this.day = null;
     this.dayKeywords = null;
+  }
+
+  /** A day read before the 60 days of lines whose row the charts keep (`dayRowsFrom`). */
+  private isEarly(day: string): boolean {
+    const chart = this.plan.chart;
+    return chart?.dayRowsFrom !== undefined && day >= chart.dayRowsFrom && day < chart.dayLine && day >= this.plan.oldest;
   }
 
   /** Weeks and months ended before `day` (all, when null) worked out, and their sums let go. */
@@ -301,9 +322,10 @@ export class PairStream {
     const brandWords = this.plan.chart?.brandWords ?? [];
     const end = lastDayOf(grain, start);
     const held = { from: start > oldest ? start : oldest, to: end < newest ? end : newest };
-    const figures: ChartPeriod = { grain, week: start, days: daysBetween(held.from, held.to), top3: 0, top10: 0, top20: 0, rest: 0, brandClicks: 0, otherClicks: 0 };
+    const figures: ChartPeriod = { grain, week: start, days: daysBetween(held.from, held.to), top3: 0, top10: 0, top20: 0, rest: 0, brandClicks: 0, otherClicks: 0, near: 0 };
     for (const keyword of sums?.summed() ?? []) {
       if (keyword.impressions > 0) {
+        if (isNearPlace(keyword.positionSum / keyword.impressions)) figures.near! += 1;
         const band = bandOf(keyword.positionSum / keyword.impressions);
         if (band === "1-3") figures.top3 += 1;
         else if (band === "4-10") figures.top10 += 1;
@@ -323,12 +345,15 @@ export class PairStream {
 export class ListStream {
   readonly keys = new Terms();
   readonly sums = new Map<string, RowSums>();
+  /** Each day a part was read for: the SEO Report's page weeks are added up only where every day of a week was. */
+  readonly daysRead = new Set<string>();
 
   constructor(private readonly spans: readonly Span[]) {
     for (const span of spans) this.sums.set(spanKey(span), new RowSums(this.keys, null));
   }
 
   add(day: string, packed: Packed): void {
+    this.daysRead.add(day);
     const part = numbered(packed, this.keys, null);
     for (const span of this.spans) if (within(day, span)) addPart(this.sums.get(spanKey(span))!, part);
   }

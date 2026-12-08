@@ -1,0 +1,19 @@
+# Insights → Topical Authority → a group → a tracked website's page — the approved look (board "sitepage" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: lightflows.co.uk in Web design
+  page-header: ‹the record's name›
+figures
+  figure: Keywords it ranks for →
+  figure: Topics it ranks in →
+  figure: In the top # →
+  figure: Your page →
+chart-card: Its places and yours
+table: Keyword | Topic | Its place | You | Volume | Your page
+  table-bar: Its keywords
+  table-controls
+    search: Search keywords…
+    filter: Its place
+  table-footer
+    select: Rows per page

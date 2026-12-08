@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
 import { describe, expect, it, vi } from "vitest";
 import { ConversionsMap, cellValue, changeWords, type ConversionsMapColumn, type ConversionsMapRow } from "./ConversionsMap";
 
@@ -51,6 +51,15 @@ describe("ConversionsMap", () => {
     // The hover says the month before too.
     expect(screen.getByLabelText("Purchase → Cupboard Handles: 236, the month before 200 (▲ 18.0%)")).toHaveTextContent("▲ 18.0%");
     expect(screen.getByLabelText("Purchase → Brand: 201, the month before 0 (new)")).toHaveTextContent("new");
+  });
+
+  it("in a narrow box, each bar says its sentence in the app's tooltip, never the browser's grey label", () => {
+    render(<ConversionsMap title="Conversions" controls={<span>controls</span>} columns={columns} rows={rows} count="visits" compare words={words} newWord="new" exportName="map" csv={() => ""} narrow />);
+    const bars = document.querySelectorAll("[data-conversions-bar]");
+    expect(bars).toHaveLength(2);
+    expect(document.querySelector('[data-part="conversions-map"] [title]')).toBeNull();
+    fireEvent.mouseEnter(bars[0].parentElement as HTMLElement);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Purchase → Cupboard Handles: 236, the month before 200 (▲ 18.0%)");
   });
 
   it("names a column in full on its heading's tooltip, and leaves an empty square empty", () => {

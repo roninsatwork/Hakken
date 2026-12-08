@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { chartFigures, keptIn, type Kept } from "./searchConsolePeriods";
 import { ListStream, PairStream, spanKey, type Span } from "./searchConsoleKeptSums";
 import { shiftDay } from "./searchConsoleDays";
-import { addUp, bySide, firstDayKeptFor, type Packed } from "./utils/searchConsolePacks";
+import { addUp, bySide, firstDayKeptFor, firstDayRowKept, type Packed } from "./utils/searchConsolePacks";
 
 /**
  * The web lists built as a stream give what the build gave from the days held
@@ -84,6 +84,26 @@ describe("the pairs added up as they are read (SL1, SL6)", () => {
     expect(streamed(kept).weeks()).toEqual(chartFigures(kept, NEWEST, OLDEST, ["acme"], 13, "web"));
     // A first collection's charts, reaching back past the 60 days kept to the 90 read.
     expect(streamed(kept, 26).weeks()).toEqual(chartFigures(kept, NEWEST, OLDEST, ["acme"], 26, "web"));
+  });
+
+  test("the days read before the 60 days of lines, back to the 90 kept as days, with their volatility (7 December 2026)", () => {
+    const kept = keptDays(1);
+    const dayLine = firstDayKeptFor("web", NEWEST);
+    const dayRowsFrom = firstDayRowKept(NEWEST);
+    const early = new PairStream({ newest: NEWEST, oldest: OLDEST, pairSpans: [], keywordSpans: [], chart: { chartWeeks: 26, brandWords: ["acme"], dayLine, dayRowsFrom } });
+    for (const record of kept) early.add(record.start, record.packed);
+    early.finish();
+    // The same days as a build whose days began 90 back, for each day read: a day never collected gets no row.
+    const read = new Set(kept.map((record) => record.start));
+    const whole = new PairStream({ newest: NEWEST, oldest: OLDEST, pairSpans: [], keywordSpans: [], chart: { chartWeeks: 26, brandWords: ["acme"], dayLine: dayRowsFrom } });
+    for (const record of kept) whole.add(record.start, record.packed);
+    whole.finish();
+    const expected = whole.weeks().filter((period) => period.grain === "DAY" && period.week < dayLine && read.has(period.week));
+    expect(early.earlyDays()).toEqual(expected);
+    expect(expected.length).toBeGreaterThan(25);
+    expect(expected.some((period) => period.volatility !== undefined)).toBe(true);
+    // A nightly build's charts are the same with or without it.
+    expect(early.weeks()).toEqual(streamed(kept, 26).weeks());
   });
 
   test("the fan-out's days and the volatility day's keywords", () => {

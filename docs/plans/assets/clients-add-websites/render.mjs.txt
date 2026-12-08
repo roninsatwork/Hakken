@@ -1,0 +1,166 @@
+// Renders each board from the bundle in Chrome, keeps its drawn markup for the canvas and a picture to look at.
+// Usage: node render.mjs [kitBlobId bundleBlobId] — with both ids it also writes the canvas boards.
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+const require = createRequire("/Users/ants/Projects/Kakken/package.json");
+const { chromium } = require("playwright");
+
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
+const [kitBlob, bundleBlob] = process.argv.slice(2);
+const BOARDS = [
+  { view: "websites", file: "Main.dc.html", title: "Your websites · Add and remove your websites" },
+  { view: "add", file: "Add.dc.html", title: "Your websites · Add a website" },
+  { view: "settingUp", file: "SettingUp.dc.html", title: "Your websites · A new website being set up" },
+  { view: "remove", file: "Remove.dc.html", title: "Your websites · Remove a website", height: 1000 },
+  { view: "w1Site", file: "W1Site.dc.html", title: "Way 1 · Settings · ronins.co.uk" },
+  { view: "w1Searches", file: "W1Searches.dc.html", title: "Way 1 · Visibility · Tracked searches" },
+  { view: "w1Rivals", file: "W1Rivals.dc.html", title: "Way 1 · Visibility · Tracked websites" },
+  { view: "w1Classes", file: "W1Classes.dc.html", title: "Way 1 · Visibility · Classifications" },
+  { view: "w2Site", file: "W2Site.dc.html", title: "Way 2 · Settings · ronins.co.uk" },
+  { view: "w2Searches", file: "W2Searches.dc.html", title: "Way 2 · Settings · Tracked searches" },
+  { view: "w2Rivals", file: "W2Rivals.dc.html", title: "Way 2 · Settings · Tracked websites" },
+  { view: "w2Classes", file: "W2Classes.dc.html", title: "Way 2 · Settings · Classifications" },
+  { view: "names", file: "Names.dc.html", title: "Way 3 · Settings · Names and profile" },
+  { view: "countries", file: "Countries.dc.html", title: "Way 3 · Settings · Countries" },
+  { view: "searches", file: "Searches.dc.html", title: "Way 3 · Settings · Tracked searches" },
+  { view: "rivals", file: "Rivals.dc.html", title: "Way 3 · Settings · Tracked websites" },
+  { view: "classes", file: "Classes.dc.html", title: "Way 3 · Settings · Classifications" },
+  { view: "collection", file: "Collection.dc.html", title: "Way 3 · Settings · Collection" },
+  { view: "searchAdd", file: "SearchAdd.dc.html", title: "Every way · Add a search" },
+  { view: "rivalAdd", file: "RivalAdd.dc.html", title: "Every way · Track a website" },
+  { view: "rivalMove", file: "RivalMove.dc.html", title: "Every way · Compare with another of yours" },
+  { view: "classStart", file: "ClassStart.dc.html", title: "Every way · Start from a suggestion" },
+  { view: "classEdit", file: "ClassEdit.dc.html", title: "Every way · Change a Classification" },
+  { view: "classPages", file: "ClassPages.dc.html", title: "Every way · Classify pages" },
+  { view: "classRemove", file: "ClassRemove.dc.html", title: "Every way · Remove a Classification", height: 1000 },
+  { view: "mixSite", file: "MixSite.dc.html", title: "The mix · Settings · ronins.co.uk" },
+  { view: "mixClasses", file: "MixClasses.dc.html", title: "The mix · Settings · Classifications" },
+  { view: "mixClassEdit", file: "MixClassEdit.dc.html", title: "The mix · Settings · Change a Classification" },
+  { view: "mixClassRemove", file: "MixClassRemove.dc.html", title: "The mix · Settings · Remove a Classification", height: 1000 },
+  { view: "mixClassPages", file: "MixClassPages.dc.html", title: "The mix · Settings · Classify pages" },
+  { view: "mixSearches", file: "MixSearches.dc.html", title: "The mix · Visibility · Tracked searches" },
+  { view: "mixSearchAdd", file: "MixSearchAdd.dc.html", title: "The mix · Visibility · Add a search" },
+  { view: "mixRivals", file: "MixRivals.dc.html", title: "The mix · Visibility · Tracked websites" },
+  { view: "mixRivalAdd", file: "MixRivalAdd.dc.html", title: "The mix · Visibility · Track a website" },
+  { view: "mixRivalMove", file: "MixRivalMove.dc.html", title: "The mix · Visibility · Compare with another of yours" },
+  { view: "company", file: "Company.dc.html", title: "Settings · Your company" },
+  { view: "team", file: "Team.dc.html", title: "Settings · Team Members" },
+  { view: "teamInvite", file: "TeamInvite.dc.html", title: "Settings · Invite someone" },
+  { view: "teamChange", file: "TeamChange.dc.html", title: "Settings · Change someone" },
+];
+const WIDTH = Number(process.env.BOARD_WIDTH ?? 1440);
+const FONTS = "https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap";
+
+fs.mkdirSync(path.join(HERE, "canvas/project"), { recursive: true });
+fs.mkdirSync(path.join(HERE, "shots"), { recursive: true });
+const HOST_PAGE = `<!doctype html><html><head><meta charset="utf-8"><link href="${FONTS}" rel="stylesheet"><link rel="stylesheet" href="/kit.css"><script src="/out/board.js"></script><style>body{margin:0;background:#222224}</style></head><body><div id="live"></div></body></html>`;
+const http = await import("node:http");
+const server = http.createServer((request, response) => {
+  const url = request.url.split("?")[0];
+  const send = (file, type) => { response.writeHead(200, { "content-type": type }); response.end(fs.readFileSync(file)); };
+  if (url === "/") return void (response.writeHead(200, { "content-type": "text/html" }), response.end(HOST_PAGE));
+  if (url === "/kit.css") return send(KIT, "text/css");
+  if (url === "/out/board.js") return send(path.join(HERE, "out/board.js"), "text/javascript");
+  const blob = /^\/_blob\/([0-9a-f]{32})$/.exec(url);
+  if (blob && fs.existsSync(path.join(HERE, "icons", `${blob[1]}.png`))) return send(path.join(HERE, "icons", `${blob[1]}.png`), "image/png");
+  response.writeHead(404); response.end();
+});
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const ORIGIN = `http://127.0.0.1:${server.address().port}`;
+
+const browser = await chromium.launch({ channel: "chrome" });
+const sizes = {};
+for (const board of BOARDS.filter((entry) => !process.env.ONLY || process.env.ONLY.split(",").includes(entry.view))) {
+  const page = await browser.newPage({ viewport: { width: WIDTH, height: 1000 }, reducedMotion: "reduce", colorScheme: "dark" });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+  page.on("response", (response) => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
+  await page.goto(`${ORIGIN}/`);
+  await page.evaluate((view) => window.HakkenBoards.mount(document.getElementById("live"), view), board.view);
+  await page.waitForTimeout(2500);
+  const height = board.height ?? await page.evaluate(() => Math.max(Math.ceil(document.getElementById("live").getBoundingClientRect().height), document.body.scrollHeight));
+  const markup = await page.evaluate(() => {
+    const live = document.getElementById("live");
+    const opened = [...document.body.children].filter((node) => node !== live && node.tagName !== "SCRIPT").map((node) => node.outerHTML).join("\n");
+    return live.innerHTML + opened;
+  });
+  // The board is as tall as its page, so a pop-up's cover reaches the bottom as it will on the canvas.
+  await page.setViewportSize({ width: WIDTH, height });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: path.join(HERE, "shots", `${board.view}-${WIDTH}.png`), fullPage: !board.height });
+  sizes[board.file] = { w: WIDTH, h: height, title: board.title };
+  if (kitBlob && bundleBlob && WIDTH === 1440) {
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${board.title}</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/${kitBlob}">
+<script src="/_blob/${bundleBlob}"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="${FONTS}" rel="stylesheet">
+<style>
+body{margin:0;background:#222224}
+</style>
+</helmet>
+<div id="hk-root">
+${markup}
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":${WIDTH},"height":${height}}}'>
+class Component extends DCLogic {
+  // While the canvas is editing this board it marks the body (data-dc-editor-on): the drawing shows, so every part of it
+  // can be picked, changed and commented on. In Play the mark goes, and the app's real parts run in its place.
+  componentDidMount() {
+    var self = this;
+    this.sync = function () {
+      var editing = document.body && document.body.hasAttribute('data-dc-editor-on');
+      if (editing) self.stopLive(); else self.startLive();
+    };
+    this.watch = new MutationObserver(this.sync);
+    this.watch.observe(document.body, { attributes: true, attributeFilter: ['data-dc-editor-on'] });
+    setTimeout(this.sync, 0);
+  }
+  startLive() {
+    var still = document.getElementById('hk-root');
+    if (this.live || !still || !window.HakkenBoards) return;
+    this.hide = document.createElement('style');
+    this.hide.textContent = '#hk-root{display:none}';
+    document.head.appendChild(this.hide);
+    this.live = document.createElement('div');
+    still.parentNode.insertBefore(this.live, still.nextSibling);
+    this.stop = window.HakkenBoards.mount(this.live, '${board.view}');
+  }
+  stopLive() {
+    if (this.stop) this.stop();
+    if (this.live) this.live.remove();
+    if (this.hide) this.hide.remove();
+    this.stop = null;
+    this.live = null;
+    this.hide = null;
+  }
+  componentWillUnmount() {
+    if (this.watch) this.watch.disconnect();
+    this.stopLive();
+  }
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
+`;
+    fs.writeFileSync(path.join(HERE, "canvas/project", board.file), html);
+  }
+  console.log(board.view, WIDTH, height, errors.length ? `ERRORS: ${errors.join(" | ")}` : "ok");
+  await page.close();
+}
+fs.writeFileSync(path.join(HERE, `sizes-${WIDTH}.json`), JSON.stringify(sizes, null, 1));
+await browser.close();
+server.close();

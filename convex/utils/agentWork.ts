@@ -60,6 +60,9 @@ export const AGENT_WORK: Readonly<Record<string, AgentWork>> = {
   INSIGHTS_CANNIBALISATION: INSIGHTS_TEAM,
   INSIGHTS_PAGE_DECISIONS: INSIGHTS_TEAM,
   INSIGHTS_STRUCTURE: INSIGHTS_TEAM,
+  INSIGHTS_TOPICAL_AUTHORITY: INSIGHTS_TEAM,
+  // The SEO Report Agent runs on its own row of the Schedules page, monthly, set up there by a super admin (R17).
+  INSIGHTS_SEO_REPORT: scheduled("insights"),
   INSIGHTS_LOCAL: INSIGHTS_TEAM,
   INSIGHTS_LINKS: INSIGHTS_TEAM,
   INSIGHTS_AI_VISIBILITY: INSIGHTS_TEAM,

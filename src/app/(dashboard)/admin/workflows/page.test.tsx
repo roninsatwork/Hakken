@@ -149,7 +149,7 @@ describe("WorkflowsPage", () => {
       expect(pushMock).toHaveBeenCalledWith("/admin/workflows/workflow_new");
     });
 
-    fireEvent.click(screen.getAllByTitle("Delete")[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1) as HTMLButtonElement);
 
     await waitFor(() => {

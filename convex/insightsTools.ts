@@ -34,7 +34,7 @@ export type ReadScope = {
 };
 
 /** The period an agent asked for, when the scope leaves it the agent's to pick. */
-const PERIOD_ARG = { type: "string", enum: [...CALENDAR_PERIODS], description: "The calendar period: thisWeek, lastWeek, thisMonth, lastMonth, last3Months, last6Months or last12Months (weeks Monday to Sunday)." };
+const PERIOD_ARG = { type: "string", enum: [...CALENDAR_PERIODS], description: "The calendar period: thisWeek, lastWeek, last2Weeks, thisMonth, lastMonth, last3Months, last6Months or last12Months (weeks Monday to Sunday; last2Weeks is the 14 days to the newest day)." };
 
 /** The period a read uses: the scope's, or the one the agent asked for; null when neither is a calendar period. */
 function periodOf(scope: ReadScope, args: Record<string, unknown>) {

@@ -96,7 +96,6 @@ export const fanOutTables = {
     localMarketKm: maybeLimit,
     localRivalReviews: maybeLimit,
     radarQuestions: maybeLimit,
-    radarRivals: maybeLimit,
     mentionsPerCheck: maybeLimit,
     updatedAt: v.number(),
   })

@@ -1,0 +1,18 @@
+# Settings → Your websites → a website — the approved look (board "MixSite" of docs/plans/assets/clients-add-websites/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header (compact)
+  back: Your websites
+  page-header: ‹the record's name›
+    title-switch: Choose a website
+select: morehandles.co.uk's settings
+page-header: Names and business
+settings-card: Names
+  field: Name #
+  field: Name #
+  save
+settings-card: What the business does
+  field: Sector
+  field: Where it sells
+  field: What it sells
+  save

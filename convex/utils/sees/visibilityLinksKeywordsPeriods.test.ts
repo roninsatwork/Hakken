@@ -3,8 +3,9 @@ import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import en from "@/messages/en.json";
 import {
-  bandsSees, keywordsSees, newLostSees, pagesSees, searchSees, structureSees, withoutGuessedMoney,
+  bandsSees, keywordsSees, newLostSees, pagesSees, searchSees, structureSees, trackedSearchesSees, withoutGuessedMoney,
 } from "./eyeData/visibilityKeywords";
+import { searchVerdict } from "../trackingVerdicts";
 import { findingWords, type Finding } from "./findings";
 import { pageDataFor } from "./pageData";
 import { pageFindings } from "./pageFindings";
@@ -22,6 +23,10 @@ const saved = readFixture("moreHandlesVisibilityLinksKeywords");
  * Visibility's figures come from checks on set days. Every website held one check, on 5 October, so nothing moved between
  * checks on any period: the findings set yours against your rivals' and parts against their whole. A period after the
  * check (This week, Last week, This month) shows the figures as they stood before its dates, as the Summary's boxes do.
+ *
+ * Last 2 weeks came into the date menu on 6 December 2026, and its dated answers (each website's lines, its checks and the
+ * search's places) were read on dev that day: 23 November to 6 December, after a second check on 15 November. The lists
+ * and records beside them are 3 November's, as for every other period.
  */
 
 type Fixture = typeof saved;
@@ -29,7 +34,7 @@ type Period = Fixture["periods"]["lastMonth"];
 const PERIODS = saved.periods as unknown as Record<string, Period>;
 const U = saved.undated;
 const NAMES = en.sites.seesNames;
-const WHOLE = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+const WHOLE = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
 const BEGUN = ["thisWeek", "thisMonth"] as const;
 const ALL = [...WHOLE, ...BEGUN] as const;
 
@@ -82,7 +87,9 @@ const RIVAL_PAGES: typeof PAGES = {
   },
   newLost: {
     screen: "visibility.keywordsNewLost", dated: true, least: 4, headline: /^Searches ranked for: 1728 new and 0 lost/,
-    build: (period) => newLostSees(PERIODS[period].dhcChecks as never, PERIODS[period].dhcChecksBefore as never, undefined, U.dhcCoverageMoves, dhcSeries(period), { rivals: NAMES.rivals, rose: NAMES.rose, fell: NAMES.fell }),
+    // The screen lists the searches that moved once the newest check isn't the first. Only Last 2 weeks, read on dev
+    // after the second check on 15 November, carries that list (`dhcMoves`); the older periods' lists had none.
+    build: (period) => newLostSees(PERIODS[period].dhcChecks as never, PERIODS[period].dhcChecksBefore as never, PERIODS[period].dhcMoves as never, U.dhcCoverageMoves, dhcSeries(period), { rivals: NAMES.rivals, rose: NAMES.rose, fell: NAMES.fell }),
   },
   pages: {
     screen: "visibility.keywordsPages", dated: true, least: 4, headline: /^\/ holds/,
@@ -117,6 +124,78 @@ function checkPage(website: string, name: string, page: (typeof PAGES)[string]) 
 describe("Keywords find the biggest things on every period the date menu offers (dev figures, 3 November 2026)", () => {
   for (const [name, page] of Object.entries(PAGES)) checkPage("morehandles.co.uk", name, page);
   for (const [name, page] of Object.entries(RIVAL_PAGES)) checkPage("doorhandlecompany.co.uk", name, page);
+});
+
+/**
+ * NEC's 25 tracked searches (nec.ac.uk) as `siteGoogle.listSearches` answered on dev on 5 December 2026: each search's
+ * place at its newest check, 2 November 2026, the place at the check before, 20 October, and its best. Tracked searches has
+ * no dates menu (clients-mix-build-plan-2026-12-05.md): it shows each search's newest check, so one run stands for every
+ * period. Its verdict is worked out as the server works it out, on the day after the check.
+ */
+const NEC_TRACKED: ReadonlyArray<[keyword: string, now: number | null, before: number | null, best: number | null]> = [
+  ["national extension college", 1, 5, 1], ["online gcse courses", 3, 1, 1], ["online a levels", 1, 3, 1], ["a levels online", 1, 3, 1],
+  ["gcse online courses", 9, 1, 1], ["homeschool online uk", 47, 38, 38], ["home schooling uk online", 4, 39, 4], ["online gcses", 28, 2, 2],
+  ["online a level courses", 1, 1, 1], ["online secondary schools uk", null, 63, 63], ["online gcse courses uk", 7, 1, 1],
+  ["can you do gcses online", 2, 2, 2], ["gcse courses", 88, 2, 2], ["a level biology online", 3, 3, 3], ["functional skills", null, 5, 5],
+  ["online learning gcse", 53, 1, 1], ["best online homeschooling uk", null, null, null], ["national extension college reviews", 1, 3, 1],
+  ["is national extension college legit", 1, 1, 1], ["nec exam centres list uk", null, null, null], ["nec fast track a level", 2, 1, 1],
+  ["nec ucas predicted grades", null, null, null], ["retake gcse maths online nec", 16, 1, 1], ["distance learning courses", 5, 8, 5],
+  ["gcse maths resit", null, 18, 18],
+];
+const NEC_ROWS = NEC_TRACKED.map(([keyword, now, before, best]) => ({
+  keyword,
+  isActive: true,
+  verdict: searchVerdict({ firstCheckedDay: "2026-10-20", everRanked: best !== null, ...(now !== null ? { lastPosition: now } : {}), ...(before !== null ? { previousPosition: before } : {}) }, "2026-11-03"),
+  lastPosition: now,
+  previousPosition: before,
+  lastCheckedDay: "2026-11-02",
+}));
+const TRACKED_NAMES = {
+  pageOne: NAMES.trackedPageOne, topThree: NAMES.trackedTopThree, notFound: NAMES.trackedNotFound, dropped: NAMES.trackedDropped, paused: NAMES.trackedPaused,
+};
+
+describe("Tracked searches find the biggest things at the newest check (NEC's tracked searches on dev, 5 December 2026)", () => {
+  test("nec.ac.uk: its first page, top three, the searches not in the top 100, those that fell and the biggest moves", () => {
+    const { findings, words } = said("visibility.keywordsTracked", trackedSearchesSees(NEC_ROWS, 1000, TRACKED_NAMES));
+    if (process.env.PRINT_FINDINGS) console.log(`\nnec.ac.uk tracked\n  ${words.join("\n  ")}`);
+    const shown = words.join("\n");
+    expect(findings.length, shown).toBeGreaterThanOrEqual(5);
+    expect(words[0], shown).toMatch(/^Searches on page one of Google: 14 of the searches checked/);
+    expect(shown).toMatch(/Searches not in Google's top 100: 6 of the searches checked/);
+    expect(shown).toMatch(/Searches that fell more than 3 places: 10 of the searches checked/);
+    expect(shown).toMatch(/^gcse courses: place in search results 88, from 2/m);
+    expect(shown).toMatch(/^home schooling uk online: place in search results 4, from 39/m);
+    expect(words.some((line) => NEVER.test(line)), shown).toBe(false);
+    for (const finding of findings) expect(finding.facts.length, finding.id).toBeGreaterThan(0);
+  });
+
+  // ronins.co.uk's four, as its first press read them on 5 December 2026: its one first-page search is also its one in the
+  // top three, and the eye said so twice ("That search for ai agency gives you 1 search in Google's top three").
+  test("ronins.co.uk: the first page names its one search, and the top three isn't said again", () => {
+    const rows = ([["ai agency", 1, 1, 1], ["ai agency london", null, null, 1], ["venture studio london", null, null, 4], ["web design surrey", null, 6, 6]] as const)
+      .map(([keyword, now, before, best]) => ({
+        keyword,
+        isActive: true,
+        verdict: searchVerdict({ firstCheckedDay: "2026-10-20", everRanked: best !== null, ...(now !== null ? { lastPosition: now } : {}), ...(before !== null ? { previousPosition: before } : {}) }, "2026-12-03"),
+        lastPosition: now,
+        previousPosition: before,
+        lastCheckedDay: "2026-12-02",
+      }));
+    const { findings, words } = said("visibility.keywordsTracked", trackedSearchesSees(rows, 1000, TRACKED_NAMES));
+    if (process.env.PRINT_FINDINGS) console.log(`\nronins.co.uk tracked\n  ${words.join("\n  ")}`);
+    const shown = words.join("\n");
+    expect(findings[0]?.params.other, shown).toBe("ai agency");
+    expect(findings.map((finding) => finding.id).some((id) => id.includes("topThree")), shown).toBe(false);
+    expect(shown).toMatch(/Searches not in Google's top 100: 3 of the searches checked/);
+  });
+
+  test("a paused search is counted apart, and three searches checked is the least the rules read", () => {
+    const paused = NEC_ROWS.map((row, index) => (index < 2 ? { ...row, isActive: false } : row));
+    const handed = trackedSearchesSees(paused, 1000, TRACKED_NAMES);
+    expect(handed?.tracked).toMatchObject({ searches: 25, checked: 23, paused: 2 });
+    expect(said("visibility.keywordsTracked", handed).words[0]).toBe("Searches on page one of Google: 12 of the searches checked, 52.2%.");
+    expect(said("visibility.keywordsTracked", trackedSearchesSees(NEC_ROWS.slice(0, 2), 1000, TRACKED_NAMES)).findings).toEqual([]);
+  });
 });
 
 // Every guessed money figure off (Anthony, 2026-11-03: "Yes, all of it"): the eye's writer and chat never read one either.

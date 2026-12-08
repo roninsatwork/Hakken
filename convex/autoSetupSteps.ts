@@ -11,6 +11,7 @@ import { holdQuestions, holdSearches } from "./holdLists";
 import { MAX_BUSINESS_DESCRIPTION, MAX_PROFILE_LABEL, holdProfileOf, writeProfile } from "./holdProfiles";
 import { closeRoleRun, writeRunLine } from "./roleRuns";
 import { storePullAnswer } from "./seoPullAnswers";
+import { companyCollectionSchedule } from "./seoScheduleService";
 import { UNKNOWN_COUNTRY } from "./searchConsoleCountries";
 import { isGoogleCountry } from "./utils/countryCodes";
 import { RIVALS_PER_STEP, SEARCHES_WRITTEN, WEB_SEARCHES_PER_RUN } from "./utils/autoSetupAgent";
@@ -85,8 +86,11 @@ export const stepWork = internalQuery({
       const profile = await holdProfileOf(ctx, hold._id);
       // The rivals it is compared with; a company with one own website compares every rival with it.
       const allRivals = (await ctx.db.query("companyWebsites").withIndex("by_company", (q) => q.eq("companyId", args.companyId)).take(300)).filter(isTrackedHold);
+      // A website added in Settings (`websitesOnly`) buys its tracked websites' rankings only while the company collects:
+      // with collection off, nothing it sets up would be checked, so its searches come from its pages and the web alone.
+      const buyRankings = !state.websitesOnly || (await companyCollectionSchedule(ctx, args.companyId))?.isActive === true;
       const rivals = [];
-      for (const rival of comparedWith(allRivals, hold, work.own.length)) {
+      for (const rival of buyRankings ? comparedWith(allRivals, hold, work.own.length) : []) {
         const website = await ctx.db.get(rival.websiteId);
         if (website) rivals.push({ websiteId: website._id, host: website.displayHost ?? website.host });
       }
@@ -100,7 +104,8 @@ export const stepWork = internalQuery({
           place,
           placeLabel: hold.locationLabel ?? findSeoLocation(place)?.label ?? "United Kingdom",
           gaps,
-          companyEmpty: { description: !company.description, overview: !company.overview },
+          // A website added in Settings fills only itself, never the company's own description and overview.
+          companyEmpty: state.websitesOnly ? { description: false, overview: false } : { description: !company.description, overview: !company.overview },
           searchesRoom: gaps.includes("searches") ? Math.min(SEARCHES_WRITTEN, Math.max(0, limits.trackedPerSite - searches.length)) : 0,
           questionsRoom: gaps.includes("questions") ? Math.max(0, limits.promptsPerSite - questions.length) : 0,
           countriesRoom: gaps.includes("countries") ? limits.consoleCountriesPerSite : 0,
@@ -112,8 +117,9 @@ export const stepWork = internalQuery({
       };
     }
 
-    // Last, once the websites and rivals are done: an everyday name for each event a website counts.
-    if (state.rivalsLeft.length === 0) {
+    // Last, once the websites and rivals are done: an everyday name for each event a website counts. Not on a run that
+    // fills only a website added in Settings, which leaves the rest of the company as it is.
+    if (state.rivalsLeft.length === 0 && !state.websitesOnly) {
       const eventsToName = await eventsToNameOf(ctx, args.companyId, args.runId);
       if (eventsToName) return { ...base, own: null, skipOwn: null, rivals: [], eventsToName };
     }

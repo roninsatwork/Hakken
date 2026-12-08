@@ -517,6 +517,12 @@ export const searchConsoleTables = {
     movedUp5: v.optional(v.number()),
     movedDown5: v.optional(v.number()),
     /**
+     * Searches Google showed the website 4th to 15th for on average (`isNearPlace`): the SEO Report's quick wins week by
+     * week (7 December 2026, "strengthen the pillar it comes from"). Missing on a row built before then, until the fill
+     * (`searchConsoleReportWeeks.fillReportWeeks`) asks Google for a week the report draws.
+     */
+    near: v.optional(v.number()),
+    /**
      * A month's rich results (20 November 2026, search-console-breakdowns-plan-2026-11-20.md): each kind's clicks and
      * impressions, for Rich results' last six months. On MONTH rows only, kept as the periods are built
      * (`keepLookMonths`); missing on a month not kept yet.
@@ -524,6 +530,27 @@ export const searchConsoleTables = {
     looks: v.optional(v.array(v.object({ key: v.string(), clicks: v.number(), impressions: v.number() }))),
     builtAt: v.number(),
   }).index("by_hold_country_type_week", ["companyWebsiteId", "country", "searchType", "week"]),
+
+  /**
+   * Each page's web clicks, impressions and place for one week, Monday to Sunday, every country (7 December 2026): the
+   * SEO Report draws a page's clicks week by week for 13 weeks, past the 60 days its lines are kept. Added up each night
+   * from the page lines for every week inside them, the current week too as its days come in; a week older than the
+   * lines stays as it was last written, or is asked of Google once (`fillReportWeeks`). Kept 183 days, 26 weeks.
+   * Pages are kept as the website's page references (`holdPageRefs.ts`), a part of up to 2,000 pages a record.
+   */
+  searchConsolePageWeeks: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    /** The week's Monday. */
+    week: v.string(),
+    part: v.number(),
+    /** Its days held: fewer for the week still going. */
+    days: v.number(),
+    pages: v.array(v.string()),
+    clicks: storedNumbersValidator,
+    impressions: storedNumbersValidator,
+    positionSums: storedNumbersValidator,
+    builtAt: v.number(),
+  }).index("by_hold_week", ["companyWebsiteId", "week", "part"]),
 
   /** When each search and each page was first and last shown, for New and lost (plan §14.3, item 6), for each kind of result. */
   searchConsoleSeen: defineTable({

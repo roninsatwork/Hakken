@@ -11,6 +11,9 @@ import {
 } from "./seoScheduleService";
 import { countingReads } from "./utils/countingReads";
 import { isTrackedHold, pairedOwnedHold } from "./utils/websitePairing";
+import { getNextWorkflowScheduleRunAt } from "./workflowScheduleService";
+import { collectedThisMonth } from "./utils/collectionDay";
+import { ukDay } from "./utils/calendarPeriods";
 
 /**
  * Whether a website, or a whole company, is due a collection.
@@ -50,6 +53,26 @@ export async function lastCollectedAt(
     if (pull && pull.status !== "FAILED") return newest.createdAt;
   }
   return undefined;
+}
+
+/**
+ * The UK day a company's own website is next collected, as `isWebsiteDue` judges it: today while it's due and not yet
+ * run, else its schedule's next day, never twice in a calendar month. Null while it isn't collected on a schedule. A
+ * chart promising "it joins the next one on 2 January" reads it (Anthony, 6 December 2026: "fix and collect … across all
+ * charts that mention tracked sites").
+ */
+export async function nextCollectionDay(ctx: { db: QueryCtx["db"] }, hold: Doc<"companyWebsites">, now: Date = new Date()): Promise<string | null> {
+  const schedule = await companyCollectionSchedule(ctx, hold.companyId);
+  const resolved = resolveWebsiteSchedule(schedule, hold, now);
+  if (!resolved.active || !resolved.intervalStr) return null;
+  const last = await lastCollectedAt(ctx, hold.companyId, hold.websiteId);
+  if (isWebsiteDue(schedule, hold, last, now)) return ukDay(now.getTime());
+  let at = getNextWorkflowScheduleRunAt({ intervalStr: resolved.intervalStr, now });
+  // Once a calendar month: a day in a month already collected passes on to the next.
+  for (let step = 0; at !== undefined && step < 3 && collectedThisMonth(last, new Date(at)); step += 1) {
+    at = getNextWorkflowScheduleRunAt({ intervalStr: resolved.intervalStr, now: new Date(at + 1) });
+  }
+  return at === undefined ? null : ukDay(at);
 }
 
 /**

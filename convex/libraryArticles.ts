@@ -23,6 +23,7 @@ import {
   librarySearchTerms,
   librarySections,
   libraryUrlKey,
+  readerArticleText,
   termsFound,
 } from "./utils/libraryPage";
 import { syncWebInList } from "./knowledgeList";
@@ -410,9 +411,9 @@ export const deleteArticle = superAdminMutation({
 });
 
 /**
- * What a reader sees of a Helpful content article in Reading room (IH1, IH5–IH7):
- * its details and Hakken's summary in their language — never the article's
- * words, which no reader query reads.
+ * A Helpful content article on a reader's list in Reading room (IH5–IH7): its
+ * details and Hakken's summary in their language. Never its words: a list of
+ * them would be megabytes. Its own page reads them (`getForReader`).
  */
 export const readerValidator = v.object({
   _id: v.id("libraryArticles"),
@@ -497,13 +498,26 @@ export const listForReadersSince = tenantQuery({
   },
 });
 
+/**
+ * An article on its own page: what a list shows, and the whole article under
+ * its credit (Anthony, 2026-12-06: "i want to show the proper article so users
+ * can learn - we have a credit to the article and the author";
+ * docs/plans/active/helpful-content-whole-article-2026-12-06.md): its text
+ * alone, in Hakken's layout ("i only want the text of the article and for it
+ * to be formatted nicely"), so no pictures, and a link is its words. In the
+ * language it was written in: other people's words, never translated.
+ */
+export const readerPageValidator = v.object({ ...readerValidator.fields, body: v.string() });
+
 /** One Helpful content article for its page in Reading room (IH7); null for a draft or one without a summary, as for one that never existed. */
 export const getForReader = tenantQuery({
   args: { articleId: v.id("libraryArticles"), language: v.string() },
-  returns: v.union(v.null(), readerValidator),
+  returns: v.union(v.null(), readerPageValidator),
   handler: async (ctx, args) => {
     const article = await ctx.db.get(args.articleId);
-    return article && forReaders(article) ? await readerRow(ctx, article, args.language) : null;
+    if (!article || !forReaders(article)) return null;
+    const text = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
+    return { ...(await readerRow(ctx, article, args.language)), body: readerArticleText(text?.body ?? "", article.title) };
   },
 });
 
@@ -575,6 +589,41 @@ export const missingReaderWordsInternal = internalQuery({
       const text = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
       return { articleId: article._id, title: article.title, publication: article.publication, body: text?.body ?? "" };
     }));
+  },
+});
+
+/**
+ * The articles Firecrawl read, with their words, for keeping each to the
+ * article alone (`keepSavedArticlesInternal`, 2026-12-06). Words pasted by
+ * hand have no `readAt` and are left as the admin wrote them.
+ */
+export const readTextsInternal = internalQuery({
+  args: { limit: v.number() },
+  returns: v.array(v.object({ articleId: v.id("libraryArticles"), title: v.string(), body: v.string() })),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("libraryArticles").withIndex("by_created").order("desc").take(MAX_LISTED_ARTICLES);
+    const read = rows.filter((article) => article.readAt !== undefined).slice(0, args.limit);
+    return await Promise.all(read.map(async (article) => {
+      const text = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
+      return { articleId: article._id, title: article.title, body: text?.body ?? "" };
+    }));
+  },
+});
+
+/** An article's words kept to the article alone: its count, and Ask Hakken's sections, follow. False when it is gone. */
+export const saveKeptTextInternal = internalMutation({
+  args: { articleId: v.id("libraryArticles"), body: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const article = await ctx.db.get(args.articleId);
+    const body = args.body.trim();
+    if (!article || !body) return false;
+    const text = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
+    if (text) await ctx.db.patch(text._id, { body });
+    else await ctx.db.insert("libraryArticleTexts", { articleId: article._id, body });
+    await ctx.db.patch(article._id, { words: countWords(body), updatedAt: Date.now() });
+    await syncSections(ctx, article._id, article, body);
+    return true;
   },
 });
 

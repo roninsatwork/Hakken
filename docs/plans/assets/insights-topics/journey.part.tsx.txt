@@ -1,0 +1,558 @@
+// ---------------------------------------------------------------------------------------------------------------------
+// The way to a tracked website's keywords and pages in a group (Anthony, 7 December 2026, of lightflows.co.uk's 342
+// keywords in Web design: "where can i see them and what pages they have", then "we dont have to click on a chart we
+// need to updat teh existing canvas so we can se the whole hourney"). Drawn on the topic build of 6 December, read from
+// dev on 7 December, the same build the app's Web design page reads. Its places come from Visibility: its first check of
+// kyan.com, cow-shed.com and tomandco.co.uk on 6 December, and its check of the other five on 27 November, or earlier for
+// pixelfield.co.uk and chilliapple.co.uk, whose keywords past the 1,000 kept still carry places back to 26 September.
+
+type LivePlace = [number, number, string];
+type LiveKeyword = [string, number, number, LivePlace[]];
+const LIVE = JOURNEY as unknown as { sites: string[]; rankedOn: string; group: { name: string; key: string; pages: number[] }; topics: Topic[]; keywords: LiveKeyword[] };
+const L_SITES = LIVE.sites;
+const L_TRACKED = L_SITES.slice(1);
+/** Visibility checked the five first tracked on 27 November, and the three added since on 6 December. */
+const L_DAY = "27 November";
+const WD = LIVE.group.name;
+const L_TOPICS = LIVE.topics;
+const L_TOPIC_BY = new Map(L_TOPICS.map((topic) => [topic.id, topic]));
+for (const topic of L_TOPICS) {
+  topic.leader = L_TRACKED.filter((host) => topic.sites[host].ranked > 0).sort((a, b) => topic.sites[b].ranked - topic.sites[a].ranked)[0] ?? null;
+}
+const L_GROUP: Group = (() => {
+  const add = (figure: (topic: Topic) => number) => L_TOPICS.reduce((sum, topic) => sum + figure(topic), 0);
+  const searches = add((topic) => topic.searches);
+  const sites = Object.fromEntries(L_SITES.map((host, at) => {
+    const bests = L_TOPICS.map((topic) => topic.sites[host].best).filter((best): best is number => best !== null);
+    const ranked = add((topic) => topic.sites[host].ranked);
+    return [host, { ranked, best: bests.length ? Math.min(...bests) : null, share: searches > 0 ? ranked / searches : null, page: null, pages: LIVE.group.pages[at] ?? 0 }];
+  }));
+  const leader = L_TRACKED.filter((host) => sites[host].ranked > 0).sort((a, b) => sites[b].ranked - sites[a].ranked)[0] ?? null;
+  return { id: LIVE.group.key, name: WD, subject: WD, from: "pages", searches, volume: add((topic) => topic.volume), sites, leader, missing: add((topic) => topic.missing), missingVolume: add((topic) => topic.missingVolume), topics: L_TOPICS };
+})();
+const L_COLOUR: Record<string, string> = Object.fromEntries(L_SITES.map((host, at) => [host, at === 0 ? CHART_SERIES_ORANGE : rivalColour(at - 1)]));
+
+/** Every keyword in the group, with each website's place and page. */
+type GroupKeyword = { search: string; topic: Topic; volume: number; at: Map<string, { place: number; page: string }> };
+const G_KEYWORDS: GroupKeyword[] = LIVE.keywords.map(([search, topic, volume, places]) => ({
+  search,
+  topic: L_TOPICS[topic],
+  volume,
+  at: new Map(places.map(([site, place, page]) => [L_SITES[site], { place, page }])),
+}));
+
+/** The tracked website and its page drawn: lightflows.co.uk, and the page it ranks with for the most of Web design. */
+const OPEN_HOST = "lightflows.co.uk";
+/** One of a website's keywords in the group: its place and page, and yours for the same keyword. */
+type ItsKeyword = { search: string; topic: Topic; volume: number; place: number; page: string; you: number | null; yourPage: string | null };
+function keywordsOf(host: string): ItsKeyword[] {
+  return G_KEYWORDS.flatMap((row) => {
+    const its = row.at.get(host);
+    if (!its) return [];
+    const you = row.at.get(HOST);
+    return [{ search: row.search, topic: row.topic, volume: row.volume, place: its.place, page: its.page, you: you?.place ?? null, yourPage: you?.page ?? null }];
+  });
+}
+/** A page a website ranks with in the group: its keywords, the topic it has most of them in, its best place. */
+type ItsPage = { page: string; rows: ItsKeyword[]; topic: Topic; best: number; volume: number };
+function pagesOf(rows: ItsKeyword[]): ItsPage[] {
+  const by = new Map<string, ItsKeyword[]>();
+  for (const row of rows) by.set(row.page, [...(by.get(row.page) ?? []), row]);
+  return [...by.entries()].map(([page, list]) => {
+    const topics = new Map<string, number>();
+    for (const row of list) topics.set(row.topic.id, (topics.get(row.topic.id) ?? 0) + 1);
+    const topic = L_TOPIC_BY.get([...topics.entries()].sort((a, b) => b[1] - a[1])[0][0]) as Topic;
+    return { page, rows: list, topic, best: Math.min(...list.map((row) => row.place)), volume: list.reduce((sum, row) => sum + row.volume, 0) };
+  });
+}
+const OPEN_ROWS = keywordsOf(OPEN_HOST);
+const OPEN_PAGES = pagesOf(OPEN_ROWS).sort((a, b) => b.rows.length - a.rows.length);
+const OPEN_PAGE = OPEN_PAGES[0];
+const L_YOUR_ROWS = keywordsOf(HOST);
+
+/** Each website's figures in the group, you included. */
+type SiteRow = { host: string; keywords: number; top3: number; pages: number; topics: number; volume: number };
+const SITE_ROWS: SiteRow[] = L_SITES.map((host) => {
+  const rows = keywordsOf(host);
+  return {
+    host,
+    keywords: rows.length,
+    top3: rows.filter((row) => row.place <= 3).length,
+    pages: new Set(rows.map((row) => row.page)).size,
+    topics: new Set(rows.map((row) => row.topic.id)).size,
+    volume: rows.reduce((sum, row) => sum + row.volume, 0),
+  };
+});
+const SITE_BY = new Map(SITE_ROWS.map((row) => [row.host, row]));
+const perPage = (row: SiteRow) => (row.pages > 0 ? Math.round(row.keywords / row.pages) : 0);
+const siteHref = (host: string) => (host === HOST ? "YourPages.dc.html" : "Site.dc.html");
+const checkedPill = <StatusLabel tone="success">{`Last checked ${L_DAY}`}</StatusLabel>;
+/** A page about all eight websites: places from 26 September (pixelfield.co.uk and chilliapple.co.uk) to 6 December. */
+const groupPill = <StatusLabel tone="success">Checked between 26 September and 6 December</StatusLabel>;
+
+/** The tracked website with the most of a count in the group, or "Two tracked websites" when they tie. */
+function liveBest(count: (host: string) => number) {
+  const value = Math.max(...L_TRACKED.map(count));
+  const hosts = L_TRACKED.filter((host) => count(host) === value);
+  const COUNTS = ["", "", "Two", "Three", "Four"];
+  return { host: hosts.length > 1 ? `${COUNTS[hosts.length]} tracked websites` : hosts[0], hosts, value, many: hosts.length > 1 };
+}
+const liveCoversBest = (topic: Topic, host: string) => {
+  const most = Math.max(...L_SITES.map((site) => topic.sites[site].ranked));
+  return most > 0 && topic.sites[host].ranked === most;
+};
+const liveStand = (topic: Topic): Stand => (topic.sites[HOST].ranked === 0 ? "NONE" : liveCoversBest(topic, HOST) ? "LEAD" : "BEHIND");
+const liveLeaderOf = (topic: Topic) => {
+  const most = Math.max(...L_SITES.map((host) => topic.sites[host].ranked));
+  return most > 0 ? (L_SITES.find((host) => topic.sites[host].ranked === most) ?? null) : null;
+};
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Web design's own page, as the app draws it today, with one addition: "See each website" on the chart of who covers
+// these topics opens the websites in the group. The chart's bars still open nothing.
+
+function LiveCoverBars() {
+  const [by, setBy] = useState<By>("ranked");
+  const bars = L_SITES.map((host) => ({ label: host, value: L_GROUP.sites[host][by] })).sort((a, b) => b.value - a.value);
+  return (
+    <SiteChartCard
+      title={by === "ranked" ? "Who covers these topics" : "Who has pages that rank for these topics"}
+      hint={by === "ranked" ? "How many of these topics' keywords each website ranks for on Google." : "How many pages each website has ranking for these topics' keywords."}
+      exportName={`${HOST}-${L_GROUP.id}-${by}`}
+      enoughData
+      dated={false}
+      controls={
+        <div className="flex items-center gap-2">
+          <Select chip={{ label: `Show: ${BY_WORDS[by]}` }} aria-label="Show" value={by} onChange={(next) => setBy(next as By)}>
+            {(Object.keys(BY_WORDS) as By[]).map((choice) => <option key={choice} value={choice}>{BY_WORDS[choice]}</option>)}
+          </Select>
+          <a href="Sites.dc.html" className={buttonClasses("quiet")}>See each website's keywords and pages</a>
+        </div>
+      }
+    >
+      <SiteBarChart
+        data={bars}
+        named
+        series={[{ key: "value", name: by === "ranked" ? "Keywords" : "Pages", colour: SITE_SERIES_COLOURS[1] }]}
+        highlight={{ colour: SITE_SERIES_COLOURS[0], rows: (row) => row.label === HOST }}
+        labels={(value) => fmt(value)}
+        zeros
+      />
+    </SiteChartCard>
+  );
+}
+
+const LIVE_TOPIC_SORTS: SiteSortColumns<Topic, "topic" | "volume" | "you" | "its" | "missing"> = {
+  topic: { value: (row) => row.name, first: "asc" },
+  volume: { value: (row) => row.volume, first: "desc" },
+  you: { value: (row) => (row.sites[HOST].ranked ? row.sites[HOST].share : null), first: "desc" },
+  its: { value: (row) => { const top = liveLeaderOf(row); return top ? row.sites[top].share : null; }, first: "desc" },
+  missing: { value: (row) => row.missing, first: "desc" },
+};
+
+function LiveGroupPage() {
+  const [shown, setShown] = useState<string[]>([...STANDS]);
+  const APP_STAND: Record<Stand, string> = { LEAD: "Topics you cover best", BEHIND: "Topics a tracked website covers better", NONE: "Topics you don't rank in" };
+  const menu = <TickSelect align="end" changed={false} label="Show" everyWord="Every topic" choices={STANDS.map((stand) => ({ key: stand, label: APP_STAND[stand] }))} ticked={shown} onChange={setShown} />;
+  const group = L_GROUP;
+  const ranks = (host: string) => group.topics.filter((topic) => topic.sites[host].ranked > 0).length;
+  const rankRival = liveBest(ranks);
+  const pagesRival = liveBest((host) => group.sites[host].pages);
+  const top = group.leader as string;
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const rows = group.topics.filter((topic) => shown.includes(liveStand(topic)) && (!matches || matches(topic.name)));
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, LIVE_TOPIC_SORTS, { opening: "missing", name: (row) => row.name });
+  const pager = useSitePager(sorted);
+  return (
+    <RecordFrame>
+      <DetailHeader
+        back={{ label: "Topics", href: "Main.dc.html" }}
+        icon={<Network className="h-6 w-6 text-brand" />}
+        title={WD}
+        description={`How fully you and your tracked websites cover the topics in ${WD} on Google.`}
+        pills={groupPill}
+      />
+      <SeesStandIn section="visibility" />
+      <FigureRow columns={4}>
+        <Figure emphasis label="You cover" value={pct(group.sites[HOST].share)} href="#topics" detail={`${top} covers ${pct(group.sites[top].share)}`} />
+        <Figure label="Topics you rank in" value={fmt(ranks(HOST))} href="#topics" detail={<RivalLine rival={rankRival} one="ranks" many="rank" rest={`in ${rankRival.value}`} />} />
+        <Figure label="Missing keywords" value={fmt(group.missing)} href="#topics" detail={`Searched ${fmt(group.missingVolume)} times a month`} />
+        <Figure label="Your pages that rank" value={fmt(group.sites[HOST].pages)} href="YourPages.dc.html" detail={<RivalLine rival={pagesRival} one="has" many="have" rest={fmt(pagesRival.value)} />} />
+      </FigureRow>
+      <LiveCoverBars />
+      <div id="topics">
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={(row) => row.id}
+          search={{ value: search, onChange: setSearch, placeholder: "Search topics…" }}
+          filters={menu}
+          cardHeader={<TableBar footer={pager.footer} noun="topics" title={`Topics in ${WD}`} description="The topics where you miss the most keywords come first. Click a topic to open it. Your 10 most searched topics about your business get a full check each month." />}
+          empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No topic matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "topic", header: head("Topic", "Keywords about one thing, such as Web design agency. Click a topic to see what to do."), sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href="Topic.dc.html">{row.name}</RecordLinkCell> },
+            { key: "volume", header: head("Volume", "Estimated searches a month"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
+            { key: "you", header: head("You cover", "The share of its keywords you rank for"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.sites[HOST].ranked ? pct(row.sites[HOST].share) : "–", !row.sites[HOST].ranked) },
+            { key: "leader", header: head("Leader", "The website ranking for the most of its keywords, you included"), className: NARROW, cell: (row) => { const lead = liveLeaderOf(row); return lead ? <RecordLinkCell href={lead === HOST ? "YourPages.dc.html" : "TopicPages.dc.html"}>{named(lead)}</RecordLinkCell> : quietDash("No website ranks for its keywords"); } },
+            { key: "its", header: head("It covers", "The share of its keywords the leader ranks for"), sortable: true, align: "right", className: NARROW, cell: (row) => { const lead = liveLeaderOf(row); return mono(lead ? pct(row.sites[lead].share) : "–", !lead); } },
+            { key: "missing", header: head("Missing", "Keywords a tracked website ranks for and you don't"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.missing), row.missing === 0) },
+          ]}
+        />
+      </div>
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The websites in a group: you and each tracked website, what each ranks for in it and with how many pages.
+
+const RANKED_BANDS = BANDS.filter((band) => band !== "none");
+
+function SitesPage() {
+  const you = SITE_BY.get(HOST) as SiteRow;
+  const tracked = SITE_ROWS.filter((row) => row.host !== HOST);
+  const ranking = tracked.filter((row) => row.keywords > 0).length;
+  const moreKeywords = tracked.filter((row) => row.keywords > you.keywords).length;
+  const moreTop = tracked.filter((row) => row.top3 > you.top3).length;
+  const keywordsRival = liveBest((host) => SITE_BY.get(host)?.keywords ?? 0);
+  const topRival = liveBest((host) => SITE_BY.get(host)?.top3 ?? 0);
+  const pageRival = liveBest((host) => perPage(SITE_BY.get(host) as SiteRow));
+  const data = [...SITE_ROWS].sort((a, b) => b.keywords - a.keywords).map((row) => ({
+    label: named(row.host),
+    ...Object.fromEntries(RANKED_BANDS.map((band) => [band, keywordsOf(row.host).filter((its) => bandOf(its.place) === band).length])),
+  }));
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const list = SITE_ROWS.filter((row) => !matches || matches(row.host));
+  const sorts: SiteSortColumns<SiteRow, "site" | "keywords" | "top3" | "pages" | "topics" | "volume"> = {
+    site: { value: (row) => row.host, first: "asc" },
+    keywords: { value: (row) => row.keywords, first: "desc" },
+    top3: { value: (row) => row.top3, first: "desc" },
+    pages: { value: (row) => row.pages, first: "desc" },
+    topics: { value: (row) => row.topics, first: "desc" },
+    volume: { value: (row) => row.volume, first: "desc" },
+  };
+  const { rows: sorted, tableSort } = useSiteSortedList(list, sorts, { opening: "keywords", name: (row) => row.host });
+  const pager = useSitePager(sorted);
+  return (
+    <RecordFrame>
+      <DetailHeader
+        back={{ label: WD, href: "Group.dc.html" }}
+        icon={<Network className="h-6 w-6 text-brand" />}
+        title={`Websites in ${WD}`}
+        description={`What you and each tracked website rank for in ${WD} on Google, and the pages they rank with.`}
+        pills={groupPill}
+      />
+      <SeesStandIn section="visibility" />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Tracked websites" value={fmt(tracked.length)} href="#websites" detail={`${fmt(ranking)} rank in ${WD}`} />
+        <Figure label="More keywords than you" value={`${fmt(moreKeywords)} of ${fmt(tracked.length)}`} href="#websites" detail={<RivalLine rival={keywordsRival} one="ranks" many="rank" rest={`for ${fmt(keywordsRival.value)}`} />} />
+        <Figure label="More in the top 3" value={`${fmt(moreTop)} of ${fmt(tracked.length)}`} href="#websites" detail={<RivalLine rival={topRival} one="has" many="have" rest={fmt(topRival.value)} />} />
+        <Figure label="Keywords a page" value={fmt(perPage(you))} href="#websites" detail={<RivalLine rival={pageRival} one="has" many="have" rest={fmt(pageRival.value)} />} />
+      </FigureRow>
+      <SiteChartCard title="Where each website ranks" hint={`How many of the keywords in ${WD} each website ranks for, by its place on Google.`} exportName={`${HOST}-${L_GROUP.id}-websites`} enoughData dated={false}>
+        <SiteBarChart data={data} named stacked zeros labels={(value) => fmt(value)} series={RANKED_BANDS.map((band) => ({ key: band, name: BAND_WORDS[band], colour: BAND_COLOURS[band] }))} />
+      </SiteChartCard>
+      <div id="websites">
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={(row) => row.host}
+          search={{ value: search, onChange: setSearch, placeholder: "Search websites…" }}
+          cardHeader={<TableBar footer={pager.footer} noun="websites" title="Websites" description="Most keywords first. Click a tracked website to see its keywords and pages." />}
+          empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "site", header: head("Website", "You and each tracked website"), sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href={siteHref(row.host)}>{named(row.host)}</RecordLinkCell> },
+            { key: "keywords", header: head("Keywords", `How many keywords in ${WD} it ranks for on Google`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.keywords), row.keywords === 0) },
+            { key: "top3", header: head("Top 3", "How many of them it has in Google's top 3"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.top3), row.top3 === 0) },
+            { key: "pages", header: head("Pages", "How many of its pages rank for them"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.pages), row.pages === 0) },
+            { key: "topics", header: head("Topics", `How many of the ${fmt(L_TOPICS.length)} topics in ${WD} it ranks in`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.topics), row.topics === 0) },
+            { key: "volume", header: head("Volume", "How often its keywords are searched in a month, added up"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume), row.volume === 0) },
+          ]}
+        />
+      </div>
+    </RecordFrame>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A tracked website in a group: every keyword it ranks for there and the page that ranks, or its pages with their
+// keywords counted, chosen with the table's Show menu. Drawn for lightflows.co.uk in Web design.
+
+/** How many of a set of keywords a website has in each place on Google, beside you for the same ones. */
+function TheirPlaces({ title, hint, rows, host, exportName }: { title: string; hint: string; rows: ItsKeyword[]; host: string; exportName: string }) {
+  const data = RANKED_BANDS.map((band) => ({
+    label: BAND_WORDS[band],
+    its: rows.filter((row) => bandOf(row.place) === band).length,
+    you: L_YOUR_ROWS.filter((row) => bandOf(row.place) === band).length,
+  }));
+  return (
+    <SiteChartCard title={title} hint={hint} exportName={exportName} enoughData={rows.length > 0} dated={false}>
+      <SiteBarChart
+        data={data}
+        named
+        series={[{ key: "its", name: host, colour: L_COLOUR[host] }, { key: "you", name: `${HOST} (you)`, colour: L_COLOUR[HOST] }]}
+        labels={(value) => fmt(value)}
+        zeros
+      />
+    </SiteChartCard>
+  );
+}
+
+type SiteShow = "keywords" | "pages";
+const SITE_SHOW_WORDS: Record<SiteShow, string> = { keywords: "Keywords", pages: "Pages" };
+
+// The canvas's play mode stops a link that stays on the same board, so a box's click is read where it happens,
+// before the canvas sees it. The board may sit in a shadow root, so the link is found on the event's path and the
+// list is found from the link's own root. A hash change still works when a board is opened alone.
+function useBoxLinks(apply: (hash: string, scrollTo: (id: string) => void) => boolean) {
+  useEffect(() => {
+    let root: Document | ShadowRoot = document;
+    const scrollTo = (id: string) => (root.getElementById(id) ?? document.getElementById(id))?.scrollIntoView();
+    const read = () => { apply(window.location.hash, scrollTo); };
+    const click = (event: MouseEvent) => {
+      const link = event.composedPath().find((node): node is Element => node instanceof Element && node.matches("a[href^='#']"));
+      const hash = link?.getAttribute("href");
+      if (!link || !hash) return;
+      root = link.getRootNode() as Document | ShadowRoot;
+      if (!apply(hash, scrollTo)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    window.addEventListener("hashchange", read);
+    window.addEventListener("click", click, true);
+    return () => {
+      window.removeEventListener("hashchange", read);
+      window.removeEventListener("click", click, true);
+    };
+  }, []);
+}
+
+function SitePage({ opening }: { opening: SiteShow }) {
+  const host = OPEN_HOST;
+  const rows = OPEN_ROWS;
+  const site = SITE_BY.get(host) as SiteRow;
+  const you = SITE_BY.get(HOST) as SiteRow;
+  const missed = rows.filter((row) => row.you === null);
+  const [show, setShow] = useState<SiteShow>(opening);
+  const [places, setPlaces] = useState<string[]>([...RANKED_BANDS]);
+  const [yours, setYours] = useState<string[]>([...YOU_CHOICES]);
+  // A figure box opens the list behind its number: its top 3, or the keywords you're missing, the table narrowed to them.
+  useBoxLinks((hash, scrollTo) => {
+    if (hash !== "#its" && hash !== "#its-top3" && hash !== "#its-missing") return false;
+    setShow("keywords");
+    setPlaces(hash === "#its-top3" ? ["top"] : [...RANKED_BANDS]);
+    setYours(hash === "#its-missing" ? ["NO"] : [...YOU_CHOICES]);
+    scrollTo("its");
+    return true;
+  });
+  const showMenu = (
+    <Select chip={{ label: `Show: ${SITE_SHOW_WORDS[show]}` }} aria-label="Show" value={show} onChange={(next) => setShow(next as SiteShow)}>
+      {(Object.keys(SITE_SHOW_WORDS) as SiteShow[]).map((choice) => <option key={choice} value={choice}>{SITE_SHOW_WORDS[choice]}</option>)}
+    </Select>
+  );
+  return (
+    <RecordFrame>
+      <DetailHeader
+        back={{ label: `Websites in ${WD}`, href: "Sites.dc.html" }}
+        icon={<Network className="h-6 w-6 text-brand" />}
+        title={`${host} in ${WD}`}
+        description={`The keywords ${host} ranks for in ${WD}, the pages it ranks with and where you rank for the same keywords.`}
+        pills={checkedPill}
+      />
+      <SeesStandIn section="visibility" />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Keywords it ranks for" value={fmt(site.keywords)} href="#its" detail={`You rank for ${fmt(you.keywords)}`} />
+        <Figure label="Its pages that rank" value={fmt(site.pages)} href="SitePages.dc.html" detail={`You have ${fmt(you.pages)}`} />
+        <Figure label="In the top 3" value={fmt(site.top3)} href="#its-top3" detail={`You have ${fmt(you.top3)}`} />
+        <Figure label="Keywords you're missing" value={fmt(missed.length)} href="#its-missing" detail={`Searched ${fmt(missed.reduce((sum, row) => sum + row.volume, 0))} times a month`} />
+      </FigureRow>
+      <TheirPlaces
+        title="Its places and yours"
+        hint={`Where ${host} and your website rank on Google for the keywords in ${WD}.`}
+        rows={rows}
+        host={host}
+        exportName={`${HOST}-${host}-${L_GROUP.id}-places`}
+      />
+      <div id="its">{show === "keywords" ? <ItsKeywords rows={rows} host={host} showMenu={showMenu} places={places} setPlaces={setPlaces} yours={yours} setYours={setYours} /> : <ItsPages host={host} showMenu={showMenu} />}</div>
+    </RecordFrame>
+  );
+}
+
+const placeCell = (place: number | null, hover: string) => (place === null ? quietDash(hover) : mono(String(place)));
+
+const YOU_CHOICES = ["YES", "NO"] as const;
+const YOU_WORDS: Record<string, string> = { YES: "You rank for it", NO: "You're missing it" };
+
+function ItsKeywords({ rows, host, showMenu, places, setPlaces, yours, setYours }: {
+  rows: ItsKeyword[];
+  host: string;
+  showMenu: ReactNode;
+  places: string[];
+  setPlaces: (next: string[]) => void;
+  yours: string[];
+  setYours: (next: string[]) => void;
+}) {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const list = rows.filter((row) => places.includes(bandOf(row.place)) && yours.includes(row.you === null ? "NO" : "YES") && (!matches || matches(row.search)));
+  const sorts: SiteSortColumns<ItsKeyword, "keyword" | "topic" | "place" | "you" | "volume"> = {
+    keyword: { value: (row) => row.search, first: "asc" },
+    topic: { value: (row) => row.topic.name, first: "asc" },
+    place: { value: (row) => row.place, first: "asc" },
+    you: { value: (row) => row.you, first: "asc" },
+    volume: { value: (row) => row.volume, first: "desc" },
+  };
+  const { rows: sorted, tableSort } = useSiteSortedList(list, sorts, { opening: "volume", name: (row) => row.search });
+  const pager = useSitePager(sorted);
+  return (
+    <DataTable
+      rows={pager.pageRows}
+      rowKey={(row) => row.search}
+      search={{ value: search, onChange: setSearch, placeholder: "Search keywords…" }}
+      filters={
+        <div className="flex items-center gap-2">
+          {showMenu}
+          <TickSelect align="end" changed={places.length !== RANKED_BANDS.length} label="Its place" everyWord="Every place" choices={RANKED_BANDS.map((band) => ({ key: band, label: BAND_WORDS[band] }))} ticked={places} onChange={setPlaces} />
+          <TickSelect align="end" changed={yours.length !== YOU_CHOICES.length} label="You" everyWord="Every keyword" choices={YOU_CHOICES.map((choice) => ({ key: choice, label: YOU_WORDS[choice] }))} ticked={yours} onChange={setYours} />
+        </div>
+      }
+      cardHeader={<TableBar footer={pager.footer} noun="keywords" title="Its keywords" description="Most searched first. Click a keyword to see who ranks for it, or a page to see its keywords in Web design." />}
+      empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No keyword matches that." }}
+      footer={pager.footer}
+      sort={tableSort}
+      columns={[
+        { key: "keyword", header: head("Keyword", "A search people make on Google"), sortable: true, className: "w-[30%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href="Keyword.dc.html">{row.search}</RecordLinkCell> },
+        { key: "topic", header: head("Topic", `The topic in ${WD} it's in`), sortable: true, className: "w-[22%] max-w-0", cell: (row) => <RecordLinkCell cut href="Topic.dc.html">{row.topic.name}</RecordLinkCell> },
+        { key: "place", header: head("Its place", `Where ${host} ranks on Google for it`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.place)) },
+        { key: "you", header: head("You", "Where you rank on Google for it. – means you don't rank for it."), sortable: true, align: "right", className: NARROW, cell: (row) => placeCell(row.you, "You don't rank for it") },
+        { key: "volume", header: head("Volume", "Estimated searches a month"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
+        { key: "page", header: head("Its page", `The page of ${host}'s that ranks for it`), className: "w-[28%] max-w-0", cell: (row) => <RecordLinkCell cut href="SitePage.dc.html">{row.page}</RecordLinkCell> },
+      ]}
+    />
+  );
+}
+
+function ItsPages({ host, showMenu }: { host: string; showMenu: ReactNode }) {
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const list = OPEN_PAGES.filter((row) => !matches || matches(row.page));
+  const sorts: SiteSortColumns<ItsPage, "page" | "keywords" | "topic" | "best" | "volume"> = {
+    page: { value: (row) => row.page, first: "asc" },
+    keywords: { value: (row) => row.rows.length, first: "desc" },
+    topic: { value: (row) => row.topic.name, first: "asc" },
+    best: { value: (row) => row.best, first: "asc" },
+    volume: { value: (row) => row.volume, first: "desc" },
+  };
+  const { rows: sorted, tableSort } = useSiteSortedList(list, sorts, { opening: "keywords", name: (row) => row.page });
+  const pager = useSitePager(sorted);
+  return (
+    <DataTable
+      rows={pager.pageRows}
+      rowKey={(row) => row.page}
+      search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
+      filters={showMenu}
+      cardHeader={<TableBar footer={pager.footer} noun="pages" title="Its pages" description="Most keywords first. Click a page to see its keywords in Web design." />}
+      empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No page matches that." }}
+      footer={pager.footer}
+      sort={tableSort}
+      columns={[
+        { key: "page", header: head("Page", `A page of ${host}'s that ranks in ${WD}`), sortable: true, className: "w-[34%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href="SitePage.dc.html">{row.page}</RecordLinkCell> },
+        { key: "keywords", header: head("Keywords", `How many keywords in ${WD} it ranks for`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.rows.length)) },
+        { key: "topic", header: head("Topic", "The topic it ranks for the most keywords in"), sortable: true, className: "w-[30%] max-w-0", cell: (row) => <RecordLinkCell cut href="Topic.dc.html">{row.topic.name}</RecordLinkCell> },
+        { key: "best", header: head("Best", "Its best place on Google for any of them"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.best)) },
+        { key: "volume", header: head("Volume", "How often its keywords are searched in a month, added up"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
+      ]}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A tracked website's page in a group: every keyword it ranks for there, and where you rank for the same ones. Drawn for
+// lightflows.co.uk's page ranking for the most of Web design.
+
+function SitePageInGroup() {
+  const host = OPEN_HOST;
+  const page = OPEN_PAGE;
+  const rows = page.rows;
+  const yours = rows.filter((row) => row.you !== null).length;
+  const topics = new Set(rows.map((row) => row.topic.id)).size;
+  const top3 = rows.filter((row) => row.place <= 3).length;
+  const yourTop3 = rows.filter((row) => row.you !== null && row.you <= 3).length;
+  const nearest = mostOften(rows, (row) => (row.yourPage && row.yourPage !== "/" ? row.yourPage : null));
+  const [places, setPlaces] = useState<string[]>([...RANKED_BANDS]);
+  // The top 3 box opens the page's top 3: the table narrowed to them.
+  useBoxLinks((hash, scrollTo) => {
+    if (hash !== "#page-keywords" && hash !== "#page-top3") return false;
+    setPlaces(hash === "#page-top3" ? ["top"] : [...RANKED_BANDS]);
+    scrollTo("page-keywords");
+    return true;
+  });
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const list = rows.filter((row) => places.includes(bandOf(row.place)) && (!matches || matches(row.search)));
+  const sorts: SiteSortColumns<ItsKeyword, "keyword" | "topic" | "place" | "you" | "volume"> = {
+    keyword: { value: (row) => row.search, first: "asc" },
+    topic: { value: (row) => row.topic.name, first: "asc" },
+    place: { value: (row) => row.place, first: "asc" },
+    you: { value: (row) => row.you, first: "asc" },
+    volume: { value: (row) => row.volume, first: "desc" },
+  };
+  const { rows: sorted, tableSort } = useSiteSortedList(list, sorts, { opening: "volume", name: (row) => row.search });
+  const pager = useSitePager(sorted);
+  const data = RANKED_BANDS.map((band) => ({
+    label: BAND_WORDS[band],
+    its: rows.filter((row) => bandOf(row.place) === band).length,
+    you: rows.filter((row) => row.you !== null && bandOf(row.you) === band).length,
+  }));
+  return (
+    <RecordFrame>
+      <DetailHeader
+        back={{ label: `${host} in ${WD}`, href: "Site.dc.html" }}
+        icon={<FileText className="h-6 w-6 text-brand" />}
+        title={`${host}${page.page}`}
+        description={`A page on ${host} that ranks in ${WD}, and where you rank for the same keywords.`}
+        pills={<>{checkedPill}<a href={`https://${host}${page.page}`} target="_blank" rel="noreferrer" className="text-[13px] text-info hover:underline">Open the page</a></>}
+      />
+      <SeesStandIn section="visibility" />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Keywords it ranks for" value={fmt(rows.length)} href="#page-keywords" detail={`You rank for ${fmt(yours)} of them`} />
+        <Figure label="Topics it ranks in" value={fmt(topics)} href="#page-keywords" detail={`Of the ${fmt(L_TOPICS.length)} in ${WD}`} />
+        <Figure label="In the top 3" value={fmt(top3)} href="#page-top3" detail={`You're in the top 3 for ${yourTop3 === 0 ? "none" : fmt(yourTop3)} of them`} />
+        <Figure label="Your page" named value={oneLine(nearest?.value ?? "–")} href={nearest ? "YourPage.dc.html" : undefined} detail={nearest ? `Ranks for ${fmt(nearest.count)} of the same keywords` : "None of your pages ranks for them"} />
+      </FigureRow>
+      <SiteChartCard title="Its places and yours" hint="Where this page and your website rank on Google for its keywords." exportName={`${HOST}-${host}-page-places`} enoughData dated={false}>
+        <SiteBarChart
+          data={data}
+          named
+          series={[{ key: "its", name: `${host}${page.page}`, colour: L_COLOUR[host] }, { key: "you", name: `${HOST} (you)`, colour: L_COLOUR[HOST] }]}
+          labels={(value) => fmt(value)}
+          zeros
+        />
+      </SiteChartCard>
+      <div id="page-keywords">
+        <DataTable
+          rows={pager.pageRows}
+          rowKey={(row) => row.search}
+          search={{ value: search, onChange: setSearch, placeholder: "Search keywords…" }}
+          filters={<TickSelect align="end" changed={places.length !== RANKED_BANDS.length} label="Its place" everyWord="Every place" choices={RANKED_BANDS.map((band) => ({ key: band, label: BAND_WORDS[band] }))} ticked={places} onChange={setPlaces} />}
+          cardHeader={<TableBar footer={pager.footer} noun="keywords" title="Its keywords" description="Most searched first. Click a keyword to see who ranks for it." />}
+          empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No keyword matches that." }}
+          footer={pager.footer}
+          sort={tableSort}
+          columns={[
+            { key: "keyword", header: head("Keyword", "A search people make on Google"), sortable: true, className: "w-[30%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href="Keyword.dc.html">{row.search}</RecordLinkCell> },
+            { key: "topic", header: head("Topic", `The topic in ${WD} it's in`), sortable: true, className: "w-[22%] max-w-0", cell: (row) => <RecordLinkCell cut href="Topic.dc.html">{row.topic.name}</RecordLinkCell> },
+            { key: "place", header: head("Its place", "Where this page ranks on Google for it"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.place)) },
+            { key: "you", header: head("You", "Where you rank on Google for it. – means you don't rank for it."), sortable: true, align: "right", className: NARROW, cell: (row) => placeCell(row.you, "You don't rank for it") },
+            { key: "volume", header: head("Volume", "Estimated searches a month"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
+            { key: "yours", header: head("Your page", "Your page that ranks for it"), className: "w-[28%] max-w-0", cell: (row) => (row.yourPage ? <RecordLinkCell cut href="YourPage.dc.html">{row.yourPage}</RecordLinkCell> : quietDash("None of your pages ranks for it")) },
+          ]}
+        />
+      </div>
+    </RecordFrame>
+  );
+}

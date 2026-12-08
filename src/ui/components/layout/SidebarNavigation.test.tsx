@@ -428,13 +428,12 @@ describe("Visibility's menu", () => {
     expect(websites.className).not.toContain(NAV_ACTIVE_TEXT);
   });
 
-  it("keeps the approved order: Visibility straight under Ask Hakken, Hakken tasks after Reading room (menu-names-plan.md)", () => {
+  it("keeps the approved order: Insights then Visibility under Ask Hakken, Hakken tasks after Reading room (menu-names-plan.md)", () => {
     vi.mocked(usePathname).mockReturnValue("/app");
     render(<SidebarNavigation />);
 
-    // Insights sat between Ask Hakken and Visibility until it was taken out on 4 December 2026 (insights-removal-2026-12-04.md).
-    expect(screen.queryByText("insights")).not.toBeInTheDocument();
-    const order: (string | RegExp)[] = ["Dashboard", /^Ask /, "sites", "searchConsole", "googleAnalytics", "learn", "hakkenTasks", "usage"];
+    // Insights is back between Ask Hakken and Visibility, where it sat until it was taken out on 4 December 2026.
+    const order: (string | RegExp)[] = ["Dashboard", /^Ask /, "insights", "sites", "searchConsole", "googleAnalytics", "learn", "hakkenTasks", "usage"];
     const items = order.map((label) => screen.getAllByText(label)[0]);
     items.slice(1).forEach((item, index) => {
       expect(items[index].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING, `${order[index]} before ${order[index + 1]}`).toBeTruthy();
@@ -447,6 +446,64 @@ describe("Visibility's menu", () => {
 
     expect(screen.getByRole("link", { name: "yourSites" }).className).toContain(NAV_ACTIVE_TEXT);
     expect(screen.getByRole("link", { name: "keywordResearch" }).className).not.toContain(NAV_ACTIVE_TEXT);
+  });
+});
+
+/**
+ * Insights is back under Ask Hakken, opening to Topical Authority (the Topics canvas; Anthony, 6 December 2026:
+ * "insights needs a sub menu called Topical Authority as we are going to be adding more pages"), while the company
+ * has it.
+ */
+describe("Insights' menu", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useMutationMock.mockReturnValue(vi.fn());
+    useQueryMock.mockImplementation((ref: unknown) => {
+      if (ref === "users:getMe") return { role: "USER", companyId: "company" };
+      if (ref === "companies:getMyWorkspaceModules") return { companyName: "Acme", enabledModules: [...MENU_FEATURE_KEYS] };
+      return undefined;
+    });
+  });
+
+  it("sits straight under Ask Hakken and opens to Topical Authority, lit on its pages", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/insights/site_1/topics/web-design-agency");
+    render(<SidebarNavigation />);
+
+    const ask = screen.getAllByText(/^Ask /)[0];
+    const insights = screen.getByText("insights");
+    const sites = screen.getAllByText("sites")[0];
+    expect(ask.compareDocumentPosition(insights) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(insights.compareDocumentPosition(sites) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const topical = screen.getByRole("link", { name: "topicalAuthority" });
+    expect(topical).toHaveAttribute("href", "/app/insights/topics");
+    expect(topical.className).toContain(NAV_ACTIVE_TEXT);
+    expect(screen.getByRole("link", { name: "Reports" }).className).not.toContain(NAV_ACTIVE_TEXT);
+  });
+
+  // Reports first, above Topical Authority (insights-seo-report-plan-2026-12-07.md, R9), lit on a report.
+  it("opens to Reports first, lit on a website's reports", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/insights/site_1/reports/report_1");
+    render(<SidebarNavigation />);
+
+    const reports = screen.getByRole("link", { name: "Reports" });
+    const topical = screen.getByRole("link", { name: "topicalAuthority" });
+    expect(reports).toHaveAttribute("href", "/app/insights/reports");
+    expect(reports.compareDocumentPosition(topical) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reports.className).toContain(NAV_ACTIVE_TEXT);
+    expect(topical.className).not.toContain(NAV_ACTIVE_TEXT);
+  });
+
+  it("stays out of the menu while insights is switched off for the company", () => {
+    useQueryMock.mockImplementation((ref: unknown) => {
+      if (ref === "users:getMe") return { role: "USER", companyId: "company" };
+      if (ref === "companies:getMyWorkspaceModules") return { companyName: "Acme", enabledModules: MENU_FEATURE_KEYS.filter((key) => key !== "insights") };
+      return undefined;
+    });
+    vi.mocked(usePathname).mockReturnValue("/app");
+    render(<SidebarNavigation />);
+
+    expect(screen.queryByText("insights")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "topicalAuthority" })).not.toBeInTheDocument();
   });
 });
 

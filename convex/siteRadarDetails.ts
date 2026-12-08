@@ -3,7 +3,7 @@ import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { groupOwner, listHold, requireMySite, type SiteReader } from "./siteAccess";
 import { holdQuestions } from "./holdLists";
-import { questionsOf, readings } from "./siteBrandRadar";
+import { nextDayValidator, questionsOf, readings } from "./siteBrandRadar";
 import { linkGapOf, shownMentionsOf } from "./siteWebMentions";
 import { siteKindOf } from "./utils/siteKinds";
 import { MAX_PROMPTS_PER_WEBSITE } from "./utils/promptLimits";
@@ -85,6 +85,9 @@ export const websiteDetail = moduleQuery({
       on: v.union(v.literal("LINKS"), v.literal("NAMES"), v.literal("NOT_LINKED"), v.literal("UNKNOWN")),
       quotedBeside: v.number(),
     })),
+    /** Tracked websites with no reading yet: the chart leaves them out and names them, rather than draw them at nothing. */
+    notRead: v.array(v.string()),
+    nextDay: nextDayValidator,
     seen: seenValidator,
   }),
   handler: async (ctx, args) => await readWebsiteDetail(ctx, args),
@@ -94,7 +97,7 @@ export const websiteDetail = moduleQuery({
 export async function readWebsiteDetail(ctx: SiteReader, args: ObjectType<typeof websiteDetailArgs>) {
   const site = await requireMySite(ctx, args.siteId);
   const host = args.host.trim().replace(/^www\./, "").toLowerCase();
-  const { readings: all } = await readings(ctx, site);
+  const { readings: all, nextDay } = await readings(ctx, site);
   const own = all.find((reading) => reading.you)?.website ?? site.website;
   const rivals = all.filter((reading) => !reading.you).map((reading) => reading.website);
   const rivalHosts = rivals.map((rival) => rival.host);
@@ -181,6 +184,8 @@ export async function readWebsiteDetail(ctx: SiteReader, args: ObjectType<typeof
     questions: questionRows,
     pages: [...pages.entries()].map(([url, row]) => ({ url, ...row })),
     businesses,
+    notRead: all.filter((reading) => !reading.you && !reading.part).map((reading) => reading.website.displayHost),
+    nextDay,
     seen: seen(says, steps),
   };
 }

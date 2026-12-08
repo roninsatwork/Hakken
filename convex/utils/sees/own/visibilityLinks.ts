@@ -1,6 +1,6 @@
 import type { FindingFact } from "../findings";
 import { MEASURES, measureWords } from "../measures";
-import { isNumber, isRow, moved, named, partOf, round1, rowsOf, type OwnFound, type Row } from "./shared";
+import { isNumber, isRow, moved, named, partOf, partWithFacts, round1, rowsOf, withRowNames, type OwnFound, type Row } from "./shared";
 
 // ===========================================================================================================================
 // Backlinks and Keywords: the first half of Visibility's pages (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10).
@@ -446,6 +446,49 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     return found;
   }
 
+  // -------------------------------------------------------------------------------------------------------------------------
+  // Organic search › Tracked searches (clients-mix-build-plan-2026-12-05.md): of the searches checked at the newest check,
+  // those on Google's first page, in its top three and not in its top 100; those that fell more than three places, the
+  // biggest fall and the biggest climb by name; and the searches paused. The page has no dates menu: each search's newest check.
+  // -------------------------------------------------------------------------------------------------------------------------
+  function trackedFindings(data: Row): OwnFound[] {
+    const found: OwnFound[] = [];
+    const names = namesIn(data);
+    const tracked = isRow(data.tracked) ? data.tracked : null;
+    const checked = numberIn(tracked, "checked") ?? 0;
+    if (!tracked || checked < 3) return found;
+    const ofChecked = { of: "the searches checked" };
+    const searches = rowsOf(data.searches).filter((row) => named(row) !== null && row.paused !== true);
+    // The headline: the searches on Google's first page, of every search checked, by name when there are only a few.
+    const pageOne = numberIn(tracked, "pageOne") ?? 0;
+    const onPageOne = searches.filter((row) => isNumber(row.position) && row.position <= 10).map((row) => named(row)!);
+    const headline = partWithFacts("pageOne", text(names.pageOne, "Searches on page one of Google"), "searches", pageOne, checked, 1.5, ofChecked);
+    found.push(pageOne <= 3 ? withRowNames(headline, onPageOne) : headline);
+    // The top three only when it says something the first page doesn't: with every first-page search in the top three,
+    // it was the same searches counted twice ("That search for ai agency gives you 1 search in Google's top three",
+    // a first press on 5 December 2026).
+    const top3 = numberIn(tracked, "topThree") ?? 0;
+    if (top3 > 0 && top3 < pageOne) found.push(partWithFacts("topThree", text(names.topThree, "Searches in Google's top 3"), "searches", top3, checked, 1.0, ofChecked));
+    const notFound = numberIn(tracked, "notFound") ?? 0;
+    if (notFound > 0) found.push(partWithFacts("notFound", text(names.notFound, "Searches not in Google's top 100"), "searches", notFound, checked, 1.1 + Math.min(0.3, notFound / checked), ofChecked));
+    const dropped = searches.filter((row) => row.dropped === true);
+    if (dropped.length > 0) {
+      found.push(withRowNames(partWithFacts("dropped", text(names.dropped, "Searches that fell more than 3 places"), "searches", dropped.length, checked, 1.2 + Math.min(0.3, dropped.length / checked), ofChecked), dropped.map((row) => named(row)!)));
+    }
+    // The biggest fall and the biggest climb since the check before, each by name.
+    const moves = searches
+      .filter((row) => isNumber(row.position) && isNumber(row.before) && row.position !== row.before)
+      .map((row) => ({ row, by: (row.position as number) - (row.before as number) }));
+    const fall = moves.filter((one) => one.by > 0).sort((left, right) => right.by - left.by)[0];
+    if (fall) found.push(placeMoved("fall", named(fall.row)!, fall.row.position as number, fall.row.before as number, 1.0 + Math.min(0.4, fall.by / 30)));
+    const climb = moves.filter((one) => one.by < 0).sort((left, right) => left.by - right.by)[0];
+    if (climb) found.push(placeMoved("climb", named(climb.row)!, climb.row.position as number, climb.row.before as number, 0.9 + Math.min(0.4, -climb.by / 30)));
+    const paused = numberIn(tracked, "paused") ?? 0;
+    const all = numberIn(tracked, "searches") ?? 0;
+    if (paused > 0 && all > 0) found.push(partWithFacts("paused", text(names.paused, "Paused searches"), "searches", paused, all, 0.5, { of: "the searches tracked" }));
+    return found;
+  }
+
   return {
     "visibility.keywords": { general: false, find: keywordsFindings },
     "visibility.keywordsBands": { general: false, find: bandsFindings },
@@ -454,6 +497,7 @@ export function linksAndKeywords(): Record<string, { general: boolean; find: (da
     "visibility.keywordsNewLost": { general: false, find: newLostFindings },
     "visibility.keywordsPages": { general: false, find: pagesFindings },
     "visibility.keywordsStructure": { general: false, find: structureFindings },
+    "visibility.keywordsTracked": { general: false, find: trackedFindings },
   };
 }
 

@@ -343,7 +343,8 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   // ── Google Analytics (google-analytics-plan.md §4.3) ─────────────────────
   googleAnalyticsConnections: RECORD,
   googleAnalyticsQuotaSeen: LATEST,
-  googleAnalyticsDays: cleared("90 days: a channel day then goes into its week (ga-stored-figures-plan.md SF2)", "googleAnalyticsHistory/rollHistory"),
+  // 92 days (`ANALYTICS_DAYS_KEPT`); the website's day totals 183 (`TOTAL_DAYS_KEPT`, 7 December 2026), for the SEO Report.
+  googleAnalyticsDays: cleared("92 days, the day totals 183: a channel day then goes into its week (ga-stored-figures-plan.md SF2)", "googleAnalyticsHistory/rollHistory"),
   googleAnalyticsPageSeries: thinned("each page a day for 90 days, a week to 12 months, a month to two years, reshaped as each day is written; a page with nothing in two years cleared", "googleAnalyticsPageSeries/dropOldPageSeries"),
   googleAnalyticsHistory: thinned("weeks to 12 months, then each into its month; months to two years, then cleared", "googleAnalyticsHistory/rollHistory"),
   googleAnalyticsPeriodSlots: LATEST,
@@ -371,8 +372,12 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   searchConsolePeriods: LATEST,
   searchConsolePeriodBooks: cleared("once no list is read from its build", "searchConsolePeriodBooks/dropUnusedBooks"),
   searchConsolePeriodUses: LATEST,
-  searchConsoleWeeks: LATEST,
+  // The charts' days, weeks and months, rebuilt after each collection: a day kept 90 days, past its 60 days of lines
+  // (7 December 2026); a week or month as far back as the charts reach (52 weeks unless Limits says fewer).
+  searchConsoleWeeks: thinned("days 90 days, weeks and months as far back as the charts reach, cleared as each collection's charts are written", "searchConsolePeriods/writeWeeks"),
   searchConsoleSeenDays: LATEST,
+  // Each page's clicks a week, for the SEO Report's 13 weeks (7 December 2026): 26 weeks kept.
+  searchConsolePageWeeks: cleared("183 days, 26 weeks", "searchConsoleReportWeeks/keepPageWeeks"),
   searchConsoleRuns: forever("each collection, the run log"),
 
   // ── What Hakken advised (search-console-volatility-plan.md §8, HS5) ───────
@@ -384,12 +389,27 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   insightFindings: forever(INSIGHTS_KEPT),
   insightWeeks: forever(INSIGHTS_KEPT),
   insightReports: forever(INSIGHTS_KEPT),
+  // Insights' Reports (insights-seo-report-plan-2026-12-07.md): kept two years, then deleted (I7), with their rows.
+  reports: cleared("two years, failed ones a month, by the next report written", "seoReports/clearOldReports"),
+  reportRows: cleared("two years, with their report", "seoReports/clearOldReports"),
   insightChanges: forever(INSIGHTS_KEPT),
   insightDrafts: forever(INSIGHTS_KEPT),
   insightMeasurements: LATEST,
   insightHistory: forever(INSIGHTS_KEPT),
   insightCompetingGroups: forever(INSIGHTS_KEPT),
   insightPageDecisions: forever(INSIGHTS_KEPT),
+  // Insights' topic map, a build a month a website: kept 13 months so a topic's figures line up month by month, then
+  // cleared by each new build (topical-authority-plan-2026-12-06.md).
+  insightTopicBuilds: cleared("13 months, by the next build", "topicMap/clearOldBuilds"),
+  insightTopicGroups: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  insightTopics: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  insightTopicKeywords: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  topicPageReads: cleared("2 months", "topicPages/clearOldReads"),
+  topicPageLandings: cleared("2 months", "topicPages/clearOldLandings"),
+  insightSubtopics: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  insightTopicParts: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  insightTopicPlans: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  insightTopicAdvice: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
   // Each site structure review as made and approved (site-structure-review-plan-2026-11-26.md), kept the same way.
   structureReviews: forever("each site structure review, as made and approved"),
   structureReviewParts: forever("each site structure review's facts and words"),

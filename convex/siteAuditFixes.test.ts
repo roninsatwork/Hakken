@@ -601,7 +601,7 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9)", () => {
 });
 
 describe("side by side, one count (4.11)", () => {
-  test("counts Top 3 as the Sites list does, and draws the five competitors with the most traffic", async () => {
+  test("counts Top 3 as the Sites list does, and draws every competitor, first added first", async () => {
     const t = harness();
     const korda = await company(t, "Korda");
     const own = await hold(t, korda, "kordatackle.com");
@@ -627,9 +627,8 @@ describe("side by side, one count (4.11)", () => {
     expect(you.top3).toBe(40);
 
     const lines = await asKorda.query(api.siteCharts.siteSeries, { siteId: own.holdId, from: "2026-09-01", to: "2026-09-26", step: "day", withRivals: true });
-    expect(lines.filter((line) => !line.isYou).map((line) => line.host)).toEqual([
-      "rival-1.co.uk", "rival-5.co.uk", "rival-3.co.uk", "rival-4.co.uk", "rival-0.co.uk",
-    ]);
+    // All seven, busy or quiet: five with the most traffic were drawn until 7 December 2026, and the rest left off unnamed.
+    expect(lines.filter((line) => !line.isYou).map((line) => line.host)).toEqual(traffic.map((_, index) => `rival-${index}.co.uk`));
   });
 });
 

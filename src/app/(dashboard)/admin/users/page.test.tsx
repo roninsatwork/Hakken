@@ -203,7 +203,7 @@ describe("ManageUsersPage", () => {
       expect(deleteUser).toHaveBeenCalledWith({ id: "user_1" });
     });
 
-    fireEvent.click(screen.getByTitle("Revoke"));
+    fireEvent.click(screen.getByRole("button", { name: "Revoke" }));
     fireEvent.click(screen.getAllByRole("button", { name: "Revoke" }).at(-1) as HTMLButtonElement);
 
     await waitFor(() => {

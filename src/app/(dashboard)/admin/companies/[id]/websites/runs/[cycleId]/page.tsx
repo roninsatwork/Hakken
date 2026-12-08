@@ -8,6 +8,7 @@ import { Receipt } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
@@ -24,6 +25,7 @@ import {
   CHART_SERIES_VIOLET,
 } from "@/src/ui/components/charts/chartPalette";
 import { ListDownload } from "@/src/app/(dashboard)/app/sites/_components/SiteDownloads";
+import { HoverArea, useHoverReadout } from "@/src/app/(dashboard)/app/sites/_components/HoverReadout";
 import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
 import { dollars } from "../../money";
 import { RunStatus } from "../RunStatus";
@@ -68,6 +70,8 @@ export default function CollectionRunPage() {
 
   const back = { label: tDetail("back"), href: `/admin/companies/${companyId}/websites/runs` };
   const { count, when, clock } = useRunFormat();
+  // The spend bar answers the mouse with each part's cost, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").
+  const { hover, bind } = useHoverReadout<string>();
 
   if (data === undefined) return null;
   if (data === null) {
@@ -245,11 +249,24 @@ export default function CollectionRunPage() {
 
       <SettingsCard title={tDetail("money.title")}>
         <p className="text-[12px] text-secondary">{tDetail("money.subtitle", { total: dollars(report.costUsd) })}</p>
-        <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-[6px]" aria-hidden="true">
-          {bars.map((bar) => (
-            <div key={bar.category} style={{ width: `${(bar.costUsd / Math.max(report.costUsd, 0.000001)) * 100}%`, backgroundColor: bar.colour }} />
-          ))}
-        </div>
+        <HoverArea
+          hover={hover}
+          readout={(category) => {
+            const bar = bars.find((one) => one.category === category);
+            if (!bar) return null;
+            return (
+              <ChartTooltipSurface heading={tDetail(`money.categories.${bar.category}`)}>
+                <ChartTooltipRow colour={bar.colour} value={dollars(bar.costUsd)} label={tDetail("money.hoverShare", { share: share(bar.costUsd) })} />
+              </ChartTooltipSurface>
+            );
+          }}
+        >
+          <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-[6px]" aria-hidden="true">
+            {bars.map((bar) => (
+              <div key={bar.category} {...bind(bar.category)} style={{ width: `${(bar.costUsd / Math.max(report.costUsd, 0.000001)) * 100}%`, backgroundColor: bar.colour }} />
+            ))}
+          </div>
+        </HoverArea>
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-secondary">
           {bars.map((bar) => (
             <li key={bar.category} className="flex items-center gap-2">

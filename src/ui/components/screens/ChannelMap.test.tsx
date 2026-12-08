@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { CHART_ENGAGEMENT_NONE, CHART_ENGAGEMENT_RAMP } from "@/src/ui/components/charts/chartPalette";
@@ -28,7 +28,7 @@ describe("ChannelMap", () => {
 
   it("shades a bigger share brighter, an empty square grey, and writes the conversions under the number", () => {
     render(<ChannelMap {...props} />);
-    const square = (hover: string) => screen.getByTitle(hover) as HTMLElement;
+    const square = (hover: string) => screen.getByLabelText(hover) as HTMLElement;
     expect(square("Organic Search → Service").style.backgroundColor).toBe(hex(CHART_ENGAGEMENT_RAMP[4]));
     expect(square("Organic Search → Content hub").style.backgroundColor).toBe(hex(CHART_ENGAGEMENT_RAMP[1]));
     expect(square("Organic Search → Product").style.backgroundColor).toBe(hex(CHART_ENGAGEMENT_NONE));
@@ -40,5 +40,13 @@ describe("ChannelMap", () => {
     expect(screen.getByRole("link", { name: "Organic Search" })).toHaveAttribute("href", "/c");
     expect(screen.getByText("192 visits")).toBeInTheDocument();
     expect(screen.getByText("share")).toBeInTheDocument();
+  });
+
+  it("says a square's words in the app's own tooltip on every map, never the browser's grey label", () => {
+    // Anthony, 6 December 2026: "every chart needs a hover". No screen can switch it off.
+    const { container } = render(<ChannelMap {...props} />);
+    expect(container.querySelector("[data-channel-square][title]")).toBeNull();
+    fireEvent.mouseEnter(screen.getByLabelText("Organic Search → Service").parentElement!);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Organic Search → Service");
   });
 });

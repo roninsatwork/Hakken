@@ -481,11 +481,11 @@ const PARTS: Part[] = [
     id: "meter-parts",
     name: "Meter in parts — a whole split side by side",
     source: "src/ui/components/screens/Meter.tsx (parts)",
-    use: "A whole split into its parts, each in its own colour with a hair between them, a part with no colour left as the track. Thin under a figure (Position bands' page one), tall on its own in a chart card with its hover (the Overview's branded and other searches).",
+    use: "A whole split into its parts, each in its own colour with a hair between them, a part with no colour left as the track. Thin under a figure (Position bands' page one), tall on its own in a chart card (the Overview's branded and other searches). Every part answers the mouse with the page's readout: parts come with lit and bind.",
     render: () => (
       <div className="flex flex-col gap-5">
-        <Meter size="md" parts={[{ key: "top", share: 0.2, colour: CHART_SERIES_ORANGE }, { key: "rest", share: 0.8, colour: CHART_SERIES_BLUE }]} />
-        <Meter size="lg" parts={[{ key: "branded", share: 0.35, colour: CHART_SERIES_ORANGE }, { key: "buying", share: 0.3, colour: CHART_SERIES_BLUE }, { key: "researching", share: 0.2, colour: CHART_SERIES_VIOLET }, { key: "outside", share: 0.15 }]} />
+        <Meter size="md" parts={[{ key: "top", share: 0.2, colour: CHART_SERIES_ORANGE }, { key: "rest", share: 0.8, colour: CHART_SERIES_BLUE }]} lit={null} bind={() => ({})} />
+        <Meter size="lg" parts={[{ key: "branded", share: 0.35, colour: CHART_SERIES_ORANGE }, { key: "buying", share: 0.3, colour: CHART_SERIES_BLUE }, { key: "researching", share: 0.2, colour: CHART_SERIES_VIOLET }, { key: "outside", share: 0.15 }]} lit={null} bind={() => ({})} />
       </div>
     ),
   },
@@ -493,11 +493,11 @@ const PARTS: Part[] = [
     id: "ring",
     name: "Ring — a score out of a whole",
     source: "src/ui/components/screens/Ring.tsx",
-    use: "Under the figure that says the number, filled clockwise from the top in a palette colour: the Overview's Website strength and Home page strength, out of 1,000.",
+    use: "Under the figure that says the number, filled clockwise from the top in a palette colour: the Overview's Website strength and Home page strength, out of 1,000. Pointing at it shows its figure in the app's readout.",
     render: () => (
       <div className="flex gap-8">
-        <Figure framed={false} label="Website strength" value="300" detail="of 1,000" foot={<Ring value={0.3} colour={CHART_SERIES_VIOLET} label="Website strength: 300 of 1,000" />} />
-        <Figure framed={false} label="Home page strength" value="411" detail="of 1,000" foot={<Ring value={0.411} colour={CHART_SERIES_TEAL} label="Home page strength: 411 of 1,000" />} />
+        <Figure framed={false} label="Website strength" value="300" detail="of 1,000" foot={<Ring value={0.3} colour={CHART_SERIES_VIOLET} label="Website strength: 300 of 1,000" readout={{ heading: "Website strength", rows: [{ value: "300", label: "of 1,000" }] }} />} />
+        <Figure framed={false} label="Home page strength" value="411" detail="of 1,000" foot={<Ring value={0.411} colour={CHART_SERIES_TEAL} label="Home page strength: 411 of 1,000" readout={{ heading: "Home page strength", rows: [{ value: "411", label: "of 1,000" }] }} />} />
       </div>
     ),
   },
@@ -505,7 +505,7 @@ const PARTS: Part[] = [
     id: "from-to-grid",
     name: "FromToGrid — what moved where",
     source: "src/ui/components/screens/FromToGrid.tsx",
-    use: "Where things were down the side, where they went along the top; each count a square at full strength in its move's colour, opening its records; what stayed a plain number; the key names each colour in words. Position bands' moves.",
+    use: "Where things were down the side, where they went along the top; each count a square at full strength in its move's colour, opening its records; what stayed a plain number; the key names each colour in words. Pointing at a count outlines it, steps the rest back, lights its row's and column's names and opens its readout below the mouse. Position bands' moves and a topic's Who covers each subtopic.",
     render: () => {
       const bands = ["1–3", "4–10", "11–20"];
       const moves: Record<string, number> = { "Not ranking.1–3": 2, "Not ranking.4–10": 30, "1–3.4–10": 5, "4–10.1–3": 4, "11–20.4–10": 5, "4–10.11–20": 0 };
@@ -520,6 +520,17 @@ const PARTS: Part[] = [
             const colour = from === "Not ranking" ? CHART_SERIES_BLUE : bands.indexOf(from) > bands.indexOf(to) ? CHART_SERIES_TEAL : CHART_SERIES_AMBER;
             return { count, text: String(count), colour, href: "#", label: `${count} searches from ${from} to ${to}` };
           }}
+          readout={(from) => (
+            <ChartReadoutTable
+              heading={`From ${from}`}
+              columns={[{ key: "searches", label: "Searches", tone: "band" }]}
+              rows={bands.map((to) => {
+                const count = from === to ? stayed[to] : moves[`${from}.${to}`] ?? 0;
+                const colour = from === to ? undefined : from === "Not ranking" ? CHART_SERIES_BLUE : bands.indexOf(from) > bands.indexOf(to) ? CHART_SERIES_TEAL : CHART_SERIES_AMBER;
+                return { key: to, name: from === to ? `Stayed in ${to}` : `To ${to}`, colour, cells: { searches: { text: String(count), quiet: count === 0 } } };
+              })}
+            />
+          )}
           legend={[
             { key: "up", label: "Moved up a band", colour: CHART_SERIES_TEAL },
             { key: "down", label: "Moved down a band", colour: CHART_SERIES_AMBER },

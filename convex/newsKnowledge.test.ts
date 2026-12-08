@@ -6,6 +6,13 @@ import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { articleLinkOf } from "./xRead";
 
+// The model that keeps only the article (helpful-content-whole-article-2026-12-06.md); with no answer the page is kept whole.
+const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
+vi.mock("./aiProviderRegistry", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./aiProviderRegistry")>()),
+  generateTextWithResolvedModel: generate,
+}));
+
 /**
  * News into Knowledge (docs/plans/active/content-people-knowledge-plan.md,
  * phase 2, C4): a story ticked In knowledge has its whole article read once
@@ -54,6 +61,7 @@ describe("a News story ticked into Knowledge", () => {
   beforeEach(() => {
     useFixedDay();
     vi.stubEnv("FIRECRAWL_API_KEY", "test-key");
+    generate.mockReset();
   });
 
   afterEach(() => {
@@ -65,6 +73,8 @@ describe("a News story ticked into Knowledge", () => {
     const { admin, followId, story, person, knowledgeOf } = await setUp(t);
     const itemId = await story("WEBSITE", "https://gsqi.com/marketing-blog/october-core-update");
     const fetchMock = firecrawlAnswers(`# What the October core update changed\n\n${WORDS}`);
+    // Only the article is kept: here its words, under the title readers already see.
+    generate.mockResolvedValue({ text: '{"first": 3, "last": 3}' });
 
     await admin.mutation(api.newsKnowledge.setNewsItemInKnowledge, { itemId, keep: true });
     expect(await knowledgeOf(itemId)).toEqual({ state: "READING", words: null, problem: null });
@@ -72,6 +82,7 @@ describe("a News story ticked into Knowledge", () => {
     await t.action(internal.newsKnowledge.keepWholeInternal, { itemId });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const article = await t.run(async (ctx) => (await ctx.db.query("libraryArticles").collect())[0]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("libraryArticleTexts").collect())[0]?.body)).toBe(WORDS);
     expect(article).toMatchObject({
       url: "https://gsqi.com/marketing-blog/october-core-update", title: "What the October core update changed", publication: "GSQi",
       author: "Glenn Gabe", status: "IN_KNOWLEDGE", newsItemId: itemId, followId, summaryEn: "What changed, by site type.", meaningEn: "Check your thin pages.",

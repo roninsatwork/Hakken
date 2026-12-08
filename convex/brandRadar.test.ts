@@ -126,6 +126,29 @@ describe("ChatGPT mentions (insights-intelligence-plan.md phase 5)", () => {
     expect(steps).toEqual({ visibilityOff: 1, generativeOff: 0 });
   });
 
+  // Anthony, 7 December 2026: "what is the point of tracking a website if we don't track it", then "the cap is the
+  // number of tracked websites". Brand radar read only the first 4 until then.
+  test("every tracked website is read, and the only limit is how many the website may track", async () => {
+    const t = harness();
+    const plan = async () => ({ reused: false, pullId: "pull_1" as Id<"seoDataPulls">, pull: null });
+    const steps = await t.run(async (ctx) => {
+      const companyId = await ctx.db.insert("companies", { name: "Acme", createdAt: 1 });
+      const site = await ctx.db.insert("websites", { host: "acme-shop.test", displayHost: "acme-shop.test", firstSeenAt: 1 });
+      const hold = (await ctx.db.get(await ctx.db.insert("companyWebsites", { companyId, websiteId: site, relationship: "OWNED", locationCode: 2826, createdAt: 1 })))!;
+      for (let at = 0; at < 12; at += 1) {
+        const rival = await ctx.db.insert("websites", { host: `rival${at}.test`, displayHost: `rival${at}.test`, firstSeenAt: 1 });
+        await ctx.db.insert("companyWebsites", { companyId, websiteId: rival, relationship: "TRACKED", againstWebsiteId: site, locationCode: 2826, createdAt: 1 });
+      }
+      const cycle = { companyId, startedAt: Date.now() };
+      const everyOne = (await radarSteps(ctx, cycle, hold, plan)).length;
+      // An admin lowering how many websites it may track to 10 leaves the two tracked last unread, as every check does.
+      await ctx.db.insert("fanOutLimits", { companyId, competitorsPerSite: 10, updatedAt: 1 });
+      const lowered = (await radarSteps(ctx, cycle, hold, plan)).length;
+      return { everyOne, lowered };
+    });
+    expect(steps).toEqual({ everyOne: 13, lowered: 11 });
+  });
+
   test("a month of ChatGPT's answers kept in its own series, Google's apart", async () => {
     const t = harness();
     const websiteId = await t.run(async (ctx) => await ctx.db.insert("websites", { host: "ronins.co.uk", displayHost: "ronins.co.uk", firstSeenAt: Date.now() }));

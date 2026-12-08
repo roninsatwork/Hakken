@@ -16,6 +16,13 @@ import { monthStart, weekStart } from "./searchConsolePacks";
  * month's last day it starts 92 days back (calendar-periods-plan.md, the chart explorer's point 3).
  */
 export const ANALYTICS_DAYS_KEPT = 92;
+/**
+ * The website's day totals (`total`) are kept as days for 183 (7 December 2026, "strengthen the pillar it comes
+ * from"): the SEO Report draws its last 90 days over the 90 before, day by day. They roll into their weeks after that.
+ * The charts still draw the 92 days as days and weeks before them: a week's total adds its days still held to what
+ * was rolled into it, and no day is in both (`readDayPoints`).
+ */
+export const TOTAL_DAYS_KEPT = 183;
 /** Days back to which the past is kept by week: a year. */
 export const WEEKS_REACH_DAYS = 365;
 /** Days back to which anything is kept: two years. */
@@ -38,6 +45,11 @@ export function historyFloors(newest: string): { day: string; week: string; mont
     week: weekStart(shift(newest, -(WEEKS_REACH_DAYS - 1))),
     month: monthStart(shift(newest, -(HISTORY_REACH_DAYS - 1))),
   };
+}
+
+/** The first day a list keeps as a day: 183 days back for the day totals, 92 for every other list. */
+export function dayFloorOf(list: string, newest: string): string {
+  return list === "total" ? shift(newest, -(TOTAL_DAYS_KEPT - 1)) : historyFloors(newest).day;
 }
 
 /** The record a day's figures live in: the day itself, its week, its month — or none, past two years. */

@@ -1,0 +1,11 @@
+# Visibility → Tracked keywords — the approved look (board "MixSearches" of docs/plans/assets/clients-add-websites/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Tracked keywords
+  primary-action: Add a keyword
+table: Keyword | Position | Status | Checked | Pause or stop checking
+  table-bar: Keywords
+  table-controls
+    search: Find a keyword…
+  table-footer
+    select: Rows per page

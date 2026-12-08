@@ -44,7 +44,7 @@ const count = () => within(card()).getByRole("combobox", { name: "sites.overview
  */
 describe("the Your tracked websites card", () => {
   it("opens on Searches: most searches shared first", () => {
-    vi.mocked(useQuery).mockReturnValue({ host: "ronins.co.uk" } as never);
+    vi.mocked(useQuery).mockReturnValue({ host: "ronins.co.uk", rivalsNotChecked: [] } as never);
     renderWithProviders(<OverviewSections latest={null} extras={extras} />);
 
     expect(count().value).toBe("searches");
@@ -54,7 +54,7 @@ describe("the Your tracked websites card", () => {
   });
 
   it("counts Visits: the hovers, the columns and the order follow", () => {
-    vi.mocked(useQuery).mockReturnValue({ host: "ronins.co.uk" } as never);
+    vi.mocked(useQuery).mockReturnValue({ host: "ronins.co.uk", rivalsNotChecked: [] } as never);
     renderWithProviders(<OverviewSections latest={null} extras={extras} />);
 
     fireEvent.change(count(), { target: { value: "visits" } });

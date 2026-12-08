@@ -3,7 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { ask, askList, countryIdOf, failed, periodRange, writeList, type CollectTarget, type Session, type StepResult } from "./googleAnalyticsCollect";
 import { FINISHED, fetchedKey } from "./googleAnalyticsJobs";
-import { CALENDAR_PERIODS, isRunning } from "./utils/calendarPeriods";
+import { CALENDAR_PERIODS, DAILY_PERIODS, isRunning } from "./utils/calendarPeriods";
 import { numberPages } from "./googleAnalyticsPageNumbers";
 import type { GoogleFailure } from "./googleApi";
 import { CompactRows, EVERY_DEVICE, PAGE_FACT_JOIN, beforeKey, channelKey, emptyRow, slotKey, splitChannelKey, unpackPart, type ListRow, type PackedPart } from "./googleAnalyticsLists";
@@ -73,14 +73,14 @@ function partsOf(device: string, country: string | undefined): PageListPart[] {
 }
 
 /**
- * The shared lists a run asks (calendar-periods-plan.md, phase 6): This Week and This Month each run, This Quarter and
- * This Year with the weekly lists, and each finished period due (`finishedDue`) — for the main home country, then each
+ * The shared lists a run asks (calendar-periods-plan.md, phase 6): This Week, Last 2 weeks and This Month each run
+ * (`DAILY_PERIODS`), the longer rolling periods with the weekly lists, and each finished period due (`finishedDue`) — for the main home country, then each
  * other (ga-stored-figures-plan.md SF7) — each part a job. A period Google has sent none of yet is not asked.
  */
 export function pageListJobs(weekly: boolean, others: readonly string[] = [], top?: string, finished: readonly string[] = []): PageListsJob[] {
   return [undefined, ...others].flatMap((country) => {
     const periods: AnalyticsPeriod[] = [
-      ...CALENDAR_PERIODS.filter((period) => isRunning(period) && (weekly || period === "thisWeek" || period === "thisMonth")),
+      ...CALENDAR_PERIODS.filter((period) => isRunning(period) && (weekly || DAILY_PERIODS.includes(period))),
       ...FINISHED.filter((period) => finished.includes(fetchedKey(period, country))),
     ].filter((period) => top === undefined || periodRange(period, "NOW", top) !== null);
     return periods.flatMap((period) => DEVICES.flatMap((device) =>

@@ -419,6 +419,33 @@ export const saveDay = internalMutation({
   },
 });
 
+/** Rows deleted in one go when a website is removed, so a year of figures never runs a mutation out of its limits. */
+const PURGE_STEP = 200;
+
+/**
+ * A removed website's Clarity (`googleConnection.forgetHold`, called by `removeHoldCore`): its figures and recordings a
+ * part at a time, then its connection with its token. Search Console's, Google Analytics' and Bing's went with a removed
+ * website already, and Clarity's stayed behind, keyed to a website no longer the company's, until 5 December 2026, when
+ * clients began removing their own websites (clients-mix-build-plan-2026-12-05.md).
+ */
+export const purgeHold = internalMutation({
+  args: { companyWebsiteId: v.id("companyWebsites") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const figures = await ctx.db.query("clarityFigures").withIndex("by_hold_span_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).take(PURGE_STEP);
+    const recordings = await ctx.db.query("clarityRecordings").withIndex("by_hold_day", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).take(PURGE_STEP);
+    for (const row of [...figures, ...recordings]) await ctx.db.delete(row._id);
+    if (figures.length === PURGE_STEP || recordings.length === PURGE_STEP) {
+      await ctx.scheduler.runAfter(0, internal.clarity.purgeHold, args);
+      return null;
+    }
+    for (const row of await ctx.db.query("clarityConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).take(10)) {
+      await ctx.db.delete(row._id);
+    }
+    return null;
+  },
+});
+
 /**
  * The recordings picked for a day kept, in place of those of the same kinds
  * picked for it before, and Clarity's id for the project, read from their

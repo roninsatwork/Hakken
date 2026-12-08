@@ -110,7 +110,20 @@ function StrengthFigure({ label, href, value, then, thenDay, colour }: {
           <span className="text-muted">{t("ofThousand")}</span>
         </span>
       }
-      foot={<Ring value={value === null ? null : value / 1000} colour={colour} label={`${label}: ${value ?? "–"} ${t("ofThousand")}`} />}
+      foot={(
+        <Ring
+          value={value === null ? null : value / 1000}
+          colour={colour}
+          label={`${label}: ${value ?? "–"} ${t("ofThousand")}`}
+          readout={{
+            heading: label,
+            rows: [
+              { value: value === null ? "–" : formatNumber(value), label: t("ofThousand") },
+              ...(then !== undefined && then !== null && thenDay ? [{ value: formatNumber(then), label: t("inMonth", { month: monthWords(thenDay) }) }] : []),
+            ],
+          }}
+        />
+      )}
     />
   );
 }

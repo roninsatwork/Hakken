@@ -14,7 +14,7 @@ import { latestFigures, searchTotalOf } from "./siteFigures";
 import { asOfListCheck, searchStandings, searchStats } from "./siteGoogle";
 import { rankIntentValidator } from "./utils/siteShapes";
 import { rivalVerdict, rivalVerdictValidator } from "./utils/trackingVerdicts";
-import { MAX_LIST } from "./websiteSiteRows";
+import { MAX_LIST, RIVAL_READS } from "./websiteSiteRows";
 
 /**
  * The site against its competitors, for the client's Sites screens.
@@ -34,12 +34,6 @@ const COMPARED_SEARCHES = 100;
 /** The site's searches still checked read to find the ones it is compared on, at most. */
 const STANDINGS_READ = 3 * COMPARED_SEARCHES;
 
-/**
- * Lookups shared out among the rivals, each compared on its share: with the
- * site's own standings, a thousand searches and thirty competitors stay
- * inside what one request may read (docs/plans/active/sites-audit-fixes-plan.md, 3.5).
- */
-const RIVAL_READS = 2_500;
 
 /**
  * Each rival beside the site — the rest of its group (D17) — compared on the

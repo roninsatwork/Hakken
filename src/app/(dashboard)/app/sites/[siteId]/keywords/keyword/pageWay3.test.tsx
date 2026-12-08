@@ -59,10 +59,10 @@ const LINES = [
 ];
 
 /** The page in the dates the address chooses, with the lines the read gives for those dates. */
-function open(dates: string, lines = LINES) {
+function open(dates: string, lines = LINES, rivalsNotChecked: string[] = []) {
   address.search = `keyword=door+handles&${dates}`;
   vi.mocked(useQuery).mockImplementation(answerQueries({
-    "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1" },
+    "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1", rivalsNotChecked },
     "siteRecords:keywordRecord": RECORD,
     "siteGoogle:searchPositionsAcross": lines,
     "siteAngles:keywordAngle": null,
@@ -120,6 +120,13 @@ describe("a keyword's page, Way 3", () => {
     expect(screen.getByTitle("sites.keywordRecord.rivals.notRanking")).toHaveTextContent("–");
   });
 
+  it("says a tracked website not checked yet is just that, never that it doesn't rank, and names it under the chart", () => {
+    open("period=last6Months", LINES, ["corston.com"]);
+    expect(screen.getByTitle("sites.keywordRecord.about.notChecked")).toHaveTextContent("–");
+    expect(screen.queryByTitle("sites.keywordRecord.rivals.notRanking")).not.toBeInTheDocument();
+    expect(screen.getByText((_, element) => element?.tagName === "P" && element.textContent?.includes("sites.common.rivalsNotChecked") === true)).toBeInTheDocument();
+  });
+
   it("draws the tracked websites on the chart behind a tick list that says only Tracked websites", () => {
     open("period=last6Months");
     expect(screen.getByRole("button", { name: "sites.keywordRecord.trackedWebsites" })).toBeInTheDocument();
@@ -149,7 +156,7 @@ describe("a keyword's page, Way 3", () => {
     const lines = [LINES[0], { siteId: "site_2", points: [{ day: "2026-10-05", lastDay: "2026-10-05", position: 2 }], weeklyBefore: null }, LINES[2]];
     address.search = "keyword=door+handles&period=custom&from=2026-10-01&to=2026-10-31";
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1" },
+      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1", rivalsNotChecked: [] },
       "siteRecords:keywordRecord": { ...RECORD, rivals },
       "siteGoogle:searchPositionsAcross": inOctober(lines),
       "siteAngles:keywordAngle": null,
@@ -162,7 +169,7 @@ describe("a keyword's page, Way 3", () => {
   it("never says a website the company owns is outside a top 1,000, since its own list may be longer", () => {
     address.search = "keyword=door+handles&period=last6Months";
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "sites:getMySite": { host: "handlestore.com", relationship: "TRACKED", counts: {}, siteId: "site_1" },
+      "sites:getMySite": { host: "handlestore.com", relationship: "TRACKED", counts: {}, siteId: "site_1", rivalsNotChecked: [] },
       "siteRecords:keywordRecord": { ...RECORD, rivals: [{ siteId: "site_4", host: "morehandles.co.uk", relationship: "OWNED", position: null, page: null, day: null, checked: false }] },
       "siteGoogle:searchPositionsAcross": [LINES[0], { siteId: "site_4", points: [], weeklyBefore: null }],
       "siteAngles:keywordAngle": null,
@@ -175,7 +182,7 @@ describe("a keyword's page, Way 3", () => {
   it("on a tracked search outside the keyword list, says what the visits figure is, never a day it's known on", () => {
     address.search = "keyword=door+handles&period=last6Months";
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1" },
+      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1", rivalsNotChecked: [] },
       "siteRecords:keywordRecord": {
         ...RECORD, rank: null,
         tracked: { isActive: true, lastPosition: 12, bestPosition: 12, firstCheckedDay: "2026-10-05", lastCheckedDay: "2026-11-15" },
@@ -191,7 +198,7 @@ describe("a keyword's page, Way 3", () => {
   it("while the websites' checks are still coming, shows it's loading, never that nothing was checked", () => {
     address.search = "keyword=door+handles&period=last6Months";
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1" },
+      "sites:getMySite": { host: "morehandles.co.uk", relationship: "OWNED", counts: {}, siteId: "site_1", rivalsNotChecked: [] },
       "siteRecords:keywordRecord": RECORD,
       "siteGoogle:searchPositionsAcross": undefined,
       "siteAngles:keywordAngle": null,

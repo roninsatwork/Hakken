@@ -1,0 +1,14 @@
+/**
+ * The topics measured each month: a website's most searched topics in its business. Shared by the build
+ * (`topicResults.ts`) and the Topics screens, which say how many get a full check.
+ */
+export const TOPICS_MEASURED = 10;
+
+/** Tracked websites one website's topics are compared with, at most: the first added. The Topics screens name any left out. */
+export const MOST_TRACKED = 20;
+
+/** The tracked websites, after the company's own, with not one ranking read: they're in no figure of the build. */
+export function notCheckedHosts(sites: readonly { host: string }[], rows: readonly { site: number }[]): string[] {
+  const ranked = new Set(rows.map((row) => row.site));
+  return sites.filter((_, at) => at > 0 && !ranked.has(at)).map((site) => site.host);
+}

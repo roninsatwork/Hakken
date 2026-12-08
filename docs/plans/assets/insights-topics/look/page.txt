@@ -1,0 +1,18 @@
+# Insights → Topical Authority → a tracked website's page — the approved look (board "page" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: App development
+  page-header: ‹the record's name›
+figures
+  figure: Keywords it ranks for →
+  figure: Subtopics it ranks in →
+  figure: Keywords it's first for →
+  figure: Your page →
+chart-card: Its places and yours
+table: Keyword | Volume | Its place | You | Subtopic
+  table-bar: Its keywords
+  table-controls
+    search: Search keywords…
+  table-footer
+    select: Rows per page

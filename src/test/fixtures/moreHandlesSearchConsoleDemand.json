@@ -1,6 +1,6 @@
 {
  "recorded": "2026-11-18",
- "about": "More Handles' United Kingdom on 18 November 2026: each period's pages by Classification, asked of Google once (searchConsoleLiveDemand), and the United Kingdom's own figures (searchConsolePerformance). Google's newest day was Monday 16 November.",
+ "about": "More Handles' United Kingdom on 18 November 2026: each period's pages by Classification, asked of Google once (searchConsoleLiveDemand), and the United Kingdom's own figures (searchConsolePerformance). Google's newest day was Monday 16 November. Last 2 weeks (21 November to 4 December 2026, against 7 to 20 November) was read on dev on 6 December 2026 from the saved read (searchConsoleDemand) and searchConsolePerformance, with no asks of Google.",
  "kindNames": {
   "wd7pt18wktvq97zt56hzk0v9xx8fp3cw": "Blog",
   "wd7tn09d1q10x9jb132wqgdren8fpaar": "Brand",
@@ -260,6 +260,129 @@
     "impressions": 194171,
     "ctr": 0.007529445694774194,
     "position": 14.322720694645442
+   }
+  },
+  "last2Weeks": {
+   "from": "2026-11-21",
+   "to": "2026-12-04",
+   "comparable": true,
+   "rows": [
+    {
+     "clicks": 135,
+     "clicksBefore": 179,
+     "impressions": 53470,
+     "impressionsBefore": 63795,
+     "kind": "wd7gypktgn56xbm5mnfn18nzpd8fpe7y",
+     "pages": 452
+    },
+    {
+     "clicks": 75,
+     "clicksBefore": 106,
+     "impressions": 52392,
+     "impressionsBefore": 51393,
+     "kind": "wd7g22xtmm8vbey36yt0yq2qmn8fpzq3",
+     "pages": 850
+    },
+    {
+     "clicks": 127,
+     "clicksBefore": 132,
+     "impressions": 44851,
+     "impressionsBefore": 42978,
+     "kind": "wd7pt18wktvq97zt56hzk0v9xx8fp3cw",
+     "pages": 108
+    },
+    {
+     "clicks": 31,
+     "clicksBefore": 61,
+     "impressions": 33146,
+     "impressionsBefore": 31759,
+     "kind": "wd7pkyx3k3fhj5v26wcbynr8818fpeg3",
+     "pages": 546
+    },
+    {
+     "clicks": 55,
+     "clicksBefore": 54,
+     "impressions": 26612,
+     "impressionsBefore": 27140,
+     "kind": "wd7v4vfhvptptqywkbhj0xasj98fqh3z",
+     "pages": 185
+    },
+    {
+     "clicks": 39,
+     "clicksBefore": 43,
+     "impressions": 26597,
+     "impressionsBefore": 30410,
+     "kind": "wd7rpxcppd92vnfm3bekvjw96s8fqk2s",
+     "pages": 218
+    },
+    {
+     "clicks": 23,
+     "clicksBefore": 22,
+     "impressions": 25386,
+     "impressionsBefore": 24619,
+     "kind": "wd7vq3bf1scmtd2nydqagshzfs8fq789",
+     "pages": 510
+    },
+    {
+     "clicks": 28,
+     "clicksBefore": 9,
+     "impressions": 19909,
+     "impressionsBefore": 21240,
+     "kind": "NOT_SORTED",
+     "pages": 1461
+    },
+    {
+     "clicks": 26,
+     "clicksBefore": 22,
+     "impressions": 16331,
+     "impressionsBefore": 17865,
+     "kind": "wd7g7tmxj10hpm1gcrpxwfgdbs8fq3e4",
+     "pages": 280
+    },
+    {
+     "clicks": 4,
+     "clicksBefore": 9,
+     "impressions": 11629,
+     "impressionsBefore": 12710,
+     "kind": "wd7j8x3m6zjrw1r64rgk5prfqx8fprjm",
+     "pages": 187
+    },
+    {
+     "clicks": 106,
+     "clicksBefore": 102,
+     "impressions": 11258,
+     "impressionsBefore": 11304,
+     "kind": "wd7tn09d1q10x9jb132wqgdren8fpaar",
+     "pages": 14
+    },
+    {
+     "clicks": 0,
+     "clicksBefore": 2,
+     "impressions": 4637,
+     "impressionsBefore": 8499,
+     "kind": "wd7zysd1g7vd5gemq1e6csdesd8gdh2s",
+     "pages": 443
+    },
+    {
+     "clicks": 2,
+     "clicksBefore": 3,
+     "impressions": 954,
+     "impressionsBefore": 1230,
+     "kind": "wd7skb9qz4tsn4np0jzemv70b18gcspx",
+     "pages": 99
+    }
+   ],
+   "totals": {
+    "clicks": 2541,
+    "impressions": 447938,
+    "ctr": 0.005672660055632699,
+    "position": 14.137016729993883
+   },
+   "previous": {
+    "clicks": 2787,
+    "impressions": 431142,
+    "ctr": 0.006464227563076666,
+    "position": 13.36289899847382
    }
   },
   "thisMonth": {

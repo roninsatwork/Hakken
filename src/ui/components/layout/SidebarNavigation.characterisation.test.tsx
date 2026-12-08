@@ -160,9 +160,9 @@ function frameworkNavigation(navigation: ReturnType<typeof captureAllReachableNa
   return { ...navigation, links: navigation.links.filter(link => !expected.includes(link)) };
 }
 
-function renderFor(role: string, pathname: string) {
+function renderFor(role: string, pathname: string, me: Record<string, unknown> = {}) {
   useQueryMock.mockImplementation((queryRef: unknown) => {
-    if (queryRef === "users:getMe") return { role };
+    if (queryRef === "users:getMe") return { role, ...me };
     // A workspace with everything, which is what the migration makes of every
     // company that existed before capabilities could be withheld — so these
     // snapshots keep proving the navigation is unchanged for a full workspace.
@@ -194,6 +194,17 @@ describe("sidebar navigation characterisation", () => {
 
   it("standard user navigation is unchanged", () => {
     expect(frameworkNavigation(renderFor("USER", "/app"), "USER")).toMatchSnapshot();
+  });
+
+  // Everyone sees Settings → Your websites (Anthony, 5 December 2026: "i want all users to be able to see this"), a
+  // super admin too in a company's workspace, where he once found no Settings at all. Its other pages stay the admin's.
+  // Settings' one page for anyone but the company's admin, so Settings opens it with no drop-down (Anthony, 5 December
+  // 2026: "why do we have a drop down for only one menu item").
+  it("a super admin in a company's workspace sees Settings, which opens Your websites", () => {
+    const { links } = renderFor("SUPER_ADMIN", "/app", { impersonatingCompanyId: "company_1" });
+    expect(links).toContain("organization -> /app/settings/websites");
+    expect(links).not.toContain("yourWebsites -> /app/settings/websites");
+    expect(links).not.toContain("teamMembers -> /app/settings/team");
   });
 
   // Snapshot updated 2026-08-18, on purpose: capability sections (Tasks,

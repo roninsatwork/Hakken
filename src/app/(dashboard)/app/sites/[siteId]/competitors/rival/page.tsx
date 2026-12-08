@@ -103,8 +103,8 @@ export default function SiteRivalPage() {
   );
 
   // Its last 12 months against yours, opening on both lines (competitor-comparison-plan-2026-12-01.md).
-  const year = useYearSeries(siteId, "tracked");
-  const lines = useQuery(api.siteCharts.siteSeries, rivalId ? { siteId, from: `${year.months[0]}-01`, to: ukDay(), step: "month", withRivals: true } : "skip");
+  const year = useYearSeries(siteId, "tracked", rivalId);
+  const lines = useQuery(api.siteCharts.siteSeries, rivalId ? { siteId, from: `${year.months[0]}-01`, to: ukDay(), step: "month", withRivals: true, rival: rivalId } : "skip");
   const pair = year.websites.filter((website) => website.isYou || website.name === hold?.host);
 
   // Its pages AI answers cite, narrowed to the platforms ticked.
@@ -193,6 +193,7 @@ export default function SiteRivalPage() {
         openingLines="tracked"
         own={(month, measure) => year.own(month, read(measure))}
         tracked={{ websites: pair, measures: MEASURES, value: (website, month, measure) => year.tracked(website, month, read(measure)) }}
+        notChecked={site?.rivalsNotChecked.filter((host) => host === hold?.host) ?? []}
         onLinesChange={year.setLines}
       />
 

@@ -1,0 +1,209 @@
+# Builds the Topics canvas's data for App development from what was gathered on 6 December 2026:
+# Visibility's places (27 Nov), Google's results bought today (questions, related searches, AI Overviews),
+# the pages read through Firecrawl, the site audit's links (2 Dec) and the links bought from other websites.
+import json, sys, re, collections
+S = sys.argv[1]; G = f"{S}/gather"; OUT = sys.argv[2]
+facts = json.load(open(f"{S}/ta/facts.json"))
+res = {r["keyword"].lower(): r for r in json.load(open(f"{G}/results.json"))}
+pf = json.load(open(f"{G}/pagefacts.json"))
+# A part about cost is a heading on prices: "Cost savings" is about something else (lightflows.co.uk's, 6 December).
+for p in pf:
+    costly = any(re.search(r"how much|pric|£|\bcosts?\b", h.lower()) and "saving" not in h.lower() for h in p["heads"])
+    p["themesInHeads"] = [x for x in p["themesInHeads"] if x != "Cost"] + (["Cost"] if costly else [])
+links = json.load(open(f"{G}/applinks.json"))
+backs = json.load(open(f"{G}/backlinks.json"))
+HOST = "ronins.co.uk"; TRACKED = facts["tracked"]; SITES = [HOST] + TRACKED
+def sl(p): return (p or "").rstrip("/") + "/"
+def path(u): return sl("/" + re.sub(r"^https?://(www\.)?[^/]+/?", "", u).split("?")[0].split("#")[0])
+def hostof(u): return re.sub(r"^https?://(www\.)?", "", u).split("/")[0]
+
+# Subtopics: rules on the words, first match wins. The agent names them in the product; here they are named by hand.
+SUBS = [
+  ("careers", "Jobs and learning to code", r"salary|\bjobs?\b|career|learn|course|degree|become|apprentice|stressful|worth it|replace|it job|tutorial|get paid|devs? make\b|developers? make\b", "OUT", "People looking for work or to learn, not to buy an app"),
+  ("ai", "Building an app with AI", r"chatgpt|\bai\b|artificial", "IN", None),
+  ("money", "Making money from an app", r"money|earn|profit|downloads|worth|\busers\b|revenue|\$[0-9]|per 1000 views|makers make", "OUT", "People with their own app idea asking about income, not a firm to build it"),
+  ("cost", "What an app costs", r"\bcost|price|pricing|quote|budget|how much|cheap|afford|charge|pay someone", "IN", None),
+  ("software", "App building tools", r"development software|building software|app maker|no.?code|make an app|create an app|build an app|for free|myself|year old|top \d+ app builders|app builder program", "OUT", "People who want to build it themselves"),
+  ("cities", "Other UK cities", r"manchester|birmingham|leeds|glasgow|liverpool|bristol|edinburgh|sheffield|nottingham|cardiff|newcastle|belfast|leicester|brighton|oxford|cambridge|coventry|milton keynes|kent|essex|yorkshire|scotland|wales", "OUT", "Google's rules on pages for places with no office"),
+  ("flutter", "Flutter apps", r"flutter", "IN", None),
+  ("rn", "React Native apps", r"react native", "IN", None),
+  ("hybrid", "Native or cross-platform", r"hybrid|cross.?platform|native app|native or|native vs", "IN", None),
+  ("ios", "iOS apps", r"\bios\b|iphone|swift|apple|app store", "IN", None),
+  ("android", "Android apps", r"android|kotlin|google play", "IN", None),
+  ("webapp", "Web apps", r"web ?apps?\b|web application|website app|web and app|website and app|web and application|website and application|app/website|website development applications|application web|development application web|web dev|pwa", "IN", None),
+  ("design", "App design", r"design|\bux\b|\bui\b", "IN", None),
+  ("hire", "Hiring an app developer", r"\bhire|freelanc|near me|for hire|who can|find a|choose|choosing", "IN", None),
+  ("london", "App developers in London", r"london|surrey", "IN", None),
+  ("main", "App development firms", r".", "IN", None),
+]
+NAME = {s[0]: s[1] for s in SUBS}
+def subof(text):
+    t = text.lower()
+    for sid, _, rule, _, _ in SUBS:
+        if re.search(rule, t): return sid
+YOURS = {  # ronins.co.uk's pages for each subtopic, the first its owner
+  "main": ["/mobile-app-developers/"], "london": ["/app-developers-london/"],
+  "webapp": ["/web-application-development/", "/hub/guide-to-web-application-development/", "/hub/what-is-a-web-application/"],
+  "ios": ["/ios-app-development/"], "android": ["/android-app-development/"], "rn": ["/react-native-development/"],
+  "hybrid": ["/hub/native-vs-cross-platform-apps/", "/mobile-app-insights/development/"],
+  "cost": ["/hub/how-much-does-it-cost-to-develop-an-app/"],
+  "design": ["/ux-design-agency/", "/hub/how-to-design-an-app/", "/mobile-app-insights/user-interface-design/", "/mobile-app-insights/user-experience/"],
+  "launch": ["/hub/how-to-launch-an-app/", "/hub/why-apps-get-rejected/"],
+}
+# A tracked website's page about a subtopic, read on 6 December, where its address says so.
+READ = collections.defaultdict(dict)
+for p in pf:
+    if p["host"] == HOST: continue
+    a = path(p["url"])
+    s = subof(a.replace("-", " ").replace("/", " "))
+    if s and s != "main": READ[s].setdefault(p["host"], a)
+
+kw = []
+for k in facts["keywords"]:
+    at = {}
+    if k.get("you"): at[HOST] = [k["you"]["place"], sl(k["you"]["page"])]
+    for x in k.get("sites", []):
+        if x.get("place"): at[x["host"]] = [x["place"], sl(x.get("page"))]
+    r = res.get(k["search"].lower())
+    aoh = sorted({d.replace("www.", "") for d in (r or {}).get("aiOverviewDomains", [])} & set(SITES)) if r else []
+    kw.append({"search": k["search"], "volume": k.get("volume") or 0, "sub": subof(k["search"]), "at": at,
+               "ai": ("ai_overview" in r["features"]) if r else None, "aiQuotes": aoh,
+               "aiPages": [p for p in (r or {}).get("aiOverviewPages", []) if any(h in p for h in SITES)] if r else [],
+               "sc": k.get("sc")})
+# Google's questions, each counted by the searches it showed for
+# The same question in other capitals ("Is Flutter harder than Python?") is one question, written as Google wrote it most.
+qcount = collections.Counter(); qsub = {}; written = collections.defaultdict(collections.Counter)
+for r in res.values():
+    for q in r["questions"]: written[q.strip().lower()][q.strip()] += 1
+for key, forms in written.items(): qcount[forms.most_common(1)[0][0]] = sum(forms.values())
+for q in qcount: qsub[q] = subof(q)
+STOP = set("a an the of to for in on is are do does can i you your my it how what which who why when will be with and or much should we there this that from by at as best top app apps mobile develop development developer developers build building company companies make create uk".split())
+def words(t): return [w for w in re.findall(r"[a-z0-9]+", t.lower()) if w not in STOP and len(w) > 2]
+HEADS = collections.defaultdict(list)
+for p in pf: HEADS[p["host"]] += [(path(p["url"]), h) for h in p["heads"]]
+def answered(q, host):
+    qw = set(words(q))
+    if len(qw) < 2: return None
+    for page, h in HEADS[host]:
+        hw = set(words(h))
+        if len(qw & hw) >= max(2, -(-3 * len(qw) // 4)): return page
+    return None
+questions = [{"q": q, "sub": qsub[q], "times": c, "edge": next(s[3] for s in SUBS if s[0] == qsub[q]),
+              "yours": answered(q, HOST), "theirs": {h: answered(q, h) for h in TRACKED if answered(q, h)}} for q, c in qcount.most_common()]
+
+subs = []
+for sid, name, _, edge, why in SUBS:
+    rows = [k for k in kw if k["sub"] == sid]
+    qs = [q for q in questions if q["sub"] == sid]
+    ranked = {h: sum(1 for k in rows if h in k["at"]) for h in SITES}
+    top10 = {h: sum(1 for k in rows if h in k["at"] and k["at"][h][0] <= 10) for h in SITES}
+    best = {h: min([k["at"][h][0] for k in rows if h in k["at"]], default=None) for h in SITES}
+    page = {}
+    for h in SITES:
+        c = collections.Counter(k["at"][h][1] for k in rows if h in k["at"] and k["at"][h][0] <= 20)
+        page[h] = c.most_common(1)[0][0] if c else READ[sid].get(h)
+    ai = {h: sum(1 for k in rows if h in k["aiQuotes"]) for h in SITES}
+    related = collections.Counter()
+    for k in rows:
+        r = res.get(k["search"].lower())
+        if r:
+            for x in r["related"]: related[x.lower()] += 1
+    yours = YOURS.get(sid, [])
+    if edge == "OUT": status = "Left out"
+    elif top10[HOST]: status = "On page one"
+    elif yours: status = "Page, not on page one" if rows else "Guide, no keywords"
+    else: status = "No page"
+    subs.append({"id": sid, "name": name, "edge": edge, "why": why, "status": status,
+                 "keywords": sorted(rows, key=lambda k: -k["volume"]), "searches": sum(k["volume"] for k in rows),
+                 "questions": [q["q"] for q in qs], "answered": sum(1 for q in qs if q["yours"]),
+                 "related": [x for x, _ in related.most_common(12)], "yours": yours,
+                 "ranked": ranked, "top10": top10, "best": best, "page": page, "ai": ai,
+                 "aiShown": sum(1 for k in rows if k["ai"])})
+
+# The seven parts, each "n of how many", for every website
+def share(n, of): return [n, of]
+inEdge = [s for s in subs if s["edge"] == "IN" and s["keywords"]]
+mainpage = {}
+for h in SITES:
+    c = collections.Counter(k["at"][h][1] for k in kw if h in k["at"])
+    mainpage[h] = c.most_common(1)[0][0] if c else None
+SECTIONS = ["Cost", "Process", "Timeline", "Support", "Security", "Case studies", "Reviews", "FAQ"]
+pagesOf = collections.defaultdict(list)
+for p in pf: pagesOf[p["host"]].append(p)
+def themes(h, page):
+    for p in pagesOf[h]:
+        if path(p["url"]) == page: return p["themesInHeads"]
+    return None
+outside = collections.defaultdict(set); outsidePages = {}
+for b in backs:
+    h = hostof(b["target"]); d = {l["domainFrom"] for l in b["links"]}
+    outside[h] |= d; outsidePages[f"{h}{path(b['target'])}"] = {"websites": len(d), "total": b["total"]}
+allOutside = set().union(*outside.values())
+aiShown = sum(1 for k in kw if k["ai"])
+ranking = collections.defaultdict(set)
+for k in kw:
+    for h, (place, page) in k["at"].items():
+        if place <= 20: ranking[h].add(page)
+mainsub = next(s for s in subs if s["id"] == "main")
+for h in SITES:
+    if mainsub["page"].get(h): mainpage[h] = mainsub["page"][h]
+LANDED = {p["url"]: re.sub(r"^https?://(www\.)?", "", ((p.get("metadata") or {}).get("url") or p["url"])).rstrip("/") for p in json.load(open(f"{G}/pages.json"))}
+measures = {}
+for h in SITES:
+    th = themes(h, mainpage[h]) or []
+    # A page read once, however many of its old addresses Google still ranks: pixelfield.co.uk's Leeds, Birmingham,
+    # Glasgow, Liverpool and startups addresses all send people on to its London page.
+    read = list({LANDED.get(p["url"], p["url"]): p for p in pagesOf[h] if path(p["url"]) in ranking[h]}.values())
+    proof = sum(1 for p in read if "Case studies" in p["themesInHeads"] or p["author"])
+    # Up to date: the page says it was updated in 2026. A date changed only in the page's code, unseen, doesn't count.
+    fresh = sum(1 for p in read if "2026" in p["updated"])
+    measures[h] = {
+        "coverage": share(sum(1 for s in inEdge if s["top10"][h]), len(inEdge)),
+        "spread": share(sum(1 for k in kw if h in k["at"] and k["at"][h][0] <= 10), len(kw)),
+        "depth": share(sum(1 for x in SECTIONS if x in th), len(SECTIONS)),
+        "proof": share(proof, len(read)),
+        "outside": share(len(outside[h]), len(allOutside)),
+        "fresh": share(fresh, len(read)),
+        "ai": share(sum(1 for k in kw if h in k["aiQuotes"]), aiShown),
+        "mainPage": mainpage[h], "mainSections": th, "pagesRead": len(read), "pages": sorted(path(p["url"]) for p in read),
+    }
+
+# ronins.co.uk's links between the topic's pages
+KIND = lambda p: "Service page" if p in links["services"] else "Case study" if "case-study" in p else "Insights page" if "insights" in p else "Guide"
+# Links in a page's words come from the pages read on 6 December, not the site audit. The audit keeps one link for each
+# pair of pages, so where the menu and the page's words both link two pages it kept the menu's and lost the words'.
+# Firecrawl reads a page's main content without the site menu, so every link it keeps is in the page itself. Pictures,
+# uploads and author pages don't count.
+def own(u):
+    u = re.sub(r"^https?://(www\.)?ronins\.co\.uk", "", u).split("#")[0].split("?")[0]
+    return (u.rstrip("/") + "/") if u.startswith("/") else None
+CLUSTER = set(links["cluster"])
+wordsTo = collections.defaultdict(set); wordsFrom = collections.defaultdict(set)
+for pg in json.load(open(f"{G}/pages.json")):
+    if "ronins.co.uk" not in pg["url"]: continue
+    src = own(pg["url"])
+    for text, url in re.findall(r"(?<!!)\[([^\]]+)\]\(([^)\s]+)", pg.get("markdown") or ""):
+        to = own(url)
+        if not to or to == src or to not in CLUSTER or "/wp-content/" in to or "/author/" in to or text.startswith("!["): continue
+        wordsTo[src].add((to, re.sub(r"\s+", " ", text).strip()))
+        wordsFrom[to].add(src)
+linkrows = []
+for p, s in links["stat"].items():
+    if "case-study-category" in p: continue
+    linkrows.append({"page": p, "kind": KIND(p), "in": s["in"], "menu": s["menuIn"], "text": len(wordsFrom[p]),
+                     "fromTopic": sorted(wordsFrom[p]), "toTopic": sorted(wordsTo[p])})
+
+pageFacts = {f"{p['host']}{path(p['url'])}": {k: p[k] for k in ("title", "words", "heads", "themesInHeads", "figures", "author", "faqSchema", "years", "updated", "datePublished")} for p in pf}
+aiTop = collections.Counter()
+for r in res.values():
+    for d in {x.replace("www.", "") for x in r["aiOverviewDomains"]}: aiTop[d] += 1
+out = {"sites": SITES, "keywords": len(kw), "searches": sum(k["volume"] for k in kw), "boughtOn": "6 December", "aiShown": aiShown,
+       "questionsAll": len(questions), "subs": subs, "measures": measures, "questions": questions, "links": linkrows,
+       "outsidePages": outsidePages, "pageFacts": pageFacts, "aiTop": aiTop.most_common(15), "keywordRows": kw,
+       "sections": SECTIONS}
+json.dump(out, open(OUT, "w"))
+print(len(kw), "keywords;", len(questions), "questions;", aiShown, "AI Overviews")
+for s in subs:
+    print(f"{s['id']:9} {s['edge']:4} {s['status']:22} kws {len(s['keywords']):3} srch {s['searches']:6} qs {len(s['questions']):3} ans {s['answered']:2} | top10 " + " ".join(f"{h.split('.')[0][:5]}:{s['top10'][h]}" for h in SITES) + " | " + str(s['page'].get(HOST)))
+for h, m in measures.items(): print(h, {k: v for k, v in m.items() if k not in ("mainSections",)})
+print("answered by you:", sum(1 for q in questions if q["yours"]), [ (q["q"], q["yours"]) for q in questions if q["yours"]][:8])

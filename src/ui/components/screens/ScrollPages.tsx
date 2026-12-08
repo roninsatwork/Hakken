@@ -14,8 +14,10 @@ import { ChartReveal } from "./ChartReveal";
  *
  * Plain HTML, sized by its grid, so it never stretches words on a wide screen (`src/chart-size-drift.test.ts`).
  *
- * A page given a `readout` shows it when pointed at, as every chart does (Anthony, 23 November 2026: "i want hovers on
- * all charts"): the page's figures in the app's readout, its first line in the page's colour.
+ * Pointing at a page shows its `readout`, as every chart does (Anthony, 23 November 2026: "i want hovers on all charts"):
+ * the page's figures in the app's readout, its first line in the page's colour. Every page must have one: the
+ * Dashboard's shapes were drawn without until 6 December 2026 (Anthony: "every chart needs a hover";
+ * `src/chart-hover-drift.test.ts`).
  */
 export type ScrollPage = {
   key: string;
@@ -28,7 +30,7 @@ export type ScrollPage = {
   /** A colour from `chartPalette.ts`, the page's Classification's. */
   colour: string;
   /** What pointing at the page shows, each figure on its own line. */
-  readout?: ReadonlyArray<{ value: string; label: string }>;
+  readout: ReadonlyArray<{ value: string; label: string }>;
 };
 
 export function ScrollPages({ pages, average, visitsWord, averageWord, legend }: {
@@ -43,7 +45,7 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
 }) {
   const area = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
-  const pointed = pages.find((page) => page.key === hovered && page.readout && page.readout.length > 0) ?? null;
+  const pointed = pages.find((page) => page.key === hovered && page.readout.length > 0) ?? null;
   return (
     <div ref={area} className="relative flex flex-col gap-4" onMouseLeave={() => setHovered(null)}>
       <ChartReveal replay={pages.map((page) => `${page.key}:${Math.round(page.scroll)}`).join("|")} motion="fall" figures="[data-scroll-fill]">
@@ -69,7 +71,9 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
               {page.href ? (
                 <Link href={page.href} title={page.label} className="block w-full truncate text-center text-[12px] text-info hover:underline">{page.label}</Link>
               ) : (
-                <span title={page.label} className="block w-full truncate text-center text-[12px] text-info">{page.label}</span>
+                // Plain words when it opens nothing: link blue on a name that goes nowhere looks like a broken link (the SEO
+                // Report, 7 December 2026, where nothing opens another page).
+                <span title={page.label} className="block w-full truncate text-center text-[12px] text-foreground">{page.label}</span>
               )}
               <span className="text-center text-[12px] text-secondary">{visitsWord(page.visits)}</span>
             </div>
@@ -90,7 +94,7 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
       <MouseReadout area={area}>
         {pointed ? (
           <ChartTooltipSurface heading={pointed.label} wide>
-            {(pointed.readout ?? []).map((line, at) => <ChartTooltipRow key={line.label} colour={at === 0 ? pointed.colour : undefined} value={line.value} label={line.label} />)}
+            {pointed.readout.map((line, at) => <ChartTooltipRow key={line.label} colour={at === 0 ? pointed.colour : undefined} value={line.value} label={line.label} />)}
           </ChartTooltipSurface>
         ) : null}
       </MouseReadout>

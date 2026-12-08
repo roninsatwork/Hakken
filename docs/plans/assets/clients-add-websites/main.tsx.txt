@@ -1,0 +1,294 @@
+// Clients add and remove their own websites (Anthony, 5 December 2026: "super admin and also the clients", asked with
+// Ronins buying newshop.co.uk; then "It runs by itself" for Auto Setup on a website a client adds). The plan is
+// docs/plans/active/clients-do-their-own-setup-plan-2026-12-05.md, item 1. Every line was checked against the code a
+// client's version would reuse: websites.addCompanyWebsite and removeCompanyWebsite, autoSetupStart.ts, creditHooks.ts.
+// What needs new code is in the canvas's notes. Every row is made up, for Ronins.
+import "./opening";
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+import { Globe, Plus, Trash2 } from "lucide-react";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Field } from "@/src/ui/components/screens/Field";
+import { SaveAction } from "@/src/ui/components/screens/SaveControls";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+
+import { NAME_COLUMN, NARROW, Shell, count, go, head, setLinks } from "./frame";
+import { ClassEditPage, ClassPagesPage, ClassesPage, CountriesPage, NamesPage } from "./site";
+import { CollectionPage, RivalAddPage, RivalMovePage, RivalsPage, SearchAddPage, SearchesPage } from "./site2";
+import { CompanyPage, TeamChangePage, TeamInvitePage, TeamPage } from "./org";
+import { MixWebsitePage, WebsitePage } from "./ways";
+import { SITE_PAGES } from "@/src/app/(dashboard)/app/sites/_components/sitePages";
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The company's own websites. Tracked websites, searches and questions are the counts each website's own pages hold
+// (holdLists.ts, websiteAttachments.ts). A website being set up shows a dash until Auto Setup has filled them.
+
+type Website = { host: string; tracked: number; searches: number | null; questions: number | null; settingUp?: boolean };
+const WEBSITES: Website[] = [
+  { host: "ronins.co.uk", tracked: 4, searches: 7, questions: 7 },
+  { host: "ronins.studio", tracked: 2, searches: 20, questions: 4 },
+];
+const NEW_WEBSITE: Website = { host: "newshop.co.uk", tracked: 0, searches: null, questions: null, settingUp: true };
+const REMOVED = WEBSITES[1];
+const hostOf = (row: Website) => row.host;
+
+type WebsiteKey = "website" | "status" | "tracked" | "searches" | "questions";
+const SORTS: SiteSortColumns<Website, WebsiteKey> = {
+  website: { value: (row) => row.host, first: "asc" },
+  status: { value: (row) => (row.settingUp ? 1 : 0), first: "asc" },
+  tracked: { value: (row) => row.tracked, first: "desc" },
+  searches: { value: (row) => row.searches, first: "desc" },
+  questions: { value: (row) => row.questions, first: "desc" },
+};
+
+function WebsitesPage({ adding = false, removing = false }: { adding?: boolean; removing?: boolean }) {
+  const [rows, setRows] = useState(adding ? [...WEBSITES, NEW_WEBSITE] : WEBSITES);
+  const [confirm, setConfirm] = useState<Website | null>(removing ? REMOVED : null);
+  const [search, setSearch, settled] = useSiteSearch();
+  const matches = wordStartMatcher(settled.toLowerCase());
+  const { rows: sorted, tableSort } = useSiteSortedList(rows.filter((row) => !matches || matches(row.host)), SORTS, { opening: "website", name: hostOf });
+  const pager = useSitePager(sorted);
+  const settingUp = rows.find((row) => row.settingUp);
+
+  return (
+    <Shell>
+      <PageHeader
+        icon={<Globe className="h-6 w-6 text-brand" />}
+        title="Your websites"
+        description="The websites your company owns. Add one, or remove one you no longer want checked."
+        action={<PagePrimaryAction icon={<Plus className="h-4 w-4" />} onClick={go("Add.dc.html")}>Add a website</PagePrimaryAction>}
+      />
+      {settingUp ? (
+        <Notice>{`${settingUp.host} is being set up. Its names, what the business does, tracked searches and tracked questions are filled in from its pages and the web. So is where it trades, when its pages say. It takes a few minutes.`}</Notice>
+      ) : null}
+      <DataTable
+        rows={pager.pageRows}
+        rowKey={hostOf}
+        onRowClick={go("Names.dc.html")}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a website…" }}
+        cardHeader={<TableBar footer={pager.footer} noun="websites" title="Websites" description="Click a website to open its settings." />}
+        empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "No website matches that." }}
+        footer={pager.footer}
+        sort={tableSort}
+        columns={[
+          {
+            key: "website",
+            header: "Website",
+            sortable: true,
+            className: NAME_COLUMN,
+            cell: (row) => (
+              <span className="flex min-w-0 items-center gap-3">
+                <SiteMark host={row.host} owned />
+                <RecordLinkCell cut href="Names.dc.html">{row.host}</RecordLinkCell>
+              </span>
+            ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            sortable: true,
+            className: NARROW,
+            cell: (row) => (row.settingUp ? <StatusLabel tone="info" icon="working">Setting up</StatusLabel> : <StatusLabel tone="success">Ready</StatusLabel>),
+          },
+          { key: "tracked", header: head("Tracked", "Tracked websites"), align: "right", sortable: true, className: NARROW, cell: (row) => count(row.tracked) },
+          { key: "searches", header: head("Searches", "Tracked searches"), align: "right", sortable: true, className: NARROW, cell: (row) => count(row.searches) },
+          { key: "questions", header: head("Questions", "Tracked questions"), align: "right", sortable: true, className: NARROW, cell: (row) => count(row.questions) },
+          {
+            key: "actions",
+            hiddenHeader: "Remove",
+            align: "right",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                <RowIconButton label={`Remove ${row.host}`} onClick={() => setConfirm(row)}>
+                  <Trash2 className="h-4 w-4" />
+                </RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+      <ConfirmationModal
+        isOpen={confirm !== null}
+        onClose={() => setConfirm(null)}
+        title="Remove this website?"
+        cancelLabel="Keep it"
+        confirmLabel="Remove the website"
+        isSubmitting={false}
+        onConfirm={() => {
+          setRows((all) => all.filter((each) => each !== confirm));
+          setConfirm(null);
+        }}
+      >
+        <p>{`This deletes the searches and questions you track for ${confirm?.host ?? ""}, and its names and what the business does.`}</p>
+        <p className="mt-3">Its Classifications go too, and so do its offices and the local competitors you track on Citations. Its Search Console, Google Analytics, Bing Webmaster and Microsoft Clarity connections go, with their figures. You can&apos;t undo this.</p>
+        {confirm && confirm.tracked > 0 ? <p className="mt-3">{`Its ${confirm.tracked} tracked websites stop being tracked.`}</p> : null}
+      </ConfirmationModal>
+    </Shell>
+  );
+}
+
+/** Add a website: its own page, as a record's is (ListForm.tsx). Nothing about another company's history is said. */
+function AddPage() {
+  const [address, setAddress] = useState("https://www.newshop.co.uk/");
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Your websites", href: "Main.dc.html" }}
+        icon={<Globe className="h-6 w-6 text-brand" />}
+        title="Add a website"
+        description="Add a website your company owns. Its names, searches and questions are filled in for you over the next few minutes."
+      />
+      <form onSubmit={(event) => { event.preventDefault(); go("SettingUp.dc.html")(); }} className="flex flex-col gap-5">
+        <SettingsCard title="The website">
+          <Field
+            label="Website address"
+            placeholder="https://www.example.com"
+            hint="Saved as newshop.co.uk"
+            value={address}
+            required
+            onChange={(event) => setAddress(event.target.value)}
+          />
+        </SettingsCard>
+        <Notice>Setting it up uses credits, and so does each monthly check.</Notice>
+        <div className="flex items-center justify-end gap-4 border-t border-border-dim pt-5">
+          <SaveAction type="submit" isSaving={false} label="Add the website" savingLabel="Adding…" />
+        </div>
+      </form>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+
+const VIEWS = {
+  websites: () => <WebsitesPage />,
+  add: AddPage,
+  settingUp: () => <WebsitesPage adding />,
+  remove: () => <WebsitesPage removing />,
+  names: NamesPage,
+  countries: CountriesPage,
+  searches: () => <SearchesPage />,
+  searchAdd: SearchAddPage,
+  rivals: () => <RivalsPage />,
+  rivalAdd: RivalAddPage,
+  rivalMove: RivalMovePage,
+  classes: () => <ClassesPage />,
+  classStart: () => <ClassesPage empty />,
+  classEdit: ClassEditPage,
+  classPages: ClassPagesPage,
+  classRemove: () => <ClassesPage removing />,
+  collection: CollectionPage,
+  company: CompanyPage,
+  team: TeamPage,
+  teamInvite: TeamInvitePage,
+  teamChange: TeamChangePage,
+  w1Site: () => <WebsitePage way="way1" />,
+  w1Searches: () => <SearchesPage place="way1" />,
+  w1Rivals: () => <RivalsPage place="way1" />,
+  w1Classes: () => <ClassesPage place="way1" />,
+  w2Site: () => <WebsitePage way="way2" />,
+  w2Searches: () => <SearchesPage place="way2" />,
+  w2Rivals: () => <RivalsPage place="way2" />,
+  w2Classes: () => <ClassesPage place="way2" />,
+  mixSite: MixWebsitePage,
+  mixSearches: () => <SearchesPage place="mix" />,
+  mixSearchAdd: () => <SearchAddPage place="mix" />,
+  mixRivals: () => <RivalsPage place="mix" />,
+  mixRivalAdd: () => <RivalAddPage place="mix" />,
+  mixRivalMove: () => <RivalMovePage place="mix" />,
+  mixClasses: () => <ClassesPage place="mix" />,
+  mixClassEdit: ClassEditPage,
+  mixClassPages: () => <ClassPagesPage place="mix" />,
+  mixClassRemove: () => <ClassesPage place="mix" removing />,
+} as const;
+type View = keyof typeof VIEWS;
+const PATHS: Record<View, string> = {
+  websites: "/app/settings/websites",
+  add: "/app/settings/websites/add",
+  settingUp: "/app/settings/websites",
+  remove: "/app/settings/websites",
+  names: "/app/settings/websites/ronins.co.uk",
+  countries: "/app/settings/websites/ronins.co.uk/countries",
+  searches: "/app/settings/websites/ronins.co.uk/searches",
+  searchAdd: "/app/settings/websites/ronins.co.uk/searches/add",
+  rivals: "/app/settings/websites/ronins.co.uk/tracked",
+  rivalAdd: "/app/settings/websites/ronins.co.uk/tracked/add",
+  rivalMove: "/app/settings/websites/ronins.co.uk/tracked/move",
+  classes: "/app/settings/websites/ronins.co.uk/classifications",
+  classStart: "/app/settings/websites/ronins.co.uk/classifications",
+  classEdit: "/app/settings/websites/ronins.co.uk/classifications/services",
+  classPages: "/app/settings/websites/ronins.co.uk/pages",
+  classRemove: "/app/settings/websites/ronins.co.uk/classifications",
+  collection: "/app/settings/websites/ronins.co.uk/collection",
+  company: "/app/settings/company",
+  team: "/app/settings/team",
+  teamInvite: "/app/settings/team/invite",
+  teamChange: "/app/settings/team/sam-carter",
+  w1Site: "/app/settings/websites/ronins.co.uk",
+  w1Searches: "/app/sites/ronins/keywords/tracked",
+  w1Rivals: "/app/sites/ronins/competitors",
+  w1Classes: "/app/sites/ronins/classifications",
+  w2Site: "/app/settings/websites/ronins.co.uk",
+  w2Searches: "/app/settings/websites/ronins.co.uk/searches",
+  w2Rivals: "/app/settings/websites/ronins.co.uk/tracked",
+  w2Classes: "/app/settings/websites/ronins.co.uk/classifications",
+  mixSite: "/app/settings/websites/ronins.co.uk",
+  mixSearches: "/app/sites/ronins/keywords/tracked",
+  mixSearchAdd: "/app/sites/ronins/keywords/tracked/add",
+  mixRivals: "/app/sites/ronins/competitors",
+  mixRivalAdd: "/app/sites/ronins/competitors/add",
+  mixRivalMove: "/app/sites/ronins/competitors/move",
+  mixClasses: "/app/settings/websites/ronins.co.uk/classifications",
+  mixClassEdit: "/app/settings/websites/ronins.co.uk/classifications/services",
+  mixClassPages: "/app/settings/websites/ronins.co.uk/pages",
+  mixClassRemove: "/app/settings/websites/ronins.co.uk/classifications",
+};
+
+// The mix's boards lead to the mix's own copies of each page, on the canvas's second page.
+const MIX_LINKS: Record<string, string> = {
+  "Searches.dc.html": "MixSearches.dc.html",
+  "SearchAdd.dc.html": "MixSearchAdd.dc.html",
+  "Rivals.dc.html": "MixRivals.dc.html",
+  "RivalAdd.dc.html": "MixRivalAdd.dc.html",
+  "RivalMove.dc.html": "MixRivalMove.dc.html",
+  "Classes.dc.html": "MixClasses.dc.html",
+  "ClassEdit.dc.html": "MixClassEdit.dc.html",
+  "ClassPages.dc.html": "MixClassPages.dc.html",
+  "ClassRemove.dc.html": "MixClassRemove.dc.html",
+};
+
+function mount(element: HTMLElement, view: View = "websites") {
+  window.__HK_PATH = PATHS[view] ?? PATHS.websites;
+  if (view.startsWith("mix")) {
+    setLinks(MIX_LINKS);
+    // In the mix, Classifications are in Settings, so Visibility's menu doesn't get Way 1's Classifications page.
+    const classes = SITE_PAGES.findIndex((page) => page.id === "siteClassifications");
+    if (classes >= 0) SITE_PAGES.splice(classes, 1);
+  }
+  const Page = VIEWS[view] ?? VIEWS.websites;
+  const root = createRoot(element);
+  root.render(<Page />);
+  return () => root.unmount();
+}
+
+declare global { interface Window { HakkenBoards?: { mount: typeof mount }; __HK_PATH?: string; __HK_SEARCH?: string } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

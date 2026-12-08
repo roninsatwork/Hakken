@@ -92,8 +92,16 @@ export function findMissingMessages() {
       for (const [name, namespaces] of Object.entries(bound)) {
         // A literal key only. `t(\`a.${b}\`)` is counted as skipped below.
         const calls = new RegExp(`\\b${name}\\(\\s*["']([^"']+)["']`, "g");
+        // A section built at run time, `useTranslations(\`${words}.edit\`)`, is a shared part's: each screen that uses it
+        // hands it its own words (src/app/(dashboard)/_features/), so its keys can't be looked up here. They're skipped
+        // as a key built at run time is, and the screens' look tests render each one in English.
+        const runTime = namespaces.some((ns) => ns.includes("${"));
         let call;
         while ((call = calls.exec(text))) {
+          if (runTime) {
+            skipped += 1;
+            continue;
+          }
           checked += 1;
           // Missing only if it resolves under none of this name's namespaces.
           const candidates = namespaces.map((ns) => (ns ? `${ns}.${call[1]}` : call[1]));

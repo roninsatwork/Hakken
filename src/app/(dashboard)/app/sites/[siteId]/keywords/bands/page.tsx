@@ -21,7 +21,10 @@ import { useSiteRange } from "../../../_components/SiteDateRange";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { Figure } from "@/src/ui/components/screens/Figure";
 import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
+import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { Meter } from "@/src/ui/components/screens/Meter";
+import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
+import { HoverArea, useHoverReadout } from "../../../_components/HoverReadout";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { isPartHeld } from "../../../_components/SiteCoverage";
 import { formatNumber, formatShortDay } from "../../../_components/siteFormat";
@@ -106,6 +109,8 @@ export default function SiteBandsPage() {
   const moves = useQuery(api.siteBands.bandMoves, { siteId });
   const moved = useQuery(api.siteBands.listBandMoves, { siteId });
   const tn = useTranslations("sites.seesNames");
+  // Page one's bar answers the mouse with both its parts, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").
+  const { hover: pageOneHover, bind: pageOneBind } = useHoverReadout<"p01_03" | "p04_10">();
   const sees = useMemo(() => bandsSees(series, moves, moved, { rivals: tn("rivals"), pageOne: t("pageOne"), pageTwo: t("pageTwo"), closestOthers: tn("closestOthers") }), [series, moves, moved, t, tn]);
 
   const points = series?.[0]?.points ?? [];
@@ -165,14 +170,26 @@ export default function SiteBandsPage() {
                 <span className="text-muted">{t("pageOneShare", { share: `${total ? Math.round((pageOne(latest.bands) / total) * 100) : 0}%`, total: formatNumber(total) })}</span>
                 {change(pageOne(latest.bands), before ? pageOne(before.bands) : undefined)}
                 {/* The top three and the rest of page one, side by side in the kit's Meter, each opening its own searches below. */}
-                <Meter
-                  size="md"
+                <HoverArea
                   className="mt-2"
-                  parts={(() => {
-                    const top = pageOne(latest.bands) ? latest.bands.p01_03 / pageOne(latest.bands) : 0;
-                    return [{ key: "p01_03", share: top, colour: CHART_SERIES_ORANGE }, { key: "p04_10", share: pageOne(latest.bands) ? 1 - top : 0, colour: CHART_SERIES_BLUE }];
-                  })()}
-                />
+                  hover={pageOneHover}
+                  readout={() => (
+                    <ChartTooltipSurface heading={t("pageOne")}>
+                      <ChartTooltipRow colour={CHART_SERIES_ORANGE} value={formatNumber(latest.bands.p01_03)} label={t("partTop3")} />
+                      <ChartTooltipRow colour={CHART_SERIES_BLUE} value={formatNumber(latest.bands.p04_10)} label={t("partRest")} />
+                    </ChartTooltipSurface>
+                  )}
+                >
+                  <Meter
+                    size="md"
+                    parts={(() => {
+                      const top = pageOne(latest.bands) ? latest.bands.p01_03 / pageOne(latest.bands) : 0;
+                      return [{ key: "p01_03", share: top, colour: CHART_SERIES_ORANGE }, { key: "p04_10", share: pageOne(latest.bands) ? 1 - top : 0, colour: CHART_SERIES_BLUE }];
+                    })()}
+                    lit={pageOneHover?.key ?? null}
+                    bind={(key) => pageOneBind(key as "p01_03" | "p04_10")}
+                  />
+                </HoverArea>
                 <div className="flex justify-between gap-3 text-[12px]">
                   <Link href={listHref("keywords", { band: "p01_03" })} className="text-info hover:underline">{t("inTop3", { count: formatNumber(latest.bands.p01_03) })}</Link>
                   <Link href={listHref("keywords", { band: "p04_10" })} className="text-info hover:underline">{t("inRestOfPageOne", { count: formatNumber(latest.bands.p04_10) })}</Link>
@@ -270,7 +287,9 @@ export default function SiteBandsPage() {
  * What moved between the bands at the newest check: a line saying it, then a
  * grid of from-this-band to-that-band (the kit's `FromToGrid`), each square opening the searches that
  * made the move. A count that held level can hide two searches leaving the
- * top three and two arriving; the grid shows both.
+ * top three and two arriving; the grid shows both. Pointing at a count lists
+ * where every search in its row went, band by band (Way 3 on the Topics canvas,
+ * 7 December 2026, built into the shared grid).
  */
 function BandGrid({ moves, bandName, held }: {
   moves: FunctionReturnType<typeof api.siteBands.bandMoves>;
@@ -305,6 +324,8 @@ function BandGrid({ moves, bandName, held }: {
             now: formatNumber(moves.bands.p01_03), was: formatNumber(moves.bands.p01_03 - into + out),
           });
   const rows: From[] = ["none", ...BANDS];
+  const colourOf = (from: From, to: Band) => (from === "none" ? MOVE_COLOURS.fresh : BANDS.indexOf(from) > BANDS.indexOf(to) ? MOVE_COLOURS.up : MOVE_COLOURS.down);
+  const stayedIn = (band: Band) => moves.bands[band] - movedInto(band);
 
   return (
     <ChartCard title={t("title")}>
@@ -320,12 +341,29 @@ function BandGrid({ moves, bandName, held }: {
                 const from = row as From;
                 const to = column as Band;
                 if (from === to) {
-                  const stayed = moves.bands[to] - movedInto(to);
+                  const stayed = stayedIn(to);
                   return { count: stayed, text: formatNumber(stayed), label: t("stayed", { count: stayed, band: bandName(to) }) };
                 }
                 const n = count(from, to);
-                const colour = from === "none" ? MOVE_COLOURS.fresh : BANDS.indexOf(from) > BANDS.indexOf(to) ? MOVE_COLOURS.up : MOVE_COLOURS.down;
-                return { count: n, text: formatNumber(n), colour, label: t("cell", { count: n, from: bandName(from), to: bandName(to) }), href: recordHref({ kind: "bandMove", move: `${from}.${to}` }) };
+                return { count: n, text: formatNumber(n), colour: colourOf(from, to), label: t("cell", { count: n, from: bandName(from), to: bandName(to) }), href: recordHref({ kind: "bandMove", move: `${from}.${to}` }) };
+              }}
+              readout={(row) => {
+                const from = row as From;
+                return (
+                  <ChartReadoutTable
+                    heading={from === "none" ? t(held !== null ? "legendNewToList" : "legendNew") : t("readoutFrom", { band: bandName(from) })}
+                    columns={[{ key: "searches", label: t("readoutSearches"), tone: "band" }]}
+                    rows={BANDS.map((to) => {
+                      const n = from === to ? stayedIn(to) : count(from, to);
+                      return {
+                        key: to,
+                        name: from === to ? t("readoutStayed", { band: bandName(to) }) : t("readoutTo", { band: bandName(to) }),
+                        colour: from === to ? undefined : colourOf(from, to),
+                        cells: { searches: { text: formatNumber(n), quiet: n === 0 } },
+                      };
+                    })}
+                  />
+                );
               }}
               legend={[
                 { key: "up", label: t("legendUp"), colour: MOVE_COLOURS.up },

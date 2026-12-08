@@ -1,0 +1,58 @@
+# Lays the canvas out from the rendered sizes: a row's title, its notes (one or more lines), then its boards.
+# The three ways (5 December 2026) each get a row, then the pages they share, then Settings.
+import json
+S='/private/tmp/claude-501/s/038617783874/scratchpad/websites'
+p=S+'/canvas/project/canvas.json'
+c=json.load(open(p))
+heights={f:b['h'] for f,b in c['boards'].items()}
+try:
+    sizes=json.load(open(S+'/sizes-1440.json'))
+    for f,v in sizes.items(): heights[f]=v['h']; c['boards'][f]['title']=v['title']
+except Exception: pass
+rows=[
+ ("rowWays",[],[["waysHow","waysSame"]]),
+ ("rowWay1",["W1Site","W1Searches","W1Rivals","W1Classes"],[["way1How","way1Like","way1New","way1Drawn","way1Weigh"]]),
+ ("rowWay2",["W2Site","W2Searches","W2Rivals","W2Classes"],[["way2How","way2Page","way2Weigh"]]),
+ ("rowWay3",["Names","Countries","Searches","Rivals","Classes","Collection"],[["way3How","way3Menu","way3Changed","way3Weigh"]]),
+ ("rowShared",["SearchAdd","RivalAdd","RivalMove","ClassStart","ClassEdit","ClassPages","ClassRemove"],
+   [["sharedHow","searches","rivals","rivalsNew","rivalsStay","classHow","classWins","classStart","classRemove","autoClassify"],
+    ["names","countries","countriesFirst","collDay","sources","sourcesBack","sourcesStay"]]),
+ ("rowOrg",["Company","Team","TeamInvite","TeamChange"],[["company","companyRead","team","invite"]]),
+]
+used={k for _,_,lines in rows for line in lines for k in line}|{r for r,_,_ in rows}
+y=1300
+for key,boards,lines in rows:
+    c['notes'][key]['x']=0; c['notes'][key]['y']=y
+    ny=y+240
+    for line in lines:
+        for i,nk in enumerate(line): c['notes'][nk]['x']=720*i; c['notes'][nk]['y']=ny
+        ny+=440
+    if boards:
+        for i,b in enumerate(boards):
+            f=b+'.dc.html'; c['boards'][f].update({"x":1520*i,"y":ny,"h":heights[f]})
+        y=ny+max(heights[b+'.dc.html'] for b in boards)+300
+    else:
+        y=ny+60
+# The mix (5 December 2026: "draw the mix on a different page") on the canvas's second page, from the top.
+mix=[
+ ("mixTitle",[],[["mixHow","mixWeigh","mixSame"]]),
+ ("rowMixSettings",["MixSite","MixClasses","MixClassEdit","MixClassRemove","MixClassPages"],[["mixSettings","mixSiteHolds","mixClassWhy"]]),
+ ("rowMixVis",["MixSearches","MixSearchAdd","MixRivals","MixRivalAdd","MixRivalMove"],[["mixVis","mixVisNew","mixDrawn"]]),
+]
+y=0
+for key,boards,lines in mix:
+    c['notes'][key]['x']=0; c['notes'][key]['y']=y
+    ny=y+240
+    for line in lines:
+        for i,nk in enumerate(line): c['notes'][nk]['x']=720*i; c['notes'][nk]['y']=ny
+        ny+=440
+    if boards:
+        for i,b in enumerate(boards):
+            f=b+'.dc.html'; c['boards'][f].update({"x":1520*i,"y":ny,"h":heights[f]})
+        y=ny+max(heights[b+'.dc.html'] for b in boards)+300
+    else:
+        y=ny+60
+c['order']=["Main.dc.html","Add.dc.html","SettingUp.dc.html","Remove.dc.html"]+[b+'.dc.html' for _,bs,_ in rows for b in bs]+[b+'.dc.html' for _,bs,_ in mix for b in bs]
+missing=[f for f in c['boards'] if f not in c['order']]
+assert not missing, missing
+json.dump(c,open(p,'w'),indent=1,ensure_ascii=False); print('laid out')

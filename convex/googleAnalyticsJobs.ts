@@ -3,7 +3,7 @@ import { shiftDay } from "./searchConsoleDays";
 import { ANALYTICS_DAYS_KEPT as DAYS_KEPT } from "./utils/analyticsHistory";
 import { VISITOR_LISTS, slotKey } from "./googleAnalyticsLists";
 import { SERIES_PERIOD, type AnalyticsList, type AnalyticsPeriod, type AnalyticsWhich, customRangeOf } from "./googleAnalyticsSchema";
-import { CALENDAR_PERIODS, customSpans, isRunning, periodSpan, spanBefore, spanYearBefore, type CalendarPeriod , isCalendarPeriod } from "./utils/calendarPeriods";
+import { CALENDAR_PERIODS, DAILY_PERIODS, customSpans, isRunning, periodSpan, spanBefore, spanYearBefore, type CalendarPeriod , isCalendarPeriod } from "./utils/calendarPeriods";
 
 /**
  * What a website's Google Analytics run asks, and for which dates — plain
@@ -190,8 +190,8 @@ const SHOP_LISTS: readonly AnalyticsList[] = ["product"];
 
 /**
  * The ready-made lists a run asks for (calendar-periods-plan.md, phase 6): each period still going, with its span
- * before and, for This Quarter, a year before — This Week and This Month every run, This Quarter and This Year with
- * the weekly lists (every run since 2026-10-14); and each finished period due (`finishedDue`). A period Google has
+ * before — This Week, Last 2 weeks and This Month every run (`DAILY_PERIODS`), the longer rolling periods with the
+ * weekly lists; and each finished period due (`finishedDue`). A period Google has
  * sent none of yet is not asked. Every chart reads what is kept a day, a week and a month (ga-stored-figures-plan.md
  * SF12), each home country's; the main one's 12 months a day stays a list of its own, every device, for Insights'
  * months and profile changes.
@@ -210,7 +210,7 @@ export function dueJobs(
   for (const country of [undefined, ...others]) {
     const of = country ? { country } : {};
     const periods = [
-      ...RUNNING.filter((period) => weekly || period === "thisWeek" || period === "thisMonth"),
+      ...RUNNING.filter((period) => weekly || DAILY_PERIODS.includes(period)),
       ...FINISHED.filter((period) => finished.includes(fetchedKey(period, country))),
     ];
     for (const period of periods) {

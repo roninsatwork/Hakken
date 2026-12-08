@@ -5,13 +5,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { periodSpan, ukDay } from "@/convex/utils/calendarPeriods";
-import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { ChannelMap, type ChannelMapRow } from "@/src/ui/components/screens/ChannelMap";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { formatShortDay } from "../_learn/learnDates";
-import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
+import { rivalColour, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
+import { useNotCheckedLine } from "../sites/_components/SiteChartCard";
 import { formatNumber } from "../sites/_components/siteFormat";
 import { useSiteParam, useSiteTicks } from "../sites/_components/useSiteParam";
 
@@ -24,8 +25,6 @@ import { useSiteParam, useSiteTicks } from "../sites/_components/useSiteParam";
 type RivalShow = "traffic" | "keywords";
 const RIVAL_SHOWS: readonly RivalShow[] = ["traffic", "keywords"];
 
-const RIVAL_COLOURS = [CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_TEAL, CHART_SERIES_AMBER, CHART_SERIES_ROSE];
-
 /** You and your rivals at each check, a line each, yours in orange. Show picks the figure; Websites picks the lines. */
 function DashboardRivals({ siteId }: { siteId: Id<"companyWebsites"> }) {
   const t = useTranslations("dashboard.visibility");
@@ -36,6 +35,9 @@ function DashboardRivals({ siteId }: { siteId: Id<"companyWebsites"> }) {
   const today = ukDay();
   const span = periodSpan("last6Months", today, today)!;
   const lines = useQuery(api.siteCharts.siteSeries, { siteId, from: span.from, to: span.to, step: "week", withRivals: true });
+  // The tracked websites not checked yet, which the lines leave out: the hint names them, as every Visibility chart does.
+  const site = useQuery(api.sites.getMySite, { siteId });
+  const notChecked = useNotCheckedLine(site?.rivalsNotChecked ?? []);
   const hosts = (lines ?? []).map((line) => line.host);
   const ticked = (picked ?? hosts).filter((host) => hosts.includes(host));
   const byDay = new Map<string, Record<string, unknown>>();
@@ -51,12 +53,12 @@ function DashboardRivals({ siteId }: { siteId: Id<"companyWebsites"> }) {
   }
   const rows = [...byDay.values()].sort((a, b) => String(a.day).localeCompare(String(b.day)));
   let rival = 0;
-  const colours = new Map((lines ?? []).map((line) => [line.host, line.isYou ? CHART_SERIES_ORANGE : RIVAL_COLOURS[rival++ % RIVAL_COLOURS.length]]));
+  const colours = new Map((lines ?? []).map((line) => [line.host, line.isYou ? CHART_SERIES_ORANGE : rivalColour(rival++)]));
   const series = ticked.map((host) => ({ key: host, name: host, colour: colours.get(host) ?? CHART_SERIES_BLUE }));
   return (
     <ChartCard
       title={t("rivalsTitle")}
-      hint={t("rivalsHint")}
+      hint={[t("rivalsHint"), notChecked].filter(Boolean).join(" ")}
       exportName="dashboard-you-and-your-tracked-websites"
       enoughData={rows.length > 1}
       controls={(
@@ -86,9 +88,10 @@ function DashboardAiAnswers({ siteId }: { siteId: Id<"companyWebsites"> }) {
   const rows: ChannelMapRow[] = [...sites.entries()]
     .filter(([, site]) => ticked.includes(site.host))
     .map(([websiteId, site]) => {
+      // Each square says who named whom when pointed at (Anthony, 6 December 2026: "every chart needs a hover").
       const cells = engines.map((engine) => {
         const named = engine.sites.find((one) => one.websiteId === websiteId)?.named ?? 0;
-        return { visits: named, conversions: 0, hover: `${named}` };
+        return { visits: named, conversions: 0, hover: t("aiHover", { engine: engineName(engine.engine), site: site.host, count: named, figure: formatNumber(named) }) };
       });
       return { key: websiteId, label: site.host, total: t("aiTotal", { count: cells.reduce((sum, cell) => sum + cell.visits, 0), figure: formatNumber(cells.reduce((sum, cell) => sum + cell.visits, 0)) }), cells, isYou: site.isYou };
     })

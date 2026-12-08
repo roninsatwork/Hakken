@@ -18,7 +18,7 @@ import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { RIVAL_TONE, siteBase } from "../siteView";
-import { AddBar } from "../../../_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 import { MarkedHost } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
 
 /** Discovery kinds a person can read; anything else shows as not judged. */

@@ -433,7 +433,7 @@ const updateValidator = v.object({
   /**
    * Volatility (search-console-volatility-plan.md §2.2): the website's score
    * the 14 days before it began → while it rolled out. Missing where those
-   * days' scores are not held — older than the 60 days kept as days, or a
+   * days' scores are not held — older than the 90 days kept as days, or a
    * country asked of Google.
    */
   volatility: v.optional(v.object({ before: v.union(v.number(), v.null()), during: v.union(v.number(), v.null()) })),

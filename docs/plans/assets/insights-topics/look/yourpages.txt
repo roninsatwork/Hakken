@@ -1,0 +1,20 @@
+# Insights → Topical Authority → Your pages — the approved look (board "yourpages" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Topics
+  page-header: ‹the record's name›
+figures
+  figure: Pages that open →
+  figure: Pages that rank in a topic →
+  figure: Pages that rank in none →
+  figure: # clicks or more from home →
+chart-card: How far each page is from your home page
+table: Page | Topic | Keywords | Words | From home | Links in
+  table-bar: Pages
+  table-controls
+    search: Search pages…
+    filter: Show
+    filter: From home
+  table-footer
+    select: Rows per page

@@ -65,8 +65,8 @@ describe("AdminRulesTable", () => {
     const onDelete = vi.fn();
     renderTable({ onToggleActive, onDelete });
 
-    fireEvent.click(screen.getByTitle("Deactivate"));
-    fireEvent.click(screen.getByTitle("Delete"));
+    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
 
     expect(onToggleActive).toHaveBeenCalledWith(baseRule);
     expect(onDelete).toHaveBeenCalledWith(baseRule);

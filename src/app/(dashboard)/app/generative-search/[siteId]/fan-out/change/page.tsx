@@ -12,7 +12,7 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Field } from "@/src/ui/components/screens/Field";
 import { useSiteId } from "../../../../sites/_components/useSite";
 import { sharedSiteQuery } from "../../../../sites/_components/useSiteParam";
-import { GenerativeForm } from "../../../_components/GenerativeForm";
+import { TrackingForm } from "../../../../_components/TrackingForm";
 
 /**
  * Fan-out queries → Change the search (clients-make-their-own-changes-plan-2026-12-05.md; drawn as
@@ -84,7 +84,7 @@ function ChangeForm({ back, icon, title, description, siteId, question, search, 
   };
 
   return (
-    <GenerativeForm
+    <TrackingForm
       back={back}
       icon={icon}
       title={title}
@@ -101,6 +101,6 @@ function ChangeForm({ back, icon, title, description, siteId, question, search, 
       onSave={save}
     >
       <Field label={t("form.search")} value={text} required disabled={loading} hint={t("form.for", { question })} onChange={(event) => setText(event.target.value)} />
-    </GenerativeForm>
+    </TrackingForm>
   );
 }

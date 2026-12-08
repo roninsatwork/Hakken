@@ -3,7 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import type { ToolHandlerExecutionInput } from "./aiToolExecutionService";
 import { shiftDay } from "./searchConsoleDays";
 import { ANALYTICS_CHART_MEASURES, CHART_MARK, analyticsChartValues, mainConversionAt, chartPoints, type AnalyticsChartMeasure, type AnswerChart, type ChartMeasure } from "./utils/assistantCharts";
-import { isCalendarPeriod, type CalendarPeriod } from "./utils/calendarPeriods";
+import { CALENDAR_PERIODS, isCalendarPeriod, type CalendarPeriod } from "./utils/calendarPeriods";
 import { VISIBILITY_LINE_MEASURES } from "./utils/visibilityAskScreens";
 import { CLARITY_GROUP_MEASURES, GROUP_CHART_BY, GROUP_CHART_KINDS, PRODUCT_GROUP_MEASURES, SEARCH_GROUP_MEASURES, VISIBILITY_GROUP_MEASURES, groupsChartLines, type GroupChartBy, type GroupChartKind, type GroupMeasure, type GroupSource, type GroupsChart } from "./utils/assistantGroupCharts";
 
@@ -266,7 +266,7 @@ export async function analyticsGroupsChartFor(input: ToolHandlerExecutionInput):
   if (products && !(PRODUCT_GROUP_MEASURES as readonly string[]).includes(measure)) return { ok: false, problem: `A chart of products shows ${PRODUCT_GROUP_MEASURES.join(", ")}.` };
   if (!products && !measures[source].includes(measure)) return { ok: false, problem: `From ${lookup ?? source} a chart of groups shows ${measures[source].join(", ")}.` };
   const period = text(input.args, "period") ?? "lastMonth";
-  if (!isCalendarPeriod(period)) return { ok: false, problem: "period is one of thisWeek, lastWeek, thisMonth, lastMonth, last3Months, last6Months, last12Months." };
+  if (!isCalendarPeriod(period)) return { ok: false, problem: `period is one of ${CALENDAR_PERIODS.join(", ")}.` };
   const event = text(input.args, "event");
   // One page's own chart (page-screen-redo-plan-2026-11-03.md, step 5): Google Analytics only, its page by address.
   const page = source === "analytics" ? text(input.args, "page") : undefined;
@@ -305,7 +305,7 @@ export async function analyticsChartFor(input: ToolHandlerExecutionInput): Promi
   const measure = (text(input.args, "measure") ?? "visits") as AnalyticsChartMeasure;
   if (!(ANALYTICS_CHART_MEASURES as readonly string[]).includes(measure)) return { ok: false, problem: "From Google Analytics a chart shows visits, conversions or conversionRate." };
   const period = text(input.args, "period") ?? "lastMonth";
-  if (!isCalendarPeriod(period)) return { ok: false, problem: "period is one of thisWeek, lastWeek, thisMonth, lastMonth, last3Months, last6Months, last12Months." };
+  if (!isCalendarPeriod(period)) return { ok: false, problem: `period is one of ${CALENDAR_PERIODS.join(", ")}.` };
   const read = await input.ctx.runQuery(internal.assistantAnalyticsCharts.analyticsChartInternal, { companyId: input.companyId!, website, period });
   if (!read.ok) return { ok: false, problem: read.problem ?? "That website has no Google Analytics days yet." };
   // A rate is always of one conversion: the one named, else the page's own (a shop's purchase, else the biggest).

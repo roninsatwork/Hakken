@@ -5,15 +5,15 @@ feature_area: developer documentation directory
 audience: developer
 source_repository: roninsatwork/Hakken
 source_path: docs/developer/index.md
-last_reviewed: '2026-11-05T08:52:48+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
-status: Current
+status: Needs review
 ---
 # Developer Documentation
 
 > **Product:** Hakken · **Document type:** audience index · **Feature area:** developer documentation directory
-> **Reviewed:** 5 November 2026, 08:52:48 GMT (Europe/London)
-> **Source path:** `docs/developer/index.md` · **Status:** Current
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
+> **Source path:** `docs/developer/index.md` · **Status:** Needs review
 
 Developer docs are for coding agents and engineers working on Hakken. They cover setup, architecture, implementation boundaries, quality gates, and future-agent handoff context.
 
@@ -58,7 +58,7 @@ The current cross-cutting implementation notes cover provider-neutral assistant 
 - [Bing Webmaster](./bing-webmaster.md)
 - [Websites And Visibility](./websites-and-visibility.md)
 - [Keyword Research](./keyword-research.md)
-- [Insights Findings](./insights-findings.md)
+- [Insights Findings](./insights-findings.md) **(earlier Insights workflow; possibly deprecated)**
 - [Microsoft Clarity](./microsoft-clarity.md)
 - [Hakken Tasks](./hakken-tasks.md)
 - [Telegram](./telegram.md)
@@ -157,25 +157,25 @@ The movement demo is frozen unless the user explicitly asks to reopen it or a re
 
 - [Website Assets And Suggested Drafts](./website-assets-and-drafts.md)
 
-- [Insights Reports And Exports](./insights-reports-and-exports.md)
+- [Insights Reports And Exports](./insights-reports-and-exports.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Insights Strategy And Planning](./insights-strategy-and-planning.md)
+- [Insights Strategy And Planning](./insights-strategy-and-planning.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Insights Measurement And Enquiries](./insights-measurement-and-enquiries.md)
+- [Insights Measurement And Enquiries](./insights-measurement-and-enquiries.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Page Reviews, Funnel And Experiments](./page-reviews-and-experiments.md)
+- [Page Reviews, Funnel And Experiments](./page-reviews-and-experiments.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Competing Pages And Search Ownership](./competing-pages-and-search-ownership.md)
+- [Competing Pages And Search Ownership](./competing-pages-and-search-ownership.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Page Decisions And Create Candidates](./page-decisions-and-create-candidates.md)
+- [Page Decisions And Create Candidates](./page-decisions-and-create-candidates.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Insights Leaderboards](./insights-leaderboards.md)
+- [Insights Leaderboards](./insights-leaderboards.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [AI Search Growth And Buyer Questions](./ai-search-growth-and-buyer-questions.md)
+- [AI Search Growth And Buyer Questions](./ai-search-growth-and-buyer-questions.md) **(earlier Insights workflow; possibly deprecated)**
 
 ## Additional Reviewed Guides
 
-- [Insights Track Record](./insights-track-record.md) — finding outcomes, observed changes and campaign evidence.
+- [Insights Track Record](./insights-track-record.md) **(earlier Insights workflow; possibly deprecated)** — finding outcomes, observed changes and campaign evidence.
 - [Reading Room Readership Analytics](./reading-room-readership-analytics.md) — internal engagement counts and interpretation.
 - [News Collector And Editorial Recovery](./news-collector-and-editorial-recovery.md) — bounded imports, costs, cursors and retention.
 
@@ -197,3 +197,5 @@ For command/dependency verification, use [Operational scripts](./operational-scr
 [Getting started](./getting-started.md) and [Deployment](./deployment.md). The future-agent
 maintenance and secondary-tabs plans are historical/planned references, preserved unchanged.
 Their old movement/module assumptions are not current product availability.
+
+The 7 December review updated the availability labels for the earlier Insights guides only. Their old workflow descriptions remain for manual review. New Topical Authority source exists in the working tree, but its complete user and developer guides are still pending. See the [current queue](../index.md#7-december-review-and-remaining-queue).

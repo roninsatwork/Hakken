@@ -575,6 +575,351 @@
     "total": 3993,
     "watchedFrom": "2026-07-22"
   },
+  "last2Weeks": {
+    "bands": {
+      "lost": {
+        "1-3": 48,
+        "11-20": 148,
+        "21-50": 107,
+        "4-10": 173,
+        "51+": 24
+      },
+      "new": {
+        "1-3": 61,
+        "11-20": 128,
+        "21-50": 121,
+        "4-10": 140,
+        "51+": 50
+      }
+    },
+    "counts": {
+      "lostKeywords": 7347,
+      "lostPages": 1486,
+      "newKeywords": 3553,
+      "newPages": 906
+    },
+    "countsBefore": {
+      "lostKeywords": 4162,
+      "lostPages": 823,
+      "newKeywords": 2723,
+      "newPages": 573
+    },
+    "periods": [
+      {
+        "gained": 171,
+        "lastDay": "2026-11-21",
+        "lost": 265,
+        "start": "2026-11-21"
+      },
+      {
+        "gained": 178,
+        "lastDay": "2026-11-22",
+        "lost": 358,
+        "start": "2026-11-22"
+      },
+      {
+        "gained": 186,
+        "lastDay": "2026-11-23",
+        "lost": 494,
+        "start": "2026-11-23"
+      },
+      {
+        "gained": 240,
+        "lastDay": "2026-11-24",
+        "lost": 490,
+        "start": "2026-11-24"
+      },
+      {
+        "gained": 251,
+        "lastDay": "2026-11-25",
+        "lost": 387,
+        "start": "2026-11-25"
+      },
+      {
+        "gained": 221,
+        "lastDay": "2026-11-26",
+        "lost": 422,
+        "start": "2026-11-26"
+      },
+      {
+        "gained": 276,
+        "lastDay": "2026-11-27",
+        "lost": 466,
+        "start": "2026-11-27"
+      },
+      {
+        "gained": 200,
+        "lastDay": "2026-11-28",
+        "lost": 443,
+        "start": "2026-11-28"
+      },
+      {
+        "gained": 184,
+        "lastDay": "2026-11-29",
+        "lost": 570,
+        "start": "2026-11-29"
+      },
+      {
+        "gained": 269,
+        "lastDay": "2026-11-30",
+        "lost": 1075,
+        "start": "2026-11-30"
+      },
+      {
+        "gained": 403,
+        "lastDay": "2026-12-01",
+        "lost": 613,
+        "start": "2026-12-01"
+      },
+      {
+        "gained": 371,
+        "lastDay": "2026-12-02",
+        "lost": 606,
+        "start": "2026-12-02"
+      },
+      {
+        "gained": 337,
+        "lastDay": "2026-12-03",
+        "lost": 656,
+        "start": "2026-12-03"
+      },
+      {
+        "gained": 266,
+        "lastDay": "2026-12-04",
+        "lost": 502,
+        "start": "2026-12-04"
+      }
+    ],
+    "rows": [
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 2,
+        "key": "$handle",
+        "position": 11,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "10 modular switch board price",
+        "position": 10,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "13 x 91",
+        "position": 11,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "2 inch cabinet hinges",
+        "position": 9,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 3,
+        "key": "2.5 inch drawer handles",
+        "position": 9,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 26,
+        "key": "3 inch hinge",
+        "position": 12.23076923076923,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "3 x 91",
+        "position": 11,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "300mm piano hinge",
+        "position": 11,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "34 mm",
+        "position": 14,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "1-3",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "360",
+        "position": 1,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "4 inch black cabinet handles",
+        "position": 18,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "4 pair boot rack",
+        "position": 7,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 1,
+        "impressions": 6,
+        "key": "5 inch latch",
+        "position": 3.6666666666666665,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "50mm masking tape",
+        "position": 15,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "51/2.5",
+        "position": 10,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "1-3",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "6.7 x 6",
+        "position": 3,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 6,
+        "key": "60mm",
+        "position": 5.5,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "21-50",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "60mm night latch",
+        "position": 24,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "73÷3",
+        "position": 12,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "11-20",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "8 inch cupboard handles",
+        "position": 12,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 5,
+        "key": "above door air vent",
+        "position": 9.6,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 2,
+        "key": "ace oro",
+        "position": 8,
+        "status": "lost",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "51+",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "adjust euro twinfield",
+        "position": 87,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "21-50",
+        "clicks": 0,
+        "impressions": 1,
+        "key": "aged brass letter plate",
+        "position": 33,
+        "status": "new",
+        "when": "2026-12-04"
+      },
+      {
+        "band": "4-10",
+        "clicks": 0,
+        "impressions": 5,
+        "key": "alexander & wilks lynd cupboard knob",
+        "position": 5,
+        "status": "lost",
+        "when": "2026-12-04"
+      }
+    ],
+    "total": 8553,
+    "watchedFrom": "2026-07-22"
+  },
   "thisMonth": {
     "bands": {
       "lost": {

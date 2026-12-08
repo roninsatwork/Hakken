@@ -28,7 +28,7 @@ const UPDATE_SCALE_DAYS = 21;
 
 type Article = FunctionReturnType<typeof api.knowledgeArticles.listPublishedSince>[number];
 type Helpful = FunctionReturnType<typeof api.libraryArticles.listForReadersSince>[number];
-type LatestUpdate = FunctionReturnType<typeof api.googleUpdates.listLatestGoogleUpdates>[number];
+export type LatestUpdate = FunctionReturnType<typeof api.googleUpdates.listLatestGoogleUpdates>[number];
 
 function fromItem(item: Pick<NewsItem, "_id" | "kind" | "title" | "summary" | "sourceName" | "publishedAt">): Story {
   return { key: item._id, kind: item.kind, title: item.title, summary: item.summary, sourceName: item.sourceName, publishedAt: item.publishedAt, href: storyHref(item._id) };
@@ -152,14 +152,22 @@ function LeadStory({ lead, today }: { lead: FrontLead; today: string }) {
       </article>
     );
   }
-  const item = lead.item;
+  return <NewsLead item={lead.item} today={today} />;
+}
+
+/**
+ * A News story as the lead, the whole panel one link to its story (IH17). Shared with Insights' SEO Report, whose Google
+ * core updates leads with the newest update in its dates as the board draws it, without the story's two links there
+ * (insights-seo-report-plan-2026-12-07.md, R19).
+ */
+export function NewsLead({ item, today, links = true }: { item: NewsItem; today: string; links?: boolean }) {
   return (
     <article className={LEAD_PANEL}>
       <StoryKicker kind={item.kind} sourceName={item.sourceName} publishedAt={item.publishedAt} />
       <h2 className={LEAD_TITLE}>
         <PanelLink href={storyHref(item._id)} className="transition-colors hover:text-foreground/80">{item.title}</PanelLink>
       </h2>
-      <StoryBody item={item} today={today} />
+      <StoryBody item={item} today={today} links={links} />
     </article>
   );
 }
@@ -200,25 +208,53 @@ function NewsDateline({ today, weekCount }: { today: string; weekCount: number }
  * which day it is on, its line dashed for the days still to come. One Google
  * has only announced says when it starts, with no line. Each row is one link
  * to its story (IH17).
+ *
+ * Shared with Insights' SEO Report, given the rows to show: the Google core updates in the report's dates, each
+ * opening its story here (insights-seo-report-plan-2026-12-07.md, R19). There it stands alone (`beside` off), titled
+ * with the report's dates, with no link to every update, and `today` is the day the report was written.
  */
-function LatestGoogleUpdates({ updates, today }: { updates: LatestUpdate[] | undefined; today: string }) {
+export function LatestGoogleUpdates({
+  updates,
+  today,
+  title,
+  empty,
+  all = true,
+  beside = true,
+  titleId = "news-google-updates",
+}: {
+  updates: readonly LatestUpdate[] | undefined;
+  today: string;
+  /** The list's title: the Reading room's "The last three" unless given. */
+  title?: string;
+  /** What shows with no update to list: the Reading room's own words unless given. */
+  empty?: string;
+  /** The link to every Google update, under the list. */
+  all?: boolean;
+  /** Beside the Reading room's lead, with a rule between them. Off, it stands on its own. */
+  beside?: boolean;
+  titleId?: string;
+}) {
   const t = useTranslations("news.updates");
   const locale = useLocale();
   const scale = Math.max(UPDATE_SCALE_DAYS, ...(updates ?? []).filter((update) => update.comingIn === null).map((update) => rolloutPlace(update, today).length));
 
   return (
-    <aside data-part="latest-google-updates" aria-labelledby="news-google-updates" className="flex flex-col gap-1 border-t border-border-dim pt-7 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-5">
+    <aside
+      data-part="latest-google-updates"
+      aria-labelledby={titleId}
+      className={beside ? "flex flex-col gap-1 border-t border-border-dim pt-7 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-5" : "flex flex-col gap-1"}
+    >
       <p className="flex items-center gap-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted">
         <GoogleMark size={12} />
         {t("label")}
       </p>
-      <h3 data-part-title id="news-google-updates" className="mt-1.5 text-[15px] font-semibold text-foreground">{t("title")}</h3>
+      <h3 data-part-title id={titleId} className="mt-1.5 text-[15px] font-semibold text-foreground">{title ?? t("title")}</h3>
       <p className="pb-2 text-[12.5px] leading-relaxed text-secondary">{t("description")}</p>
       <div className="-mx-4">
         <CompactList
-          rows={updates}
+          rows={updates ? [...updates] : undefined}
           rowKey={(update) => update._id}
-          empty={t("empty")}
+          empty={empty ?? t("empty")}
           rowLink={{ href: (update) => (update.itemId ? storyHref(update.itemId) : null), label: (update) => update.title }}
           columns={[
             {
@@ -265,10 +301,12 @@ function LatestGoogleUpdates({ updates, today }: { updates: LatestUpdate[] | und
           ]}
         />
       </div>
-      <Link href={newsKindHref("GOOGLE_UPDATE")} className="mt-2 inline-flex items-center gap-1.5 self-start text-[13px] text-secondary transition-colors hover:text-foreground">
-        {t("all")}
-        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-      </Link>
+      {all ? (
+        <Link href={newsKindHref("GOOGLE_UPDATE")} className="mt-2 inline-flex items-center gap-1.5 self-start text-[13px] text-secondary transition-colors hover:text-foreground">
+          {t("all")}
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      ) : null}
     </aside>
   );
 }

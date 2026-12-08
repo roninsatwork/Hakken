@@ -27,9 +27,21 @@ export type MeterPart = {
  * stepping back, and `bind` gives each part the handlers of the page's hover
  * readout (`useHoverReadout`). `size="lg"` is the tall bar a chart card shows
  * on its own.
+ *
+ * A bar in parts is a chart, so it always has its hover: `parts` comes with
+ * `lit` and `bind`, never without (Anthony, 6 December 2026: "every chart
+ * needs a hover"). Position bands' page-one bar was drawn without one until
+ * then (`src/chart-hover-drift.test.ts`). A single share sits beside its own
+ * number, which says it, and needs none.
  */
-export function Meter({ value, then, colour, size = "sm", className, parts, lit, bind }: {
-  /** 0 to 1. Ignored when the bar is drawn in `parts`. */
+type MeterLook = {
+  size?: "sm" | "md" | "lg";
+  className?: string;
+};
+
+/** One share, beside the number that says it. */
+type MeterOneShare = MeterLook & {
+  /** 0 to 1. */
   value?: number | null;
   /**
    * A second, lighter band after the first, 0 to 1: work under way but not yet
@@ -38,15 +50,25 @@ export function Meter({ value, then, colour, size = "sm", className, parts, lit,
    */
   then?: number | null;
   colour?: string;
-  size?: "sm" | "md" | "lg";
-  className?: string;
+  parts?: undefined;
+  lit?: undefined;
+  bind?: undefined;
+};
+
+/** A whole split into parts, each answering the mouse with the page's readout. */
+type MeterInParts = MeterLook & {
   /** The whole split into parts, in order, in place of one share. */
-  parts?: readonly MeterPart[];
+  parts: readonly MeterPart[];
   /** The part under the mouse: the others step back. */
-  lit?: string | null;
-  /** Each part's hover handlers, from the page's readout. */
-  bind?: (key: string) => HTMLAttributes<HTMLSpanElement>;
-}) {
+  lit: string | null;
+  /** Each part's hover handlers, from the page's readout (`useHoverReadout`). */
+  bind: (key: string) => HTMLAttributes<HTMLSpanElement>;
+  value?: undefined;
+  then?: undefined;
+  colour?: undefined;
+};
+
+export function Meter({ value, then, colour, size = "sm", className, parts, lit, bind }: MeterOneShare | MeterInParts) {
   const track = cn(
     "flex overflow-hidden bg-hover",
     size === "sm" ? "h-1.5 w-40 rounded-full" : size === "md" ? "h-2.5 w-full rounded-full" : "h-7 w-full rounded-lg",

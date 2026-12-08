@@ -44,10 +44,20 @@ import { SearchAnswers } from "./SearchAnswers";
 /**
  * A search's last year of monthly searches as the kit's small line, at a fact's size: it was drawn by hand here, thinner
  * and in another blue, until 2 December 2026 (Anthony: "replace them"). Nothing for fewer than two months.
+ *
+ * Pointing along it shows each month's searches, as every chart does (Anthony, 6 December 2026: "every chart needs a
+ * hover"). Google gives the months oldest first and the line keeps no dates, so a month is named by how far it sits
+ * before the newest, never by a calendar month it can't be sure of.
  */
 function TrendLine({ trend, label }: { trend: readonly number[]; label: string }) {
+  const t = useTranslations("sites.keywordRecord.about");
   if (trend.length < 2) return <NoFigure />;
-  return <span className="block w-16"><Sparkline values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} /></span>;
+  const months = trend.map((_, at) => (at === trend.length - 1 ? t("trendNewest") : t("trendBefore", { count: trend.length - 1 - at })));
+  return (
+    <span className="block w-16">
+      <Sparkline values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} hover={{ days: months, figure: formatNumber, name: t("trendSearches") }} />
+    </span>
+  );
 }
 
 /** Results shown before "Show all": Google's first page. */
@@ -399,8 +409,10 @@ export default function SiteKeywordPage() {
   const { rows: sortedStandings, tableSort: standingsSort } = useSiteSortedList(standings, STANDING_COLUMNS, { opening: "position", name: hostOf });
   const standingsPager = useSitePager(sortedStandings);
   const router = useRouter();
+  // A tracked website never collected yet says so, rather than that it doesn't rank (Anthony, 6 December 2026).
   const notSeen = (row: Standing) => (row.siteId === null
     ? t(partHeld ? "figures.notInHeld" : "figures.notRanking")
+    : site?.rivalsNotChecked.includes(row.host) ? t("about.notChecked")
     : row.checked ? t("rivals.notOnPage", { count: record?.serp?.results.length ?? 0 })
     : row.owned ? t("figures.notInHeld") : t("rivals.notRanking"));
 
@@ -457,6 +469,7 @@ export default function SiteKeywordPage() {
             title={t("chartTitle")}
             hint={t(trackedDrawn.length > 0 ? "chartHintTracked" : "chartHint", { when })}
             weeklyBefore={ownLine?.weeklyBefore ?? null}
+            tracked
             controls={trackedMenu}
             exportName={`${site?.host ?? "site"}-${record.keyword.replace(/[^a-z0-9]+/gi, "-")}-positions-${range.from}-to-${range.to}`}
             csv={() => toCsv(["day", ...series.map((line) => line.name)], chartRows.map((row) => [String(row.day), ...series.map((line) => ((row as Record<string, unknown>)[line.key] as number | null | undefined) ?? "")]))}

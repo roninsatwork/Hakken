@@ -30,6 +30,8 @@ import { radarTables } from "./radarSchema";
 import { mentionTables } from "./mentionSchema";
 import { adviceTables } from "./adviceSchema";
 import { insightsTables } from "./insightsSchema";
+import { topicMapTables } from "./topicMapSchema";
+import { seoReportTables } from "./seoReportSchema";
 import { wikiTables } from "./wikiSchema";
 import { clarityTables } from "./claritySchema";
 import { collectionStepTables } from "./collectionStepsSchema";
@@ -75,6 +77,8 @@ export default defineSchema({
   ...hakkenTaskTables,
   ...adviceTables,
   ...insightsTables,
+  ...topicMapTables,
+  ...seoReportTables,
   ...clarityTables,
   ...telegramTables,
   ...localTables,
@@ -416,6 +420,12 @@ export default defineSchema({
      * of that site of mine* — which nothing else on the row carries.
      */
     againstWebsiteId: v.optional(v.id("websites")),
+    /**
+     * A tracked site added since its pair's last collection, waiting for its first (`seoFirstCollection.ts`). Its
+     * rankings are bought the day it's added rather than on its pair's next monthly day (Anthony, 6 December 2026,
+     * "First collection"), and the mark goes once that collection is opened.
+     */
+    firstCollection: v.optional(v.literal("WAITING")),
     createdAt: v.number(),
     updatedAt: v.optional(v.number()),
   })
@@ -425,7 +435,9 @@ export default defineSchema({
     /** So a deleted host can find what was being compared with it. */
     .index("by_against", ["againstWebsiteId"])
     /** A company's tracked sites paired with one of its own, for the cycle. */
-    .index("by_company_against", ["companyId", "againstWebsiteId"]),
+    .index("by_company_against", ["companyId", "againstWebsiteId"])
+    /** A company's tracked sites waiting for their first collection. */
+    .index("by_company_first", ["companyId", "firstCollection"]),
 
   /**
    * One collection run for one company.
@@ -456,6 +468,8 @@ export default defineSchema({
       /** The hourly sweep, catching a website whose own override is faster. */
       v.literal("OVERRIDE_SWEEP"),
       v.literal("MANUAL"),
+      /** A tracked site's first collection, the day it's added: its own figures alone (`seoFirstCollection.ts`). */
+      v.literal("FIRST"),
     ),
     /**
      * `CAPPED_PLAN` and `CAPPED_SPEND` are deliberately two statuses. One is
@@ -500,6 +514,8 @@ export default defineSchema({
     startedAfter: v.optional(v.number()),
     /** Websites with more competitors than a run collects, for the run report (B6). */
     competitorsCut: v.optional(v.array(v.id("websites"))),
+    /** A first collection's tracked sites: it buys their own figures and nothing else (`seoFirstCollection.ts`). */
+    firstFor: v.optional(v.array(v.id("websites"))),
   })
     .index("by_company_started", ["companyId", "startedAt"])
     .index("by_status", ["status"]),

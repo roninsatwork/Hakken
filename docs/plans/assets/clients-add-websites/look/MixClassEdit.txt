@@ -1,0 +1,17 @@
+# Settings → Your websites → a website → a Classification — the approved look (board "MixClassEdit" of docs/plans/assets/clients-add-websites/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Classifications
+  page-header: ‹the record's name›
+settings-card: The Classification
+  field: Name
+  select: Type
+  field: Description
+settings-card: Which pages
+  compact-list
+  select: Kind of rule
+  field: What to look for
+settings-card: Its pages · #
+  compact-list: Page | Set | Clicks
+save

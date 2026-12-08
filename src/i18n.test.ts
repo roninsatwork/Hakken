@@ -107,6 +107,13 @@ describe("UX Layer: Internationalization (i18n) Coverage", () => {
       // single-namespace, and its `t("…")` checked against the wrong one.
       const namespaces = [...source.matchAll(/use(?:Platform)?Translations\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
       if (new Set(namespaces).size !== 1) continue;
+      // A translator whose section is chosen at run time (`useTranslations(words)`, a shared part reading Admin's
+      // words or Settings') sits beside the one literal "common": its `t("…")` would be checked against "common".
+      // src/app/(dashboard)/_features/sharedWords.test.ts checks those parts against every section they're given.
+      const chosenAtRunTime = [...source.matchAll(/\buse(?:Platform)?Translations\(([^)]*)\)/g)]
+        .map((m) => m[1].trim())
+        .some((argument) => argument !== '' && !/^["'][^"']+["']$/.test(argument));
+      if (chosenAtRunTime) continue;
 
       for (const match of source.matchAll(/\bt\(\s*"([^"]+)"/g)) {
         const dotted = `${namespaces[0]}.${match[1]}`;

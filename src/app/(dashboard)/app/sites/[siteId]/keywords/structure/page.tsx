@@ -14,6 +14,7 @@ import { RecordLinkCell } from "../../../_components/SiteCells";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
 import { ListDownload } from "../../../_components/SiteDownloads";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Tooltip } from "@/src/ui/components/screens/Tooltip";
 import { SiteTreemap } from "@/src/ui/components/charts/SiteTreemap";
 import { SiteViewSwitch } from "../../../_components/SiteViewSwitch";
 import { formatNumber, toCsv } from "../../../_components/siteFormat";
@@ -200,16 +201,17 @@ export default function SiteStructurePage() {
             cell: (row) => {
               const searches = percent(row.keywords, siteTotals.keywords);
               const visits = percent(row.traffic ?? 0, siteTotals.traffic);
+              // The two shares in the app's tooltip, never the browser's grey label (Anthony, 6 December 2026: "every chart
+              // needs a hover").
               return (
-                <span
-                  className="grid grid-cols-[minmax(0,1fr)_36px] items-center gap-x-2 gap-y-1 text-[11px]"
-                  title={`${shareLine(searches, t("shareOf.keywords"))} · ${shareLine(visits, t("shareOf.traffic"))}`}
-                >
-                  <Meter value={searches / 100} colour={CHART_SERIES_BLUE} className="w-full" />
-                  <span className="text-right font-mono text-secondary">{Math.round(searches)}%</span>
-                  <Meter value={visits / 100} colour={CHART_SERIES_TEAL} className="w-full" />
-                  <span className="text-right font-mono text-secondary">{Math.round(visits)}%</span>
-                </span>
+                <Tooltip label={`${shareLine(searches, t("shareOf.keywords"))} · ${shareLine(visits, t("shareOf.traffic"))}`} className="relative flex w-full">
+                  <span data-part="structure-shares" className="grid w-full grid-cols-[minmax(0,1fr)_36px] items-center gap-x-2 gap-y-1 text-[11px]">
+                    <Meter value={searches / 100} colour={CHART_SERIES_BLUE} className="w-full" />
+                    <span className="text-right font-mono text-secondary">{Math.round(searches)}%</span>
+                    <Meter value={visits / 100} colour={CHART_SERIES_TEAL} className="w-full" />
+                    <span className="text-right font-mono text-secondary">{Math.round(visits)}%</span>
+                  </span>
+                </Tooltip>
               );
             },
           },

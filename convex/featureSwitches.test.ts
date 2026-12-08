@@ -138,9 +138,9 @@ describe("the switches", () => {
 
   test("an off list keeps known keys once, in menu order, and the on list is what's left", () => {
     expect(normalizeFeaturesOff(["clarity", " visibility ", "nope", "clarity"])).toEqual(["visibility", "clarity"]);
-    // Insights had a switch until the section was taken out (4 December 2026): a saved list still naming it reads without it.
-    expect(normalizeFeaturesOff(["insights", "clarity"])).toEqual(["clarity"]);
-    expect(menuFeaturesOn(["clarity"], ["visibility"])).toEqual(["generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "hakkenTasks"]);
+    // Insights is back, first in the menu (6 December 2026): a saved list naming it switches it off again.
+    expect(normalizeFeaturesOff(["clarity", "insights"])).toEqual(["insights", "clarity"]);
+    expect(menuFeaturesOn(["clarity"], ["visibility"])).toEqual(["insights", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "hakkenTasks"]);
     expect(menuFeaturesOn(undefined, undefined)).toEqual([...MENU_FEATURE_KEYS]);
   });
 });

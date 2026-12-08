@@ -44,13 +44,20 @@ const COUNTS = {
   helpful: { all: 8, byTopic: { RANKINGS: 5, AI_ANSWERS: 1, BACKLINKS: 1, TRAFFIC: 1 } },
 };
 const loadMore = vi.fn();
+/** The first article on its own page: its whole text too. */
+const PAGE = {
+  ...FEED[0],
+  author: "Nacho Mascort",
+  body: "## The four pillars of quality\n\nQuality is judged on the whole site, as Google says.",
+};
 
 /**
  * Helpful content in Reading room (docs/plans/active/insights-helpful-content-
- * plan.md, IH1, IH5–IH7): the best of what others have written, for every
- * signed-in user — Hakken's summary and what it means, never the article's
- * words — set out as News's front page and read from the server a page at a
- * time.
+ * plan.md, IH5–IH7): the best of what others have written, for every
+ * signed-in user, set out as News's front page and read from the server a
+ * page at a time. A list shows Hakken's summary and what it means; an
+ * article's own page the whole article under its credit
+ * (helpful-content-whole-article-2026-12-06.md).
  */
 describe("Helpful content", () => {
   beforeEach(() => {
@@ -66,7 +73,7 @@ describe("Helpful content", () => {
       "libraryArticles:getPinnedForReaders": null,
       "libraryArticles:getReaderOverview": { all: 8, publications: [{ name: "Google Search Central", count: 4 }, { name: "Ahrefs", count: 1 }] },
       "libraryArticles:listForReadersSince": FEED.slice(0, 4),
-      "libraryArticles:getForReader": FEED[0],
+      "libraryArticles:getForReader": PAGE,
       "libraryArticles:listMoreForReaders": [FEED[2], FEED[3]],
     }));
   });
@@ -135,12 +142,27 @@ describe("Helpful content", () => {
     expect(screen.getByText("learn.helpful.emptyTitle")).toBeInTheDocument();
   });
 
-  it("opens an article on its own page, with more on its topic, and says when it is not here", () => {
+  it("opens an article on its own page: the TL;DR, what it means, the credit, then the whole article, with more on its topic", () => {
     nav.pathname = "/app/helpful-content/helpful_1";
-    const { unmount } = render(<HelpfulArticlePage />);
+    const { container, unmount } = render(<HelpfulArticlePage />);
 
     expect(screen.getByRole("heading", { level: 1, name: /Quality at Google/ })).toBeInTheDocument();
-    expect(screen.getByText("learn.helpful.length")).toBeInTheDocument();
+    const tldr = container.querySelector('[data-part="tldr"]') as HTMLElement;
+    expect(within(tldr).getByText("learn.helpful.tldr")).toBeInTheDocument();
+    expect(within(tldr).getByText("Quality at Google, summed up.")).toBeInTheDocument();
+    expect(screen.getByText("Expect to wait for the next core update.")).toBeInTheDocument();
+    // The credit: who wrote it, its facts and the original in a new tab.
+    const credit = container.querySelector('[data-part="credit"]') as HTMLElement;
+    expect(within(credit).getByText("learn.helpful.writtenBy")).toBeInTheDocument();
+    expect(within(credit).getByText("learn.helpful.length")).toBeInTheDocument();
+    expect(within(credit).getByRole("link", { name: /learn\.helpful\.readOn/ })).toHaveAttribute("target", "_blank");
+    // The article's text, below the credit, in the language it was written in.
+    const whole = container.querySelector('[data-part="whole-article"]') as HTMLElement;
+    expect(credit.compareDocumentPosition(whole) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(whole).getByRole("heading", { level: 2, name: "The four pillars of quality" })).toBeInTheDocument();
+    expect(within(whole).getByText("Quality is judged on the whole site, as Google says.")).toBeInTheDocument();
+    expect(whole).toHaveAttribute("lang", "en");
+    expect(screen.getByRole("link", { name: "news.story.askHakken" })).toHaveAttribute("href", expect.stringMatching(/^\/app\/assistant\?ask=/));
     expect(screen.getByRole("link", { name: /learn\.helpful\.back/ })).toHaveAttribute("href", "/app/helpful-content");
     const more = screen.getByRole("region", { name: "learn.helpful.moreOn" });
     expect(within(more).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/app/helpful-content/helpful_3", "/app/helpful-content/helpful_4"]);

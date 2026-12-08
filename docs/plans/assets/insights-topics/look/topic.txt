@@ -1,0 +1,21 @@
+# Insights → Topical Authority → a topic — the approved look (board "topic" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Apps
+  page-header: ‹the record's name›
+figures
+  figure: Subtopics on page one →
+  figure: Keywords you rank for →
+  figure: Your pages with no links in →
+  figure: AI Overviews quoting you →
+chart-card: The seven parts of topical authority
+chart-card: Who covers each subtopic
+from-to-grid
+settings-card: What to do
+  step-list
+table: Target | Change | Address | Their page | Missed | Priority
+  table-bar: The pages you need
+  table-controls
+    search: Search keywords…
+    filter: Priority

@@ -1,0 +1,850 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-05T16:00:00Z"
+ },
+ "title": "Clients do their own setup",
+ "launch": {
+  "view": "canvas",
+  "page": "mix"
+ },
+ "pages": [
+  {
+   "id": "ways",
+   "name": "The three ways"
+  },
+  {
+   "id": "mix",
+   "name": "The mix"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Your websites · Add and remove your websites",
+   "is_interactive": true
+  },
+  "Add.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Your websites · Add a website",
+   "is_interactive": true
+  },
+  "SettingUp.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Your websites · A new website being set up",
+   "is_interactive": true
+  },
+  "Remove.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Your websites · Remove a website",
+   "is_interactive": true
+  },
+  "Names.dc.html": {
+   "x": 0,
+   "y": 9125,
+   "w": 1440,
+   "h": 1164,
+   "title": "Way 3 · Settings · Names and profile",
+   "is_interactive": true
+  },
+  "Countries.dc.html": {
+   "x": 1520,
+   "y": 9125,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 3 · Settings · Countries",
+   "is_interactive": true
+  },
+  "Searches.dc.html": {
+   "x": 3040,
+   "y": 9125,
+   "w": 1440,
+   "h": 1026,
+   "title": "Way 3 · Settings · Tracked searches",
+   "is_interactive": true
+  },
+  "SearchAdd.dc.html": {
+   "x": 0,
+   "y": 11709,
+   "w": 1440,
+   "h": 1000,
+   "title": "Every way · Add a search",
+   "is_interactive": true
+  },
+  "Rivals.dc.html": {
+   "x": 4560,
+   "y": 9125,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 3 · Settings · Tracked websites",
+   "is_interactive": true
+  },
+  "RivalAdd.dc.html": {
+   "x": 1520,
+   "y": 11709,
+   "w": 1440,
+   "h": 1000,
+   "title": "Every way · Track a website",
+   "is_interactive": true
+  },
+  "RivalMove.dc.html": {
+   "x": 3040,
+   "y": 11709,
+   "w": 1440,
+   "h": 1000,
+   "title": "Every way · Compare with another of yours",
+   "is_interactive": true
+  },
+  "Classes.dc.html": {
+   "x": 6080,
+   "y": 9125,
+   "w": 1440,
+   "h": 1026,
+   "title": "Way 3 · Settings · Classifications",
+   "is_interactive": true
+  },
+  "ClassStart.dc.html": {
+   "x": 4560,
+   "y": 11709,
+   "w": 1440,
+   "h": 1000,
+   "title": "Every way · Start from a suggestion",
+   "is_interactive": true
+  },
+  "ClassEdit.dc.html": {
+   "x": 6080,
+   "y": 11709,
+   "w": 1440,
+   "h": 1398,
+   "title": "Every way · Change a Classification",
+   "is_interactive": true
+  },
+  "ClassPages.dc.html": {
+   "x": 7600,
+   "y": 11709,
+   "w": 1440,
+   "h": 2227,
+   "title": "Every way · Classify pages",
+   "is_interactive": true
+  },
+  "ClassRemove.dc.html": {
+   "x": 9120,
+   "y": 11709,
+   "w": 1440,
+   "h": 1000,
+   "title": "Every way · Remove a Classification",
+   "is_interactive": true
+  },
+  "Collection.dc.html": {
+   "x": 7600,
+   "y": 9125,
+   "w": 1440,
+   "h": 1123,
+   "title": "Way 3 · Settings · Collection",
+   "is_interactive": true
+  },
+  "Company.dc.html": {
+   "x": 0,
+   "y": 14916,
+   "w": 1440,
+   "h": 1000,
+   "title": "Settings · Your company",
+   "is_interactive": true
+  },
+  "Team.dc.html": {
+   "x": 1520,
+   "y": 14916,
+   "w": 1440,
+   "h": 1000,
+   "title": "Settings · Team Members",
+   "is_interactive": true
+  },
+  "TeamInvite.dc.html": {
+   "x": 3040,
+   "y": 14916,
+   "w": 1440,
+   "h": 1000,
+   "title": "Settings · Invite someone",
+   "is_interactive": true
+  },
+  "TeamChange.dc.html": {
+   "x": 4560,
+   "y": 14916,
+   "w": 1440,
+   "h": 1000,
+   "title": "Settings · Change someone",
+   "is_interactive": true
+  },
+  "W1Site.dc.html": {
+   "x": 0,
+   "y": 2720,
+   "w": 1440,
+   "h": 2140,
+   "title": "Way 1 · Settings · ronins.co.uk",
+   "is_interactive": true
+  },
+  "W1Searches.dc.html": {
+   "x": 1520,
+   "y": 2720,
+   "w": 1440,
+   "h": 1019,
+   "title": "Way 1 · Visibility · Tracked searches",
+   "is_interactive": true
+  },
+  "W1Rivals.dc.html": {
+   "x": 3040,
+   "y": 2720,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 1 · Visibility · Tracked websites",
+   "is_interactive": true
+  },
+  "W1Classes.dc.html": {
+   "x": 4560,
+   "y": 2720,
+   "w": 1440,
+   "h": 1012,
+   "title": "Way 1 · Visibility · Classifications",
+   "is_interactive": true
+  },
+  "W2Site.dc.html": {
+   "x": 0,
+   "y": 5840,
+   "w": 1440,
+   "h": 2305,
+   "title": "Way 2 · Settings · ronins.co.uk",
+   "is_interactive": true
+  },
+  "W2Searches.dc.html": {
+   "x": 1520,
+   "y": 5840,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 2 · Settings · Tracked searches",
+   "is_interactive": true
+  },
+  "W2Rivals.dc.html": {
+   "x": 3040,
+   "y": 5840,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 2 · Settings · Tracked websites",
+   "is_interactive": true
+  },
+  "W2Classes.dc.html": {
+   "x": 4560,
+   "y": 5840,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 2 · Settings · Classifications",
+   "is_interactive": true
+  },
+  "MixSite.dc.html": {
+   "x": 0,
+   "y": 1420,
+   "w": 1440,
+   "h": 2334,
+   "title": "The mix · Settings · ronins.co.uk",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixClasses.dc.html": {
+   "x": 1520,
+   "y": 1420,
+   "w": 1440,
+   "h": 1000,
+   "title": "The mix · Settings · Classifications",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixClassEdit.dc.html": {
+   "x": 3040,
+   "y": 1420,
+   "w": 1440,
+   "h": 1398,
+   "title": "The mix · Settings · Change a Classification",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixClassRemove.dc.html": {
+   "x": 4560,
+   "y": 1420,
+   "w": 1440,
+   "h": 1000,
+   "title": "The mix · Settings · Remove a Classification",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixClassPages.dc.html": {
+   "x": 6080,
+   "y": 1420,
+   "w": 1440,
+   "h": 2146,
+   "title": "The mix · Settings · Classify pages",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixSearches.dc.html": {
+   "x": 0,
+   "y": 4734,
+   "w": 1440,
+   "h": 1019,
+   "title": "The mix · Visibility · Tracked searches",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixSearchAdd.dc.html": {
+   "x": 1520,
+   "y": 4734,
+   "w": 1440,
+   "h": 1000,
+   "title": "The mix · Visibility · Add a search",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixRivals.dc.html": {
+   "x": 3040,
+   "y": 4734,
+   "w": 1440,
+   "h": 1000,
+   "title": "The mix · Visibility · Tracked websites",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixRivalAdd.dc.html": {
+   "x": 4560,
+   "y": 4734,
+   "w": 1440,
+   "h": 1000,
+   "title": "The mix · Visibility · Track a website",
+   "is_interactive": true,
+   "page": "mix"
+  },
+  "MixRivalMove.dc.html": {
+   "x": 6080,
+   "y": 4734,
+   "w": 1440,
+   "h": 1000,
+   "title": "The mix · Visibility · Compare with another of yours",
+   "is_interactive": true,
+   "page": "mix"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Add.dc.html",
+  "SettingUp.dc.html",
+  "Remove.dc.html",
+  "W1Site.dc.html",
+  "W1Searches.dc.html",
+  "W1Rivals.dc.html",
+  "W1Classes.dc.html",
+  "W2Site.dc.html",
+  "W2Searches.dc.html",
+  "W2Rivals.dc.html",
+  "W2Classes.dc.html",
+  "Names.dc.html",
+  "Countries.dc.html",
+  "Searches.dc.html",
+  "Rivals.dc.html",
+  "Classes.dc.html",
+  "Collection.dc.html",
+  "SearchAdd.dc.html",
+  "RivalAdd.dc.html",
+  "RivalMove.dc.html",
+  "ClassStart.dc.html",
+  "ClassEdit.dc.html",
+  "ClassPages.dc.html",
+  "ClassRemove.dc.html",
+  "Company.dc.html",
+  "Team.dc.html",
+  "TeamInvite.dc.html",
+  "TeamChange.dc.html",
+  "MixSite.dc.html",
+  "MixClasses.dc.html",
+  "MixClassEdit.dc.html",
+  "MixClassRemove.dc.html",
+  "MixClassPages.dc.html",
+  "MixSearches.dc.html",
+  "MixSearchAdd.dc.html",
+  "MixRivals.dc.html",
+  "MixRivalAdd.dc.html",
+  "MixRivalMove.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "x": 0,
+   "y": -1000,
+   "text": "Clients do their own setup",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "what": {
+   "x": 0,
+   "y": -760,
+   "w": 640,
+   "size": "m",
+   "text": "A company's admin adds a website the company owns, and removes one they no longer want checked. It's a new page called Your websites, under Settings in the menu. Visibility already has a page called Websites, so Add a website and Remove could go there instead. The super admin can still do both in Admin."
+  },
+  "who": {
+   "x": 720,
+   "y": -760,
+   "w": 640,
+   "size": "m",
+   "text": "Only a company's admin sees Settings in the menu. It's called Organization there today. In the company, only they can add or remove a website. Today only the super admin can, so this is new."
+  },
+  "setup": {
+   "x": 1440,
+   "y": -760,
+   "w": 640,
+   "size": "m",
+   "text": "A website a company's admin adds is set up straight away, and nobody presses anything. That part is new. Today Auto Setup starts only when the super admin presses its button, and it fills what's empty across the whole company. For a new website that's its names, what the business does, tracked searches and tracked questions, and where it trades when its pages say. It adds no tracked websites."
+  },
+  "data": {
+   "x": 2160,
+   "y": -760,
+   "w": 640,
+   "size": "m",
+   "text": "Every row is made up for Ronins. Clicking a website opens its own settings, drawn in the rows below."
+  },
+  "addHow": {
+   "x": 0,
+   "y": -400,
+   "w": 640,
+   "size": "m",
+   "text": "The website is saved without its https:// and www. So https://www.newshop.co.uk/ becomes newshop.co.uk. The page never says if another company already has figures for it."
+  },
+  "credits": {
+   "x": 720,
+   "y": -400,
+   "w": 640,
+   "size": "m",
+   "text": "Setting up a website will use credits, and each company will have its own daily limit. Both are new. Today Auto Setup uses no credits, and every company shares one daily spending limit."
+  },
+  "removeHow": {
+   "x": 1440,
+   "y": -400,
+   "w": 640,
+   "size": "m",
+   "text": "Removing a website deletes everything the company set up for it. Rankings and AI answers already collected stay with the website."
+  },
+  "removeNew": {
+   "x": 2160,
+   "y": -400,
+   "w": 640,
+   "size": "m",
+   "text": "Today a removed website's tracked websites are left behind, and they're still checked every month. Clients still see them, under On their own on Visibility's Websites page. On this board they stop being tracked too. That part is new."
+  },
+  "clarityFault": {
+   "x": 2880,
+   "y": -400,
+   "w": 640,
+   "size": "m",
+   "text": "Today a removed website stays connected to Clarity, and its Clarity figures are still collected. This happens when the super admin removes one too. It's fixed in the same build."
+  },
+  "names": {
+   "x": 0,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "Names and profile has the same fields as Admin. Up to 5 names, one of them the main name, with any misspelling marked. What the business does takes up to 600 characters. Saving either costs nothing."
+  },
+  "countries": {
+   "x": 720,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "A client can add countries to a website, up to its limit. That's 3 unless the super admin changes it. Adding one uses no credits. Only the super admin can remove a country, as that deletes its Search Console and Google Analytics figures. Only they can change the main country too, as that deletes all the website's figures in both. Where the website is watched from, on Admin's Market page, stays with the super admin too."
+  },
+  "searches": {
+   "x": 720,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "A client can add, pause and remove the Google searches tracked for a website, up to 1,000. Admin calls them Tracked keywords. A new search is first checked at the next monthly collection, and a paused one isn't checked. Removing one takes it off this company's list only."
+  },
+  "rivals": {
+   "x": 1440,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "A client can track websites to compare with each website they own, up to that website's limit. That's 100 unless the super admin sets fewer. They can stop tracking one, or compare it with another of their websites instead. Admin's list of websites they could track isn't drawn, as Suggested competitors came off the client screens on 1 December."
+  },
+  "rivalsNew": {
+   "x": 2160,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "Today nothing stops a 101st tracked website being added, and the extras are cut at collection. On this board it's refused when it's added. Stop tracking asks first, and Admin's Remove doesn't today. Both are new."
+  },
+  "rivalsStay": {
+   "x": 2880,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "Names for tracked websites stay with the super admin. So do tracked websites that aren't compared with any website."
+  },
+  "classHow": {
+   "x": 3600,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "A client can add, change and remove a website's Classifications, up to 25. A rule says what a page's address starts with, contains or is exactly. Or it says the page is in a sitemap file. The list of types, such as Service and Product, stays with the super admin."
+  },
+  "classWins": {
+   "x": 4320,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "Admin shows Pages and Classifications through a switch. On these boards each has its own page. In Way 3 both are in the menu. In Ways 1 and 2, Classify pages opens from Classifications."
+  },
+  "classStart": {
+   "x": 5040,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "A client presses Suggest Classifications to get a start, as in Admin today. It's made from the website's sitemap files and first folders, with no AI, so it costs nothing."
+  },
+  "classRemove": {
+   "x": 5760,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "Removing a Classification works as Admin's Remove does today. Pages set to it by hand lose it too. On a conversion's own page, with Columns set to Classification, its line stays for the days already collected. Its name shows as a dash."
+  },
+  "collDay": {
+   "x": 2160,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "A client picks the day each month a website is collected, from 1 to 28. Rankings and AI answers all come in that day."
+  },
+  "sources": {
+   "x": 2880,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "A client can switch Search Console, Google Analytics, Bing Webmaster and Microsoft Clarity off and back on, for each website. Off stops collecting and keeps every figure. Switching one books no collection. The plan put each switch on its source's Connection page. Here all four sit together, beside the collection day."
+  },
+  "sourcesBack": {
+   "x": 3600,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "Back on, Search Console and Google Analytics fill in from the newest day they hold, up to 90 days back. Bing Webmaster fills in up to six months. Clarity keeps about 3 days, so it fills in only those. Connect opens the website's Connection page in Microsoft Clarity, where clients connect it today."
+  },
+  "sourcesStay": {
+   "x": 4320,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "Rankings and AI answers have no switch here. They stay with the super admin's collection switch, and so do limits and runs. A client sees only the sources Features has on for their company."
+  },
+  "rowOrg": {
+   "x": 0,
+   "y": 14236,
+   "text": "Your company and Team Members",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "company": {
+   "x": 0,
+   "y": 14476,
+   "w": 640,
+   "size": "m",
+   "text": "Your company is a new page, under Settings in the menu. A company's admin writes one line about the company. They write a longer piece in About the company. Today only the super admin can change both, and clients can't see either. The company's name stays with the super admin."
+  },
+  "companyRead": {
+   "x": 720,
+   "y": 14476,
+   "w": 640,
+   "size": "m",
+   "text": "Nothing in the app reads these two today, not even Ask Hakken. Auto Setup fills them in when they're empty."
+  },
+  "team": {
+   "x": 1440,
+   "y": 14476,
+   "w": 640,
+   "size": "m",
+   "text": "Team Members is today's page. Inviting someone and changing someone each get their own page, in place of today's pop-up with fields. The pencil opens the change page. Sending an invite again is new."
+  },
+  "invite": {
+   "x": 2160,
+   "y": 14476,
+   "w": 640,
+   "size": "m",
+   "text": "Today Invite on Team Members adds the person and sends no email. Only Invitations in Admin sends one. On this board the client's invite sends that same email."
+  },
+  "autoClassify": {
+   "x": 6480,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "Clients get the Auto Classify button once a press uses credits. Today a press uses none. Adding or removing a Classification means the next press asks again about every page not set by a rule or by hand, up to the busiest 10,000. So does changing a Classification's name, type or description. On 16 October one press asked about More Handles' 8,374 unclassified pages and cost at least $0.86."
+  },
+  "countriesFirst": {
+   "x": 1440,
+   "y": 11269,
+   "w": 640,
+   "size": "m",
+   "text": "A website with no countries yet uses the country of the place it's watched from. Today the first country added then becomes the main one. If it's a different country, every figure in Search Console and Google Analytics is deleted. The build has to stop a client's first add doing that. That part is new."
+  },
+  "billing": {
+   "x": 2880,
+   "y": -760,
+   "w": 640,
+   "size": "m",
+   "text": "The menu on these boards has no Billing or Auth Diagnostics. A company's admin sees both in the menu today. Both came from Sonae. Billing was added there on 14 September, and Auth Diagnostics on 2 June. The build takes both out of the client's menu, and their pages go too. Admin keeps its own Billing and Auth Diagnostics pages. Besides the menu, two things lead to the client's Billing page today. The eye's note sends people there when their company runs out of credits. The Dashboard under Organization links to it at the top. The build has to change both."
+  },
+  "rowWays": {
+   "x": 0,
+   "y": 1300,
+   "text": "Three ways for a website's settings",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "waysHow": {
+   "x": 0,
+   "y": 1540,
+   "w": 640,
+   "size": "m",
+   "text": "In each way, Ronins' admin does the same three jobs for ronins.co.uk. They track a search, track a website and sort pages into Classifications. Only where those jobs sit changes."
+  },
+  "waysSame": {
+   "x": 720,
+   "y": 1540,
+   "w": 640,
+   "size": "m",
+   "text": "The pages the lists open are the same in every way. They're in the row under Way 3, with what each list does."
+  },
+  "rowWay1": {
+   "x": 0,
+   "y": 2040,
+   "text": "Way 1 · The lists in Visibility",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "way1How": {
+   "x": 0,
+   "y": 2280,
+   "w": 640,
+   "size": "m",
+   "text": "Say Ronins wants to track the search “web design agency london”. Their admin opens Visibility, then Websites, then ronins.co.uk, then Tracked searches, and presses Add a search. Tracked websites and Classifications work the same way, each on its own Visibility page."
+  },
+  "way1Like": {
+   "x": 720,
+   "y": 2280,
+   "w": 640,
+   "size": "m",
+   "text": "Fan-out queries and Tracked questions, in Generative Search, were built this way on 5 December. A search or a question is added from the page that lists it."
+  },
+  "way1New": {
+   "x": 1440,
+   "y": 2280,
+   "w": 640,
+   "size": "m",
+   "text": "Tracked searches and Classifications are new pages in ronins.co.uk's menu in Visibility. Tracked websites is today's page, with Track a website added. Each tracked website's row gets a button to stop tracking it, and one to compare it with another of Ronins' websites instead. Names, what the business does, countries and collection go on ronins.co.uk's page in Settings, the first board in this row."
+  },
+  "way1Drawn": {
+   "x": 2160,
+   "y": 2280,
+   "w": 640,
+   "size": "m",
+   "text": "Each Visibility board draws the page's header and its table, with no eye or chart. Tracked websites keeps its eye and chart above the table, as today. Its Show switch and Traffic filter stay in the table's box. All four are left off its board."
+  },
+  "way1Weigh": {
+   "x": 2880,
+   "y": 2280,
+   "w": 640,
+   "size": "m",
+   "text": "It's good because you change a tracked search or website where you read its figures. It's less good because the three lists sit in three parts of ronins.co.uk's menu, under Site, Organic search and Competitors. Five sections split their figures by Classification. You'd change Classifications only in Visibility. A company with Visibility switched off in Features couldn't open any of the three."
+  },
+  "rowWay2": {
+   "x": 0,
+   "y": 5160,
+   "text": "Way 2 · One settings page for each website",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "way2How": {
+   "x": 0,
+   "y": 5400,
+   "w": 640,
+   "size": "m",
+   "text": "Say Ronins wants to track the search “web design agency london”. Their admin opens Settings, then Your websites, then ronins.co.uk, then Tracked searches, and presses Add a search."
+  },
+  "way2Page": {
+   "x": 720,
+   "y": 5400,
+   "w": 640,
+   "size": "m",
+   "text": "ronins.co.uk's page holds everything else too. What's tracked sits at the top, with a line for each list. Under it are the names, what the business does, the countries and the collection."
+  },
+  "way2Weigh": {
+   "x": 1440,
+   "y": 5400,
+   "w": 640,
+   "size": "m",
+   "text": "It's good because each website has one place, with nothing to hunt for. It's less good because the page is long, and you leave Visibility to change what it shows."
+  },
+  "rowWay3": {
+   "x": 0,
+   "y": 8445,
+   "text": "Way 3 · A menu of settings pages for each website",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "way3How": {
+   "x": 0,
+   "y": 8685,
+   "w": 640,
+   "size": "m",
+   "text": "Way 3 was drawn first, earlier on 5 December. Say Ronins wants to track the search “web design agency london”. Their admin opens Settings, then Your websites, then ronins.co.uk, then Tracked searches in the menu down the side. They press Add a search."
+  },
+  "way3Menu": {
+   "x": 720,
+   "y": 8685,
+   "w": 640,
+   "size": "m",
+   "text": "The menu down the side has seven pages. They're Names and profile, Countries, Tracked searches, Tracked websites, Classifications, Classify pages and Collection. Classify pages is in the row below."
+  },
+  "way3Changed": {
+   "x": 1440,
+   "y": 8685,
+   "w": 640,
+   "size": "m",
+   "text": "Two things changed since the first drawing. Pages is called Classify pages now, as Visibility already has a page called Pages. Tracked searches lost the three figures at its top. Its limit of 1,000 moved into the line under the table's title."
+  },
+  "way3Weigh": {
+   "x": 2160,
+   "y": 8685,
+   "w": 640,
+   "size": "m",
+   "text": "It's good because each page is short, and works like Admin's tabs for a website. It's less good because there are seven pages to look through for one website."
+  },
+  "rowShared": {
+   "x": 0,
+   "y": 10589,
+   "text": "The same in every way",
+   "kind": "title1",
+   "maxW": 6000
+  },
+  "sharedHow": {
+   "x": 0,
+   "y": 10829,
+   "w": 640,
+   "size": "m",
+   "text": "Each page in this row is drawn as it opens in Way 3. In Ways 1 and 2, Back goes to that way's list instead. In Way 1 these pages would also sit inside ronins.co.uk's menu in Visibility."
+  },
+  "mixTitle": {
+   "x": 0,
+   "y": 0,
+   "text": "The mix of Ways 1 and 2",
+   "page": "mix",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "mixHow": {
+   "x": 0,
+   "y": 240,
+   "text": "Tracked searches and Tracked websites are pages in Visibility. ronins.co.uk's names, countries and collection are on one page in Settings, and its Classifications open from that page. The three ways are on this canvas's other page, called The three ways.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "mixWeigh": {
+   "x": 720,
+   "y": 240,
+   "text": "It's good because a client changes a tracked search or tracked website on the page that shows its figures. It's less good because the two tracked lists sit in two parts of ronins.co.uk's menu, under Organic search and Competitors. A company with Visibility switched off in Features couldn't open either list.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "mixSame": {
+   "x": 1440,
+   "y": 240,
+   "text": "Adding a search, tracking a website and changing a Classification open the same pages as in the three ways. Here each one sits beside its list, and Back goes to that list.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "rowMixSettings": {
+   "x": 0,
+   "y": 740,
+   "text": "In Settings · ronins.co.uk",
+   "page": "mix",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "mixSettings": {
+   "x": 0,
+   "y": 980,
+   "text": "Say Ronins wants to change the rules for Services. Their admin opens Settings, then Your websites, then ronins.co.uk. Under Its pages they click Classifications, then Services.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "mixSiteHolds": {
+   "x": 720,
+   "y": 980,
+   "text": "ronins.co.uk's page holds its names, what the business does, its countries and what's collected and when. A line at the top says where the two tracked lists are. Under the heading Its pages, two rows open Classifications and Classify pages.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "mixClassWhy": {
+   "x": 1440,
+   "y": 980,
+   "text": "Classifications sit in Settings, not in Visibility. Visibility, Search Console, Google Analytics, Bing Webmaster and Microsoft Clarity all split their figures by them. So they're set once for the website, beside its names and countries.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "rowMixVis": {
+   "x": 0,
+   "y": 4054,
+   "text": "In Visibility · ronins.co.uk",
+   "page": "mix",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "mixVis": {
+   "x": 0,
+   "y": 4294,
+   "text": "Say Ronins wants to stop checking “web design agency surrey”. Their admin opens Visibility, then Websites, then ronins.co.uk, then Tracked searches under Organic search. They press the bin on its row.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "mixVisNew": {
+   "x": 720,
+   "y": 4294,
+   "text": "Tracked searches is a new page in ronins.co.uk's menu in Visibility. Tracked websites is today's page, with Track a website added. Each tracked website's row gets a button to stop tracking it, and one to compare it with another of Ronins' websites instead.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  },
+  "mixDrawn": {
+   "x": 1440,
+   "y": 4294,
+   "text": "The Tracked searches and Tracked websites boards draw only each page's header and its table. In the app, Tracked websites also has an eye and a chart above its table, and a Show switch and a Traffic filter in the table's box. Its board leaves all four out.",
+   "page": "mix",
+   "w": 640,
+   "size": "m"
+  }
+ },
+ "designSystems": []
+}

@@ -4,7 +4,7 @@ import { internalQuery, type QueryCtx } from "./_generated/server";
 import { moduleQuery, tenantQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { companyHolds, findMySite, listHold, myRivals, placeName, type HoldSummary, type SiteReader } from "./siteAccess";
-import { citedPagesIn, coverageOf, coverageValidator, enginesNamingIn, latestBands, latestFigures, latestListAi, linkingWebsitesOf, searchTotalOf } from "./siteFigures";
+import { citedPagesIn, coverageOf, coverageValidator, enginesNamingIn, hasFiled, latestBands, latestFigures, latestListAi, linkingWebsitesOf, searchTotalOf } from "./siteFigures";
 import { holdAiSummary, holdQuestions, holdSearches } from "./holdLists";
 import { tickedCount } from "./promptFanOut";
 import type { EngineDay } from "./utils/siteShapes";
@@ -230,6 +230,12 @@ export const getMySite = moduleQuery({
     nextRunAt: numberOrNull,
     holds: v.array(pickerHoldValidator),
     rivals: v.array(holdSummaryValidator),
+    /**
+     * The tracked websites with nothing filed yet from its place, so every chart of them leaves them out and says so
+     * (Anthony, 6 December 2026: "fix and collect … across all charts that mention tracked sites"). Judged as `checked`
+     * is for the website itself.
+     */
+    rivalsNotChecked: v.array(v.string()),
     /** Days with a ranking check, newest first: what "compare with" can offer. */
     checkDays: v.array(v.string()),
     /**
@@ -309,6 +315,11 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
     holdQuestions(ctx, holdId, 1),
     holdQuestions(ctx, holdId, 1, { activeOnly: true }),
   ]);
+  // A tracked website is checked once a day's figures are filed for it, from this website's place, as `checked` is.
+  const rivalsNotChecked: string[] = [];
+  for (const entry of rivals) {
+    if (!(await hasFiled(ctx, entry.website._id, site.place))) rivalsNotChecked.push(entry.summary.host);
+  }
   // And one for Local's numbers, kept on the list's own website (`localSummaries.ts`).
   const local = holdId
     ? await ctx.db.query("localSummaries").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).unique()
@@ -334,6 +345,7 @@ export async function readMySite(ctx: SiteReader, siteId: Id<"companyWebsites">)
     nextRunAt: site.schedule.nextRunAt,
     holds: await Promise.all(holds.map((entry) => withIcon(ctx, entry))),
     rivals: rivals.map((entry) => entry.summary),
+    rivalsNotChecked,
     checkDays: days.filter((row) => row.keywords !== undefined).map((row) => row.day),
     heldFrom: days.length < CHECK_DAYS ? days.at(-1)?.day ?? null : null,
     counts: {

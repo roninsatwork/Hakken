@@ -154,7 +154,18 @@ export const TEAM_AGENTS: Record<InsightsRole, { name: string; description: stri
   INSIGHTS_EDITOR: { name: "Insights: Editor", description: "Checks every figure, comparison and claim before a customer sees it, and tells real change from chance." },
   INSIGHTS_REPORT_WRITER: { name: "Insights: Report Writer", description: "Writes the weekly brief, the monthly report and the quarterly board report from the week's findings." },
   INSIGHTS_STRUCTURE: { name: "Insights: Site structure reviewer", description: "Writes the site structure review: how the website's pages are laid out, which share keywords on Google and what to change, page by page, with a plan in order." },
+  INSIGHTS_TOPICAL_AUTHORITY: { name: "Insights: Topical Authority specialist", description: "Maps a topic's keywords into subtopics, picks the main page and the page for each subtopic, and writes what to do against the tracked websites' pages. Reads the Reading room's Topical Authority articles each time it works, so a new article there teaches it." },
+  INSIGHTS_SEO_REPORT: { name: "Insights: SEO Report Agent", description: "Writes each owned website's SEO Report once a month: gathers the last 30 days from every section's saved figures, then writes the summary from those figures alone. Never asks Google." },
 };
+
+/**
+ * The Topical Authority specialist's spend limit for one topic's advice, as first made: changed in Admin → Agents. It
+ * reads every Reading room article on the subject twice a run (topical-authority-agent-2026-12-06.md).
+ */
+export const TOPICAL_LIMIT_USD = 3;
+
+/** The SEO Report Agent's spend limit for one website's report, as first made: changed in Admin → Agents. It writes one summary, asked again at most twice. */
+export const SEO_REPORT_LIMIT_USD = 1;
 
 /** The Head of Strategy's spend limit for one website's run, as first made: changed in Admin → Agents (I18). */
 export const LEAD_LIMIT_USD = 2;

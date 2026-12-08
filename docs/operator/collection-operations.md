@@ -5,14 +5,14 @@ feature_area: collection and saved-chain operations
 audience: operators
 source_repository: roninsatwork/Hakken
 source_path: docs/operator/collection-operations.md
-last_reviewed: '2026-11-30T16:03:44+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
 status: Needs review
 ---
 # Data Collection Operations
 
 > **Product:** Hakken · **Document type:** operator runbook · **Feature area:** collection and saved-chain operations
-> **Reviewed:** 30 November 2026, 16:03:44 GMT (Europe/London)
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
 > **Source path:** `docs/operator/collection-operations.md` · **Status:** Needs review
 
 
@@ -88,9 +88,25 @@ For implementation, see [Data Collection Operations](../developer/collection-ope
 Those retention descriptions and local tests are not evidence of a deployed
 collection, live cutover completion or supplier acceptance.
 
-## Insights uses the shared chain machinery
+## Retired Insights and structure chains
 
-Current `collectionSteps` also dispatches the INSIGHTS chain to `insightsRunWorker.continueRun`. This is a separate analysis workflow using the same saved booking/watch mechanism, not an additional supplier purchase type. Its stage results and publication guards are documented in [Insights Findings](../developer/insights-findings.md#durable-refresh-recovery-and-source-generations). A section can keep earlier successful outputs while ending failed when any required stage remains unfinished. Do not use a saved weekly report alone as proof that the entire section refreshed. No chain was started, resumed or cancelled during this source review.
+Availability and dispatch were checked on the review date above. The older
+`INSIGHTS` and `STRUCTURE` chains no longer run the analysis described in the
+[earlier Insights guide](../developer/insights-findings.md). In
+`convex/collectionSteps.ts:stepFunction`, both dispatch to
+`insightsRetired.retiredStep`. That mutation reads at most 200 open bookings
+from `collectionSteps.by_open_booked` and closes matching retired chains with
+a reason. This bounded read is not proof that every old booking has closed.
+Do not restart an old chain to produce a weekly report.
+
+`insightsRetired.closeRetiredRun` marks an agent run started, then finishes it
+with SUCCESS and a summary explaining the removal. Here SUCCESS means the
+retirement handler finished; it does not mean an analysis or report was
+produced. The Insights specialists still write for the eye. Saved tables
+remain. New Topical Authority code in the working tree needs a separate
+review; these retired-chain rules do not describe that new pipeline.
+No queue or live run was inspected or changed. Other recovery sections in
+this runbook have not been fully revalidated.
 
 ## Monthly website collection: current local changes
 

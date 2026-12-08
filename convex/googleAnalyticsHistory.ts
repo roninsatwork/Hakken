@@ -12,7 +12,7 @@ import { RUN_DAY_MS, afterTheHour } from "./googleAnalyticsBudget";
 import { fillStepKey, fillReachedOf, withoutReached } from "./googleAnalyticsFillAfter";
 import { shiftDay } from "./searchConsoleDays";
 import { coverageOf, filledLists, withCoverage } from "./googleAnalyticsCoverage";
-import { dayDevice, historyFloors, homeOf, monthOfWeek, pointsBetween, type Grain } from "./utils/analyticsHistory";
+import { dayDevice, dayFloorOf, historyFloors, homeOf, monthOfWeek, pointsBetween, type Grain } from "./utils/analyticsHistory";
 import { monthStart, weekStart } from "./utils/searchConsolePacks";
 
 /**
@@ -94,9 +94,10 @@ async function addIntoRecord(ctx: MutationCtx, holdId: HoldId, list: DayFactList
 }
 
 /**
- * The past rolled on, a batch at a time (SF2): channel days past 90 into their
- * weeks, total days past 90 gone, weeks past a year into their months, months
- * past two years gone. Schedules itself again until nothing is left to roll.
+ * The past rolled on, a batch at a time (SF2): a day fact's days past 92 into
+ * their weeks (the day totals' past 183, 7 December 2026: `dayFloorOf`), a
+ * days-only list's gone, weeks past a year into their months, months past two
+ * years gone. Schedules itself again until nothing is left to roll.
  *
  * One list and device a call, `ROLL_PER_CALL` records (collection-reliability-plan.md,
  * RR3): six lists' hundred days each, every device mixed, read every week and
@@ -113,16 +114,18 @@ export const rollHistory = internalMutation({
       return null;
     };
 
-    // A day fact's days past 90, for one device: into their weeks (or months, or gone), a day's every part together.
+    // A day fact's days past its line (92, or the day totals' 183), for one device: into their weeks (or months, or gone),
+    // a day's every part together.
     for (const list of DAY_FACT_LISTS) {
+      const dayFloor = dayFloorOf(list, args.newest);
       const first = await ctx.db
         .query("googleAnalyticsDays")
-        .withIndex("by_hold_list_day_device", (q) => q.eq("companyWebsiteId", holdId).eq("list", list).lt("day", floors.day))
+        .withIndex("by_hold_list_day_device", (q) => q.eq("companyWebsiteId", holdId).eq("list", list).lt("day", dayFloor))
         .first();
       if (!first) continue;
       const days = await ctx.db
         .query("googleAnalyticsDays")
-        .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", holdId).eq("list", list).eq("device", first.device).lt("day", floors.day))
+        .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", holdId).eq("list", list).eq("device", first.device).lt("day", dayFloor))
         .take(ROLL_PER_CALL);
       const groups = new Map<string, { home: { grain: Grain; start: string } | null; parts: PackedPart[] }>();
       for (const day of days) {
@@ -220,13 +223,18 @@ export async function readDayPoints(
   const points = pointsBetween(from, to, newest);
   const byKey = new Map<string, ListRow[]>();
   const add = (grain: Grain, start: string, rows: readonly ListRow[]) => byKey.set(`${grain}|${start}`, [...(byKey.get(`${grain}|${start}`) ?? []), ...rows]);
-  const firstDay = points.find((point) => point.grain === "day")?.start;
+  // The day totals keep their days past the 92 (183, `dayFloorOf`): each such day adds into its week's point, beside
+  // what was rolled into the week before 7 December 2026, so no day is counted twice and the points stay the same.
+  const firstDay = list === "total" ? points[0]?.start : points.find((point) => point.grain === "day")?.start;
   if (firstDay) {
     const days = await ctx.db
       .query("googleAnalyticsDays")
       .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", holdId).eq("list", list).eq("device", device).gte("day", firstDay).lte("day", to))
       .take(POINT_RECORDS_READ);
-    for (const day of days) add("day", day.day, unpackPart(day as PackedPart));
+    for (const day of days) {
+      if (day.day >= floors.day) add("day", day.day, unpackPart(day as PackedPart));
+      else add("week", weekStart(day.day), unpackPart(day as PackedPart));
+    }
   }
   for (const grain of ["week", "month"] as const) {
     const starts = points.filter((point) => point.grain === grain).map((point) => point.start);

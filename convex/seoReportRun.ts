@@ -1,0 +1,242 @@
+"use node";
+
+import { v } from "convex/values";
+import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { internalAction, type ActionCtx } from "./_generated/server";
+import { ask, type AskRun } from "./insightsAsk";
+import type { TeamMember } from "./insightsTeam";
+import { failureSummary } from "./roleRuns";
+import { finishRun } from "./searchConsoleAgentRun";
+import { gatherAnalytics } from "./seoReportGatherAnalytics";
+import { gatherHealth } from "./seoReportGatherHealth";
+import { gatherMarket } from "./seoReportGatherMarket";
+import { gatherSearch } from "./seoReportGatherSearch";
+import { ROWS_A_WRITE, STAGGER_MS } from "./seoReports";
+import { briefFor } from "./utils/insightBriefs";
+import { GROUND_RULES } from "./utils/insightTeam";
+import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, SEO_REPORT_ROLE, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
+import { checkSummary, keepable, SEO_REPORT_FIXED, SUMMARY_READING_AGE, summaryDays, summaryFacts, summaryPrompt, type CheckedSummary, type SummaryUpdate } from "./utils/seoReportSummary";
+import { MOST_READING_AGE } from "./utils/writingRules";
+import { appError } from "./utils/appError";
+
+/**
+ * The Insights: SEO Report Agent's run (docs/plans/active/insights-seo-report-plan-2026-12-07.md, phases 4 to 6).
+ *
+ * Its row on Admin's Schedules starts `runSeoReportsNow`, which gives every owned website due its report a run of its
+ * own, a few seconds apart. Each website's run has two steps, each booking the next:
+ *
+ * 1. **Gathering** (`gatherStep`): code reads each part's figures from where its section keeps them. The report never
+ *    asks Google (R14). It saves the parts and the table rows.
+ * 2. **The summary** (`summaryStep`): the agent writes the executive summary from the gathered figures alone. Every
+ *    figure it names is keyed and filled in from what was gathered, and a summary at fault is asked for again. Only a
+ *    summary that passes writes the report (I6).
+ *
+ * It runs in Node, as every Insights writer does: the model's library asks for a key in Convex's own runtime, and the
+ * first real report failed three times on that (7 December 2026).
+ */
+
+/** How many times the summary is asked again for what broke a rule. */
+const AGAIN = 2;
+const SUMMARY_LIMIT_MS = 3 * 60 * 1000;
+const SUMMARY_TOKENS = 6_000;
+
+const today = () => new Date().toISOString().slice(0, 10);
+const plural = (count: number, one: string, many: string) => `${count.toLocaleString("en-GB")} ${count === 1 ? one : many}`;
+
+/** The run the schedule or Run starts: one report run for each owned website due one this month. */
+export const runSeoReportsNow = internalAction({
+  args: { runId: v.id("agentRuns"), workflowExecutionId: v.optional(v.id("workflowExecutions")) },
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    await ctx.runMutation(internal.roleRuns.markRunStarted, { runId: args.runId });
+    try {
+      const runDay = today();
+      const month = runDay.slice(0, 7);
+      const due: Array<{ companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; host: string }> = await ctx.runQuery(internal.seoReports.dueWebsites, { month });
+      if (due.length === 0) {
+        await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `No website is due its SEO Report for ${month}: each owned website of a company with Insights on has one written or being written.`);
+        return null;
+      }
+      await ctx.runMutation(internal.roleRuns.recordObservation, {
+        runId: args.runId,
+        text: `${plural(due.length, "website is", "websites are")} due an SEO Report for ${month}: ${due.map((site) => site.host).join(", ")}. Each gets a run of its own.`,
+      });
+      let started = 0;
+      for (const [index, site] of due.entries()) {
+        const runId: Id<"agentRuns"> | null = await ctx.runMutation(internal.seoReports.startReport, { companyWebsiteId: site.companyWebsiteId, runDay, delayMs: index * STAGGER_MS });
+        if (runId) started += 1;
+        await ctx.runMutation(internal.roleRuns.logRunLine, {
+          runId: args.runId,
+          companyId: site.companyId,
+          heading: site.host,
+          detail: runId ? "Its report's run started." : "Not started: its report was started meanwhile, or the agent was switched off.",
+          failed: false,
+        });
+      }
+      await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `Started the SEO Report for ${plural(started, "website", "websites")}: ${due.map((site) => site.host).join(", ")}.`);
+    } catch (error: unknown) {
+      await finishRun(ctx, args.runId, args.workflowExecutionId, "FAILED", failureSummary(error));
+    }
+    return null;
+  },
+});
+
+const stepArgs = { reportId: v.id("reports"), runId: v.id("agentRuns"), workflowExecutionId: v.optional(v.id("workflowExecutions")) };
+type StepArgs = { reportId: Id<"reports">; runId: Id<"agentRuns">; workflowExecutionId?: Id<"workflowExecutions"> };
+/** What a step reads of its report (`seoReports.reportForStep`). */
+type HeldReport = {
+  report: { _id: Id<"reports">; companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; websiteId: Id<"websites">; runDay: string; status: string; body?: SeoReportBody };
+  host: string;
+} | null;
+
+async function fail(ctx: ActionCtx, args: StepArgs, problem: string): Promise<null> {
+  await ctx.runMutation(internal.seoReports.markFailed, { reportId: args.reportId, problem });
+  await finishRun(ctx, args.runId, args.workflowExecutionId, "FAILED", problem);
+  return null;
+}
+
+/** Step 1: every part's figures, read from where each section keeps them. */
+export const gatherStep = internalAction({
+  args: stepArgs,
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    await ctx.runMutation(internal.roleRuns.markRunStarted, { runId: args.runId });
+    const held: HeldReport = await ctx.runQuery(internal.seoReports.reportForStep, { reportId: args.reportId });
+    if (!held) return await fail(ctx, args, "The report or its website is gone, so nothing was gathered.");
+    const { report, host } = held;
+    const line = async (heading: string, detail: string, failed = false) => {
+      await ctx.runMutation(internal.roleRuns.logRunLine, { runId: args.runId, companyId: report.companyId, heading, detail, failed });
+    };
+    try {
+      // A step started again (a lost action) starts its rows afresh.
+      while (!(await ctx.runMutation(internal.seoReports.clearRows, { reportId: args.reportId })));
+      const dates = reportDates(report.runDay);
+      // One set of whole weeks for every weekly chart, held by both sources: Search Console's newest day is a day or two
+      // behind the report's last, and Tracked pages draws its weeks and Google Analytics' side by side (8 December 2026).
+      const google = await ctx.runQuery(internal.seoReportGatherSearch.searchTarget, { companyWebsiteId: report.companyWebsiteId });
+      const weeksTo = SEARCH_CONSOLE_ENDS_ON_NEWEST && google && google.newestDay < dates.to ? google.newestDay : dates.to;
+      const weeks = reportWeeks(weeksTo);
+      const input: GatherInput = { companyId: report.companyId, companyWebsiteId: report.companyWebsiteId, websiteId: report.websiteId, host, dates, weeks };
+      await line("The report's dates", `${dates.from} to ${dates.to}, against ${dates.beforeFrom} to ${dates.beforeTo}. Its 13 weeks run ${weeks[0]} to ${shiftDay(weeks.at(-1) ?? weeks[0], 6)}.`);
+
+      const part = async <T>(name: string, gather: () => Promise<T>, said: (slice: T) => string): Promise<T> => {
+        try {
+          const slice = await gather();
+          await line(name, said(slice));
+          return slice;
+        } catch (error) {
+          throw appError("UPSTREAM_FAILURE", `${name}: ${failureSummary(error)}`);
+        }
+      };
+      const search = await part("Search Console", () => gatherSearch(ctx, input), (slice) => slice.connected
+        ? `Ends on ${slice.searchConsoleTo ?? dates.to}. ${plural(slice.pagesMoved.up, "page", "pages")} up, ${plural(slice.pagesMoved.down, "page", "pages")} down, ${plural(slice.keywordsMoved.won, "search", "searches")} won and ${plural(slice.keywordsMoved.lost, "search", "searches")} lost, ${plural(slice.quickWins.count.now, "quick win", "quick wins")}, ${plural(slice.trackedPages.pages, "tracked page", "tracked pages")}.`
+        : "Not connected, so its parts say so.");
+      const analytics = await part("Google Analytics", () => gatherAnalytics(ctx, input), (slice) => slice.connected
+        ? `${plural(slice.performance.length, "day", "days")} of totals, ${plural(slice.leads.channels.length, "channel", "channels")} with conversions.`
+        : "Not connected, so its parts say so.");
+      const market = await part("Visibility and Generative Search", () => gatherMarket(ctx, input), (slice) => `${plural(slice.leaderboards.length, "website", "websites")} on the leaderboards. ${slice.aiSearches ? `${plural(slice.aiAnswers.questions, "tracked AI search", "tracked AI searches")}, ${plural(slice.aiAnswers.checks.length, "check", "checks")}.` : "No tracked AI searches."}`);
+      const health = await part("Site health, Microsoft Clarity and Google updates", () => gatherHealth(ctx, input), (slice) => `${plural(slice.siteHealth.audits.length, "site audit", "site audits")}, ${slice.siteHealth.notIndexed === null ? "no page checked with Google yet" : `${plural(slice.siteHealth.notIndexed, "page", "pages")} not indexed`}, ${plural(slice.coreUpdates.length, "core update", "core updates")}. ${slice.clarity ? "Microsoft Clarity connected." : "Microsoft Clarity not connected."}`);
+
+      const body = assembleBody(input, search, analytics, market, health);
+      await ctx.runMutation(internal.seoReports.saveGathered, { reportId: args.reportId, body });
+      const rows: ReportRow[] = [...search.rows, ...analytics.rows, ...market.rows, ...health.rows];
+      const placed = placeRows(rows);
+      for (let first = 0; first < placed.length; first += ROWS_A_WRITE) {
+        await ctx.runMutation(internal.seoReports.saveRows, { reportId: args.reportId, rows: placed.slice(first, first + ROWS_A_WRITE) });
+      }
+      const cut = body.cutParts ?? [];
+      await line("Saved the parts", `${plural(placed.length, "table row", "table rows")} across the report's tables.${cut.length ? ` Kept the biggest of a longer list in: ${cut.join(", ")}.` : ""}`);
+      await ctx.scheduler.runAfter(0, internal.seoReportRun.summaryStep, args);
+      return null;
+    } catch (error) {
+      await line("Gathering stopped", failureSummary(error), true);
+      return await fail(ctx, args, `${host}'s SEO Report couldn't be gathered: ${failureSummary(error)}`);
+    }
+  },
+});
+
+/** Each table's rows numbered in the order they came, table by table. */
+function placeRows(rows: readonly ReportRow[]): Array<{ at: number; row: ReportRow }> {
+  const next = new Map<string, number>();
+  return rows.map((row) => {
+    const at = next.get(row.part) ?? 0;
+    next.set(row.part, at + 1);
+    return { at, row };
+  });
+}
+
+/**
+ * The prompt again, with the best answer so far to mend: a paragraph that broke no rule is kept as it was. With no
+ * answer to mend (none came back as a list), only what went wrong is said.
+ */
+const askedAgain = (prompt: string, keyed: readonly string[], faults: readonly string[]) => {
+  const said = faults.slice(0, 30).join("\n");
+  if (keyed.length === 0) return `${prompt}\n\nYour last answer broke these rules. Write it again, fixing each:\n${said}`;
+  return [
+    prompt,
+    `Your best answer so far is below. It broke these rules:\n${said}`,
+    "Mend only the paragraphs named. Keep every other paragraph word for word.",
+    JSON.stringify({ paragraphs: keyed }),
+  ].join("\n\n");
+};
+
+/** Whether a try beats the best so far: one that may be kept, then one with paragraphs, then the fewer faults. */
+function betterSummary(tried: CheckedSummary, best: CheckedSummary): boolean {
+  if (keepable(tried) !== keepable(best)) return keepable(tried);
+  if ((tried.paragraphs === null) !== (best.paragraphs === null)) return tried.paragraphs !== null;
+  return best.paragraphs === null || tried.faults.length < best.faults.length;
+}
+
+/** Step 2: the executive summary, from the gathered figures alone, then the report is written. */
+export const summaryStep = internalAction({
+  args: stepArgs,
+  returns: v.null(),
+  handler: async (ctx, args): Promise<null> => {
+    const held: HeldReport = await ctx.runQuery(internal.seoReports.reportForStep, { reportId: args.reportId });
+    if (!held?.report.body) return await fail(ctx, args, "The report's gathered parts are gone, so no summary was written.");
+    const { report, host } = held;
+    const body: SeoReportBody = held.report.body;
+    const line = async (heading: string, detail: string, failed = false) => {
+      await ctx.runMutation(internal.roleRuns.logRunLine, { runId: args.runId, companyId: report.companyId, heading, detail, failed });
+    };
+    try {
+      const member: TeamMember | null = await ctx.runQuery(internal.seoReports.agentMember, {});
+      if (!member) return await fail(ctx, args, "The Insights: SEO Report Agent isn't made, so no summary was written.");
+      const updates: SummaryUpdate[] = await ctx.runQuery(internal.seoReportGatherHealth.updatesForSummary, { ids: body.coreUpdates });
+      const facts = summaryFacts(body);
+      const days = summaryDays(body, updates);
+      const system = [briefFor(SEO_REPORT_ROLE, member.instructions), GROUND_RULES, SEO_REPORT_FIXED].join("\n\n");
+      const prompt = summaryPrompt(body, host, facts, updates);
+      const run: AskRun = { runId: args.runId, companyId: report.companyId, host };
+      let best: CheckedSummary = { paragraphs: null, keyed: [], faults: ["No answer came back."], overAim: [] };
+      // Whether the model answered at all, on any try: a model that couldn't be asked never broke a rule.
+      let answered = false;
+      for (let attempt = 0; attempt <= AGAIN && (attempt === 0 || best.faults.length > 0); attempt += 1) {
+        let checked: typeof best;
+        try {
+          const answer = await ask(ctx, run, member, attempt === 0 ? "the SEO Report's summary" : `the SEO Report's summary, try ${attempt + 1}`, system, attempt === 0 ? prompt : askedAgain(prompt, best.keyed, best.faults), SUMMARY_LIMIT_MS, undefined, false, "LOW", SUMMARY_TOKENS);
+          answered = true;
+          checked = checkSummary(answer, facts, days);
+        } catch (error) {
+          checked = { paragraphs: null, keyed: [], faults: [failureSummary(error)], overAim: [] };
+        }
+        if (betterSummary(checked, best)) best = checked;
+        if (checked.faults.length) await line(`Summary, try ${attempt + 1}, sent back`, checked.faults.slice(0, 12).join(" "), true);
+      }
+      if (!answered) return await fail(ctx, args, `${host}'s SEO Report wasn't written: the model couldn't be asked for its summary. ${best.faults.slice(0, 3).join(" ")}`);
+      if (!best.paragraphs || !keepable(best)) {
+        return await fail(ctx, args, `${host}'s SEO Report wasn't written: its summary broke the rules ${AGAIN + 1} times. ${best.faults.slice(0, 6).join(" ")}`);
+      }
+      if (best.overAim.length) await line(`Summary kept over age ${SUMMARY_READING_AGE}`, `Under the checks' line of ${MOST_READING_AGE} after ${AGAIN + 1} tries. ${best.overAim.join(" ")}`);
+      await ctx.runMutation(internal.seoReports.markWritten, { reportId: args.reportId, paragraphs: best.paragraphs });
+      await ctx.scheduler.runAfter(0, internal.seoReports.clearOldReports, {});
+      const costUsd: number = await ctx.runQuery(internal.roleRuns.readRunCost, { runId: args.runId });
+      await line("The summary", best.paragraphs.join("\n\n"));
+      await finishRun(ctx, args.runId, args.workflowExecutionId, "SUCCESS", `Wrote ${host}'s SEO Report for ${body.dates.from} to ${body.dates.to}, its summary in ${plural(best.paragraphs.length, "paragraph", "paragraphs")}, for $${costUsd.toFixed(4)}.`);
+      return null;
+    } catch (error) {
+      return await fail(ctx, args, `${host}'s SEO Report wasn't written: ${failureSummary(error)}`);
+    }
+  },
+});

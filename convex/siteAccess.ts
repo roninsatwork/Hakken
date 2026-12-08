@@ -2,6 +2,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import type { TenantQueryCtx } from "./tenantFunctions";
 import { getActiveCompanyId } from "./authz";
+import { readFanOutLimits } from "./fanOutLimits";
+import { SEO_COMPETITORS_PER_WEBSITE } from "./seoCollectionPolicy";
 import { appError } from "./utils/appError";
 import { DEFAULT_LOCATION_CODE, findSeoLocation } from "./utils/seoLocations";
 import { isTrackedHold, listOwnerHold } from "./utils/websitePairing";
@@ -88,12 +90,8 @@ export function byHoldOrder(left: { summary: HoldSummary }, right: { summary: Ho
   return left.summary.host.localeCompare(right.summary.host);
 }
 
-/** Every website a company holds, owned and watched, each with its summary, in list order. */
-export async function companyHolds(ctx: Reader, companyId: Id<"companies">): Promise<CompanyHold[]> {
-  const holds = await ctx.db
-    .query("companyWebsites")
-    .withIndex("by_company", (q) => q.eq("companyId", companyId))
-    .take(MAX_HOLDS);
+/** Each hold with its website and summary, for holds read together with the websites they name. */
+async function holdRows(ctx: Reader, holds: readonly Doc<"companyWebsites">[]): Promise<CompanyHold[]> {
   const websites = new Map<Id<"websites">, Doc<"websites">>();
   for (const website of await Promise.all(holds.map((hold) => ctx.db.get(hold.websiteId)))) {
     if (website) websites.set(website._id, website);
@@ -121,6 +119,31 @@ export async function companyHolds(ctx: Reader, companyId: Id<"companies">): Pro
   return rows.sort(byHoldOrder);
 }
 
+/** Every website a company holds, owned and watched, each with its summary, in list order. */
+export async function companyHolds(ctx: Reader, companyId: Id<"companies">): Promise<CompanyHold[]> {
+  const holds = await ctx.db
+    .query("companyWebsites")
+    .withIndex("by_company", (q) => q.eq("companyId", companyId))
+    .take(MAX_HOLDS);
+  return await holdRows(ctx, holds);
+}
+
+/**
+ * The websites tracked against one of the company's own, as holds, first tracked first: every one the monthly check
+ * collects (`competitorsPerSite`, read as `seoCollection.ts` reads it), never a smaller number of its own. Brand
+ * radar, ChatGPT's reading and Web mentions read only the first 4 until 7 December 2026, and every screen's group was
+ * cut from the company's first 200 holds (Anthony: "what is the point of tracking a website if we don't track it",
+ * then "the cap is the number of tracked websites").
+ */
+export async function trackedHoldsAgainst(ctx: Reader, hold: Doc<"companyWebsites">): Promise<Doc<"companyWebsites">[]> {
+  const { competitorsPerSite } = await readFanOutLimits(ctx, hold.companyId, hold._id);
+  const holds = await ctx.db
+    .query("companyWebsites")
+    .withIndex("by_company_against", (q) => q.eq("companyId", hold.companyId).eq("againstWebsiteId", hold.websiteId))
+    .take(Math.min(SEO_COMPETITORS_PER_WEBSITE, competitorsPerSite));
+  return holds.filter(isTrackedHold);
+}
+
 export type MyRival = { hold: Doc<"companyWebsites">; website: Doc<"websites">; summary: HoldSummary };
 
 /**
@@ -134,13 +157,12 @@ export function groupOwner(site: Site): Doc<"companyWebsites"> | null {
 
 /** The holds beside this site on its pages: the rest of its group (see the header). */
 export async function myRivals(ctx: Reader, site: Site): Promise<MyRival[]> {
-  const holds = await companyHolds(ctx, site.hold.companyId);
   const owner = groupOwner(site);
-  const others = holds.filter((entry) => entry.hold._id !== site.hold._id);
-  if (!owner) return others;
-  return others.filter((entry) =>
-    entry.hold._id === owner._id
-    || (isTrackedHold(entry.hold) && entry.hold.againstWebsiteId === owner.websiteId));
+  if (!owner) return (await companyHolds(ctx, site.hold.companyId)).filter((entry) => entry.hold._id !== site.hold._id);
+  // The group read by its own index: its owned website and every website tracked against it, never a group cut from the
+  // company's first holds, which left the websites added last off every screen once a company held 200.
+  const group = [owner, ...await trackedHoldsAgainst(ctx, owner)];
+  return (await holdRows(ctx, group)).filter((entry) => entry.hold._id !== site.hold._id);
 }
 
 /**
@@ -182,6 +204,11 @@ export function listWebsiteId(site: Site): Id<"websites"> {
 /** The name of the place a site is read from, for a person. */
 export function placeName(site: Site): string {
   return findSeoLocation(site.place)?.label ?? findSeoLocation(DEFAULT_LOCATION_CODE)?.label ?? "";
+}
+
+/** Whether that place takes "the" in a sentence, as the United Kingdom does: "from the United Kingdom". */
+export function placeTakesThe(site: Site): boolean {
+  return (findSeoLocation(site.place) ?? findSeoLocation(DEFAULT_LOCATION_CODE))?.the === true;
 }
 
 /**

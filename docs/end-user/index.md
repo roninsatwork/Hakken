@@ -5,15 +5,15 @@ feature_area: end-user documentation directory
 audience: end-user
 source_repository: roninsatwork/Hakken
 source_path: docs/end-user/index.md
-last_reviewed: '2026-11-05T08:52:48+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
-status: Current
+status: Needs review
 ---
 # End User Documentation
 
 > **Product:** Hakken · **Document type:** audience index · **Feature area:** end-user documentation directory
-> **Reviewed:** 5 November 2026, 08:52:48 GMT (Europe/London)
-> **Source path:** `docs/end-user/index.md` · **Status:** Current
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
+> **Source path:** `docs/end-user/index.md` · **Status:** Needs review
 
 End-user docs are customer-friendly explanations of the Hakken platform, its features, and how people use it. Keep these docs plain-English, product-focused, and free of implementation details unless a customer genuinely needs them.
 
@@ -42,7 +42,7 @@ Current implementation alignment includes multi-provider assistant streaming and
 - [Bing Webmaster](./bing-webmaster.md)
 - [Websites And Visibility](./websites-and-visibility.md)
 - [Keyword Research](./keyword-research.md)
-- [Insights Findings](./insights-findings.md)
+- [Insights Findings](./insights-findings.md) **(earlier Insights workflow; possibly deprecated)**
 - [Microsoft Clarity](./microsoft-clarity.md)
 - [Hakken Tasks](./hakken-tasks.md)
 - [Telegram](./telegram.md)
@@ -104,25 +104,25 @@ Current implementation alignment includes multi-provider assistant streaming and
 
 - [Website Assets And Suggested Drafts](./website-assets-and-drafts.md)
 
-- [Insights Reports And Exports](./insights-reports-and-exports.md)
+- [Insights Reports And Exports](./insights-reports-and-exports.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Insights Strategy And Planning](./insights-strategy-and-planning.md)
+- [Insights Strategy And Planning](./insights-strategy-and-planning.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Insights Measurement And Enquiries](./insights-measurement-and-enquiries.md)
+- [Insights Measurement And Enquiries](./insights-measurement-and-enquiries.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Page Reviews, Funnel And Experiments](./page-reviews-and-experiments.md)
+- [Page Reviews, Funnel And Experiments](./page-reviews-and-experiments.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Competing Pages And Search Ownership](./competing-pages-and-search-ownership.md)
+- [Competing Pages And Search Ownership](./competing-pages-and-search-ownership.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Page Decisions And Create Candidates](./page-decisions-and-create-candidates.md)
+- [Page Decisions And Create Candidates](./page-decisions-and-create-candidates.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [Insights Leaderboards](./insights-leaderboards.md)
+- [Insights Leaderboards](./insights-leaderboards.md) **(earlier Insights workflow; possibly deprecated)**
 
-- [AI Search Growth And Buyer Questions](./ai-search-growth-and-buyer-questions.md)
+- [AI Search Growth And Buyer Questions](./ai-search-growth-and-buyer-questions.md) **(earlier Insights workflow; possibly deprecated)**
 
 ## Additional Reviewed Guides
 
-- [Insights Track Record](./insights-track-record.md) — finding outcomes, observed changes and campaign evidence.
+- [Insights Track Record](./insights-track-record.md) **(earlier Insights workflow; possibly deprecated)** — finding outcomes, observed changes and campaign evidence.
 
 ## Coverage Status
 
@@ -132,3 +132,5 @@ remaining work recorded in that central queue; the earlier completion is histori
 a claim that the present library is fully current. Static source review is not live
 integration acceptance or an exhaustive guarantee about every behavior in the repository. Older documentation audits and plans are dated
 records and do not override that current coverage record.
+
+The 7 December review updated the availability labels for the earlier Insights guides only. Their old workflow descriptions remain for manual review. New Topical Authority source exists in the working tree, but its complete user and developer guides are still pending. See the [current queue](../index.md#7-december-review-and-remaining-queue).

@@ -883,13 +883,16 @@ async function clearSome(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsites
     .withIndex("by_hold_country_type_kind_day", (q) => q.eq("companyWebsiteId", companyWebsiteId))
     .take(PURGE_ROWS);
   for (const row of seenDays) await ctx.db.delete(row._id);
+  // Its pages week by week, for the SEO Report (7 December 2026): packed records, a batch at a time.
+  const pageWeeks = await ctx.db.query("searchConsolePageWeeks").withIndex("by_hold_week", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(PURGE_BATCH);
+  for (const record of pageWeeks) await ctx.db.delete(record._id);
   // Its page checks and their days of counts (search-console-indexing-v1-plan-2026-11-18.md): Google's answers for this property.
   const checksGone = await clearPageChecks(ctx, companyWebsiteId, PURGE_ROWS);
   // Its keyword books go last, once nothing else is left, a few large records a call (collection-reliability-plan.md,
   // RR3): 500 of them, each up to 4,000 keywords, passed a call's 16 MB, and the website stayed "clearing" for good. The
   // page numbers stay: they are the website's, and Google Analytics' lists point to them too (`holdPageRefs.ts`).
   const restGone = lists.length < PURGE_BATCH && periods.length < PURGE_BATCH && days.length < PURGE_ROWS && seen.length < PURGE_ROWS && weeks.length < PURGE_ROWS
-    && seenDays.length < PURGE_ROWS && checksGone;
+    && seenDays.length < PURGE_ROWS && pageWeeks.length < PURGE_BATCH && checksGone;
   return restGone && await deleteBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE) && await deletePeriodBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE);
 }
 

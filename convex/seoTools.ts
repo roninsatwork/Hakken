@@ -17,7 +17,7 @@ import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { newestLinesOfWebsite } from "./positionHistory";
 import { cyclePullIn } from "./seoCollectionQueue";
 import { buildSeoIdempotencyKey } from "./seoIdempotency";
-import { WEBSITE_IDENTITY_MESSAGES, readWebsiteHost } from "./websiteIdentity";
+import { WEBSITE_IDENTITY_MESSAGES, readWebsiteHost } from "./utils/websiteIdentity";
 import { appError } from "./utils/appError";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
@@ -106,7 +106,9 @@ export const listSeoOperations = internalQuery({
 /**
  * Open a company's collection. Only the Planner does, on its daily run, for
  * the websites whose day it is (monthly-collection-plan-2026-11-30.md): Collect
- * now and the agent tool that opened one by hand went on 2026-11-30.
+ * now and the agent tool that opened one by hand went on 2026-11-30. The one
+ * other way is a tracked site's first collection, the day it's added
+ * (`seoFirstCollection.ts`), which buys that site's own figures and nothing else.
  *
  * The one-open-cycle rule is why this must stay one function: a second copy
  * that forgot it would plan the same work twice, and the only thing between
@@ -118,7 +120,9 @@ export async function openSeoCycle(
   args: {
     companyId: Id<"companies">;
     agentRunId?: Id<"agentRuns">;
-    trigger: "SCHEDULE";
+    trigger: "SCHEDULE" | "FIRST";
+    /** A first collection's tracked sites. */
+    firstFor?: Id<"websites">[];
   },
 ): Promise<{ ok: boolean; cycleId: Id<"seoCollectionCycles"> | null; message: string }> {
   {
@@ -163,6 +167,7 @@ export async function openSeoCycle(
       ...(schedule ? { scheduleId: schedule._id } : {}),
       ...(args.agentRunId ? { agentRunId: args.agentRunId } : {}),
       trigger: args.trigger,
+      ...(args.firstFor ? { firstFor: args.firstFor } : {}),
       status: "EXPANDING",
       plannedCount: 0,
       reusedCount: 0,

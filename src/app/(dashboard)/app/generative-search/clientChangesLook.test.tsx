@@ -6,6 +6,7 @@ import { useMutation, useQuery } from "convex/react";
 import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import { AccessLevelProvider } from "@/src/ui/components/screens/AccessLevel";
+import { TrackingInSettingsContext } from "../_components/trackingPaths";
 import GenerativeTrackedPage from "./[siteId]/tracked/page";
 import AddTrackedQuestionPage from "./[siteId]/tracked/add/page";
 import ChangeTrackedQuestionPage from "./[siteId]/tracked/change/page";
@@ -15,7 +16,7 @@ import ChangeFanOutSearchPage from "./[siteId]/fan-out/change/page";
 /**
  * The client's own changes to its questions and searches (docs/plans/active/clients-make-their-own-changes-plan-2026-12-05.md),
  * held to the boards Anthony approved on 5 December 2026 ("Yes, that's it"; docs/plans/assets/clients-add-their-own/):
- * Tracked questions with its change, pause and stop, and the four pages with fields. Each is rendered with sample figures
+ * Tracked AI searches with its change, pause and stop, and the four pages with fields. Each is rendered with sample figures
  * in English and read as the outline saved beside its board. Fan-out queries itself is in generativeSearchLook.test.tsx
  * and fan-out/page.test.tsx.
  */
@@ -104,7 +105,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Tracked questions, as approved on 5 December 2026", () => {
+describe("Tracked AI searches, as approved on 5 December 2026", () => {
   const open = (role = "USER") => {
     nav.pathname = "/app/generative-search/site_1/tracked";
     answer({ "sites:getMySite": SITE, "generativeAsk:trackedQuestions": TRACKED });
@@ -114,7 +115,7 @@ describe("Tracked questions, as approved on 5 December 2026", () => {
   it("its look", async () => {
     const { container } = open();
     await screen.findByText(MATT);
-    await expectApprovedLook(container, PLAN, "Tracked", "Generative Search → Tracked questions");
+    await expectApprovedLook(container, PLAN, "Tracked", "Generative Search → Tracked AI searches");
   });
 
   it("counts every question it tracks, but charges only those asked", async () => {
@@ -141,6 +142,20 @@ describe("Tracked questions, as approved on 5 December 2026", () => {
     expect(nav.push).toHaveBeenLastCalledWith("/app/generative-search/site_1/tracked/add");
     fireEvent.click(screen.getByRole("button", { name: `Change “${KITCHEN}”` }));
     expect(nav.push).toHaveBeenLastCalledWith(`/app/generative-search/site_1/tracked/change?question=${encodeURIComponent(KITCHEN)}`);
+  });
+
+  // The same page copied inside the website's Settings (Anthony, 5 December 2026: "copy them, don't move them"): its
+  // add and change pages are Settings' own, and a question opens nothing outside Settings.
+  it("keeps every link inside Settings when it's open there", async () => {
+    nav.pathname = "/app/settings/websites/site_1/tracked-questions";
+    answer({ "sites:getMySite": SITE, "generativeAsk:trackedQuestions": TRACKED });
+    render(as("USER", <TrackingInSettingsContext.Provider value><GenerativeTrackedPage /></TrackingInSettingsContext.Provider>));
+    expect(await screen.findByText(KITCHEN)).not.toHaveAttribute("href");
+    expect(screen.queryByText("Click a question to see every answer to it.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add a question" }));
+    expect(nav.push).toHaveBeenLastCalledWith("/app/settings/websites/site_1/tracked-questions/add");
+    fireEvent.click(screen.getByRole("button", { name: `Change “${KITCHEN}”` }));
+    expect(nav.push).toHaveBeenLastCalledWith(`/app/settings/websites/site_1/tracked-questions/change?question=${encodeURIComponent(KITCHEN)}`);
   });
 
   it("pauses a question, and asks a paused one again", async () => {
@@ -184,7 +199,7 @@ describe("Add a question, as approved on 5 December 2026", () => {
   it("its look", async () => {
     const { container } = open();
     await screen.findByText(/A tracked question costs 6 credits at every check/);
-    await expectApprovedLook(container, PLAN, "TrackedAdd", "Generative Search → Tracked questions → Add a question");
+    await expectApprovedLook(container, PLAN, "TrackedAdd", "Generative Search → Tracked AI searches → Add a question");
   });
 
   it("says what a question costs, then tracks the words typed and goes back", async () => {
@@ -216,7 +231,7 @@ describe("Change the question, as approved on 5 December 2026", () => {
   it("its look", async () => {
     const { container } = open(KITCHEN);
     await screen.findByDisplayValue(KITCHEN);
-    await expectApprovedLook(container, PLAN, "TrackedEdit", "Generative Search → Tracked questions → Change the question");
+    await expectApprovedLook(container, PLAN, "TrackedEdit", "Generative Search → Tracked AI searches → Change the question");
   });
 
   it("starts from the question's words and saves the new ones", async () => {
@@ -267,7 +282,7 @@ describe("Add a search, as approved on 5 December 2026", () => {
 
   it("asks for a tracked question first when there's none", async () => {
     open({ ...TRACKED, rows: [] });
-    expect(await screen.findByText("Add a question on Tracked questions first. Each search belongs to one of your tracked questions.")).toBeInTheDocument();
+    expect(await screen.findByText("Add a question on Tracked AI searches first. Each search on Fan-out queries belongs to a question you track.")).toBeInTheDocument();
     expect(screen.queryByLabelText("Search")).toBeNull();
   });
 });

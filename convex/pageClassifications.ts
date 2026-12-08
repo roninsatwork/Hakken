@@ -5,8 +5,10 @@ import { includesSearchTerm, normalizeSearchTerm, paginateItems } from "./adminQ
 import { checkedClassificationType } from "./classificationTypes";
 import { FAN_OUT_LIMITS, readFanOutLimits, type FanOutLimits } from "./fanOutLimits";
 import { classificationLineKindValidator, classificationTypeValidator } from "./pagesSchema";
-import { superAdminMutation, superAdminQuery, type TenantMutationCtx } from "./tenantFunctions";
+import { adminMutation, tenantQuery, type TenantMutationCtx } from "./tenantFunctions";
+import { getActiveCompanyId } from "./authz";
 import { appError } from "./utils/appError";
+import { byValue } from "./utils/sortOrder";
 import {
   classifierFor,
   normalisePage,
@@ -22,11 +24,10 @@ import { isTrackedHold } from "./utils/websitePairing";
 /**
  * A company's own classifications of its website's pages (docs/plans/active/
  * page-groups-plan.md, decision 6): each a name and a type, the address lines
- * that catch pages for it, and pages set by hand. Set only in admin for now,
- * on the Page classification page — so every read and write here takes a
- * website (the company's hold) and stays inside it, and the helpers are
- * exported for the client's own screens to call later behind their own
- * access check.
+ * that catch pages for it, and pages set by hand. Set in Admin, on the Page
+ * classification page, and since 5 December 2026 by a company's own admin in
+ * Settings → Your websites (`ownHold` keeps them to their company's). Every
+ * read and write here takes a website (the company's hold) and stays inside it.
  *
  * - **One rule**, `classifierFor`: a page set by hand keeps it, a page taken
  *   out by hand is Not sorted, otherwise the more exact line wins. No order
@@ -74,15 +75,22 @@ const NOT_ITS_OWN = "That classification is not one of this website's.";
 
 // ── The website and what it has set ───────────────────────────────────────
 
-/** One of the company's own websites; null when it is no longer held. A competitor is refused. */
-async function ownHold(ctx: Reader, companyWebsiteId: HoldId): Promise<Doc<"companyWebsites"> | null> {
+/**
+ * One of the company's own websites; null when it is no longer held. A competitor is refused. The super admin and the
+ * platform's readers reach every company's, from Admin; a company's own admin reaches only their company's, from
+ * Settings → Your websites (docs/plans/active/clients-mix-build-plan-2026-12-05.md).
+ */
+async function ownHold(ctx: Reader & { user: Doc<"users"> }, companyWebsiteId: HoldId): Promise<Doc<"companyWebsites"> | null> {
   const hold = await ctx.db.get(companyWebsiteId);
   if (!hold) return null;
+  // The builder has checked the role: a write needs an admin (`adminMutation`). A read lets in anyone in the company
+  // (`tenantQuery`), as everyone sees a website's Classifications in Settings.
+  if (ctx.user.role !== "SUPER_ADMIN" && ctx.user.role !== "READ_ONLY" && getActiveCompanyId(ctx.user) !== hold.companyId) throw appError("NOT_FOUND", GONE);
   if (isTrackedHold(hold)) throw appError("INVALID_INPUT", COMPETITOR);
   return hold;
 }
 
-async function requireOwnHold(ctx: Reader, companyWebsiteId: HoldId): Promise<Doc<"companyWebsites">> {
+async function requireOwnHold(ctx: Reader & { user: Doc<"users"> }, companyWebsiteId: HoldId): Promise<Doc<"companyWebsites">> {
   const hold = await ownHold(ctx, companyWebsiteId);
   if (!hold) throw appError("NOT_FOUND", GONE);
   return hold;
@@ -374,12 +382,17 @@ const shapeLine = (line: Doc<"pageClassificationLines">) => ({ _id: line._id, ki
  * most clicks first, a page at a time, with a search, a filter by one
  * classification or by Not sorted, and how many are sorted.
  */
-export const pageClassificationPages = superAdminQuery({
+export const pageClassificationPages = tenantQuery({
   args: {
     companyWebsiteId: v.id("companyWebsites"),
     search: v.optional(v.string()),
     /** One classification, the pages none catches, or the pages Auto Classify sorted. */
     classification: v.optional(v.union(v.id("pageClassifications"), v.literal("NOT_SORTED"), v.literal("BY_AUTO"))),
+    /** Settings' tick list (clients-mix-build-plan-2026-12-05.md): the Classifications ticked, "NOT_SORTED" for Unclassified. */
+    ticked: v.optional(v.array(v.union(v.id("pageClassifications"), v.literal("NOT_SORTED")))),
+    /** A heading pressed, either way round, over the whole list (`byValue`). Most clicks first without one. */
+    sort: v.optional(v.union(v.literal("page"), v.literal("clicks"))),
+    direction: v.optional(v.union(v.literal("asc"), v.literal("desc"))),
     page: v.number(),
     rows: v.number(),
   },
@@ -416,13 +429,19 @@ export const pageClassificationPages = superAdminQuery({
     const classified = classifyPages(setup, held.pages);
     const term = normalizeSearchTerm(args.search);
     const wanted = args.classification;
+    const ticked = args.ticked ? new Set<string>(args.ticked) : null;
     const filtered = classified.filter((row) => {
       if (term && !includesSearchTerm(row.page, term)) return false;
+      if (ticked && !ticked.has(row.result.classificationId ?? "NOT_SORTED")) return false;
       if (wanted === undefined) return true;
       if (wanted === "NOT_SORTED") return row.result.classificationId === null;
       if (wanted === "BY_AUTO") return row.result.how === "BY_AUTO";
       return row.result.classificationId === wanted;
     });
+    if (args.sort) {
+      const sort = args.sort;
+      filtered.sort(byValue((row) => (sort === "page" ? row.page : row.clicks), (row) => row.page, args.direction ?? (sort === "page" ? "asc" : "desc")));
+    }
     const rows = Math.min(ROWS_MOST, Math.max(1, Math.floor(args.rows) || 1));
     const lastPage = Math.max(1, Math.ceil(filtered.length / rows));
     const page = Math.min(lastPage, Math.max(1, Math.floor(args.page) || 1));
@@ -448,7 +467,7 @@ export const pageClassificationPages = superAdminQuery({
 });
 
 /** The Classifications view: each classification with its type, how many pages it has (and how many by hand), and its lines. */
-export const pageClassificationList = superAdminQuery({
+export const pageClassificationList = tenantQuery({
   args: { companyWebsiteId: v.id("companyWebsites") },
   returns: v.union(
     v.null(),
@@ -494,7 +513,7 @@ export const pageClassificationList = superAdminQuery({
 });
 
 /** One classification as saved, for its own page. Null when it is not this website's. */
-export const pageClassificationDetail = superAdminQuery({
+export const pageClassificationDetail = tenantQuery({
   args: { companyWebsiteId: v.id("companyWebsites"), classificationId: v.id("pageClassifications") },
   returns: v.union(v.null(), v.object({
     _id: v.id("pageClassifications"),
@@ -533,7 +552,7 @@ const NEW_CLASSIFICATION = "new";
  * everywhere — and, per line, how many pages it catches or why it can't be
  * kept. Lines that can't be kept catch nothing.
  */
-export const pageClassificationPreview = superAdminQuery({
+export const pageClassificationPreview = tenantQuery({
   args: {
     companyWebsiteId: v.id("companyWebsites"),
     /** Omitted for a classification not yet saved. */
@@ -608,7 +627,7 @@ export const pageClassificationPreview = superAdminQuery({
 // ── Writes ────────────────────────────────────────────────────────────────
 
 /** Add a classification: its name, its type and the lines that catch its pages. */
-export const createPageClassification = superAdminMutation({
+export const createPageClassification = adminMutation({
   args: {
     companyWebsiteId: v.id("companyWebsites"),
     name: v.string(),
@@ -650,7 +669,7 @@ export const createPageClassification = superAdminMutation({
  * and its lines as they now read (lines kept as they were, those gone
  * removed, new ones added). Whatever is left out stays as it was.
  */
-export const updatePageClassification = superAdminMutation({
+export const updatePageClassification = adminMutation({
   args: {
     companyWebsiteId: v.id("companyWebsites"),
     classificationId: v.id("pageClassifications"),
@@ -707,7 +726,7 @@ export const updatePageClassification = superAdminMutation({
 });
 
 /** Add one line to a classification. */
-export const addPageClassificationLine = superAdminMutation({
+export const addPageClassificationLine = adminMutation({
   args: {
     companyWebsiteId: v.id("companyWebsites"),
     classificationId: v.id("pageClassifications"),
@@ -730,7 +749,7 @@ export const addPageClassificationLine = superAdminMutation({
 });
 
 /** Remove one line from a classification: the pages it caught go to the next most exact line, or Not sorted. */
-export const removePageClassificationLine = superAdminMutation({
+export const removePageClassificationLine = adminMutation({
   args: { companyWebsiteId: v.id("companyWebsites"), lineId: v.id("pageClassificationLines") },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -753,7 +772,7 @@ export const removePageClassificationLine = superAdminMutation({
  * lose it — each shows what another classification's line gives it, or Not
  * sorted. A page taken out of a line stays taken out.
  */
-export const removePageClassification = superAdminMutation({
+export const removePageClassification = adminMutation({
   args: { companyWebsiteId: v.id("companyWebsites"), classificationId: v.id("pageClassifications") },
   returns: v.object({ lines: v.number(), pagesByHand: v.number() }),
   handler: async (ctx, args) => {
@@ -782,7 +801,7 @@ export const removePageClassification = superAdminMutation({
 });
 
 /** Set one page's classification by hand, or several at once (the ticked pages): it beats every line. */
-export const setPageClassification = superAdminMutation({
+export const setPageClassification = adminMutation({
   args: {
     companyWebsiteId: v.id("companyWebsites"),
     classificationId: v.id("pageClassifications"),
@@ -819,7 +838,7 @@ export const setPageClassification = superAdminMutation({
  * lines give it; given by a line, it is taken out of the line and shows as
  * Not sorted until it is set again. Returns what the page shows now.
  */
-export const removeClassificationFromPage = superAdminMutation({
+export const removeClassificationFromPage = adminMutation({
   args: { companyWebsiteId: v.id("companyWebsites"), page: v.string() },
   returns: v.object({ classificationId: v.union(v.id("pageClassifications"), v.null()), how: howValidator }),
   handler: async (ctx, args) => {
@@ -875,7 +894,7 @@ export const removeClassificationFromPage = superAdminMutation({
  * limits for classifications and address lines; no page is set by hand.
  * Pages at the top level, such as service pages, are left to classify.
  */
-export const suggestPageClassifications = superAdminMutation({
+export const suggestPageClassifications = adminMutation({
   args: { companyWebsiteId: v.id("companyWebsites") },
   returns: v.object({
     created: v.number(),

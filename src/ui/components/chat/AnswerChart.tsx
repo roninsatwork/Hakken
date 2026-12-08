@@ -265,7 +265,7 @@ function GroupsAnswerChart({ chart }: { chart: GroupsChart }) {
           })),
         };
       });
-      return <ChannelMap columns={columns} rows={rows} rowVisits={() => 1} conversionsWord={() => ""} legend={{ shades: hours ? tg("hoursShades") : clarity ? tg("clarity.shades") : visibility ? tg("visibility.shades") : tg("shades"), empty: tg("none") }} headingTooltips cellTooltips />;
+      return <ChannelMap columns={columns} rows={rows} rowVisits={() => 1} conversionsWord={() => ""} legend={{ shades: hours ? tg("hoursShades") : clarity ? tg("clarity.shades") : visibility ? tg("visibility.shades") : tg("shades"), empty: tg("none") }} headingTooltips />;
     }
     // Bars along, the biggest first: the period in orange, the period before in grey beside it.
     const rows = chart.groups.map((group) => ({ label: name(group.name), now: group.value, ...(group.before !== undefined ? { before: group.before } : {}) }));

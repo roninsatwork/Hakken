@@ -172,6 +172,22 @@ describe("a canvas publish", () => {
     expect((await run(input)).systemMessage).toBe("Words checked. Every new line on this canvas passed the checks and a fresh read.");
   });
 
+  test("a canvas of wireframes goes up without a fresh read, and a full board beside one still waits", async () => {
+    const { run, dir } = setUp();
+    const input = canvas(dir, "Visits each day", "Stand-in figures until the parts are agreed.");
+    const wireframe = `<!-- wireframe -->${board("Visits each day", "Stand-in figures until the parts are agreed.")}`;
+    writeFileSync(path.join(dir, "Ways.dc.html"), wireframe);
+    expect(await run(input)).toBeNull();
+
+    writeFileSync(path.join(dir, "Full.dc.html"), board("Each page's clicks since September."));
+    writeFileSync(path.join(dir, "canvas.json"), JSON.stringify({ title: "Words test", boards: { "Ways.dc.html": { title: "1 · Visits each day" }, "Full.dc.html": { title: "2 · Clicks" } }, notes: {} }));
+    const both = { ...input, tool_input: { ...input.tool_input, files: { ...input.tool_input.files, "Full.dc.html": "Full.dc.html" } } };
+    const unread = await run(both);
+    expect(decision(unread)).toBe("deny");
+    // The canvas's title, both boards' titles and the full board's line: the wireframe's own lines aren't held.
+    expect(reason(unread)).toContain("A fresh reader hasn't read 4 new lines");
+  });
+
   test("anything but a canvas publish is let through", async () => {
     const { run } = setUp();
     expect(await run({ hook_event_name: "PreToolUse", tool_name: "Artifact", tool_input: { action: "list" } })).toBeNull();

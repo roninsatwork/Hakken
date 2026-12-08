@@ -5,6 +5,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { NOT_SORTED_KIND } from "@/convex/utils/pageKinds";
+import { DAY_BEFORE_PERIODS } from "@/convex/utils/calendarPeriods";
 import { OTHER_KIND } from "@/convex/utils/sees/analyticsChannel";
 import { FLOW_LEFT, FLOW_MORE } from "@/convex/utils/conversionFlow";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
@@ -169,8 +170,8 @@ export function ConversionsByKind({ flow }: { flow: Flow | null }) {
   );
 }
 
-/** The periods drawn with the span before beside them: the weeks and months, held a day at a time (`analyticsPeriodBeforeChart`). */
-const DRAWN_BEFORE: ReadonlySet<string> = new Set(["thisWeek", "lastWeek", "thisMonth", "lastMonth"]);
+/** The periods drawn with the span before beside them: the weeks, 2 weeks and months, held a day at a time (`analyticsPeriodBeforeChart`). */
+const DRAWN_BEFORE = DAY_BEFORE_PERIODS;
 
 /** A point of the chart's figures, each counted kind's own count in its `events`' order. */
 type KindPoint = CostPoint & { events?: readonly number[] };

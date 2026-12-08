@@ -35,7 +35,15 @@ export type ChartPeriod = {
   rest: number;
   brandClicks: number;
   otherClicks: number;
+  /** Searches at an average place of 4th to 15th (`isNearPlace`): the SEO Report's quick wins, week by week (7 December 2026). */
+  near?: number;
 } & Partial<Volatility>;
+
+/**
+ * A search Google showed the website 4th to 15th for on average: a quick win, as Insights' topics count one
+ * (`topicalAuthority.isNear`). Counted on the charts' days, weeks and months from 7 December 2026, for the SEO Report.
+ */
+export const isNearPlace = (position: number) => position >= 4 && position <= 15;
 
 /** A day's, week's or month's last day. */
 export const lastDayOf = (grain: ChartGrain, start: string): string => stepEnd(start, STEP_OF[grain]);

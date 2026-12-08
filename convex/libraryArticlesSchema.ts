@@ -37,11 +37,12 @@ export const libraryArticleTables = {
     /** When Firecrawl last read the page; absent for words pasted by hand. */
     readAt: v.optional(v.number()),
     /**
-     * What readers see in Reading room (insights-helpful-content-plan.md, IH1, IH2):
-     * Hakken's own summary of the article and what it means for them, never
-     * the article's words. Written when the page is read, or on Write again,
-     * and changed by the admin as they like; translated. An article without a
-     * summary is not shown to readers.
+     * What readers see above the article in Reading room (insights-helpful-
+     * content-plan.md, IH2): Hakken's own summary, its TL;DR, and what it
+     * means for them; the whole article below since 2026-12-06
+     * (helpful-content-whole-article-2026-12-06.md). Written when the page is
+     * read, or on Write again, and changed by the admin as they like;
+     * translated. An article without a summary is not shown to readers.
      */
     summaryEn: v.optional(v.string()),
     meaningEn: v.optional(v.string()),

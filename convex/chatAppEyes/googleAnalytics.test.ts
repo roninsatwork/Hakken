@@ -44,7 +44,8 @@ import type { EyeAsk, EyeRun } from "./types";
 /**
  * Google Analytics' screens, their eye figures built on the server by the same pure functions the screens call
  * (ask-hakken-from-ai-chat-apps-plan-2026-11-21.md, Option B): on saved figures, More Handles' where a fixture holds
- * them, each screen's figures find its own findings, and each builder reads what its screen reads as it opens.
+ * them, each screen's figures find its own findings, and each builder reads what its screen reads as it opens. Every
+ * fixture's Last 2 weeks was saved on 6 December 2026, from what the dev deployment held that day.
  */
 
 describe("Visits and Products", () => {
@@ -54,7 +55,7 @@ describe("Visits and Products", () => {
    * each screen's own findings on every period the date menu offers.
    */
 
-  const PERIODS = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+  const PERIODS = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
   type Period = (typeof PERIODS)[number];
 
   beforeEach(() => useFixedDay());
@@ -163,7 +164,7 @@ describe("Conversions, the pages behind a square, and an event's own screen", ()
    */
 
   const NAMES = en.googleAnalytics.eyeNames;
-  const PERIODS = ["lastWeek", "lastMonth", "last3Months", "last12Months"] as const;
+  const PERIODS = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last12Months"] as const;
   const SITE = "site" as Id<"companyWebsites">;
   const SEEN = { says: [], steps: [] };
 
@@ -292,7 +293,7 @@ describe("Channels and a channel's own screen", () => {
    * their reads answer in, the figures give the screens' own findings on every whole period the Dates menu offers.
    */
 
-  const WHOLE = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+  const WHOLE = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
   type Period = (typeof WHOLE)[number];
   const NAMES = en.googleAnalytics.eyeNames;
   const SQUARES = en.googleAnalytics.channelsPage.squares;
@@ -445,7 +446,7 @@ describe("Campaigns and Services", () => {
    * every whole period the date menu offers.
    */
 
-  const PERIODS = ["lastWeek", "lastMonth", "last3Months", "last12Months"] as const;
+  const PERIODS = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last12Months"] as const;
   type Period = (typeof PERIODS)[number];
   const NAMES = en.googleAnalytics.eyeNames as Record<string, string>;
 
@@ -592,7 +593,7 @@ describe("Funnel and All pages", () => {
    * each screen's own findings on every period the date menu offers.
    */
 
-  const PERIODS = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+  const PERIODS = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
   type Period = (typeof PERIODS)[number];
   type Rows = Array<Record<string, unknown>>;
 
@@ -771,7 +772,7 @@ describe("A page's own screen", () => {
    */
 
   const SCREEN = "googleAnalytics.page";
-  const PERIODS = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+  const PERIODS = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
   type Period = (typeof PERIODS)[number];
   type Rows = Array<Record<string, unknown>>;
   type Saved = { views: number; viewsBefore: number | null; started: Record<string, number>; read: number | null; groupRead: number | null; sale: Record<string, number> | null; devices: Rows; ages: Rows; genders: Rows; channels: Array<{ name: string; visits: number; visitsBefore: number }> };

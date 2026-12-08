@@ -12,7 +12,7 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
 import { Sparkline } from "@/src/ui/components/screens/Sparkline";
 import { DASHBOARD_ARTICLE_DAYS, ReadingRoomFront } from "../news/_components/NewsFrontPage";
-import { formatNumber } from "../sites/_components/siteFormat";
+import { formatDay, formatNumber } from "../sites/_components/siteFormat";
 
 /**
  * The client Dashboard's parts that are always on (docs/plans/active/dashboard-way-1-plan-2026-11-21.md, Way 1): a section's
@@ -73,7 +73,15 @@ export function DashboardNumbers({ period, siteId, firstSite, websites }: {
       ? <span className="text-success">{t("more", { change: percentChange(now, then), before: words.before })}</span>
       : <span className="text-destructive">{t("fewer", { change: percentChange(now, then), before: words.before })}</span>;
   };
-  const line = (name: string, values: readonly number[], colour: string) => <Sparkline values={values} colour={colour} label={t("days", { name })} />;
+  // Each small line shows its day's figure when pointed at, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").
+  const line = (name: string, days: ReadonlyArray<{ day: string; value: number }>, colour: string) => (
+    <Sparkline
+      values={days.map((day) => day.value)}
+      colour={colour}
+      label={t("days", { name })}
+      hover={{ days: days.map((day) => formatDay(day.day)), figure: formatNumber, name }}
+    />
+  );
   const analyticsHref = firstSite ? `/app/analytics/${firstSite}` : undefined;
   const consoleHref = firstSite ? `/app/search-console/${firstSite}` : undefined;
   const ga = figures.analytics;
@@ -91,18 +99,18 @@ export function DashboardNumbers({ period, siteId, firstSite, websites }: {
       {ga ? (
         <>
           <Figure label={t("visits")} href={analyticsHref} value={formatNumber(ga.visits.now)} detail={versus(ga.visits.now, ga.visits.before)}
-            foot={line(t("visits"), ga.visits.days.map((day) => day.value), CHART_SERIES_ORANGE)} />
+            foot={line(t("visits"), ga.visits.days, CHART_SERIES_ORANGE)} />
           <Figure label={done} href={analyticsHref} value={formatNumber(ga.done.now)}
             detail={ga.visits.now > 0 ? <span className="text-secondary">{t("rate", { rate: ((ga.done.now / ga.visits.now) * 100).toFixed(1) })}</span> : undefined}
-            foot={line(done, ga.done.days.map((day) => day.value), CHART_SERIES_ROSE)} />
+            foot={line(done, ga.done.days, CHART_SERIES_ROSE)} />
         </>
       ) : null}
       {sc ? (
         <>
           <Figure label={t("clicks")} href={consoleHref} value={formatNumber(sc.clicks.now)} detail={versus(sc.clicks.now, sc.clicks.before)}
-            foot={line(t("clicks"), sc.clicks.days.map((day) => day.value), CHART_SERIES_BLUE)} />
+            foot={line(t("clicks"), sc.clicks.days, CHART_SERIES_BLUE)} />
           <Figure label={t("impressions")} href={consoleHref} value={formatNumber(sc.impressions.now)} detail={versus(sc.impressions.now, sc.impressions.before)}
-            foot={line(t("impressions"), sc.impressions.days.map((day) => day.value), CHART_SERIES_VIOLET)} />
+            foot={line(t("impressions"), sc.impressions.days, CHART_SERIES_VIOLET)} />
         </>
       ) : null}
     </FigureRow>

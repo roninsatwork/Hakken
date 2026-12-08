@@ -350,7 +350,8 @@ describe("nothing known yet, and a competitor's AI (4.8, 4.9, 4.11)", () => {
     expect(screen.getByText("▲ 100")).toBeTruthy();
     expect(screen.getByText("▼ 150")).toBeTruthy();
     expect(screen.queryByText("sites.sideBySide.verdicts.NOT_CHECKED")).toBeNull();
-    expect(screen.getAllByRole("columnheader")).toHaveLength(5);
+    // The website, its four figures, and the tracked websites' move and stop buttons (clients-mix-build-plan-2026-12-05.md).
+    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
   });
 
   it("Competitor comparison's view switch shows what each competitor did last month", () => {

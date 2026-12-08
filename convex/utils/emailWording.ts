@@ -204,11 +204,11 @@ const IT_MEASURES: Record<string, string> = {
 const EN_CLARITY_ROWS: Record<string, string> = { scroll: "Scroll", quickBacks: "Quick backs", rageClicks: "Angry clicks", deadClicks: "Dead clicks", errors: "Errors" };
 const IT_CLARITY_ROWS: Record<string, string> = { scroll: "Scorrimento", quickBacks: "Ritorni rapidi", rageClicks: "Clic di rabbia", deadClicks: "Clic a vuoto", errors: "Errori" };
 const EN_PERIODS: Record<string, [string, string]> = {
-  thisWeek: ["This week", "the same days last week"], lastWeek: ["Last week", "the week before"], thisMonth: ["This month", "the same days last month"],
+  thisWeek: ["This week", "the same days last week"], lastWeek: ["Last week", "the week before"], last2Weeks: ["The last 2 weeks", "the 2 weeks before"], thisMonth: ["This month", "the same days last month"],
   lastMonth: ["Last month", "the month before"], last3Months: ["The last 3 months", "the 3 months before"], last6Months: ["The last 6 months", "the 6 months before"], last12Months: ["The last 12 months", "the 12 months before"],
 };
 const IT_PERIODS: Record<string, [string, string]> = {
-  thisWeek: ["Questa settimana", "gli stessi giorni della settimana scorsa"], lastWeek: ["La settimana scorsa", "la settimana precedente"], thisMonth: ["Questo mese", "gli stessi giorni del mese scorso"],
+  thisWeek: ["Questa settimana", "gli stessi giorni della settimana scorsa"], lastWeek: ["La settimana scorsa", "la settimana precedente"], last2Weeks: ["Le ultime 2 settimane", "le 2 settimane precedenti"], thisMonth: ["Questo mese", "gli stessi giorni del mese scorso"],
   lastMonth: ["Il mese scorso", "il mese precedente"], last3Months: ["Gli ultimi 3 mesi", "i 3 mesi precedenti"], last6Months: ["Gli ultimi 6 mesi", "i 6 mesi precedenti"], last12Months: ["Gli ultimi 12 mesi", "i 12 mesi precedenti"],
 };
 /** "del lunedì", "della domenica": Italian's article for a weekday. */

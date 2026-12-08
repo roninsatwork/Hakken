@@ -123,7 +123,7 @@ function PeopleScreen() {
           { key: "readRate", header: t("columns.readRate"), align: "right", sortable: true, cell: (row) => (row.readRate === null ? <NoFigure /> : <span className="font-mono text-[12px] tabular-nums">{row.readRate}%</span>) },
           { key: "clicks", header: t("measures.clicks"), align: "right", sortable: true, cell: (row) => (row.clicks ? number(row.clicks) : <NoFigure />) },
           { key: "answers", header: t("measures.answers"), align: "right", sortable: true, cell: (row) => (row.answers ? number(row.answers) : <NoFigure />) },
-          { key: "trend", header: t("columns.trend"), cell: (row) => (shown ? <TrendLine days={row.trend} range={shown.range} label={t("columns.trendLabel", { title: row.name })} /> : null) },
+          { key: "trend", header: t("columns.trend"), cell: (row) => (shown ? <TrendLine days={row.trend} range={shown.range} label={t("columns.trendLabel", { title: row.name })} name={t("measures.views")} /> : null) },
         ]}
       />
     </>

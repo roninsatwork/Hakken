@@ -154,7 +154,7 @@ function StepReadout({ active, label, steps, series, netLabel }: {
   );
 }
 
-export function SiteGainLossChart({ steps, series, netLabel, startLegend, height = 280 }: {
+export function SiteGainLossChart({ steps, series, netLabel, startLegend, height = 280, keyless = false }: {
   steps: GainLossStep[];
   /** New, up, down and lost: their names and colours, in that order. */
   series: GainLossSeries[];
@@ -163,6 +163,11 @@ export function SiteGainLossChart({ steps, series, netLabel, startLegend, height
   /** What an outline means, in the legend when there is one. */
   startLegend: string;
   height?: number;
+  /**
+   * No key under the chart, as its hover names every bar and Google's mark names its update: the SEO Report's (Anthony,
+   * 6 December 2026: "i dont want these labels if we have hover states on any chart"). Off, the key is drawn as before.
+   */
+  keyless?: boolean;
 }) {
   const data: Datum[] = steps.map((step) => {
     const counts = step.counts;
@@ -217,6 +222,7 @@ export function SiteGainLossChart({ steps, series, netLabel, startLegend, height
         </ChartReveal>
       </GoogleUpdateFrame>
       {/* The key in the order the bars stack, the outline when one is drawn, and Google's updates when one is marked. */}
+      {keyless ? null : (
       <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11px] text-secondary">
         {ordered.map((entry) => (
           <span key={entry.key} className="inline-flex items-center gap-1.5">
@@ -232,6 +238,7 @@ export function SiteGainLossChart({ steps, series, netLabel, startLegend, height
         ) : null}
         {google.shown ? <GoogleUpdateKey label={google.keyLabel} /> : null}
       </div>
+      )}
     </div>
   );
 }

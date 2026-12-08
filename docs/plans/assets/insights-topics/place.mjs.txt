@@ -1,0 +1,49 @@
+// Places the boards in rows of two, each at its rendered height, with a title over each row and the note on where the
+// figures come from beside the first row.
+import { readFileSync, writeFileSync } from "node:fs";
+
+const path = "canvas/project/canvas.json";
+const canvas = JSON.parse(readFileSync(path, "utf8"));
+const sizes = JSON.parse(readFileSync("sizes-1440.json", "utf8"));
+const boards = canvas.boards;
+const ROWS = [
+  { key: "topicsTitle", text: "Topics, with both maps", files: ["Main.dc.html", "Way2.dc.html"] },
+  { key: "groupTitle", text: "A group's own page, and every topic", files: ["Group.dc.html", "AllTopics.dc.html"] },
+  { key: "topicTitle", text: "A topic's own page, two ways", files: ["Topic.dc.html", "Topic2.dc.html"] },
+  { key: "subtopicTitle", text: "A subtopic's own page, with a page of yours to add to, a new page or no page for now", files: ["Subtopic.dc.html", "Subtopic2.dc.html", "Subtopic3.dc.html"] },
+  { key: "keysTitle", text: "The keywords you rank for in a topic, and the ones you're missing", files: ["TopicKeys.dc.html", "TopicMissing.dc.html"] },
+  { key: "keywordTitle", text: "A keyword's own page, and a page on a tracked website", files: ["Keyword.dc.html", "TrackedPage.dc.html"] },
+  { key: "yourPagesTitle", text: "Your pages, and one page of yours", files: ["YourPages.dc.html", "YourPage.dc.html"] },
+  { key: "pagesTitle", text: "Every website's pages in a topic", files: ["TopicPages.dc.html"] },
+];
+const at = (file, x, y) => ({ ...(boards[file] ?? { is_interactive: true }), x, y, w: 1440, h: sizes[file].h, title: sizes[file].title });
+const placed = {};
+const notes = {};
+let y = 0;
+for (const row of ROWS) {
+  notes[row.key] = { x: 0, y: y - 300, text: row.text, kind: "title1", maxW: 2960 };
+  row.files.forEach((file, index) => { placed[file] = at(file, index * 1520, y); });
+  y += Math.max(...row.files.map((file) => sizes[file].h)) + 420;
+}
+canvas.boards = placed;
+canvas.order = Object.keys(placed);
+canvas.notes = {
+  ...notes,
+  figures: {
+    ...canvas.notes.figures,
+    text: [
+      "Where the figures come from",
+      "The keywords each of the five websites ranks for come from Visibility, on 27 November.",
+      "Each tracked website keeps its 1,000 keywords with the most traffic. A keyword outside those shows that website as not ranking.",
+      "Near misses and pages that compete come from Search Console, 5 September to 4 December, for your website only. A near miss is a keyword where your average place is 4th to 15th.",
+      "Your pages' words, clicks from home and links in come from the site audit on 2 December. The tracked websites aren't audited.",
+      "The site audit counts the links into each page but not where they come from. So a brief picks pages to link in by how many clicks they are from your home page. Checking the links waits until the audit keeps where they come from.",
+      "Subtopics were sorted by rules for this drawing. An AI would sort them in the app.",
+      "14 topics that aren't about your business, such as cheap flights, are left out. So are 96 searches for a brand name or something unrelated, such as ronins.",
+      "Keywords that two or more websites rank for are grouped by the pages they share. Home pages don't count. An AI grouped the rest by meaning, in place of Gemini for now.",
+      "Clicks, visits and conversions are left out. They show what a website gets from Google, and these pages are about how fully it covers a topic.",
+    ].join("\n\n"),
+  },
+};
+writeFileSync(path, JSON.stringify(canvas, null, 1));
+console.log(Object.fromEntries(Object.entries(canvas.boards).map(([key, board]) => [key, [board.x, board.y, board.h]])));

@@ -247,6 +247,7 @@ function getActiveItemFromPathname(pathname: string) {
   if (pathname.startsWith('/app/tasks')) return 'Tasks';
   if (pathname.startsWith('/app/calls')) return 'Calls';
   if (pathname.startsWith('/app/sites') || pathname.startsWith('/app/keyword-research')) return 'Sites';
+  if (pathname.startsWith('/app/insights')) return 'Insights';
   if (pathname.startsWith('/app/generative-search')) return 'GenerativeSearch';
   if (pathname.startsWith('/app/search-console')) return 'Search Console';
   if (pathname.startsWith('/app/bing-webmaster')) return 'BingWebmaster';
@@ -257,6 +258,7 @@ function getActiveItemFromPathname(pathname: string) {
   if (pathname === '/app/settings') return 'Organization Dashboard';
   if (pathname.startsWith('/app/settings/billing')) return 'Billing';
   if (pathname.startsWith('/app/settings/team')) return 'Organization Team';
+  if (pathname.startsWith('/app/settings/websites')) return 'OrganizationWebsites';
   if (pathname.startsWith('/app/settings/auth-diagnostics')) return 'Auth Diagnostics';
   if (pathname.startsWith('/app/agents')) return 'Agents';
   // template:remove:start arcade
@@ -275,6 +277,7 @@ function getDefaultOpenSections(pathname: string): Record<string, boolean> {
     governance: pathname.startsWith('/admin/governance'),
     workspaceGovernance: pathname.startsWith('/app/governance'),
     sites: pathname.startsWith('/app/sites') || pathname.startsWith('/app/keyword-research'),
+    insights: pathname.startsWith('/app/insights'),
     content: pathname.startsWith('/admin/content'),
     businessHub: false,
     clients: false,

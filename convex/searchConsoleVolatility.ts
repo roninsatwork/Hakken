@@ -17,7 +17,7 @@ import { USUAL_DAYS, completeDays, levelOf } from "./utils/searchConsoleVolatili
  * plan.md §2.1): the four figures and What Hakken sees. The score is worked
  * out once per day after each collection and kept on the day's chart row
  * (`chartFigures`, `searchConsoleWeeks`); this reads those rows — at most the
- * 60 days kept as days — Google's updates in them, and the clicks of the last
+ * 90 days kept as days — Google's updates in them, and the clicks of the last
  * fourteen days. The chart reads `searchConsoleChartFigures`, the table its
  * own ready-made day (`VOLATILITY_PERIOD`).
  */

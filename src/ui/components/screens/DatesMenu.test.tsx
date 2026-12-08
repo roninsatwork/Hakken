@@ -19,7 +19,7 @@ afterEach(() => vi.useRealTimers());
 
 /** The Dates menu (board 1 of the canvas of 2026-10-29): each choice with the days it covers, and custom dates. */
 describe("DatesMenu", () => {
-  it("names its choice on the chip, and lists the seven periods with the days each covers to the newest day held", () => {
+  it("names its choice on the chip, and lists the eight periods with the days each covers to the newest day held", () => {
     const onChange = vi.fn();
     render(<DatesMenu value={{ period: "lastMonth" }} newest="2026-10-28" onChange={onChange} />);
     const chip = screen.getByRole("button", { name: /Dates: Last month/ });
@@ -29,14 +29,15 @@ describe("DatesMenu", () => {
     expect(items.map((item) => item.textContent)).toEqual([
       "This week26–28 Oct",
       "Last week19–25 Oct",
+      "Last 2 weeks15–28 Oct",
       "This month1–28 Oct",
       "Last month1–30 Sept",
       "Last 3 months29 Jul – 28 Oct",
       "Last 6 months29 Apr – 28 Oct",
       "Last 12 months29 Oct 2025 – 28 Oct 2026",
     ]);
-    expect(items[3]).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(items[4]);
+    expect(items[4]).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(items[5]);
     expect(onChange).toHaveBeenCalledWith({ period: "last3Months" });
     expect(screen.queryByRole("menu")).toBeNull();
   });

@@ -26,7 +26,7 @@ import { EnginePicker, useEngineChoice, useEngineLabel } from "@/src/app/(dashbo
 import { WebsitePicker, chosenWebsite, useAiLists } from "./AiLists";
 import { PromptAllowance } from "./PromptAllowance";
 import { sectionBase } from "../../_components/websitesSection";
-import { AddBar } from "../../_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 import { useAutoSetupWords } from "../../../_components/useAutoSetupWords";
 
 type Row = FunctionReturnType<typeof api.companyAiLists.listCompanyQuestions>["data"][number];

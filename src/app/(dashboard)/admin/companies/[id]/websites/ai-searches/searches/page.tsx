@@ -17,7 +17,7 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import useDebounce from "@/src/hooks/useDebounce";
 import { RemoveSearchDialog, type SearchToRemove } from "../../site/[companyWebsiteId]/RemoveSearchDialog";
 import { WebsitePicker, chosenWebsite, useAiLists } from "../_components/AiLists";
-import { AddBar } from "../../_components/AddBar";
+import { AddBar } from "@/src/ui/components/screens/AddBar";
 
 /**
  * Google searches, for All websites: every search the company checks on

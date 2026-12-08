@@ -1,0 +1,18 @@
+# Visibility → Tracked websites — the approved look (board "MixRivals" of docs/plans/assets/clients-add-websites/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Tracked websites
+  primary-action: Track a website
+chart-card: You and your tracked websites
+  filter: Compare: Tracked websites
+  filter: Show: Organic traffic
+  filter: Websites
+table: Website | Traffic | Up or down | Keywords | Ref. domains | Compare or stop tracking
+  table-bar
+    download: Download CSV
+  table-controls
+    search: Find a website…
+    choice: Show: Where you stand | Last month
+    filter: Traffic
+  table-footer
+    select: Rows per page

@@ -3,10 +3,11 @@
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Building2, FileText, Gauge, Globe, GraduationCap, SearchCheck, ChartColumn, Bot, Workflow, ShieldCheck, Settings, CreditCard, Wrench, ListChecks, ListTodo, MonitorSpeaker, Phone, Gamepad2, MousePointerClick, ScanSearch, Sparkles } from 'lucide-react';
+import { LayoutDashboard, Building2, FileText, Gauge, Globe, GraduationCap, SearchCheck, ChartColumn, Bot, Workflow, ShieldCheck, Settings, CreditCard, Wrench, ListChecks, ListTodo, MonitorSpeaker, Phone, Gamepad2, MousePointerClick, ScanSearch, Sparkles, Lightbulb } from 'lucide-react';
 import type { Doc } from "@/convex/_generated/dataModel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { CORE_MODULES, MENU_FEATURES } from "@/convex/utils/coreModules";
+
 import {
 } from "@/convex/utils/coreModules";
 import {
@@ -16,6 +17,11 @@ import {
   isSystemSettingsRoute,
 } from "./SidebarNavigation";
 import { isLearnPath } from "./learnPaths";
+
+/** Insights' Reports: its own address, the front that picks a website, and a website's list and reports. */
+const INSIGHTS_REPORTS = /^\/app\/insights(\/?$|(\/[^/]+)?\/reports(\/|$))/;
+/** Topical Authority: its front and a website's topics. */
+const INSIGHTS_TOPICS = /^\/app\/insights(\/[^/]+)?\/topics(\/|$)/;
 
 export function AdminNavTree({
   activeItem,
@@ -293,6 +299,8 @@ export function UserNavTree({
   const t = useTranslations('sidebar');
   const pathname = usePathname();
   const settings = useSystemSettings();
+  /** The company's own admin: Settings' other pages are theirs alone. */
+  const companyAdmin = !isSuperAdmin && user?.role === "ADMIN";
 
   return (
     <>
@@ -311,6 +319,26 @@ export function UserNavTree({
     isActive={activeItem === 'Assistant' || pathname.startsWith('/app/assistant')}
     onClick={() => setActiveItem('Assistant')}
   />
+
+  {/* Insights, under Ask Hakken where it was until 4 December 2026, opening to its pages: Topical Authority first,
+      with more to come (the Topics canvas; Anthony, 6 December 2026: "insights needs a sub menu called Topical
+      Authority as we are going to be adding more pages"). Shown while the company has it. */}
+  {hasCapability(MENU_FEATURES.insights) && (
+  <NavItem
+    icon={Lightbulb}
+    label={t('insights')}
+    isActive={activeItem === 'Insights' || pathname.startsWith('/app/insights')}
+    onClick={() => setActiveItem('Insights')}
+    hasChildren
+    isOpen={openSections.insights}
+    onToggle={() => toggleSection('insights')}
+  >
+    {/* Reports first (insights-seo-report-plan-2026-12-07.md, R9; Anthony, 7 December 2026: "Call this Reports - and
+        make it the first option inside insights"). Insights' own address opens it. */}
+    <SubNavItem label={t('reports')} href="/app/insights/reports" isActive={INSIGHTS_REPORTS.test(pathname)} onClick={() => setActiveItem('Insights')} />
+    <SubNavItem label={t('topicalAuthority')} href="/app/insights/topics" isActive={INSIGHTS_TOPICS.test(pathname)} onClick={() => setActiveItem('Insights')} />
+  </NavItem>
+  )}
 
   {hasCapability(CORE_MODULES.tasks) && (
   <NavItem
@@ -494,19 +522,29 @@ export function UserNavTree({
     </NavItem>
   )}
 
-  {!isSuperAdmin && user?.role === "ADMIN" && (
+  {/* Settings: Your websites for everyone in a company, and for a super admin in a company's workspace (Anthony,
+      5 December 2026: "i want all users to be able to see this"); its other pages stay the company admin's. With
+      Your websites its one page, Settings opens it straight away: no drop-down for one item (Anthony, the same day:
+      "why do we have a drop down for only one menu item"). */}
+  {user && (!isSuperAdmin || Boolean(user.impersonatingCompanyId)) && !companyAdmin && (
+    <NavItem icon={Building2} label={t('organization')} href="/app/settings/websites"
+      isActive={activeItem === 'OrganizationWebsites' || pathname.startsWith('/app/settings/websites')} onClick={() => setActiveItem('OrganizationWebsites')} />
+  )}
+  {companyAdmin && (
     <NavItem
       icon={Building2}
       label={t('organization')}
-      isActive={activeItem === 'Organization Dashboard' || activeItem === 'Organization Team' || activeItem === 'Auth Diagnostics'}
-      onClick={() => setActiveItem('Organization Dashboard')}
+      isActive={activeItem === 'Organization Dashboard' || activeItem === 'OrganizationWebsites' || activeItem === 'Organization Team' || activeItem === 'Auth Diagnostics'}
+      onClick={() => setActiveItem(companyAdmin ? 'Organization Dashboard' : 'OrganizationWebsites')}
       hasChildren
       isOpen={openSections.organization}
       onToggle={() => toggleSection('organization')}
     >
-      <SubNavItem label={t('dashboard')} href="/app/settings" isActive={activeItem === 'Organization Dashboard'} onClick={() => setActiveItem('Organization Dashboard')} />
-      <SubNavItem label={t('teamMembers')} href="/app/settings/team" isActive={activeItem === 'Organization Team'} onClick={() => setActiveItem('Organization Team')} />
-      <SubNavItem label={t('authDiagnostics')} href="/app/settings/auth-diagnostics" isActive={activeItem === 'Auth Diagnostics' || pathname.startsWith('/app/settings/auth-diagnostics')} onClick={() => setActiveItem('Auth Diagnostics')} />
+      {companyAdmin && <SubNavItem label={t('dashboard')} href="/app/settings" isActive={activeItem === 'Organization Dashboard'} onClick={() => setActiveItem('Organization Dashboard')} />}
+      {/* Settings → Your websites (clients-mix-build-plan-2026-12-05.md): each website's own settings. */}
+      <SubNavItem label={t('yourWebsites')} href="/app/settings/websites" isActive={activeItem === 'OrganizationWebsites'} onClick={() => setActiveItem('OrganizationWebsites')} />
+      {companyAdmin && <SubNavItem label={t('teamMembers')} href="/app/settings/team" isActive={activeItem === 'Organization Team'} onClick={() => setActiveItem('Organization Team')} />}
+      {companyAdmin && <SubNavItem label={t('authDiagnostics')} href="/app/settings/auth-diagnostics" isActive={activeItem === 'Auth Diagnostics' || pathname.startsWith('/app/settings/auth-diagnostics')} onClick={() => setActiveItem('Auth Diagnostics')} />}
     </NavItem>
   )}
 

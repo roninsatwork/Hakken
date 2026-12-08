@@ -45,7 +45,7 @@ describe("Visibility → Overview's approved look", () => {
     vi.mocked(useQuery).mockImplementation(((reference: unknown, args: unknown) => {
       if (args === "skip") return undefined;
       const name = convexPath(reference);
-      if (name.endsWith("sites:getMySite")) return { host: "ronins.co.uk", relationship: "OWNED", counts: { questionsSetUp: true }, siteId: "site_1", latestDay: "2026-11-27", coverage: { whole: true, searches: { held: 784, total: 784 }, visits: { held: 1547, total: 1547 } }, holds: [] };
+      if (name.endsWith("sites:getMySite")) return { host: "ronins.co.uk", relationship: "OWNED", counts: { questionsSetUp: true }, siteId: "site_1", latestDay: "2026-11-27", rivalsNotChecked: [], coverage: { whole: true, searches: { held: 784, total: 784 }, visits: { held: 1547, total: 1547 } }, holds: [] };
       if (name.endsWith("siteCharts:siteSeries")) {
         const step = (args as { step: string }).step;
         return step === "month" ? line(MONTHS.map((month) => ({ ...check(`${month}-01`), lastDay: `${month}-28` }))) : line([check("2026-10-05"), check("2026-10-12")]);

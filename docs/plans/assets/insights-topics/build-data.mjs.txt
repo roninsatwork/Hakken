@@ -1,0 +1,238 @@
+// Builds the boards' data from the sorted topics and what dev holds, read on 6 December 2026.
+// Usage: node build-data.mjs <canvas dir> <opened topic name>
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { SUBTOPICS } from "../sub/subtopics.mjs";
+
+const [DIR, OPENED_NAME] = process.argv.slice(2);
+const read = (file) => JSON.parse(readFileSync(`${DIR}/${file}`, "utf8"));
+const sorted = read("topics.json").subjects;
+// Topics off the business (architecture firms, plugs and sockets) are left out of the map and the figures.
+const OFF = sorted.find((subject) => subject.name === "Off topic");
+const subjects = sorted.filter((subject) => subject !== OFF);
+// The kinds of app developer are subtopics of App development, each a page of its own (Anthony, 6 December 2026), so
+// their keywords join App development's and they leave Apps as topics.
+const FOLD = ["iOS app developers", "React Native developers", "Flutter developers", "Hybrid app developers"];
+{
+  const apps = subjects.find((subject) => subject.name === "Apps");
+  const main = apps.topics.find((topic) => topic.name === "App development");
+  for (const name of FOLD) {
+    const topic = apps.topics.find((entry) => entry.name === name);
+    if (!topic) throw new Error(`missing topic ${name}`);
+    main.searches.push(...topic.searches);
+  }
+  apps.topics = apps.topics.filter((topic) => !FOLD.includes(topic.name));
+}
+const searches = read("searches.json");
+const clicks = read("sc-clicks.json");
+const gaPages = read("ga-pages.json");
+// The site audit's pages for ronins.co.uk, crawled 2 December 2026: words, clicks from the home page and links in.
+const crawl = read("crawl.json");
+const subOf = (search) => SUBTOPICS.find((sub) => sub.test.test(search.toLowerCase())).id;
+// Search Console's saved figures for ronins.co.uk, 5 September to 4 December 2026, read from dev on 6 December: every
+// search with "app" or "application" in it, and the ones two of your pages compete for (its Competing view).
+const scSeen = new Map();
+const scShared = new Map();
+for (const file of readdirSync(`${DIR}/scq`)) {
+  if (!file.endsWith(".json")) continue;
+  const list = JSON.parse(readFileSync(`${DIR}/scq/${file}`, "utf8"));
+  for (const row of list.rows) (file.startsWith("competing") ? scShared : scSeen).set(row.key, row);
+}
+const path = (url) => (url ? url.replace(/^https?:\/\/[^/]+/, "") || "/" : null);
+const scOf = (search) => {
+  const seen = scSeen.get(search);
+  if (!seen) return null;
+  const shared = scShared.get(search);
+  return {
+    shown: seen.impressions,
+    position: Math.round(seen.position * 10) / 10,
+    page: path(seen.top),
+    shared: shared && shared.next ? { top: path(shared.top), topShare: shared.topShare, next: path(shared.next), nextShare: shared.nextShare } : null,
+  };
+};
+
+const OWN = "ronins.co.uk";
+/** Your page the board draws: your top page in App development, and the one its conversion started on. */
+const YOUR_PAGE = "/web-application-development/";
+const SITES = [OWN, "lightflows.co.uk", "chilliapple.co.uk", "pixelfield.co.uk", "plugandplaydesign.co.uk"];
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const topics = [];
+for (const subject of subjects) {
+  for (const topic of subject.topics) {
+    const sites = Object.fromEntries(SITES.map((host) => [host, { ranked: 0, best: null, visits: 0, pages: {} }]));
+    let volume = 0;
+    let scClicks = 0;
+    const rows = [];
+    for (const search of topic.searches) {
+      const entry = searches[search];
+      if (!entry) throw new Error(`missing ${search}`);
+      volume += entry.volume ?? 0;
+      scClicks += clicks[search]?.clicks ?? 0;
+      const at = Object.fromEntries(entry.rows.map((row) => [row.site, row]));
+      for (const row of entry.rows) {
+        const site = sites[row.site];
+        site.ranked += 1;
+        if (row.position !== null && (site.best === null || row.position < site.best)) site.best = row.position;
+        site.visits += row.traffic ?? 0;
+        if (row.page && row.page !== "/") site.pages[row.page] = (site.pages[row.page] ?? 0) + (row.traffic ?? 0) + 0.001;
+      }
+      // The search's leader among the tracked websites: the best position.
+      const tracked = entry.rows.filter((row) => row.site !== OWN && row.position !== null).sort((a, b) => a.position - b.position)[0];
+      rows.push({
+        search,
+        volume: entry.volume ?? null,
+        you: at[OWN]?.position ?? null,
+        yourPage: at[OWN]?.page ?? null,
+        leader: tracked?.site ?? null,
+        leaderPosition: tracked?.position ?? null,
+        leaderPage: tracked?.page ?? null,
+        // Every website's place, estimated visits and page for this keyword, for a change's own page.
+        at: Object.fromEntries(entry.rows.map((row) => [row.site, [row.position, Math.round((row.traffic ?? 0) * 10) / 10, row.page ?? null]])),
+        clicks: clicks[search]?.clicks ?? 0,
+      });
+    }
+    const total = SITES.reduce((sum, host) => sum + sites[host].visits, 0);
+    const out = {};
+    for (const host of SITES) {
+      const site = sites[host];
+      const page = Object.entries(site.pages).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      out[host] = {
+        ranked: site.ranked,
+        best: site.best,
+        visits: Math.round(site.visits * 10) / 10,
+        share: total > 0 ? site.visits / total : null,
+        page,
+        pages: Object.keys(site.pages),
+      };
+    }
+    const leader = SITES.slice(1).filter((host) => out[host].visits > 0).sort((a, b) => out[b].visits - out[a].visits)[0] ?? null;
+    topics.push({
+      id: slug(topic.name),
+      name: topic.name,
+      subject: subject.name,
+      from: topic.pageGroup === null ? "ai" : "pages",
+      searches: topic.searches.length,
+      volume,
+      visits: Math.round(total * 10) / 10,
+      sites: out,
+      leader,
+      clicks: scClicks,
+      conversions: 0,
+      rows: rows.sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0)),
+    });
+  }
+}
+
+// Each of your pages counts its conversions once, in the topic it brings the most visits from.
+const byPage = {};
+for (const topic of topics) {
+  for (const row of topic.rows) {
+    if (!row.yourPage || row.yourPage === "/") continue;
+    const entry = searches[row.search].rows.find((r) => r.site === OWN);
+    (byPage[row.yourPage] ??= {})[topic.id] = (byPage[row.yourPage][topic.id] ?? 0) + (entry?.traffic ?? 0) + 0.001;
+  }
+}
+const homeConversions = gaPages["/"]?.conversions ?? 0;
+let placed = 0;
+for (const [page, by] of Object.entries(byPage)) {
+  const conversions = gaPages[page]?.conversions ?? 0;
+  if (!conversions) continue;
+  const home = Object.entries(by).sort((a, b) => b[1] - a[1])[0][0];
+  topics.find((topic) => topic.id === home).conversions += conversions;
+  placed += conversions;
+}
+
+// Links between topics: the ranking pages two topics share, home pages left out. The three strongest a topic.
+const pageSets = topics.map((topic) => new Set(SITES.flatMap((host) => topic.sites[host].pages.map((page) => host + page))));
+const links = [];
+for (let i = 0; i < topics.length; i++) {
+  const found = [];
+  for (let j = 0; j < topics.length; j++) {
+    if (i === j) continue;
+    let shared = 0;
+    for (const key of pageSets[i]) if (pageSets[j].has(key)) shared++;
+    if (shared > 0) found.push({ j, shared });
+  }
+  for (const { j, shared } of found.sort((a, b) => b.shared - a.shared).slice(0, 3)) {
+    const [a, b] = i < j ? [i, j] : [j, i];
+    if (!links.some((link) => link.a === a && link.b === b)) links.push({ a, b, shared });
+  }
+}
+
+const opened = topics.find((topic) => topic.name === OPENED_NAME) ?? topics.sort((a, b) => b.volume - a.volume)[0];
+const totals = Object.fromEntries(SITES.map((host) => [host, topics.reduce((sum, topic) => sum + topic.sites[host].visits, 0)]));
+const allVisits = Object.values(totals).reduce((sum, value) => sum + value, 0);
+// Topical authority (Anthony, 6 December 2026: "this section is called Topical Authority not traffic watch"): each topic
+// also carries the keywords you're missing (a tracked website ranks for them, you don't) and each website's ranking pages.
+const slim = topics.map(({ rows, ...topic }) => ({
+  ...topic,
+  missing: rows.filter((row) => row.you === null).length,
+  missingVolume: rows.filter((row) => row.you === null).reduce((sum, row) => sum + (row.volume ?? 0), 0),
+  sites: Object.fromEntries(Object.entries(topic.sites).map(([host, site]) => [host, { ranked: site.ranked, best: site.best, visits: site.visits, share: site.share, page: site.page, pages: site.pages.length }])),
+}));
+// Each website's ranking pages, home pages left out, counted once however many topics they rank in.
+const pagesOf = (list, host) => new Set(list.flatMap((topic) => topic.sites[host].pages)).size;
+const pageCounts = {
+  all: Object.fromEntries(SITES.map((host) => [host, pagesOf(topics, host)])),
+  groups: Object.fromEntries(subjects.map((subject) => {
+    const mine = topics.filter((topic) => topic.subject === subject.name);
+    return [subject.name, Object.fromEntries(SITES.map((host) => [host, pagesOf(mine, host)]))];
+  })),
+};
+// Every page of yours the site audit reached, with the topic it ranks in most and how many keywords it ranks for.
+const yourSite = crawl.pages.map((entry) => {
+  const by = byPage[entry.page];
+  const main = by ? Object.entries(by).sort((x, y) => y[1] - x[1])[0][0] : null;
+  return {
+    ...entry,
+    topic: main ? topics.find((topic) => topic.id === main).name : null,
+    keywords: topics.reduce((sum, topic) => sum + topic.rows.filter((row) => row.yourPage === entry.page).length, 0),
+  };
+});
+writeFileSync(`${DIR}/board/src/data.json`, JSON.stringify({
+  pageCounts,
+  yourSite,
+  crawlDay: crawl.day,
+  sites: SITES,
+  subjects: subjects.map((subject) => ({ name: subject.name, topics: subject.topics.map((topic) => slug(topic.name)) })),
+  topics: slim,
+  links,
+  opened: {
+    id: opened.id,
+    rows: opened.rows.map((row) => ({ ...row, sub: subOf(row.search), sc: scOf(row.search) })),
+    pages: Object.fromEntries(SITES.map((host) => [host, opened.sites[host].pages])),
+    // Each website's traffic from the topic, and how much of it its top page brings.
+    topPage: Object.fromEntries(SITES.map((host) => {
+      const by = {};
+      for (const row of opened.rows) for (const entry of searches[row.search].rows) if (entry.site === host && entry.page) by[entry.page] = (by[entry.page] ?? 0) + (entry.traffic ?? 0);
+      const [page, visits] = Object.entries(by).sort((x, y) => y[1] - x[1])[0] ?? [null, 0];
+      return [host, { page, visits: Math.round(visits * 10) / 10, of: opened.sites[host].visits }];
+    })),
+  },
+  // Every page of yours that ranks in a topic (home page left out), for the Your pages list behind the conversions boxes
+  // (Anthony, 6 December 2026: "if it goes on a screen we need to show the details, always the detail").
+  ownPages: Object.entries(byPage).map(([page, by]) => {
+    const rows = topics.flatMap((topic) => topic.rows.filter((row) => row.yourPage === page));
+    const main = Object.entries(by).sort((x, y) => y[1] - x[1])[0][0];
+    return {
+      page,
+      topic: topics.find((topic) => topic.id === main).name,
+      topics: Object.keys(by).length,
+      keywords: rows.length,
+      traffic: Math.round(rows.reduce((sum, row) => sum + (row.at[OWN]?.[1] ?? 0), 0) * 10) / 10,
+      clicks: rows.reduce((sum, row) => sum + row.clicks, 0),
+      visits: gaPages[page]?.visits ?? 0,
+      conversions: gaPages[page]?.conversions ?? 0,
+    };
+  }),
+  // The page of yours the board draws: every keyword it ranks for, in every topic.
+  yourPage: {
+    page: YOUR_PAGE,
+    rows: topics.flatMap((topic) => topic.rows.filter((row) => row.yourPage === YOUR_PAGE).map((row) => ({ ...row, topic: topic.name, sub: topic.id === opened.id ? subOf(row.search) : null, sc: scOf(row.search) }))),
+  },
+  totals: { visits: totals, share: Object.fromEntries(SITES.map((host) => [host, allVisits ? totals[host] / allVisits : 0])) },
+  notes: { offTopics: OFF?.topics.length ?? 0, offKeywords: OFF?.topics.reduce((sum, topic) => sum + topic.searches.length, 0) ?? 0, clicksMatched: topics.reduce((sum, topic) => sum + topic.clicks, 0), conversionsPlaced: placed, homeConversions },
+}));
+const ownTopics = slim.filter((topic) => topic.sites[OWN].ranked > 0).length;
+const led = slim.filter((topic) => topic.sites[OWN].visits > 0 && (!topic.leader || topic.sites[OWN].visits >= topic.sites[topic.leader].visits)).length;
+console.log({ topics: slim.length, subjects: subjects.length, links: links.length, ownTopics, led, opened: opened.name, share: totals, conversionsPlaced: placed, homeConversions });

@@ -22,7 +22,7 @@ import type { EyeAsk, EyeRun } from "./types";
 const byHand: BingByHandFixture = readFixture("bingMoreHandlesByHand");
 const reads = bingByHandReads(byHand);
 const SITE = "site" as Id<"companyWebsites">;
-const PERIODS: readonly CalendarPeriod[] = ["lastWeek", "lastMonth", "last3Months", "last12Months"];
+const PERIODS: readonly CalendarPeriod[] = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last12Months"];
 const SCREENS = ["bing.performance", "bing.keywords", "bing.pages", "bing.versus", "bing.crawling", "bing.keyword", "bing.page"] as const;
 type Screen = (typeof SCREENS)[number];
 

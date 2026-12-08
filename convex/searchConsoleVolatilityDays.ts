@@ -4,6 +4,7 @@ import { shiftDay } from "./searchConsoleDays";
 import type { UpdateWords } from "./searchConsoleChanges";
 import { SETTLE_DAYS } from "./utils/sees/searchConsole";
 import { completeDays } from "./utils/searchConsoleVolatility";
+import { DAY_ROWS_KEPT } from "./utils/searchConsolePacks";
 
 /**
  * Volatility's day scores as Search Console's pages read them
@@ -14,8 +15,11 @@ import { completeDays } from "./utils/searchConsoleVolatility";
  * Only complete days are judged: a day Google has half filled in is not.
  */
 
-/** Days of scores read: the 60 kept as days, and the 14 before an update that began at their start. */
-export const DAYS_READ = 75;
+/**
+ * Days of scores read: every day the charts keep as a day (`DAY_ROWS_KEPT`, 90 since 7 December 2026). It was 75 while
+ * 60 were kept, room for the 14 before an update that began at their start; days older than the 90 aren't held to read.
+ */
+export const DAYS_READ = DAY_ROWS_KEPT;
 /** Days an update's own usual is read over before it began, as Google updates reads its days before. */
 const BEFORE_UPDATE_DAYS = 14;
 

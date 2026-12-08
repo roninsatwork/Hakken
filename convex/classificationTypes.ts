@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { readerFields, removeTranslations, requestTranslation } from "./contentTranslation";
-import { superAdminMutation, superAdminQuery, type TenantMutationCtx } from "./tenantFunctions";
+import { superAdminMutation, superAdminQuery, tenantQuery, type TenantMutationCtx } from "./tenantFunctions";
 import { appError } from "./utils/appError";
 import {
   checkedTypeName,
@@ -67,8 +67,12 @@ export async function checkedClassificationType(ctx: Reader, key: string): Promi
 
 const choiceValidator = v.object({ key: v.string(), name: v.string() });
 
-/** The types in the order they are offered, in the reader's language: a classification's Type dropdown and its list's Type column. */
-export const classificationTypeChoices = superAdminQuery({
+/**
+ * The types in the order they are offered, in the reader's language: a classification's Type dropdown and its list's
+ * Type column, in Admin and in a company admin's Settings → Your websites. One list for every company, so nothing in it
+ * is any one company's.
+ */
+export const classificationTypeChoices = tenantQuery({
   args: { language: v.string() },
   returns: v.array(choiceValidator),
   handler: async (ctx, args) => {

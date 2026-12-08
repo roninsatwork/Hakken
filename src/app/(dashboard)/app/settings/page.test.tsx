@@ -167,9 +167,10 @@ describe("CompanySettingsDashboard", () => {
     expect(screen.getByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("Sales Agent")).toBeInTheDocument();
 
-    // The Dates menu offers the seven periods, and a choice is kept in the address (sees-header-and-rolling-dates-plan.md).
+    // The Dates menu offers the eight periods, Last 2 weeks among them since 6 December 2026, and a choice is kept in the
+    // address (sees-header-and-rolling-dates-plan.md).
     fireEvent.click(screen.getByRole("button", { name: /^label: lastMonth/ }));
-    expect(screen.getAllByRole("menuitemradio").map((item) => item.firstElementChild?.textContent)).toEqual(["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"]);
+    expect(screen.getAllByRole("menuitemradio").map((item) => item.firstElementChild?.textContent)).toEqual(["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"]);
     fireEvent.click(screen.getByRole("menuitemradio", { name: /^last12Months/ }));
     expect(nav.replace).toHaveBeenCalledWith("/app/settings?period=last12Months", { scroll: false });
   });

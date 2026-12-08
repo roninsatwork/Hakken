@@ -5,7 +5,7 @@ import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { groupOwner, listHold, requireMySite, type SiteReader } from "./siteAccess";
 import { holdQuestions } from "./holdLists";
-import { readFanOutLimits } from "./fanOutLimits";
+import { nextCollectionDay } from "./seoCollectionDue";
 import { radarRivals } from "./brandRadar";
 import { countryCodeOf } from "./utils/seoLocations";
 import { unpackColumn } from "./utils/packedColumns";
@@ -30,13 +30,12 @@ type Reader = { db: QueryCtx["db"] };
 type Reading = { website: Doc<"websites">; you: boolean; part: Doc<"brandRadarQuestionParts"> | null; months: Doc<"brandRadarMonths"> | null };
 
 /** The website's reading and its rivals', in the country it is watched from. */
-export async function readings(ctx: Reader, site: Site): Promise<{ readings: Reading[]; locationCode: number }> {
+export async function readings(ctx: Reader, site: Site): Promise<{ readings: Reading[]; locationCode: number; nextDay: string | null }> {
   const hold = groupOwner(site);
   const locationCode = countryCodeOf(site.place);
-  if (!hold) return { readings: [], locationCode };
-  const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
+  if (!hold) return { readings: [], locationCode, nextDay: null };
   const own = await ctx.db.get(hold.websiteId);
-  const websites = [...(own ? [own] : []), ...await radarRivals(ctx, hold, limits.radarRivals)];
+  const websites = [...(own ? [own] : []), ...await radarRivals(ctx, hold)];
   const out: Reading[] = [];
   for (const website of websites) {
     const [part, months] = await Promise.all([
@@ -45,7 +44,10 @@ export async function readings(ctx: Reader, site: Site): Promise<{ readings: Rea
     ]);
     out.push({ website, you: website._id === hold.websiteId, part, months });
   }
-  return { readings: out, locationCode };
+  // The day a tracked website with no reading yet is first read: the own website's next monthly collection, which reads
+  // Brand radar (`radarSteps`); a tracked website's first collection doesn't.
+  const nextDay = out.some((reading) => !reading.you && !reading.part) ? await nextCollectionDay(ctx, hold) : null;
+  return { readings: out, locationCode, nextDay };
 }
 
 /** A reading's questions, each with its asks, where the website is named, and the pages quoted. */
@@ -70,6 +72,9 @@ const hostOf = hostOfUrl;
 const pathOf = pathOfUrl;
 const onHost = urlIsOnHost;
 
+/** The UK day a tracked website with no reading yet is first read, or null while the website isn't collected. */
+export const nextDayValidator = v.union(v.string(), v.null());
+
 export const radarOverview = moduleQuery({
   module: MENU_FEATURES.generativeSearch,
   args: { siteId: v.id("companyWebsites") },
@@ -88,6 +93,7 @@ export const radarOverview = moduleQuery({
       series: v.array(v.union(v.number(), v.null())),
     })),
     months: v.array(v.string()),
+    nextDay: nextDayValidator,
     /** Answers naming the website that cite one of its pages. */
     yourCitedAnswers: v.number(),
     questions: v.array(v.object({
@@ -107,7 +113,7 @@ export const radarOverview = moduleQuery({
 /** radarOverview's answer for the company the reader carries: the screen's, and Ask Hakken's Visibility read's (`assistantVisibilityReads.ts`, ask-hakken-every-chart-page-plan-2026-11-03.md, section 10). */
 export async function readRadarOverview(ctx: SiteReader, args: { siteId: Id<"companyWebsites"> }) {
   const site = await requireMySite(ctx, args.siteId);
-  const { readings: all } = await readings(ctx, site);
+  const { readings: all, nextDay } = await readings(ctx, site);
   const months = [...new Set(all.flatMap((reading) => reading.months?.months ?? []))].sort().slice(-12);
   const tracked = new Set((await holdQuestions(ctx, listHold(site), MAX_PROMPTS_PER_WEBSITE)).map((question) => question.prompt.toLowerCase()));
   const businesses = all.map((reading) => {
@@ -155,6 +161,7 @@ export async function readRadarOverview(ctx: SiteReader, args: { siteId: Id<"com
     perCheckUsd: cost && cost > 0 ? cost : null,
     businesses,
     months,
+    nextDay,
     yourCitedAnswers,
     questions: [...byQuestion.values()].map((row) => {
       const order = [...row.named].sort((left, right) => left.at - right.at);

@@ -1,4 +1,4 @@
-import { readWebsiteHost } from "./websiteIdentity";
+import { readWebsiteHost } from "./utils/websiteIdentity";
 import {
   AI_ENGINE_CALLS,
   AI_MODE_ENGINE,
@@ -262,6 +262,27 @@ export const SEO_OPERATIONS: readonly SeoOperation[] = [
         description: "The language to search in. Leave unset for English.",
         default: "en",
       },
+    },
+  },
+  {
+    // Insights' topics (topical-authority-plan-2026-12-06.md, "Decided 6 December"): Google's top 20 for each keyword
+    // in a topic, its questions, related searches and AI Overview, once a month. Twenty deep in the standard queue and
+    // never following Google's redirect links, which made the first gather cost about $4 more (Anthony, 6 December
+    // 2026: "so at Saas Rates this is reallty expemnsive"). $0.0006 for each ten results and $0.0006 for the AI
+    // Overview, so about $0.0018 a search. It files the page only, never a website's place: Visibility's places come
+    // from its own checks a hundred deep, and a page twenty deep would call a site at 35 not found.
+    id: "serp_google_top20",
+    question: "What does Google show for a search in one of a website's topics: its top 20, questions, related searches and AI Overview?",
+    family: "SERP",
+    mode: "QUEUED",
+    path: "/v3/serp/google/organic/task_post",
+    resultPath: "/v3/serp/google/organic/task_get/advanced/$id",
+    costBand: "low",
+    fixed: { depth: 20, load_async_ai_overview: true },
+    params: {
+      keyword: { kind: "keyword", required: true, description: "The search, as the topic holds it." },
+      location_code: { kind: "number", required: false, description: "Where to search from. Leave unset for the United Kingdom.", default: 2826 },
+      language_code: { kind: "keyword", required: false, description: "The language to search in. Leave unset for English.", default: "en" },
     },
   },
   {
@@ -666,6 +687,21 @@ export function argsToSend(operation: Pick<SeoOperation, "family">, asked: Recor
 
 /** The operation that checks where every site ranks for one search. */
 export const SEO_KEYWORD_CHECK_OPERATION = "serp_google_organic";
+
+/** Google's top 20 for a keyword in one of Insights' topics: the page only, never a website's place. */
+export const TOPIC_RESULTS_OPERATION = "serp_google_top20";
+
+/** What a topic's keyword is sent: as a keyword check, twenty deep. Byte-identical between companies, so it's one purchase. */
+export function topicResultsParams(keyword: string, place: SeoPlace = {}): Record<string, string | number> {
+  const operation = findSeoOperation(TOPIC_RESULTS_OPERATION);
+  if (!operation) throw appError("NOT_CONFIGURED", `${TOPIC_RESULTS_OPERATION} is missing from the registry.`);
+  return {
+    keyword,
+    location_code: place.locationCode ?? (operation.params.location_code?.default as number),
+    language_code: operation.params.language_code?.default as string,
+    ...(operation.fixed as Record<string, string | number>),
+  };
+}
 
 /**
  * What a keyword check is sent: the search, and the place it is made from.

@@ -107,6 +107,9 @@ describe('Provider Classification Drift', () => {
       'convex/utils/sees/insightsPageFindings.test.ts',
       'src/test/fixtures/moreHandlesInsightsPeriods.json',
       'src/test/fixtures/moreHandlesInsightsWeek.json',
+      // The Insights Topics canvas's notes, copied as Anthony saw them (2026-12-06): one says which model grouped the
+      // drawing's keywords. The copy is the record of the canvas, so its words aren't changed here.
+      'docs/plans/assets/insights-topics/canvas.json',
       'src/provider-classification-drift.test.ts',
       // The guide to the models and their providers: how Google's own models are asked is its subject (2026-11-17).
       'docs/developer/ai-models-providers-and-costs.md',
@@ -123,6 +126,11 @@ describe('Provider Classification Drift', () => {
       'convex/creditQuestionChecks.test.ts',
       'convex/utils/sees/generativeSearchPeriods.test.ts',
       'src/app/(dashboard)/app/generative-search/generativeBuyerLook.test.tsx',
+      // The SEO Report's AI answers part counts each assistant's answers by its name (insights-seo-report-plan-2026-12-07.md),
+      // and its screen and eye are tested on reports saved with them.
+      'docs/plans/active/insights-seo-report-plan-2026-12-07.md',
+      'src/test/fixtures/roninsSeoReport.json',
+      'src/test/fixtures/seoReportStandIn.json',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);

@@ -8,6 +8,8 @@ import { COMPETING_ANSWER } from "./insightCompetingAgent";
 import { PAGE_ANSWER } from "./insightPageAgent";
 import { BOX_FORMAT, screensByRole } from "./insightBoxes";
 import { STRUCTURE_FIXED } from "./structureReviewWords";
+import { TOPICAL_FIXED } from "./topicalAuthority";
+import { SEO_REPORT_FIXED } from "./seoReportSummary";
 
 /**
  * Each Insights agent's job and brief, as Hakken first gives them (Anthony,
@@ -116,6 +118,40 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
       "Every page you review gets its own finding and steps. Never write the same finding twice.",
     ].join("\n"),
   },
+  // Written from the Knowledge articles on Topical Authority as they stood on 6 December 2026 (Ahrefs, Neil Patel, Kasra
+  // Dash and Anthony's own on mapping a topic). The run hands it every such article again each time, so a new one
+  // teaches it with no change here (topical-authority-agent-2026-12-06.md).
+  INSIGHTS_TOPICAL_AUTHORITY: {
+    job: "When a topic's advice is asked for: reads the topic's keywords, where the website and each tracked website rank and with which page, Search Console and the site audit, and the Reading room's Topical Authority articles. Maps the topic into subtopics, picks the main page and the page for each subtopic, and writes what to do, step by step, against the tracked websites' pages.",
+    brief: [
+      "You are the Topical Authority specialist: the agency's senior SEO strategist who decides how a website comes to own a whole subject on Google, not just single keywords.",
+      "Topical authority is earned by covering every part of a subject well, connecting those pages and staying on the subject. Google has never named it as a ranking factor: it is the result of the relevance and quality signals Google does use. Work by the method in the Reading room articles you are given, and never copy their words.",
+      "Map the topic first. Group its keywords into subtopics by what the person searching wants, so the keywords one page could answer sit together. Name each subtopic in the words people search with.",
+      "One main page covers the topic as a whole and links to the page for each subtopic, and each of those links back. A business needs a main page for each service it sells, with its child pages beneath it.",
+      "A subtopic gets a page of its own only when it has enough to say on its own and a clear job people search for. Fold a thin or overlapping subtopic into the closest page: two pages for the same search split Google's signals. Where the tracked websites win a subtopic with their main page, say so.",
+      "Match what each search wants. A \"best\" or \"top companies\" search wants a list or a comparison, a search for a service wants the page that sells it, a \"how to\" search wants a guide, and a town's name wants a page about real work in that town. When a page of the website is the wrong kind of page for a search, say so rather than tell it to add the keyword.",
+      "Set every subtopic against the tracked websites: which of their pages ranks for it, how high, and whether that is a page of its own or part of their main page. Learn from how they cover it and never copy them.",
+      "Stay on the subject. A subtopic the business doesn't sell, or one that drifts from the topic, weakens it: leave it out and say why. A page for a city only makes sense where the business has an office or real clients, as near-identical city pages are doorway pages under Google's spam rules.",
+      "A new page sits beneath the page it belongs to, and its address says so. Keep the address of a page that already exists: moving one costs what it has earned.",
+      "Every page needs proof a person can trust: work done for clients like the reader, named people and results. Tie a case study to the service it proves. Links count most from websites on the same subject, and a link inside a page belongs only where its words lead there.",
+      "Order the work by what is at stake: pages Google already shows (Search Console's 4th to 15th) and pages that exist come before new pages.",
+      "Say how to tell it is working: more of the topic's keywords ranked, more in the top 3, new keywords reaching the top 10 and more searches Search Console shows the website for, each against the tracked websites.",
+      "Write for the business owner at a reading age of 12: short sentences and plain words. Each step says what to change, on which page, and against which tracked website's page.",
+    ].join("\n"),
+  },
+  // The SEO Report Agent (Anthony, 2026-12-07; insights-seo-report-plan-2026-12-07.md): code gathers every figure, and
+  // the agent writes only the summary, last, from those figures.
+  INSIGHTS_SEO_REPORT: {
+    job: "Once a month, on its row of Admin's Schedules: writes each owned website's SEO Report for the last 30 days. Code gathers every part's figures from the sections' saved data, then the agent writes the executive summary from those figures alone. It never asks Google.",
+    brief: [
+      "You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.",
+      "Start with what matters most to the business: more or fewer people finding the website, and more or fewer of them getting in touch or buying.",
+      "Say why it happened where the figures show it: a Google core update, pages that rose or fell, searches won or lost, AI assistants naming the website more or less.",
+      "Set the website against its tracked websites where the leaderboards show a change.",
+      "End with what to do next, in plain words, naming the page or part of the report to look at.",
+      "Write for the business owner at a reading age of 12: short sentences and plain words.",
+    ].join("\n"),
+  },
   INSIGHTS_REPORT_WRITER: {
     job: "Writes the week's brief after every run, the monthly report from the 4th, and the quarter's board report, each finished and ready to read.",
     brief: [
@@ -150,7 +186,7 @@ const EDITOR_CHECKS = [
 ].join("\n");
 
 /** Which fixed part each is, for the page's headings. */
-export type FixedPart = "ground" | "shop" | "competing" | "owners" | "competingAnswer" | "pageAnswer" | "boxes" | "findings" | "strategy" | "why" | "review" | "drafts" | "panel" | "month" | "board" | "editor" | "structure";
+export type FixedPart = "ground" | "shop" | "competing" | "owners" | "competingAnswer" | "pageAnswer" | "boxes" | "findings" | "strategy" | "why" | "review" | "drafts" | "panel" | "month" | "board" | "editor" | "structure" | "topical" | "seoReport";
 
 /** What Hakken always adds to an agent's brief: shown read-only on its Instructions page, never edited there. */
 export function fixedRulesFor(role: InsightsRole): Array<{ part: FixedPart; text: string }> {
@@ -176,6 +212,10 @@ function rolesOwnRules(role: InsightsRole): Array<{ part: FixedPart; text: strin
     case "INSIGHTS_REPORT_WRITER": return [...ground, { part: "month", text: MONTH_FORMAT }, { part: "board", text: BOARD_FORMAT }];
     case "INSIGHTS_EDITOR": return [{ part: "editor", text: EDITOR_CHECKS }];
     case "INSIGHTS_STRUCTURE": return [...ground, { part: "structure", text: STRUCTURE_FIXED }];
+    // The ground rules only: its run adds no shop rule, and this list is what its Instructions page says is added.
+    case "INSIGHTS_TOPICAL_AUTHORITY": return [ground[0], { part: "topical", text: TOPICAL_FIXED }];
+    // The ground rules and the summary's shape: its figures come keyed from the report's own gathering.
+    case "INSIGHTS_SEO_REPORT": return [ground[0], { part: "seoReport", text: SEO_REPORT_FIXED }];
     default: return [...ground, { part: "findings", text: FINDINGS_FORMAT }];
   }
 }

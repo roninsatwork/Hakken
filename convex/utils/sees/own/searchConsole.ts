@@ -135,6 +135,10 @@ function performanceFindings(data: Row): OwnFound[] {
   const before = brand && isRow(brand.before) ? brand.before : null;
   if (now && before && dates && now.days === dates.days && before.days === dates.beforeDays) found.push(...brandMoves("brand", { now, before }, namesOf(data), 0.9));
   if (isRow(data.splits)) found.push(...splitFindings(data.splits, words, namesOf(data)));
+  // The whole website's clicks lead the Overview on every date, whatever moved more. On 8 December 2026 Ronins' Last 2
+  // weeks opened with times shown up 46.3% and clicks up 4.8% second; Anthony chose clicks at the top ("A").
+  const clicks = found.find((one) => one.list === "whole");
+  if (clicks) clicks.score = Math.max(clicks.score, ...found.filter((one) => one !== clicks).map((one) => one.score + 0.01));
   return found;
 }
 

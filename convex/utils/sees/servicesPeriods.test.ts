@@ -11,13 +11,14 @@ import { pageFindings } from "./pageFindings";
 
 /**
  * Services' eye on its own rules (services-new-page-plan-2026-11-07.md, step 6; AGENTS.md: "The eye is the app's USP: it is never weak,
- * empty or broken on any page, for any dates"), on Ronins' own figures as saved on 7 November 2026, for every date the menu offers.
- * Built as the page builds it (`servicesEyeData`), cut as the eye cuts it (`pageDataFor`), then read by its rules. On This week Ronins'
- * service pages had 13 visits and one event: the eye still says how small that is, against the week before and the whole website.
+ * empty or broken on any page, for any dates"), on Ronins' own figures as saved on 7 November 2026, and Last 2 weeks as saved on
+ * 6 December 2026, for every date the menu offers. Built as the page builds it (`servicesEyeData`), cut as the eye cuts it
+ * (`pageDataFor`), then read by its rules. On This week Ronins' service pages had 13 visits and one event: the eye still says how
+ * small that is, against the week before and the whole website.
  */
 
 const SCREEN = "googleAnalytics.services";
-const WHOLE = ["lastWeek", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
+const WHOLE = ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const;
 const BEGUN = ["thisWeek", "thisMonth"] as const;
 const SAVED = readFixture("roninsServices") as Record<(typeof WHOLE)[number] | (typeof BEGUN)[number], ServicesAnswer>;
 const NAMES = en.googleAnalytics.eyeNames as Record<string, string>;

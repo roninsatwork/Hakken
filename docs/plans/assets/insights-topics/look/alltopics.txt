@@ -1,0 +1,14 @@
+# Insights → Topical Authority → Every topic — the approved look (board "alltopics" of docs/plans/assets/insights-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Topics
+  page-header: ‹the record's name›
+chart-card: Where you stand in each group
+table: Topic | Volume | You cover | Leader | It covers | Missing
+  table-bar: Topics
+  table-controls
+    search: Search topics…
+    filter: Show
+  table-footer
+    select: Rows per page

@@ -6,6 +6,9 @@ detail-header
   page-header: ‹the record's name›
 select: Reading room
 field: Jump to a page
-article-facts
+tldr
+credit
+  article-facts
+whole-article
 more-on-topic
   compact-list

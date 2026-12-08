@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
+import { DAY_BEFORE_PERIODS } from "./utils/calendarPeriods";
 import { requireMySite } from "./siteAccess";
 import { isPageRef } from "./holdPageRefs";
 import { periodRange, slotKey } from "./googleAnalyticsCollect";
@@ -28,8 +29,8 @@ import { landingKeyOf } from "./googleAnalyticsPageNumbers";
 
 const pageArgs = { siteId: v.id("companyWebsites"), page: v.string(), period: analyticsPeriodValidator, device: v.string(), country: v.optional(v.string()) };
 
-/** The periods drawn with the span before beside them, day for day: the weeks and months, as Conversions' chart. */
-const PERIODS_DRAWN_BEFORE: ReadonlySet<string> = new Set(["thisWeek", "lastWeek", "thisMonth", "lastMonth"]);
+/** The periods drawn with the span before beside them, day for day: the weeks, 2 weeks and months, as Conversions' chart. */
+const PERIODS_DRAWN_BEFORE = DAY_BEFORE_PERIODS;
 
 const pointValidator = v.object({ day: v.string(), lastDay: v.optional(v.string()), visits: v.number(), conversions: v.number(), events: v.array(v.number()) });
 

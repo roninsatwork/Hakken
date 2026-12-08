@@ -44,7 +44,7 @@ describe("Brand radar at its largest", () => {
       for (const websiteId of websites.slice(1)) {
         await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "TRACKED", againstWebsiteId: websites[0], locationCode: 2826, createdAt: Date.now() });
       }
-      await ctx.db.insert("fanOutLimits", { companyId, radarQuestions: QUESTIONS, radarRivals: RIVALS, updatedAt: Date.now() });
+      await ctx.db.insert("fanOutLimits", { companyId, radarQuestions: QUESTIONS, updatedAt: Date.now() });
       const months = Array.from({ length: MONTHS }, (_, at) => `${2023 + Math.floor((at + 10) / 12)}-${String(((at + 10) % 12) + 1).padStart(2, "0")}`);
       for (const [index, websiteId] of websites.entries()) {
         const pages = Array.from({ length: QUESTIONS * 4 }, (_, at) => `https://source${at % 300}.co.uk/a-long-guide-to-thing-${at}-for-${index}/`);

@@ -6,11 +6,10 @@ import type { QueryCtx } from "./_generated/server";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { groupOwner, requireMySite, type SiteReader } from "./siteAccess";
-import { readFanOutLimits } from "./fanOutLimits";
 import { holdBrandNames } from "./holdProfiles";
 import { radarRivals } from "./brandRadar";
 import { questionsOf, readings } from "./siteBrandRadar";
-import { rowsOf, type MentionRow } from "./webMentions";
+import { MOST_LINK_GAP_PAIRS, rowsOf, type MentionRow } from "./webMentions";
 import { siteKindOf } from "./utils/siteKinds";
 import { unpackColumn } from "./utils/packedColumns";
 import type { Site } from "./websiteSiteRows";
@@ -61,7 +60,7 @@ async function mentionsOf(ctx: Reader, website: Doc<"websites">): Promise<Mentio
  */
 export async function linkGapOf(ctx: Reader, ownWebsiteId: Id<"websites">, rivalHosts: readonly string[]): Promise<Map<string, { rivals: Set<string>; strength: number }>> {
   const out = new Map<string, { rivals: Set<string>; strength: number }>();
-  const pairs = await ctx.db.query("linkGapPairs").withIndex("by_website", (q) => q.eq("websiteId", ownWebsiteId)).take(50);
+  const pairs = await ctx.db.query("linkGapPairs").withIndex("by_website", (q) => q.eq("websiteId", ownWebsiteId)).take(MOST_LINK_GAP_PAIRS);
   for (const pair of pairs.filter((entry) => entry.rivals.every((rival) => rivalHosts.includes(rival)))) {
     const strength = unpackColumn(pair.strength);
     pair.domains.forEach((domain, at) => {
@@ -78,9 +77,8 @@ export async function linkGapOf(ctx: Reader, ownWebsiteId: Id<"websites">, rival
 async function watched(ctx: Reader, site: Site): Promise<Array<{ website: Doc<"websites">; you: boolean }>> {
   const hold = groupOwner(site);
   if (!hold) return [];
-  const limits = await readFanOutLimits(ctx, hold.companyId, hold._id);
   const own = await ctx.db.get(hold.websiteId);
-  return [...(own ? [{ website: own, you: true }] : []), ...(await radarRivals(ctx, hold, limits.radarRivals)).map((website) => ({ website, you: false }))];
+  return [...(own ? [{ website: own, you: true }] : []), ...(await radarRivals(ctx, hold)).map((website) => ({ website, you: false }))];
 }
 
 const mentionRowValidator = v.object({

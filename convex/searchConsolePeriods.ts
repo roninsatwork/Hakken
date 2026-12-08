@@ -24,11 +24,11 @@ import { FAN_OUT_LIMITS } from "./fanOutLimits";
 import { buildSeenDays } from "./searchConsoleSeenDays";
 import { longListRows, rowsFor, type PairsCarry } from "./searchConsoleLongLists";
 import {
-  addUp,
   bookedColumns,
   RanLong,
   bySide,
   firstDayKeptFor,
+  firstDayRowKept,
   firstWeekKept,
   monthStart,
   pack,
@@ -38,8 +38,8 @@ import {
   type Packed,
   type Row,
 } from "./utils/searchConsolePacks";
-import { bandOf, isBrand, pageWithoutSection } from "./utils/searchConsoleViews";
-import { VOLATILITY_IMPRESSIONS, completeDays, dayVolatility, periodVolatility, type Volatility } from "./utils/searchConsoleVolatility";
+import { pageWithoutSection } from "./utils/searchConsoleViews";
+import { VOLATILITY_IMPRESSIONS, completeDays } from "./utils/searchConsoleVolatility";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { forgetListBuild, noteListBuild, writeBook } from "./searchConsolePeriodBooks";
@@ -49,8 +49,9 @@ import { inBook, termsOf, type StoredPart } from "./searchConsolePeriodTerms";
 export { inBook, termsOf, type StoredPart } from "./searchConsolePeriodTerms";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { keywordsOnDay, searchLinesCover, spanKey, streamList, streamPairs } from "./searchConsoleKeptSums";
-import { chartPeriods, chartReach, daysBetween, daysFrom, lastDayOf, type ChartGrain, type ChartPeriod } from "./utils/searchConsoleChartDays";
-import { CALENDAR_PERIODS, periodSpan as calendarSpan, spanBefore as calendarBefore, ukDay } from "./utils/calendarPeriods";
+import { keepReportWeeks, pageWeekSpans } from "./searchConsoleReportWeeks";
+import { chartReach, daysBetween, lastDayOf, type ChartGrain } from "./utils/searchConsoleChartDays";
+import { CALENDAR_PERIODS, isCalendarPeriod, periodSpan as calendarSpan, spanBefore as calendarBefore, ukDay } from "./utils/calendarPeriods";
 
 export { chartReach, daysBetween } from "./utils/searchConsoleChartDays";
 
@@ -77,54 +78,9 @@ const PAGE_TYPE_ONLY: FactsWanted = { kind: true, number: false };
  * the hold's index, country second.
  */
 
-export type PeriodSpan = { from: string; to: string };
+import { daysSpan, type PeriodSpan } from "./searchConsoleKeptPeriods";
 
-/**
- * Fan-out's own days (14 or 28), ending on the newest day held: never before
- * the oldest day held.
- */
-export function daysSpan(period: (typeof FAN_OUT_PERIODS)[number], newest: string, oldest: string): PeriodSpan {
-  const from = shiftDay(newest, 1 - Number(period));
-  return { from: from < oldest ? oldest : from, to: newest };
-}
-
-export type Kept = { grain: "DAY" | "WEEK" | "MONTH"; start: string; packed: Packed };
-
-/**
- * The days a kept record holds. A week holds only the days rolled into it —
- * those before the first day still kept as a day — so the week the 90-day
- * line falls in holds just its first few days. A month holds its own days.
- */
-function daysHeld(record: Kept, dayLine: string): PeriodSpan {
-  if (record.grain === "DAY") return { from: record.start, to: record.start };
-  if (record.grain === "WEEK") {
-    const end = shiftDay(record.start, 6);
-    return { from: record.start, to: end < dayLine ? end : shiftDay(dayLine, -1) };
-  }
-  return { from: record.start, to: shiftDay(monthStart(shiftDay(record.start, 31)), -1) };
-}
-
-/**
- * The kept records counting towards a span: its days, and each week or month
- * with most of the days it holds inside the span. Since 2026-10-16 the build
- * adds its periods up as it reads (`searchConsoleKeptSums.ts`); this and
- * `chartFigures` are the rule it is proven against, figure by figure
- * (`searchConsoleKeptSums.test.ts`; search-console-streamed-lists-plan.md, SL6). A period reaching past 90
- * days ends on a week's or a month's edge, the nearest one — rolled up, those
- * days cannot be told apart — and never counts the days just before the
- * 90-day line twice over (§14.3, items 2 and 4).
- */
-export function keptIn(kept: readonly Kept[], span: PeriodSpan, newest: string, searchType = "web"): Packed[] {
-  const dayLine = firstDayKeptFor(searchType, newest);
-  return kept
-    .filter((record) => {
-      const held = daysHeld(record, dayLine);
-      const from = held.from > span.from ? held.from : span.from;
-      const to = held.to < span.to ? held.to : span.to;
-      return from <= to && daysBetween(from, to) * 2 >= daysBetween(held.from, held.to);
-    })
-    .map((record) => record.packed);
-}
+export { chartFigures, daysSpan, keptIn, type Kept, type PeriodSpan } from "./searchConsoleKeptPeriods";
 
 type Counts = Map<string, { count: number; top: string }>;
 
@@ -132,66 +88,11 @@ type Counts = Map<string, { count: number; top: string }>;
 type Grain = ChartGrain;
 const GRAIN_OF: Record<ChartStep, Grain> = { day: "DAY", week: "WEEK", month: "MONTH" };
 
-/**
- * Each day, week and month the charts reach — its keywords by band of
- * position and its clicks from brand searches and the rest — added up from
- * the kept pairs counting towards it by the same rule as every period
- * (`keptIn`): its days, and a rolled-up week in the month most of its days
- * fall in (§14.3, item 4).
- */
-export function chartFigures(kept: readonly Kept[], newest: string, oldest: string, brandWords: readonly string[], chartWeeks: number, searchType = "web"): ChartPeriod[] {
-  const volatilityOn = dailyVolatility(kept);
-  return chartPeriods(newest, oldest, chartWeeks, firstDayKeptFor(searchType, newest)).map(({ grain, start }) => {
-    const end = lastDayOf(grain, start);
-    const held = { from: start > oldest ? start : oldest, to: end < newest ? end : newest };
-    const figures: ChartPeriod = { grain, week: start, days: daysBetween(held.from, held.to), top3: 0, top10: 0, top20: 0, rest: 0, brandClicks: 0, otherClicks: 0 };
-    for (const keyword of bySide(addUp(keptIn(kept, { from: start, to: end }, newest, searchType)), "query").values()) {
-      if (keyword.impressions > 0) {
-        const band = bandOf(keyword.positionSum / keyword.impressions);
-        if (band === "1-3") figures.top3 += 1;
-        else if (band === "4-10") figures.top10 += 1;
-        else if (band === "11-20") figures.top20 += 1;
-        else figures.rest += 1;
-      }
-      if (isBrand(keyword.key, brandWords)) figures.brandClicks += keyword.clicks;
-      else figures.otherClicks += keyword.clicks;
-    }
-    const scored = grain === "DAY" ? [volatilityOn(start)] : daysFrom(held.from, held.to).map(volatilityOn);
-    const days = scored.filter((day): day is Volatility => day !== null);
-    return days.length === 0 ? figures : { ...figures, ...(grain === "DAY" ? days[0] : periodVolatility(days)) };
-  });
-}
-
-/**
- * Each day's volatility against the day before (search-console-volatility-
- * plan.md §3), from the days kept as days — null where either day is not one,
- * as a day past the 60 kept, rolled into its week, cannot be told apart.
- */
-function dailyVolatility(kept: readonly Kept[]): (day: string) => Volatility | null {
-  const partsOf = new Map<string, Packed[]>();
-  for (const record of kept) {
-    if (record.grain !== "DAY") continue;
-    partsOf.set(record.start, [...(partsOf.get(record.start) ?? []), record.packed]);
-  }
-  const keywords = new Map<string, ReturnType<typeof bySide>>();
-  const keywordsOn = (day: string) => {
-    const parts = partsOf.get(day);
-    if (!parts) return null;
-    if (!keywords.has(day)) keywords.set(day, bySide(addUp(parts), "query"));
-    return keywords.get(day)!;
-  };
-  return (day) => {
-    const today = keywordsOn(day);
-    const before = keywordsOn(shiftDay(day, -1));
-    return today && before ? dayVolatility(today, before) : null;
-  };
-}
-
 const grainValidator = v.union(v.literal("DAY"), v.literal("WEEK"), v.literal("MONTH"));
 /** A chart's step, as the page chose it. */
 export const chartStepValidator = v.union(v.literal("day"), v.literal("week"), v.literal("month"));
 
-const chartPeriodValidator = v.object({
+export const chartPeriodValidator = v.object({
   grain: grainValidator,
   week: v.string(),
   days: v.number(),
@@ -201,6 +102,7 @@ const chartPeriodValidator = v.object({
   rest: v.number(),
   brandClicks: v.number(),
   otherClicks: v.number(),
+  near: v.optional(v.number()),
   volatility: v.optional(v.number()),
   volatilityUp: v.optional(v.number()),
   volatilityDown: v.optional(v.number()),
@@ -214,8 +116,14 @@ const chartPeriodValidator = v.object({
  * ones inside the days kept replace theirs; one starting before them is
  * written by a first build alone — its 90 days all held — and otherwise the
  * finished week or month worked out before stays as it was
- * (keep-less-history-plan.md, part 3); a day before the days kept, and a week
- * or month before the charts' reach, go.
+ * (keep-less-history-plan.md, part 3); a week or month before the charts'
+ * reach goes.
+ *
+ * A day's row stays for 90 days (`DAY_ROWS_KEPT`, 7 December 2026), past the
+ * 60 days of lines it was worked out from, as it was last written while they
+ * were kept: so Volatility is held day by day for 90 days. A day read before
+ * the 60 (`earlyDays`, a first collection's) is written only where no row is
+ * held for it. A day before the 90 goes.
  */
 export const writeWeeks = internalMutation({
   args: {
@@ -223,8 +131,11 @@ export const writeWeeks = internalMutation({
     country: v.optional(v.string()),
     searchType: searchTypeValidator,
     weeks: v.array(chartPeriodValidator),
-    /** The first day kept as a day, and the first day the charts reach. */
+    /** Days read before the 60 days of lines, on or after `dayRowsFrom`: a first collection's. */
+    earlyDays: v.optional(v.array(chartPeriodValidator)),
+    /** The first day kept as a day, the first day a day's row is kept for, and the first day the charts reach. */
     dayLine: v.string(),
+    dayRowsFrom: v.string(),
     reach: v.string(),
     builtAt: v.number(),
   },
@@ -232,8 +143,10 @@ export const writeWeeks = internalMutation({
   handler: async (ctx, args) => {
     if (!(await stillKeptReady(ctx, args.companyWebsiteId, args.country))) return null;
     const fresh = new Set(args.weeks.map((week) => `${week.grain}|${week.week}`));
-    const firstKept: Record<Grain, string> = { DAY: args.dayLine, WEEK: weekStart(args.reach), MONTH: monthStart(args.reach) };
+    const firstKept: Record<Grain, string> = { DAY: args.dayRowsFrom, WEEK: weekStart(args.reach), MONTH: monthStart(args.reach) };
     const rows = await weeksOf(ctx, args.companyWebsiteId, args.country, args.searchType);
+    // The days whose rows stay: an early day is written only where none is.
+    const daysHeld = new Set(rows.filter((held) => held.grain === "DAY" && held.week >= args.dayRowsFrom).map((held) => held.week));
     // A first build holds none of its own rows: rows before its first week and month were filled from Google (phase 9).
     const freshFrom = (grain: Grain) => args.weeks.filter((one) => one.grain === grain).map((one) => one.week).sort()[0];
     const first = !rows.some((held) => {
@@ -245,7 +158,8 @@ export const writeWeeks = internalMutation({
       const grain = held.grain ?? "WEEK";
       if (held.week < firstKept[grain] || (held.week >= args.dayLine && fresh.has(`${grain}|${held.week}`))) await ctx.db.delete(held._id);
     }
-    for (const week of args.weeks.filter((one) => one.week >= args.dayLine || (first && one.grain !== "DAY"))) {
+    const early = (args.earlyDays ?? []).filter((day) => day.grain === "DAY" && day.week >= args.dayRowsFrom && day.week < args.dayLine && !daysHeld.has(day.week));
+    for (const week of [...args.weeks.filter((one) => one.week >= args.dayLine || (first && one.grain !== "DAY")), ...early]) {
       await ctx.db.insert("searchConsoleWeeks", {
         companyWebsiteId: args.companyWebsiteId,
         ...(args.country === undefined ? {} : { country: args.country }),
@@ -296,8 +210,12 @@ const shownPeriodValidator = v.object({
  * touching the dates, oldest first, each whole: a week's keywords by band
  * cannot be cut to the days chosen.
  *
- * Days are kept for 90 days, so daily dates reaching further back are drawn
- * by week (`byWeek`, his choice). Dates reaching past the weeks the charts
+ * Days are kept for 90 days (`DAY_ROWS_KEPT`), so daily dates reaching
+ * further back than the days held are drawn by week (`byWeek`, his choice),
+ * saying from which day they are held (`dayFrom`). A day's row stays once its
+ * 60 days of lines go (7 December 2026), so a website held before then has
+ * its days from the 60 back, reaching 90 a month on: the day line is the
+ * first day held, never later than the 60. Dates reaching past the weeks the charts
  * keep (`consoleChartWeeks`) start at the first of them (`reach`), and say so.
  * Sixteen weeks of keywords by position are not asked of Google live, so a
  * country not kept ready is `notReady` ("Add this country on the Market page
@@ -314,6 +232,8 @@ export const searchConsoleChartFigures = moduleQuery({
     periods: v.array(shownPeriodValidator),
     step: chartStepValidator,
     byWeek: v.boolean(),
+    /** When shown by week: the first day held as a day, for the chart's note. */
+    dayFrom: v.optional(v.string()),
     /** Weeks asked for reaching past the six months kept as weeks: shown by month. */
     byMonth: v.optional(v.boolean()),
     /** A kind of result keeping no searches (Google Images, Discover): its bands and brand split are not kept. */
@@ -344,7 +264,11 @@ export async function readChartFigures(ctx: SiteReader, args: ObjectType<typeof 
 
   // The main country's weeks and months reach back past collection, filled from Google (phase 9): its days begin there.
   const heldFrom = scope.read === "KEPT" ? oldest : (connection?.daysFrom ?? oldest);
-  const dayLine = firstDayKeptFor(args.searchType, newest);
+  const rows = await weeksOf(ctx, site.hold._id, scope.read === "KEPT" ? scope.country : undefined, args.searchType);
+  // The first day held as a day: the oldest day's row kept past the 60 days of lines, or the 60-day line itself.
+  const linesFrom = firstDayKeptFor(args.searchType, newest);
+  const firstDayRow = rows.find((row) => row.grain === "DAY")?.week;
+  const dayLine = firstDayRow !== undefined && firstDayRow < linesFrom ? firstDayRow : linesFrom;
   const byWeek = args.step === "day" && args.from < dayLine && heldFrom < dayLine;
   // Weeks past six months are kept as months (`firstWeekKept`): weeks reaching there are shown by month.
   const weekLine = firstWeekKept(newest);
@@ -354,7 +278,6 @@ export async function readChartFigures(ctx: SiteReader, args: ObjectType<typeof 
   const reachFrom = chartReach(newest, chartWeeks);
   const reach = args.from < reachFrom && heldFrom < reachFrom ? reachFrom : null;
 
-  const rows = await weeksOf(ctx, site.hold._id, scope.read === "KEPT" ? scope.country : undefined, args.searchType);
   // Rows built before 2026-10-04 carry no grain: they are weeks.
   const ofGrain = rows.filter((row) => (row.grain ?? "WEEK") === grain);
   // Volatility's chart leaves out a day Google has only half filled in (search-console-volatility-plan.md §3).
@@ -382,7 +305,7 @@ export async function readChartFigures(ctx: SiteReader, args: ObjectType<typeof 
       };
     });
   if (!LISTS_OF[args.searchType].includes("pair")) return { ...nothing, notReady: false, preparing: false, noSearches: true };
-  return { periods, step, byWeek, byMonth, reach, chartWeeks, notReady: false, preparing: false, notBuilt: rows.length > 0 && ofGrain.length === 0, noSearches: false };
+  return { periods, step, byWeek, dayFrom: byWeek ? dayLine : undefined, byMonth, reach, chartWeeks, notReady: false, preparing: false, notBuilt: rows.length > 0 && ofGrain.length === 0, noSearches: false };
 }
 
 /**
@@ -438,9 +361,12 @@ const groupOf = (slot: Slot): LongGroup => (slot.period === "last12Months" ? "YE
  * (finish-off plan item 2E, 2026-10-05: a third of morehandles.co.uk's
  * ready-made periods, 138 MB, were the 90 days twice). Its slot keeps one
  * empty part saying its days, and the readers read the other (`partsToRead`).
+ *
+ * Only a menu period is kept so, as only a menu period's readers look for the other (`sameDaysInstead`). Fan-out's own
+ * 14 days fall on Last 2 weeks' very days (8 December 2026), and its readers read its own slot, so it keeps its keywords.
  */
 function sameDaysAs(slot: Slot, slots: readonly Slot[]): SearchConsolePeriod | null {
-  if (slot.which !== "NOW" || !slot.span) return null;
+  if (slot.which !== "NOW" || !slot.span || !isCalendarPeriod(slot.period)) return null;
   const first = slots.find((other) => other.which === "NOW" && other.span !== null && other.span.from === slot.span!.from && other.span.to === slot.span!.to);
   return first && first.period !== slot.period ? first.period : null;
 }
@@ -712,7 +638,7 @@ export async function buildSitePeriods(
     // Each search's own figures from its own lines where they cover the pairs' days; else from its pairs (`searchLinesCover`).
     const fromSearches = !onlyLong && await searchLinesCover(ctx, companyWebsiteId, country, searchType, newest);
     const fanOutSpans = searchType === "web" && country === undefined ? FAN_OUT_PERIODS.map((period) => daysSpan(period, newest, oldest)) : [];
-    const chart = { chartWeeks, brandWords: target?.brandWords ?? [], dayLine: firstDayKeptFor(searchType, newest) };
+    const chart = { chartWeeks, brandWords: target?.brandWords ?? [], dayLine: firstDayKeptFor(searchType, newest), dayRowsFrom: firstDayRowKept(newest) };
     // The days kept read once, a day at a time, into every period they count for (SL1). The long periods alone read none.
     const streamed = lists.includes("pair") && !onlyLong ? await streamPairs(ctx, companyWebsiteId, country, searchType, {
       newest, oldest, pairSpans: shortSpans,
@@ -735,7 +661,9 @@ export async function buildSitePeriods(
       ...scope,
       searchType,
       weeks,
+      earlyDays: keywordStream ? keywordStream.earlyDays() : [],
       dayLine: firstDayKeptFor(searchType, newest),
+      dayRowsFrom: firstDayRowKept(newest),
       reach: chartReach(newest, chartWeeks),
       builtAt,
     });
@@ -840,8 +768,11 @@ export async function buildSitePeriods(
       // Rich results' months inside the days kept, added up with the periods (`keepLookMonths`, 20 November 2026).
       const dayLine = firstDayKeptFor(searchType, newest);
       const monthSpans = list === "appearance" && !onlyLong ? lookMonthSpans(newest).filter((month) => month.from >= dayLine).map((month) => ({ from: month.from, to: month.to })) : [];
-      const listSpans = uniqueSpans([...slots.filter((slot) => !isLong(slot) && !asNinety(slot) && slot.span && (slot.which === "NOW" || keepsBefore)).map((slot) => slot.span!), ...monthSpans]);
+      // The SEO Report's page weeks (7 December 2026): web results, every country, each Monday week the lines cover.
+      const weekSpans = list === "page" && searchType === "web" && country === undefined && !onlyLong ? pageWeekSpans(newest) : [];
+      const listSpans = uniqueSpans([...slots.filter((slot) => !isLong(slot) && !asNinety(slot) && slot.span && (slot.which === "NOW" || keepsBefore)).map((slot) => slot.span!), ...monthSpans, ...weekSpans]);
       const listed = wanted && !onlyLong ? await streamList(ctx, companyWebsiteId, country, searchType, list, newest, listSpans) : null;
+      if (listed && weekSpans.length > 0) await keepReportWeeks(ctx, { companyWebsiteId, newest, dayLine, listed, spans: weekSpans, google, builtAt });
       const anyKept = listed !== null || (wanted && onlyLong && await anyKeptOf(searchType, list));
       if (list === "page") pagesKept = anyKept;
       const missing = anyKept && keepsBefore && list !== "page" ? await missingBefore(searchType, list) : new Set<string>();

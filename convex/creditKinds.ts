@@ -4,7 +4,7 @@
  * (docs/plans/active/usage-credits-plan.md). Pure: no database.
  */
 
-export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "questionChecks" | "brandRadar" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps";
+export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "questionChecks" | "brandRadar" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps" | "autoClassify" | "autoSetup";
 
 export type CreditPrice = { credits: number; per: number };
 
@@ -55,6 +55,15 @@ export const DEFAULT_CREDIT_PRICES: Record<CreditKind, CreditPrice> = {
   // Anthony, 2026-11-21: "The mcp needs to use credits per message as well"). The tools read saved figures and ask no
   // model, so the real cost is a few database reads: a placeholder of one credit a question until the cost audit.
   chatApps: { credits: 1, per: 1 },
+  // Auto Classify, a page checked for one of a website's Classifications, charged when a company's admin presses it in
+  // Settings (clients-mix-build-plan-2026-12-05.md). More Handles' 8,374 pages cost $0.86 in October, about a cent for
+  // 100 pages, which the 80% margin puts at about a credit for 100 pages: a placeholder until the cost audit.
+  autoClassify: { credits: 1, per: 100 },
+  // A website added in Settings and set up by Auto Setup: its names, what the business does, its countries, tracked
+  // keywords and tracked AI searches, read from its pages and the web (clients-mix-build-plan-2026-12-05.md; Anthony,
+  // 5 December 2026: "adding a website only fills that website"). Twenty credits a website, a placeholder until the
+  // cost audit: a run reads up to 25 pages and asks the model a few times, which costs cents.
+  autoSetup: { credits: 20, per: 1 },
 };
 
 /**
@@ -308,5 +317,9 @@ export function sectionOfWork(kind: CreditKind, screen?: string): CreditSection 
     case "taskReports":
     case "taskResearch":
       return "hakkenTasks";
+    // A website's Classifications are set in Settings, which is no section of the menu.
+    case "autoClassify":
+    case "autoSetup":
+      return null;
   }
 }

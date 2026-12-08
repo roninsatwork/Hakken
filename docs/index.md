@@ -5,14 +5,14 @@ feature_area: coverage inventory and prioritized queue
 audience: all documentation audiences
 source_repository: roninsatwork/Hakken
 source_path: docs/index.md
-last_reviewed: '2026-11-30T16:03:44+00:00'
+last_reviewed: '2026-12-07T12:14:45+00:00'
 reviewed_against: current implementation
 status: Needs review
 ---
 # Hakken Documentation
 
 > **Product:** Hakken · **Document type:** documentation index · **Feature area:** coverage inventory and prioritized queue
-> **Reviewed:** 30 November 2026, 16:03:44 GMT (Europe/London)
+> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
 > **Source path:** `docs/index.md` · **Status:** Needs review
 
 
@@ -447,6 +447,72 @@ subdivision, not claims that unseen subfeatures were reviewed.
 | M15 | **Agent reads, objective work and tool synchronization** — implemented modules located; detailed review incomplete | changed | `convex/agentReads.ts; agentObjectiveLoopService.ts; agentRunStepWriter.ts; utils/agentTools.ts; builtInToolSync.ts; decisionRegistry.ts` | [Agents](./end-user/agents.md) / [Developer](./developer/agents.md); [Tools](./developer/ai-tools-and-connectors.md) | P2 pending. Inspect role/read scope, tool-call limits and model/Decision use beyond reviewed eye/chart paths; refresh agent operations/AI guides as evidence requires. Triage only 2026-11-05T08:52:48+00:00; no current full-review timestamp claimed. |
 | M16 | **Route/API/schema references and shared chart kit** — implemented modules located; detailed review incomplete | changed | `src/app page.tsx inventory; convex/schema.ts; convex/_generated/api.d.ts; src/ui/components/screens/ChartCard.tsx; scripts/drawing-kit/parts.tsx` | [Routes](./developer/route-reference.md), [API/schema](./developer/convex-api-and-schema-reference.md), [Screen kit](./developer/screen-kit.md) | P2 pending. Regenerate scoped references from static source; review chart registration, hover/layout and look-test contracts; verify source paths before changing any declared counts. No artificial end-user pair. Triage only 2026-11-05T08:52:48+00:00; no current full-review timestamp claimed. |
 
+
+### 7 December Review and Remaining Queue
+
+Reviewed 2026-12-07T12:14:45+00:00 (7 December 2026, 12:14:45 GMT (Europe/London)). Git resolved root
+`/Users/ants/Projects/Kakken`; branch `dev`; origin
+`https://github.com/roninsatwork/Hakken.git`; package identity `hakken`.
+Required project files and audience indexes validated. No nested AGENTS.md
+was found under docs. Pre-existing changes are preserved, including developer
+Drawing guide, Screen kit, Websites and Visibility, and Writing guide. Those
+four files were skipped. No fetch or pull was run.
+
+This is a partial discovery pass: **490 page files and six route handlers**.
+Git history since 30 November, current routes/navigation, retirement dispatch,
+topic reads, schema references, schedules, cron jobs and test locations were
+inspected. Hooks, shared UI, AI, integrations, billing, notifications and
+storage were located or sampled, not fully audited. Earlier review dates for
+those areas still apply. File counts are not capability counts.
+
+The initial queue had **15 open units**. Three more coherent areas were found:
+one new local capability, one changed/removed workflow family and one changed
+billing area. No complete feature inventory is claimed. The earlier 89-unit
+baseline overlaps this queue and cannot be added to it.
+
+| Unit | Capability, classification and evidence | Coverage, priority and remaining work |
+|---|---|---|
+| M32 | Earlier Insights findings, strategy, reports, measurement, experiments, page decisions, leaderboards and AI growth. Changed; old routes removed in commit `92362223`. `app/insights/[...rest]/page.tsx` forwards unmatched paths to `/app`; `convex/collectionSteps.ts:stepFunction` dispatches INSIGHTS/STRUCTURE to `insightsRetired.retiredStep`; schema retains Insights tables. Availability reviewed 2026-12-07T12:14:45+00:00. | P1 partial. Ten existing user/developer bundles now say Possibly deprecated; audience indexes label them as earlier workflows. Their bodies are preserved, not revalidated. Operator chain advice corrected. Manual review required before removing guides. M30 structure/export review now depends on this retirement review; do not follow the old recovery advice. |
+| M33 | Topical Authority. New local implementation, with untracked source. `app/insights/page.tsx:InsightsFront` forwards to topics; `topics/page.tsx:TopicsFront` picks the first website returned or shows an empty state. `convex/topicScreens.ts:topicWebsites/topicsHome/topicDetail` uses tenant queries and owned-site/Insights checks; `topicMapSchema.ts`, `topicResults.ts`, `seoCollection.ts` locate the new data and pipeline. Triage 2026-12-07T12:14:45+00:00. | P1 pending. Neither audience has a verified complete guide. Review gates, data provenance, monthly work, advice, limits, credits, cleanup and related tests before writing the pair. Source presence is not live acceptance. Read the dated Insights vision as intent; do not edit it or infer delivery from it. |
+| M34 | Plans and monthly credit packs invoiced by hand. Changed; commit `dc6a1f62`, current credit schema/usage modules and Usage screens located. History triage 2026-12-07T12:14:45+00:00; behavior not reviewed. | P1 pending. Reuse [User plans](./end-user/platform-plans-and-quotas.md), [Developer plans](./developer/platform-plans-and-quotas.md), [credits](./developer/credit-ledger-and-usage.md) and [billing runbook](./operator/stripe-billing.md). Read the approved billing handoff before edits; distinguish manual invoices from hosted Stripe and paid-company counts from revenue. |
+
+Current priority: **M32 retirement reconciliation → M33 Topical Authority →
+M34 billing → M27 schedules → M28 removed assets → M29 Generative Search →
+M30 structure/export → M20 Analytics → M21/M26 eye/models → M25 Wiki → M22
+Live → M13 connected reports → M14 Visibility → M15 agents → M16 references
+→ M23 checks → M31 push checks**. All 18 units remain open, including partial
+M32. The M12 sections-only restriction recorded in older checkpoints has been
+superseded by the 6 December Insights vision: saved data first; extra data
+when needed, with fetching design still requiring a decision. This is a
+change to the documentation queue's assumptions, not a product change.
+
+This run completed **10 narrow paired availability corrections**, plus two
+audience indexes and one operator correction. It completed **zero full feature
+pair refreshes**. No guide body is claimed newly complete. Current-run status
+corrections: 10/10 (100%). Fully closed queue units: 0/18 (0%). Whole-library
+current coverage remains unknown. Fewer than eight complete pairs were
+refreshed because source retirement and new uncommitted replacement work
+require separate evidence reviews; this pass used its source-review context
+on discovery and accurate availability labels. Historical guide text remains
+intact for review. No source, product, plan or research was edited. External
+rename cutover in PRODUCT.md section 33 remains unverified.
+
+**Documentation status: UPDATED. STOPPED_DUE_TO_EXECUTION_OR_CONTEXT_LIMIT.**
+The remaining context is reserved for validating these corrections and saving
+the handoff; full new topic pipeline and billing reviews have not been done.
+Next: finish M32's remaining guide references, then review M33 source before
+writing its user/developer pair. Do not reopen the removed weekly pipeline.
+
+Validation for this checkpoint: `git diff --check` passed; all 24 changed
+Markdown files parsed as YAML with the required identity and metadata placement.
+978 relative links and anchors resolved. The twenty narrowly corrected feature
+guides contain 1,413–2,372 words (`wc -w`); no claim of a full prose refresh.
+The operator runbook has 1,349 words; audience indexes have 755 and 1,183.
+The only unfinished-text search match was historical validation wording in this
+index. No empty Markdown files were found. All 593 readable pre-existing dirty
+file fingerprints stayed unchanged. Only the 24 allowed Markdown files became
+dirty in this run. No dedicated documentation-only package check was found;
+application gates, installs, browser checks and live operations were not run.
 
 ### 30 November Review and Remaining Queue
 

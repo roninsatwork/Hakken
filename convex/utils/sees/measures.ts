@@ -37,6 +37,8 @@ const COUNTS: Record<string, Measure> = {
   visitsThatDidIt: { words: "visits that converted", kind: "count" },
   clicks: { words: "clicks", kind: "count" },
   visits: { words: "visits", kind: "count" },
+  // The SEO Report's box: only Organic Search's visits, so never said as every visit.
+  organicVisits: { words: "Organic Search visits", kind: "count" },
   sessions: { words: "visits", kind: "count" },
   views: { words: "views", kind: "count" },
   users: { words: "people", kind: "count" },
@@ -59,6 +61,8 @@ const COUNTS: Record<string, Measure> = {
   // A tracked row's share of what everything tracked brought (search-console-tracked-way-1-plan-2026-11-18.md): never "of all the clicks".
   trackedKeywordClicks: { words: "clicks from the keywords you track", kind: "count" },
   trackedPageClicks: { words: "clicks on the pages you track", kind: "count" },
+  // The SEO Report's quick wins (insights-seo-report-plan-2026-12-07.md): searches Search Console shows the website 4th to 15th for.
+  quickWins: { words: "searches where you're 4th to 15th in Google", kind: "count" },
   /** Indexing's pages Google gave a reason for, and the pages it has an answer for (search-console-indexing-v1-plan-2026-11-18.md). */
   notIndexedPages: { words: "pages not in Google", kind: "count" },
   checkedPages: { words: "pages checked", kind: "count" },

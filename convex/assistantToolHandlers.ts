@@ -25,14 +25,14 @@ const NO_COMPANY_FIGURES = {
 
 /**
  * Search Console and Bing are read over the screens' calendar periods. A conversation set up before they came may
- * still ask in days: the nearest period stands in — last week, last month, last quarter or this year.
+ * still ask in days: the nearest period stands in — last week, the last 2 weeks, last month, or the last 3, 6 or 12 months.
  */
 function periodArg(args: Record<string, unknown>): CalendarPeriod {
   const period = optionalStringArg(args, "period");
   if (period && isCalendarPeriod(period)) return period;
   const days = numberArg(args, "days");
   if (days === undefined) return OPENING_PERIOD;
-  return days <= 7 ? "lastWeek" : days <= 31 ? "lastMonth" : days <= 92 ? "last3Months" : days <= 184 ? "last6Months" : "last12Months";
+  return days <= 7 ? "lastWeek" : days <= 14 ? "last2Weeks" : days <= 31 ? "lastMonth" : days <= 92 ? "last3Months" : days <= 184 ? "last6Months" : "last12Months";
 }
 
 

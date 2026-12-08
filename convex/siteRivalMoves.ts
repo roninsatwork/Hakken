@@ -9,6 +9,12 @@ import { calendarPeriodValidator, periodSpan, spanBefore, ukDay, type CalendarPe
 
 /** A rival's rankings read for its moves: the most searched first. */
 const RANKINGS_READ = 400;
+/**
+ * Rankings read across every tracked website, shared out so a website tracking 100 stays inside what one request may
+ * read (32,000 rows): each reads 400 up to 60 tracked websites, then its share (7 December 2026, when every tracked
+ * website came to be read everywhere).
+ */
+const RANKINGS_SHARED = 24_000;
 
 /**
  * What a website's rivals did lately (docs/plans/active/insights-analyst-plan.md
@@ -47,10 +53,12 @@ export async function readRivalMoves(ctx: SiteReader, args: { siteId: Id<"compan
   const span = periodSpan(args.period as CalendarPeriod, today, today) ?? { from: today, to: today, whole: false };
   const priorSpan = spanBefore(args.period as CalendarPeriod, span);
   const out = [];
-  for (const rival of await loadRivalHolds(ctx, site)) {
+  const rivals = await loadRivalHolds(ctx, site);
+  const perRival = Math.min(RANKINGS_READ, Math.floor(RANKINGS_SHARED / Math.max(1, rivals.length)));
+  for (const rival of rivals) {
     const website = await ctx.db.get(rival.websiteId);
     if (!website) continue;
-    const ranks = await ctx.db.query("siteKeywordRanks").withIndex("by_site_volume", (q) => q.eq("websiteId", website._id).eq("locationCode", site.place)).order("desc").take(RANKINGS_READ);
+    const ranks = await ctx.db.query("siteKeywordRanks").withIndex("by_site_volume", (q) => q.eq("websiteId", website._id).eq("locationCode", site.place)).order("desc").take(perRival);
     // New since the rival's first check, and within the period: a search held from the first check isn't news.
     const firstCheck = ranks.reduce((earliest, row) => (row.firstSeenDay < earliest ? row.firstSeenDay : earliest), today);
     const fresh = ranks.filter((row) => row.status !== "LOST" && row.firstSeenDay > firstCheck && row.firstSeenDay >= span.from && row.firstSeenDay <= span.to);

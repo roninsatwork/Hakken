@@ -82,7 +82,7 @@ export const replaceChartPeriod = internalMutation({
     grain: grainValidator,
     start: v.string(),
     days: v.number(),
-    figures: v.object({ top3: v.number(), top10: v.number(), top20: v.number(), rest: v.number(), brandClicks: v.number(), otherClicks: v.number() }),
+    figures: v.object({ top3: v.number(), top10: v.number(), top20: v.number(), rest: v.number(), brandClicks: v.number(), otherClicks: v.number(), near: v.optional(v.number()) }),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -100,7 +100,7 @@ type Google = { connectionId: Id<"searchConsoleConnections">; property: string }
 type Span = { from: string; to: string };
 
 /** Google's keywords for a span, each its whole answer: in weekly pieces where Google cuts the span off, a day at a time where it cuts a week. Null when Google won't answer. */
-async function searchesOf(ctx: ActionCtx, google: Google, searchType: SearchType, span: Span, country: string | undefined): Promise<{ rows: Row[]; asks: number } | null> {
+export async function searchesOf(ctx: ActionCtx, google: Google, searchType: SearchType, span: Span, country: string | undefined): Promise<{ rows: Row[]; asks: number } | null> {
   const filters = countryFilter(country);
   const whole = await askGoogle(ctx, google, searchType, "query", span.from, span.to, filters);
   if (!whole.ok) return null;

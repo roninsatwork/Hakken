@@ -1,0 +1,96 @@
+// A website's one settings page, for Ways 1 and 2 (Anthony, 5 December 2026: "redraw 3 ways please"). Its cards are
+// Way 3's pages (Names and profile, Countries, Collection) stacked on one page. Way 2 adds What's tracked, which opens
+// the three lists; Way 1's lists are on Visibility's pages, so its page says where they are. Made up, for ronins.co.uk.
+import { ArrowRightLeft, Crosshair, FileText, Tags } from "lucide-react";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { Shell } from "./frame";
+import { CountriesCard, HOST, NamesCard, ProfileCard } from "./site";
+import { CollectionDayCard } from "./site2";
+
+type Tracked = { list: string; holds: string; href: string; icon: typeof Crosshair };
+// The counts are the rows on Way 2's own list boards.
+const TRACKED: Tracked[] = [
+  { list: "Tracked searches", holds: "7 searches", href: "W2Searches.dc.html", icon: Crosshair },
+  { list: "Tracked websites", holds: "4 websites", href: "W2Rivals.dc.html", icon: ArrowRightLeft },
+  { list: "Classifications", holds: "5 Classifications", href: "W2Classes.dc.html", icon: Tags },
+];
+
+// The mix (5 December 2026): the two tracked lists stay in Visibility, and the website's page opens its pages'
+// Classifications. The counts are the rows on the mix's own boards.
+const ITS_PAGES: Tracked[] = [
+  { list: "Classifications", holds: "5 Classifications", href: "MixClasses.dc.html", icon: Tags },
+  { list: "Classify pages", holds: "160 pages", href: "MixClassPages.dc.html", icon: FileText },
+];
+
+/** A line for each list the website's page opens, with what it holds. */
+function LinkList({ rows, empty = "Nothing here yet." }: { rows: Tracked[]; empty?: string }) {
+  return (
+    <CompactList
+      rows={rows}
+      rowKey={(row) => row.list}
+      empty={empty}
+      columns={[
+        {
+          key: "list",
+          cell: (row) => (
+            <span className="flex min-w-0 items-center gap-3">
+              <row.icon className="h-4 w-4 shrink-0 text-muted" />
+              <RecordLinkCell cut href={row.href}>{row.list}</RecordLinkCell>
+            </span>
+          ),
+        },
+        { key: "holds", align: "right", cell: (row) => <span className="text-[12px] text-secondary">{row.holds}</span> },
+      ]}
+    />
+  );
+}
+
+export function MixWebsitePage() {
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Your websites", href: "Main.dc.html" }}
+        icon={<SiteMark host={HOST} owned />}
+        title={HOST}
+        description="Its names, what the business does and its countries. How its pages are grouped, and what's collected for it and when."
+      />
+      <Notice>Tracked searches and tracked websites are in Visibility. Each has its own page in {HOST}&apos;s menu.</Notice>
+      <NamesCard />
+      <ProfileCard />
+      <CountriesCard />
+      <SettingsCard title="Its pages">
+        <LinkList rows={ITS_PAGES} />
+      </SettingsCard>
+      <CollectionDayCard sources />
+    </Shell>
+  );
+}
+
+export function WebsitePage({ way }: { way: "way1" | "way2" }) {
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Your websites", href: "Main.dc.html" }}
+        icon={<SiteMark host={HOST} owned />}
+        title={HOST}
+        description={way === "way1" ? "Its names, what the business does and its countries. What's collected for it, and when." : "What's tracked for it, its names, what the business does and its countries. What's collected for it, and when."}
+      />
+      {way === "way1" ? (
+        <Notice>Tracked searches, tracked websites and Classifications are in Visibility. Each has its own page in {HOST}&apos;s menu.</Notice>
+      ) : (
+        <SettingsCard title="What's tracked">
+          <LinkList rows={TRACKED} empty="Nothing tracked yet." />
+        </SettingsCard>
+      )}
+      <NamesCard />
+      <ProfileCard />
+      <CountriesCard />
+      <CollectionDayCard sources />
+    </Shell>
+  );
+}

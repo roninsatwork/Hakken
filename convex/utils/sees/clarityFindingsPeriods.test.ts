@@ -20,15 +20,17 @@ const pageFixture = readFixture("roninsClarityPage");
  *
  * Clarity keeps fewer days than Google Analytics: Ronins' begin on 11 October 2026, so only This week and Last week have
  * a span before (26 October; 19 to 25 October). On the other five there is none, and no finding may claim a change;
- * Last 3, 6 and 12 months hold the same 22 days. Ronins' errors are few — six visits in those 22 days, none this week —
+ * Last 3, 6 and 12 months hold the same 22 days. Last 2 weeks came into the date menu on 6 December 2026 and was read on
+ * dev that day: 22 November to 5 December, Clarity's newest day then, against the 14 days before (8 to 21 November),
+ * which Clarity holds. Ronins' errors are few — six visits in those 22 days, none this week —
  * so Errors says what is there and nothing more: on a span with no error it says nothing at all. The answers and the
  * screens' English words are read through `src/test/clarityRonins.ts`, as the chat app's builders' test reads them.
  */
 
-type Period = "thisWeek" | "lastWeek" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
-const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
-/** The periods Clarity holds a span before for, on Ronins' figures. */
-const WITH_BEFORE: readonly Period[] = ["thisWeek", "lastWeek"];
+type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth" | "last3Months" | "last6Months" | "last12Months";
+const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
+/** The periods Clarity holds a span before for, on Ronins' figures: Last 2 weeks is set against the 14 days before it. */
+const WITH_BEFORE: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks"];
 
 function said(screen: string, data: unknown): { findings: Finding[]; words: string[] } {
   expectEyeHolds(screen, data);
@@ -55,10 +57,13 @@ const claimsBefore = (finding: Finding) => /before|last week|last month/i.test(S
 const FOUND: Record<string, Partial<Record<Period, number>>> = {
   // One day, and two days, of about 70 and 99 visits: no gap is past chance (a day's scroll moves ten points on its own).
   // Last week: the website's scroll and two page groups' against the week before; phones' 20 visits are too few.
-  "clarity.overview": { thisWeek: 0, lastWeek: 3, thisMonth: 0, lastMonth: 5, last3Months: 5 },
-  // One visit hit an error last week, six in all the 22 days, none in November.
-  "clarity.errors": { thisWeek: 0, lastWeek: 2, thisMonth: 0, lastMonth: 3, last3Months: 3 },
-  "clarity.pages": { thisWeek: 0, lastWeek: 4, thisMonth: 1, lastMonth: 4, last3Months: 5 },
+  // Last 2 weeks: two page groups' scroll against the 2 weeks before, one of them and Direct's against the website, and the
+  // page holding the quick backs.
+  "clarity.overview": { thisWeek: 0, lastWeek: 3, last2Weeks: 5, thisMonth: 0, lastMonth: 5, last3Months: 5 },
+  // One visit hit an error last week, six in all the 22 days, none in November. Last 2 weeks: two in 541 visits, against
+  // three the 2 weeks before, so only the pages with errors are news (Last month on the same 6 December figures finds one too).
+  "clarity.errors": { thisWeek: 0, lastWeek: 2, last2Weeks: 1, thisMonth: 0, lastMonth: 3, last3Months: 3 },
+  "clarity.pages": { thisWeek: 0, lastWeek: 4, last2Weeks: 6, thisMonth: 1, lastMonth: 4, last3Months: 5 },
 };
 const found = (screen: string, period: Period) => FOUND[screen][period] ?? FOUND[screen].last3Months!;
 
@@ -73,6 +78,8 @@ describe("Clarity's Overview finds the biggest things on every period (Ronins, 3
         expect(words[0]).toBe("The whole website: how far people scroll 30.5%, against 36.7% for The week before.");
         expect(words).toContain("Content hub: how far people scroll 27.3%, against 36.4% for The week before.");
       }
+      // Last 2 weeks is set against the 14 days before it, in its own words.
+      if (period === "last2Weeks") expect(words).toContain("Content hub: how far people scroll 30.2%, against 38.4% for The 2 weeks before.");
       if (!WITH_BEFORE.includes(period)) expect(findings.some(claimsBefore), words.join("\n")).toBe(false);
     });
   }
@@ -132,8 +139,8 @@ describe("A page's own screen in Clarity finds the biggest things on every perio
   // The home page and the busiest article; about 70 and 99 visits a day or two, and the home page's 12 this month, are
   // too few for anything past chance.
   const PAGE_FOUND: Record<string, Partial<Record<Period, number>>> = {
-    "/": { thisWeek: 0, lastWeek: 1, thisMonth: 0, lastMonth: 3, last3Months: 3 },
-    "/hub/kapferer-brand-identity-prism/": { thisWeek: 0, lastWeek: 1, thisMonth: 0, lastMonth: 5, last3Months: 4 },
+    "/": { thisWeek: 0, lastWeek: 1, last2Weeks: 3, thisMonth: 0, lastMonth: 3, last3Months: 3 },
+    "/hub/kapferer-brand-identity-prism/": { thisWeek: 0, lastWeek: 1, last2Weeks: 1, thisMonth: 0, lastMonth: 5, last3Months: 4 },
   };
   for (const path of Object.keys(PAGE_FOUND)) {
     for (const period of PERIODS) {
@@ -160,6 +167,8 @@ describe("A page's own screen in Clarity finds the biggest things on every perio
   });
 
   test("an ordinary page says nothing it cannot stand behind: /ai-agency/ scrolls as its group does, with no problem past chance", () => {
-    for (const period of PERIODS) expect(onPage("/ai-agency/", period).findings, period).toEqual([]);
+    for (const period of PERIODS.filter((one) => one !== "last2Weeks")) expect(onPage("/ai-agency/", period).findings, period).toEqual([]);
+    // On 6 December's figures its scroll rose from 35.1% to 50.7% on 83 visits each fortnight, and that is all it says.
+    expect(onPage("/ai-agency/", "last2Weeks").words).toEqual(["/ai-agency/: how far people scroll 50.7%, against 35.1% for The 2 weeks before."]);
   });
 });

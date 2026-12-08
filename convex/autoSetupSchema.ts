@@ -42,6 +42,12 @@ export const autoSetupTables = {
     doing: v.optional(doingNowValidator),
     /** The company's own websites still to set up, one a step, then its rivals still to name, eight a step. */
     ownLeft: v.array(v.id("companyWebsites")),
+    /**
+     * Started by a website added in Settings (clients-mix-build-plan-2026-12-05.md; Anthony, 5 December 2026: "adding a
+     * website only fills that website"): it fills only the websites on its list. The company's description, tracked
+     * websites' names and event names are left, and rivals' rankings are bought only while the company collects.
+     */
+    websitesOnly: v.optional(v.boolean()),
     rivalsLeft: v.array(v.id("companyWebsites")),
     /** Web searches made so far: the run makes at most ten (AS7). */
     webSearches: v.number(),

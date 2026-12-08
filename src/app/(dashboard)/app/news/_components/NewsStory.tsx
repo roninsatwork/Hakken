@@ -195,22 +195,27 @@ export function ComingUpdate({ comingIn, today }: { comingIn: string; today: str
  * own page alike: the summary, a Google update's rollout, what it means for
  * the reader, the original, and Ask Hakken about it (R10).
  */
-export function StoryBody({ item, today }: { item: NewsItem; today: string }) {
+/**
+ * A story's words, its rollout and what it means, then its two links. `links` off leaves the links out: the SEO Report's
+ * Google core updates leads with a story but opens nothing past the Reading room (insights-seo-report-plan-2026-12-07.md, R19).
+ */
+export function StoryBody({ item, today, links = true }: { item: NewsItem; today: string; links?: boolean }) {
   const t = useTranslations("news.story");
   const countClick = useCountClick();
   const { platformName } = useSystemSettings();
   const askHref = `/app/assistant?ask=${encodeURIComponent(t("askQuestion", { title: item.title }))}`;
   return (
     <div className="flex flex-col gap-6">
-      {item.summary ? <p className="max-w-2xl text-[16.5px] leading-relaxed text-foreground/85">{item.summary}</p> : null}
+      {/* A Google update's summary is Google's own post, shown as Google wrote it: marked so the words checks leave it alone. */}
+      {item.summary ? <p data-words={item.kind === "GOOGLE_UPDATE" ? "source" : undefined} className="text-[16.5px] leading-relaxed text-foreground/85">{item.summary}</p> : null}
       {item.update === null ? null : item.update.comingIn === null ? <RolloutLine update={item.update} today={today} /> : <ComingUpdate comingIn={item.update.comingIn} today={today} />}
       {item.meaning ? (
-        <div className="flex max-w-2xl flex-col gap-1.5">
+        <div className="flex flex-col gap-1.5">
           <p className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted">{t("meaning")}</p>
           <p className="text-[14px] leading-relaxed text-foreground/85">{item.meaning}</p>
         </div>
       ) : null}
-      <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-secondary">
+      {links ? <p className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-secondary">
         <a
           href={item.url}
           target="_blank"
@@ -224,7 +229,7 @@ export function StoryBody({ item, today }: { item: NewsItem; today: string }) {
         <Link href={askHref} className={`relative ${LAYER.RAISED} underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground`}>
           {t("askHakken", { platformName })}
         </Link>
-      </p>
+      </p> : null}
     </div>
   );
 }

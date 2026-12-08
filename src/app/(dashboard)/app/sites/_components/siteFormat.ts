@@ -102,6 +102,9 @@ export function formatDayInWords(day: string): string {
   });
 }
 
+/** Names joined as a sentence says them: "kyan.com, cow-shed.com and tomandco.co.uk". */
+export const andList = (items: readonly string[]) => (items.length > 1 ? `${items.slice(0, -1).join(", ")} and ${items.at(-1)}` : (items[0] ?? ""));
+
 /** `2026-10` as "October": a month inside a sentence ("in October"). */
 export function formatMonthInWords(month: string): string {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString(siteLocale(), { month: "long", timeZone: "UTC" });
