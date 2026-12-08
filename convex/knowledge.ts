@@ -360,7 +360,7 @@ async function assertCanRepairKnowledgeDocument(
   return { userId, user };
 }
 
-async function requeueKnowledgeDocument(
+export async function requeueKnowledgeDocument(
   ctx: MutationCtx,
   document: Doc<"knowledgeDocuments">,
   options: { scheduleWebsiteQueue?: boolean } = {}
@@ -894,7 +894,7 @@ export const saveChatDocument = tenantMutation({
  * searchable text, its wiki note and what it taught, then the record, with
  * an audit line. Shared by the delete button and the one-off clean-ups.
  */
-async function eraseDocument(
+export async function eraseDocument(
   ctx: MutationCtx,
   doc: Doc<"knowledgeDocuments">,
   actorId: Id<"users"> | undefined,

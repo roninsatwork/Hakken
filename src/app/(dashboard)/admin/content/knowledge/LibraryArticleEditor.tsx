@@ -30,6 +30,7 @@ import { formatContentDay } from "../_components/contentDays";
 import { useContentDelete } from "../_components/useContentDelete";
 import { useContentForm } from "../_components/useContentForm";
 import { TopicSelect, topicNameIn, useTopicChoices } from "../_components/TopicSelect";
+import { TeachesAgentsTick } from "../_components/TeachesAgentsTick";
 import { languageName } from "@/src/lib/helpfulContentFormat";
 
 type LibraryForm = {
@@ -50,6 +51,8 @@ type LibraryForm = {
   /** What readers see (insights-helpful-content-plan.md, IH1, IH2): Hakken's summary, and what it means for them. */
   summaryEn: string;
   meaningEn: string;
+  /** Teaches the agents (topical-authority-cheap-plan-2026-12-08.md). */
+  teachesAgents: boolean;
 };
 
 type ReadResult = FunctionReturnType<typeof api.libraryArticleActions.readPage>;
@@ -70,6 +73,7 @@ const EMPTY: LibraryForm = {
   readAt: null,
   summaryEn: "",
   meaningEn: "",
+  teachesAgents: false,
 };
 /** Knowledge's one list (content-people-knowledge-plan.md, phase 3): the web's articles are listed and opened there. */
 const BACK_HREF = "/admin/content/knowledge";
@@ -121,6 +125,7 @@ export function LibraryArticleEditor({ articleId }: { articleId?: Id<"libraryArt
       readAt: existing.readAt,
       summaryEn: existing.summaryEn ?? "",
       meaningEn: existing.meaningEn ?? "",
+      teachesAgents: existing.teachesAgents,
     }),
     save: ({ topic, language, readAt, ...form }) => {
       const input = { ...form, topic: topic || undefined, language: language || undefined, readAt: readAt ?? undefined };
@@ -393,6 +398,11 @@ export function LibraryArticleEditor({ articleId }: { articleId?: Id<"libraryArt
               value={form.body}
               onChange={(event) => editor.update({ body: event.target.value })}
               className="min-h-[420px] resize-y font-mono text-[13px]"
+            />
+            <TeachesAgentsTick
+              checked={form.teachesAgents}
+              onChange={(teachesAgents) => editor.update({ teachesAgents })}
+              state={row && row.teachesAgents === form.teachesAgents ? row.teaching : null}
             />
           </>
         ) : null}

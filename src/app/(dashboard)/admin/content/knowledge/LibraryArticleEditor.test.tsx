@@ -40,6 +40,7 @@ const ROW = {
   readAt: Date.UTC(2026, 9, 6, 9, 14),
   summaryEn: "Most clicks go to the first organic result.",
   meaningEn: null,
+  teachesAgents: false,
   createdAt: 2,
   updatedAt: 2,
 };
@@ -74,7 +75,7 @@ describe("Admin Knowledge from a link", () => {
     write.mockReset().mockResolvedValue({ status: "written", summary: "How Google's AI features choose websites.", meaning: "Be indexable and quotable." });
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "libraryArticles:listAdminPublications": ["Advanced Web Ranking", "Google Search Central"],
-      "libraryArticles:getArticle": { ...ROW, body: "# Organic CTR study\n\nWords.", translations: { done: 1, total: 1 } },
+      "libraryArticles:getArticle": { ...ROW, body: "# Organic CTR study\n\nWords.", translations: { done: 1, total: 1 }, teaching: null },
       "topics:listTopicChoices": [{ key: "TRAFFIC", nameEn: "Traffic" }, { key: "RANKINGS", nameEn: "Rankings" }],
     }));
     vi.mocked(useMutation).mockImplementation(((reference: unknown) => {
@@ -118,6 +119,7 @@ describe("Admin Knowledge from a link", () => {
       readAt: 5,
       summaryEn: "How Google's AI features choose websites.",
       meaningEn: "Be indexable and quotable.",
+      teachesAgents: false,
     }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/content/knowledge"));
   });
@@ -168,5 +170,16 @@ describe("Admin Knowledge from a link", () => {
     fireEvent.click(within(deleting as HTMLElement).getByRole("button", { name: "common.actions.delete" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith({ articleId: "article_1" }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/content/knowledge"));
+  });
+
+  // Teaches the agents (topical-authority-cheap-plan-2026-12-08.md): the same tick on a web article's page, saved with it.
+  it("ticks Teaches the agents on a web article's page and saves it with the article", async () => {
+    renderWithProviders(<LibraryArticleEditor articleId={"article_1" as never} />);
+
+    const tick = screen.getByRole("checkbox", { name: "admin.teachesAgents.label" });
+    expect(tick).not.toBeChecked();
+    fireEvent.click(tick);
+    fireEvent.submit(tick.closest("form") as HTMLFormElement);
+    await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ articleId: "article_1", teachesAgents: true })));
   });
 });

@@ -64,6 +64,14 @@ export const libraryArticleTables = {
      */
     newsItemId: v.optional(v.id("newsItems")),
     followId: v.optional(v.id("newsFollows")),
+    /**
+     * Teaches the agents (topical-authority-cheap-plan-2026-12-08.md): ticked,
+     * an article Ask reads is filed on the global wiki's shelf for review
+     * (`knowledgeTeaching.ts`); absent is not ticked.
+     */
+    teachesAgents: v.optional(v.boolean()),
+    /** The global wiki's document standing for it while it teaches; absent when none. */
+    teachingDocumentId: v.optional(v.id("knowledgeDocuments")),
     createdAt: v.number(),
     updatedAt: v.number(),
   })

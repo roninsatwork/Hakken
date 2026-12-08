@@ -48,6 +48,7 @@ export async function syncOursInList(ctx: MutationCtx, articleId: Id<"knowledgeA
     words: countWords(article.bodyEn),
     status: article.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
     addedAt: article._creationTime,
+    ...(article.teachesAgents ? { teachesAgents: true } : {}),
   } : null);
 }
 
@@ -70,6 +71,7 @@ export async function syncWebInList(ctx: MutationCtx, articleId: Id<"libraryArti
     words: article.words,
     status: article.status === "IN_KNOWLEDGE" ? "PUBLISHED" : "DRAFT",
     addedAt: article.createdAt,
+    ...(article.teachesAgents ? { teachesAgents: true } : {}),
   } : null);
 }
 
@@ -106,6 +108,7 @@ const listRowValidator = v.object({
   words: v.number(),
   status: v.union(v.literal("PUBLISHED"), v.literal("DRAFT")),
   addedAt: v.number(),
+  teachesAgents: v.boolean(),
   leadUntil: v.union(v.number(), v.null()),
   /** Whether it may lead the front page: ours published, the web's shown to readers. */
   canLead: v.boolean(),
@@ -118,12 +121,14 @@ const listArgs = {
   from: v.optional(v.union(v.literal("OURS"), v.literal("WEB"), v.id("newsFollows"))),
   topic: v.optional(v.string()),
   status: v.optional(v.union(v.literal("PUBLISHED"), v.literal("DRAFT"))),
+  /** Show: those that teach the agents, those that don't, or both when left out (topical-authority-cheap-plan-2026-12-08.md). */
+  teaches: v.optional(v.array(v.union(v.literal("YES"), v.literal("NO")))),
 };
 
 /** The whole list after its search and filters, sorted. */
 async function narrowedList(
   ctx: QueryCtx,
-  args: { search?: string; from?: "OURS" | "WEB" | Id<"newsFollows">; topic?: string; status?: "PUBLISHED" | "DRAFT"; sort?: Sort; direction?: "asc" | "desc" },
+  args: { search?: string; from?: "OURS" | "WEB" | Id<"newsFollows">; topic?: string; status?: "PUBLISHED" | "DRAFT"; teaches?: Array<"YES" | "NO">; sort?: Sort; direction?: "asc" | "desc" },
 ) {
   const read = await ctx.db.query("knowledgeList").withIndex("by_added").order("desc").take(KNOWLEDGE_LIST_MAX + 1);
   const cut = read.length > KNOWLEDGE_LIST_MAX ? KNOWLEDGE_LIST_MAX : null;
@@ -133,7 +138,8 @@ async function narrowedList(
     (!search || row.title.toLowerCase().includes(search) || row.fromName.toLowerCase().includes(search))
     && (!args.from || (args.from === "OURS" ? row.kind === "OURS" : args.from === "WEB" ? row.kind === "WEB" : row.followId === args.from))
     && (!args.topic || row.topic === args.topic)
-    && (!args.status || row.status === args.status));
+    && (!args.status || row.status === args.status)
+    && (!args.teaches || args.teaches.includes(row.teachesAgents ? "YES" : "NO")));
   const topicNames = new Map((await topicsInOrder(ctx)).map((topic) => [topic.key, topic.nameEn]));
   const values: Record<Sort, (row: Doc<"knowledgeList">) => SortValue> = {
     title: (row) => row.title,
@@ -207,6 +213,7 @@ async function shownRow(ctx: QueryCtx, row: Doc<"knowledgeList">) {
     words: row.words,
     status: row.status,
     addedAt: row.addedAt,
+    teachesAgents: row.teachesAgents === true,
   };
   if (row.knowledgeArticleId) {
     const article = await ctx.db.get(row.knowledgeArticleId);

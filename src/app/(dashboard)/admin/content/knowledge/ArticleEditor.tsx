@@ -15,11 +15,12 @@ import { ContentEditPage, TranslationStatus } from "../_components/ContentEditPa
 import { useContentForm } from "../_components/useContentForm";
 import { TopicSelect, topicNameIn, useTopicChoices } from "../_components/TopicSelect";
 import { LeadPinButton, LeadStoryNotice, LeadUntilLabel } from "../_components/LeadStory";
+import { TeachesAgentsTick } from "../_components/TeachesAgentsTick";
 
 /** `topic` is a key in the shared topic list, or "" for none. */
-type ArticleForm = { titleEn: string; bodyEn: string; status: KnowledgeStatus; topic: string };
+type ArticleForm = { titleEn: string; bodyEn: string; status: KnowledgeStatus; topic: string; teachesAgents: boolean };
 
-const EMPTY: ArticleForm = { titleEn: "", bodyEn: "", status: "DRAFT", topic: "" };
+const EMPTY: ArticleForm = { titleEn: "", bodyEn: "", status: "DRAFT", topic: "", teachesAgents: false };
 const BACK_HREF = "/admin/content/knowledge";
 
 /**
@@ -42,7 +43,7 @@ export function ArticleEditor({ articleId }: { articleId?: Id<"knowledgeArticles
     scope: "admin-knowledge-article",
     row,
     empty: EMPTY,
-    toForm: (existing): ArticleForm => ({ titleEn: existing.titleEn, bodyEn: existing.bodyEn, status: existing.status, topic: existing.topic ?? "" }),
+    toForm: (existing): ArticleForm => ({ titleEn: existing.titleEn, bodyEn: existing.bodyEn, status: existing.status, topic: existing.topic ?? "", teachesAgents: existing.teachesAgents }),
     save: ({ topic, ...form }) => {
       const input = { ...form, topic: topic || undefined };
       return articleId ? updateArticle({ articleId, ...input }) : createArticle(input);
@@ -94,6 +95,11 @@ export function ArticleEditor({ articleId }: { articleId?: Id<"knowledgeArticles
         className="min-h-[420px] resize-y font-mono text-[13px]"
       />
       {row ? <TranslationStatus progress={row.translations} /> : null}
+      <TeachesAgentsTick
+        checked={editor.form.teachesAgents}
+        onChange={(teachesAgents) => editor.update({ teachesAgents })}
+        state={row && row.teachesAgents === editor.form.teachesAgents ? row.teaching : null}
+      />
     </ContentEditPage>
   );
 }

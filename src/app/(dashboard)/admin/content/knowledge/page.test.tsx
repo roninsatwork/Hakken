@@ -21,12 +21,13 @@ vi.mock("next/navigation", async () => ({
 const ARTICLE = {
   _id: "article_1", key: "traffic", titleEn: "How is traffic worked out?", bodyEn: "An estimate.",
   status: "PUBLISHED", topic: "TRAFFIC", publishedAt: 1, leadUntil: null, updatedAt: Date.UTC(2026, 9, 1), translations: { done: 0, total: 1 },
+  teachesAgents: false, teaching: null,
 };
 const { pin, unpin, deleteOurs, deleteWeb } = vi.hoisted(() => ({ pin: vi.fn(), unpin: vi.fn(), deleteOurs: vi.fn(), deleteWeb: vi.fn() }));
 const LEAD = { storyId: "news_1", title: "October 2026 core update", place: "NEWS", pinned: true, leadUntil: Date.UTC(2026, 9, 13) };
 const row = (id: string, title: string, extra: Record<string, unknown> = {}) => ({
   _id: `list_${id}`, kind: "OURS", articleId: id, title, came: "WRITTEN", fromName: "", followId: null, topic: "TRAFFIC", words: 1240,
-  status: "PUBLISHED", addedAt: Date.UTC(2026, 9, 1), leadUntil: null, canLead: true, translations: { done: 0, total: 1 }, ...extra,
+  status: "PUBLISHED", addedAt: Date.UTC(2026, 9, 1), teachesAgents: false, leadUntil: null, canLead: true, translations: { done: 0, total: 1 }, ...extra,
 });
 const OURS = row("article_1", "How is traffic worked out?");
 const TICKED = row("library_1", "What the October core update changed", { kind: "WEB", came: "NEWS", fromName: "Glenn Gabe", followId: "glenn", topic: "RANKINGS", words: 3412 });
@@ -125,7 +126,7 @@ describe("Admin Knowledge articles", () => {
     fireEvent.change(title, { target: { value: "Why rankings move" } });
     fireEvent.submit(title.closest("form") as HTMLFormElement);
 
-    await waitFor(() => expect(create).toHaveBeenCalledWith({ titleEn: "Why rankings move", bodyEn: "", status: "DRAFT" }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ titleEn: "Why rankings move", bodyEn: "", status: "DRAFT", teachesAgents: false }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/content/knowledge"));
   });
 
@@ -137,7 +138,49 @@ describe("Admin Knowledge articles", () => {
     fireEvent.change(body, { target: { value: "An estimate, worked out." } });
     fireEvent.submit(body.closest("form") as HTMLFormElement);
 
-    await waitFor(() => expect(update).toHaveBeenCalledWith({ articleId: "article_1", titleEn: ARTICLE.titleEn, bodyEn: "An estimate, worked out.", status: "PUBLISHED", topic: "TRAFFIC" }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ articleId: "article_1", titleEn: ARTICLE.titleEn, bodyEn: "An estimate, worked out.", status: "PUBLISHED", topic: "TRAFFIC", teachesAgents: false }));
+  });
+
+  // Teaches the agents (topical-authority-cheap-plan-2026-12-08.md): a tick on the article's page, saved with it.
+  it("ticks Teaches the agents and saves it with the article", async () => {
+    renderWithProviders(<ArticleEditor articleId={"article_1" as never} />);
+
+    const tick = screen.getByRole("checkbox", { name: "admin.teachesAgents.label" });
+    expect(tick).not.toBeChecked();
+    expect(screen.getByText("admin.teachesAgents.hint")).toBeInTheDocument();
+    fireEvent.click(tick);
+    fireEvent.submit(tick.closest("form") as HTMLFormElement);
+
+    await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ articleId: "article_1", teachesAgents: true })));
+  });
+
+  it("says where a ticked article stands, and waiting opens the list where it is checked", () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "knowledgeArticles:getArticle": { ...ARTICLE, teachesAgents: true, teaching: "WAITING" },
+      "news:getLeadForAdmin": LEAD,
+      "topics:listTopicChoices": [],
+    }));
+    renderWithProviders(<ArticleEditor articleId={"article_1" as never} />);
+
+    expect(screen.getByRole("checkbox", { name: "admin.teachesAgents.label" })).toBeChecked();
+    expect(screen.getByText("admin.teachesAgents.state.WAITING").closest("a")).toHaveAttribute("href", "/admin/ai/knowledge/waiting");
+    // Unticked and not yet saved, it no longer says where the saved tick stands.
+    fireEvent.click(screen.getByRole("checkbox", { name: "admin.teachesAgents.label" }));
+    expect(screen.queryByText("admin.teachesAgents.state.WAITING")).not.toBeInTheDocument();
+  });
+
+  it("shows those that teach the agents, those that don't, or both, on the server", () => {
+    renderWithProviders(<KnowledgeAdminPage />);
+    // Both ticked to start: every article, so the server is asked for no narrowing.
+    expect(lastListArgs()).not.toHaveProperty("teaches");
+
+    fireEvent.click(screen.getByRole("button", { name: /admin\.knowledgeArticles\.filters\.show/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "admin.knowledgeArticles.filters.doesnt" }));
+    expect(lastListArgs()).toMatchObject({ teaches: ["YES"], page: 1 });
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "admin.knowledgeArticles.filters.doesnt" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "admin.knowledgeArticles.filters.teaches" }));
+    expect(lastListArgs()).toMatchObject({ teaches: ["NO"] });
   });
 
   // One lead story, pinned from News or Knowledge (IH11, boards 11 and 12).

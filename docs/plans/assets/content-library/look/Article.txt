@@ -17,4 +17,6 @@ readers-see
   field: Summary
   field: What it means for you
 field: The article
+teaches-agents
+  checkbox: Teaches the agents
 save

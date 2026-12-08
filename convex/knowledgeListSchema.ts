@@ -28,9 +28,12 @@ export const knowledgeListTables = {
     /** Ours as published or a draft; the web's IN_KNOWLEDGE reads as published. */
     status: v.union(v.literal("PUBLISHED"), v.literal("DRAFT")),
     addedAt: v.number(),
+    /** Ticked Teaches the agents (topical-authority-cheap-plan-2026-12-08.md); absent is not. */
+    teachesAgents: v.optional(v.boolean()),
   })
     .index("by_knowledge_article", ["knowledgeArticleId"])
     .index("by_library_article", ["libraryArticleId"])
     .index("by_follow", ["followId"])
-    .index("by_added", ["addedAt"]),
+    .index("by_added", ["addedAt"])
+    .index("by_teaches_agents", ["teachesAgents"]),
 };

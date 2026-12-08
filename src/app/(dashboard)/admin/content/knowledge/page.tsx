@@ -22,6 +22,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { toCsv } from "../../../app/sites/_components/siteFormat";
@@ -36,6 +37,9 @@ type Row = ListAnswer["page"]["rows"][number];
 type SortKey = "title" | "from" | "topic" | "words" | "status" | "added";
 
 const BASE = "/admin/content/knowledge";
+/** Show: those that teach the agents and those that don't (topical-authority-cheap-plan-2026-12-08.md), both ticked to start. */
+const TEACHES = ["YES", "NO"] as const;
+type Teaches = (typeof TEACHES)[number];
 /** Each heading's first press: words A to Z, numbers and days the most first. */
 const FIRST_DIRECTION: Record<SortKey, "asc" | "desc"> = { title: "asc", from: "asc", topic: "asc", words: "desc", status: "asc", added: "desc" };
 
@@ -71,6 +75,7 @@ export default function KnowledgeAdminPage() {
   const [from, setFrom] = useState("");
   const [topic, setTopic] = useState("");
   const [status, setStatus] = useState("");
+  const [teaches, setTeaches] = useState<Teaches[]>([...TEACHES]);
   const [sort, setSort] = useState<{ key: SortKey; direction: "asc" | "desc" }>({ key: "added", direction: "desc" });
   const [page, setPage] = useState(1);
   const searched = useDebounce(search, 300).trim();
@@ -79,6 +84,8 @@ export default function KnowledgeAdminPage() {
     ...(from ? { from: from as "OURS" | "WEB" | Id<"newsFollows"> } : {}),
     ...(topic ? { topic } : {}),
     ...(status ? { status: status as "PUBLISHED" | "DRAFT" } : {}),
+    // Both ticked is every article, so the server is asked for none.
+    ...(teaches.length < TEACHES.length ? { teaches } : {}),
     sort: sort.key,
     direction: sort.direction,
   };
@@ -88,7 +95,7 @@ export default function KnowledgeAdminPage() {
   const [held, setHeld] = useState<{ listKey: string; result: ListAnswer } | null>(null);
   if (answer !== undefined && (held?.result !== answer || held.listKey !== listKey)) setHeld({ listKey, result: answer });
   const shown = answer ?? (held?.listKey === listKey ? held.result : undefined);
-  const narrowed = Boolean(searched || from || topic || status);
+  const narrowed = Boolean(searched || from || topic || status || teaches.length < TEACHES.length);
 
   // A new search, filter or order starts at page one.
   const narrow = (set: (value: string) => void) => (value: string) => {
@@ -169,6 +176,16 @@ export default function KnowledgeAdminPage() {
               <option value="PUBLISHED">{t("published")}</option>
               <option value="DRAFT">{t("draft")}</option>
             </Select>
+            <TickSelect
+              label={t("filters.show")}
+              everyWord={t("filters.everyArticle")}
+              choices={[{ key: "YES", label: t("filters.teaches") }, { key: "NO", label: t("filters.doesnt") }]}
+              ticked={teaches}
+              onChange={(next) => {
+                setTeaches(next as Teaches[]);
+                setPage(1);
+              }}
+            />
           </>
         }
         cardHeader={

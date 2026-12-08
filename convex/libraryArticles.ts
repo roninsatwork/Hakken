@@ -27,6 +27,7 @@ import {
   termsFound,
 } from "./utils/libraryPage";
 import { syncWebInList } from "./knowledgeList";
+import { forgetTeaching, syncWebTeaching, teachingStateOf, teachingStateValidator } from "./knowledgeTeaching";
 
 /**
  * Helpful content — the Library until 2026-10-06 (docs/plans/active/content-
@@ -73,11 +74,19 @@ const rowFields = {
   shown: v.boolean(),
   /** Until when it leads the News front page (IH11); null when it does not, or no longer. */
   leadUntil: v.union(v.number(), v.null()),
+  /** Ticked Teaches the agents (topical-authority-cheap-plan-2026-12-08.md). */
+  teachesAgents: v.boolean(),
   createdAt: v.number(),
   updatedAt: v.number(),
 };
 const rowValidator = v.object(rowFields);
-const articleValidator = v.object({ ...rowFields, body: v.string(), translations: translationProgressValidator });
+const articleValidator = v.object({
+  ...rowFields,
+  body: v.string(),
+  translations: translationProgressValidator,
+  /** Where it stands with the agents while ticked; null when it isn't. */
+  teaching: v.union(teachingStateValidator, v.null()),
+});
 
 /** Blank text is "not given": what the form sends for a detail the page did not have. */
 const articleInput = {
@@ -97,6 +106,8 @@ const articleInput = {
   /** What readers see (IH1, IH2): Hakken's summary and what it means for them; blank is none yet. */
   summaryEn: v.optional(v.string()),
   meaningEn: v.optional(v.string()),
+  /** Teaches the agents; left out keeps what it was (not ticked for a new article). */
+  teachesAgents: v.optional(v.boolean()),
 };
 
 export type LibraryArticleInput = {
@@ -114,6 +125,7 @@ export type LibraryArticleInput = {
   readAt?: number;
   summaryEn?: string;
   meaningEn?: string;
+  teachesAgents?: boolean;
 };
 
 type StoredArticle = Omit<Doc<"libraryArticles">, "_id" | "_creationTime" | "createdAt" | "updatedAt">;
@@ -137,6 +149,7 @@ function row(article: Doc<"libraryArticles">) {
     meaningEn: article.meaningEn ?? null,
     shown: article.shown === true,
     leadUntil: liveLeadUntil(article.leadUntil),
+    teachesAgents: article.teachesAgents === true,
     createdAt: article.createdAt,
     updatedAt: article.updatedAt,
   };
@@ -283,7 +296,8 @@ export const getArticle = superAdminQuery({
     if (!article) return null;
     const text = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
     const translations = await translationProgress(ctx, "libraryArticles", article._id, sourceFields("libraryArticles", article));
-    return { ...row(article), body: text?.body ?? "", translations };
+    const teaching = await teachingStateOf(ctx, article, article.status === "IN_KNOWLEDGE");
+    return { ...row(article), body: text?.body ?? "", translations, teaching };
   },
 });
 
@@ -320,7 +334,10 @@ export async function storeArticle(
 }
 
 /** An article taken out whole: its words, its sections, its translations and the row; Reading room's counts follow. */
-export async function removeArticle(ctx: MutationCtx, articleId: Id<"libraryArticles">): Promise<void> {
+export async function removeArticle(ctx: MutationCtx, articleId: Id<"libraryArticles">, actorId?: Id<"users">): Promise<void> {
+  // What it taught the agents goes first, while the article still says which document it was.
+  const article = await ctx.db.get(articleId);
+  await forgetTeaching(ctx, article?.teachingDocumentId, actorId);
   // One text and at most LIBRARY_MAX_SECTIONS sections an article, by how they are written.
   const [text, sections] = await Promise.all([
     ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", articleId)).first(),
@@ -358,7 +375,12 @@ export const createArticle = superAdminMutation({
     const { article, body } = checkedLibraryArticle(args);
     article.topic = await checkedTopicKey(ctx, args.topic);
     await refuseSecondCopy(ctx, article.url);
-    const articleId = await storeArticle(ctx, article, body);
+    const articleId = await storeArticle(ctx, { ...article, ...(args.teachesAgents ? { teachesAgents: true } : {}) }, body);
+    const stored = await ctx.db.get(articleId);
+    if (stored?.teachesAgents) {
+      await syncWebTeaching(ctx, stored, body, ctx.userId);
+      await syncWebInList(ctx, articleId);
+    }
     await auditContentChange(ctx, "CREATE_LIBRARY_ARTICLE", "libraryArticles", articleId, { title: article.title, url: article.url, status: article.status });
     return articleId;
   },
@@ -367,9 +389,10 @@ export const createArticle = superAdminMutation({
 export const updateArticle = superAdminMutation({
   args: { articleId: v.id("libraryArticles"), ...articleInput },
   returns: v.null(),
-  handler: async (ctx, { articleId, ...input }) => {
+  handler: async (ctx, { articleId, teachesAgents, ...input }) => {
     const existing = await ctx.db.get(articleId);
     if (!existing) throw appError("NOT_FOUND", "That article is no longer in Helpful content.");
+    const teaches = teachesAgents ?? existing.teachesAgents === true;
     const { article, body } = checkedLibraryArticle(input);
     article.topic = await checkedTopicKey(ctx, input.topic);
     await refuseSecondCopy(ctx, article.url, articleId);
@@ -382,6 +405,9 @@ export const updateArticle = superAdminMutation({
       // Where it came from stays: the News story and the person it was ticked from.
       ...(existing.newsItemId ? { newsItemId: existing.newsItemId } : {}),
       ...(existing.followId ? { followId: existing.followId } : {}),
+      // Teaches the agents, and the wiki's document for it, stay unless the tick changed (`knowledgeTeaching.ts`).
+      ...(teaches ? { teachesAgents: true } : {}),
+      ...(existing.teachingDocumentId ? { teachingDocumentId: existing.teachingDocumentId } : {}),
       createdAt: existing.createdAt,
       updatedAt: Date.now(),
     });
@@ -389,10 +415,17 @@ export const updateArticle = superAdminMutation({
     if (text) await ctx.db.patch(text._id, { body });
     else await ctx.db.insert("libraryArticleTexts", { articleId, body });
     await syncSections(ctx, articleId, article, body);
+    const saved = await ctx.db.get(articleId);
+    if (saved) await syncWebTeaching(ctx, saved, body, ctx.userId);
     await translateForReaders(ctx, articleId);
     await refreshInsightsCounts(ctx);
     await syncWebInList(ctx, articleId);
-    await auditContentChange(ctx, "UPDATE_LIBRARY_ARTICLE", "libraryArticles", articleId, { title: article.title, status: article.status, was: existing.status });
+    await auditContentChange(ctx, "UPDATE_LIBRARY_ARTICLE", "libraryArticles", articleId, {
+      title: article.title,
+      status: article.status,
+      was: existing.status,
+      ...(teaches === (existing.teachesAgents === true) ? {} : { teachesAgents: teaches }),
+    });
     return null;
   },
 });
@@ -403,7 +436,7 @@ export const deleteArticle = superAdminMutation({
   handler: async (ctx, args) => {
     const existing = await ctx.db.get(args.articleId);
     if (!existing) return null;
-    await removeArticle(ctx, args.articleId);
+    await removeArticle(ctx, args.articleId, ctx.userId);
     await releaseNewsLink(ctx, existing);
     await auditContentChange(ctx, "DELETE_LIBRARY_ARTICLE", "libraryArticles", args.articleId, { title: existing.title, url: existing.url });
     return null;
@@ -623,6 +656,8 @@ export const saveKeptTextInternal = internalMutation({
     else await ctx.db.insert("libraryArticleTexts", { articleId: article._id, body });
     await ctx.db.patch(article._id, { words: countWords(body), updatedAt: Date.now() });
     await syncSections(ctx, article._id, article, body);
+    // Its words changed: what it teaches the agents is read again too.
+    await syncWebTeaching(ctx, article, body, undefined);
     return true;
   },
 });

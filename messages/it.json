@@ -3023,7 +3023,8 @@
           "observability": "Osservabilità",
           "overview": "Panoramica",
           "activity": "Attività",
-          "rawLogs": "Log grezzi"
+          "rawLogs": "Log grezzi",
+          "articles": "Articoli"
         },
         "dashboard": {
           "title": "Dashboard Attività Agent",
@@ -6717,7 +6718,11 @@
         "topic": "Argomento",
         "allTopics": "Ogni argomento",
         "status": "Stato",
-        "allStatuses": "Ogni stato"
+        "allStatuses": "Ogni stato",
+        "show": "Mostra",
+        "everyArticle": "Ogni articolo",
+        "teaches": "Insegna agli agenti",
+        "doesnt": "Non insegna agli agenti"
       }
     },
     "libraryArticles": {
@@ -7741,6 +7746,28 @@
         "total": "{company} avrà {total} crediti. I {credits} di questo pacchetto scadono il {date}.",
         "add": "Aggiungi pacchetto",
         "failed": "Non è stato possibile aggiungere il pacchetto."
+      }
+    },
+    "teachesAgents": {
+      "label": "Insegna agli agenti",
+      "hint": "Ogni agente impara da questo articolo. Prima controlli tu cosa insegna.",
+      "why": {
+        "NOT_PUBLISHED": "Insegna agli agenti quando è pubblicato.",
+        "TURNED_DOWN": "L'hai rifiutato. Modificalo e salva per controllarlo di nuovo.",
+        "FAILED": "Non è stato possibile leggerlo. Salva per riprovare."
+      },
+      "state": {
+        "NOT_PUBLISHED": "Non pubblicato",
+        "READING": "In lettura",
+        "WAITING": "Ti aspetta",
+        "LEARNT": "Imparato",
+        "TURNED_DOWN": "Rifiutato",
+        "FAILED": "Non letto"
+      },
+      "agentPage": {
+        "title": "Articoli che hai spuntato per gli agenti",
+        "description": "A che punto è ogni articolo spuntato. Solo quelli segnati come Imparato insegnano agli agenti. Per aggiungere un articolo, spunta Insegna agli agenti nella sua pagina.",
+        "empty": "Nessun articolo insegna ancora agli agenti."
       }
     }
   },
@@ -10153,6 +10180,16 @@
           "publisher": "Un editore",
           "supplier": "Un fornitore o un'associazione",
           "other": "Non determinabile"
+        }
+      },
+      "insightsKeywordTopic": {
+        "name": "Di quale argomento fa parte questa ricerca?",
+        "description": "Mette una ricerca in uno di due argomenti quando le sue pagine o le sue parole vanno bene per entrambi.",
+        "rule": "Quando questo controllo è spento, o il modello non è sicuro, la ricerca va nell'argomento a cui si adatta di più.",
+        "answers": {
+          "topic-a": "Primo argomento",
+          "topic-b": "Secondo argomento",
+          "other": "Entrambi o nessuno"
         }
       },
       "seoKeywordIntent": {

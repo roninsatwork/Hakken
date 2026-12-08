@@ -7,7 +7,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Settings, Terminal, Library, Scale, Bot, Cpu, LayoutDashboard, FileText, Play, Loader2, Brain, BrainCircuit, Timer, ClipboardCheck, Activity, Ban } from "lucide-react";
+import { ArrowLeft, BookOpen, Settings, Terminal, Library, Scale, Bot, Cpu, LayoutDashboard, FileText, Play, Loader2, Brain, BrainCircuit, Timer, ClipboardCheck, Activity, Ban } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
@@ -109,6 +109,8 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
         { label: t('tabs.evals'), href: `/admin/agents/${agentId}/evals`, icon: ClipboardCheck },
         { label: t('tabs.skills'), href: `/admin/agents/${agentId}/skills`, icon: BrainCircuit },
         { label: t('tabs.knowledge'), href: `/admin/agents/${agentId}/knowledge`, icon: Library },
+        // The Knowledge articles that teach every agent (topical-authority-cheap-plan-2026-12-08.md).
+        { label: t('tabs.articles'), href: `/admin/agents/${agentId}/articles`, icon: BookOpen },
         { label: t('tabs.memory'), href: `/admin/agents/${agentId}/memory`, icon: Brain },
       ],
     },

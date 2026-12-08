@@ -41,6 +41,14 @@ export const knowledgeArticleTables = {
      * content (`leadStory.ts`); cleared when the article goes back to a draft.
      */
     leadUntil: v.optional(v.number()),
+    /**
+     * Teaches the agents (topical-authority-cheap-plan-2026-12-08.md): ticked,
+     * a published article is filed on the global wiki's shelf for review
+     * (`knowledgeTeaching.ts`); absent is not ticked.
+     */
+    teachesAgents: v.optional(v.boolean()),
+    /** The global wiki's document standing for it while it teaches; absent when none. */
+    teachingDocumentId: v.optional(v.id("knowledgeDocuments")),
     updatedAt: v.number(),
   })
     .index("by_status_published", ["status", "publishedAt"])

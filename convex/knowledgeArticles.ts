@@ -12,6 +12,7 @@ import { liveLeadUntil } from "./leadStory";
 import { removeArticleFromWiki, syncArticleToWiki } from "./knowledgeArticleWiki";
 import { readerFields, removeTranslations, requestTranslation, sourceFields, translationProgress, translationProgressValidator } from "./contentTranslation";
 import { syncOursInList } from "./knowledgeList";
+import { forgetTeaching, syncOursTeaching, teachingStateOf, teachingStateValidator } from "./knowledgeTeaching";
 
 /**
  * Knowledge articles (docs/plans/active/knowledge-news-and-digest-plan.md, phase 1):
@@ -71,10 +72,21 @@ const adminRowValidator = v.object({
   updatedAt: v.number(),
   /** The other languages done from the English as it stands; none to do for a draft. */
   translations: translationProgressValidator,
+  /** Ticked Teaches the agents (topical-authority-cheap-plan-2026-12-08.md). */
+  teachesAgents: v.boolean(),
+  /** Where it stands with the agents while ticked; null when it isn't. */
+  teaching: v.union(teachingStateValidator, v.null()),
 });
 
 /** `topic` left out is no topic (R9): Learn lists the article under All articles alone. */
-const articleInput = { titleEn: v.string(), bodyEn: v.string(), status: knowledgeStatusValidator, topic: v.optional(v.string()) };
+const articleInput = {
+  titleEn: v.string(),
+  bodyEn: v.string(),
+  status: knowledgeStatusValidator,
+  topic: v.optional(v.string()),
+  /** Teaches the agents; left out keeps what it was (not ticked for a new article). */
+  teachesAgents: v.optional(v.boolean()),
+};
 
 type ArticleInput = { titleEn: string; bodyEn: string; status: KnowledgeStatus; topic?: string };
 
@@ -225,6 +237,8 @@ async function adminRow(ctx: QueryCtx, row: Doc<"knowledgeArticles">) {
     leadUntil: liveLeadUntil(row.leadUntil),
     updatedAt: row.updatedAt,
     translations: await translationProgress(ctx, "knowledgeArticles", row._id, sourceFields("knowledgeArticles", row)),
+    teachesAgents: row.teachesAgents === true,
+    teaching: await teachingStateOf(ctx, row, row.status === "PUBLISHED"),
   };
 }
 
@@ -280,11 +294,13 @@ export const createArticle = superAdminMutation({
     const articleId = await ctx.db.insert("knowledgeArticles", {
       ...article,
       publishedAt: publishedAtFor(article.status, null, now),
+      ...(args.teachesAgents ? { teachesAgents: true } : {}),
       updatedAt: now,
     });
     await auditContentChange(ctx, "CREATE_KNOWLEDGE_ARTICLE", "knowledgeArticles", articleId, { title: article.titleEn, status: article.status });
     const created = await ctx.db.get(articleId);
     if (created) await syncArticleToWiki(ctx, created, ctx.userId);
+    if (created) await syncOursTeaching(ctx, created, ctx.userId);
     if (article.status === "PUBLISHED") await requestTranslation(ctx, "knowledgeArticles", articleId);
     await refreshInsightsCounts(ctx);
     await syncOursInList(ctx, articleId);
@@ -295,7 +311,7 @@ export const createArticle = superAdminMutation({
 export const updateArticle = superAdminMutation({
   args: { articleId: v.id("knowledgeArticles"), ...articleInput },
   returns: v.null(),
-  handler: async (ctx, { articleId, ...input }) => {
+  handler: async (ctx, { articleId, teachesAgents, ...input }) => {
     const existing = await ctx.db.get(articleId);
     if (!existing) throw appError("NOT_FOUND", "That article is no longer here.");
     const article = { ...checkedArticle(input), topic: await checkedTopicKey(ctx, input.topic) };
@@ -303,13 +319,20 @@ export const updateArticle = superAdminMutation({
     await ctx.db.patch(articleId, {
       ...article,
       publishedAt: publishedAtFor(article.status, existing, now),
+      ...(teachesAgents === undefined ? {} : { teachesAgents: teachesAgents || undefined }),
       // A draft cannot lead the front page (IH11).
       ...(article.status === "PUBLISHED" ? {} : { leadUntil: undefined }),
       updatedAt: now,
     });
-    await auditContentChange(ctx, "UPDATE_KNOWLEDGE_ARTICLE", "knowledgeArticles", articleId, { title: article.titleEn, status: article.status, was: existing.status });
+    await auditContentChange(ctx, "UPDATE_KNOWLEDGE_ARTICLE", "knowledgeArticles", articleId, {
+      title: article.titleEn,
+      status: article.status,
+      was: existing.status,
+      ...(teachesAgents === undefined || teachesAgents === (existing.teachesAgents === true) ? {} : { teachesAgents }),
+    });
     const updated = await ctx.db.get(articleId);
     if (updated) await syncArticleToWiki(ctx, updated, ctx.userId);
+    if (updated) await syncOursTeaching(ctx, updated, ctx.userId);
     if (article.status === "PUBLISHED") await requestTranslation(ctx, "knowledgeArticles", articleId);
     await refreshInsightsCounts(ctx);
     await syncOursInList(ctx, articleId);
@@ -325,6 +348,7 @@ export const deleteArticle = superAdminMutation({
     if (!existing) return null;
     await ctx.db.delete(args.articleId);
     await removeArticleFromWiki(ctx, args.articleId);
+    await forgetTeaching(ctx, existing.teachingDocumentId, ctx.userId);
     await removeTranslations(ctx, "knowledgeArticles", args.articleId);
     await auditContentChange(ctx, "DELETE_KNOWLEDGE_ARTICLE", "knowledgeArticles", args.articleId, { title: existing.titleEn, status: existing.status });
     await refreshInsightsCounts(ctx);

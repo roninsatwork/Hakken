@@ -12,4 +12,5 @@ table: Article | From | Topic | Words | Status | Added | Actions
     filter: From
     filter: Topic
     filter: Status
+    filter: Show
   table-footer
