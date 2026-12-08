@@ -5,8 +5,8 @@ SaaS at that price", "we need to make this in code with rules, we can use Jev if
 the data in the same way as we do to the eye and get it back for cents", then, of the agent's Reading room knowledge,
 "that's important" and "yes i agree with this, add this to the plan".
 
-Status: **agreed, not built.** The monthly rebuild is paused (below). Each part says whether it's
-agreed or still open.
+Status: **built overnight 8–9 December 2026 (local commits 3e10b9c0, a1ff3485), tried once on Ronins, not
+accepted.** The monthly rebuild stays paused. What the try found is at the end, under "Built and tried".
 
 ## What it costs today
 
@@ -108,3 +108,46 @@ cents, said before they run. Today's way stays until he says the new one is as g
   bought.
 - The screens: Topics, Every topic, a group, a topic and Your pages keep their look.
 - The seven parts and how they're scored.
+
+## Built and tried (night of 8–9 December 2026)
+
+Built on his "ok build it", with $3 to spend on real runs. Nothing is pushed.
+
+**Built:**
+
+- A "Teaches the agents" tick on Reading room articles. A ticked article goes to the global wiki, waiting for his
+  approval in Admin → AI → Knowledge. Each agent's menu has an Articles page listing them. The 5 Topical Authority
+  articles are ticked and waiting. None is approved.
+- Sorting, names, groups and subtopics by rules. Jev places doubtful keywords and checks every placed keyword is about
+  the business (`seo.keyword-intent`, and the new `insights.keyword-topic`, switched on in dev for the try).
+- Depth counted in code from each main page's headings and words.
+- What to do and the briefs written the eye's way, from a short list and the wiki's pages. Only lines at fault are asked
+  again. The plainer-words step is gone.
+
+**What the Ronins try cost (real, from the run logs):**
+
+| Part | Cost |
+|---|---|
+| Jev: 2,669 questions (189 doubts and 2,480 checks) | $0.08 |
+| What to do, 10 topics | about $1.95, 13 to 26 cents a topic |
+| Briefs, 3 topics before the stop | 21 cents for 2 briefs, 38 cents for 3 |
+| The night in all | $2.98 of AI and $0.09 of Jev: $3.07 |
+
+The stop came at $2.46, but a brief already being written finished its asks after it. A stopped build should stop its
+step's own asks too; it doesn't yet.
+
+Each What to do ask now sends about 7,000 tokens, against 49,000. Output is 6,000 to 8,600 tokens, most of it the model
+thinking, and Neon thinks no less than Low. So a fresh website (10 topics' advice and about 25 briefs) would be about
+$4.50, against $18.16. A month where most topics carry on costs far less. $1 isn't reached on a fresh month.
+
+**What the try found on quality:**
+
+- The writing reads as December's did, in the same plain style.
+- The rules' maps are coarser. Web design got 3 pages against December's 8, with /web-design-london/ as the main page
+  for 315 keywords where December chose /custom-web-design-agency/, and a new address /web-design-softwares/.
+- Names are blunter, and 72 of 215 topics fall in Other, against December's 11 named groups.
+- Jev took out clear cases (architecture searches) but wasn't sure of most. "App land", "Architects building" and a
+  game engine topic stayed in.
+
+**For him to decide:** whether the map, names and groups come back to the AI once per topic, carried on by rules after;
+whether briefs are written only when a page's brief is opened; and whether the writer uses a cheaper model.
