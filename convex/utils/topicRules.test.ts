@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 import { readFixture } from "@/src/test/readFixture";
 import { mainWords } from "./topicWords";
 import { brandWords } from "./topicMap";
-import { groupByRules, mainKeyword, MOST_DOUBTS, MOST_GROUPS, rankingPages, sortByRules, topicName, type RuleRow } from "./topicRules";
+import { groupByRules, mainKeyword, MOST_DOUBTS, MOST_GROUPS, NAMING_LEAST, namingKeyword, rankingPages, sortByRules, topicName, type RuleRow } from "./topicRules";
 
 /**
  * Sorting keywords into topics and groups by rules (topical-authority-cheap-plan-2026-12-08.md, "Sort by rules and
@@ -85,7 +85,8 @@ describe("sorting a real build's keywords by rules", () => {
   test("the topics are named from their most searched keyword, in sentence case", () => {
     const names = sorted.topics.filter((topic) => topic.keywords.length).map((topic) => topic.name);
     expect(names).toEqual(expect.arrayContaining(["Web design", "App developer", "AI agency"]));
-    for (const name of names) expect(name.charAt(0)).toBe(name.charAt(0).toUpperCase());
+    // iOS keeps its own small letter.
+    for (const name of names.filter((each) => !each.startsWith("iOS"))) expect(name.charAt(0)).toBe(name.charAt(0).toUpperCase());
     expect(new Set(sorted.topics.map((topic) => topic.key)).size).toBe(sorted.topics.length);
   });
 
@@ -174,5 +175,25 @@ describe("the rules on a few keywords", () => {
     const words = new Map(list.map((keyword) => [keyword, mainWords(keyword, new Set())]));
     expect(mainKeyword(list, volume, words)).toBe("website dev");
     expect(topicName(mainKeyword(list, volume, words) as string)).toBe("Website development");
+  });
+});
+
+describe("the keyword a finished topic is named by", () => {
+  const named = (volumes: Record<string, number>) => {
+    const list = Object.keys(volumes);
+    return namingKeyword(list, new Map(Object.entries(volumes)), new Map(list.map((keyword) => [keyword, mainWords(keyword, new Set())])));
+  };
+  const AI = { "lightwork ai": 720, "artificial intelligence developers": 480, "ai companies": 320, "ai development company": 310, "ai development services": 170, "ai software development": 70, "ai development agency": 60, "ai software services": 40 };
+
+  test("never a name only one of its searches holds, in a topic with enough searches to tell", () => {
+    expect(Object.keys(AI)).toHaveLength(NAMING_LEAST);
+    expect(named(AI)).not.toBe("lightwork ai");
+    // Too few to tell what's usual: the most searched names it.
+    expect(named({ "lightwork ai": 720, "ai companies": 320 })).toBe("lightwork ai");
+  });
+
+  test("never a short form with a slash where another can name it", () => {
+    expect(named({ "s/w development": 1600, "software development": 1300 })).toBe("software development");
+    expect(named({ "s/w development": 1600 })).toBe("s/w development");
   });
 });

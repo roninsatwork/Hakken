@@ -29,7 +29,6 @@ export type Topic = {
   leader: string | null;
   missing: number;
   missingVolume: number;
-  measured: boolean;
 };
 export type Group = Topic & { topics: Topic[] };
 
@@ -82,7 +81,6 @@ export function topicsModel(home: TopicsHome): TopicsModel {
       leader: leaderAmong(checked.slice(1), sites),
       missing: topic.missing,
       missingVolume: topic.missingVolume,
-      measured: topic.measured,
     };
   });
   const at = new Map(topics.map((topic, index) => [topic.id, index]));
@@ -144,7 +142,6 @@ function groupOf(name: string, key: string, topics: Topic[], hosts: readonly str
     leader: leaderAmong(hosts.slice(1), sites),
     missing: add((topic) => topic.missing),
     missingVolume: add((topic) => topic.missingVolume),
-    measured: topics.some((topic) => topic.measured),
     topics,
   };
 }

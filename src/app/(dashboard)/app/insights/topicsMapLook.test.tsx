@@ -47,7 +47,7 @@ const figures = (ranked: [number, number, number], page = "/apps/") => ranked.ma
 }));
 const topic = (key: string, name: string, groupKey: string, volume: number, ranked: [number, number, number], missing: number, inBusiness = true) => ({
   key, name, groupKey, inBusiness, from: "PAGES" as const, keywords: 10, volume, sites: figures(ranked, `/${key}/`), missing, missingVolume: missing * 100,
-  links: key === "app-development" ? [{ key: "web-apps", shared: 4 }] : [], measured: key === "app-development",
+  links: key === "app-development" ? [{ key: "web-apps", shared: 4 }] : [],
 });
 
 const HOME = {

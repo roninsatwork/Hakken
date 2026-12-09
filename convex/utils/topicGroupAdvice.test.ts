@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { factsByKey } from "./insightFacts";
 import { betterLines, checkMend, mendPrompt } from "./topicalAuthorityWords";
 import {
-  GROUP_FORMAT, TOPICAL_FIXED, checkGroupAdvice, groupFacts, groupLeader, groupPicks, groupPrompt, groupStanding, leaderOf, mendGroupAdvice,
+  GROUP_FORMAT, TOPICAL_FIXED, checkGroupAdvice, groupFacts, groupLeader, groupPicks, groupPrompt, groupStanding, leaderOf, mendGroupAdvice, missedSearches,
   type GroupFacts, type GroupTopic,
 } from "./topicGroupAdvice";
 
@@ -39,6 +39,28 @@ describe("the topics a group's What to do is about", () => {
   it("leaves out a topic where you miss nothing, and gives a group with nothing missed no steps", () => {
     expect(picks.some((each) => each.key === "wp")).toBe(false);
     expect(groupPicks({ ...FACTS, topics: FACTS.topics.map((each) => ({ ...each, missing: 0, missed: 0 })) })).toEqual([]);
+  });
+
+  it("takes only topics the business sells, once Jev has judged them", () => {
+    const judged = { ...FACTS, topics: FACTS.topics.map((each) => ({ ...each, fit: each.key === "shops" ? ("SELLS" as const) : each.key === "cost" ? ("UNSURE" as const) : ("READS" as const) })) };
+    expect(groupPicks(judged).map((each) => each.key)).toEqual(["shops"]);
+    expect(groupPicks({ ...judged, topics: judged.topics.filter((each) => each.key !== "shops") })).toEqual([]);
+  });
+
+  it("leaves out a topic that misses a handful of searches, unless none misses more", () => {
+    const small = topic("small", "Web design St Albans", 1, 10, 1, 10, [[0, 0, null], [1, 0, "/st-albans/"]]);
+    expect(groupPicks({ ...FACTS, topics: [FACTS.topics[3], small] }).map((each) => each.key)).toEqual(["cost"]);
+    expect(groupPicks({ ...FACTS, topics: [small] }).map((each) => each.key)).toEqual(["small"]);
+  });
+
+  it("lists the searches missed most: ranked for by a tracked website and not by yours, each once however it's spelled", () => {
+    expect(missedSearches([
+      { keyword: "web design agency", volume: 900, places: [{ site: 0 }, { site: 1 }] },
+      { keyword: "web designer near me", volume: 500, places: [{ site: 2 }] },
+      { keyword: "website designers near me", volume: 500, places: [{ site: 1 }] },
+      { keyword: "cheap web design", volume: 700, places: [{ site: 1 }] },
+      { keyword: "nobody ranks", volume: 999, places: [] },
+    ])).toEqual(["cheap web design", "web designer near me"]);
   });
 
   it("works out the group's figures and each topic's", () => {
@@ -87,6 +109,24 @@ describe("the group's What to do, checked", () => {
     expect(checked.advice?.stand).toMatch(/^You rank for 25 of the group's keywords, and lightflows\.co\.uk ranks for 40\./);
     expect(checked.advice?.steps.map((step) => [step.topicKey, step.topic, step.page])).toEqual([["agency", "Web design agency", "/web-design/"], ["shops", "Ecommerce websites", null], ["cost", "Website costs", "/web-design/"]]);
     expect(checked.advice?.steps[0].paragraph).toMatch(/^Add to \/web-design\/ for the 12 keywords/);
+  });
+
+  it("never counts a listed search's long words against the writer", () => {
+    const long = "international organisational accessibility certification";
+    const told = picks.map((each, at) => (at === 0 ? { ...each, missedSearches: [long] } : each));
+    const step = { ...answer, steps: [{ topic: "t1", paragraph: good(`Answer "${long}" on /web-design/.`) }, ...answer.steps.slice(1)] };
+    expect(checkGroupAdvice(step, FACTS, told, byKey).faults).toEqual([]);
+  });
+
+  it("hands over the searches missed most, and refuses a search it wasn't given", () => {
+    const told = picks.map((each, at) => (at === 0 ? { ...each, missedSearches: ["web design 2026"] } : each));
+    expect(groupPrompt(FACTS, told, held)).toContain('the searches your website misses most here, the most searched first: "web design 2026"');
+    const step = (words: string) => ({ ...answer, steps: [{ topic: "t1", paragraph: good(words) }, ...answer.steps.slice(1)] });
+    expect(checkGroupAdvice(step('Answer "web design 2026," on /web-design/.'), FACTS, told, byKey).faults).toEqual([]);
+    expect(checkGroupAdvice(step('Answer "web design prices" on /web-design/.'), FACTS, told, byKey).faults).toEqual([
+      'Step 1 quotes "web design prices", which isn\'t a search or topic listed: quote only those, exactly as listed.',
+    ]);
+    expect(groupStanding(FACTS, told)).not.toBe(groupStanding(FACTS, picks));
   });
 
   it("asks for it whole again when a step is missing, and says each line at fault", () => {

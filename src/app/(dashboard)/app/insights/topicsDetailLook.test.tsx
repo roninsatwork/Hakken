@@ -50,7 +50,7 @@ const figures = (ranked: [number, number, number]) => ranked.map((count, at) => 
 }));
 const TOPIC_ROW = {
   key: TOPIC, name: "App development", groupKey: "apps", inBusiness: true, from: "PAGES" as const, keywords: 6, volume: 2_250,
-  sites: figures([2, 4, 4]), missing: 4, missingVolume: 1_250, links: [], measured: true,
+  sites: figures([2, 4, 4]), missing: 4, missingVolume: 1_250, links: [],
 };
 const HOME = {
   host: "ronins.co.uk",

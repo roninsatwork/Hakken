@@ -10189,6 +10189,17 @@
           "other": "Both or neither"
         }
       },
+      "insightsTopicFit": {
+        "name": "Does this business sell this topic?",
+        "description": "Reads a topic's searches and the pages that rank for it. Only topics the business sells get a step in What to do.",
+        "rule": "When this check is off, every topic counts and any of them can get a step. When the model isn't sure, the topic stays but gets no step.",
+        "answers": {
+          "sells": "Sells it",
+          "reads": "People read about it",
+          "outside": "Not its business",
+          "other": "Can't tell"
+        }
+      },
       "seoKeywordIntent": {
         "name": "What is someone searching for when they type this?",
         "description": "Reads the purpose behind a search, so the searches worth paying to track can be told from the thousands a site happens to rank for.",
@@ -23158,7 +23169,11 @@
         "noneTitle": "Nothing to change here",
         "none": "You rank for every keyword your tracked websites rank for in {group}.",
         "notPickedTitle": "Not picked this month",
-        "notPicked": "What to do is written for the {count} groups where you miss the most searches. {group} wasn't one of them this month."
+        "notPicked": "What to do is written for the {count} groups where you miss the most searches. {group} wasn't one of them this month.",
+        "otherTitle": "No What to do for Other",
+        "other": "These topics don't share one subject. Look at What to do in your other groups.",
+        "notSoldTitle": "Nothing to change here",
+        "notSold": "None of the topics you miss in {group} is clearly something you sell."
       },
       "detail": {
         "ofTotal": "{count} of {total}",

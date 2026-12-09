@@ -265,6 +265,7 @@ export const SEO_OPERATIONS: readonly SeoOperation[] = [
     },
   },
   {
+    // Not bought since 9 December 2026, when the topic pages that read it went: kept so what was bought still has its name.
     // Insights' topics (topical-authority-plan-2026-12-06.md, "Decided 6 December"): Google's top 20 for each keyword
     // in a topic, its questions, related searches and AI Overview, once a month. Twenty deep in the standard queue and
     // never following Google's redirect links, which made the first gather cost about $4 more (Anthony, 6 December
@@ -690,18 +691,6 @@ export const SEO_KEYWORD_CHECK_OPERATION = "serp_google_organic";
 
 /** Google's top 20 for a keyword in one of Insights' topics: the page only, never a website's place. */
 export const TOPIC_RESULTS_OPERATION = "serp_google_top20";
-
-/** What a topic's keyword is sent: as a keyword check, twenty deep. Byte-identical between companies, so it's one purchase. */
-export function topicResultsParams(keyword: string, place: SeoPlace = {}): Record<string, string | number> {
-  const operation = findSeoOperation(TOPIC_RESULTS_OPERATION);
-  if (!operation) throw appError("NOT_CONFIGURED", `${TOPIC_RESULTS_OPERATION} is missing from the registry.`);
-  return {
-    keyword,
-    location_code: place.locationCode ?? (operation.params.location_code?.default as number),
-    language_code: operation.params.language_code?.default as string,
-    ...(operation.fixed as Record<string, string | number>),
-  };
-}
 
 /**
  * What a keyword check is sent: the search, and the place it is made from.

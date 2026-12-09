@@ -45,6 +45,10 @@ export function GroupAdvice({ siteId, group, own }: { siteId: Id<"companyWebsite
   if (!advice) {
     const [title, words] = held.failed
       ? [t("failedTitle"), t("failed", { group: group.name })]
+      : held.never === "OTHER"
+        ? [t("otherTitle"), t("other")]
+      : held.never === "NOT_SOLD"
+        ? [t("notSoldTitle"), t("notSold", { group: group.name })]
       : held.running && !held.advised
         ? [t("writingTitle"), t("writing")]
         : !held.advised

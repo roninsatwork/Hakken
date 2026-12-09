@@ -48,6 +48,17 @@ vi.mock("./typesafeProviderService", async (original) => ({
   },
 }));
 
+// Whether the business sells each topic, as a test says: Jev itself is tested in topicJudge.test.ts.
+const sold = vi.hoisted(() => ({ fits: {} as Record<string, "SELLS" | "READS" | "OUTSIDE" | "UNSURE">, asked: [] as { key: string; pages: readonly { website: string; page: string }[] }[] }));
+vi.mock("./topicJudge", async (original) => ({
+  ...(await original<typeof import("./topicJudge")>()),
+  judgeFits: async (_ctx: unknown, _run: unknown, _prepared: unknown, _business: unknown, topics: typeof sold.asked) => {
+    sold.asked = [...topics];
+    const fits = new Map(Object.entries(sold.fits));
+    return fits.size ? { fits } : { fits, notAsked: "MODE_OFF" };
+  },
+}));
+
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
 const UK = 2826;
@@ -58,6 +69,8 @@ beforeEach(() => {
   insights.on = true;
   fetched.urls = [];
   jev.asked = 0;
+  sold.fits = {};
+  sold.asked = [];
 });
 afterEach(() => vi.useRealTimers());
 
@@ -298,6 +311,56 @@ describe("the topics after a collection", () => {
     await t.mutation(internal.topicMap.afterCompanyCollection, { cycleId });
     expect((await buildOf(t, buildId))?.status).toBe("FAILED");
     expect((await waiting(t)).filter((job) => job.name === "topicMapRun:buildTopicMap").map((job) => job.args.companyWebsiteId)).toEqual([seed.holdId]);
+  });
+});
+
+describe("topics the business doesn't sell", () => {
+  /** A build ready to finish: an app topic and a client's project, each ranked for by the website. */
+  async function ready(t: Harness) {
+    const seed = await seeded(t);
+    const { buildId } = await started(t, seed);
+    await t.run(async (ctx) => {
+      for (const [key, name, keyword, page] of [["apps", "App developers", "app developers", "/apps/"], ["app-land", "App land", "app land", "/work/land-app/"]] as const) {
+        await ctx.db.insert("insightTopics", { buildId, key, name, groupKey: "", inBusiness: true, from: "PAGES", keywords: 0, volume: 0, sites: [] });
+        await ctx.db.insert("insightTopicKeywords", { buildId, keyword, topicKey: key, volume: 100 });
+        await ctx.db.insert("siteKeywordRanks", {
+          websiteId: seed.websiteId, locationCode: UK, keyword, position: 3, band: "p01_03", page, volume: 100, volumeKnown: true, intent: "UNJUDGED", status: "SAME", change: 0,
+          day: "2026-11-27", firstSeenDay: "2026-11-27",
+        });
+      }
+    });
+    return buildId;
+  }
+  const saved = (t: Harness, buildId: Id<"insightTopicBuilds">) => t.run(async (ctx) => ({
+    topics: Object.fromEntries((await ctx.db.query("insightTopics").collect()).map((topic) => [topic.key, topic])),
+    grouped: (await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", buildId)).collect()).reduce((sum, group) => sum + group.topics, 0),
+    log: (await ctx.db.query("agentRunSteps").collect()).map((step) => step.output ?? "").join("\n"),
+  }));
+
+  test("one nothing to do with the business is in no group, and kept only to be counted as left out", async () => {
+    const t = harness();
+    const buildId = await ready(t);
+    sold.fits = { apps: "SELLS", "app-land": "OUTSIDE" };
+    expect((await t.action(internal.topicMapRun.finishStep, { buildId })).ok).toBe(true);
+    // Jev is shown the page that ranks, which is what gives a client's project away.
+    expect(sold.asked.find((topic) => topic.key === "app-land")?.pages).toEqual([{ website: YOU, page: "/work/land-app/" }]);
+    const { topics, grouped, log } = await saved(t, buildId);
+    expect(topics.apps).toMatchObject({ inBusiness: true, fit: "SELLS", keywords: 1 });
+    expect(topics.apps.groupKey).not.toBe("");
+    expect(topics["app-land"]).toMatchObject({ inBusiness: false, fit: "OUTSIDE", groupKey: "", keywords: 1 });
+    expect(grouped).toBe(1);
+    expect(log).toContain("1 are nothing to do with the business and are left out: App land.");
+    expect(await buildOf(t, buildId)).toMatchObject({ status: "RUNNING", stage: "ADVISE" });
+  });
+
+  test("with Jev switched off every topic counts, and the log says so", async () => {
+    const t = harness();
+    const buildId = await ready(t);
+    expect((await t.action(internal.topicMapRun.finishStep, { buildId })).ok).toBe(true);
+    const { topics, grouped, log } = await saved(t, buildId);
+    expect(Object.values(topics).map((topic) => [topic.inBusiness, topic.fit])).toEqual([[true, undefined], [true, undefined]]);
+    expect(grouped).toBe(2);
+    expect(log).toContain("Nothing was judged, as it's switched off in Admin → Decisions.");
   });
 });
 

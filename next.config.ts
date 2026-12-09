@@ -181,6 +181,13 @@ const nextConfig: NextConfig = {
         destination: "/app/search-console/:siteId/pages",
         permanent: true,
       },
+      // A topic's own page, and every page under it, went on 9 December 2026 (Anthony: "i want to remove the detail pagaes
+      // for the sub topics down"). Old links open Topical Authority, whose own pages are the three named here.
+      {
+        source: "/app/insights/:siteId/topics/:topicKey((?!(?:every|group|your-pages)(?:/|$))[^/]+)/:rest*",
+        destination: "/app/insights/:siteId/topics",
+        permanent: false,
+      },
       {
         source: "/admin/companies/:id/users",
         destination: "/admin/companies/:id/directory/users",

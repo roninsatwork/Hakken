@@ -52,7 +52,7 @@ const figures = (ranked: [number, number, number]) => ranked.map((count, at) => 
   websiteId: `w${at}`, host: HOSTS[at], ranked: count, top10: count, best: count ? 2 : null, page: count ? "/web-design/" : null, pages: count, traffic: 0,
 }));
 const topic = (key: string, name: string, ranked: [number, number, number]) => ({
-  key, name, groupKey: GROUP, inBusiness: true, from: "PAGES" as const, keywords: 3, volume: 1_000, sites: figures(ranked), missing: 1, missingVolume: 500, links: [], measured: true,
+  key, name, groupKey: GROUP, inBusiness: true, from: "PAGES" as const, keywords: 3, volume: 1_000, sites: figures(ranked), missing: 1, missingVolume: 500, links: [],
 });
 const HOME = {
   host: "ronins.co.uk",

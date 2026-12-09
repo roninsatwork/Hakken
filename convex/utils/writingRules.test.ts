@@ -29,6 +29,12 @@ describe("the run-time copy of the writing rules", () => {
     expect(differ).toEqual([]);
   });
 
+  test("an address that ends a sentence keeps the two sentences apart", () => {
+    const two = "They rank with rival.uk/blog/web-app-guide. Make a new page for it.";
+    expect(readingAge(two)).toBeCloseTo(readingAge("They rank with. Make a new page for it.") as number, 5);
+    expect(readingAge(two)).toBe(scriptAge(two));
+  });
+
   test("measures the same reading age as the screens' check", () => {
     for (const line of lines().slice(0, 2_000)) expect(readingAge(line)).toBe(scriptAge(line));
   });

@@ -32,7 +32,10 @@ export const KIND_WORDS: ReadonlySet<string> = new Set([
 ].map((word) => stem(word)));
 
 /** Short words written in capitals when a topic or group is named. */
-const CAPITALS = new Set(["ai", "ui", "ux", "seo", "ppc", "crm", "cms", "mvp", "saas", "b2b", "b2c", "uk", "ios", "api", "erp", "sme", "it", "llm", "gpt", "aaa", "vr", "ar", "3d", "2d", "hr", "pr", "faq", "nhs"]);
+const CAPITALS = new Set(["ai", "ui", "ux", "seo", "ppc", "crm", "cms", "mvp", "b2b", "b2c", "uk", "api", "erp", "sme", "it", "llm", "gpt", "aaa", "vr", "ar", "3d", "2d", "hr", "pr", "faq", "nhs"]);
+
+/** Short words with capitals of their own, at the start of a name too. */
+const OWN_CAPITALS: Record<string, string> = { ios: "iOS", saas: "SaaS" };
 
 /** A word with its ending taken off, so "developers", "developer" and "development" compare as one. */
 export function stem(raw: string): string {
@@ -110,7 +113,7 @@ export function wordShare(a: readonly string[], b: readonly string[]): number {
 
 /** A name in sentence case, short forms in capitals: "Ai development agency" is "AI development agency". */
 export function sentenceCase(text: string): string {
-  const words = text.trim().replace(/\s+/g, " ").split(" ").map((word) => (CAPITALS.has(word.toLowerCase()) ? word.toUpperCase() : word.toLowerCase()));
+  const words = text.trim().replace(/\s+/g, " ").split(" ").map((word) => OWN_CAPITALS[word.toLowerCase()] ?? (CAPITALS.has(word.toLowerCase()) ? word.toUpperCase() : word.toLowerCase()));
   const first = words[0] ?? "";
   if (first && first === first.toLowerCase()) words[0] = `${first.charAt(0).toUpperCase()}${first.slice(1)}`;
   return words.join(" ");

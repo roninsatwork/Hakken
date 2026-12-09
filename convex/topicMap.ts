@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { holdProfileOf } from "./holdProfiles";
 import { listPlace } from "./siteListAi";
-import { checkDaysValidator, topicLeftOutValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
+import { checkDaysValidator, topicFitValidator, topicLeftOutValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
 import { BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
 import { readBudget } from "./utils/topicPages";
 import { insightsOn } from "./topicResults";
@@ -332,6 +332,7 @@ export const finishTopicsInternal = internalMutation({
       key: v.string(), groupKey: v.string(), inBusiness: v.boolean(), from: v.union(v.literal("PAGES"), v.literal("AI")),
       /** Named again from the keywords it holds once Jev has checked them. */
       name: v.optional(v.string()),
+      fit: v.optional(topicFitValidator),
       keywords: v.number(), volume: v.number(), sites: v.array(topicSiteFiguresValidator),
       missing: v.optional(v.number()), missingVolume: v.optional(v.number()), links: v.optional(v.array(v.object({ key: v.string(), shared: v.number() }))),
     })),

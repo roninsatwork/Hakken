@@ -17,14 +17,9 @@ export const specialistInternal = internalQuery({
   handler: async (ctx) => await teamMember(ctx, ROLE),
 });
 
-/** A run of the specialist's own for one topic's advice; null while it isn't made or is switched off. */
-export const startTopicRunInternal = internalMutation({
-  /**
-   * `briefs`: the run writes a topic's brief, when someone opens it. `part`: one part of the monthly topic build,
-   * "GROUP" for a group's What to do (`topicAdviceRun.adviseStep`), each a run of its own with its own spend limit. The
-   * other parts named a run of a build made before 9 December 2026, when topics had subtopics and advice of their own.
-   */
-  args: { companyId: v.id("companies"), host: v.string(), topic: v.string(), briefs: v.optional(v.boolean()), part: v.optional(v.union(v.literal("GROUP"), v.literal("MAP"), v.literal("ADVICE"), v.literal("PLAIN"))) },
+/** A run of the specialist's own for one group's What to do (`topicAdviceRun.adviseStep`), with its own spend limit; null while it isn't made or is switched off. */
+export const startGroupRunInternal = internalMutation({
+  args: { companyId: v.id("companies"), host: v.string(), group: v.string() },
   returns: v.union(v.null(), v.id("agentRuns")),
   handler: async (ctx, args) => {
     const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", ROLE)).first();
@@ -33,12 +28,8 @@ export const startTopicRunInternal = internalMutation({
     return await ctx.db.insert("agentRuns", {
       agentId: agent._id,
       triggerType: "EVENT",
-      objective: args.briefs
-        ? `Write the brief for ${args.topic}'s page on ${args.host}, step by step.`
-        : args.part === "GROUP"
-          ? `Write what to do in ${args.topic} for ${args.host} against its tracked websites, from this month's figures.`
-          : `Write what to do on ${args.topic} for ${args.host} against its tracked websites.`,
-      title: `Topical Authority: ${args.briefs ? "page brief" : args.part === "GROUP" ? "What to do" : "advice"} for ${args.host}, ${args.topic}`,
+      objective: `Write what to do in ${args.group} for ${args.host} against its tracked websites, from this month's figures.`,
+      title: `Topical Authority: What to do for ${args.host}, ${args.group}`,
       status: "RUNNING",
       companyId: args.companyId,
       startedAt: now,

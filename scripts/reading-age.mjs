@@ -34,7 +34,8 @@ function wordsOf(text) {
 /** The reading age of some words, or null when there are none to read. */
 export function readingAge(text) {
   const words = wordsOf(text);
-  const plain = text.replace(KNOWN_NAMES, "Google").replace(NOT_WORDS, "");
+  // An address that ends a sentence leaves its full stop, or the two sentences would count as one long one.
+  const plain = text.replace(KNOWN_NAMES, "Google").replace(NOT_WORDS, (address) => /[.!?]$/.exec(address)?.[0] ?? "");
   const sentences = plain.split(/[.!?]+(?:\s|$)/).filter((part) => /[A-Za-z]/.test(part));
   if (words.length === 0 || sentences.length === 0) return null;
   const sounds = words.reduce((sum, word) => sum + syllables(word), 0);

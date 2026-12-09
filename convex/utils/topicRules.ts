@@ -22,6 +22,7 @@
 
 import { familyOf, KIND_WORDS, mainWords, placeWords, sentenceCase, tokensOf, wordOf, wordShare } from "./topicWords";
 import { isBrandSearch, keyFor, onePage, type PageOf } from "./topicMap";
+import { OTHER_GROUP } from "./topicCounts";
 
 /** One website's ranking for one keyword, as the sorting reads it: the company's own website is site 0. */
 export type RuleRow = { site: number; keyword: string; page: string; position: number | null; volume: number };
@@ -372,6 +373,25 @@ export function mainKeyword(list: readonly string[], volume: ReadonlyMap<string,
     .sort((a, b) => a.odd - b.odd || b.order - a.order || a.short - b.short || b.usual - a.usual || b.held - a.held || a.size - b.size || a.keyword.localeCompare(b.keyword))[0]?.keyword;
 }
 
+/**
+ * The keyword a finished topic is named by: its main keyword (`mainKeyword`), chosen from those whose every main word is in
+ * another of its searches too. A name only one search holds isn't what the topic is about: "Lightwork AI", another
+ * company, named a topic of searches for AI developers (9 December 2026). Spellings and word orders of one search count
+ * once. A topic of fewer than `NAMING_LEAST` keywords has too few to tell, and where no keyword passes all of them stand.
+ * A short form written with a slash ("s/w development") names a topic only where nothing else can.
+ */
+export const NAMING_LEAST = 8;
+export function namingKeyword(list: readonly string[], volume: ReadonlyMap<string, number>, words: ReadonlyMap<string, readonly string[]>): string | undefined {
+  const plain = list.filter((keyword) => !keyword.includes("/"));
+  const from = plain.length ? plain : list;
+  if (list.length < NAMING_LEAST) return mainKeyword(from, volume, words);
+  const searches = new Map(list.map((keyword) => { const held = [...new Set(words.get(keyword) ?? [])].sort(); return [held.join(" "), held] as const; }));
+  const holding = new Map<string, number>();
+  for (const held of searches.values()) for (const word of held) holding.set(word, (holding.get(word) ?? 0) + 1);
+  const shared = from.filter((keyword) => { const held = words.get(keyword) ?? []; return held.length > 0 && held.every((word) => (holding.get(word) ?? 0) >= 2); });
+  return mainKeyword(shared.length ? shared : from, volume, words);
+}
+
 /** Short forms a name writes in full: "Website dev" is "Website development". */
 const LONG_FORM: Record<string, string> = { dev: "development", devs: "developers", ecom: "ecommerce", dept: "department", mgmt: "management" };
 
@@ -445,7 +465,7 @@ export function groupByRules(
     const name = groupName(group.word, group.topics.flatMap((key) => keywordsOf.get(key) ?? []), places);
     return { key: keyFor(name, taken), name, topics: group.topics };
   });
-  if (other.length) named.push({ key: keyFor("Other", taken), name: "Other", topics: other });
+  if (other.length) named.push({ key: keyFor(OTHER_GROUP, taken), name: OTHER_GROUP, topics: other });
   return named;
 }
 

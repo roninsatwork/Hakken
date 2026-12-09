@@ -30,7 +30,7 @@
    "x": 0,
    "y": 2437,
    "w": 1440,
-   "h": 2757,
+   "h": 2723,
    "title": "A group's own page · drawn for Web design, with What to do for the group. A wireframe, so the words in What to do are stand-ins",
    "is_interactive": true
   },
@@ -42,74 +42,10 @@
    "h": 2145,
    "title": "Every topic, all 206 across the 9 groups, opened from the Topics boxes"
   },
-  "Topic.dc.html": {
-   "x": 0,
-   "y": 5614,
-   "w": 1440,
-   "h": 1293,
-   "title": "A topic's own page · drawn for App development, with the brief for its one page. A wireframe, so the brief's words are stand-ins",
-   "is_interactive": true
-  },
-  "TopicLinks.dc.html": {
-   "x": 1520,
-   "y": 5614,
-   "w": 1440,
-   "h": 2261,
-   "title": "Links between your pages in a topic, opened from Pages with 2 links or fewer",
-   "is_interactive": true
-  },
-  "TopicQuestions.dc.html": {
-   "x": 3040,
-   "y": 5614,
-   "w": 1440,
-   "h": 1803,
-   "title": "Google's questions on a topic, opened from the brief",
-   "is_interactive": true
-  },
-  "TopicAi.dc.html": {
-   "x": 4560,
-   "y": 5614,
-   "w": 1440,
-   "h": 2261,
-   "title": "Google's AI Overviews on a topic, opened from AI Overviews quoting you",
-   "is_interactive": true
-  },
-  "TopicKeys.dc.html": {
-   "is_interactive": true,
-   "x": 0,
-   "y": 8295,
-   "w": 1440,
-   "h": 2145,
-   "title": "The keywords you rank for in a topic, opened from Keywords you rank for"
-  },
-  "TopicMissing.dc.html": {
-   "is_interactive": true,
-   "x": 1520,
-   "y": 8295,
-   "w": 1440,
-   "h": 2145,
-   "title": "The keywords you're missing in a topic, opened from Missing keywords"
-  },
-  "Keyword.dc.html": {
-   "is_interactive": true,
-   "x": 0,
-   "y": 10860,
-   "w": 1440,
-   "h": 1327,
-   "title": "A keyword's own page · drawn for app developer, and every keyword opens one like it"
-  },
-  "TrackedPage.dc.html": {
-   "is_interactive": true,
-   "x": 1520,
-   "y": 10860,
-   "w": 1440,
-   "h": 2282,
-   "title": "A page on a tracked website · drawn for lightflows.co.uk's, and every tracked website's page opens one like it"
-  },
   "YourPages.dc.html": {
    "is_interactive": true,
    "x": 0,
-   "y": 13562,
+   "y": 5614,
    "w": 1440,
    "h": 2283,
    "title": "Your pages, opened from Your pages that rank"
@@ -117,25 +53,17 @@
   "YourPage.dc.html": {
    "is_interactive": true,
    "x": 1520,
-   "y": 13562,
+   "y": 5614,
    "w": 1440,
    "h": 2282,
    "title": "Your page's own page · drawn for /web-application-development/, and every page of yours opens one like it"
-  },
-  "TopicPages.dc.html": {
-   "is_interactive": true,
-   "x": 0,
-   "y": 16265,
-   "w": 1440,
-   "h": 2145,
-   "title": "Every website's pages in a topic, opened from Your pages in it"
   },
   "Sites.dc.html": {
    "x": 3040,
    "y": 2437,
    "w": 1440,
    "h": 1449,
-   "title": "The websites in a group · new, opened from See each website's keywords and pages on Web design",
+   "title": "The websites in a group, opened from See each website's keywords and pages on Web design",
    "is_interactive": true
   },
   "Site.dc.html": {
@@ -143,7 +71,7 @@
    "y": 2437,
    "w": 1440,
    "h": 2283,
-   "title": "A tracked website's keywords in a group · new, drawn for lightflows.co.uk in Web design",
+   "title": "A tracked website's keywords in a group · drawn for lightflows.co.uk in Web design",
    "is_interactive": true
   },
   "SitePages.dc.html": {
@@ -159,7 +87,7 @@
    "y": 2437,
    "w": 1440,
    "h": 2284,
-   "title": "A tracked website's page in a group · new, drawn for lightflows.co.uk/web-development-agency/",
+   "title": "A tracked website's page in a group · drawn for lightflows.co.uk/web-development-agency/",
    "is_interactive": true
   }
  },
@@ -168,17 +96,8 @@
   "Way2.dc.html",
   "Group.dc.html",
   "AllTopics.dc.html",
-  "Topic.dc.html",
-  "TopicLinks.dc.html",
-  "TopicQuestions.dc.html",
-  "TopicAi.dc.html",
-  "TopicKeys.dc.html",
-  "TopicMissing.dc.html",
-  "Keyword.dc.html",
-  "TrackedPage.dc.html",
   "YourPages.dc.html",
   "YourPage.dc.html",
-  "TopicPages.dc.html",
   "Sites.dc.html",
   "Site.dc.html",
   "SitePages.dc.html",
@@ -199,38 +118,10 @@
    "kind": "title1",
    "maxW": 2960
   },
-  "topicTitle": {
-   "x": 0,
-   "y": 5314,
-   "text": "A topic's own page, with its links, Google's questions and AI Overviews",
-   "kind": "title1",
-   "maxW": 2960
-  },
-  "keysTitle": {
-   "x": 0,
-   "y": 7995,
-   "text": "The keywords you rank for in a topic, and the ones you're missing",
-   "kind": "title1",
-   "maxW": 2960
-  },
-  "keywordTitle": {
-   "x": 0,
-   "y": 10560,
-   "text": "A keyword's own page, and a page on a tracked website",
-   "kind": "title1",
-   "maxW": 2960
-  },
   "yourPagesTitle": {
    "x": 0,
-   "y": 13262,
+   "y": 5314,
    "text": "Your pages, and one page of yours",
-   "kind": "title1",
-   "maxW": 2960
-  },
-  "pagesTitle": {
-   "x": 0,
-   "y": 15965,
-   "text": "Every website's pages in a topic",
    "kind": "title1",
    "maxW": 2960
   },
@@ -240,7 +131,7 @@
    "w": 520,
    "size": "m",
    "fill": "gray",
-   "text": "Where the figures come from\n\nThe Web design page uses the topics the app sorted on 6 December. So do the four new boards further along its row. Visibility first checked kyan.com, cow-shed.com and tomandco.co.uk that day. Places for your website and the other four tracked websites come from Visibility's check on 27 November, or earlier for some. The other boards show only those five.\n\nVisibility checks up to 1,000 keywords for each tracked website, the ones with the most estimated visits. pixelfield.co.uk and chilliapple.co.uk rank for more than 1,000. A keyword left out of their latest check keeps its place from an earlier one, as far back as 26 September. In Web design that's 116 of pixelfield.co.uk's 282 places and 88 of chilliapple.co.uk's 185. If a keyword never came up in a tracked website's checks, that website shows as not ranking for it.\n\nGoogle's questions, related searches and AI Overviews were bought on 6 December for 280 of the topic's 290 keywords. The other 10 didn't come back in time for this drawing.\n\nGoogle's own results on 6 December often differ from Visibility. A website can be higher in one and lower in the other. So places come from Visibility, not from them.\n\nNear misses come from Search Console, 5 September to 4 December, for your website only.\n\nLinks between your pages come from your 25 pages read on 6 December, leaving out the menu. The table's Menu figures come from the site audit on 2 December. The tracked websites' links between their own pages aren't counted yet.\n\n48 addresses were read on 6 December. That's 25 of yours, 10 of pixelfield.co.uk's, 8 of chilliapple.co.uk's, 3 of lightflows.co.uk's and 2 of plugandplaydesign.co.uk's. 5 of pixelfield.co.uk's send people on to its London page, and 1 of plugandplaydesign.co.uk's to its apps page. Each of those two pages counts once.\n\nLinks from other websites to 27 of those pages were bought on 6 December.\n\nProof and Up to date count each website's pages in Google's top 20. A page shows proof with a case study or a named writer. It's up to date when it says it was updated in 2026.\n\n14 topics that aren't about your business, such as cheap flights, are left out. So are 96 searches for a brand name or something unrelated, such as ronins.\n\nKeywords that rank on the same page go in one topic. Home pages don't count. On 6 December an AI sorted the rest by meaning. From now on the app sorts the rest by the words they share. When the app isn't sure where a keyword goes, Jev decides for the 300 most searched. Jev also checks the 3,000 most searched are about your business.\n\nClicks, visits and conversions are left out. They show what a website gets from Google, and these pages are about how fully it covers a topic."
+   "text": "Where the figures come from\n\nThe Web design page uses the topics the app sorted on 6 December. So do the four new boards further along its row. Visibility first checked kyan.com, cow-shed.com and tomandco.co.uk that day. Places for your website and the other four tracked websites come from Visibility's check on 27 November, or earlier for some. The other boards show only those five.\n\nVisibility checks up to 1,000 keywords for each tracked website, the ones with the most estimated visits. pixelfield.co.uk and chilliapple.co.uk rank for more than 1,000. A keyword left out of their latest check keeps its place from an earlier one, as far back as 26 September. In Web design that's 116 of pixelfield.co.uk's 282 places and 88 of chilliapple.co.uk's 185. If a keyword never came up in a tracked website's checks, that website shows as not ranking for it.\n\nOn Your pages, the words, clicks from home and links in come from the site audit on 2 December.\n\n14 topics that aren't about your business, such as cheap flights, are left out. So are 96 searches for a brand name or something unrelated, such as ronins.\n\nKeywords that rank on the same page go in one topic. Home pages don't count. On 6 December an AI sorted the rest by meaning. From now on the app sorts the rest by the words they share. When the app isn't sure where a keyword goes, Jev decides for the 300 most searched. Jev also checks the 3,000 most searched are about your business.\n\nJev also checks which topics you sell. Only those get a step in What to do. The drawings were made before this check.\n\nClicks, visits and conversions are left out. They show what a website gets from Google, and these pages are about how fully it covers a topic."
   },
   "sitesTitle": {
    "x": 3040,

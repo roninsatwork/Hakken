@@ -12,7 +12,7 @@ import { BUSY_WAIT_MS, BUSY_WAITS, isBusy } from "./utils/topicalAuthority";
 import { groupPicks, groupStanding, type GroupFacts } from "./utils/topicGroupAdvice";
 
 /**
- * The end of the monthly build, after it has planned, read and measured its topics (`topicMapRun.ts`): What to do for
+ * The end of the monthly build, after it has sorted its topics (`topicMapRun.ts`): What to do for
  * each group of topics, one group a step, each its own run of the Topical Authority specialist with its own spend limit
  * (Anthony, 9 December 2026: the groups are the main topics, and "only create what to do for the main topics"). It's
  * written again only when the group's standing moved since last month; otherwise last month's is carried on, saying from
@@ -96,7 +96,9 @@ export const adviseStep = internalAction({
 async function adviseGroup(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, state: BuildState, member: Member, group: GroupState, buildLine: Line): Promise<"WAIT" | "DONE"> {
   const startedAt = Date.now();
   const { groupKey, facts, waits } = group;
-  const picks = groupPicks(facts);
+  const picked = groupPicks(facts);
+  const missed = new Map((await ctx.runQuery(internal.topicAdvice.missedSearchesInternal, { buildId, topicKeys: picked.map((topic) => topic.key) })).map((each) => [each.topicKey, each.searches]));
+  const picks = picked.map((topic) => ({ ...topic, missedSearches: missed.get(topic.key) ?? [] }));
   const standing = groupStanding(facts, picks);
   const host = state.sites[0]?.host ?? "";
   const previous = await ctx.runQuery(internal.topicAdvice.previousGroupAdviceInternal, { buildId, groupKey });
@@ -105,7 +107,7 @@ async function adviseGroup(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, st
     await buildLine(`What to do in ${facts.group}`, `Nothing moved in ${facts.group} since last month, so last month's What to do is carried on.`);
     return "DONE";
   }
-  const runId = group.runId ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: state.companyId, host, topic: facts.group, part: "GROUP" });
+  const runId = group.runId ?? await ctx.runMutation(internal.topicalAuthority.startGroupRunInternal, { companyId: state.companyId, host, group: facts.group });
   if (!runId) throw appError("MODULE_DISABLED", "The Topical Authority specialist is switched off in Admin → Agents.");
   const line = runLine(ctx, runId, state.companyId);
   const finish = async (status: "SUCCESS" | "FAILED", summary: string) => {

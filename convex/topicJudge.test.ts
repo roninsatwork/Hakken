@@ -3,7 +3,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import type { TypesafeAskResult } from "./typesafeProviderService";
-import { judgeDoubts, prepareTopicJudge } from "./topicJudge";
+import { judgeDoubts, judgeFits, prepareTopicJudge } from "./topicJudge";
 import type { Doubt } from "./utils/topicRules";
 
 /**
@@ -85,5 +85,43 @@ describe("asking Jev about doubtful keywords", () => {
       [{ leftOut: "UNRELATED", byJev: false }, "PROVIDER_FAILED"],
       [{ topicKey: "boilers", byJev: false }, "PROVIDER_FAILED"],
     ]);
+  });
+});
+
+describe("asking Jev whether the business sells each topic", () => {
+  const KEY = "insights.topic-fit";
+  const topics = [
+    { key: "boilers", name: "Boiler repair", searches: ["boiler repair"], pages: [{ website: "plumbs.example", page: "/boilers/" }] },
+    { key: "app-land", name: "App land", searches: ["app land"], pages: [{ website: "rival.example", page: "/work/land-app/" }] },
+    { key: "flaky", name: "Flaky", searches: ["flaky"], pages: [] },
+  ];
+  const answering = (choices: Record<string, string>) => vi.fn(async (request: { state: unknown }) => {
+    const choice = choices[(request.state as { topic: { name: string } }).topic.name];
+    if (!choice) throw new Error("Jev is down");
+    return chose(KEY, choice);
+  });
+
+  test("each topic is asked once, and one Jev failed on is unsure beside those it answered", async () => {
+    const { ctx } = stubCtx({ [KEY]: "ACT" });
+    const ask = answering({ "Boiler repair": "sells", "App land": "outside" });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const judged = await judgeFits(ctx, run, await prepareTopicJudge(ctx, run), context.business, topics, { ask: ask as never });
+    warn.mockRestore();
+    expect(judged.notAsked).toBeUndefined();
+    expect(Object.fromEntries(judged.fits)).toEqual({ boilers: "SELLS", "app-land": "OUTSIDE", flaky: "UNSURE" });
+  });
+
+  test("nothing is judged when it's off, when Jev can't be reached, or with no word of what the business does", async () => {
+    const ask = answering({});
+    const off = stubCtx({}).ctx;
+    expect((await judgeFits(off, run, await prepareTopicJudge(off, run), context.business, topics, { ask: ask as never })).notAsked).toBe("MODE_OFF");
+    const on = stubCtx({ [KEY]: "ACT" }).ctx;
+    const prepared = await prepareTopicJudge(on, run);
+    expect((await judgeFits(on, run, prepared, { address: "plumbs.example", does: " " }, topics, { ask: ask as never })).notAsked).toBe("NO_DESCRIPTION");
+    expect(ask).not.toHaveBeenCalled();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const failed = await judgeFits(on, run, prepared, context.business, topics, { ask: ask as never });
+    warn.mockRestore();
+    expect([failed.notAsked, failed.fits.size]).toEqual(["PROVIDER_FAILED", 0]);
   });
 });

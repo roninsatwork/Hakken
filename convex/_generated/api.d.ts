@@ -1077,6 +1077,7 @@ import type * as utils_templateParser from "../utils/templateParser.js";
 import type * as utils_toolShapes from "../utils/toolShapes.js";
 import type * as utils_topicCounts from "../utils/topicCounts.js";
 import type * as utils_topicDoubts from "../utils/topicDoubts.js";
+import type * as utils_topicFit from "../utils/topicFit.js";
 import type * as utils_topicGroupAdvice from "../utils/topicGroupAdvice.js";
 import type * as utils_topicMap from "../utils/topicMap.js";
 import type * as utils_topicMapBatches from "../utils/topicMapBatches.js";
@@ -2262,6 +2263,7 @@ declare const fullApi: ApiFromModules<{
   "utils/toolShapes": typeof utils_toolShapes;
   "utils/topicCounts": typeof utils_topicCounts;
   "utils/topicDoubts": typeof utils_topicDoubts;
+  "utils/topicFit": typeof utils_topicFit;
   "utils/topicGroupAdvice": typeof utils_topicGroupAdvice;
   "utils/topicMap": typeof utils_topicMap;
   "utils/topicMapBatches": typeof utils_topicMapBatches;

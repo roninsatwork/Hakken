@@ -4,8 +4,6 @@ import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import {
   SEO_KEYWORD_CHECK_OPERATION,
-  TOPIC_RESULTS_OPERATION,
-  topicResultsParams,
   findSeoOperation,
   aiAskFor,
   seoKeywordCheckParams,
@@ -32,8 +30,6 @@ import { collectedOnItsOwn, dueByCadence } from "./seoCollectionDue";
 import { countingReads } from "./utils/countingReads";
 import { isTrackedHold } from "./utils/websitePairing";
 import { holdBuyerQuestions, holdQuestions, holdSearches } from "./holdLists";
-import { insightsOn, monthStartOf, pageThisMonth, topicKeywordsToBuy } from "./topicResults";
-import { listPlace } from "./siteListAi";
 import { PANEL_SIZE } from "./utils/insightPanel";
 import { counted, firstCheckSteps, withinFanOutLimit, type PlannedCheck } from "./fanOutFirstCheckSteps";
 import { reusableByKey } from "./seoPullReuse";
@@ -443,38 +439,7 @@ async function websiteSteps(
       });
     }
   }
-  // Last, Google's top 20 for its topics' keywords, while Insights is on (`topicResults.ts`): after everything
-  // Visibility buys, so a run that reaches its ceiling stops short of these and never of a website's own figures.
-  if (!first && !isTrackedHold(companyWebsite) && await insightsOn(ctx, cycle.companyId)) steps.push(...await topicSteps(ctx, cycle, companyWebsite, visibilityOn));
   return steps;
-}
-
-/**
- * Google's top 20 for each keyword of the topics a website's newest topic map measures, one step a keyword. A keyword
- * on its Tracked keywords list is checked a hundred deep in this run already, and one whose page anyone bought this
- * month is used again: each step looks for it before it buys. Keyed by the month and shared, like a tracked search.
- */
-async function topicSteps(
-  ctx: MutationCtx,
-  cycle: Doc<"seoCollectionCycles">,
-  companyWebsite: Doc<"companyWebsites">,
-  trackedChecked: boolean,
-): Promise<PlanStep[]> {
-  const operation = findSeoOperation(TOPIC_RESULTS_OPERATION);
-  if (!operation) return [];
-  const keywords = await topicKeywordsToBuy(ctx, companyWebsite);
-  if (keywords.length === 0) return [];
-  const tracked = new Set(trackedChecked
-    ? (await holdSearches(ctx, companyWebsite._id, SEO_KEYWORD_CHECKS_PER_WEBSITE, { activeOnly: true })).map((search) => search.keyword)
-    : []);
-  const locationCode = listPlace(companyWebsite);
-  const monthStart = monthStartOf(cycle.startedAt);
-  return keywords.filter((keyword) => !tracked.has(keyword)).map((keyword) => async (sendIndex: number) => {
-    if (await pageThisMonth(ctx, keyword, locationCode, monthStart)) return { planned: 0, reused: 0 };
-    return counted(await planSharedPull(ctx, cycle, {
-      operation, params: topicResultsParams(keyword, { locationCode }), sentinel: "keyword", websiteId: companyWebsite.websiteId, sendIndex, keyStartedAt: monthStart,
-    }));
-  });
 }
 
 // Where a failed request may be asked again the same day: `seoPullReuse.ts`.

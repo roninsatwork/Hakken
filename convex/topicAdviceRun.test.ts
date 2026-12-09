@@ -163,6 +163,24 @@ describe("What to do in each group, the eye's way", () => {
     expect(await t.run(async (ctx) => await ctx.db.query("insightTopicAdvice").collect())).toEqual([]);
   });
 
+  test("Other gets none, nor does a group where nothing it misses is sold, and each page can say why", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t, { status: "RUNNING", startedAt: Date.now() });
+    await t.run(async (ctx) => {
+      const [topic] = await ctx.db.query("insightTopics").collect();
+      const { _id, _creationTime, ...rest } = topic;
+      await ctx.db.insert("insightTopicGroups", { buildId, key: "other", name: "Other", topics: 1 });
+      await ctx.db.insert("insightTopics", { ...rest, key: "chatgpt", name: "What is chatgpt", groupKey: "other" });
+      await ctx.db.patch(_id, { fit: "READS" });
+    });
+    expect(await t.query(internal.topicAdvice.groupAdviceStateInternal, { buildId })).toEqual([]);
+    await t.run(async (ctx) => {
+      const topic = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", buildId).eq("key", "app-development")).first();
+      await ctx.db.patch(topic!._id, { fit: "SELLS" });
+    });
+    expect((await t.query(internal.topicAdvice.groupAdviceStateInternal, { buildId })).map((group) => group.groupKey)).toEqual(["apps"]);
+  });
+
   test("the run log says so when the global wiki has nothing on topical authority yet", async () => {
     const t = harness();
     wiki.context = "";

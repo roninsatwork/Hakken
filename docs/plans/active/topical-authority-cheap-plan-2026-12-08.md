@@ -175,3 +175,36 @@ What that means:
   gone (`topicMapScreens.ts`).
 - **The canvas comes first.** The Topics canvas shows only the pages we'll display, for him to agree before the build
   goes on.
+
+## Built on 9 December 2026: only what the business sells gets advice
+
+The rebuild that day cost $1.25 of AI and 8 cents of Jev ($1.34 in all), and its advice passed every check of figures
+and style. Read whole, some of it wasn't fit for a client: steps for "App land" (a tracked website's client project),
+"What is ChatGPT" and "Architects building". Other was the biggest group, with 69 of the 211 topics. Anthony: "Fix it".
+
+- **Jev judges each topic whole** (`insights.topic-fit`, `convex/utils/topicFit.ts`): its 8 most searched keywords and
+  up to 4 pages that rank for it. Before, it saw one keyword at a time and never the pages. On the 211 topics it found
+  93 the business sells, 61 people read about and 11 nothing to do with it, and wasn't sure of 46. That cost under
+  1 cent.
+- **What each answer does.** Sold: it can get a step. Read about, or not sure: it stays on the pages and in the
+  figures, with no step. Nothing to do with it: left out, and counted with the topics the screens say are left out.
+  With the Decision off, every topic counts, as before. It starts off, and is on in dev.
+- **Other gets no What to do**, and its page says why. So does a group where nothing it misses is sold.
+- **A step is for a topic missing at least 100 searches a month**, unless none in the group misses that many.
+- **The writer is given the 6 searches missed most in each picked topic**, and told it's the only advice on the topic.
+  It may quote only a search it was given.
+- **A topic is named by a search its others resemble**, so a company's name no longer names a topic (Lightwork AI).
+- **Google's top 20 is no longer bought for topics' keywords** (`topicResults.ts`). Only the removed topic pages read
+  it. It was planned for up to 10 topics' keywords a month, about $0.0018 each: 1,181 keywords for Ronins, about $2.
+- Old links to a topic's page open Topical Authority. The canvas shows only the pages that are built.
+
+**The Ronins run that evening** cost $1.38: $1.29 of AI for 12 groups (6 to 19 cents each) and 9 cents of Jev. Every
+group's advice was read whole: 25 steps, all things an agency like Ronins sells. "Mobile technology" is the weakest.
+
+- Jev left out 11 topics, App land and Delia online among them. Other is still the biggest group, with 59 topics.
+- Two of Application's steps were marked as too hard to read, at 15 and 17. The measure was wrong: an address at the end
+  of a sentence took its full stop with it, so two sentences counted as one, and quoted searches counted as the writer's
+  words. Both are fixed (`writingRules.ts`, `scripts/reading-age.mjs`, `topicalAuthority.lineFaults`). Measured again
+  with no addresses or quotes, the two read at 12.1 and 11.5.
+- Design's advice, written before its instructions were corrected, says its topics come first as the website has pages
+  for them. They come first on missed searches. It's put right the next time Design is written.

@@ -12,6 +12,9 @@ import { topicFactsValidator } from "./utils/topicalAuthority";
  */
 
 /** Why a keyword sits outside every topic: a website's own name, or nothing to do with the business. */
+/** Whether the business sells a topic (`utils/topicFit.ts`). */
+export const topicFitValidator = v.union(v.literal("SELLS"), v.literal("READS"), v.literal("OUTSIDE"), v.literal("UNSURE"));
+
 export const topicLeftOutValidator = v.union(v.literal("BRAND"), v.literal("UNRELATED"));
 
 /**
@@ -166,6 +169,8 @@ export const topicMapTables = {
     groupKey: v.string(),
     /** Whether it's about the business. A topic outside it, such as cheap flights, is kept and shown as left out. */
     inBusiness: v.boolean(),
+    /** Whether the business sells it, as Jev judged it whole (`utils/topicFit.ts`). Absent where nothing was asked. */
+    fit: v.optional(topicFitValidator),
     /** How its keywords were first put together: by the pages two websites rank with, or by the AI. */
     from: v.union(v.literal("PAGES"), v.literal("AI")),
     keywords: v.number(),

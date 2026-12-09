@@ -4,7 +4,6 @@ import { featureOffCheck } from "./utils/featureSwitchReads";
 import { discoveryPartOf } from "./discoveryParts";
 import { engineForOperationId } from "./seoAiEngines";
 import { SEO_KEYWORD_CHECK_OPERATION, TOPIC_RESULTS_OPERATION } from "./dataForSeoRegistry";
-import { insightsOnForAny } from "./topicResults";
 import { AI_OVERVIEW_FAN_OUT_OPERATION } from "./dataForSeoAiOverviewOperations";
 import { RADAR_OPERATION } from "./dataForSeoRadarOperations";
 import { partIsOn } from "./collectionParts";
@@ -177,8 +176,9 @@ async function stillWanted(ctx: MutationCtx, pull: Doc<"seoDataPulls">): Promise
   if (pull.companyId) companies.add(pull.companyId);
   const lines = await ctx.db.query("seoCycleLines").withIndex("by_pull", (q) => q.eq("pullId", pull._id)).take(LINES_READ_FOR_SWITCH);
   for (const line of lines) companies.add(line.companyId);
+  // A topic keyword's top 20 fed only the topic pages, which went on 9 December 2026: one still waiting is never bought.
+  if (pull.operationId === TOPIC_RESULTS_OPERATION) return false;
   if (companies.size === 0) return true;
-  if (pull.operationId === TOPIC_RESULTS_OPERATION) return await insightsOnForAny(ctx, companies);
 
   // A company wants what its sections buy (features-switches-plan-2026-11-21.md, FS8; data-follows-features-2026-11-25.md):
   // everything while Visibility is on; an assistant's answer, a Google check (a fan-out query's first) or Brand radar's

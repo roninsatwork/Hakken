@@ -706,6 +706,32 @@ export const DECISIONS: readonly DecisionDefinition[] = [
     // It sorts a search on a report; acting on it changes nothing to audit.
     describeAction: () => null,
   },
+  {
+    key: "insights.topic-fit",
+    name: "Does this business sell this topic?",
+    copyKey: "insightsTopicFit",
+    usedIn: "seo",
+    // It decides which topics a monthly report counts and advises on. Nothing is sent, charged or refused on it.
+    stakes: "LOW",
+    defaultMode: "OFF",
+    question: {
+      type: "choice",
+      instructions: {
+        task: "Decide whether this topic is something the business sells, something its buyers read about, or nothing to do with it.",
+        context:
+          "`business` is the website the report is for, and `does` says what it sells. `topic.name` is made from the topic's most searched keyword, so its words can read oddly: judge by `topic.searches`, the searches people type into Google. `topic.pages` are the pages that rank for them, on the business's website or on other businesses like it.",
+        guidance:
+          "Judge what the people typing these searches want. The pages help tell: an address such as /work/ or /case-study/ is a project done for a client, so a search that finds it is usually for that client by name and is outside. A list of another trade's best websites ranks for searches for that trade, such as architects, which are outside unless the searches ask for a website for that trade. A search to hire someone for a kind of work `does` names is sells, even where no page of the business ranks for it.",
+      },
+      criteria: {
+        sells: "Someone typing these searches may hire or pay a business like this one for that work: they look for a company, a service, a price or someone to do it, and `does` covers it.",
+        reads: "The searches are to learn about a subject close to what the business sells: a meaning, a guide, a comparison or a how-to. The person isn't looking to hire anyone.",
+        outside: "The searches are for another company, product or person by name, for a trade or a subject the business has nothing to do with, or for a job.",
+        other: "There is not enough here to tell.",
+      },
+    },
+    describeAction: (answer) => (answer.kind === "pick-one" && answer.choice === "outside" ? "left a topic out of the report as nothing to do with the business" : null),
+  },
   // What Hakken sees (sees-findings-in-code-plan-2026-10-31.md, phases 2, 4 and 5; Anthony: "Ok let's make a plan
   // here, as you suggested and with jev"). Code finds; these are the common-sense calls in between. Each acts on
   // one bubble or one grading, low stakes, so *fairly sure* is enough; each has the rule it had before. Shipped off,

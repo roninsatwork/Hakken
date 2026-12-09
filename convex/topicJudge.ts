@@ -5,6 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import { prepareDecisions, runDecisions, type PreparedDecisions, type RunDecisionsDeps } from "./decisionActions";
 import { decisionFor, doubtState, outcomeOf, type DoubtOutcome, type JudgedAnswer, type TopicCardForJudging } from "./utils/topicDoubts";
+import { fitOf, fitState, type TopicFit, type TopicForFit } from "./utils/topicFit";
 import type { Doubt } from "./utils/topicRules";
 
 /**
@@ -17,7 +18,8 @@ import type { Doubt } from "./utils/topicRules";
 
 export type TopicJudgeRun = { companyId: Id<"companies">; runId: Id<"agentRuns"> };
 
-const KEYS = ["seo.keyword-intent", "insights.keyword-topic"];
+const FIT_KEY = "insights.topic-fit";
+const KEYS = ["seo.keyword-intent", "insights.keyword-topic", FIT_KEY];
 /** Doubts asked at once: each its own request, as one request asking several gave every one the same answer (2026-10-09). */
 const AT_ONCE = 5;
 
@@ -68,4 +70,41 @@ export async function judgeDoubts(
     })));
   }
   return out;
+}
+
+/** Each topic's fit, by its key, and why nothing was asked where nothing was. */
+export type JudgedFits = { fits: Map<string, TopicFit>; notAsked?: "NO_DESCRIPTION" | "MODE_OFF" | "NO_MODEL" | "PROVIDER_FAILED" };
+
+/**
+ * Whether the business sells each topic (`utils/topicFit.ts`), each topic its own request. With no description of what
+ * the business does there's nothing to judge by, so nothing is asked. Where Jev answered some topics and failed on
+ * others, those are unsure: a topic nobody judged never gets a step beside topics that were.
+ */
+export async function judgeFits(ctx: ActionCtx, run: TopicJudgeRun, prepared: PreparedDecisions, business: { address: string; does: string }, topics: readonly TopicForFit[], deps: RunDecisionsDeps = {}): Promise<JudgedFits> {
+  if (!business.does.trim()) return { fits: new Map(), notAsked: "NO_DESCRIPTION" };
+  if ((prepared.modes[FIT_KEY] ?? "OFF") === "OFF") return { fits: new Map(), notAsked: "MODE_OFF" };
+  const fits = new Map<string, TopicFit>();
+  let why: JudgedFits["notAsked"] = "PROVIDER_FAILED";
+  for (let at = 0; at < topics.length; at += AT_ONCE) {
+    await Promise.all(topics.slice(at, at + AT_ONCE).map(async (topic) => {
+      try {
+        const result = (await runDecisions(ctx, {
+          companyId: run.companyId,
+          subject: { kind: "insightTopic", id: topic.key.slice(0, 200) },
+          state: fitState(topic, business),
+          requests: [{ key: FIT_KEY, fallback: () => ({ kind: "pick-one" as const, choice: "other" }) }],
+          links: { agentRunId: run.runId },
+          prepared,
+        }, deps))[FIT_KEY];
+        if (result?.fallbackReason) why = result.fallbackReason;
+        const fit = fitOf(result ? { acted: result.verdict === "ACT", choice: result.answer.kind === "pick-one" ? result.answer.choice : null, source: result.source } : null);
+        if (fit) fits.set(topic.key, fit);
+      } catch {
+        // The engine throws only for a caller's mistake: the topic is counted as one Jev didn't answer.
+      }
+    }));
+  }
+  if (!fits.size) return { fits, notAsked: why };
+  for (const topic of topics) if (!fits.has(topic.key)) fits.set(topic.key, "UNSURE");
+  return { fits };
 }

@@ -10189,6 +10189,17 @@
           "other": "Entrambi o nessuno"
         }
       },
+      "insightsTopicFit": {
+        "name": "Questa azienda vende questo argomento?",
+        "description": "Legge le ricerche di un argomento e le pagine che si posizionano. Solo gli argomenti che l'azienda vende hanno un passo in Cosa fare.",
+        "rule": "Quando questo controllo è spento, ogni argomento conta e può avere un passo. Quando il modello non è sicuro, l'argomento resta ma non ha un passo.",
+        "answers": {
+          "sells": "Lo vende",
+          "reads": "Si legge per informarsi",
+          "outside": "Non è il suo settore",
+          "other": "Non si capisce"
+        }
+      },
       "seoKeywordIntent": {
         "name": "Che cosa cerca chi digita questa frase?",
         "description": "Interpreta l'intenzione dietro una ricerca, così si distinguono le ricerche che vale la pena seguire dalle migliaia per cui un sito si posiziona per caso.",
@@ -23158,7 +23169,11 @@
         "noneTitle": "Niente da cambiare qui",
         "none": "Ti posizioni per ogni parola chiave per cui si posizionano i siti seguiti in {group}.",
         "notPickedTitle": "Non scelto questo mese",
-        "notPicked": "Cosa fare viene scritto per i {count} gruppi dove perdi più ricerche. {group} non era tra questi questo mese."
+        "notPicked": "Cosa fare viene scritto per i {count} gruppi dove perdi più ricerche. {group} non era tra questi questo mese.",
+        "otherTitle": "Nessun Cosa fare per Altro",
+        "other": "Questi argomenti non hanno un tema in comune. Guarda Cosa fare negli altri gruppi.",
+        "notSoldTitle": "Niente da cambiare qui",
+        "notSold": "Nessuno degli argomenti che ti mancano in {group} è chiaramente qualcosa che vendi."
       },
       "detail": {
         "ofTotal": "{count} su {total}",

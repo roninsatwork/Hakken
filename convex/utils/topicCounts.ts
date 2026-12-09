@@ -1,11 +1,5 @@
-/**
- * The topics measured each month: a website's most searched topics in its business. Shared by the build
- * (`topicResults.ts`) and the Topics screens, which say how many get a full check.
- */
-export const TOPICS_MEASURED = 10;
-
-/** A brief someone opened, asked for this long ago and still not saved, is asked for again when it's next opened. */
-export const BRIEF_ASK_FRESH_MS = 15 * 60 * 1000;
+/** The group for topics that share no group's word or pages. They have no subject in common, so it gets no What to do. */
+export const OTHER_GROUP = "Other";
 
 /** Tracked websites one website's topics are compared with, at most: the first added. The Topics screens name any left out. */
 export const MOST_TRACKED = 20;

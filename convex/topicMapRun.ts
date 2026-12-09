@@ -13,9 +13,10 @@ import { whereItLands } from "./utils/pageLanding";
 import { buildMonth } from "./utils/topicPages";
 import { brandWords, checkDaysOf, figuresFor, onePage, oneTopicPerSearch, placesOf, screenFigures, shownPage, type PageOf, type RankRow } from "./utils/topicMap";
 import { mainWords, placeWords } from "./utils/topicWords";
-import { groupByRules, mainKeyword, MOST_CHECKS, MOST_DOUBTS, rankingPages, sortByRules, topicName, type Doubt, type RuleSort } from "./utils/topicRules";
+import { groupByRules, MOST_CHECKS, MOST_DOUBTS, namingKeyword, rankingPages, sortByRules, topicName, type Doubt, type RuleSort } from "./utils/topicRules";
 import { ruleOutcome, type DoubtOutcome } from "./utils/topicDoubts";
-import { judgeDoubts, prepareTopicJudge } from "./topicJudge";
+import { judgeDoubts, judgeFits, prepareTopicJudge } from "./topicJudge";
+import { FIT_PAGES, FIT_SEARCHES } from "./utils/topicFit";
 import { searchesOnce } from "./utils/searchFamilies";
 import { bareHost, byWebsiteInTurn, inReadBatches } from "./utils/topicMapBatches";
 
@@ -346,8 +347,9 @@ export const landStep = internalAction({
 });
 
 /**
- * Put the topics into groups by the rules (`utils/topicRules.groupByRules`) and save each website's figures in each
- * topic. A keyword nothing to do with the business was left out by the sort, so every topic is about the business.
+ * Ask Jev whether the business sells each topic (`utils/topicFit.ts`), put the topics into groups by the rules
+ * (`utils/topicRules.groupByRules`) and save each website's figures in each topic. A topic nothing to do with the business
+ * is in no group and no figure: it's saved only to be counted as left out.
  */
 export const finishStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
@@ -386,32 +388,51 @@ export const finishStep = internalAction({
       const volumeByKeyword = new Map(rows.map((row) => [row.keyword, row.volume]));
       const wordsByKeyword = new Map(rows.map((row) => [row.keyword, mainWords(row.keyword, places)]));
       for (const key of topicKeys) {
-        const head = mainKeyword((members.get(key) as KeywordRow[]).map((row) => row.keyword), volumeByKeyword, wordsByKeyword);
+        const head = namingKeyword((members.get(key) as KeywordRow[]).map((row) => row.keyword), volumeByKeyword, wordsByKeyword);
         if (head) named.set(key, topicName(head));
       }
 
+      // Whether the business sells each topic, judged whole: its most searched keywords and the pages ranking for it.
+      const byKeyword = new Map<string, RankRow[]>();
+      for (const rank of ranks) byKeyword.set(rank.keyword, [...(byKeyword.get(rank.keyword) ?? []), rank]);
+      const figuresOf = new Map(topicKeys.map((key) => [key, figuresFor((members.get(key) as KeywordRow[]).map((row) => row.keyword), byKeyword, state.sites.length, pageOf)]));
+      const inputs = await ctx.runQuery(internal.topicMap.buildInputsInternal, { companyWebsiteId: state.companyWebsiteId });
+      const judged = await judgeFits(ctx, { companyId: state.companyId, runId }, await prepareTopicJudge(ctx, { companyId: state.companyId, runId }), { address: state.sites[0]?.host ?? "", does: inputs?.business ?? "" }, topicKeys.map((key) => ({
+        key,
+        name: named.get(key) ?? key,
+        searches: [...(members.get(key) as KeywordRow[])].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, FIT_SEARCHES).map((row) => row.keyword),
+        pages: (figuresOf.get(key) ?? []).map((figure, site) => ({ website: state.sites[site]?.host ?? "", page: figure.page, ranked: figure.ranked }))
+          .filter((each): each is { website: string; page: string; ranked: number } => !!each.page && each.ranked > 0)
+          .sort((a, b) => b.ranked - a.ranked).slice(0, FIT_PAGES).map(({ website, page }) => ({ website, page })),
+      })));
+      const outside = new Set(topicKeys.filter((key) => judged.fits.get(key) === "OUTSIDE"));
+      const fitCount = (fit: string) => [...judged.fits.values()].filter((each) => each === fit).length;
+      const notAsked = { NO_DESCRIPTION: "the website's profile doesn't say what the business does", MODE_OFF: "it's switched off in Admin → Decisions", NO_MODEL: "no model answers Decisions", PROVIDER_FAILED: "Jev couldn't be reached" };
+      await line("Asked Jev which topics the business sells", judged.notAsked
+        ? `Nothing was judged, as ${notAsked[judged.notAsked]}. Every topic counts, and What to do may name any of them.`
+        : `${fitCount("SELLS")} topics are things the business sells, and only they get a step in What to do. ${fitCount("READS")} are things people read about and Jev wasn't sure of ${fitCount("UNSURE")}: they stay on the pages. ${outside.size} are nothing to do with the business and are left out${outside.size ? `: ${[...outside].slice(0, 20).map((key) => named.get(key) ?? key).join(", ")}${outside.size > 20 ? " and more" : ""}` : ""}.`, !!judged.notAsked);
+
       // Groups, by the main word their topics share and the pages they rank on.
       const pages = new Map([...rankingPages(ranks, new Set(), pageOf)].map(([keyword, held]) => [keyword, [...held.keys()]]));
-      const grouped = groupByRules(topicKeys.map((key) => ({ key, name: named.get(key) ?? key, keywords: (members.get(key) as KeywordRow[]).map((row) => ({ keyword: row.keyword, volume: row.volume })) })), pages);
+      const grouped = groupByRules(topicKeys.filter((key) => !outside.has(key)).map((key) => ({ key, name: named.get(key) ?? key, keywords: (members.get(key) as KeywordRow[]).map((row) => ({ keyword: row.keyword, volume: row.volume })) })), pages);
       const groupOfTopic = new Map<string, string>();
       for (const group of grouped) for (const topic of group.topics) groupOfTopic.set(topic, group.key);
       const groups = grouped.map((group) => ({ key: group.key, name: group.name, topics: group.topics.length }));
       await ctx.runMutation(internal.topicMap.saveGroupsInternal, { buildId: args.buildId, groups });
 
       // Each topic's figures, for every website compared.
-      const byKeyword = new Map<string, RankRow[]>();
-      for (const rank of ranks) byKeyword.set(rank.keyword, [...(byKeyword.get(rank.keyword) ?? []), rank]);
-      const outside = new Set<string>();
       const extras = await saveScreenFigures(ctx, args.buildId, rows, byKeyword, state.sites.length, groupOfTopic, outside, pageOf);
       const topicRows = topicKeys.map((key) => {
         const list = members.get(key) as KeywordRow[];
-        const figures = figuresFor(list.map((row) => row.keyword), byKeyword, state.sites.length, pageOf);
+        const figures = figuresOf.get(key) ?? [];
+        const fit = judged.fits.get(key);
         return {
           ...extras.get(key),
           key,
           name: named.get(key) ?? key,
-          groupKey: groupOfTopic.get(key) as string,
+          groupKey: groupOfTopic.get(key) ?? "",
           inBusiness: !outside.has(key),
+          ...(fit ? { fit } : {}),
           from: list.filter((row) => row.byAi).length < list.length / 2 ? "PAGES" as const : "AI" as const,
           keywords: list.length,
           volume: volumeOf(key),

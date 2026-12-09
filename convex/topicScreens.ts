@@ -6,7 +6,10 @@ import { lastBuild, MOST_GROUPS } from "./topicMap";
 import { MOST_TRACKED } from "./utils/topicCounts";
 import { nextCollectionDay } from "./seoCollectionDue";
 import { buildTopics } from "./topicReads";
-import { insightsOn, measuredTopics } from "./topicResults";
+import { insightsOn } from "./topicResults";
+import { groupFactsOf } from "./topicAdvice";
+import { groupPicks } from "./utils/topicGroupAdvice";
+import { OTHER_GROUP } from "./utils/topicCounts";
 import {
   checkDaysValidator, groupAdviceValidator, topicSiteFiguresValidator,
 } from "./topicMapSchema";
@@ -35,8 +38,6 @@ const topicValidator = v.object({
   missing: v.number(),
   missingVolume: v.number(),
   links: v.array(v.object({ key: v.string(), shared: v.number() })),
-  /** Whether it's one of the topics mapped and advised this month (the most searched in the business). */
-  measured: v.boolean(),
 });
 
 export const buildValidator = v.object({
@@ -64,18 +65,10 @@ export function buildOf(build: Doc<"insightTopicBuilds">) {
   return { buildId: build._id, month: build.month, rankedOn: build.rankedOn ?? null, finishedAt: build.finishedAt ?? null, sites: build.sites, ...(build.checkDays ? { checkDays: build.checkDays } : {}) };
 }
 
-/**
- * The topics measured this month: the most searched in the business. A topic outside them gets a plan too when its
- * brief is first opened (since 9 December 2026), so a plan no longer says a topic was measured.
- */
-async function measuredKeys(ctx: Reader, buildId: Id<"insightTopicBuilds">): Promise<Set<string>> {
-  return new Set(measuredTopics(await buildTopics(ctx, buildId)).map((topic) => topic.key));
-}
-
-function topicOf(topic: Doc<"insightTopics">, measured: ReadonlySet<string>) {
+function topicOf(topic: Doc<"insightTopics">) {
   return {
     key: topic.key, name: topic.name, groupKey: topic.groupKey, inBusiness: topic.inBusiness, from: topic.from, keywords: topic.keywords, volume: topic.volume,
-    sites: topic.sites, missing: topic.missing ?? 0, missingVolume: topic.missingVolume ?? 0, links: topic.links ?? [], measured: measured.has(topic.key),
+    sites: topic.sites, missing: topic.missing ?? 0, missingVolume: topic.missingVolume ?? 0, links: topic.links ?? [],
   };
 }
 
@@ -152,19 +145,27 @@ export const topicsHome = tenantQuery({
     const { site, build } = await newestBuild(ctx, args.siteId);
     const host = site.website.displayHost;
     if (!build) return { host, build: null, topics: [], groups: [], pages: [], waiting: NONE_WAITING };
-    const measured = await measuredKeys(ctx, build._id);
     const topics = (await buildTopics(ctx, build._id)).filter((topic) => topic.keywords > 0);
     const groups = await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", build._id)).take(MOST_GROUPS);
     return {
       host,
       build: buildOf(build),
-      topics: topics.map((topic) => topicOf(topic, measured)),
+      topics: topics.map(topicOf),
       groups: groups.map((group) => ({ key: group.key, name: group.name, topics: group.topics, pages: group.pages ?? [] })),
       pages: build.pages ?? [],
       waiting: await waitingSites(ctx, site.hold, build),
     };
   },
 });
+
+/** Why a group with no What to do gets none whatever the month, or null where it's another reason. */
+async function neverAdvised(ctx: Reader, build: Doc<"insightTopicBuilds">, groupKey: string): Promise<"OTHER" | "NOT_SOLD" | null> {
+  const group = (await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", build._id)).take(MOST_GROUPS)).find((each) => each.key === groupKey);
+  if (!group) return null;
+  if (group.name === OTHER_GROUP) return "OTHER";
+  const facts = groupFactsOf(build, group, await buildTopics(ctx, build._id));
+  return facts.topics.some((topic) => topic.missing > 0) && groupPicks(facts).length === 0 ? "NOT_SOLD" : null;
+}
 
 /** A group's What to do, as the monthly build saved it: null while it's not written, with why where it failed. */
 export const groupAdvice = tenantQuery({
@@ -176,15 +177,17 @@ export const groupAdvice = tenantQuery({
     /** Whether the newest build is still running, and whether it wrote What to do for any group. A build made before 9 December 2026 wrote none. */
     running: v.boolean(),
     advised: v.boolean(),
+    /** Why a group is never given any: it's Other, or none of the topics it misses is clearly something the business sells. */
+    never: v.union(v.null(), v.literal("OTHER"), v.literal("NOT_SOLD")),
   }),
   handler: async (ctx, args) => {
     const { site, build } = await newestBuild(ctx, args.siteId);
     const latest = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", site.hold._id)).order("desc").first();
     const running = latest?.status === "RUNNING";
-    if (!build) return { advice: null, failed: null, faults: 0, running, advised: false };
+    if (!build) return { advice: null, failed: null, faults: 0, running, advised: false, never: null };
     const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).first();
     const advised = !!held || !!(await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id)).first());
-    return { advice: held?.advice ?? null, failed: held?.failed ?? null, faults: held?.faults?.length ?? 0, running, advised };
+    return { advice: held?.advice ?? null, failed: held?.failed ?? null, faults: held?.faults?.length ?? 0, running, advised, never: held ? null : await neverAdvised(ctx, build, args.groupKey) };
   },
 });
 

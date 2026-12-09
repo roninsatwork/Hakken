@@ -1,18 +1,18 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
-import { groupAdviceValidator } from "./topicMapSchema";
+import { groupAdviceValidator, topicFitValidator } from "./topicMapSchema";
 import { buildTopics } from "./topicReads";
-import { groupPicks, type GroupFacts } from "./utils/topicGroupAdvice";
-import { GROUPS_ADVISED } from "./utils/topicCounts";
+import { groupPicks, missedSearches, type GroupFacts } from "./utils/topicGroupAdvice";
+import { GROUPS_ADVISED, OTHER_GROUP } from "./utils/topicCounts";
 
 /**
- * Reads and saves for each group's What to do (`topicAdviceRun.ts`), after the build has mapped and measured its topics
+ * Reads and saves for each group's What to do (`topicAdviceRun.ts`), after the build has sorted its topics
  * (`topicMapRun.ts`). A topic's brief went with its page on 9 December 2026.
  */
 
 /** A group's topics in the business, as its What to do reads them: your website's figures first. */
-function groupFactsOf(build: Doc<"insightTopicBuilds">, group: Pick<Doc<"insightTopicGroups">, "key" | "name">, topics: readonly Doc<"insightTopics">[]): GroupFacts {
+export function groupFactsOf(build: Doc<"insightTopicBuilds">, group: Pick<Doc<"insightTopicGroups">, "key" | "name">, topics: readonly Doc<"insightTopics">[]): GroupFacts {
   return {
     host: build.sites[0]?.host ?? "",
     group: group.name,
@@ -24,6 +24,7 @@ function groupFactsOf(build: Doc<"insightTopicBuilds">, group: Pick<Doc<"insight
       searches: topic.volume,
       missing: topic.missing ?? 0,
       missed: topic.missingVolume ?? 0,
+      ...(topic.fit ? { fit: topic.fit } : {}),
       sites: build.sites.map((site, at) => {
         const figures = topic.sites[at];
         return { host: site.host, ranked: figures?.ranked ?? 0, top10: figures?.top10 ?? 0, page: figures?.page ?? null };
@@ -37,14 +38,15 @@ const groupFactsValidator = v.object({
   group: v.string(),
   tracked: v.array(v.string()),
   topics: v.array(v.object({
-    key: v.string(), name: v.string(), keywords: v.number(), searches: v.number(), missing: v.number(), missed: v.number(),
+    key: v.string(), name: v.string(), keywords: v.number(), searches: v.number(), missing: v.number(), missed: v.number(), fit: v.optional(topicFitValidator),
     sites: v.array(v.object({ host: v.string(), ranked: v.number(), top10: v.number(), page: v.union(v.string(), v.null()) })),
   })),
 });
 
 /**
  * The groups given What to do, the most missed searches first, each with its facts and where it has got to: written,
- * carried on or failed, and the AI's waits. A group with no topic to work on gets none.
+ * carried on or failed, and the AI's waits. A group with no topic to work on gets none, and nor does Other, whose topics
+ * have no subject in common.
  */
 export const groupAdviceStateInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds") },
@@ -56,7 +58,7 @@ export const groupAdviceStateInternal = internalQuery({
     const groups = await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", args.buildId)).take(GROUPS_ADVISED * 10);
     const ranked = groups
       .map((group) => ({ group, facts: groupFactsOf(build, group, topics) }))
-      .filter((entry) => groupPicks(entry.facts).length > 0)
+      .filter((entry) => entry.group.name !== OTHER_GROUP && groupPicks(entry.facts).length > 0)
       .sort((a, b) => b.facts.topics.reduce((sum, topic) => sum + topic.missed, 0) - a.facts.topics.reduce((sum, topic) => sum + topic.missed, 0) || a.group.key.localeCompare(b.group.key))
       .slice(0, GROUPS_ADVISED);
     const out = [];
@@ -69,6 +71,23 @@ export const groupAdviceStateInternal = internalQuery({
         waits: held?.waits ?? 0,
         ...(held?.runId && await openRun(ctx, held.runId) ? { runId: held.runId } : {}),
       });
+    }
+    return out;
+  },
+});
+
+/** A topic's keywords read for the searches it misses most, at most: a topic holds hundreds, and one past this is read in part. */
+const MISSED_READ = 2_000;
+
+/** For each picked topic, the most searched keywords a tracked website ranks for and the company's own doesn't. */
+export const missedSearchesInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), topicKeys: v.array(v.string()) },
+  returns: v.array(v.object({ topicKey: v.string(), searches: v.array(v.string()) })),
+  handler: async (ctx, args) => {
+    const out = [];
+    for (const topicKey of args.topicKeys) {
+      const rows = await ctx.db.query("insightTopicKeywords").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", topicKey)).take(MISSED_READ);
+      out.push({ topicKey, searches: missedSearches(rows) });
     }
     return out;
   },

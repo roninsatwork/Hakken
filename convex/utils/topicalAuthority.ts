@@ -81,7 +81,7 @@ export const fact = (key: string, value: number, label: string, source: Fact["so
 
 // ── How it writes ──────────────────────────────────────────────────────────
 
-/** How every paragraph the specialist writes is written, in a group's What to do and in each topic's brief. */
+/** How every paragraph the specialist writes is written, in a group's What to do. */
 export const WRITING_RULES = [
   "Every paragraph is 4 to 6 sentences at a reading age of 12 or under: short sentences and plain words.",
   "Name figures only by their keys in double square brackets, such as [[p1.missing]]: never type a number. Places on Google are said in words, such as \"4th to 15th\" or \"the top 3\". Name a page by its address and a keyword in quotation marks as people search it.",
@@ -135,7 +135,8 @@ export function lineFaults(where: string, line: string, facts: ReadonlyMap<strin
   // A page's "why" is read too: six of the first run's eight read over 14, unmeasured. The checks measure a line of 8 words
   // or more (scripts/reading-age.mjs), as here.
   if (paragraph || words >= 8) {
-    const age = readingAge(filled.text);
+    // A search in quotation marks is Google's words, which the writer can't make plainer: each counts as one short name.
+    const age = readingAge(filled.text.replace(/"([^"]*)"|\u201c([^\u201d]*)\u201d/g, (whole, plain: string | undefined, curly: string | undefined) => (searches.has((plain ?? curly ?? "").toLowerCase().trim().replace(/[.,]+$/, "")) ? "it" : whole)));
     if (age !== null && age > MOST_AGE) faults.push(`${where} reads at age ${age.toFixed(1)}: make it 12 or under with shorter sentences and plainer words.`);
   }
   return faults;

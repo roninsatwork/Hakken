@@ -42,5 +42,7 @@ describe("a keyword's main words", () => {
   test("a name in sentence case with short forms in capitals", () => {
     expect(sentenceCase("ai development agency")).toBe("AI development agency");
     expect(sentenceCase("WEB design")).toBe("Web design");
+    expect(sentenceCase("ios application development")).toBe("iOS application development");
+    expect(sentenceCase("best saas agency")).toBe("Best SaaS agency");
   });
 });

@@ -27,13 +27,10 @@ import { GROUP_FORMAT, checkGroupAdvice, groupFacts, groupPrompt, mendGroupAdvic
  * (`topicAdviceRun.ts`). The briefs for a topic's page went with the topic pages that day.
  */
 
-/** How often an answer is asked again for what broke a rule (`askChecked`). */
-const AGAIN = 2;
 /** How long it may think, and how much it may write: thinking was most of a structure review's cost (26 November). */
 const THINKING = "LOW";
-/** A group's What to do, and a topic's brief, each in one answer. */
-export const ADVICE_TOKENS = 16_000;
-export const BRIEFS_TOKENS = 48_000;
+/** A group's What to do, in one answer. */
+const ADVICE_TOKENS = 16_000;
 /** Lines asked for again: a few lines, written short. */
 const MEND_TOKENS = 12_000;
 /** An answer whose shape broke is asked for again whole once; lines at fault are asked for again twice at most. */
@@ -41,28 +38,6 @@ const WHOLE_AGAIN = 1;
 const MENDS = 2;
 /** An ask with less time than this left in its step isn't started: it waits for the next run. */
 const LEAST_ASK_MS = 45 * 1000;
-
-/** An answer, what it broke, and whether the AI was too busy to give one at all. */
-type Checked<T> = { value: T | null; faults: string[]; busy?: boolean };
-
-/** Ask, check, and ask again with the faults while some remain, keeping the answer with the fewest. */
-export async function askChecked<T>(ctx: ActionCtx, run: AskRun, member: TeamMember, what: string, system: string, prompt: string, limitMs: number, tokens: number, check: (answer: unknown) => Checked<T>, again = AGAIN): Promise<Checked<T>> {
-  let best: Checked<T> = { value: null, faults: ["No answer came back."] };
-  for (let attempt = 0; attempt <= again && (attempt === 0 || best.faults.length > 0); attempt += 1) {
-    let checked: Checked<T>;
-    try {
-      const answer = await ask(ctx, run, member, attempt === 0 ? what : `${what}, try ${attempt + 1}`, system, attempt === 0 ? prompt : askedAgain(prompt, best.faults), limitMs, undefined, false, THINKING, tokens);
-      checked = check(answer);
-    } catch (error) {
-      checked = { value: null, faults: [failureSummary(error)], ...(isBusy(error) ? { busy: true } : {}) };
-    }
-    if (checked.value !== null && (best.value === null || checked.faults.length < best.faults.length)) best = checked;
-    else if (best.value === null) best = checked;
-    // A busy AI was already asked again a few times over a minute or so (`withProviderRetry`): the step waits instead.
-    if (checked.busy) break;
-  }
-  return best;
-}
 
 export type Line = (heading: string, detail: string, failed?: boolean) => Promise<void>;
 
@@ -110,7 +85,7 @@ export async function systemFor(ctx: ActionCtx, member: TeamMember, line: Line):
 }
 
 /**
- * The specialist as it writes the advice and briefs: on the model Admin sets for the eye's words where one is set (The
+ * The specialist as it writes the advice: on the model Admin sets for the eye's words where one is set (The
  * Eye, Admin → AI models → defaults), as the eye's writers and the SEO Report's summary are, since code has found what
  * matters and the writer only writes it up. Its own model otherwise. Never a model named in code.
  */
