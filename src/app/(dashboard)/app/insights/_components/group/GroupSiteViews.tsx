@@ -70,7 +70,7 @@ function GroupFrame({ children }: { children: (ready: GroupReady) => ReactNode }
       read,
       hosts,
       own,
-      keyRows: keyRowsOf(read.keywords.map((row) => ({ ...row, subtopicKey: null })), hosts),
+      keyRows: keyRowsOf(read.keywords, hosts),
       named: (host) => (host === own ? tc("you", { host }) : host),
     };
   }, [model, read, siteId, groupKey, tc]);
@@ -459,7 +459,7 @@ function TrackedSitePage({ ready, host, path }: { ready: GroupReady; host: strin
       />
       <FigureRow columns={4}>
         <Figure emphasis label={td("sitePage.keywords")} value={fmt(rows.length)} href={opens()} detail={td("sitePage.keywordsDetail", { count: fmt(yours) })} />
-        <Figure label={t("pageTopics")} value={fmt(topics)} href={opens()} detail={td("sitePage.subtopicsDetail", { count: fmt(read.topics.length), topic: name })} />
+        <Figure label={t("pageTopics")} value={fmt(topics)} href={opens()} detail={td("sitePage.topicsDetail", { count: fmt(read.topics.length), topic: name })} />
         <Figure label={t("top3")} value={fmt(top3)} href={opens("top")} detail={t("pageTop3Detail", { count: yourTop3 })} />
         <Figure
           label={td("sitePage.yourPage")}

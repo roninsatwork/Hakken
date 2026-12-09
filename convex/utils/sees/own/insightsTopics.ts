@@ -10,7 +10,7 @@ import { vsBeside } from "./visibilityMarket";
  * Topics, Every topic and a group's page read the same shape, for all the topics or a group's: how many topics you
  * cover best and rank in, beside the best tracked website; the group or topic where a tracked website covers most more
  * of the keywords than you; where the searches you miss are; and your pages that rank. A topic's page reads the topic:
- * the seven parts of topical authority, you beside the best tracked website on each, and its keywords.
+ * the five parts of topical authority, you beside the best tracked website on each, and its keywords.
  */
 
 /** A part, group or topic is behind only by this much of its keywords or more: a point or two apart is a tie. */
@@ -93,7 +93,7 @@ export function topicsFindings(data: Row): OwnFound[] {
   return firstOfEachList(found.filter((one): one is OwnFound => one !== null).sort((a, b) => b.score - a.score), MOST);
 }
 
-/** A topic's own page: the seven parts and its keywords, you beside the best tracked website. */
+/** A topic's own page: the five parts and its keywords, you beside the best tracked website. */
 export function topicFindings(data: Row): OwnFound[] {
   const website = text(data.website);
   if (!website) return [];

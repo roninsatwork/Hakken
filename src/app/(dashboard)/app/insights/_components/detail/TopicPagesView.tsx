@@ -9,41 +9,39 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
-import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { TopicChartCard } from "../TopicChartCard";
 import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { sitePageHref, subtopicHref } from "../topicHrefs";
-import { NARROW, fmt, mono, quietDash } from "../TopicCells";
+import { sitePageHref } from "../topicHrefs";
+import { NARROW, fmt, mono } from "../TopicCells";
 import { NO_KEY, PageLink, head } from "./DetailParts";
 import { TopicDetailScreen, backToTopic, checkedOfBuild, useLastChecked, type DetailReady } from "./DetailFrame";
-import { mostOften, pageOf, placeOf, type KeyRow } from "./detailData";
-import { leftOut } from "../topic/topicPageData";
+import { pageOf, placeOf, type KeyRow } from "./detailData";
 
 /**
  * Every website's pages ranking in a topic, opened from its Your pages box (the Topics canvas's board "pages"): how
- * many each website has, then every page with the subtopic it ranks in most.
+ * many each website has, then every page with how many of the topic's keywords it ranks for.
  */
 export function TopicPagesView() {
   return <TopicDetailScreen>{(ready) => <TopicPages ready={ready} />}</TopicDetailScreen>;
 }
 
-type PageRow = { key: string; host: string; page: string; keywords: number; subs: number; main: string | null; best: number | null };
+type PageRow = { key: string; host: string; page: string; keywords: number; top10: number; best: number | null };
 
-const SORTS: SiteSortColumns<PageRow, "page" | "subs" | "keywords" | "best"> = {
+const SORTS: SiteSortColumns<PageRow, "page" | "top10" | "keywords" | "best"> = {
   page: { value: (row) => row.key, first: "asc" },
-  subs: { value: (row) => row.subs, first: "desc" },
+  top10: { value: (row) => row.top10, first: "desc" },
   keywords: { value: (row) => row.keywords, first: "desc" },
   best: { value: (row) => row.best, first: "asc" },
 };
 
 /**
- * Each website's pages that rank for the topic's keywords, home pages too, with what each ranks for. Its subtopics are
- * counted among `counted` alone when it's given: the subtopics the business should answer, as the topic page counts them.
+ * Each website's pages that rank for the topic's keywords, home pages too, with what each ranks for and how many of
+ * them it's on Google's page one for.
  */
-export function pageRows(rows: readonly KeyRow[], sites: readonly string[], counted?: ReadonlySet<string>): PageRow[] {
+export function pageRows(rows: readonly KeyRow[], sites: readonly string[]): PageRow[] {
   return sites.flatMap((host) => {
     const by = new Map<string, KeyRow[]>();
     for (const row of rows) {
@@ -57,8 +55,7 @@ export function pageRows(rows: readonly KeyRow[], sites: readonly string[], coun
         host,
         page,
         keywords: held.length,
-        subs: new Set(held.map((row) => row.sub).filter((sub) => sub && (!counted || counted.has(sub)))).size,
-        main: mostOften(held, (row) => row.sub)?.value ?? null,
+        top10: places.filter((place) => place <= 10).length,
         best: places.length ? Math.min(...places) : null,
       };
     });
@@ -67,13 +64,9 @@ export function pageRows(rows: readonly KeyRow[], sites: readonly string[], coun
 
 function TopicPages({ ready }: { ready: DetailReady }) {
   const t = useTranslations("insights.topics.detail.pages");
-  const tt = useTranslations("insights.topics.detail.table");
   const { detail, rows, sites, own, siteId, topicKey } = ready;
   const name = detail.topic.name;
-  // Subtopics the business should answer, as the topic page's "Subtopics on page one" counts them (8 December 2026: 12 here, 11 there).
-  const counted = new Set(detail.subtopics.filter((subtopic) => !leftOut(subtopic)).map((subtopic) => subtopic.key));
-  const all = pageRows(rows, sites, counted);
-  const subtopicName = new Map(detail.subtopics.map((subtopic) => [subtopic.key, subtopic.name]));
+  const all = pageRows(rows, sites);
   // A website's own link to its pages ticks that website alone ("Click a website to see its pages").
   const only = useSearchParams().get("site");
   const [ticked, setTicked] = useState<string[]>(() => (only && sites.includes(only) ? [only] : [...sites]));
@@ -109,9 +102,8 @@ function TopicPages({ ready }: { ready: DetailReady }) {
         sort={tableSort}
         columns={[
           { key: "page", header: head(t("page"), t("pageHover")), sortable: true, className: "w-[42%] max-w-0 min-w-[160px]", cell: (row) => <PageLink href={sitePageHref(siteId, topicKey, row.host, row.page)}>{row.key}</PageLink> },
-          { key: "main", header: head(t("subtopic"), t("subtopicHover")), className: NARROW, cell: (row) => { const sub = row.main ? subtopicName.get(row.main) : undefined; return row.main && sub ? <RecordLinkCell href={subtopicHref(siteId, topicKey, row.main)}>{sub}</RecordLinkCell> : quietDash(tt("noSubtopic")); } },
-          { key: "subs", header: head(t("subtopics"), t("subtopicsHover", { count: counted.size })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.subs)) },
           { key: "keywords", header: head(t("keywords"), t("keywordsHover", { topic: name })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.keywords)) },
+          { key: "top10", header: head(t("top10"), t("top10Hover", { topic: name })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.top10), row.top10 === 0) },
           { key: "best", header: head(t("best"), t("bestHover", { topic: name })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.best === null ? "–" : String(row.best), row.best === null) },
         ]}
       />

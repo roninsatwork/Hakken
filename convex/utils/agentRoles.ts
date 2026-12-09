@@ -88,8 +88,8 @@ export const INSIGHTS_ROLES = [
   // The site structure review's writer (site-structure-review-plan-2026-11-26.md). The review went with the Insights
   // section on 4 December 2026 (insights-removal-2026-12-04.md); the agent stays, as the team's agents do.
   "INSIGHTS_STRUCTURE",
-  // Topical Authority: maps a topic's keywords into subtopics and pages and writes what to do, reading every Knowledge
-  // article on the subject each time (Anthony, 2026-12-06: "we need to train a special topical authority agent";
+  // Topical Authority: writes what to do in each group of topics and the brief for each topic's page, reading the wiki's
+  // pages on the subject each time (Anthony, 2026-12-06: "we need to train a special topical authority agent";
   // topical-authority-agent-2026-12-06.md).
   "INSIGHTS_TOPICAL_AUTHORITY",
   // The SEO Report: one report a month for each website a company owns, gathered from Hakken's own saved figures, with

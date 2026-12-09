@@ -19,7 +19,7 @@ import { TopicChartCard } from "../TopicChartCard";
 import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { HeadingHint, NAME_COLUMN, NARROW, fmt, mono } from "../TopicCells";
-import { keywordHref, sitePageHref, subtopicHref, topicPartHref } from "../topicHrefs";
+import { keywordHref, sitePageHref, topicPartHref } from "../topicHrefs";
 import { PageLink } from "../detail/DetailParts";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTopicHeader, type TopicReady } from "./TopicScreen";
@@ -57,7 +57,7 @@ export function TopicAiBoard({ ready }: { ready: TopicReady }) {
 function Board({ ready, overviews }: { ready: TopicReady; overviews: Overviews }) {
   const t = useTranslations("insights.topics.topic.ai");
   const of = useOf();
-  const { detail, siteId, topicKey, own } = ready;
+  const { siteId, topicKey, own } = ready;
   const params = useSearchParams();
   const opening = params.get("show");
   const [shown, setShown] = useState<string[]>(QUOTINGS.includes(opening as Quoting) ? [opening as Quoting] : [...QUOTINGS]);
@@ -78,7 +78,6 @@ function Board({ ready, overviews }: { ready: TopicReady; overviews: Overviews }
   const trackedQuoted = withOne.filter((row) => row.quotes.some((host) => host !== own)).length;
   const bars = overviews.quoted.map((entry) => ({ label: entry.host, value: entry.count }));
   if (!bars.some((bar) => bar.label === bare(own))) bars.push({ label: bare(own), value: quotingYou });
-  const subtopicName = new Map(detail.subtopics.map((sub) => [sub.key, sub.name]));
   // Each box opens the table narrowed to what it counts (8 December 2026: "Your pages quoted 0" opened the topic's pages).
   const opens = (show?: Quoting) => `${topicPartHref(siteId, topicKey, "ai-overviews")}${show ? `?show=${show}` : ""}#overviews`;
   return (
@@ -116,12 +115,6 @@ function Board({ ready, overviews }: { ready: TopicReady; overviews: Overviews }
           footer={pager.footer}
           columns={[
             { key: "keyword", header: <HeadingHint words={t("keyword")} hover={t("keywordHover")} />, className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href={keywordHref(siteId, topicKey, row.keyword)}>{row.keyword}</RecordLinkCell> },
-            {
-              key: "sub",
-              header: <HeadingHint words={t("subtopic")} hover={t("subtopicHover")} />,
-              className: NARROW,
-              cell: (row) => (row.subtopicKey ? <RecordLinkCell href={subtopicHref(siteId, topicKey, row.subtopicKey)}>{subtopicName.get(row.subtopicKey) ?? row.subtopicKey}</RecordLinkCell> : mono("–", true)),
-            },
             { key: "volume", header: <HeadingHint words={t("volume")} hover={t("volumeHover")} />, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
             {
               key: "you",

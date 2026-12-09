@@ -2,14 +2,14 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { tenantQuery } from "./tenantFunctions";
 import { MAX_HOLDS, requireMySite, type SiteReader } from "./siteAccess";
-import { lastBuild, MOST_GROUPS, MOST_PLANS, MOST_SITES } from "./topicMap";
+import { lastBuild, MOST_GROUPS, MOST_SITES } from "./topicMap";
 import { BRIEF_ASK_FRESH_MS, MOST_TRACKED } from "./utils/topicCounts";
 import { nextCollectionDay } from "./seoCollectionDue";
 import { buildTopics, topicKeywords } from "./topicReads";
-import { MOST_SUBTOPICS } from "./utils/topicalAuthority";
-import { insightsOn } from "./topicResults";
+import { TOPIC_BRIEF, onePageMap } from "./utils/topicOnePage";
+import { insightsOn, measuredTopics } from "./topicResults";
 import {
-  checkDaysValidator, partValidator, subtopicPageValidator, topicAdviceValidator, topicBriefValidator, topicPageRowValidator, topicSiteFiguresValidator,
+  checkDaysValidator, groupAdviceValidator, partValidator, topicBriefValidator, topicSiteFiguresValidator,
 } from "./topicMapSchema";
 import { appError } from "./utils/appError";
 import { isTrackedHold } from "./utils/websitePairing";
@@ -65,9 +65,12 @@ export function buildOf(build: Doc<"insightTopicBuilds">) {
   return { buildId: build._id, month: build.month, rankedOn: build.rankedOn ?? null, finishedAt: build.finishedAt ?? null, sites: build.sites, ...(build.checkDays ? { checkDays: build.checkDays } : {}) };
 }
 
+/**
+ * The topics measured this month: the most searched in the business. A topic outside them gets a plan too when its
+ * brief is first opened (since 9 December 2026), so a plan no longer says a topic was measured.
+ */
 async function measuredKeys(ctx: Reader, buildId: Id<"insightTopicBuilds">): Promise<Set<string>> {
-  const plans = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", buildId)).take(MOST_PLANS);
-  return new Set(plans.filter((plan) => plan.map).map((plan) => plan.topicKey));
+  return new Set(measuredTopics(await buildTopics(ctx, buildId)).map((topic) => topic.key));
 }
 
 function topicOf(topic: Doc<"insightTopics">, measured: ReadonlySet<string>) {
@@ -167,9 +170,7 @@ export const topicsHome = tenantQuery({
 const partsValidator = v.object({
   websiteId: v.id("websites"),
   host: v.string(),
-  coverage: partValidator,
   keywords: partValidator,
-  depth: v.optional(partValidator),
   proof: partValidator,
   outside: v.optional(partValidator),
   linkingWebsites: v.optional(v.number()),
@@ -181,22 +182,10 @@ const partsValidator = v.object({
   cutOff: v.optional(v.array(v.string())),
 });
 
-const subtopicValidator = v.object({
-  key: v.string(),
-  mapId: v.union(v.string(), v.null()),
-  name: v.string(),
-  target: v.string(),
-  keywords: v.number(),
-  volume: v.number(),
-  questions: v.array(v.string()),
-  wants: v.union(v.string(), v.null()),
-  page: v.union(subtopicPageValidator, v.null()),
-  why: v.union(v.string(), v.null()),
-});
-
 /**
- * A topic's own page: its figures and group, and for a measured topic its subtopics, each website's seven parts, the
- * plan's pages, the advice and each page's brief. Null while the website has no build or no such topic.
+ * A topic's own page (the Topics canvas's "Topic" board, 9 December 2026): its figures and group, each website's five
+ * parts for a measured topic, its one page and the brief for it. Every topic in the business has a brief, written the
+ * first time its page is opened (`topicBriefAsk.askBrief`). Null while the website has no build or no such topic.
  */
 export const topicDetail = tenantQuery({
   args: { siteId: v.id("companyWebsites"), topicKey: v.string() },
@@ -208,21 +197,14 @@ export const topicDetail = tenantQuery({
     /** The figures the specialist was handed: Search Console's span and the site audit's day. */
     searchConsole: v.union(v.null(), v.object({ from: v.string(), to: v.string() })),
     crawledOn: v.union(v.string(), v.null()),
-    /** The main page the map built the topic round, and why a measured topic has no map. */
-    mainPage: v.union(v.string(), v.null()),
-    mapFailed: v.union(v.string(), v.null()),
-    subtopics: v.array(subtopicValidator),
+    /** The topic's one page, and whether your website has it; null until the topic is planned. */
+    page: v.union(v.null(), v.object({ path: v.string(), isNew: v.boolean() })),
     parts: v.array(partsValidator),
-    plan: v.array(topicPageRowValidator),
-    advice: v.union(v.null(), topicAdviceValidator),
-    /** Lines the checks still found at fault, said beside the advice rather than hidden. */
-    adviceFaults: v.number(),
-    adviceFailed: v.union(v.string(), v.null()),
-    /** The month the advice was written, when it's carried on from an earlier build. */
-    carriedFrom: v.union(v.string(), v.null()),
-    briefs: v.array(topicBriefValidator),
-    /** Briefs someone opened that are being written now, by id: the page says so until each is saved. */
-    briefsWriting: v.array(v.string()),
+    /** The brief for the topic's page, once it's written, and whether it's being written now. */
+    brief: v.union(v.null(), topicBriefValidator),
+    briefWriting: v.boolean(),
+    /** Lines the checks still found at fault in the brief, said beside it rather than hidden. */
+    briefFaults: v.number(),
   })),
   handler: async (ctx, args) => {
     const { site, build } = await newestBuild(ctx, args.siteId);
@@ -231,40 +213,56 @@ export const topicDetail = tenantQuery({
     if (!topic) return null;
     const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", args.topicKey)).first();
     const group = await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", build._id)).filter((q) => q.eq(q.field("key"), topic.groupKey)).first();
-    const subtopics = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", args.topicKey)).take(MOST_SUBTOPICS);
     const parts = await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", args.topicKey)).take(MOST_SITES);
     const advice = await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", args.topicKey)).first();
-    const carried = advice?.carriedFrom ? await ctx.db.get(advice.carriedFrom) : null;
+    const measured = await measuredKeys(ctx, build._id);
+    const page = plan ? onePageMap(plan.facts).subtopics[0] : undefined;
+    const path = page?.page.path ?? null;
+    // A build made before 9 December 2026 kept briefs for other pages of the topic: only its one page's counts.
+    const brief = path ? advice?.briefs?.find((each) => each.for === TOPIC_BRIEF && each.path === path) ?? null : null;
     return {
       host: site.website.displayHost,
       build: buildOf(build),
-      topic: topicOf(topic, new Set(plan?.map ? [topic.key] : [])),
+      topic: topicOf(topic, measured),
       group: group ? { key: group.key, name: group.name } : null,
       searchConsole: plan?.facts.searchConsole ?? null,
       crawledOn: plan?.facts.crawledOn ?? null,
-      mainPage: plan?.map?.main ?? null,
-      mapFailed: plan?.failed ?? null,
-      subtopics: subtopics.map((sub) => ({
-        key: sub.key, mapId: sub.mapId ?? null, name: sub.name, target: sub.target, keywords: sub.keywords, volume: sub.volume, questions: sub.questions,
-        wants: sub.wants ?? null, page: sub.page ?? null, why: sub.why ?? null,
-      })),
-      parts: parts.map(({ _id, _creationTime, buildId, topicKey, ...part }) => part),
-      plan: advice?.rows ?? [],
-      advice: advice?.advice ?? null,
-      adviceFaults: (advice?.adviceFaults?.length ?? 0) + (advice?.briefFaults?.length ?? 0),
-      adviceFailed: advice?.failed ?? null,
-      carriedFrom: carried?.month ?? null,
-      briefs: advice?.briefs ?? [],
+      page: path ? { path, isNew: page?.page.kind === "NEW" } : null,
+      parts: parts.map(({ _id, _creationTime, buildId, topicKey, coverage, depth, ...part }) => part),
+      brief,
       // A query's clock is the moment it ran, so an ask past its window shows as asked until the page reads again.
-      briefsWriting: (advice?.briefsAsked ?? []).filter((entry) => Date.now() - entry.at < BRIEF_ASK_FRESH_MS).map((entry) => entry.id),
+      briefWriting: !brief && (advice?.briefsAsked ?? []).some((entry) => entry.id === TOPIC_BRIEF && Date.now() - entry.at < BRIEF_ASK_FRESH_MS),
+      briefFaults: brief ? advice?.briefFaults?.length ?? 0 : 0,
     };
+  },
+});
+
+/** A group's What to do, as the monthly build saved it: null while it's not written, with why where it failed. */
+export const groupAdvice = tenantQuery({
+  args: { siteId: v.id("companyWebsites"), groupKey: v.string() },
+  returns: v.object({
+    advice: v.union(v.null(), groupAdviceValidator),
+    failed: v.union(v.string(), v.null()),
+    faults: v.number(),
+    /** Whether the newest build is still running, and whether it wrote What to do for any group. A build made before 9 December 2026 wrote none. */
+    running: v.boolean(),
+    advised: v.boolean(),
+  }),
+  handler: async (ctx, args) => {
+    const { site, build } = await newestBuild(ctx, args.siteId);
+    const latest = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", site.hold._id)).order("desc").first();
+    const running = latest?.status === "RUNNING";
+    if (!build) return { advice: null, failed: null, faults: 0, running, advised: false };
+    const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).first();
+    const advised = !!held || !!(await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id)).first());
+    return { advice: held?.advice ?? null, failed: held?.failed ?? null, faults: held?.faults?.length ?? 0, running, advised };
   },
 });
 
 const placeValidator = v.object({ site: v.number(), position: v.number(), page: v.string() });
 
 /**
- * A topic's keywords, the most searched first: each website's place and page, its subtopic, and for a measured topic
+ * A topic's keywords, the most searched first: each website's place and page, and for a measured topic
  * Search Console's figures for the website over the specialist's span.
  */
 export const topicKeywordRows = tenantQuery({
@@ -272,7 +270,6 @@ export const topicKeywordRows = tenantQuery({
   returns: v.array(v.object({
     keyword: v.string(),
     volume: v.number(),
-    subtopicKey: v.union(v.string(), v.null()),
     places: v.array(placeValidator),
     sc: v.union(v.null(), v.object({ shown: v.number(), position: v.number(), page: v.string() })),
   })),
@@ -283,7 +280,7 @@ export const topicKeywordRows = tenantQuery({
     const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", args.topicKey)).first();
     const scOf = new Map((plan?.facts.keywords ?? []).filter((row) => row.sc).map((row) => [row.search, row.sc]));
     return rows
-      .map((row) => ({ keyword: row.keyword, volume: row.volume, subtopicKey: row.subtopicKey ?? null, places: row.places ?? [], sc: scOf.get(row.keyword) ?? null }))
+      .map((row) => ({ keyword: row.keyword, volume: row.volume, places: row.places ?? [], sc: scOf.get(row.keyword) ?? null }))
       .sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword));
   },
 });

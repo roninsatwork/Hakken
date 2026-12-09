@@ -52,7 +52,7 @@ export function topicsEyeData(model: TopicsModel, topics: readonly Topic[], grou
   };
 }
 
-/** A topic's own page: its keywords and the seven parts, you beside each tracked website. */
+/** A topic's own page: its keywords and the five parts, you beside each tracked website. */
 export function topicEyeData(detail: TopicDetail, model: TopicsModel, partName: (key: (typeof PART_KEYS)[number]) => string) {
   const host = model.host;
   const siteOf = (name: string) => detail.topic.sites.find((site) => site.host === name);

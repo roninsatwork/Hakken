@@ -5,15 +5,10 @@ detail-header
   back: Apps
   page-header: ‹the record's name›
 figures
-  figure: Subtopics on page one →
   figure: Keywords you rank for →
+  figure: Missing keywords →
   figure: Your pages with no links in →
   figure: AI Overviews quoting you →
-chart-card: The seven parts of topical authority
-settings-card: What to do
+chart-card: The five parts of topical authority
+settings-card: The brief for /apps/
   step-list
-table: Target | Change | Address | Their page | Missed | Priority
-  table-bar: The pages you need
-  table-controls
-    search: Search keywords…
-    filter: Priority

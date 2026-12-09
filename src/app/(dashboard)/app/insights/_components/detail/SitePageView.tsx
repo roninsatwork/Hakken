@@ -14,7 +14,7 @@ import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/a
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { sitePageHref } from "../topicHrefs";
-import { NAME_COLUMN, NARROW, fmt, mono, quietDash } from "../TopicCells";
+import { NAME_COLUMN, NARROW, fmt, mono } from "../TopicCells";
 import { PlaceBands, YOU_COLOUR, head } from "./DetailParts";
 import { EmptyState, TopicDetailScreen, backToTopic, checkedOfBuild, useLastChecked, type DetailReady } from "./DetailFrame";
 import { YourPageScreen } from "./YourPageViews";
@@ -61,9 +61,7 @@ function TrackedPage({ ready, host, path }: { ready: DetailReady; host: string; 
   const yours = rows.filter((row) => row.you !== null).length;
   const first = rows.filter((row) => placeOf(row, host) === 1).length;
   const yourFirst = rows.filter((row) => row.you === 1).length;
-  const subs = new Set(rows.map((row) => row.sub).filter(Boolean)).size;
   const nearest = mostOften(rows, (row) => pageOf(row, own));
-  const split = detail.topic.measured && detail.subtopics.length > 0;
   return (
     <>
       <DetailHeader
@@ -73,9 +71,8 @@ function TrackedPage({ ready, host, path }: { ready: DetailReady; host: string; 
         description={t("sitePage.description", { host, topic: name })}
         pills={checked}
       />
-      <FigureRow columns={4}>
+      <FigureRow columns={3}>
         <Figure emphasis label={t("sitePage.keywords")} value={fmt(rows.length)} href="#its-keywords" detail={t("sitePage.keywordsDetail", { count: fmt(yours) })} />
-        <Figure label={t("sitePage.subtopics")} value={split ? fmt(subs) : "–"} href="#its-keywords" detail={split ? t("sitePage.subtopicsDetail", { count: fmt(detail.subtopics.length), topic: name }) : t("sitePage.notSplit")} />
         <Figure label={t("sitePage.first")} value={fmt(first)} href="#its-keywords" detail={t("sitePage.firstDetail", { count: yourFirst, total: fmt(rows.length) })} />
         <Figure
           label={t("sitePage.yourPage")}
@@ -109,7 +106,6 @@ function TrackedPage({ ready, host, path }: { ready: DetailReady; host: string; 
             { key: "volume", header: head(t("table.volume"), t("table.volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
             { key: "its", header: head(t("sitePage.its"), t("sitePage.itsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(placeOf(row, host) ?? "–")) },
             { key: "you", header: head(t("table.you"), t("table.youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.you === null ? "–" : String(row.you), row.you === null) },
-            { key: "sub", header: head(t("table.subtopic"), t("table.subtopicHover")), className: NARROW, cell: (row) => { const sub = ready.links.subtopic(row); return sub ? <RecordLinkCell href={sub.href}>{sub.name}</RecordLinkCell> : quietDash(t("table.noSubtopic")); } },
           ]}
         />
       </div>

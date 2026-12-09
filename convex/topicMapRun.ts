@@ -14,16 +14,16 @@ import { whereItLands } from "./utils/pageLanding";
 import { pageReadCostUsd } from "./utils/autoSetupAgent";
 import { metadataText } from "./utils/pageMetadata";
 import { buildMonth, pageFacts, pageKey, topicPagesToRead } from "./utils/topicPages";
-import { questionsBySubtopic, topicLinks, topicParts } from "./utils/topicParts";
-import { brandWords, checkDaysOf, figuresFor, keyFor, onePage, oneTopicPerSearch, placesOf, screenFigures, shownPage, type PageOf, type RankRow } from "./utils/topicMap";
+import { topicLinks, topicParts } from "./utils/topicParts";
+import { brandWords, checkDaysOf, figuresFor, onePage, oneTopicPerSearch, placesOf, screenFigures, shownPage, type PageOf, type RankRow } from "./utils/topicMap";
 import { mainWords, placeWords } from "./utils/topicWords";
 import { groupByRules, mainKeyword, MOST_CHECKS, MOST_DOUBTS, rankingPages, sortByRules, topicName, type Doubt, type RuleSort } from "./utils/topicRules";
 import { ruleOutcome, type DoubtOutcome } from "./utils/topicDoubts";
-import { mapByRules, mapFaults } from "./utils/topicSubtopics";
+import { onePageMap } from "./utils/topicOnePage";
 import { judgeDoubts, prepareTopicJudge } from "./topicJudge";
 import { searchesOnce } from "./utils/searchFamilies";
-import { samePage, type TopicFacts, type TopicMap } from "./utils/topicalAuthority";
-import { carryMap, fittedFacts, topicKeywordFacts, topicPagePaths } from "./utils/topicFacts";
+import { samePage } from "./utils/topicalAuthority";
+import { fittedFacts, topicKeywordFacts, topicPagePaths } from "./utils/topicFacts";
 import { bareHost, byWebsiteInTurn, inBatches, inReadBatches } from "./utils/topicMapBatches";
 
 /**
@@ -36,8 +36,8 @@ import { bareHost, byWebsiteInTurn, inBatches, inReadBatches } from "./utils/top
  * Steps, each handing on to the next, because a Convex action stops at ten minutes: `buildTopicMap` reads, sorts by
  * the rules and saves; `placeStep` asks Jev about the doubtful keywords, a few minutes a step; `landStep` checks where
  * the tracked websites' pages land; `finishStep` puts the topics into groups and saves their figures; `mapStep` maps
- * each measured topic into subtopics and pages by rules; `readStep` reads their pages; `measureStep` counts the seven
- * parts and hands on to the advice (`topicAdviceRun.ts`). `topicMap.watchBuild` begins again a step that stops
+ * each measured topic's one page by rules; `readStep` reads its pages; `measureStep` counts the five
+ * parts and hands on to each group's What to do (`topicAdviceRun.ts`). `topicMap.watchBuild` begins again a step that stops
  * without handing on.
  */
 
@@ -111,7 +111,7 @@ async function readKeywords(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): 
   return rows;
 }
 
-type MeasuredTopic = { key: string; name: string; keywords: { keyword: string; volume: number; subtopicKey?: string }[] };
+type MeasuredTopic = { key: string; name: string; keywords: { keyword: string; volume: number }[] };
 
 /** The topics a build measures, with their keywords, each topic read a part at a time. */
 async function readMeasured(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): Promise<MeasuredTopic[]> {
@@ -530,11 +530,10 @@ export const fillScreenFigures = internalAction({
 const MAP_STEP_MS = 4 * 60 * 1000;
 
 /**
- * Map the measured topics by rules (`utils/topicSubtopics.mapByRules`), as many as a step's minutes allow: each
- * topic's keywords into subtopics, each with the page that should answer it, from the facts the sections saved
- * (Visibility, Search Console's last three months, the site audit and each keyword's intent). Google's questions are
- * filed into the subtopics by where Google showed them. No model is asked. Last month's map is carried on while few
- * keywords came or went, so the advice can be carried on too.
+ * Plan the measured topics, as many as a step's minutes allow: each topic's facts from what the sections saved
+ * (Visibility, Search Console's last three months, the site audit and each keyword's intent), and its one page
+ * (`utils/topicOnePage.onePageMap`). No model is asked. Since 9 December 2026 a topic is one page and has no subtopics
+ * (Anthony: "we delete the sub sub topics altogether").
  */
 export const mapStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
@@ -552,24 +551,8 @@ export const mapStep = internalAction({
       let mapped = 0;
       for (const topic of waiting) {
         if (Date.now() - begun > MAP_STEP_MS) break;
-        const facts = await topicFactsFor(ctx, state, topic, ranks);
-        const carried = await carriedMap(ctx, args.buildId, topic.key, facts.facts);
-        const map = carried?.map ?? mapByRules(facts.facts);
-        const faults = mapFaults(map, facts.facts);
+        await planTopic(ctx, args.buildId, state, topic, ranks, line);
         mapped += 1;
-        if (faults.length) {
-          // Never expected of the rules: said, and the topic has no subtopics this month rather than a broken map.
-          const why = `Its map broke the rules: ${faults.slice(0, 6).join(" ")}`;
-          await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, failed: why, subtopics: [] });
-          await line(`${topic.name} couldn't be mapped`, why, true);
-          continue;
-        }
-        const subtopics = subtopicsOf(map, facts.facts, facts.questions);
-        await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId: args.buildId, topicKey: topic.key, facts: facts.facts, map, subtopics });
-        const pages = subtopics.filter((subtopic) => ["MAIN", "OWN", "NEW"].includes(subtopic.page.kind)).length;
-        await line(carried ? `Carried on ${topic.name}'s map` : `Mapped ${topic.name}`, carried
-          ? `Last month's ${subtopics.length} subtopics, as few of its ${facts.facts.keywords.length} keywords came or went. ${carried.added} new ones joined the subtopic sharing most of their words.`
-          : `${subtopics.length} subtopics on ${pages} pages from ${facts.facts.keywords.length} keywords, the main page ${map.main}.${facts.cut ? " The topic was too big to keep every tracked website's place, so each keyword kept its best 3." : ""}`);
       }
       const left = waiting.length - mapped;
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: left ? "MAP" : "READ" });
@@ -583,12 +566,38 @@ export const mapStep = internalAction({
 
 type BuildState = { companyWebsiteId: Id<"companyWebsites">; month: string; locationCode: number; sites: readonly Site[] };
 
-/** Last month's map of the topic carried on to this month's facts, when little changed and it still keeps every rule. */
-async function carriedMap(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, topicKey: string, facts: TopicFacts) {
-  const previous = await ctx.runQuery(internal.topicMap.previousPlanInternal, { buildId, topicKey });
-  const carried = previous ? carryMap(previous, facts) : null;
-  return carried && mapFaults(carried.map, facts).length === 0 ? carried : null;
+/** One topic's facts and its one page, saved as its plan. */
+async function planTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, state: BuildState, topic: { key: string; name: string; keywords: readonly { keyword: string; volume: number }[] }, ranks: { rows: readonly RankRow[]; rankedOn: string | null }, line: Line): Promise<void> {
+  const facts = await topicFactsFor(ctx, state, topic, ranks);
+  const map = onePageMap(facts.facts);
+  await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId, topicKey: topic.key, facts: facts.facts, map });
+  await line(`Planned ${topic.name}`, `${facts.facts.keywords.length} keywords on one page, ${map.main}.${facts.cut ? " The topic was too big to keep every tracked website's place, so each keyword kept its best 3." : ""}`);
 }
+
+/**
+ * A topic outside the ten measured, planned when someone first opens its brief (`topicAdviceRun.writeOpenedBrief`):
+ * its facts read from what the sections saved, as a measured topic's are. Nothing is bought or read from the web.
+ */
+export const planOpenedTopicInternal = internalAction({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
+    const topic = state?.topics.find((each) => each.key === args.topicKey && each.inBusiness);
+    if (!state || !topic) return false;
+    const keywords: { keyword: string; volume: number }[] = [];
+    for (let cursor: string | null = null, done = false; !done;) {
+      const page: { rows: { keyword: string; volume: number }[]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.topicKeywordPageInternal, { buildId: args.buildId, topicKey: topic.key, cursor });
+      keywords.push(...page.rows);
+      cursor = page.cursor;
+      done = page.done;
+    }
+    if (!keywords.length) return false;
+    const ranks = await readRanks(ctx, state.sites, state.locationCode);
+    await planTopic(ctx, args.buildId, state, { key: topic.key, name: topic.name, keywords }, ranks, async () => {});
+    return true;
+  },
+});
 
 /** One topic's facts, from what the sections saved, and the questions Google showed for each of its keywords this month. */
 async function topicFactsFor(ctx: ActionCtx, state: BuildState, topic: { name: string; keywords: readonly { keyword: string; volume: number }[] }, read: { rows: readonly RankRow[]; rankedOn: string | null }) {
@@ -626,28 +635,9 @@ async function topicFactsFor(ctx: ActionCtx, state: BuildState, topic: { name: s
   return { ...fitted, questions };
 }
 
-/** The map's subtopics as the screens read them: keywords by name, the most searched as the target, Google's questions filed. */
-function subtopicsOf(map: TopicMap, facts: TopicFacts, questions: readonly { keyword: string; questions: string[] }[]) {
-  const taken = new Set<string>();
-  const keys = new Map(map.subtopics.map((subtopic) => [subtopic.id, keyFor(subtopic.name, taken)]));
-  const subtopicOf = new Map<string, string>();
-  for (const subtopic of map.subtopics) for (const at of subtopic.keywords) subtopicOf.set(facts.keywords[at]?.search as string, keys.get(subtopic.id) as string);
-  const volumeOf = new Map(facts.keywords.map((row) => [row.search, row.volume ?? 0]));
-  const filed = questionsBySubtopic(questions, subtopicOf, volumeOf);
-  return map.subtopics.map((subtopic) => {
-    const keywords = subtopic.keywords.map((at) => facts.keywords[at]).filter((row): row is TopicFacts["keywords"][number] => !!row).sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0));
-    const key = keys.get(subtopic.id) as string;
-    return {
-      key, mapId: subtopic.id, name: subtopic.name, target: keywords[0]?.search ?? subtopic.name,
-      keywords: keywords.map((row) => row.search), volume: searchesOnce(keywords.map((row) => ({ keyword: row.search, volume: row.volume }))),
-      questions: filed.get(key) ?? [], wants: subtopic.wants, page: subtopic.page, why: subtopic.why,
-    };
-  });
-}
-
 /** Each tracked website's pages read for a topic: the ones ranking for most of its keywords. */
 const TRACKED_PAGES_EACH = 3;
-/** Google's top 10 for each subtopic's target keyword are read too. */
+/** Google's top 10 for each topic's most searched keyword are read too: its brief learns from their headings. */
 const SERP_PAGES_EACH = 10;
 /** Pages read at once, and how long a reading step starts new ones for. */
 const READ_AT_ONCE = 5;
@@ -655,7 +645,7 @@ const READ_STEP_MS = 4 * 60 * 1000;
 
 /**
  * Read the measured topics' pages, once a month each: the website's own that rank for a topic, each tracked website's
- * best few and Google's top 10 for each subtopic's target keyword. A page read this month for anyone isn't read
+ * best few and Google's top 10 for its most searched keyword. A page read this month for anyone isn't read
  * again. Each step reads for a few minutes and hands on; the last finishes the build.
  */
 export const readStep = internalAction({
@@ -670,14 +660,13 @@ export const readStep = internalAction({
     try {
       const { month, from } = buildMonth(state.month);
       const measured = await readMeasured(ctx, args.buildId);
-      const subtopics = await ctx.runQuery(internal.topicMap.subtopicsInternal, { buildId: args.buildId });
       const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
       const wanted = new Map<string, string>();
       const add = (url: string) => { const key = pageKey(url); if (!wanted.has(key)) wanted.set(key, url); };
       for (const topic of measured) {
         for (const url of topicPagesToRead(ranks.map((rank) => ({ site: rank.site, keyword: rank.keyword, url: rank.url ?? null })), new Set(topic.keywords.map((row) => row.keyword)), TRACKED_PAGES_EACH)) add(url);
-        // Google's top 10 for each subtopic with a page of its own: one that joins another's page, or is left out, isn't read for.
-        const targets = subtopics.filter((subtopic) => subtopic.topicKey === topic.key && (!subtopic.page || ["MAIN", "OWN", "NEW"].includes(subtopic.page.kind))).map((subtopic) => subtopic.target);
+        // Google's top 10 for the topic's most searched keyword: the search its one page is built round.
+        const targets = [...topic.keywords].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, 1).map((row) => row.keyword);
         for (const serp of await ctx.runQuery(internal.topicMap.serpTopsInternal, { keywords: targets, locationCode: state.locationCode, from, most: SERP_PAGES_EACH })) for (const url of serp.urls) add(url);
       }
       const urls = [...wanted.values()];
@@ -789,9 +778,9 @@ async function linkingWebsitesTo(ctx: ActionCtx, websiteId: Id<"websites">, path
 }
 
 /**
- * Count the seven parts for each measured topic and each website, and each subtopic's figures, then hand on to the
- * advice. Depth is judged with the advice (`topicAdviceRun.adviseStep`); Links in is counted for the company's own website from
- * Visibility's list of every link to it, which tracked websites don't have.
+ * Count the five parts for each measured topic and each website, then hand on to each group's What to do
+ * (`topicAdviceRun.adviseStep`). Links in is counted for the company's own website from Visibility's list of every link
+ * to it, which tracked websites don't have.
  */
 export const measureStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
@@ -804,7 +793,6 @@ export const measureStep = internalAction({
     try {
       const { month, year, from } = buildMonth(state.month);
       const measured = await readMeasured(ctx, args.buildId);
-      const subtopics = await ctx.runQuery(internal.topicMap.subtopicsInternal, { buildId: args.buildId });
       const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
       const ownId = state.sites[0]?.websiteId;
       const holdsLinks = ownId ? await ctx.runQuery(internal.topicMeasures.holdsLinksInternal, { websiteId: ownId }) : false;
@@ -816,8 +804,6 @@ export const measureStep = internalAction({
       for (const topic of measured) {
         const words = topic.keywords.map((row) => row.keyword);
         const serps = await inBatches(words, async (batch) => await ctx.runQuery(internal.topicMeasures.serpFactsInternal, { keywords: batch, locationCode: state.locationCode, from }));
-        const own = subtopics.filter((subtopic) => subtopic.topicKey === topic.key);
-        const subtopicWords = own.map((subtopic) => ({ key: subtopic.key, leave: subtopic.page?.kind === "LEAVE", keywords: topic.keywords.filter((row) => row.subtopicKey === subtopic.key).map((row) => row.keyword) }));
         // Every page any website ranks with for the topic, read this month.
         const urls = [...new Set(rankAt.filter((rank) => rank.url && words.includes(rank.keyword)).map((rank) => rank.url as string))];
         const facts = await inReadBatches(urls, async (batch) => {
@@ -828,7 +814,6 @@ export const measureStep = internalAction({
 
         const parts = [];
         for (const [site, each] of state.sites.entries()) {
-          // Coverage counts the subtopics the business should answer: the specialist leaves out what's off the subject.
           const landed = (url: string) => {
             try {
               const address = new URL(url);
@@ -838,7 +823,7 @@ export const measureStep = internalAction({
               return url;
             }
           };
-          const counted = topicParts({ site, host: each.host, keywords: words, subtopics: subtopicWords.filter((subtopic) => !subtopic.leave), ranks: rankAt, serps, reads, year, landed });
+          const counted = topicParts({ site, host: each.host, keywords: words, ranks: rankAt, serps, reads, year, landed });
           let linkingWebsites: number | undefined;
           let links: { from: string; to: string; words: string }[] | undefined;
           let cutOff: string[] | undefined;
@@ -852,21 +837,17 @@ export const measureStep = internalAction({
           }
           parts.push({
             topicKey: topic.key, websiteId: each.websiteId, host: each.host,
-            coverage: counted.coverage, keywords: counted.keywords, proof: counted.proof, fresh: counted.fresh, ai: counted.ai,
+            keywords: counted.keywords, proof: counted.proof, fresh: counted.fresh, ai: counted.ai,
             ...(linkingWebsites !== undefined ? { linkingWebsites } : {}), mainPage: counted.mainPage, pages: counted.pages,
             ...(links ? { links } : {}), ...(cutOff ? { cutOff } : {}),
           });
         }
-        const subtopicFigures = subtopicWords.map((subtopic) => ({
-          key: subtopic.key,
-          sites: figuresFor(subtopic.keywords, byKeyword, state.sites.length, pageOf).map((figure, site) => ({ websiteId: state.sites[site]?.websiteId as Id<"websites">, host: state.sites[site]?.host as string, ...figure })),
-        }));
-        await ctx.runMutation(internal.topicMeasures.saveTopicMeasuresInternal, { buildId: args.buildId, topicKey: topic.key, parts, subtopics: subtopicFigures });
+        await ctx.runMutation(internal.topicMeasures.saveTopicMeasuresInternal, { buildId: args.buildId, topicKey: topic.key, parts });
         const mine = parts[0];
-        if (mine) await line(`Measured ${topic.name}`, `${state.sites[0]?.host}: page one in ${mine.coverage[0]} of ${mine.coverage[1]} subtopics and for ${mine.keywords[0]} of ${mine.keywords[1]} keywords. ${serps.length} of the ${words.length} keywords have Google's page this month.`);
+        if (mine) await line(`Measured ${topic.name}`, `${state.sites[0]?.host}: page one for ${mine.keywords[0]} of ${mine.keywords[1]} keywords. ${serps.length} of the ${words.length} keywords have Google's page this month.`);
       }
 
-      await line("Measured", `${measured.length} topics measured. Their advice comes next, a topic at a time.`);
+      await line("Measured", `${measured.length} topics measured. What to do comes next, a group at a time.`);
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "ADVISE" });
       await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };

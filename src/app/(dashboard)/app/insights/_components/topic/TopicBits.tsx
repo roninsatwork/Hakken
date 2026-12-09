@@ -56,7 +56,7 @@ export function useGoogleChecked(ready: Pick<TopicReady, "siteId" | "topicKey">)
 export function GoogleNotIn({ checked, topic, host }: { checked: GoogleChecked | undefined; topic: string; host: string }) {
   const t = useTranslations("insights.topics.topic");
   if (!checked || checked.checked >= checked.keywords) return null;
-  // The topic is named, as a subtopic's page shows the line too; with no check booked, it says what brings them.
+  // The topic is named; with no check booked, it says what brings them.
   const day = checked.nextCheck ? formatDayInWords(checked.nextCheck) : null;
   const some = { count: fmt(checked.checked), total: fmt(checked.keywords), topic };
   const words = checked.checked === 0

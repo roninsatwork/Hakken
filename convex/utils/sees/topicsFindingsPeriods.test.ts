@@ -24,7 +24,7 @@ const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisM
 const MODEL = topicsModel(readFixture("roninsTopicsHome") as TopicsHome);
 const DETAIL = readFixture("roninsTopicDetail") as TopicDetail;
 const PART_NAMES: Record<(typeof PART_KEYS)[number], string> = {
-  coverage: "Coverage", keywords: "Page one", depth: "Depth", proof: "Proof", outside: "Links in", fresh: "Up to date", ai: "AI Overviews",
+  keywords: "Page one", proof: "Proof", outside: "Links in", fresh: "Up to date", ai: "AI Overviews",
 };
 const firstGroup = [...MODEL.groups].sort((a, b) => b.topics.length - a.topics.length)[0]!;
 

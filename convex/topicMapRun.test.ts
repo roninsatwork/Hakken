@@ -411,7 +411,8 @@ describe("reads that stay inside one query", () => {
     expect(await t.query(internal.topicMap.measuredInternal, { buildId })).toEqual([{ key: "apps", name: "App development" }]);
     const page = await t.query(internal.topicMap.topicKeywordPageInternal, { buildId, topicKey: "apps", cursor: null });
     expect(page.done).toBe(true);
-    expect(page.rows).toEqual([{ keyword: "app developers", volume: 100 }, { keyword: "web app development", volume: 500, subtopicKey: "web" }]);
+    // A row an older build filed under a subtopic is read without it: subtopics went on 9 December 2026.
+    expect(page.rows).toEqual([{ keyword: "app developers", volume: 100 }, { keyword: "web app development", volume: 500 }]);
   });
 
   test("one of your pages reads only its own keywords once each keyword's own page is saved", async () => {

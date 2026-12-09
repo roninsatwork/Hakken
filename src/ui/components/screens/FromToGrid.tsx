@@ -32,9 +32,9 @@ const STEP_BACK = "transition-opacity duration-150 ease-out";
 /**
  * How many things went from one place to another, as a grid: where they were down the side, where they went along the
  * top, each count in a square painted in its move's colour, opening its own records. Position bands' "What moved
- * between bands" is drawn with it (Visibility, searches moving between Google's positions), and a topic's "Who covers
- * each subtopic" (Insights, a subtopic's keywords each website is on page one for). It was drawn by hand there, its
- * squares a fifth of their colour, until 2 December 2026 (Anthony: "replace them", and "the brightness needs to be
+ * between bands" is drawn with it (Visibility, searches moving between Google's positions). Insights drew "Who covers
+ * each subtopic" with it until subtopics went on 9 December 2026. It was drawn by hand there, its squares a fifth of
+ * their colour, until 2 December 2026 (Anthony: "replace them", and "the brightness needs to be
  * similar"): the squares are painted at full strength, their numbers in whichever ink reads on them (`inkOn`).
  *
  * Pointing at a count lights it (Anthony, 7 December 2026, Way 3 on the Topics canvas: "these hover states are

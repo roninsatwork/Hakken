@@ -1,4 +1,4 @@
-import { samePage, sitePages, type TopicFacts, type TopicKeyword, type TopicMap } from "./topicalAuthority";
+import { samePage, type TopicFacts, type TopicKeyword } from "./topicalAuthority";
 
 /**
  * One measured topic's facts for the Topical Authority specialist (`TopicFacts`), put together from what the sections
@@ -56,50 +56,4 @@ export function topicKeywordFacts(args: {
 export function fittedFacts(facts: TopicFacts, most = FACTS_MOST_CHARS): { facts: TopicFacts; cut: boolean } {
   if (JSON.stringify(facts).length <= most) return { facts, cut: false };
   return { facts: { ...facts, keywords: facts.keywords.map((row) => ({ ...row, sites: row.sites.slice(0, SITES_WHEN_CUT) })) }, cut: true };
-}
-
-/** A topic's map is carried on to the next month while at most this share of its keywords came or went. */
-export const MAP_CARRY_SHARE = 0.1;
-
-const wordsOf = (search: string) => new Set(search.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length > 1));
-
-/**
- * Last month's map carried on to this month's facts, so the subtopics, pages and advice stay steady while little
- * changed: each keyword keeps its subtopic, and a new one joins the subtopic of the kept keyword sharing most of its
- * words. Null when too much came or went, or a subtopic with a page of its own lost every keyword: the specialist
- * maps it afresh then. A new page the website has made since is its own page now.
- */
-export function carryMap(previous: { map: TopicMap; searches: readonly string[] }, facts: TopicFacts): { map: TopicMap; added: number } | null {
-  const now = new Map(facts.keywords.map((row, at) => [row.search, at]));
-  const before = new Set(previous.searches);
-  const added = facts.keywords.filter((row) => !before.has(row.search));
-  const gone = previous.searches.filter((search) => !now.has(search));
-  if (added.length > facts.keywords.length * MAP_CARRY_SHARE || gone.length > previous.searches.length * MAP_CARRY_SHARE) return null;
-  const subtopicOf = new Map<number, string>();
-  for (const sub of previous.map.subtopics) {
-    for (const at of sub.keywords) {
-      const search = previous.searches[at];
-      const nowAt = search === undefined ? undefined : now.get(search);
-      if (nowAt !== undefined) subtopicOf.set(nowAt, sub.id);
-    }
-  }
-  const kept = [...subtopicOf].map(([at, id]) => ({ words: wordsOf(facts.keywords[at]?.search ?? ""), id }));
-  for (const row of added) {
-    const words = wordsOf(row.search);
-    let best: { id: string; shared: number } | null = null;
-    for (const each of kept) {
-      const shared = [...words].filter((word) => each.words.has(word)).length;
-      if (!best || shared > best.shared) best = { id: each.id, shared };
-    }
-    if (best) subtopicOf.set(now.get(row.search) as number, best.id);
-  }
-  const yours = sitePages(facts);
-  const subtopics = previous.map.subtopics.map((sub) => ({
-    ...sub,
-    keywords: [...subtopicOf].filter(([, id]) => id === sub.id).map(([at]) => at).sort((a, b) => a - b),
-    page: sub.page.kind === "NEW" && sub.page.path && yours.has(samePage(sub.page.path)) ? { ...sub.page, kind: "OWN" as const } : sub.page,
-  }));
-  if (subtopics.some((sub) => sub.keywords.length === 0 && sub.page.kind !== "JOIN" && sub.page.kind !== "LEAVE")) return null;
-  const emptied = new Set(subtopics.filter((sub) => sub.keywords.length === 0).map((sub) => sub.id));
-  return { map: { main: previous.map.main, subtopics: subtopics.filter((sub) => !emptied.has(sub.id)) }, added: added.length };
 }

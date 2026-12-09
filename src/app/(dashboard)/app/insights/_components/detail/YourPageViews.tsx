@@ -23,11 +23,11 @@ import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/a
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { useTopics } from "../TopicsContext";
-import { keywordHref, sitePageHref, subtopicHref, topicHref, topicsHref, yourPageHref, yourPagesHref } from "../topicHrefs";
+import { keywordHref, sitePageHref, topicHref, topicsHref, yourPageHref, yourPagesHref } from "../topicHrefs";
 import { NARROW, fmt, mono, quietDash } from "../TopicCells";
 import { KeywordsScreen, NO_KEY, PageLink, PlaceBands, YOU_COLOUR, head, type KeywordLinks } from "./DetailParts";
 import { DetailColumn, EmptyDetail, EmptyState, useLastChecked, type Checked } from "./DetailFrame";
-import { inSentence, keyRowsOf } from "./detailData";
+import { keyRowsOf } from "./detailData";
 import { openingKey } from "../openingKey";
 
 /**
@@ -189,21 +189,14 @@ export function YourPageScreen({ siteId, path, back, hosts, checked: days }: { s
   if (data.rows.length === 0 && !data.audit) return <EmptyState back={back} icon={FileText} title={t("empty.pageTitle")} description={t("empty.yourPage")} />;
   const own = hosts[0] ?? data.host;
   const rows = keyRowsOf(data.rows, hosts);
-  const subtopicName = new Map(data.subtopics.map((subtopic) => [`${subtopic.topicKey}|${subtopic.key}`, subtopic.name]));
   const links: KeywordLinks = {
     keyword: (row) => keywordHref(siteId, row.topicKey ?? "", row.search),
     leader: (row) => (row.leader && row.leaderPage ? sitePageHref(siteId, row.topicKey ?? "", row.leader, row.leaderPage) : null),
-    subtopic: (row) => {
-      const name = row.sub ? subtopicName.get(`${row.topicKey ?? ""}|${row.sub}`) : undefined;
-      return row.sub && name ? { name, href: subtopicHref(siteId, row.topicKey ?? "", row.sub) } : null;
-    },
   };
   const audit = data.audit;
   const day = audit ? formatDayInWords(audit.day) : null;
   const notAudited = t("yourPages.notAudited");
-  const description = data.pageFor
-    ? t("yourPage.descriptionFor", { subtopic: inSentence(data.pageFor.name) })
-    : data.mainTopic ? t("yourPage.descriptionIn", { topic: data.mainTopic.name }) : t("yourPage.description");
+  const description = data.mainTopic ? t("yourPage.descriptionIn", { topic: data.mainTopic.name }) : t("yourPage.description");
   // A website too big to read whole in one go says so, never a list that looks complete (8 December 2026).
   const said = data.cut ? `${description} ${t("yourPage.cut")}` : description;
   return (

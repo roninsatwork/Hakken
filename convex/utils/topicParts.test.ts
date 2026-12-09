@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { hasCaseStudy, questionsBySubtopic, topicLinks, topicParts, type ReadPage } from "./topicParts";
+import { hasCaseStudy, topicLinks, topicParts, type ReadPage } from "./topicParts";
 
 const page = (landedUrl: string, extra: Partial<ReadPage> = {}): ReadPage => ({ landedUrl, author: false, caseStudy: false, updated: [], links: [], ...extra });
 
-describe("the seven parts, as the canvas counts them", () => {
+describe("the five parts, as the canvas counts them", () => {
   const ranks = [
     { site: 0, keyword: "app cost", url: "https://ronins.co.uk/cost/", position: 4 },
     { site: 0, keyword: "app price", url: "https://ronins.co.uk/cost/", position: 15 },
@@ -22,7 +22,6 @@ describe("the seven parts, as the canvas counts them", () => {
     site: 0,
     host: "www.ronins.co.uk",
     keywords: ["app cost", "app price", "flutter app", "react native"],
-    subtopics: [{ keywords: ["app cost", "app price"] }, { keywords: ["flutter app"] }, { keywords: ["react native"] }],
     ranks,
     serps: [
       { keyword: "app cost", aiOverview: true, aiOverviewDomains: ["ronins.co.uk", "kyan.com"] },
@@ -34,9 +33,10 @@ describe("the seven parts, as the canvas counts them", () => {
     year: "2026",
   });
 
-  test("coverage and keywords count Google's page one", () => {
-    expect(parts.coverage).toEqual([2, 3]);
+  test("page one counts the topic's keywords on Google's page one", () => {
     expect(parts.keywords).toEqual([2, 4]);
+    // Coverage counted subtopics, so it went with them on 9 December 2026.
+    expect("coverage" in parts).toBe(false);
   });
 
   test("proof and up to date count its top 20 pages read, each once by where it lands", () => {
@@ -53,7 +53,6 @@ describe("the seven parts, as the canvas counts them", () => {
       site: 0,
       host: "ronins.co.uk",
       keywords: ["app cost", "wordpress agency", "old flutter"],
-      subtopics: [],
       ranks: [
         { site: 0, keyword: "app cost", url: "https://ronins.co.uk/cost/", position: 4 },
         { site: 0, keyword: "wordpress agency", url: "https://ronins.co.uk/wordpress/", position: 52 },
@@ -94,21 +93,5 @@ describe("links between a topic's own pages", () => {
       ],
       cutOff: ["https://ronins.co.uk/flutter/"],
     });
-  });
-});
-
-describe("Google's questions in subtopics", () => {
-  test("a question goes where Google showed it most, the most searched first on a tie", () => {
-    const filed = questionsBySubtopic(
-      [
-        { keyword: "app cost", questions: ["How much does an app cost?", "Is Flutter free?"] },
-        { keyword: "app price", questions: ["how much does an app cost?"] },
-        { keyword: "flutter app", questions: ["Is Flutter free?"] },
-        { keyword: "cheap flights", questions: ["Where to fly?"] },
-      ],
-      new Map([["app cost", "cost"], ["app price", "cost"], ["flutter app", "flutter"]]),
-      new Map([["app cost", 100], ["app price", 50], ["flutter app", 500]]),
-    );
-    expect(filed).toEqual(new Map([["cost", ["How much does an app cost?"]], ["flutter", ["Is Flutter free?"]]]));
   });
 });

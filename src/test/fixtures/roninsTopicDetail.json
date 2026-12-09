@@ -1,154 +1,47 @@
 {
-  "advice": {
-    "pages": [
-      {
-        "page": "p1",
-        "path": "/hub/what-is-a-web-application/",
-        "target": "what is a web application",
-        "why": "This main guide must explain what a web app is and give clear meanings."
-      },
-      {
-        "page": "p2",
-        "path": "/web-application-development/",
-        "target": "application website",
-        "why": "This service page must show buyers that your team designs and builds web apps."
-      }
-    ],
-    "stand": [
-      "Your website ranks for 49 of the 50 keywords in this topic. These keywords get 139,760 searches a month. Your website is not in the top 3 for any of them yet. Search Console shows your website 4th to 15th on average for 11 of them. You rank for more keywords than any of your tracked websites.",
-      "Among your tracked websites, lightflows.co.uk ranks for 44 keywords and chilliapple.co.uk ranks for 8. The rest of your tracked websites rank for none of them. Neither lightflows.co.uk nor chilliapple.co.uk is in the top 3 for any keyword. Your website misses just 1 keyword that a tracked website ranks for, with 390 searches a month. The main job now is to lift your pages into the top 3."
-    ],
+  "brief": {
+    "for": "p1",
+    "path": "/hub/what-is-a-web-application/",
     "steps": [
       {
-        "page": "p1",
         "paragraphs": [
-          "The main page /hub/what-is-a-web-application/ is for 48 keywords with 139,300 searches a month. It already ranks for 47 of them, but none are in the top 3. Search Console shows /hub/what-is-a-web-application/ 4th to 15th on average for 10 of these keywords. Those close keywords are your best chance for quick gains. Keep the address /hub/what-is-a-web-application/ as it is so you do not lose what it has earned.",
-          "Set this page against lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/. That page ranks for 42 of these keywords. Both pages rank for 41 of them, and lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ is above your website for 26. You also miss 1 keyword that a tracked website ranks for, worth 390 searches a month. Check what lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ covers and fill any gaps in your own words.",
-          "Your page already has 3,524 words, so focus on clear answers rather than length. Put a short, plain answer to \"what is a web application\" right at the top. Add real proof that a reader can trust. Show web apps you have built, name the people behind them and share real results. This helps your guide beat lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ and chilliapple.co.uk/blog/what-is-a-web-application."
+          "/hub/what-is-a-web-application/ is the main page for this topic. It is for 48 keywords with 139,300 searches a month. Right now it ranks for 47 of them. None are in the top 3 yet. Keep the address /hub/what-is-a-web-application/ as it is.",
+          "The page already has 3,524 words on it. You do not need to make it longer. Make the answers clear and easy to read. Set it against lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/. That page ranks for 42 of these keywords and sits above your website for 26."
         ],
-        "title": "Grow the main page into the top 3"
+        "title": "Keep the main page address and focus"
       },
       {
-        "page": "p2",
         "paragraphs": [
-          "The page /web-application-development/ is for 2 buying keywords with 460 searches a month. Your website ranks for 2 of them, but /web-application-development/ itself ranks for none. Search Console shows your website 4th to 15th on average for 1 of them, on a different page. People searching \"application website\" and \"web application and design\" want a team to build for them. They do not want a guide, so your service page should rank here.",
-          "Look at lightflows.co.uk/web-application-development/ to see how a service page works for these searches. That page ranks for 1 of these keywords and sits above your website for 1. Google sees lightflows.co.uk/web-application-development/ as the right kind of page for a buyer. Your own /web-application-development/ page needs to show clearly that you design and build web apps. Keep the address /web-application-development/ as it is.",
-          "Make sure /web-application-development/ speaks straight to a buyer who wants a web app built. Add real proof from your past work on this page. Link to case studies of web apps you built for clients like the reader. Name the people on your team and show the results they got. This gives Google and buyers clear proof that /web-application-development/ is the right page."
+          "Build this page round \"what is a web application\". That keyword has 590 searches a month. Put it in the page title and the main heading. Use it in the first lines too. Give a short, plain answer right at the top.",
+          "Keep \"web application definition\" and \"what is an online application\" on this page. Do not make new pages for them. Both ask the same basic question as the main guide. Also cover \"web apps\" which has 390 searches a month. That is the 1 keyword a tracked website ranks for and your website does not."
         ],
-        "title": "Rank /web-application-development/ for buying searches"
+        "title": "Build the page round the main keyword"
       },
       {
-        "page": "p1",
         "paragraphs": [
-          "Do not make new pages for the meaning of a web app or for online apps. The meaning subtopic has 15 keywords with 540 searches a month. The online app subtopic has 4 keywords with 80 searches a month. Your website misses none of these keywords today. Both groups ask the same basic question as \"what is a web application\".",
-          "If you make extra pages for them, your pages will fight each other on Google. Look at lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/. That page ranks for both groups with one guide. It does not split them up. Keep short, clear parts for \"web application definition\" and \"what is an online application\" on /hub/what-is-a-web-application/. One strong guide beats a few thin pages every time."
+          "Search Console shows /hub/what-is-a-web-application/ 4th to 15th on average for 10 keywords. These close keywords are your best chance for fast gains. They include \"what is a web app\" and \"what is web app\". They also include \"web app definition\" and \"web application meaning\".",
+          "Give each of those close terms a clear, short answer. Put the plain answer right under its heading. Check lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ to see what it covers. Fill any gaps in your own words. Never copy what that page says."
         ],
-        "title": "Keep meaning and online app searches on the main page"
+        "title": "Lift your close keywords into the top 3"
       },
       {
-        "page": null,
         "paragraphs": [
-          "Right now, /hub/what-is-a-web-application/ sits 3 clicks from your home page. It has 10 links from other pages on your website. Bring it closer to the home page so Google and readers find it fast. Add links to /hub/what-is-a-web-application/ from your other related guides where the words lead there. This shows Google that /hub/what-is-a-web-application/ is your main guide on the subject.",
-          "Link /hub/what-is-a-web-application/ to /web-application-development/ where a reader may want to hire you. Link back from /web-application-development/ to /hub/what-is-a-web-application/ for readers who want to learn more first. Also link both pages to any real web app case studies on your website. Only add a link where the words on the page make sense for the reader. Clear links help Google see how your guide and service page fit together against lightflows.co.uk/web-application-development/."
+          "A guide needs proof that a reader can trust. Show real web apps your team has built. Name the people on your team who did the work. Share the real results your clients got.",
+          "Plain facts about your own work set you apart. They help your guide beat lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ and chilliapple.co.uk/blog/what-is-a-web-application. Readers see that you build web apps every day. That builds trust with people who may hire you."
         ],
-        "title": "Link the main page and /web-application-development/ together"
+        "title": "Add real proof from your own work"
       },
       {
-        "page": null,
         "paragraphs": [
-          "Watch a few clear signs to see if this work is paying off. First, check if your website ranks for all 50 keywords in the topic, up from 49. Second, check if you reach the top 3 for more keywords, since you have none there today. Third, watch for new keywords moving into the top 10. Fourth, check Search Console to see if your website shows up for more searches in this topic.",
-          "Compare your numbers against lightflows.co.uk and chilliapple.co.uk each month. Check if /hub/what-is-a-web-application/ moves above lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ on the 26 keywords where it sits behind. Also check if /web-application-development/ starts to rank above lightflows.co.uk/web-application-development/. Give each change time to settle before you judge the result. Steady gains across these signs will show that Google trusts your website on this topic."
+          "Your site audit shows 10 links into /hub/what-is-a-web-application/. It sits 3 clicks from the home page. Link from this guide to /web-application-development/ where you talk about building a web app. Link back from /web-application-development/ to this guide too. Only add a link where the words lead there.",
+          "Watch Visibility's monthly check and Search Console each month. Look for more of your 48 keywords reaching the top 3. Check if new keywords reach the top 10. Watch Search Console for more searches that show your website. Compare your gains against lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/."
         ],
-        "title": "Check your progress against your tracked websites"
+        "title": "Link the pages and track your gains"
       }
     ]
   },
-  "adviceFailed": null,
-  "adviceFaults": 0,
-  "briefs": [
-    {
-      "for": "p1",
-      "path": "/hub/what-is-a-web-application/",
-      "steps": [
-        {
-          "paragraphs": [
-            "/hub/what-is-a-web-application/ is the main page for this topic. It is for 48 keywords with 139,300 searches a month. Right now it ranks for 47 of them. None are in the top 3 yet. Keep the address /hub/what-is-a-web-application/ as it is.",
-            "The page already has 3,524 words on it. You do not need to make it longer. Make the answers clear and easy to read. Set it against lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/. That page ranks for 42 of these keywords and sits above your website for 26."
-          ],
-          "title": "Keep the main page address and focus"
-        },
-        {
-          "paragraphs": [
-            "Build this page round \"what is a web application\". That keyword has 590 searches a month. Put it in the page title and the main heading. Use it in the first lines too. Give a short, plain answer right at the top.",
-            "Keep \"web application definition\" and \"what is an online application\" on this page. Do not make new pages for them. Both ask the same basic question as the main guide. Also cover \"web apps\" which has 390 searches a month. That is the 1 keyword a tracked website ranks for and your website does not."
-          ],
-          "title": "Build the page round the main keyword"
-        },
-        {
-          "paragraphs": [
-            "Search Console shows /hub/what-is-a-web-application/ 4th to 15th on average for 10 keywords. These close keywords are your best chance for fast gains. They include \"what is a web app\" and \"what is web app\". They also include \"web app definition\" and \"web application meaning\".",
-            "Give each of those close terms a clear, short answer. Put the plain answer right under its heading. Check lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ to see what it covers. Fill any gaps in your own words. Never copy what that page says."
-          ],
-          "title": "Lift your close keywords into the top 3"
-        },
-        {
-          "paragraphs": [
-            "A guide needs proof that a reader can trust. Show real web apps your team has built. Name the people on your team who did the work. Share the real results your clients got.",
-            "Plain facts about your own work set you apart. They help your guide beat lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ and chilliapple.co.uk/blog/what-is-a-web-application. Readers see that you build web apps every day. That builds trust with people who may hire you."
-          ],
-          "title": "Add real proof from your own work"
-        },
-        {
-          "paragraphs": [
-            "Your site audit shows 10 links into /hub/what-is-a-web-application/. It sits 3 clicks from the home page. Link from this guide to /web-application-development/ where you talk about building a web app. Link back from /web-application-development/ to this guide too. Only add a link where the words lead there.",
-            "Watch Visibility's monthly check and Search Console each month. Look for more of your 48 keywords reaching the top 3. Check if new keywords reach the top 10. Watch Search Console for more searches that show your website. Compare your gains against lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/."
-          ],
-          "title": "Link the pages and track your gains"
-        }
-      ]
-    },
-    {
-      "for": "p2",
-      "path": "/web-application-development/",
-      "steps": [
-        {
-          "paragraphs": [
-            "/web-application-development/ is your service page for this topic. It is for 2 buying keywords with 460 searches a month. Your website ranks for 2 of them, but /web-application-development/ ranks for none. Keep the address /web-application-development/ as it is.",
-            "Right now /hub/what-is-a-web-application/ ranks for these buying keywords instead. People searching them want a team to build a web app. They do not want a guide. Set this page against lightflows.co.uk/web-application-development/. That page ranks for 1 of these keywords and sits above your website for 1."
-          ],
-          "title": "Focus this page on people ready to buy"
-        },
-        {
-          "paragraphs": [
-            "Build /web-application-development/ round \"application website\". That keyword has 320 searches a month. Put it in the page title and the main heading. Use it in the first lines of the page too. Tell buyers right away that you design and build web apps.",
-            "Also cover \"web application and design\" on this page. That keyword has 140 searches a month. Search Console has your website 4th to 15th on average for 1 of these keywords. That is on /hub/what-is-a-web-application/ right now. A clear service page helps Google show /web-application-development/ instead."
-          ],
-          "title": "Build the page round the target keyword"
-        },
-        {
-          "paragraphs": [
-            "Look at lightflows.co.uk/web-application-development/ to see how it works for buyers. See how it shows the service and the steps to start. Note what questions a buyer might ask before they get in touch. Answer those questions in your own plain words. Never copy anything from lightflows.co.uk/web-application-development/.",
-            "Keep the page focused on your design and build work. Explain who you build for and how your team works. Make it easy for a buyer to contact you. Leave the basic guide work to /hub/what-is-a-web-application/."
-          ],
-          "title": "Learn from the tracked service page"
-        },
-        {
-          "paragraphs": [
-            "Buyers need proof before they trust a new team. Show web apps you have built for clients like the reader. Link to case studies that prove your build work. Name the people on your team who led the work.",
-            "Share the real results each web app gave the client. Plain numbers and real stories help buyers choose you. They also show Google that /web-application-development/ is a real service page. That helps it rank above lightflows.co.uk/web-application-development/."
-          ],
-          "title": "Show real proof of web apps you built"
-        },
-        {
-          "paragraphs": [
-            "Link from /hub/what-is-a-web-application/ to /web-application-development/. Put that link where readers may want a team to build for them. Link back from /web-application-development/ to /hub/what-is-a-web-application/ for readers who want the basics. Clear links help Google see what each page is for.",
-            "Check Visibility's monthly check and Search Console each month. Look for /web-application-development/ to rank for \"application website\" and \"web application and design\". Watch for those keywords to reach the top 10 and top 3. Check Search Console for more searches that show /web-application-development/. Compare your place against lightflows.co.uk/web-application-development/."
-          ],
-          "title": "Connect the page and watch your results"
-        }
-      ]
-    }
-  ],
+  "briefFaults": 0,
+  "briefWriting": false,
   "build": {
     "buildId": "ys807r61nfhfnze3m9t4d022an8kpc40",
     "checkDays": [
@@ -223,31 +116,24 @@
       }
     ]
   },
-  "carriedFrom": null,
   "crawledOn": "2026-12-02",
   "group": {
     "key": "web-design",
     "name": "Web design"
   },
   "host": "ronins.example",
-  "mainPage": "/hub/what-is-a-web-application/",
-  "mapFailed": null,
+  "page": {
+    "path": "/hub/what-is-a-web-application/",
+    "isNew": false
+  },
   "parts": [
     {
       "ai": [
         0,
         0
       ],
-      "coverage": [
-        2,
-        4
-      ],
       "cutOff": [
         "https://www.ronins.example/hub/what-is-a-web-application/"
-      ],
-      "depth": [
-        2,
-        4
       ],
       "fresh": [
         0,
@@ -275,14 +161,6 @@
         0,
         0
       ],
-      "coverage": [
-        3,
-        4
-      ],
-      "depth": [
-        2,
-        4
-      ],
       "fresh": [
         0,
         2
@@ -308,14 +186,6 @@
         0,
         0
       ],
-      "coverage": [
-        1,
-        4
-      ],
-      "depth": [
-        2,
-        4
-      ],
       "fresh": [
         1,
         1
@@ -340,10 +210,6 @@
         0,
         0
       ],
-      "coverage": [
-        0,
-        4
-      ],
       "fresh": [
         0,
         0
@@ -365,10 +231,6 @@
       "ai": [
         0,
         0
-      ],
-      "coverage": [
-        0,
-        4
       ],
       "fresh": [
         0,
@@ -392,10 +254,6 @@
         0,
         0
       ],
-      "coverage": [
-        0,
-        4
-      ],
       "fresh": [
         0,
         0
@@ -417,10 +275,6 @@
       "ai": [
         0,
         0
-      ],
-      "coverage": [
-        0,
-        4
       ],
       "fresh": [
         0,
@@ -444,10 +298,6 @@
         0,
         0
       ],
-      "coverage": [
-        0,
-        4
-      ],
       "fresh": [
         0,
         0
@@ -466,156 +316,10 @@
       "websiteId": "gn7gvt0hbyeqmc3zm180pg308h8kjt4c"
     }
   ],
-  "plan": [
-    {
-      "id": "p1",
-      "keywords": [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        13,
-        14,
-        15,
-        16,
-        18,
-        19,
-        20,
-        21,
-        22,
-        23,
-        24,
-        25,
-        26,
-        42,
-        44,
-        45,
-        28,
-        29,
-        30,
-        31,
-        32,
-        33,
-        34,
-        35,
-        36,
-        37,
-        38,
-        39,
-        40,
-        41,
-        43,
-        46,
-        47,
-        48,
-        49
-      ],
-      "kind": "MAIN",
-      "path": "/hub/what-is-a-web-application/",
-      "priority": "LOW",
-      "subtopics": [
-        "s1",
-        "s2",
-        "s3"
-      ],
-      "theirs": {
-        "host": "lightflows.co.uk",
-        "page": "/blog/what-is-a-web-application-what-you-need-to-know-in-2025/"
-      }
-    },
-    {
-      "id": "p2",
-      "keywords": [
-        17,
-        27
-      ],
-      "kind": "OWN",
-      "path": "/web-application-development/",
-      "priority": "LOW",
-      "subtopics": [
-        "s4"
-      ],
-      "theirs": {
-        "host": "lightflows.co.uk",
-        "page": "/web-application-development/"
-      }
-    }
-  ],
   "searchConsole": {
     "from": "2026-09-06",
     "to": "2026-12-05"
   },
-  "subtopics": [
-    {
-      "key": "what-is-a-web-application",
-      "keywords": 29,
-      "mapId": "s1",
-      "name": "What is a web application",
-      "page": {
-        "kind": "MAIN",
-        "path": "/hub/what-is-a-web-application/"
-      },
-      "questions": [],
-      "target": "web application",
-      "volume": 138680,
-      "wants": "A clear guide explaining what a web application is",
-      "why": "This is the main guide for the topic, competing against lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ and chilliapple.co.uk/blog/what-is-a-web-application."
-    },
-    {
-      "key": "web-application-definition-and-meaning",
-      "keywords": 15,
-      "mapId": "s2",
-      "name": "Web application definition and meaning",
-      "page": {
-        "joins": "s1",
-        "kind": "JOIN"
-      },
-      "questions": [],
-      "target": "describe web application",
-      "volume": 540,
-      "wants": "A quick definition of what a web application means",
-      "why": "These definition searches belong on the main guide rather than a separate page, just as lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ wins them with its main guide."
-    },
-    {
-      "key": "what-are-online-applications",
-      "keywords": 4,
-      "mapId": "s3",
-      "name": "What are online applications",
-      "page": {
-        "joins": "s1",
-        "kind": "JOIN"
-      },
-      "questions": [],
-      "target": "what are online applications",
-      "volume": 80,
-      "wants": "An explanation of what online applications are",
-      "why": "Online application is another name for a web application, and lightflows.co.uk/blog/what-is-a-web-application-what-you-need-to-know-in-2025/ ranks for these on its main guide."
-    },
-    {
-      "key": "web-application-design-and-build",
-      "keywords": 2,
-      "mapId": "s4",
-      "name": "Web application design and build",
-      "page": {
-        "kind": "OWN",
-        "path": "/web-application-development/"
-      },
-      "questions": [],
-      "target": "application website",
-      "volume": 460,
-      "wants": "A company to design and build a web application",
-      "why": "These buying searches want a service page rather than a guide, matching how lightflows.co.uk/web-application-development/ ranks for application website."
-    }
-  ],
   "topic": {
     "from": "PAGES",
     "groupKey": "web-design",

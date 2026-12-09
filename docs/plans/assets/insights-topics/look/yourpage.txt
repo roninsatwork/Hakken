@@ -10,7 +10,7 @@ figures
   figure: Clicks from home →
   figure: Links in →
 chart-card: Its places and the tracked websites' best
-table: Keyword | Volume | You | Their best | Who | Subtopic
+table: Keyword | Volume | You | Their best | Who | Their page
   table-bar: Its keywords
   table-controls
     search: Search keywords…

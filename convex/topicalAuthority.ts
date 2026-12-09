@@ -20,10 +20,11 @@ export const specialistInternal = internalQuery({
 /** A run of the specialist's own for one topic's advice; null while it isn't made or is switched off. */
 export const startTopicRunInternal = internalMutation({
   /**
-   * `briefs`: the run writes each page's brief from a finished advice run. `part`: one part of the monthly topic build
-   * (`topicMapRun.mapStep`, `topicAdviceRun`), the map or the advice from it, each a run of its own with its own spend limit.
+   * `briefs`: the run writes a topic's brief, when someone opens it. `part`: one part of the monthly topic build,
+   * "GROUP" for a group's What to do (`topicAdviceRun.adviseStep`), each a run of its own with its own spend limit. The
+   * other parts named a run of a build made before 9 December 2026, when topics had subtopics and advice of their own.
    */
-  args: { companyId: v.id("companies"), host: v.string(), topic: v.string(), briefs: v.optional(v.boolean()), part: v.optional(v.union(v.literal("MAP"), v.literal("ADVICE"), v.literal("PLAIN"))) },
+  args: { companyId: v.id("companies"), host: v.string(), topic: v.string(), briefs: v.optional(v.boolean()), part: v.optional(v.union(v.literal("GROUP"), v.literal("MAP"), v.literal("ADVICE"), v.literal("PLAIN"))) },
   returns: v.union(v.null(), v.id("agentRuns")),
   handler: async (ctx, args) => {
     const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", ROLE)).first();
@@ -33,15 +34,11 @@ export const startTopicRunInternal = internalMutation({
       agentId: agent._id,
       triggerType: "EVENT",
       objective: args.briefs
-        ? `Write the brief for each page of ${args.topic} on ${args.host}, step by step, from its advice.`
-        : args.part === "MAP"
-          ? `Map ${args.topic} for ${args.host} into subtopics and pages, for this month's Topics.`
-          : args.part === "ADVICE"
-            ? `Write what to do on ${args.topic} for ${args.host} against its tracked websites, from this month's map.`
-            : args.part === "PLAIN"
-              ? `Write the lines of ${args.topic}'s advice and briefs for ${args.host} that read above age 12 again, in plainer words.`
-              : `Map ${args.topic} for ${args.host} into subtopics and pages, and write what to do against its tracked websites.`,
-      title: `Topical Authority: ${args.briefs ? "page briefs" : args.part === "MAP" ? "map" : args.part === "ADVICE" ? "advice" : args.part === "PLAIN" ? "plainer words" : args.topic} for ${args.host}${args.briefs || args.part ? `, ${args.topic}` : ""}`,
+        ? `Write the brief for ${args.topic}'s page on ${args.host}, step by step.`
+        : args.part === "GROUP"
+          ? `Write what to do in ${args.topic} for ${args.host} against its tracked websites, from this month's figures.`
+          : `Write what to do on ${args.topic} for ${args.host} against its tracked websites.`,
+      title: `Topical Authority: ${args.briefs ? "page brief" : args.part === "GROUP" ? "What to do" : "advice"} for ${args.host}, ${args.topic}`,
       status: "RUNNING",
       companyId: args.companyId,
       startedAt: now,

@@ -20,7 +20,7 @@ import { datedRow, overTheDates } from "@/src/app/(dashboard)/app/sites/_compone
 import { formatMonthInWords } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { sitePageHref, sitePagesHref, subtopicHref, topicPartHref, yourPagesHref } from "../topicHrefs";
+import { sitePageHref, sitePagesHref, topicPartHref, yourPagesHref } from "../topicHrefs";
 import { NARROW, fmt, mono, quietDash } from "../TopicCells";
 import { NO_KEY, PageLink, YOU_COLOUR, head } from "./DetailParts";
 import { EmptyState, TopicDetailScreen, backToTopic, checkedOfBuild, useLastChecked, type DetailReady } from "./DetailFrame";
@@ -61,8 +61,6 @@ function Keyword({ ready, row, history }: { ready: DetailReady; row: KeyRow; his
   const t = useTranslations("insights.topics.detail");
   const { siteId, topicKey, detail, own, sites, tracked, hosts } = ready;
   const name = detail.topic.name;
-  const sub = row.sub ? detail.subtopics.find((entry) => entry.key === row.sub) : undefined;
-  const subRows = sub ? ready.rows.filter((entry) => entry.sub === sub.key) : [];
   const checked = useLastChecked(checkedOfBuild(detail.build));
 
   // The lines: yours, then each tracked website Visibility checked for it, each keeping its colour when others are off.
@@ -112,7 +110,7 @@ function Keyword({ ready, row, history }: { ready: DetailReady; row: KeyRow; his
         description={t("keyword.description")}
         pills={checked}
       />
-      <FigureRow columns={4}>
+      <FigureRow columns={3}>
         <Figure emphasis label={t("keyword.yourPlace")} href="#who" value={row.you === null ? "–" : String(row.you)} detail={best ? t("keyword.theirPlace", { host: best.host, place: best.place }) : undefined} />
         <Figure label={t("keyword.searches")} href={searchesHref} value={fmt(row.volume)} detail={t("keyword.searchesDetail")} />
         <Figure
@@ -120,13 +118,6 @@ function Keyword({ ready, row, history }: { ready: DetailReady; row: KeyRow; his
           href={row.sc ? sitePageHref(siteId, topicKey, own, row.sc.page) : yourPagesHref(siteId)}
           value={row.sc ? t("ordinal", { place: Math.round(row.sc.position) }) : "–"}
           detail={scDetail}
-        />
-        <Figure
-          label={t("keyword.subtopic")}
-          named
-          value={sub ? oneLine(sub.name) : "–"}
-          href={sub ? subtopicHref(siteId, topicKey, sub.key) : undefined}
-          detail={sub ? t("keyword.subtopicDetail", { count: fmt(subRows.filter((entry) => entry.you !== null).length), total: fmt(subRows.length) }) : t("table.noSubtopic")}
         />
       </FigureRow>
       <TopicChartCard

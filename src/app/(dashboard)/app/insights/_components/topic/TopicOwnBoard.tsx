@@ -1,71 +1,57 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import { Network } from "lucide-react";
+import { Layers } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StepList, type Step } from "@/src/ui/components/screens/StepList";
-import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
-import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { TopicChartCard } from "../TopicChartCard";
-import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
-import { HeadingHint, NARROW, fmt, mono, quietDash } from "../TopicCells";
-import { sitePageHref, subtopicHref, topicPartHref } from "../topicHrefs";
+import { fmt } from "../TopicCells";
+import { sitePageHref, topicPartHref } from "../topicHrefs";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTopicHeader, type TopicReady } from "./TopicScreen";
 import { TopicsSees, useTopicLinks } from "../TopicsSees";
 import { topicEyeData } from "../topicsEye";
+import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
 import { KEYLESS, InlineLink, OfWords, useGoogleChecked, useNamed } from "./TopicBits";
-import {
-  PART_KEYS, PRIORITIES, PRIORITY_TONE, knownPages, linkRows, namedPage, ownPart, partShare, pathOf, planRows, splitAddresses,
-  type KeywordRow, type PlanRow, type Priority,
-} from "./topicPageData";
+import { PART_KEYS, knownPages, linkRows, namedPage, ownPart, partShare, pathOf, splitAddresses, type KeywordRow } from "./topicPageData";
 
 /**
- * A measured topic's own page (the Topics canvas's `GatheredTopicPage`, signed off on 6 December 2026): the figures,
- * the seven parts of topical authority, what to do as the Topical Authority specialist wrote it, and the pages you
- * need. Who covers each subtopic opens from its figure (`TopicSubtopicsBoard`, 9 December 2026).
+ * A topic's own page (the Topics canvas's `GatheredTopicPage`, 9 December 2026): the figures, the five parts of
+ * topical authority for a measured topic, and the brief for the topic's one page. Every topic about the business has a
+ * brief, written the first time its page opens (Anthony, 9 December 2026: "Yes i want this").
  */
 export function TopicOwnBoard({ ready }: { ready: TopicReady }) {
   const header = useTopicHeader("topic", ready);
   const rows = useQuery(api.topicScreens.topicKeywordRows, { siteId: ready.siteId, topicKey: ready.topicKey });
   const part = useTranslations("insights.topics.topic.parts");
+  const t = useTranslations("insights.topics.topic.states");
   const eyeLinks = useTopicLinks(ready.siteId, ready.topicKey, ready.detail.topic.name);
   // next-intl keeps `part` the same function while the language stays, so the eye's figures stay put between draws.
   const eyeData = useMemo(() => topicEyeData(ready.detail, ready.model, (key) => part(key)), [ready.detail, ready.model, part]);
+  const { measured, name } = ready.detail.topic;
   return (
     <>
       <TopicsSees screen="insights.topic" siteId={ready.siteId} data={eyeData} links={eyeLinks} />
       <DetailHeader {...header} />
-      {rows !== undefined && <Board ready={ready} rows={rows} />}
-    </>
-  );
-}
-
-function Board({ ready, rows }: { ready: TopicReady; rows: KeywordRow[] }) {
-  const plan = useMemo(() => planRows(ready.detail, rows), [ready.detail, rows]);
-  return (
-    <>
-      <TopicFigures ready={ready} />
-      {/* The chart sits just under the hero boxes, never at the bottom (Anthony, 6 December 2026). */}
-      <SevenParts ready={ready} />
-      {/* Who covers each subtopic is a page of its own, opened from Subtopics on page one (Anthony, 9 December 2026:
-          one table a page, What to do and the pages you need first). */}
-      {/* The eye's steps open What to do here by this anchor (useTopicLinks): the eye says where the topic stands, and the advice is this box's. */}
-      <div id="what-to-do">
-        <WhatToDo ready={ready} rows={rows} plan={plan} />
-      </div>
-      {plan.length ? <PagesYouNeed ready={ready} plan={plan} /> : null}
+      {rows !== undefined && (
+        <>
+          <TopicFigures ready={ready} />
+          {/* The chart sits just under the hero boxes, never at the bottom (Anthony, 6 December 2026). */}
+          {measured ? <FiveParts ready={ready} /> : <Notice>{t("unmeasured", { topic: name, count: TOPICS_MEASURED })}</Notice>}
+          {/* The eye's steps open the brief by this anchor (useTopicLinks). */}
+          <div id="what-to-do">
+            <TopicBrief ready={ready} rows={rows} />
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -78,20 +64,22 @@ function TopicFigures({ ready }: { ready: TopicReady }) {
   const ranked = detail.topic.sites[0]?.ranked ?? 0;
   const google = useGoogleChecked(ready);
   const notAllIn = !!google && google.checked < google.keywords;
-  // Shown once there is a figure: a box with a dash says nothing (Anthony, 9 December 2026).
+  // Shown once there is a figure: a box with a dash says nothing (Anthony, 9 December 2026). A topic outside the full
+  // check has no parts measured, so only its keywords.
   const aiHeld = !!yours?.ai?.[1];
+  const linksHeld = detail.topic.measured && !!yours;
   return (
-    <FigureRow columns={aiHeld ? 4 : 3}>
-      <Figure emphasis label={t("page.subtopicsOnPageOne")} value={<OfWords part={yours?.coverage} />} href={topicPartHref(siteId, topicKey, "subtopics")} />
-      <Figure label={t("page.keywordsYouRankFor")} value={t("of", { count: fmt(ranked), total: fmt(detail.topic.keywords) })} href={topicPartHref(siteId, topicKey, "keywords")} />
-      <Figure label={t("page.noLinksIn")} value={t("of", { count: fmt(links.filter((row) => row.linksIn === 0).length), total: fmt(links.length) })} href={`${topicPartHref(siteId, topicKey, "links")}?show=noIn#links`} />
+    <FigureRow columns={(2 + Number(linksHeld) + Number(aiHeld)) as 2 | 3 | 4}>
+      <Figure emphasis label={t("page.keywordsYouRankFor")} value={t("of", { count: fmt(ranked), total: fmt(detail.topic.keywords) })} href={topicPartHref(siteId, topicKey, "keywords")} />
+      <Figure label={t("page.missingKeywords")} value={fmt(detail.topic.missing)} href={topicPartHref(siteId, topicKey, "missing")} detail={t("page.missingSearched", { volume: fmt(detail.topic.missingVolume) })} />
+      {linksHeld ? <Figure label={t("page.noLinksIn")} value={t("of", { count: fmt(links.filter((row) => row.linksIn === 0).length), total: fmt(links.length) })} href={`${topicPartHref(siteId, topicKey, "links")}?show=noIn#links`} /> : null}
       {aiHeld ? <Figure label={t("page.aiQuotingYou")} value={<OfWords part={yours?.ai} />} href={`${topicPartHref(siteId, topicKey, "ai-overviews")}?show=you#overviews`} detail={notAllIn ? t("page.googleNotAllIn") : undefined} /> : null}
     </FigureRow>
   );
 }
 
-/** The seven parts, you beside each tracked website, each as a share with its count on hover. */
-function SevenParts({ ready }: { ready: TopicReady }) {
+/** The five parts, you beside each tracked website, each as a share with its count on hover. */
+function FiveParts({ ready }: { ready: TopicReady }) {
   const t = useTranslations("insights.topics.topic.parts");
   const tt = useTranslations("insights.topics.topic");
   const named = useNamed(ready.own);
@@ -100,7 +88,7 @@ function SevenParts({ ready }: { ready: TopicReady }) {
   const year = detail.build.month.slice(0, 4);
   const data = PART_KEYS.map((key) => ({ label: t(key), key, ...Object.fromEntries(hosts.map((host, at) => [`s${at}`, partShare(partOf(host)?.[key])])) }));
   return (
-    <TopicChartCard tracked title={t("title")} hint={t("hint")} exportName={`${ready.own}-${ready.topicKey}-seven-parts`} enoughData>
+    <TopicChartCard tracked title={t("title")} hint={t("hint")} exportName={`${ready.own}-${ready.topicKey}-five-parts`} enoughData>
       <div className={KEYLESS}>
         <SiteBarChart
           data={data}
@@ -138,76 +126,50 @@ function SevenParts({ ready }: { ready: TopicReady }) {
 }
 
 /**
- * What to do, as the Topical Authority specialist wrote it: where the website stands, then a step a change, each
- * opening to its paragraphs. Every page it names opens that page (nothing hidden).
+ * The brief for the topic's one page, as steps, each opening to its paragraphs. A brief not written yet is asked for as
+ * the page opens, and the box says it's being written until it's saved; a topic outside the full check is planned
+ * first, from what the sections saved. Every page it names opens that page (nothing hidden).
  */
-function WhatToDo({ ready, rows, plan }: { ready: TopicReady; rows: KeywordRow[]; plan: PlanRow[] }) {
-  const t = useTranslations("insights.topics.topic.advice");
+function TopicBrief({ ready, rows }: { ready: TopicReady; rows: KeywordRow[] }) {
+  const t = useTranslations("insights.topics.topic.brief");
+  const askBrief = useMutation(api.topicBriefAsk.askBrief);
   const { detail, siteId, topicKey, own, tracked } = ready;
   const known = useMemo(() => knownPages(detail, rows), [detail, rows]);
+  const [answered, setAnswered] = useState(false);
+  const missing = !detail.brief;
+  useEffect(() => {
+    // Asked once a page opening, whatever the answer: a brief already being written isn't asked for twice (`askBrief`).
+    if (!missing) return;
+    let live = true;
+    void Promise.resolve()
+      .then(() => askBrief({ siteId, topicKey }))
+      .catch(() => undefined)
+      .finally(() => { if (live) setAnswered(true); });
+    return () => { live = false; };
+  }, [missing, askBrief, siteId, topicKey]);
+  const fresh = detail.page?.isNew ? detail.page.path : null;
   const linked = (text: string): ReactNode =>
     splitAddresses(text).map((part, at) => {
       if (!part.address) return part.text;
-      const page = namedPage(part.text, { own, tracked, plan, ...known });
-      const href = "brief" in page ? subtopicHref(siteId, topicKey, page.brief) : sitePageHref(siteId, topicKey, page.host, pathOf(page.path));
-      return <InlineLink key={at} href={href}>{part.text}</InlineLink>;
+      const page = namedPage(part.text, { own, tracked, fresh, ...known });
+      return page ? <InlineLink key={at} href={sitePageHref(siteId, topicKey, page.host, pathOf(page.path))}>{part.text}</InlineLink> : part.text;
     });
-  const advice = detail.advice;
-  if (!advice) {
+  const title = !detail.page ? t("titleNoPage", { topic: detail.topic.name }) : detail.page.isNew ? t("titleNew", { path: detail.page.path }) : t("title", { path: detail.page.path });
+  if (!detail.brief) {
+    const writing = detail.briefWriting || !answered;
     return (
-      <SettingsCard title={t("title")}>
-        {detail.adviceFailed
-          ? <HakkenEmptyState icon={Network} title={t("failedTitle")} description={t("failed", { topic: detail.topic.name })} />
-          : <HakkenEmptyState icon={Network} title={t("writingTitle")} description={t("writing", { topic: detail.topic.name })} />}
+      <SettingsCard title={title}>
+        {writing
+          ? <HakkenEmptyState icon={Layers} title={t("writingTitle")} description={t("writing")} />
+          : <HakkenEmptyState icon={Layers} title={t("failedTitle")} description={t("failed")} />}
       </SettingsCard>
     );
   }
   // A heading naming a page opens it, as its paragraphs do (Anthony, 6 December 2026: "always the detail").
-  const steps: Step[] = advice.steps.map((step) => ({ title: step.title, heading: splitAddresses(step.title).some((part) => part.address) ? linked(step.title) : undefined, body: step.paragraphs.map(linked) }));
+  const steps: Step[] = detail.brief.steps.map((step) => ({ title: step.title, heading: splitAddresses(step.title).some((part) => part.address) ? linked(step.title) : undefined, body: step.paragraphs.map(linked) }));
   return (
-    <SettingsCard title={t("title")}>
-      {advice.stand.length ? (
-        <div className="flex max-w-3xl flex-col gap-3 pb-3 text-[13px] leading-relaxed text-foreground/80">
-          {advice.stand.map((paragraph, at) => <p key={at}>{linked(paragraph)}</p>)}
-        </div>
-      ) : null}
+    <SettingsCard title={title}>
       <StepList steps={steps} />
     </SettingsCard>
-  );
-}
-
-/** The pages you need: a page a row, from your main page to new ones, each against the tracked website's page. */
-function PagesYouNeed({ ready, plan }: { ready: TopicReady; plan: PlanRow[] }) {
-  const t = useTranslations("insights.topics.topic.plan");
-  const { siteId, topicKey, own } = ready;
-  const [ticked, setTicked] = useState<string[]>([...PRIORITIES]);
-  const [search, setSearch, settled] = useSiteSearch("pages");
-  const matches = wordStartMatcher(settled.toLowerCase());
-  const rows = plan.filter((row) => ticked.includes(row.priority) && (!matches || matches(row.target) || matches(row.path.replace(/[/-]/g, " "))));
-  const briefOf = (row: PlanRow) => (row.subtopicKey ? subtopicHref(siteId, topicKey, row.subtopicKey) : sitePageHref(siteId, topicKey, own, row.path));
-  return (
-    <DataTable
-      rows={rows}
-      rowKey={(row) => row.id}
-      search={{ value: search, onChange: setSearch, placeholder: t("search") }}
-      filters={<TickSelect align="end" changed={false} label={t("priority")} everyWord={t("everyPriority")} choices={PRIORITIES.map((priority) => ({ key: priority, label: t(priority) }))} ticked={ticked} onChange={setTicked} />}
-      cardHeader={<TableBar footer={{ isLoading: false, totalCount: rows.length }} noun="pages" title={t("title")} description={t("description")} />}
-      empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: t("none") }}
-      columns={[
-        { key: "target", header: <HeadingHint words={t("target")} hover={t("targetHover")} />, className: "w-[24%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={briefOf(row)}>{row.target}</RecordLinkCell> },
-        { key: "change", header: <HeadingHint words={t("change")} hover={t("changeHover")} />, className: NARROW, cell: (row) => <StatusLabel tone={row.kind === "NEW" ? "info" : "neutral"}>{t(row.kind)}</StatusLabel> },
-        { key: "url", header: <HeadingHint words={t("address")} hover={t("addressHover")} />, className: "w-[26%] max-w-0", cell: (row) => <RecordLinkCell cut href={row.kind === "NEW" ? briefOf(row) : sitePageHref(siteId, topicKey, own, row.path)}>{row.path}</RecordLinkCell> },
-        {
-          key: "theirs",
-          header: <HeadingHint words={t("theirs")} hover={t("theirsHover")} />,
-          className: "w-[28%] max-w-0",
-          cell: (row) => (row.theirs
-            ? <RecordLinkCell cut href={sitePageHref(siteId, topicKey, row.theirs.host, row.theirs.page)} className="text-[12px] text-info">{`${row.theirs.host}${row.theirs.page}`}</RecordLinkCell>
-            : quietDash(t("noTheirs"))),
-        },
-        { key: "missed", header: <HeadingHint words={t("missed")} hover={t("missedHover")} />, align: "right", className: NARROW, cell: (row) => mono(fmt(row.missed), row.missed === 0) },
-        { key: "priority", header: <HeadingHint words={t("priority")} hover={t("priorityHover")} />, className: NARROW, cell: (row) => <StatusLabel tone={PRIORITY_TONE[row.priority as Priority]}>{t(row.priority)}</StatusLabel> },
-      ]}
-    />
   );
 }

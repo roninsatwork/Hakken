@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { tenantQuery } from "./tenantFunctions";
 import { newestBuild } from "./topicScreens";
-import { auditPagesWithin, buildTopics, ownPageKeywordsWithin, topicKeywords, topicsKeywordsWithin, type ReadShare } from "./topicReads";
+import { auditPagesWithin, buildTopics, ownPageKeywordsWithin, topicsKeywordsWithin, type ReadShare } from "./topicReads";
 import { monthsBefore, pointsBetween } from "./positionHistory";
 import { samePage } from "./utils/topicalAuthority";
 import { KEYWORD_LIST_OPERATION_ID } from "./dataForSeoKeywordListOperations";
@@ -11,7 +11,7 @@ import type { SiteReader } from "./siteAccess";
 /**
  * What the Topical Authority screens read beside `topicScreens.ts` (the Topics canvas,
  * `docs/plans/assets/insights-topics/`, signed off on 6 December 2026): your pages across every topic and one of them,
- * a keyword's places at each monthly check, the AI Overviews for a subtopic's keywords and the keywords two of your
+ * a keyword's places at each monthly check and the keywords two of your
  * pages share. Each read starts from the website's newest finished topic build, and only while Insights is on for the
  * company (`newestBuild`).
  *
@@ -19,10 +19,6 @@ import type { SiteReader } from "./siteAccess";
  * Google pages its collection filed.
  */
 
-/** Google pages looked up at most for one subtopic's AI Overviews. */
-const MOST_OVERVIEWS = 300;
-/** Subtopics a subtopic's page answers, at most: its own and those joining it. */
-const MOST_SUBTOPICS = 50;
 /** Months a keyword's places are drawn over: the last 12, the month of the build's check included. */
 const MONTHS_DRAWN = 12;
 
@@ -152,7 +148,7 @@ export const yourTopicPages = tenantQuery({
 });
 
 /**
- * One of your pages across every topic: every keyword it ranks for, with each website's place, its topic and subtopic,
+ * One of your pages across every topic: every keyword it ranks for, with each website's place and its topic,
  * and what the newest site audit found on it. Null while the website has no build.
  */
 export const yourTopicPage = tenantQuery({
@@ -164,13 +160,10 @@ export const yourTopicPage = tenantQuery({
       keyword: v.string(),
       volume: v.number(),
       topicKey: v.string(),
-      subtopicKey: v.union(v.string(), v.null()),
       places: v.array(placeValidator),
     })),
     topics: v.array(v.object({ key: v.string(), name: v.string() })),
-    subtopics: v.array(v.object({ topicKey: v.string(), key: v.string(), name: v.string() })),
-    /** The subtopic the page is the plan's page for, and the topic it ranks in most. */
-    pageFor: v.union(v.null(), v.object({ topicKey: v.string(), key: v.string(), name: v.string() })),
+    /** The topic it ranks in most. */
     mainTopic: v.union(v.null(), v.object({ key: v.string(), name: v.string() })),
     audit: v.union(v.null(), v.object({
       day: v.string(),
@@ -197,17 +190,6 @@ export const yourTopicPage = tenantQuery({
     const counts = new Map<string, number>();
     for (const row of rows) counts.set(row.topicKey, (counts.get(row.topicKey) ?? 0) + 1);
     const mainKey = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
-    const subtopics: { topicKey: string; key: string; name: string }[] = [];
-    let pageFor: { topicKey: string; key: string; name: string } | null = null;
-    // Only measured topics are split into subtopics, and only their keywords carry one.
-    for (const topicKey of new Set(rows.filter((row) => row.subtopicKey).map((row) => row.topicKey))) {
-      const held = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", topicKey)).take(MOST_SUBTOPICS);
-      for (const sub of held) {
-        subtopics.push({ topicKey, key: sub.key, name: sub.name });
-        const own = sub.page && (sub.page.kind === "MAIN" || sub.page.kind === "OWN") && sub.page.path && samePage(sub.page.path) === wanted;
-        if (own && (!pageFor || topicKey === mainKey)) pageFor = { topicKey, key: sub.key, name: sub.name };
-      }
-    }
     const crawl = await ctx.db.query("siteCrawls").withIndex("by_site_day", (q) => q.eq("websiteId", site.website._id)).order("desc").first();
     let audit = null;
     if (crawl) {
@@ -224,10 +206,8 @@ export const yourTopicPage = tenantQuery({
     return {
       host: site.website.displayHost,
       page: rows.map((row) => ownPlace(row)?.page).find(Boolean) ?? args.page,
-      rows: rows.map((row) => ({ keyword: row.keyword, volume: row.volume, topicKey: row.topicKey, subtopicKey: row.subtopicKey ?? null, places: row.places ?? [] })),
+      rows: rows.map((row) => ({ keyword: row.keyword, volume: row.volume, topicKey: row.topicKey, places: row.places ?? [] })),
       topics: [...counts.keys()].map((key) => ({ key, name: topics.get(key)?.name ?? key })),
-      subtopics,
-      pageFor,
       mainTopic: main ? { key: main.key, name: main.name } : null,
       audit,
       ...(read.cut ? { cut: true } : {}),
@@ -299,41 +279,6 @@ export const topicKeywordLines = tenantQuery({
       lines.push({ site, points: [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month)) });
     }
     return { from, to, lines };
-  },
-});
-
-/**
- * Google's AI Overviews for the keywords of some of a topic's subtopics, from the Google pages filed in the build's
- * month: how many keywords had one, and how many of those quoted the website. Null while the website has no build.
- */
-export const subtopicOverviews = tenantQuery({
-  args: { siteId: v.id("companyWebsites"), topicKey: v.string(), subtopicKeys: v.array(v.string()) },
-  returns: v.union(v.null(), v.object({ checked: v.number(), shown: v.number(), quoting: v.number() })),
-  handler: async (ctx, args) => {
-    const { site, build } = await newestBuild(ctx, args.siteId);
-    if (!build) return null;
-    const wanted = new Set(args.subtopicKeys.slice(0, MOST_SUBTOPICS));
-    const rows = (await topicKeywords(ctx, build._id, args.topicKey))
-      .filter((row) => row.subtopicKey && wanted.has(row.subtopicKey))
-      .sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword))
-      .slice(0, MOST_OVERVIEWS);
-    const host = (build.sites[0]?.host ?? site.website.displayHost).replace(/^www\./, "").toLowerCase();
-    // Google's pages filed in the build's month, as the topic's AI Overviews screen reads them (`topicSerpScreens.ts`).
-    const [year, month] = build.month.split("-").map(Number);
-    const from = `${build.month}-01`;
-    const to = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
-    let checked = 0;
-    let shown = 0;
-    let quoting = 0;
-    for (const row of rows) {
-      const page = await ctx.db.query("siteSerpPages").withIndex("by_keyword_place_day", (q) => q.eq("keyword", row.keyword).eq("locationCode", build.locationCode).gte("day", from).lt("day", to)).order("desc").first();
-      if (!page) continue;
-      checked += 1;
-      if (!page.features.includes("ai_overview")) continue;
-      shown += 1;
-      if (page.aiOverviewDomains.some((domain) => domain.replace(/^www\./, "").toLowerCase() === host)) quoting += 1;
-    }
-    return { checked, shown, quoting };
   },
 });
 

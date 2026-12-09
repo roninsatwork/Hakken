@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { carryMap, fittedFacts, topicKeywordFacts, topicPagePaths } from "./topicFacts";
+import { fittedFacts, topicKeywordFacts, topicPagePaths } from "./topicFacts";
 
 describe("a topic's facts for the specialist", () => {
   const rows = topicKeywordFacts({
@@ -47,36 +47,5 @@ describe("a topic's facts for the specialist", () => {
     const fitted = fittedFacts(facts, 100);
     expect(fitted.cut).toBe(true);
     expect(fitted.facts.keywords[0]?.sites.map((site) => site.host)).toEqual(["a", "b", "c"]);
-  });
-});
-
-describe("last month's map carried on", () => {
-  const keyword = (search: string, you: string | null = null) => ({ search, volume: 10, intent: "UNJUDGED" as const, you: you ? { place: 5, page: you } : null, sites: [], sc: null });
-  const base = { host: "ronins.co.uk", topic: "Apps", tracked: [], rankedOn: "2026-12-27", searchConsole: { from: "a", to: "b" }, crawledOn: "c", pages: [] };
-  const searches = ["app cost", "app price", "flutter app", "flutter developer", "react native app", "react native developer", "ios app", "android app", "app agency", "app company"];
-  const map = {
-    main: "/apps/",
-    subtopics: [
-      { id: "s1", name: "App cost", wants: "", keywords: [0, 1], page: { kind: "MAIN" as const, path: "/apps/" }, why: "" },
-      { id: "s2", name: "Flutter", wants: "", keywords: [2, 3], page: { kind: "NEW" as const, path: "/apps/flutter/" }, why: "" },
-      { id: "s3", name: "React Native", wants: "", keywords: [4, 5], page: { kind: "JOIN" as const, joins: "s2" }, why: "" },
-      { id: "s4", name: "Platforms", wants: "", keywords: [6, 7, 8, 9], page: { kind: "OWN" as const, path: "/platforms/" }, why: "" },
-    ],
-  };
-
-  test("each kept keyword keeps its subtopic, a new one joins the subtopic sharing its words, and a page made since is its own", () => {
-    const facts = { ...base, keywords: [...searches.slice(1).map((search) => keyword(search, search === "flutter app" ? "/apps/flutter" : null)), keyword("flutter app cost uk")] };
-    const carried = carryMap({ map, searches }, facts);
-    expect(carried?.added).toBe(1);
-    const byName = new Map(carried?.map.subtopics.map((sub) => [sub.name, sub.keywords.map((at) => facts.keywords[at]?.search)]));
-    expect(byName.get("App cost")).toEqual(["app price"]);
-    expect(byName.get("Flutter")).toEqual(["flutter app", "flutter developer", "flutter app cost uk"]);
-    expect(carried?.map.subtopics.find((sub) => sub.name === "Flutter")?.page).toEqual({ kind: "OWN", path: "/apps/flutter/" });
-  });
-
-  test("too much changed, or a page's subtopic emptied, maps afresh", () => {
-    expect(carryMap({ map, searches }, { ...base, keywords: searches.slice(2).map((search) => keyword(search)) })).toBeNull();
-    const fewer = { map: { ...map, subtopics: [...map.subtopics, { id: "s5", name: "Gone", wants: "", keywords: [10], page: { kind: "NEW" as const, path: "/gone/" }, why: "" }] }, searches: [...searches, "gone search"] };
-    expect(carryMap(fewer, { ...base, keywords: searches.map((search) => keyword(search)) })).toBeNull();
   });
 });

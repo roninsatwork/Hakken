@@ -3,16 +3,12 @@ import type { api } from "@/convex/_generated/api";
 
 /**
  * The figures Topical Authority's detail screens draw (the Topics canvas, `docs/plans/assets/insights-topics/main.tsx.txt`,
- * boards "subtopic", "subtopic2", "subtopic3", "keys", "missing", "pages", "keyword", "page", "yourpages" and
+ * boards "keys", "missing", "pages", "keyword", "page", "yourpages" and
  * "yourpage"), worked out from what the monthly build saved. Kept free of React so the tests read the same sums.
  */
 
 export type TopicDetail = NonNullable<FunctionReturnType<typeof api.topicScreens.topicDetail>>;
 export type SavedKeywordRow = FunctionReturnType<typeof api.topicScreens.topicKeywordRows>[number];
-export type Subtopic = TopicDetail["subtopics"][number];
-export type PlanRow = TopicDetail["plan"][number];
-export type Priority = PlanRow["priority"];
-export const PRIORITY_TONE = { HIGH: "warning", MEDIUM: "info", LOW: "neutral" } as const;
 
 /** A keyword as the canvas's tables read it: each website's place and page, by host, and yours and the best tracked one's apart. */
 export type KeyRow = {
@@ -26,15 +22,14 @@ export type KeyRow = {
   leaderPosition: number | null;
   leaderPage: string | null;
   at: Record<string, { position: number; page: string }>;
-  /** Its subtopic's key, and its topic's when the rows come from more than one topic. */
-  sub: string | null;
+  /** Its topic's key, when the rows come from more than one topic. */
   topicKey: string | null;
   /** Search Console's figures for you, and the two pages of yours that compete for it. */
   sc: { shown: number; position: number; page: string } | null;
   shared: { top: string; next: string } | null;
 };
 
-type Placed = { keyword: string; volume: number; subtopicKey: string | null; places: ReadonlyArray<{ site: number; position: number; page: string }>; topicKey?: string; sc?: KeyRow["sc"] };
+type Placed = { keyword: string; volume: number; places: ReadonlyArray<{ site: number; position: number; page: string }>; topicKey?: string; sc?: KeyRow["sc"] };
 
 /**
  * Saved keyword rows in the canvas's shape. `hosts` are the build's websites in order, the company's own first, as each
@@ -61,7 +56,6 @@ export function keyRowsOf(rows: readonly Placed[], hosts: readonly string[], sha
       leaderPosition: leader?.position ?? null,
       leaderPage: leader?.page ?? null,
       at,
-      sub: row.subtopicKey,
       topicKey: row.topicKey ?? null,
       sc: row.sc ?? null,
       shared: shares.get(row.keyword) ?? null,
@@ -142,69 +136,4 @@ export function topTracked(rows: readonly KeyRow[], tracked: readonly string[]):
   if (most === 0) return null;
   const top = counts.filter((entry) => entry.ranked === most);
   return { host: top[0].host, tied: top.length > 1 };
-}
-
-// ── A subtopic's page ──────────────────────────────────────────────────────
-
-/** A subtopic's plan row: the page of the plan answering it, its own or the one it joins. */
-export function planRowOf(detail: Pick<TopicDetail, "plan">, subtopic: Subtopic): PlanRow | null {
-  if (!subtopic.mapId) return null;
-  return detail.plan.find((row) => row.subtopics.includes(subtopic.mapId as string)) ?? null;
-}
-
-/** The subtopics a plan row answers, by their keys. */
-export function rowSubtopics(detail: Pick<TopicDetail, "subtopics">, row: PlanRow): Subtopic[] {
-  return row.subtopics.map((id) => detail.subtopics.find((subtopic) => subtopic.mapId === id)).filter((subtopic): subtopic is Subtopic => !!subtopic);
-}
-
-/** Your pages in the topic linking to a page from their words, the menu left out, each counted once. */
-export function pagesLinkingTo(detail: Pick<TopicDetail, "parts" | "build">, path: string): number {
-  const own = detail.build.sites[0]?.websiteId;
-  const links = detail.parts.find((part) => part.websiteId === own)?.links ?? [];
-  const to = samePage(path);
-  return new Set(links.filter((link) => samePage(link.to) === to && samePage(link.from) !== to).map((link) => samePage(link.from))).size;
-}
-
-// ── Pages named in a brief ─────────────────────────────────────────────────
-
-/** A page named in the specialist's words: a website's address with its path, or a path alone. */
-const ADDRESS = /((?:[a-z0-9-]+\.)+[a-z]{2,}\/[a-z0-9\-/]*|(?<![\w.])\/[a-z0-9][a-z0-9\-/]*)/gi;
-
-/** Words with the pages named in them picked out, so each opens its page: nothing hidden. */
-export function splitAddresses(text: string): Array<{ text: string; address: boolean }> {
-  return text.split(ADDRESS).map((part, at) => ({ text: part, address: at % 2 === 1 })).filter((part) => part.text !== "");
-}
-
-/** Where a page named in a brief opens: a new page of the plan opens its subtopic's brief, any other page its own page. */
-export type NamedPage = { host: string; path: string } | { subtopic: string };
-
-export function namedPage(name: string, args: { own: string; hosts: readonly string[]; detail: Pick<TopicDetail, "plan" | "subtopics">; rows: readonly KeyRow[] }): NamedPage {
-  const slash = name.indexOf("/");
-  if (slash > 0) {
-    const host = name.slice(0, slash);
-    return { host: args.hosts.find((each) => sameHost(each, host)) ?? host, path: name.slice(slash) || "/" };
-  }
-  const page = samePage(name);
-  const fresh = args.detail.plan.find((row) => row.kind === "NEW" && samePage(row.path) === page);
-  const freshSubtopic = fresh ? rowSubtopics(args.detail, fresh)[0] : null;
-  if (freshSubtopic) return { subtopic: freshSubtopic.key };
-  const yours = args.rows.some((row) => row.yourPage !== null && samePage(row.yourPage) === page) || args.detail.plan.some((row) => row.kind !== "NEW" && samePage(row.path) === page);
-  if (!yours) {
-    for (const row of args.rows) {
-      for (const [host, at] of Object.entries(row.at)) if (host !== args.own && samePage(at.page) === page) return { host, path: name };
-    }
-  }
-  return { host: args.own, path: name };
-}
-
-// ── Names in a sentence ────────────────────────────────────────────────────
-
-/** Names that keep their capital in a sentence, as the canvas kept them (`shortWords`). */
-const PROPER = /^(Android|Flutter|React|iOS|iPhone|iPad|Apple|Google|Microsoft|Amazon|WordPress|Shopify|Magento|Laravel|Swift|Kotlin|London|UK|AI|SEO)\b/;
-
-/** A subtopic's name inside a sentence: lower case, but names stay as they are ("web app development", "Flutter app development"). */
-export function inSentence(name: string): string {
-  const first = name.split(/\s+/)[0] ?? "";
-  if (PROPER.test(name) || /[A-Z]/.test(first.slice(1))) return name;
-  return name.charAt(0).toLowerCase() + name.slice(1);
 }

@@ -115,8 +115,6 @@ export type KeywordLinks = {
   keyword: (row: KeyRow) => string;
   /** The tracked website in the best place, opening its page. */
   leader: (row: KeyRow) => string | null;
-  /** The keyword's subtopic, by name, opening its brief. */
-  subtopic: (row: KeyRow) => { name: string; href: string } | null;
 };
 
 type KeywordSort = "keyword" | "volume" | "you" | "best";
@@ -132,16 +130,16 @@ type TopicKeywordsProps = {
   title: string;
   links: KeywordLinks;
   filtered?: boolean;
-  /** The last column: the keyword's subtopic, what to do, or the page the tracked website in the best place ranks with. */
-  last?: "sub" | "page" | "todo";
+  /** The last column: what to do, or the page the tracked website in the best place ranks with. */
+  last?: "page" | "todo";
   id?: string;
   /** Search Console's dates, when its figures are in the rows. */
   searchConsole?: { from: string; to: string } | null;
 };
 
 /**
- * A screen ending in a topic's keywords: its header, its figures and charts, then the keywords. The keywords pages, a
- * subtopic's and your page's are all built this way, as the canvas drew them.
+ * A screen ending in a topic's keywords: its header, its figures and charts, then the keywords. The keywords pages and
+ * your page's are built this way, as the canvas drew them.
  */
 export function KeywordsScreen({ header, children, keywords }: { header: ComponentProps<typeof DetailHeader>; children?: ReactNode; keywords: TopicKeywordsProps }) {
   return (
@@ -154,10 +152,10 @@ export function KeywordsScreen({ header, children, keywords }: { header: Compone
 }
 
 /**
- * A topic's keywords, shared by its keywords pages, a subtopic's and your page's. Where you stand on each: two of your
+ * A topic's keywords, shared by its keywords pages and your page's. Where you stand on each: two of your
  * pages compete for it, a near miss, missing, or the rest you rank for. A keyword shows while any of its own is ticked.
  */
-function TopicKeywords({ list, title, links, filtered = true, last = "sub", id, searchConsole }: TopicKeywordsProps) {
+function TopicKeywords({ list, title, links, filtered = true, last = "page", id, searchConsole }: TopicKeywordsProps) {
   const t = useTranslations("insights.topics.detail.table");
   const present = STANDINGS.filter((standing) => list.some((row) => standingsOf(row).includes(standing)));
   const [shown, setShown] = useState<Standing[]>(present);
@@ -168,9 +166,7 @@ function TopicKeywords({ list, title, links, filtered = true, last = "sub", id, 
   const pager = useSitePager(sorted);
   const lastColumn: DataTableColumn<KeyRow> = last === "todo"
     ? { key: "todo", header: head(t("todo"), t("todoHover")), className: NARROW, cell: (row) => { const todo = todoOf(row); return <StatusLabel tone={TODO_TONE[todo]}>{t(todo)}</StatusLabel>; } }
-    : last === "sub"
-      ? { key: "sub", header: head(t("subtopic"), t("subtopicHover")), className: NARROW, cell: (row) => { const sub = links.subtopic(row); return sub ? <RecordLinkCell href={sub.href}>{sub.name}</RecordLinkCell> : quietDash(t("noSubtopic")); } }
-      : { key: "page", header: head(t("theirPage"), t("theirPageHover")), className: "w-[26%] max-w-0", cell: (row) => { const href = links.leader(row); return row.leaderPage && href ? <PageLink href={href}>{row.leaderPage}</PageLink> : quietDash(t("noTracked")); } };
+    : { key: "page", header: head(t("theirPage"), t("theirPageHover")), className: "w-[26%] max-w-0", cell: (row) => { const href = links.leader(row); return row.leaderPage && href ? <PageLink href={href}>{row.leaderPage}</PageLink> : quietDash(t("noTracked")); } };
   return (
     <div id={id}>
       <DataTable
@@ -189,7 +185,7 @@ function TopicKeywords({ list, title, links, filtered = true, last = "sub", id, 
           { key: "volume", header: head(t("volume"), t("volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
           { key: "you", header: head(t("you"), t("youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.you === null ? "–" : String(row.you), row.you === null) },
           { key: "best", header: head(t("best"), t("bestHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.leaderPosition === null ? "–" : String(row.leaderPosition), row.leaderPosition === null) },
-          // Who has their best place, on every table: the subtopic's named no website (8 December 2026).
+          // Who has their best place, on every table (8 December 2026).
           { key: "who", header: head(t("who"), t("whoHover")), className: NARROW, cell: (row: KeyRow) => { const href = links.leader(row); return row.leader && href ? <RecordLinkCell href={href}>{row.leader}</RecordLinkCell> : quietDash(t("noTracked")); } },
           lastColumn,
         ]}

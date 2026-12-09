@@ -171,121 +171,16 @@ export function trackedPageLines(facts: TopicFacts, most = 6): string {
 export const PAGE_KINDS = ["MAIN", "OWN", "NEW", "JOIN", "LEAVE"] as const;
 export type PageKind = (typeof PAGE_KINDS)[number];
 
-export const MAP_FORMAT = [
-  "First, map the topic. Reply with only JSON: {\"main\": the main page's address, \"subtopics\": [ ... ]}. Each subtopic:",
-  "{\"id\": \"s1\", \"s2\" and so on,",
-  " \"name\": its name in the words people search with, at most 6 words,",
-  " \"wants\": what the person searching wants, at most 12 words,",
-  " \"keywords\": the ids of its keywords, such as [\"k1\", \"k7\"],",
-  " \"page\": {\"kind\": \"MAIN\", \"path\": the main page's address} or {\"kind\": \"OWN\", \"path\": a page of the website's from its list} or {\"kind\": \"NEW\", \"path\": a new address} or {\"kind\": \"JOIN\", \"joins\": the id of the subtopic whose page answers it too} or {\"kind\": \"LEAVE\"},",
-  " \"why\": one sentence on why that page, naming the tracked website's page it is set against where one ranks}.",
-  "Every keyword id goes in exactly one subtopic. Exactly one subtopic is MAIN. A page of the website is the page of one subtopic at most: a subtopic it should answer too JOINs that subtopic.",
-  "A new address is lower case words joined by hyphens between slashes, beneath the page it belongs to where that helps, and is never the address of a page the website has. LEAVE is for keywords the business shouldn't chase: off the subject, or a city where it has no office.",
-].join("\n");
-
+/**
+ * A topic's plan in the map's shape. Since 9 December 2026 it holds one entry, the topic's one page with every keyword
+ * (`topicOnePage.onePageMap`). Builds made before split a topic into subtopics, each with a page of its own.
+ */
 export type Subtopic = { id: string; name: string; wants: string; keywords: number[]; page: { kind: PageKind; path?: string; joins?: string }; why: string };
 export type TopicMap = { main: string; subtopics: Subtopic[] };
 
-const NEW_ADDRESS = /^\/[a-z0-9]+(?:-[a-z0-9]+)*(?:\/[a-z0-9]+(?:-[a-z0-9]+)*)*\/$/;
 const text = (value: unknown, most: number) => (typeof value === "string" ? value.trim().slice(0, most) : "");
 
-/** Subtopics one topic's map holds at most: a map has about a dozen, and every screen reads up to this many. */
-export const MOST_SUBTOPICS = 40;
 
-/**
- * The map read and checked: every keyword placed once, one main page, a page of the website's used once, a new address
- * well made and new, and a JOIN that leads to a page. Faults are said so the specialist can be asked again with them.
- */
-export function checkMap(answer: unknown, facts: TopicFacts): { map: TopicMap | null; faults: string[] } {
-  const faults: string[] = [];
-  const raw = answer as { main?: unknown; subtopics?: unknown } | null;
-  if (!raw || typeof raw !== "object" || !Array.isArray(raw.subtopics) || raw.subtopics.length === 0) return { map: null, faults: ["The answer has no subtopics."] };
-  if (raw.subtopics.length > MOST_SUBTOPICS) return { map: null, faults: [`The answer has ${raw.subtopics.length} subtopics: write ${MOST_SUBTOPICS} at most, joining the smallest.`] };
-  const yours = sitePages(facts);
-  const main = typeof raw.main === "string" ? samePage(raw.main.trim()) : "";
-  const placed = new Map<number, string>();
-  const subtopics: Subtopic[] = [];
-  const ids = new Set<string>();
-  for (const item of raw.subtopics as Array<Record<string, unknown>>) {
-    const id = text(item?.id, 12);
-    if (!/^s\d+$/.test(id) || ids.has(id)) {
-      faults.push(`A subtopic's id "${id}" is missing, not like "s1" or used twice.`);
-      continue;
-    }
-    ids.add(id);
-    const name = text(item.name, 80);
-    if (!name) faults.push(`${id} has no name.`);
-    const keywords: number[] = [];
-    for (const key of Array.isArray(item.keywords) ? item.keywords : []) {
-      const at = typeof key === "string" && /^k\d+$/.test(key) ? Number(key.slice(1)) - 1 : -1;
-      if (at < 0 || at >= facts.keywords.length) {
-        faults.push(`${id} names a keyword id that isn't in the list: ${String(key)}.`);
-        continue;
-      }
-      if (placed.has(at)) {
-        faults.push(`${keywordId(at)} is in both ${placed.get(at)} and ${id}: put it in one.`);
-        continue;
-      }
-      placed.set(at, id);
-      keywords.push(at);
-    }
-    if (keywords.length === 0) faults.push(`${id} has no keywords.`);
-    const page = (item.page ?? {}) as { kind?: unknown; path?: unknown; joins?: unknown };
-    const kind = PAGE_KINDS.find((known) => known === page.kind);
-    if (!kind) {
-      faults.push(`${id}'s page kind isn't one of ${PAGE_KINDS.join(", ")}.`);
-      continue;
-    }
-    const path = typeof page.path === "string" ? samePage(page.path.trim()) : undefined;
-    const joins = typeof page.joins === "string" ? page.joins.trim() : undefined;
-    subtopics.push({ id, name, wants: text(item.wants, 120), keywords, page: { kind, ...(path ? { path } : {}), ...(joins ? { joins } : {}) }, why: text(item.why, 400) });
-  }
-  const missing = facts.keywords.map((_, at) => at).filter((at) => !placed.has(at));
-  if (missing.length > 0) faults.push(`These keyword ids are in no subtopic: ${missing.slice(0, 60).map(keywordId).join(", ")}${missing.length > 60 ? ` and ${missing.length - 60} more` : ""}.`);
-  const mains = subtopics.filter((sub) => sub.page.kind === "MAIN");
-  if (mains.length !== 1) faults.push(`Exactly one subtopic must be MAIN, and ${mains.length} are.`);
-  if (mains[0] && mains[0].page.path !== main) faults.push(`The MAIN subtopic's address must be the main page, ${main || "which is missing"}.`);
-  const used = new Map<string, string>();
-  for (const sub of subtopics) {
-    const { kind, path, joins } = sub.page;
-    if (kind === "MAIN" || kind === "OWN" || kind === "NEW") {
-      if (!path) {
-        faults.push(`${sub.id} needs its page's address.`);
-        continue;
-      }
-      if (used.has(path)) faults.push(`${path} is the page of both ${used.get(path)} and ${sub.id}: one JOINs the other.`);
-      used.set(path, sub.id);
-      if (kind === "OWN" && !yours.has(path)) faults.push(`${sub.id}'s page ${path} isn't on the website's list: use NEW for a page it doesn't have.`);
-      if (kind === "NEW" && yours.has(path)) faults.push(`${sub.id}'s new address ${path} is a page the website already has: use OWN.`);
-      if ((kind === "NEW" || (kind === "MAIN" && !yours.has(path))) && !NEW_ADDRESS.test(path)) faults.push(`${sub.id}'s new address ${path} must be lower case words joined by hyphens between slashes.`);
-    }
-    if (kind === "JOIN") {
-      const host = subtopics.find((other) => other.id === joins);
-      if (!host || host.id === sub.id || !["MAIN", "OWN", "NEW"].includes(host.page.kind)) faults.push(`${sub.id} JOINs "${joins ?? ""}", which isn't a subtopic with a page of its own.`);
-    }
-    if (!sub.why) faults.push(`${sub.id} has no reason.`);
-  }
-  return { map: faults.length === 0 || subtopics.length > 0 ? { main, subtopics } : null, faults };
-}
-
-/** The subtopic code makes for keywords the specialist didn't place: left out, and given no brief. */
-export const NOT_PLACED = "Not placed";
-
-/**
- * The best map the specialist gave, made whole where code can: a keyword it left out joins a subtopic named for it,
- * left out, so every keyword is still counted. Null when the map is broken in a way code can't mend.
- */
-export function settleMap(map: TopicMap | null, faults: readonly string[], facts: TopicFacts): { map: TopicMap; mended: number } | null {
-  if (!map) return null;
-  const mendable = faults.every((fault) => fault.startsWith("These keyword ids are in no subtopic") || / is in both /.test(fault) || / names a keyword id that isn't in the list/.test(fault));
-  if (!mendable) return null;
-  const placed = new Set(map.subtopics.flatMap((sub) => sub.keywords));
-  const left = facts.keywords.map((_, at) => at).filter((at) => !placed.has(at));
-  if (left.length > facts.keywords.length / 10) return null;
-  if (left.length === 0) return { map, mended: 0 };
-  const id = `s${map.subtopics.length + 1}`;
-  return { map: { ...map, subtopics: [...map.subtopics, { id, name: NOT_PLACED, wants: "", keywords: left, page: { kind: "LEAVE" }, why: "The specialist didn't place these keywords." }] }, mended: left.length };
-}
 
 // ── What code works out from the map ───────────────────────────────────────
 
@@ -369,10 +264,10 @@ export function firstPage(keywords: readonly number[], facts: TopicFacts): { hos
 export const fact = (key: string, value: number, label: string, source: Fact["source"] = "market", unit: Fact["unit"] = "count"): Fact => ({ key, value, unit, source, label });
 
 /**
- * Every figure the advice may name, each by its key: the topic's, each website's, each page's and each subtopic's.
- * Worked out by code from the facts and the map, so a figure in the advice is always one Hakken holds.
+ * Every figure a brief may name, each by its key: the topic's, each website's and its page's. Worked out by code from
+ * the facts, so a figure in a brief is always one Hakken holds.
  */
-export function adviceFacts(map: TopicMap, rows: readonly PageRow[], facts: TopicFacts): Fact[] {
+export function adviceFacts(_map: TopicMap, rows: readonly PageRow[], facts: TopicFacts): Fact[] {
   const out: Fact[] = [];
   const all = facts.keywords.map((_, at) => at);
   // Each search counted once, however many ways it's spelled among the keywords (`searchFamilies.ts`).
@@ -430,40 +325,12 @@ export function adviceFacts(map: TopicMap, rows: readonly PageRow[], facts: Topi
       );
     }
   }
-  for (const sub of map.subtopics) {
-    out.push(
-      fact(`${sub.id}.keywords`, sub.keywords.length, `keywords in the subtopic ${sub.name}`),
-      fact(`${sub.id}.searches`, volume(sub.keywords), `searches a month on ${sub.name}'s keywords`),
-      fact(`${sub.id}.missing`, sub.keywords.filter((at) => isMissing(facts.keywords[at])).length, `of ${sub.name}'s keywords a tracked website ranks for and the website doesn't`),
-      fact(`${sub.id}.missed`, missedOf(sub.keywords, facts), `searches a month on those keywords`),
-    );
-  }
   return out;
 }
 
-/** The map, the pages and the figures as the specialist reads them for the advice. */
-export function mapLines(map: TopicMap, rows: readonly PageRow[], facts: TopicFacts): string {
-  const subs = new Map(map.subtopics.map((sub) => [sub.id, sub]));
-  const searches = (keywords: readonly number[]) => keywords.map((at) => `${keywordId(at)} "${facts.keywords[at].search}"`).join(", ");
-  const pages = rows.map((row) => [
-    `${row.id} ${row.path} | ${row.kind === "MAIN" ? "the main page" : row.kind === "OWN" ? "a page the website has" : "a new page"} | ${row.priority.toLowerCase()} priority`,
-    `  set against: ${row.theirs ? `${row.theirs.host}${row.theirs.page}, the tracked website's page that ranks for the most of them` : "no tracked website ranks for these"}`,
-    ...(() => {
-      const leader = firstPage(row.keywords, facts);
-      return leader ? [`  first for the most of them: ${leader.host}${leader.page}`] : [];
-    })(),
-    ...row.subtopics.map((id) => {
-      const sub = subs.get(id) as Subtopic;
-      return `  ${id} ${sub.name} (${sub.page.kind === "JOIN" ? "joins this page" : "its own"}) | wants: ${sub.wants} | why: ${sub.why} | keywords: ${searches(sub.keywords)}`;
-    }),
-  ].join("\n"));
-  const left = map.subtopics.filter((sub) => sub.page.kind === "LEAVE").map((sub) => `${sub.id} ${sub.name} | why: ${sub.why} | keywords: ${searches(sub.keywords)}`);
-  return [`The main page: ${map.main}`, "The pages, most at stake first:", ...pages, ...(left.length ? ["Left out:", ...left] : [])].join("\n");
-}
+// ── How it writes ──────────────────────────────────────────────────────────
 
-// ── The second answer: the advice ──────────────────────────────────────────
-
-/** How every paragraph the specialist writes is written, in the advice and in each page's brief. */
+/** How every paragraph the specialist writes is written, in a group's What to do and in each topic's brief. */
 export const WRITING_RULES = [
   "Every paragraph is 4 to 6 sentences at a reading age of 12 or under: short sentences and plain words.",
   "Name figures only by their keys in double square brackets, such as [[p1.missing]]: never type a number. Places on Google are said in words, such as \"4th to 15th\" or \"the top 3\". Name a page by its address and a keyword in quotation marks as people search it.",
@@ -483,15 +350,10 @@ export const WRITING_RULES = [
   "Use one name for each thing: \"your website\", \"the main page\", \"tracked websites\". Search Console's place is an average, so say \"4th to 15th on average\". Call a page a child page only when its address sits beneath the main page's. Don't say the same figure twice in one paragraph.",
 ];
 
-export const ADVICE_FORMAT = [
-  "Then write the advice. Reply with only JSON: {\"stand\": [ ... ], \"steps\": [ ... ], \"pages\": [ ... ]}.",
-  "\"stand\": one or two paragraphs on where the website stands in the topic against its tracked websites.",
-  "\"steps\": What to do, in the order to do it, 5 to 12 steps. Each step: {\"title\": at most 10 words saying what to do and where, \"page\": the id of the page it is about (\"p1\") or null, \"paragraphs\": 2 to 4 paragraphs}. One step for each page that needs work, the most at stake first. Then one for what to leave out, if anything is left out. Then one for the links between the pages. Then one for how to tell it is working.",
-  "\"pages\": one for each page: {\"page\": \"p1\", \"target\": the id of the keyword the page is built round, from the keywords listed for that page, \"why\": one sentence on what the page must do}.",
-  "Each step says what to change, on which page, and against which tracked website's page.",
-  ...WRITING_RULES,
-].join("\n");
-
+/**
+ * What a brief agrees with: the keyword each page is built round. Code sets it since 9 December 2026, the topic's most
+ * searched keyword, so `stand` and `steps` are empty; the topic advice that wrote them went with the subtopics.
+ */
 export type AdviceStep = { title: string; page: string | null; paragraphs: string[] };
 export type Advice = { stand: string[]; steps: AdviceStep[]; pages: Array<{ page: string; path: string; target: string; why: string }> };
 
@@ -602,98 +464,20 @@ function readStep(item: Record<string, unknown> | undefined, where: string, line
   return { title: fill(title), paragraphs: paragraphs.map(fill), faults, whole, raw: { title, paragraphs } };
 }
 
-/** The advice as the model gave it, tidied, its figures still keys: what its lines are mended in and checked again. */
-export type AdviceAnswer = { stand: string[]; steps: Array<{ title: string; page: unknown; paragraphs: string[] }>; pages: Array<Record<string, unknown>> };
-
-/**
- * The advice checked: `faults` is every fault, `whole` those no one line can mend (too few steps, a page with no step),
- * which have it asked for again whole, and `lines` each line at fault, which alone are asked for again (`mendPrompt`).
- */
-export type AdviceChecked = { advice: Advice | null; faults: string[]; whole: string[]; lines: LineFault[]; raw: AdviceAnswer | null };
-
-/**
- * The advice read and checked, every figure filled in from its key: the faults are said so the specialist can be
- * asked again with them, and the advice is kept with its keys showing wherever a figure isn't held.
- */
-export function checkAdvice(answer: unknown, rows: readonly PageRow[], facts: TopicFacts, held: ReadonlyMap<string, Fact>): AdviceChecked {
-  const raw = answer as { stand?: unknown; steps?: unknown; pages?: unknown } | null;
-  if (!raw || typeof raw !== "object" || !Array.isArray(raw.steps)) return { advice: null, faults: ["The answer has no steps."], whole: ["The answer has no steps."], lines: [], raw: null };
-  const faults: string[] = [];
-  const whole: string[] = [];
-  const lines: LineFault[] = [];
-  const structure = (fault: string) => {
-    faults.push(fault);
-    whole.push(fault);
-  };
-  const fill = (line: string) => fillFacts(line, held).text;
-  const searches = new Set(facts.keywords.map((row) => row.search.toLowerCase().trim()));
-  const isHeld = heldAddresses(facts, rows.map((row) => row.path));
-  const lineFaultsOf = keeping((where, line, paragraph) => [...lineFaults(where, line, held, paragraph, searches), ...addressFaults(where, line, isHeld)], lines);
-  const stand = (Array.isArray(raw.stand) ? raw.stand : []).map((line) => text(line, 2000)).filter(Boolean);
-  if (stand.length < 1 || stand.length > 2) structure(`"stand" has ${stand.length} paragraphs: write 1 or 2.`);
-  stand.forEach((line, at) => faults.push(...lineFaultsOf(`Where you stand, paragraph ${at + 1}`, line, true)));
-  const ids = new Set(rows.map((row) => row.id));
-  const steps: AdviceStep[] = [];
-  const written: AdviceAnswer["steps"] = [];
-  const items = raw.steps as Array<Record<string, unknown>>;
-  if (items.length < 5 || items.length > 12) structure(`There are ${items.length} steps: write 5 to 12.`);
-  items.forEach((item, at) => {
-    const where = `Step ${at + 1}`;
-    const step = readStep(item, where, lineFaultsOf, fill);
-    faults.push(...step.faults);
-    whole.push(...step.whole);
-    const page = typeof item?.page === "string" && ids.has(item.page) ? item.page : null;
-    if (typeof item?.page === "string" && !ids.has(item.page)) structure(`${where} is about a page id that isn't held: ${item.page}.`);
-    steps.push({ title: step.title, page, paragraphs: step.paragraphs });
-    written.push({ title: step.raw.title, page: item?.page ?? null, paragraphs: step.raw.paragraphs });
-  });
-  for (const row of rows) if (row.kind !== "MAIN" && !steps.some((step) => step.page === row.id)) structure(`No step is about ${row.id} ${row.path}.`);
-  const listed = (Array.isArray(raw.pages) ? raw.pages : []).filter((entry): entry is Record<string, unknown> => !!entry && typeof entry === "object");
-  const pages: Advice["pages"] = [];
-  for (const row of rows) {
-    const item = listed.find((entry) => entry.page === row.id);
-    const target = typeof item?.target === "string" && /^k\d+$/.test(item.target) ? Number(item.target.slice(1)) - 1 : -1;
-    if (!item) structure(`"pages" has nothing for ${row.id}.`);
-    else if (!row.keywords.includes(target)) structure(`${row.id}'s target must be one of its own keywords' ids.`);
-    const why = text(item?.why, 400);
-    if (item && why) faults.push(...lineFaultsOf(`${row.id}'s why`, why, false));
-    pages.push({ page: row.id, path: row.path, target: target >= 0 && target < facts.keywords.length ? facts.keywords[target].search : "", why: fill(why) });
-  }
-  return { advice: { stand: stand.map(fill), steps, pages }, faults, whole, lines, raw: { stand, steps: written, pages: listed } };
-}
-
-/** Each line of the advice as written, by where its checks name it, and how to put new words in its place. */
-function adviceSlots(answer: AdviceAnswer): Map<string, (words: string) => void> {
-  const slots = new Map<string, (words: string) => void>();
-  answer.stand.forEach((_, at) => slots.set(`Where you stand, paragraph ${at + 1}`, (words) => { answer.stand[at] = words; }));
-  answer.steps.forEach((step, at) => {
-    slots.set(`Step ${at + 1}'s title`, (words) => { step.title = words; });
-    step.paragraphs.forEach((_, line) => slots.set(`Step ${at + 1}, paragraph ${line + 1}`, (words) => { step.paragraphs[line] = words; }));
-  });
-  for (const entry of answer.pages) if (typeof entry.page === "string") slots.set(`${entry.page}'s why`, (words) => { entry.why = words; });
-  return slots;
-}
-
-/** The advice as written with each mended line in its place: nothing else moves. */
-export function mendAdvice(answer: AdviceAnswer, fixes: ReadonlyMap<string, string>): AdviceAnswer {
-  const copy = JSON.parse(JSON.stringify(answer)) as AdviceAnswer;
-  const slots = adviceSlots(copy);
-  for (const [where, words] of fixes) slots.get(where)?.(words);
-  return copy;
-}
-
-// ── The third answer: each page's brief ────────────────────────────────────
+// ── A topic's brief ────────────────────────────────────────────────────────
 
 // Anthony, 6 December 2026, on the briefs' What to do: "the paragraphs are still not there … when i have asked for that
-// many times", then "its a standard component we can re-use we need to fix it across everything". Every page of the plan
-// and every subtopic left out gets its own steps, each opening to 2 to 4 paragraphs, written by the specialist.
+// many times", then "its a standard component we can re-use we need to fix it across everything". A topic's page gets its
+// own steps, each opening to 2 to 4 paragraphs, written by the specialist.
 export const BRIEF_FORMAT = [
-  "Last, write each page's brief: what to do on that page, step by step, for someone who has never done it. Reply with only JSON: {\"briefs\": [{\"for\": the brief's id, such as \"p1\" or \"s9\", \"steps\": [ ... ]}]}, one for each brief asked for.",
+  "Write the brief for the topic's page: what to do on that page, step by step, for someone who has never done it. Reply with only JSON: {\"briefs\": [{\"for\": the brief's id, such as \"p1\", \"steps\": [ ... ]}]}, one for each brief asked for.",
+  // Anthony, 9 December 2026: "we delete the sub sub topics altogether". A topic is one page.
+  "The topic is one page. Cover all of it on that page, and never plan more pages for it.",
   "Each brief has 4 to 6 steps, in the order to do them. Each step: {\"title\": at most 10 words saying what to do, \"paragraphs\": 2 to 4 paragraphs}. Each paragraph says what to do, where on the page, why it helps and how to do it well, with this page's own keywords, figures and pages.",
   "A new page's brief starts with whether to make it at all, which is only if the business offers what it is about. A page the website has starts with what the page is for and what it needs.",
-  "Then cover what applies to the page. That is the keyword to build it round and where it goes (the title, the main heading and the first lines), the keywords to add grouped by what the person searching wants, and the keywords Search Console has it 4th to 15th for on average. Then the proof only the business can give (its own work, clients and results), the links between it, the main page and the plan's other pages, and what to learn from the tracked website's page set against it without copying it. Last, how to tell it is working from Visibility's monthly check and Search Console.",
-  "A subtopic left out gets a brief too. It says why the subtopic has no page for now, what would make a page right and what to do meanwhile. A city page is right only where the business has an office or clients in that city. Google's spam rules count pages made only to catch each city's searches as doorway pages.",
-  "Agree with the topic's advice about the page. Build the page round the target keyword the advice gave it, and never round another. Add to the advice and never go against it. Each step gives something no other step in the brief gives.",
+  "Then cover what applies to the page. That is the keyword to build it round and where it goes (the title, the main heading and the first lines), the keywords to add grouped by what the person searching wants, and the keywords Search Console has it 4th to 15th for on average. Then the proof only the business can give (its own work, clients and results), the links to it from the website's other pages that rank for the topic, and what to learn from the tracked website's page set against it without copying it. Last, how to tell it is working from Visibility's monthly check and Search Console.",
+  "A city's keywords belong on the page only where the business has an office or clients in that city. Google's spam rules count pages made only to catch each city's searches as doorway pages.",
+  "Build the page round its target keyword, and never round another. Each step gives something no other step in the brief gives.",
   // The first briefs (6 December 2026): four built their page round another keyword than the plan's target, and one said
   // "none of the tracked websites has a dedicated page for DIY app software", where only the pages that rank are known.
   // The fresh reader's untrue lines in the first briefs: "shows its iPhone and iOS work" and "explains its process" of
@@ -703,7 +487,7 @@ export const BRIEF_FORMAT = [
 ].join("\n");
 
 export type BriefStep = { title: string; paragraphs: string[] };
-/** A brief for a page of the plan ("p1") or for a subtopic left out ("s9"). */
+/** A brief for a topic's page ("p1"). Builds made before 9 December 2026 also briefed a subtopic left out ("s9"). */
 export type Brief = { for: string; path: string | null; steps: BriefStep[] };
 export type BriefFor = { id: string; kind: "MAIN" | "OWN" | "NEW" | "LEAVE"; path: string | null; keywords: number[]; subtopics: string[] };
 
@@ -711,7 +495,6 @@ export type BriefFor = { id: string; kind: "MAIN" | "OWN" | "NEW" | "LEAVE"; pat
 export function briefsFor(map: TopicMap, rows: readonly PageRow[]): BriefFor[] {
   return [
     ...rows.map((row): BriefFor => ({ id: row.id, kind: row.kind, path: row.path, keywords: row.keywords, subtopics: row.subtopics })),
-    ...map.subtopics.filter((sub) => sub.page.kind === "LEAVE" && sub.name !== NOT_PLACED).map((sub): BriefFor => ({ id: sub.id, kind: "LEAVE", path: null, keywords: sub.keywords, subtopics: [sub.id] })),
   ];
 }
 
@@ -720,12 +503,13 @@ export function briefFacts(facts: TopicFacts): Fact[] {
   return facts.keywords.flatMap((row, at) => (row.volume === null ? [] : [fact(`${keywordId(at)}.searches`, row.volume, `searches a month on "${row.search}"`)]));
 }
 
-export const KIND_WORDS = { MAIN: "the main page", OWN: "a page the website has", NEW: "a new page" } as const;
+/** A page's kind in an outline. MAIN is the topic's page the website has; builds before 9 December 2026 also planned OWN pages. */
+export const KIND_WORDS = { MAIN: "the topic's page, which the website has", OWN: "a page the website has", NEW: "a new page" } as const;
 
 /**
  * What code adds to each brief's outline from the month's saved reads (topical-authority-cheap-plan-2026-12-08.md, item
- * 5): Google's questions on each subtopic's keywords, by the subtopic's id in the map, and the headings on the tracked
- * websites' pages set against it, by `pageKeyOf`.
+ * 5): Google's questions on the page's keywords, by the id of its entry in the map ("s1"), and the headings on the
+ * tracked websites' pages set against it, by `pageKeyOf`.
  */
 export type BriefExtras = { questions: ReadonlyMap<string, readonly string[]>; headings: ReadonlyMap<string, readonly string[]> };
 export const NO_EXTRAS: BriefExtras = { questions: new Map(), headings: new Map() };
@@ -737,8 +521,6 @@ export const pageKeyOf = (host: string, page: string) => `${host.toLowerCase().r
 export const OUTLINE_KEYWORDS = 12;
 const OUTLINE_QUESTIONS = 8;
 const OUTLINE_HEADINGS = 15;
-/** How much of what the topic's advice says about a page its brief reads: enough to agree with it. */
-const ADVICE_SAID_CHARS = 320;
 
 const ordinal = (place: number) => `${place}${place % 100 >= 11 && place % 100 <= 13 ? "th" : place % 10 === 1 ? "st" : place % 10 === 2 ? "nd" : place % 10 === 3 ? "rd" : "th"}`;
 
@@ -764,7 +546,7 @@ function outlineLine(facts: TopicFacts, at: number): string {
 }
 
 /**
- * The prompt for some of the briefs, each an outline code built: the page, what the topic's advice says about it, its
+ * The prompt for some of the briefs, each an outline code built: the page, the keyword it's built round, its
  * figures, the keywords to cover, Google's questions on them and the headings on the tracked website's page set against
  * it. Never every keyword, and never the articles: a brief's prompt was 110,000 to 118,000 tokens a try until 8 December
  * 2026, most of it the Reading room articles and every keyword of a page listed whole.
@@ -778,9 +560,6 @@ export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Adv
     const row = rows.find((entry) => entry.id === want.id);
     const planned = advice.pages.find((entry) => entry.page === want.id);
     const parts = want.subtopics.map((id) => subs.get(id)).filter((sub): sub is Subtopic => !!sub);
-    const quoted = want.keywords.map((at) => `"${facts.keywords[at].search.toLowerCase()}"`);
-    // What the topic's advice says about it: its own steps, or for a subtopic left out the steps that name its keywords.
-    const said = advice.steps.filter((step) => (row ? step.page === row.id : step.page === null && quoted.some((search) => [step.title, ...step.paragraphs].join(" ").toLowerCase().includes(search))));
     const crawl = row ? audit.get(row.path) : undefined;
     const leader = firstPage(want.keywords, facts);
     const keys = new Set([`${want.id}.`, ...want.subtopics.map((id) => `${id}.`)]);
@@ -797,16 +576,12 @@ export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Adv
     });
     for (const page of against) hosts.add(page.host);
     return [
-      `Brief ${want.id}: ${row ? `${row.path} | ${KIND_WORDS[row.kind]} | ${row.priority.toLowerCase()} priority` : "a subtopic left out, with no page for now"}`,
+      `Brief ${want.id}: ${row ? `${row.path} | ${KIND_WORDS[row.kind]}` : "keywords left out, with no page for now"}`,
       ...(row ? [`  set against: ${row.theirs ? `${row.theirs.host}${row.theirs.page}, the tracked website's page that ranks for the most of them` : "no tracked website ranks for these"}`] : []),
-      ...(planned?.target ? [`  its target keyword, from the topic's advice: "${planned.target}". Build the page round it. ${planned.why}`] : []),
+      ...(planned?.target ? [`  its target keyword: "${planned.target}". Build the page round it.${planned.why ? ` ${planned.why}` : ""}`] : []),
       ...(leader ? [`  first for the most of them: ${leader.host}${leader.page}`] : []),
       ...(crawl ? [`  in the site audit: ${COUNT.format(crawl.words)} words, ${crawl.depth === null ? "not reached from the home page" : `${crawl.depth} clicks from the home page`}, ${COUNT.format(crawl.linksIn)} links in`] : []),
       ...parts.map((sub) => `  ${sub.id} ${sub.name} | wants: ${sub.wants} | why: ${sub.why}`),
-      ...(said.length ? ["  what the topic's advice says about it:", ...said.map((step) => {
-        const words = step.paragraphs.join(" ");
-        return `    ${step.title}: ${words.length > ADVICE_SAID_CHARS ? `${words.slice(0, ADVICE_SAID_CHARS).replace(/\s+\S*$/, "")}…` : words}`;
-      })] : []),
       "  its figures:",
       ...held.filter((entry) => [...keys].some((prefix) => entry.key.startsWith(prefix))).map((entry) => `    ${factLine(entry)}`),
       `  the keywords to cover, its target and the most searched first (${cover.length} of ${want.keywords.length}):`,
@@ -819,9 +594,7 @@ export function briefPrompt(map: TopicMap, rows: readonly PageRow[], advice: Adv
   const everyBrief = held.filter((entry) => !/^[psk]\d+\./.test(entry.key) && !entry.key.startsWith("part.") && (/^(?:topic|you)\./.test(entry.key) || [...hosts].some((host) => entry.key.startsWith(`${host}.`))));
   return [
     `The website: ${facts.host}. The topic: ${facts.topic}. Its tracked websites: ${facts.tracked.join(", ")}.`,
-    `The main page: ${map.main}`,
-    "The plan's pages:",
-    ...rows.map((row) => `${row.id} ${row.path} | ${KIND_WORDS[row.kind]}`),
+    `The topic's page: ${map.main}`,
     "The figures every brief may name, each by its key:",
     ...everyBrief.map(factLine),
     `Write a brief for each of these: ${wanted.map((want) => want.id).join(", ")}.`,
@@ -918,14 +691,6 @@ export function mapPrompt(facts: TopicFacts): string {
     keywordLines(facts),
   ].join("\n");
 }
-
-/** What is always added to the specialist's brief, shown read-only on its Instructions page. */
-export const TOPICAL_FIXED = [
-  "Each run reads the global wiki's short pages on topical authority, learnt from the Reading room articles ticked \"Teaches the agents\", as other people's words to learn the method from, never to copy. Its log names the pages it read, or says the wiki has none yet.",
-  MAP_FORMAT,
-  ADVICE_FORMAT,
-  BRIEF_FORMAT,
-].join("\n\n");
 
 /**
  * The AI said "not now" rather than "no": too busy, out of its allowance for the minute (a 429 from Google's Vertex

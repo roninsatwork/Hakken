@@ -17,8 +17,8 @@ import { TopicReadout, partsOf } from "./TopicMapParts";
 
 /**
  * Way 1 of the topic map, the mind map (the Topics canvas's `MindMap`, signed off on 6 December 2026): you in the
- * middle, the groups round you and each group's topics out from it. Subtopics are on each topic's own page, not the
- * map (Anthony, 9 December 2026: "i find this map very useful if we dropped the 3rd level"). A group
+ * middle, the groups round you and each group's topics out from it, and no third level (Anthony, 9 December 2026: "i
+ * find this map very useful if we dropped the 3rd level"; topics have no subtopics since that day). A group
  * opens and closes; a topic opens its own page. Drawn in real pixels at the measured width, so it never
  * stretches.
  */

@@ -4,8 +4,8 @@ import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { holdProfileOf } from "./holdProfiles";
 import { listPlace } from "./siteListAi";
-import { checkDaysValidator, subtopicPageValidator, topicLeftOutValidator, topicMapValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
-import { topicFactsValidator, MOST_SUBTOPICS, BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
+import { checkDaysValidator, topicLeftOutValidator, topicMapValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
+import { topicFactsValidator, BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
 import { readBudget } from "./utils/topicPages";
 import { insightsOn, measuredTopics } from "./topicResults";
 import { buildTopics } from "./topicReads";
@@ -288,9 +288,6 @@ export const buildStateInternal = internalQuery({
 /** Groups one build holds at most: a build sorts its topics into ten to thirty. */
 export const MOST_GROUPS = 200;
 
-/** Subtopics one build holds at most: twenty measured topics' maps of `MOST_SUBTOPICS` each. */
-export const MOST_BUILD_SUBTOPICS = 20 * MOST_SUBTOPICS;
-
 /** Websites one build compares at most, each with its parts in a topic: the company's own and its tracked websites. */
 export const MOST_SITES = 50;
 
@@ -326,14 +323,14 @@ export const measuredInternal = internalQuery({
   },
 });
 
-/** One topic's keywords, a page at a time, with each one's subtopic once the topic is mapped. */
+/** One topic's keywords, a page at a time. */
 export const topicKeywordPageInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), cursor: v.union(v.null(), v.string()) },
-  returns: v.object({ rows: v.array(v.object({ keyword: v.string(), volume: v.number(), subtopicKey: v.optional(v.string()) })), cursor: v.string(), done: v.boolean() }),
+  returns: v.object({ rows: v.array(v.object({ keyword: v.string(), volume: v.number() })), cursor: v.string(), done: v.boolean() }),
   handler: async (ctx, args) => {
     const page = await ctx.db.query("insightTopicKeywords").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).paginate({ cursor: args.cursor, numItems: RANK_PAGE });
     return {
-      rows: page.page.map((row) => ({ keyword: row.keyword, volume: row.volume, ...(row.subtopicKey ? { subtopicKey: row.subtopicKey } : {}) })),
+      rows: page.page.map((row) => ({ keyword: row.keyword, volume: row.volume })),
       cursor: page.continueCursor,
       done: page.isDone,
     };
@@ -369,22 +366,10 @@ export const plannedTopicsInternal = internalQuery({
   },
 });
 
-/** Last month's map of a topic and the keywords it placed, from the website's newest finished build before this one. */
-export const previousPlanInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), map: topicMapValidator, searches: v.array(v.string()) })),
-  handler: async (ctx, args) => {
-    const build = await ctx.db.get(args.buildId);
-    if (!build) return null;
-    const before = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", build.companyWebsiteId).lt("startedAt", build.startedAt)).order("desc").take(12);
-    const previous = before.find((each) => each.status === "DONE");
-    if (!previous) return null;
-    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", previous._id).eq("topicKey", args.topicKey)).first();
-    return plan?.map ? { buildId: previous._id, map: plan.map, searches: plan.facts.keywords.map((row) => row.search) } : null;
-  },
-});
-
-/** One topic's plan, its subtopics and each keyword's subtopic, saved afresh so a step begun again saves them once. */
+/**
+ * One topic's plan, saved afresh so a step begun again saves it once. A build made before 9 December 2026 kept
+ * subtopics too: they're cleared with it, and none is saved since.
+ */
 export const savePlanInternal = internalMutation({
   args: {
     buildId: v.id("insightTopicBuilds"),
@@ -395,10 +380,6 @@ export const savePlanInternal = internalMutation({
     failed: v.optional(v.string()),
     waits: v.optional(v.number()),
     runId: v.optional(v.id("agentRuns")),
-    subtopics: v.array(v.object({
-      key: v.string(), mapId: v.string(), name: v.string(), target: v.string(), keywords: v.array(v.string()), volume: v.number(), questions: v.array(v.string()),
-      wants: v.string(), page: subtopicPageValidator, why: v.string(),
-    })),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -406,26 +387,8 @@ export const savePlanInternal = internalMutation({
       const held = await ctx.db.query(table).withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(500);
       for (const row of held) await ctx.db.delete(row._id);
     }
-    const { subtopics, ...plan } = args;
-    await ctx.db.insert("insightTopicPlans", { ...plan, at: Date.now() });
-    for (const { keywords, ...subtopic } of subtopics) {
-      await ctx.db.insert("insightSubtopics", { buildId: args.buildId, topicKey: args.topicKey, ...subtopic, keywords: keywords.length });
-      for (const keyword of keywords) {
-        const held = await ctx.db.query("insightTopicKeywords").withIndex("by_build_keyword", (q) => q.eq("buildId", args.buildId).eq("keyword", keyword)).first();
-        if (held) await ctx.db.patch(held._id, { subtopicKey: subtopic.key });
-      }
-    }
+    await ctx.db.insert("insightTopicPlans", { ...args, at: Date.now() });
     return null;
-  },
-});
-
-/** A build's subtopics. */
-export const subtopicsInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: v.array(v.object({ topicKey: v.string(), key: v.string(), name: v.string(), target: v.string(), questions: v.array(v.string()), page: v.optional(subtopicPageValidator) })),
-  handler: async (ctx, args) => {
-    const rows = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId)).take(MOST_BUILD_SUBTOPICS);
-    return rows.map((row) => ({ topicKey: row.topicKey, key: row.key, name: row.name, target: row.target, questions: row.questions, ...(row.page ? { page: row.page } : {}) }));
   },
 });
 
@@ -688,14 +651,16 @@ export const clearOldBuilds = internalMutation({
     const old = builds.find((build) => build.status !== "RUNNING" && now - build.startedAt > (build.status === "FAILED" ? FAILED_KEPT_DAYS : BUILDS_KEPT_DAYS) * 86_400_000);
     if (!old) return null;
     let left = SAVE_CHUNK * 4;
-    for (const table of ["insightTopicKeywords", "insightTopics", "insightTopicGroups", "insightSubtopics", "insightTopicParts", "insightTopicPlans", "insightTopicAdvice"] as const) {
+    for (const table of ["insightTopicKeywords", "insightTopics", "insightTopicGroups", "insightSubtopics", "insightTopicParts", "insightTopicPlans", "insightTopicAdvice", "insightGroupAdvice"] as const) {
       const rows = table === "insightTopicKeywords"
         ? await ctx.db.query(table).withIndex("by_build_keyword", (q) => q.eq("buildId", old._id)).take(left)
         : table === "insightTopics"
           ? await ctx.db.query(table).withIndex("by_build_key", (q) => q.eq("buildId", old._id)).take(left)
           : table === "insightSubtopics" || table === "insightTopicParts" || table === "insightTopicPlans" || table === "insightTopicAdvice"
             ? await ctx.db.query(table).withIndex("by_build_topic", (q) => q.eq("buildId", old._id)).take(left)
-            : await ctx.db.query(table).withIndex("by_build", (q) => q.eq("buildId", old._id)).take(left);
+            : table === "insightGroupAdvice"
+              ? await ctx.db.query(table).withIndex("by_build_group", (q) => q.eq("buildId", old._id)).take(left)
+              : await ctx.db.query(table).withIndex("by_build", (q) => q.eq("buildId", old._id)).take(left);
       for (const row of rows) await ctx.db.delete(row._id);
       left -= rows.length;
       if (left <= 0) break;

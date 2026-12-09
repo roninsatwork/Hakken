@@ -410,6 +410,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   insightTopicParts: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
   insightTopicPlans: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
   insightTopicAdvice: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  insightGroupAdvice: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
   // Each site structure review as made and approved (site-structure-review-plan-2026-11-26.md), kept the same way.
   structureReviews: forever("each site structure review, as made and approved"),
   structureReviewParts: forever("each site structure review's facts and words"),

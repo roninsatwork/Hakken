@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { Id } from "@/convex/_generated/dataModel";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -23,10 +24,12 @@ import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
 import { openingKey } from "../../../../_components/openingKey";
 import { TopicsSees, useTopicsLinks } from "../../../../_components/TopicsSees";
 import { topicsEyeData } from "../../../../_components/topicsEye";
+import { GroupAdvice } from "../../../../_components/group/GroupAdvice";
 
 /**
  * A group's own page, between Topics and a topic (the Topics canvas's `GroupPage`, board "group", signed off on
- * 6 December 2026): its topics' figures added up, who covers its topics, then its topics in a lean table.
+ * 6 December 2026): its topics' figures added up, who covers its topics, What to do (9 December 2026), then its topics
+ * in a lean table.
  */
 
 type By = "ranked" | "pages";
@@ -112,7 +115,7 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
   const pages = (site: string) => group.sites[site]?.pages ?? 0;
   const top = group.leader;
   const rivals = model.tracked.length > 0;
-  const eyeLinks = useTopicsLinks(siteId, group.topics, null);
+  const eyeLinks = useTopicsLinks(siteId, group.topics, null, `${groupHref(siteId, group.id)}#what-to-do`);
   const eyeData = useMemo(() => ({ group: group.name, ...topicsEyeData(model, group.topics, null, Object.fromEntries(model.sites.map((site) => [site, group.sites[site]?.pages ?? 0]))) }), [model, group]);
   const topics = useTopicTable({
     model,
@@ -141,6 +144,11 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
         <Figure label={t("yourPages")} value={fmt(pages(host))} href={`${groupSiteHref(siteId, group.id, host)}#its`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
       </FigureRow>
       <CoverBars model={model} group={group} siteId={siteId} />
+      {/* What to do sits under the chart and over the topics (the canvas's GroupAdvice, 9 December 2026). The eye's
+          steps open it by this anchor. */}
+      <div id="what-to-do">
+        <GroupAdvice siteId={siteId as Id<"companyWebsites">} group={group} own={host} />
+      </div>
       <div id="topics">
         <DataTable {...topics} footer={topics.footer} />
       </div>

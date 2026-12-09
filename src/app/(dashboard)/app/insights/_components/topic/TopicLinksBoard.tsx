@@ -72,8 +72,9 @@ function Board({ ready, rows }: { ready: TopicReady; rows: KindRow[] }) {
   const pageHref = (path: string) => sitePageHref(siteId, topicKey, own, path);
   const kindName = (kind: string) => (kind === UNCLASSIFIED ? t("unclassified") : kind);
 
-  // Your main page for the topic, as the map built it round, and the others.
-  const main = detail.mainPage ? rows.find((row) => samePage(row.path) === samePage(detail.mainPage as string)) ?? null : null;
+  // The topic's page on your website, and the others.
+  const mainPath = detail.page && !detail.page.isNew ? detail.page.path : null;
+  const main = mainPath ? rows.find((row) => samePage(row.path) === samePage(mainPath)) ?? null : null;
   const others = rows.filter((row) => row !== main);
   const links = ownPart(detail)?.links ?? [];
   const linkedFromMain = (row: KindRow) => !!main && row !== main && links.some((link) => link.from === main.page && link.to === row.page);

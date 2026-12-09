@@ -1,10 +1,8 @@
 "use node";
 
-import { v } from "convex/values";
-import { appError } from "./utils/appError";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { internalAction, type ActionCtx } from "./_generated/server";
+import type { ActionCtx } from "./_generated/server";
 import { buildUntrustedKnowledgeContext } from "./aiPromptAssembly";
 import { readPlatformWiki } from "./assistantKnowledge";
 import { SEES_MODEL_USE_CASE } from "./aiModelService";
@@ -15,32 +13,28 @@ import { briefFor } from "./utils/insightBriefs";
 import { factsByKey, type Fact } from "./utils/insightFacts";
 import { GROUND_RULES } from "./utils/insightTeam";
 import {
-  ADVICE_FORMAT, BRIEF_FORMAT, MAP_FORMAT, NO_EXTRAS, WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, askedAgain, briefPrompt, briefsFor, checkAdvice, checkBriefs, checkMap, isBusy,
-  mapPrompt, mendAdvice, mendBrief, pageRows, settleMap, topicFactsValidator,
-  type Advice, type AdviceChecked, type Brief, type BriefChecked, type BriefExtras, type BriefFor, type LineFault, type PageRow, type TopicFacts, type TopicMap,
+  BRIEF_FORMAT, WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, askedAgain, briefPrompt, briefsFor, checkBriefs, isBusy, mendBrief,
+  type Advice, type Brief, type BriefChecked, type BriefExtras, type BriefFor, type LineFault, type PageRow, type TopicFacts, type TopicMap,
 } from "./utils/topicalAuthority";
-import { MEND_FORMAT, adviceBrief, adviceHeld, advicePrompt, betterLines, checkMend, mendPrompt, type PartCounts } from "./utils/topicalAuthorityWords";
+import { MEND_FORMAT, adviceHeld, betterLines, checkMend, mendPrompt } from "./utils/topicalAuthorityWords";
+import { GROUP_FORMAT, checkGroupAdvice, groupFacts, groupPrompt, mendGroupAdvice, type GroupAdvice, type GroupChecked, type GroupFacts, type GroupTopic } from "./utils/topicGroupAdvice";
 
 /**
- * The Topical Authority specialist's advice for one topic (topical-authority-agent-2026-12-06.md), written the eye's way
- * since 8 December 2026 (topical-authority-cheap-plan-2026-12-08.md): code finds the topic's facts and builds each
- * brief's outline, and the specialist writes only the words, from that short list and the global wiki's pages on
- * topical authority. Every figure is named by its key and checked. A line at fault is asked for again on its own, never
- * the whole answer, unless the answer's shape broke. Each model answer is kept on the run, so a run started again with
- * its `runId` carries on from the answers it already has.
+ * The Topical Authority specialist's words (topical-authority-agent-2026-12-06.md), written the eye's way since 8
+ * December 2026 (topical-authority-cheap-plan-2026-12-08.md): code finds the facts and builds each outline, and the
+ * specialist writes only the words, from that short list and the global wiki's pages on topical authority. Every figure
+ * is named by its key and checked. A line at fault is asked for again on its own, never the whole answer, unless the
+ * answer's shape broke.
  *
- * `writeAdvice` and `writeBriefs` are shared with the monthly build (`topicAdviceRun.ts`). `writeTopicAdvice` and
- * `writeTopicBriefs` are the Topics canvas's own runs, for one topic at a time.
+ * Since 9 December 2026 it writes What to do for each group of topics (`writeGroupAdvice`) and the brief for a topic's
+ * one page when someone opens it (`writeBriefs`), both for the monthly build (`topicAdviceRun.ts`).
  */
 
-/** How often an answer is asked again for what broke a rule (`askChecked`, the map's). */
+/** How often an answer is asked again for what broke a rule (`askChecked`). */
 const AGAIN = 2;
-/** How long the map may take: it places every keyword, hundreds of them. */
-const MAP_LIMIT_MS = 5 * 60 * 1000;
 /** How long it may think, and how much it may write: thinking was most of a structure review's cost (26 November). */
 const THINKING = "LOW";
-export const MAP_TOKENS = 24_000;
-/** The advice, and every brief of a topic, each in one answer. */
+/** A group's What to do, and a topic's brief, each in one answer. */
 export const ADVICE_TOKENS = 16_000;
 export const BRIEFS_TOKENS = 48_000;
 /** Lines asked for again: a few lines, written short. */
@@ -54,10 +48,7 @@ const LEAST_ASK_MS = 45 * 1000;
 /** An answer, what it broke, and whether the AI was too busy to give one at all. */
 type Checked<T> = { value: T | null; faults: string[]; busy?: boolean };
 
-/**
- * Ask, check, and ask again with the faults while some remain, keeping the answer with the fewest. Shared with the
- * monthly topic build's map step (`topicMapRun.mapStep`), which asks again fewer times to stay inside an action's time.
- */
+/** Ask, check, and ask again with the faults while some remain, keeping the answer with the fewest. */
 export async function askChecked<T>(ctx: ActionCtx, run: AskRun, member: TeamMember, what: string, system: string, prompt: string, limitMs: number, tokens: number, check: (answer: unknown) => Checked<T>, again = AGAIN): Promise<Checked<T>> {
   let best: Checked<T> = { value: null, faults: ["No answer came back."] };
   for (let attempt = 0; attempt <= again && (attempt === 0 || best.faults.length > 0); attempt += 1) {
@@ -145,20 +136,20 @@ function timeFor(timing: Timing, ms: number): number | null {
 export type Written<T> = { value: T | null; faults: string[]; busy?: boolean; asks: number };
 
 /**
- * One topic's What to do, the eye's way: the short list code found (`adviceBrief`) and the wiki, asked once. An answer
- * whose shape broke (too few steps, a page with no step) is asked for again whole, once, without the wiki. Then only its
- * lines at fault are asked for again, each with its faults and the figures it may name, twice at most, and a line's new
- * words are kept only where they break fewer rules. Busy when the AI was too busy to give a first answer.
+ * One group's What to do (`utils/topicGroupAdvice.ts`): the short list code found, and the wiki, asked once. An answer
+ * missing a step is asked for again whole, once, without the wiki. Then only its lines at fault are asked for again,
+ * each with its faults and the figures it may name, twice at most, and a line's new words are kept only where they
+ * break fewer rules. Busy when the AI was too busy to give a first answer.
  */
-export async function writeAdvice(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { map: TopicMap; rows: PageRow[]; facts: TopicFacts; parts: readonly PartCounts[] }, line: Line, timing: Timing): Promise<Written<Advice>> {
-  const { map, rows, facts, parts } = input;
-  const brief = adviceBrief(map, rows, facts, parts);
-  const held = factsByKey(adviceHeld(map, rows, facts, parts));
-  const prompt = advicePrompt(brief);
-  const check = (answer: unknown) => checkAdvice(answer, rows, facts, held);
-  const what = `the advice for ${facts.topic}`;
-  await line("What the advice is written from", `${brief.facts.length} figures in ${prompt.length} characters, with ${system.chars} characters from the global wiki.`);
-  let best: AdviceChecked | null = null;
+export async function writeGroupAdvice(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { facts: GroupFacts; picks: readonly GroupTopic[] }, line: Line, timing: Timing): Promise<Written<GroupAdvice>> {
+  const { facts, picks } = input;
+  const heldList = groupFacts(facts, picks);
+  const held = factsByKey(heldList);
+  const prompt = groupPrompt(facts, picks, heldList);
+  const check = (answer: unknown) => checkGroupAdvice(answer, facts, picks, held);
+  const what = `What to do in ${facts.group}`;
+  await line("What it's written from", `${heldList.length} figures and ${picks.length} topics in ${prompt.length} characters, with ${system.chars} characters from the global wiki.`);
+  let best: GroupChecked | null = null;
   let asks = 0;
   let why = "No answer came back.";
   for (let attempt = 0; attempt <= WHOLE_AGAIN && (best === null || best.whole.length > 0); attempt += 1) {
@@ -166,7 +157,7 @@ export async function writeAdvice(ctx: ActionCtx, run: AskRun, writer: TeamMembe
     if (limitMs === null) break;
     try {
       asks += 1;
-      const answer = await ask(ctx, run, writer, attempt === 0 ? what : `${what}, try ${attempt + 1}`, attempt === 0 ? system(ADVICE_FORMAT) : system.bare(ADVICE_FORMAT), attempt === 0 ? prompt : askedAgain(prompt, best?.whole ?? [why]), limitMs, undefined, false, THINKING, ADVICE_TOKENS);
+      const answer = await ask(ctx, run, writer, attempt === 0 ? what : `${what}, try ${attempt + 1}`, attempt === 0 ? system(GROUP_FORMAT) : system.bare(GROUP_FORMAT), attempt === 0 ? prompt : askedAgain(prompt, best?.whole ?? [why]), limitMs, undefined, false, THINKING, ADVICE_TOKENS);
       const checked = check(answer);
       if (checked.advice && (!best?.advice || checked.whole.length < best.whole.length || (checked.whole.length === best.whole.length && checked.faults.length < best.faults.length))) best = checked;
       else if (!best) best = checked;
@@ -179,13 +170,13 @@ export async function writeAdvice(ctx: ActionCtx, run: AskRun, writer: TeamMembe
     }
   }
   if (!best?.advice || !best.raw) return { value: null, faults: best?.faults.length ? best.faults : [why], asks };
-  let mended: AdviceChecked = best;
+  let mended: GroupChecked = best;
   for (let round = 0; round < MENDS && mended.raw && mended.lines.length > 0; round += 1) {
     const raw = mended.raw;
-    const fixed = await mendLines(ctx, run, writer, system, `${what}, lines at fault${round ? `, try ${round + 1}` : ""}`, mended.lines, brief.facts, held, timing, line, (fixes) => check(mendAdvice(raw, fixes)).lines);
+    const fixed = await mendLines(ctx, run, writer, system, `${what}, lines at fault${round ? `, try ${round + 1}` : ""}`, mended.lines, heldList, held, timing, line, (fixes) => check(mendGroupAdvice(raw, fixes)).lines);
     asks += fixed.asked ? 1 : 0;
     if (!fixed.kept.size) break;
-    mended = check(mendAdvice(raw, fixed.kept));
+    mended = check(mendGroupAdvice(raw, fixed.kept));
   }
   return { value: mended.advice, faults: mended.faults, asks };
 }
@@ -218,14 +209,13 @@ const betterBrief = (next: BriefChecked, now: BriefChecked | undefined) =>
 export type WrittenBriefs = { briefs: Brief[]; faults: string[]; atFault: string[]; busy?: boolean; asks: number };
 
 /**
- * A topic's page briefs, from outlines code built (`briefPrompt`): every brief in one answer with the wiki, then the
- * briefs missing or whose shape broke asked for again whole, once, without it. Then only the lines at fault are asked
- * for again, twice at most, as the advice's are. Written once a month and kept: a topic whose figures didn't move
- * carries last month's on (`topicAdviceRun.adviseTopic`). Busy when the AI was too busy to give a first answer.
+ * A topic's brief, from the outline code built (`briefPrompt`): in one answer with the wiki, then asked for again whole,
+ * once, without it where it's missing or its shape broke. Then only the lines at fault are asked for again, twice at
+ * most, as What to do's are. Written when someone first opens it. Busy when the AI was too busy to give a first answer.
  */
-export async function writeBriefs(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { map: TopicMap; rows: PageRow[]; advice: Advice; facts: TopicFacts; parts: readonly PartCounts[]; extras: BriefExtras; only?: readonly string[] }, line: Line, timing: Timing): Promise<WrittenBriefs> {
-  const { map, rows, advice, facts, parts, extras, only } = input;
-  const heldList = adviceHeld(map, rows, facts, parts);
+export async function writeBriefs(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { map: TopicMap; rows: PageRow[]; advice: Advice; facts: TopicFacts; extras: BriefExtras; only?: readonly string[] }, line: Line, timing: Timing): Promise<WrittenBriefs> {
+  const { map, rows, advice, facts, extras, only } = input;
+  const heldList = adviceHeld(map, rows, facts);
   const held = factsByKey(heldList);
   // `only`: the briefs someone opened, written then and no others (9 December 2026).
   const all = briefsFor(map, rows).filter((want) => !only || only.includes(want.id));
@@ -274,126 +264,3 @@ export async function writeBriefs(ctx: ActionCtx, run: AskRun, writer: TeamMembe
   const faultsOf = all.map((want) => ({ id: want.id, faults: best.get(want.id)?.faults ?? [`There is no brief for ${want.id}.`] }));
   return { briefs, faults: faultsOf.flatMap((entry) => entry.faults), atFault: faultsOf.filter((entry) => entry.faults.length > 0).map((entry) => entry.id), asks };
 }
-
-type TopicAdviceResult = { runId: Id<"agentRuns"> | null; ok: boolean; why?: string; result?: string; costUsd?: number };
-
-const resultValidator = v.object({
-  runId: v.union(v.null(), v.id("agentRuns")),
-  ok: v.boolean(),
-  why: v.optional(v.string()),
-  /** The map, the pages and the advice as JSON, for the screen that shows it once it is built. */
-  result: v.optional(v.string()),
-  costUsd: v.optional(v.number()),
-});
-
-/** A canvas run's time: the map's, then the advice's, inside one action's ten minutes. */
-const CANVAS_STEP_MS = 9.5 * 60 * 1000;
-
-export const writeTopicAdvice = internalAction({
-  args: { companyId: v.id("companies"), facts: topicFactsValidator, runId: v.optional(v.id("agentRuns")) },
-  returns: resultValidator,
-  handler: async (ctx, args): Promise<TopicAdviceResult> => {
-    const startedAt = Date.now();
-    const facts: TopicFacts = args.facts;
-    const runId: Id<"agentRuns"> | null = args.runId ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: args.companyId, host: facts.host, topic: facts.topic });
-    if (!runId) return { runId: null, ok: false, why: "The Topical Authority specialist isn't made, or is switched off in Admin → Agents." };
-    const run: AskRun = { runId, companyId: args.companyId, host: facts.host };
-    const line: Line = async (heading, detail, failed = false) => { await ctx.runMutation(internal.roleRuns.logRunLine, { runId, companyId: args.companyId, heading, detail, failed }); };
-    const finish = async (status: "SUCCESS" | "FAILED", summary: string) => { await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId, status, summary }); };
-    try {
-      const member: TeamMember | null = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-      if (!member) throw appError("NOT_FOUND", "The Topical Authority specialist isn't made.");
-      const system = await systemFor(ctx, member, line);
-
-      const mapped = await askChecked<TopicMap>(ctx, run, member, `the map of ${facts.topic}`, system(MAP_FORMAT), mapPrompt(facts), MAP_LIMIT_MS, MAP_TOKENS, (answer) => {
-        const checked = checkMap(answer, facts);
-        return { value: checked.map, faults: checked.faults };
-      });
-      const settled = settleMap(mapped.value, mapped.faults, facts);
-      if (!settled) {
-        await line("The map broke the rules every time", mapped.faults.slice(0, 12).join(" "), true);
-        await finish("FAILED", `The map of ${facts.topic} broke the rules three times, so no advice was written.`);
-        return { runId, ok: false, why: mapped.faults.slice(0, 6).join(" ") };
-      }
-      const map = settled.map;
-      const rows = pageRows(map, facts);
-      await line("Mapped the topic", `${map.subtopics.length} subtopics on ${rows.length} pages, the main page ${map.main}.${settled.mended ? ` ${settled.mended} keywords it didn't place were counted as left out.` : ""}`);
-
-      const writer = await writerOf(ctx, member, args.companyId, line);
-      const advised = await writeAdvice(ctx, run, writer, system, { map, rows, facts, parts: [] }, line, { firstMs: 3.5 * 60 * 1000, againMs: 2.5 * 60 * 1000, mendMs: 1.5 * 60 * 1000, deadline: startedAt + CANVAS_STEP_MS });
-      if (!advised.value) {
-        await line("The advice broke the rules every time", advised.faults.slice(0, 12).join(" "), true);
-        await finish("FAILED", `The advice for ${facts.topic} didn't come back whole.`);
-        return { runId, ok: false, why: advised.faults.slice(0, 6).join(" ") };
-      }
-      if (advised.faults.length > 0) await line("Advice lines still at fault", advised.faults.slice(0, 20).join(" "), true);
-      const result = JSON.stringify({ map, rows, advice: advised.value, faults: advised.faults });
-      await line("The topic's advice", result);
-      const costUsd: number = await ctx.runQuery(internal.roleRuns.readRunCost, { runId });
-      await finish("SUCCESS", `Wrote the advice for ${facts.topic} on ${facts.host}: ${map.subtopics.length} subtopics, ${rows.length} pages and ${advised.value.steps.length} steps${advised.faults.length ? `, with ${advised.faults.length} faults left` : ""}.`);
-      return { runId, ok: true, result, costUsd };
-    } catch (error) {
-      const why = failureSummary(error);
-      await finish("FAILED", why);
-      return { runId, ok: false, why };
-    }
-  },
-});
-
-/** A finished advice run's answer, as `writeTopicAdvice` returns it: the map, its pages and the advice. */
-type AdviceAnswer = { map: TopicMap; rows: PageRow[]; advice: Advice };
-
-function readAdvice(result: string): AdviceAnswer | null {
-  try {
-    const answer = JSON.parse(result) as Partial<AdviceAnswer> | null;
-    return answer && Array.isArray(answer.map?.subtopics) && Array.isArray(answer.rows) && Array.isArray(answer.advice?.steps) ? (answer as AdviceAnswer) : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Each page's brief, from a finished advice run (Anthony, 6 December 2026: "the paragraphs are still not there in the
- * what to do", then "we need to fix it across everything"): every page of the plan and every subtopic left out gets 4 to
- * 6 steps, each opening to 2 to 4 paragraphs, written from the outline code built (`writeBriefs`). A canvas run has no
- * month's reads, so its outlines go without Google's questions and the tracked pages' headings. Its own run.
- */
-export const writeTopicBriefs = internalAction({
-  args: { companyId: v.id("companies"), facts: topicFactsValidator, result: v.string(), runId: v.optional(v.id("agentRuns")) },
-  returns: resultValidator,
-  handler: async (ctx, args): Promise<TopicAdviceResult> => {
-    const startedAt = Date.now();
-    const facts: TopicFacts = args.facts;
-    const answer = readAdvice(args.result);
-    if (!answer) return { runId: null, ok: false, why: "The advice run's answer isn't whole: it needs its map, pages and advice." };
-    const runId: Id<"agentRuns"> | null = args.runId ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: args.companyId, host: facts.host, topic: facts.topic, briefs: true });
-    if (!runId) return { runId: null, ok: false, why: "The Topical Authority specialist isn't made, or is switched off in Admin → Agents." };
-    const run: AskRun = { runId, companyId: args.companyId, host: facts.host };
-    const line: Line = async (heading, detail, failed = false) => { await ctx.runMutation(internal.roleRuns.logRunLine, { runId, companyId: args.companyId, heading, detail, failed }); };
-    const finish = async (status: "SUCCESS" | "FAILED", summary: string) => { await ctx.runMutation(internal.roleRuns.finishRoleRun, { runId, status, summary }); };
-    try {
-      const member: TeamMember | null = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-      if (!member) throw appError("NOT_FOUND", "The Topical Authority specialist isn't made.");
-      const system = await systemFor(ctx, member, line);
-      const writer = await writerOf(ctx, member, args.companyId, line);
-      const { map, rows, advice } = answer;
-      const written = await writeBriefs(ctx, run, writer, system, { map, rows, advice, facts, parts: [], extras: NO_EXTRAS }, line, { firstMs: 5 * 60 * 1000, againMs: 2 * 60 * 1000, mendMs: 1.25 * 60 * 1000, deadline: startedAt + CANVAS_STEP_MS });
-      if (written.briefs.length === 0) {
-        await line("The briefs broke the rules every time", written.faults.slice(0, 12).join(" "), true);
-        await finish("FAILED", `No brief for ${facts.topic} came back whole.`);
-        return { runId, ok: false, why: written.faults.slice(0, 6).join(" ") };
-      }
-      if (written.faults.length > 0) await line("Brief lines still at fault", written.faults.slice(0, 20).join(" "), true);
-      const result = JSON.stringify({ briefs: written.briefs, faults: written.faults });
-      await line("The pages' briefs", result);
-      const costUsd: number = await ctx.runQuery(internal.roleRuns.readRunCost, { runId });
-      const missing = briefsFor(map, rows).length - written.briefs.length;
-      await finish("SUCCESS", `Wrote ${written.briefs.length} briefs for ${facts.topic} on ${facts.host}${missing ? `, with ${missing} missing` : ""}${written.faults.length ? `, with ${written.faults.length} faults left` : ""}.`);
-      return { runId, ok: true, result, costUsd };
-    } catch (error) {
-      const why = failureSummary(error);
-      await finish("FAILED", why);
-      return { runId, ok: false, why };
-    }
-  },
-});

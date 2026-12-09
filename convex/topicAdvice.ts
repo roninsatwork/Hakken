@@ -1,88 +1,133 @@
 import { v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
-import { partValidator, topicAdviceValidator, topicBriefValidator, topicMapValidator, topicPageRowValidator } from "./topicMapSchema";
-import { DEPTH_TEXT_CHARS } from "./utils/topicDepth";
+import { groupAdviceValidator, topicBriefValidator, topicMapValidator, topicPageRowValidator } from "./topicMapSchema";
+import { buildTopics } from "./topicReads";
 import { pageKey, readBudget } from "./utils/topicPages";
-import { MOST_SUBTOPICS, pageKeyOf, topicFactsValidator } from "./utils/topicalAuthority";
+import { pageKeyOf, topicFactsValidator } from "./utils/topicalAuthority";
+import { groupPicks, type GroupFacts } from "./utils/topicGroupAdvice";
+import { GROUPS_ADVISED } from "./utils/topicCounts";
 
 /**
- * Reads and saves for each measured topic's Depth, advice and briefs (`topicAdviceRun.ts`), after the build has mapped,
+ * Reads and saves for each group's What to do and each topic's brief (`topicAdviceRun.ts`), after the build has planned,
  * read and measured its topics (`topicMapRun.ts`).
  */
 
-/** Measured topics a build holds at most. */
-const PLANS_READ = 100;
-/** Pages looked up at once. */
-const LOOKUP_MOST = 200;
-/** Tracked websites' pages a topic's briefs read the headings of: one set against each page of the plan, and the page first for the most. */
+/** Tracked websites' pages a topic's brief reads the headings of: the one set against its page, and the page first for the most. */
 const HEADED_PAGES_MOST = 30;
-/** Google's questions kept for each subtopic's brief: the outline lists fewer. */
-const QUESTIONS_MOST = 20;
 /** Headings kept for each page: the outline lists fewer. */
 const HEADINGS_MOST = 30;
 
-/** Where each measured topic has got to: its map, advice and briefs, in the order the topics were mapped. */
-export const adviceStateInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: v.array(v.object({
-    topicKey: v.string(),
-    mapped: v.boolean(),
-    /** Advised: written, carried on or failed. A topic waiting for the AI isn't advised yet. */
-    advised: v.boolean(),
-    hasAdvice: v.boolean(),
-    carried: v.boolean(),
-    briefTries: v.number(),
-    briefsAtFault: v.number(),
-    waits: v.number(),
-    depthTried: v.boolean(),
-    plainDone: v.boolean(),
+/** A group's topics in the business, as its What to do reads them: your website's figures first. */
+function groupFactsOf(build: Doc<"insightTopicBuilds">, group: Pick<Doc<"insightTopicGroups">, "key" | "name">, topics: readonly Doc<"insightTopics">[]): GroupFacts {
+  return {
+    host: build.sites[0]?.host ?? "",
+    group: group.name,
+    tracked: build.sites.slice(1).map((site) => site.host),
+    topics: topics.filter((topic) => topic.groupKey === group.key && topic.inBusiness).map((topic) => ({
+      key: topic.key,
+      name: topic.name,
+      keywords: topic.keywords,
+      searches: topic.volume,
+      missing: topic.missing ?? 0,
+      missed: topic.missingVolume ?? 0,
+      sites: build.sites.map((site, at) => {
+        const figures = topic.sites[at];
+        return { host: site.host, ranked: figures?.ranked ?? 0, top10: figures?.top10 ?? 0, page: figures?.page ?? null };
+      }),
+    })),
+  };
+}
+
+const groupFactsValidator = v.object({
+  host: v.string(),
+  group: v.string(),
+  tracked: v.array(v.string()),
+  topics: v.array(v.object({
+    key: v.string(), name: v.string(), keywords: v.number(), searches: v.number(), missing: v.number(), missed: v.number(),
+    sites: v.array(v.object({ host: v.string(), ranked: v.number(), top10: v.number(), page: v.union(v.string(), v.null()) })),
   })),
+});
+
+/**
+ * The groups given What to do, the most missed searches first, each with its facts and where it has got to: written,
+ * carried on or failed, and the AI's waits. A group with no topic to work on gets none.
+ */
+export const groupAdviceStateInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds") },
+  returns: v.array(v.object({ groupKey: v.string(), facts: groupFactsValidator, done: v.boolean(), written: v.boolean(), waits: v.number(), runId: v.optional(v.id("agentRuns")) })),
   handler: async (ctx, args) => {
-    const plans = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId)).take(PLANS_READ);
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return [];
+    const topics = await buildTopics(ctx, args.buildId);
+    const groups = await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", args.buildId)).take(GROUPS_ADVISED * 10);
+    const ranked = groups
+      .map((group) => ({ group, facts: groupFactsOf(build, group, topics) }))
+      .filter((entry) => groupPicks(entry.facts).length > 0)
+      .sort((a, b) => b.facts.topics.reduce((sum, topic) => sum + topic.missed, 0) - a.facts.topics.reduce((sum, topic) => sum + topic.missed, 0) || a.group.key.localeCompare(b.group.key))
+      .slice(0, GROUPS_ADVISED);
     const out = [];
-    for (const plan of plans.sort((a, b) => a.at - b.at)) {
-      const advice = await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", plan.topicKey)).first();
+    for (const { group, facts } of ranked) {
+      const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", args.buildId).eq("groupKey", group.key)).first();
       out.push({
-        topicKey: plan.topicKey,
-        mapped: !!plan.map,
-        advised: !!(advice?.advice || advice?.carriedFrom || advice?.failed),
-        hasAdvice: !!advice?.advice,
-        carried: !!advice?.carriedFrom,
-        briefTries: advice?.briefTries ?? 0,
-        briefsAtFault: advice?.briefsAtFault?.length ?? 0,
-        waits: advice?.waits ?? 0,
-        depthTried: advice?.depthTried === true,
-        plainDone: advice?.plainDone === true,
+        groupKey: group.key, facts,
+        done: !!(held?.advice || held?.failed),
+        written: !!held?.advice,
+        waits: held?.waits ?? 0,
+        ...(held?.runId && await openRun(ctx, held.runId) ? { runId: held.runId } : {}),
       });
     }
     return out;
   },
 });
 
-/** A topic's advice row as saved. */
+/** Last month's What to do for the same group, from the website's newest finished build before this one. */
+export const previousGroupAdviceInternal = internalQuery({
+  args: { buildId: v.id("insightTopicBuilds"), groupKey: v.string() },
+  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), standing: v.string(), advice: groupAdviceValidator, faults: v.optional(v.array(v.string())) })),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return null;
+    const before = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", build.companyWebsiteId).lt("startedAt", build.startedAt)).order("desc").take(12);
+    const previous = before.find((each) => each.status === "DONE");
+    if (!previous) return null;
+    const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", previous._id).eq("groupKey", args.groupKey)).first();
+    if (!held?.advice || !held.standing) return null;
+    return { buildId: previous._id, standing: held.standing, advice: held.advice, ...(held.faults ? { faults: held.faults } : {}) };
+  },
+});
+
+/** A group's What to do, made or added to: only the fields given change. */
+export const saveGroupAdviceInternal = internalMutation({
+  args: {
+    buildId: v.id("insightTopicBuilds"),
+    groupKey: v.string(),
+    advice: v.optional(groupAdviceValidator),
+    faults: v.optional(v.array(v.string())),
+    standing: v.optional(v.string()),
+    carriedFrom: v.optional(v.id("insightTopicBuilds")),
+    failed: v.optional(v.string()),
+    waits: v.optional(v.number()),
+    runId: v.optional(v.id("agentRuns")),
+  },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { buildId, groupKey, ...fields } = args;
+    const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", buildId).eq("groupKey", groupKey)).first();
+    if (held) await ctx.db.patch(held._id, { ...fields, at: Date.now() });
+    else await ctx.db.insert("insightGroupAdvice", { buildId, groupKey, ...fields, at: Date.now() });
+    return null;
+  },
+});
+
+/** A topic's briefs as saved. */
 export const topicAdviceInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.union(v.null(), v.object({
-    rows: v.array(topicPageRowValidator), advice: v.optional(topicAdviceValidator), adviceFaults: v.optional(v.array(v.string())), adviceRunId: v.optional(v.id("agentRuns")),
-    briefs: v.optional(v.array(topicBriefValidator)), briefFaults: v.optional(v.array(v.string())), briefsAtFault: v.optional(v.array(v.string())), briefTries: v.optional(v.number()), briefRunId: v.optional(v.id("agentRuns")),
-    plainRunId: v.optional(v.id("agentRuns")),
-  })),
+  returns: v.union(v.null(), v.object({ briefs: v.optional(v.array(topicBriefValidator)) })),
   handler: async (ctx, args) => {
     const row = await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
     if (!row) return null;
-    return {
-      rows: row.rows,
-      ...(row.advice ? { advice: row.advice } : {}),
-      ...(row.briefs ? { briefs: row.briefs } : {}),
-      ...(row.briefFaults ? { briefFaults: row.briefFaults } : {}),
-      ...(row.briefsAtFault ? { briefsAtFault: row.briefsAtFault } : {}),
-      ...(row.briefTries ? { briefTries: row.briefTries } : {}),
-      ...(await openRun(ctx, row.briefRunId) ? { briefRunId: row.briefRunId } : {}),
-      ...(row.adviceFaults ? { adviceFaults: row.adviceFaults } : {}),
-      ...(await openRun(ctx, row.adviceRunId) ? { adviceRunId: row.adviceRunId } : {}),
-      ...(await openRun(ctx, row.plainRunId) ? { plainRunId: row.plainRunId } : {}),
-    };
+    return row.briefs ? { briefs: row.briefs } : {};
   },
 });
 
@@ -91,135 +136,28 @@ async function openRun(ctx: QueryCtx, runId: Id<"agentRuns"> | undefined): Promi
   return !!runId && (await ctx.db.get(runId))?.status === "RUNNING";
 }
 
-/** One topic's advice and briefs taken out of a build, so a build still advising writes them again. */
-export const clearAdviceInternal = internalMutation({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const held = await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
-    if (held) await ctx.db.delete(held._id);
-    return null;
-  },
-});
-
-const standingPartsValidator = v.object({
-  websiteId: v.id("websites"), host: v.string(), mainPage: v.union(v.string(), v.null()),
-  coverage: partValidator, keywords: partValidator, proof: partValidator, fresh: partValidator, ai: partValidator, depth: v.optional(partValidator),
-});
-
-/** One measured topic's plan and each website's parts. */
+/** One topic's plan: its facts and its one page. */
 export const topicPlanInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.union(v.null(), v.object({ name: v.string(), facts: topicFactsValidator, map: v.union(v.null(), topicMapValidator), parts: v.array(standingPartsValidator) })),
+  returns: v.union(v.null(), v.object({ name: v.string(), facts: topicFactsValidator, map: v.union(v.null(), topicMapValidator) })),
   handler: async (ctx, args) => {
     const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).first();
     const topic = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", args.buildId).eq("key", args.topicKey)).first();
     if (!plan || !topic) return null;
-    const parts = await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(100);
-    return {
-      name: topic.name,
-      facts: plan.facts,
-      map: plan.map ?? null,
-      parts: parts.map((part) => ({
-        websiteId: part.websiteId, host: part.host, mainPage: part.mainPage,
-        coverage: part.coverage, keywords: part.keywords, proof: part.proof, fresh: part.fresh, ai: part.ai, ...(part.depth ? { depth: part.depth } : {}),
-      })),
-    };
-  },
-});
-
-/**
- * The main pages read this month: their headings and the start of their words, as much as Depth is judged from. A page
- * read is a big row, so it stops once it has read as much as one query may, and `checked` says how far it got.
- */
-export const mainPagesInternal = internalQuery({
-  args: { urls: v.array(v.string()), month: v.string() },
-  returns: v.object({ pages: v.array(v.object({ url: v.string(), landedUrl: v.string(), headings: v.array(v.string()), text: v.string() })), checked: v.number() }),
-  handler: async (ctx, args) => {
-    const out = [];
-    const budget = readBudget();
-    let checked = 0;
-    for (const url of args.urls.slice(0, LOOKUP_MOST)) {
-      if (budget.spent()) break;
-      const read = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
-      budget.add(read);
-      checked += 1;
-      if (read?.status !== "READ") continue;
-      out.push({ url, landedUrl: read.landedUrl, headings: read.headings.filter((heading) => heading.level <= 3).map((heading) => heading.text), text: read.text.slice(0, DEPTH_TEXT_CHARS) });
-    }
-    return { pages: out, checked };
-  },
-});
-
-/** Each website's Depth in a topic: a website whose main page wasn't read has none, and a screen says so. */
-export const saveDepthInternal = internalMutation({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), depth: v.array(v.object({ websiteId: v.id("websites"), depth: partValidator })) },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const parts = await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(100);
-    const byWebsite = new Map(args.depth.map((entry) => [entry.websiteId, entry.depth]));
-    for (const part of parts) {
-      const depth = byWebsite.get(part.websiteId);
-      if (depth) await ctx.db.patch(part._id, { depth });
-    }
-    return null;
+    return { name: topic.name, facts: plan.facts, map: plan.map ?? null };
   },
 });
 
 const adviceFieldsValidator = {
   rows: v.optional(v.array(topicPageRowValidator)),
-  advice: v.optional(topicAdviceValidator),
-  adviceFaults: v.optional(v.array(v.string())),
-  adviceRunId: v.optional(v.id("agentRuns")),
   briefs: v.optional(v.array(topicBriefValidator)),
   briefFaults: v.optional(v.array(v.string())),
-  briefsAtFault: v.optional(v.array(v.string())),
-  briefTries: v.optional(v.number()),
   briefRunId: v.optional(v.id("agentRuns")),
   briefsAsked: v.optional(v.array(v.object({ id: v.string(), at: v.number() }))),
-  carriedFrom: v.optional(v.id("insightTopicBuilds")),
-  rules: v.optional(v.string()),
-  failed: v.optional(v.string()),
   waits: v.optional(v.number()),
-  depthTried: v.optional(v.boolean()),
-  plainDone: v.optional(v.boolean()),
-  plainRunId: v.optional(v.id("agentRuns")),
 };
 
-/**
- * Last month's standing, advice and briefs for the same topic, from the website's newest finished build before this
- * one: null when there's none, or it had no advice for the topic.
- */
-export const previousAdviceInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), map: topicMapValidator, parts: standingPartsValidator, ...adviceFieldsValidator, rows: v.array(topicPageRowValidator) })),
-  handler: async (ctx, args) => {
-    const build = await ctx.db.get(args.buildId);
-    if (!build) return null;
-    const before = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", build.companyWebsiteId).lt("startedAt", build.startedAt)).order("desc").take(12);
-    const previous = before.find((each) => each.status === "DONE");
-    if (!previous) return null;
-    const plan = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", previous._id).eq("topicKey", args.topicKey)).first();
-    const advice = await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", previous._id).eq("topicKey", args.topicKey)).first();
-    const parts = (await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", previous._id).eq("topicKey", args.topicKey)).take(100)).find((part) => part.websiteId === build.websiteId);
-    if (!plan?.map || !advice?.advice || !parts) return null;
-    return {
-      buildId: previous._id,
-      map: plan.map,
-      parts: { websiteId: parts.websiteId, host: parts.host, mainPage: parts.mainPage, coverage: parts.coverage, keywords: parts.keywords, proof: parts.proof, fresh: parts.fresh, ai: parts.ai, ...(parts.depth ? { depth: parts.depth } : {}) },
-      rows: advice.rows,
-      advice: advice.advice,
-      ...(advice.adviceFaults ? { adviceFaults: advice.adviceFaults } : {}),
-      ...(advice.briefs ? { briefs: advice.briefs } : {}),
-      ...(advice.briefFaults ? { briefFaults: advice.briefFaults } : {}),
-      ...(advice.briefsAtFault ? { briefsAtFault: advice.briefsAtFault } : {}),
-      ...(advice.briefTries ? { briefTries: advice.briefTries } : {}),
-      ...(advice.rules ? { rules: advice.rules } : {}),
-    };
-  },
-});
-
-/** A topic's advice row, made or added to: only the fields given change. */
+/** A topic's row of briefs, made or added to: only the fields given change. */
 export const saveAdviceInternal = internalMutation({
   args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), ...adviceFieldsValidator },
   returns: v.null(),
@@ -233,21 +171,14 @@ export const saveAdviceInternal = internalMutation({
 });
 
 /**
- * What code adds to a topic's brief outlines from the month's saved reads (topical-authority-cheap-plan-2026-12-08.md,
- * item 5): Google's questions on each subtopic's keywords, by its id in the map, and the headings on the tracked
- * websites' pages each brief is set against, from the pages read this month (`topicPageReads`). A page not read this
- * month has none, and its brief goes without. A page read is a big row, so it stops once it has read as much as one
- * query may.
+ * The headings on the tracked websites' pages a topic's brief is set against, from the pages read this month
+ * (`topicPageReads`), for its outline (topical-authority-cheap-plan-2026-12-08.md, item 5). A page not read this month
+ * has none, and its brief goes without. A page read is a big row, so it stops once it has read as much as one query may.
  */
 export const briefExtrasInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), month: v.string(), pages: v.array(v.object({ host: v.string(), page: v.string() })) },
-  returns: v.object({
-    questions: v.array(v.object({ id: v.string(), questions: v.array(v.string()) })),
-    headings: v.array(v.object({ key: v.string(), headings: v.array(v.string()) })),
-  }),
+  returns: v.object({ headings: v.array(v.object({ key: v.string(), headings: v.array(v.string()) })) }),
   handler: async (ctx, args) => {
-    const subtopics = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(MOST_SUBTOPICS);
-    const questions = subtopics.flatMap((sub) => (sub.mapId && sub.questions.length ? [{ id: sub.mapId, questions: sub.questions.slice(0, QUESTIONS_MOST) }] : []));
     const parts = await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(100);
     const bare = (host: string) => host.toLowerCase().replace(/^www\./, "");
     const budget = readBudget();
@@ -271,6 +202,6 @@ export const briefExtrasInternal = internalQuery({
         break;
       }
     }
-    return { questions, headings };
+    return { headings };
   },
 });

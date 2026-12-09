@@ -15,3 +15,6 @@ export function notCheckedHosts(sites: readonly { host: string }[], rows: readon
   const ranked = new Set(rows.map((row) => row.site));
   return sites.filter((_, at) => at > 0 && !ranked.has(at)).map((site) => site.host);
 }
+
+/** Groups given What to do each month at most, the most missed searches first: a build sorts its topics into ten to thirty. */
+export const GROUPS_ADVISED = 30;

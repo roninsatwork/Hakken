@@ -6,14 +6,12 @@ import { pageKey } from "./topicPages";
  * Each is a count of a total, never one made-up score. Places come from Visibility; Google's pages, questions and AI
  * Overviews from the month's topic results; what a page says from the pages read.
  *
- * Depth, the parts a main page covers, is the Topical Authority specialist's judgement (phase 4), so it isn't here.
+ * Coverage and Depth counted subtopics, and went with them on 9 December 2026: a topic is one page now.
  */
 
 export type Part = [number, number];
 
 export type TopicParts = {
-  /** Subtopics where it's on Google's page one for at least one keyword. */
-  coverage: Part;
   /** The topic's keywords it's on page one for. */
   keywords: Part;
   /** Its pages in Google's top 20 with a case study or a named writer, of its pages in the top 20 that were read. */
@@ -48,7 +46,6 @@ export function topicParts(args: {
   site: number;
   host: string;
   keywords: readonly string[];
-  subtopics: readonly { keywords: readonly string[] }[];
   ranks: readonly RankAt[];
   serps: readonly SerpAt[];
   /** Pages read, by `pageKey` of the address asked for. */
@@ -88,7 +85,6 @@ export function topicParts(args: {
   const withOverview = args.serps.filter((serp) => inTopic.has(serp.keyword) && serp.aiOverview);
   const host = bare(args.host);
   return {
-    coverage: [args.subtopics.filter((subtopic) => subtopic.keywords.some((keyword) => pageOne.has(keyword))).length, args.subtopics.length],
     keywords: [pageOne.size, args.keywords.length],
     proof: [read.filter((page) => page.caseStudy || page.author).length, read.length],
     fresh: [read.filter((page) => page.updated.includes(args.year)).length, read.length],
@@ -115,34 +111,4 @@ export function topicLinks(pages: readonly string[], reads: ReadonlyMap<string, 
     }
   }
   return { links, cutOff: [...keys].filter(([key]) => !linkedTo.has(key)).map(([, url]) => url) };
-}
-
-/**
- * Google's questions filed into subtopics without the AI: a question belongs to the subtopic whose keywords' Google
- * pages showed it most often, the most searched first on a tie. Grounded in where Google showed it, and free.
- */
-export function questionsBySubtopic(
-  serps: readonly { keyword: string; questions: readonly string[] }[],
-  subtopicOf: ReadonlyMap<string, string>,
-  volumeOf: ReadonlyMap<string, number>,
-): Map<string, string[]> {
-  const tally = new Map<string, { text: string; by: Map<string, { times: number; volume: number }> }>();
-  for (const serp of serps) {
-    const subtopic = subtopicOf.get(serp.keyword);
-    if (!subtopic) continue;
-    for (const question of new Set(serp.questions)) {
-      const key = question.trim().toLowerCase();
-      if (!key) continue;
-      const entry = tally.get(key) ?? { text: question.trim(), by: new Map() };
-      const held = entry.by.get(subtopic) ?? { times: 0, volume: 0 };
-      entry.by.set(subtopic, { times: held.times + 1, volume: Math.max(held.volume, volumeOf.get(serp.keyword) ?? 0) });
-      tally.set(key, entry);
-    }
-  }
-  const out = new Map<string, string[]>();
-  for (const { text, by } of tally.values()) {
-    const [winner] = [...by].sort((a, b) => b[1].times - a[1].times || b[1].volume - a[1].volume || a[0].localeCompare(b[0]))[0] ?? [];
-    if (winner) out.set(winner, [...(out.get(winner) ?? []), text]);
-  }
-  return out;
 }

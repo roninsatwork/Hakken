@@ -32,11 +32,10 @@ async function seed(t: ReturnType<typeof harness>) {
       facts: { host: "ronins.co.uk", topic: "Apps", tracked: ["rival.co.uk"], rankedOn: "2026-11-27", searchConsole: { from: "2026-09-05", to: "2026-12-04" }, crawledOn: "2026-12-02", keywords: [], pages: [] },
       map: { main: "/apps/", subtopics: [{ id: "s1", name: "Hiring app developers", wants: "To hire a firm", keywords: [0, 1], page: { kind: "MAIN", path: "/apps/" }, why: "The main page" }] },
     });
-    await ctx.db.insert("insightSubtopics", { buildId, topicKey: "apps", key: "hire", name: "Hiring app developers", target: "app developers", keywords: 2, volume: 1500, questions: ["How much does an app cost?"] });
-    await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app developers", topicKey: "apps", volume: 1000, subtopicKey: "hire" });
-    await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app company", topicKey: "apps", volume: 500, subtopicKey: "hire" });
+    await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app developers", topicKey: "apps", volume: 1000 });
+    await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app company", topicKey: "apps", volume: 500 });
     await ctx.db.insert("insightTopicParts", {
-      buildId, topicKey: "apps", websiteId, host: "ronins.co.uk", coverage: [1, 1], keywords: [1, 2], proof: [0, 0], fresh: [0, 0], ai: [1, 1],
+      buildId, topicKey: "apps", websiteId, host: "ronins.co.uk", keywords: [1, 2], proof: [0, 0], fresh: [0, 0], ai: [1, 1],
       mainPage: "https://ronins.co.uk/apps/", pages: ["https://ronins.co.uk/apps/", "https://ronins.co.uk/blog/cost/"],
     });
     const pullId = await ctx.db.insert("seoDataPulls", {
@@ -56,11 +55,14 @@ async function seed(t: ReturnType<typeof harness>) {
 }
 
 describe("a measured topic's Google pages", () => {
-  test("counts each question under the keywords Google showed it for in the build's month", async () => {
+  test("counts each question under the keywords Google showed it for in the build's month, each once however it's spelled", async () => {
     const t = harness();
     const { siteId, memberId } = await seed(t);
     const member = t.withIdentity({ subject: memberId });
-    expect(await member.query(api.topicSerpScreens.topicQuestions, { siteId, topicKey: "apps" })).toEqual([{ question: "How much does an app cost?", subtopicKey: "hire", times: 2, shownFor: "app developers" }]);
+    expect(await member.query(api.topicSerpScreens.topicQuestions, { siteId, topicKey: "apps" })).toEqual([
+      { question: "How much does an app cost?", times: 2, shownFor: "app developers" },
+      { question: "Who builds apps?", times: 1, shownFor: "app developers" },
+    ]);
     expect(await member.query(api.topicSerpScreens.topicQuestions, { siteId, topicKey: "not-measured" })).toBeNull();
   });
 
@@ -70,7 +72,7 @@ describe("a measured topic's Google pages", () => {
     const overviews = await t.withIdentity({ subject: memberId }).query(api.topicSerpScreens.topicAiOverviews, { siteId, topicKey: "apps" });
     expect(overviews).toEqual({
       checked: 2,
-      rows: [{ keyword: "app developers", volume: 1000, subtopicKey: "hire", quotes: ["ronins.co.uk"], yourPages: ["/apps/"] }],
+      rows: [{ keyword: "app developers", volume: 1000, quotes: ["ronins.co.uk"], yourPages: ["/apps/"] }],
       quoted: [{ host: "clutch.co", count: 1 }, { host: "ronins.co.uk", count: 1 }],
       quotedTotal: 2,
     });
@@ -85,7 +87,7 @@ describe("a measured topic's Google pages", () => {
     // A keyword with no page this month: the rest come with the next check, which this company has no schedule for.
     await t.run(async (ctx) => {
       const build = await ctx.db.query("insightTopicBuilds").first();
-      await ctx.db.insert("insightTopicKeywords", { buildId: build!._id, keyword: "app studio", topicKey: "apps", volume: 90, subtopicKey: "hire" });
+      await ctx.db.insert("insightTopicKeywords", { buildId: build!._id, keyword: "app studio", topicKey: "apps", volume: 90 });
     });
     expect(await member.query(api.topicSerpScreens.topicGoogleChecked, { siteId, topicKey: "apps" })).toEqual({ checked: 2, keywords: 3, nextCheck: null, days: { from: "2026-12-03", to: "2026-12-04" } });
     expect(await member.query(api.topicSerpScreens.topicGoogleChecked, { siteId, topicKey: "not-measured" })).toBeNull();

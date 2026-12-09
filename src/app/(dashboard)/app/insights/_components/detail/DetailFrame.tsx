@@ -12,7 +12,7 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { formatDayInWords } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import { useTopics } from "../TopicsContext";
-import { keywordHref, sitePageHref, subtopicHref, topicHref, topicsHref } from "../topicHrefs";
+import { keywordHref, sitePageHref, topicHref, topicsHref } from "../topicHrefs";
 import { CheckedOn } from "../map/TopicMapParts";
 import { checkedSpan, type CheckDays } from "../group/groupData";
 import { keyRowsOf, type KeyRow, type TopicDetail } from "./detailData";
@@ -24,7 +24,7 @@ export function DetailColumn({ children }: { children: ReactNode }) {
 }
 
 /** A part of the address, as `topicHrefs.ts` wrote it. */
-export function useRouteKey(name: "topicKey" | "subtopicKey" | "groupKey"): string {
+export function useRouteKey(name: "topicKey" | "groupKey"): string {
   const params = useParams<Record<string, string>>();
   const value = params?.[name] ?? "";
   try {
@@ -105,7 +105,6 @@ export function TopicDetailScreen({ children }: { children: (ready: DetailReady)
     const hosts = detail.build.sites.map((site) => site.host);
     const own = hosts[0] ?? model.host;
     const sites = model.sites.length ? model.sites : hosts;
-    const subtopicName = new Map(detail.subtopics.map((subtopic) => [subtopic.key, subtopic.name]));
     const sc = detail.searchConsole;
     const rows = keyRowsOf(saved, hosts, new Map((shares ?? []).map((share) => [share.keyword, { top: share.top, next: share.next }])));
     return {
@@ -122,10 +121,6 @@ export function TopicDetailScreen({ children }: { children: (ready: DetailReady)
       links: {
         keyword: (row) => keywordHref(siteId, topicKey, row.search),
         leader: (row) => (row.leader && row.leaderPage ? sitePageHref(siteId, topicKey, row.leader, row.leaderPage) : null),
-        subtopic: (row) => {
-          const name = row.sub ? subtopicName.get(row.sub) : undefined;
-          return row.sub && name ? { name, href: subtopicHref(siteId, topicKey, row.sub) } : null;
-        },
       },
       named: (host) => (host === own ? tc("you", { host }) : host),
     };

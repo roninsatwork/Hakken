@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { cleanup, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 
 import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
@@ -9,15 +9,15 @@ import TopicPage from "./[siteId]/topics/[topicKey]/page";
 import TopicLinksPage from "./[siteId]/topics/[topicKey]/links/page";
 import TopicQuestionsPage from "./[siteId]/topics/[topicKey]/questions/page";
 import TopicAiOverviewsPage from "./[siteId]/topics/[topicKey]/ai-overviews/page";
-import TopicSubtopicsPage from "./[siteId]/topics/[topicKey]/subtopics/page";
-import { keywordHref, sitePageHref, sitePagesHref, subtopicHref, topicPartHref } from "./_components/topicHrefs";
-import { linkRows, partShare, planRows, splitAddresses, subtopicCover, type TopicDetail } from "./_components/topic/topicPageData";
+import { keywordHref, sitePageHref, topicPartHref } from "./_components/topicHrefs";
+import { linkRows, partShare, splitAddresses, type TopicDetail } from "./_components/topic/topicPageData";
 
 /**
  * A measured topic's four boards in Topical Authority hold to the Topics canvas Anthony signed off on 6 December 2026
  * (`docs/plans/assets/insights-topics/main.tsx.txt`: "topic", "links", "questions" and "ai"): each page, rendered in
  * English with small figures in the shapes the reads return, reads as the outline saved beside its board, says its
- * main words and opens every name it shows. A topic not measured, and advice that failed, say so in its place.
+ * main words and opens every name it shows. Since 9 December 2026 a topic is one page with one brief, written when the
+ * page first opens; a topic not measured still has its brief, and one outside the business says so in its place.
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/app/insights/site_1/topics/app-development", search: "" }));
@@ -54,12 +54,10 @@ const HOME = { host: OWN, build: BUILD, topics: [TOPIC], groups: [{ key: "apps",
 
 const PAGE = (path: string) => `https://${OWN}${path}`;
 const part = (host: string, websiteId: string, own: boolean) => ({
-  websiteId, host, coverage: [own ? 1 : 2, 2], keywords: [own ? 2 : 4, 6], ...(own ? { depth: [1, 2], linkingWebsites: 3 } : {}), proof: [1, 2], fresh: [0, 2], ai: [own ? 1 : 2, 2],
+  websiteId, host, keywords: [own ? 2 : 4, 6], ...(own ? { linkingWebsites: 3 } : {}), proof: [1, 2], fresh: [0, 2], ai: [own ? 1 : 2, 2],
   mainPage: own ? PAGE("/apps/") : null, pages: own ? [PAGE("/apps/"), PAGE("/hub/cost/"), PAGE("/ux/")] : [],
   ...(own ? { links: [{ from: PAGE("/apps/"), to: PAGE("/hub/cost/"), words: "app cost" }, { from: PAGE("/hub/cost/"), to: PAGE("/apps/"), words: "app developers" }], cutOff: [PAGE("/ux/")] } : {}),
 });
-const subtopic = (key: string, mapId: string, name: string, target: string, keywords: number, volume: number, questions: string[], page: { kind: string; path?: string }) =>
-  ({ key, mapId, name, target, keywords, volume, questions, wants: "To hire a firm", page, why: "Its own page" });
 const DETAIL = {
   host: OWN,
   build: BUILD,
@@ -67,52 +65,36 @@ const DETAIL = {
   group: { key: "apps", name: "Apps" },
   searchConsole: { from: "2026-09-05", to: "2026-12-04" },
   crawledOn: "2026-12-02",
-  mainPage: "/apps/",
-  mapFailed: null,
-  subtopics: [
-    subtopic("hire", "s1", "Hiring app developers", "app developers", 3, 2000, ["How much does an app cost?", "Who builds apps?"], { kind: "MAIN", path: "/apps/" }),
-    subtopic("flutter", "s2", "Flutter apps", "flutter app", 2, 800, ["Is Flutter good?"], { kind: "NEW", path: "/flutter/" }),
-    subtopic("jobs", "s3", "App developer jobs", "app developer jobs", 1, 200, ["How do I become an app developer?"], { kind: "LEAVE" }),
-  ],
+  page: { path: "/apps/", isNew: false },
   parts: [part(OWN, "w0", true), part(A, "w1", false), part(B, "w2", false)],
-  plan: [
-    { id: "p1", path: "/apps/", kind: "MAIN", subtopics: ["s1"], keywords: [0, 1, 2], priority: "HIGH", theirs: { host: A, page: "/app-agency/" } },
-    { id: "p2", path: "/flutter/", kind: "NEW", subtopics: ["s2"], keywords: [3, 4], priority: "MEDIUM", theirs: null },
-  ],
-  advice: {
-    stand: [`You rank for 3 of the 6 keywords. ${A}/app-agency/ ranks for 5.`],
-    steps: [
-      { title: "Catch up on your main page", page: "p1", paragraphs: ["Add a part about cost to /apps/.", "Then link it from /hub/cost/ in the words."] },
-      { title: "Make a page for Flutter apps", page: "p2", paragraphs: ["Make /flutter/ as rival-b has one."] },
-    ],
-    pages: [{ page: "p1", path: "/apps/", target: "app developers", why: "Win the main searches." }, { page: "p2", path: "/flutter/", target: "flutter app", why: "Answer Flutter." }],
-  },
-  adviceFaults: 0,
-  adviceFailed: null,
-  carriedFrom: null,
-  briefs: [],
+  brief: { for: "p1", path: "/apps/", steps: [
+    { title: "Catch up with rival-a", paragraphs: [`Add a part about cost to /apps/, as ${A}/app-agency/ has.`, "Then link it from /hub/cost/ in the words."] },
+    { title: "Answer Google's questions", paragraphs: ["Answer how much an app costs."] },
+  ] },
+  briefWriting: false,
+  briefFaults: 0,
 };
-const row = (keyword: string, volume: number, subtopicKey: string, places: Array<[number, number, string]>) =>
-  ({ keyword, volume, subtopicKey, places: places.map(([site, position, page]) => ({ site, position, page })), sc: null });
+const row = (keyword: string, volume: number, places: Array<[number, number, string]>) =>
+  ({ keyword, volume, places: places.map(([site, position, page]) => ({ site, position, page })), sc: null });
 const ROWS = [
-  row("app developers", 1000, "hire", [[1, 1, "/app-agency/"], [0, 4, "/apps/"]]),
-  row("app development company", 600, "hire", [[1, 2, "/app-agency/"], [2, 5, "/apps-b/"]]),
-  row("hire app developer", 400, "hire", [[0, 12, "/apps/"]]),
-  row("flutter app", 500, "flutter", [[2, 3, "/flutter-b/"]]),
-  row("flutter developer", 300, "flutter", []),
-  row("app developer jobs", 200, "jobs", [[1, 8, "/jobs/"]]),
+  row("app developers", 1000, [[1, 1, "/app-agency/"], [0, 4, "/apps/"]]),
+  row("app development company", 600, [[1, 2, "/app-agency/"], [2, 5, "/apps-b/"]]),
+  row("hire app developer", 400, [[0, 12, "/apps/"]]),
+  row("flutter app", 500, [[2, 3, "/flutter-b/"]]),
+  row("flutter developer", 300, []),
+  row("app developer jobs", 200, [[1, 8, "/jobs/"]]),
 ];
 const QUESTIONS = [
-  { question: "How much does an app cost?", subtopicKey: "hire", times: 3, shownFor: "app developers" },
-  { question: "Is Flutter good?", subtopicKey: "flutter", times: 2, shownFor: "flutter app" },
-  { question: "How do I become an app developer?", subtopicKey: "jobs", times: 1, shownFor: "app developer jobs" },
-  { question: "Who builds apps?", subtopicKey: "hire", times: 1, shownFor: "app developers" },
+  { question: "How much does an app cost?", times: 3, shownFor: "app developers" },
+  { question: "Is Flutter good?", times: 2, shownFor: "flutter app" },
+  { question: "How do I become an app developer?", times: 1, shownFor: "app developer jobs" },
+  { question: "Who builds apps?", times: 1, shownFor: "app developers" },
 ];
 const OVERVIEWS = {
   checked: 5,
   rows: [
-    { keyword: "app developers", volume: 1000, subtopicKey: "hire", quotes: [OWN, A], yourPages: ["/apps/"] },
-    { keyword: "flutter app", volume: 500, subtopicKey: "flutter", quotes: [B], yourPages: [] },
+    { keyword: "app developers", volume: 1000, quotes: [OWN, A], yourPages: ["/apps/"] },
+    { keyword: "flutter app", volume: 500, quotes: [B], yourPages: [] },
   ],
   quoted: [{ host: "clutch.co", count: 2 }, { host: A, count: 1 }],
   quotedTotal: 2,
@@ -141,81 +123,74 @@ function answer(detail: unknown = DETAIL, google: unknown = GOOGLE_IN, overviews
 const shown = (page: React.ReactElement) => render(<TopicsLayout>{page}</TopicsLayout>);
 const linkTo = (name: string) => screen.getAllByRole("link", { name }).map((link) => link.getAttribute("href"));
 
+const askBrief = vi.fn(async () => "ASKED");
+
 beforeEach(() => {
   vi.mocked(useQuery).mockReset();
+  askBrief.mockClear();
+  vi.mocked(useMutation).mockReturnValue(askBrief as never);
   nav.search = "";
 });
 afterEach(cleanup);
 
 describe("a measured topic's boards, as signed off on 6 December 2026", () => {
-  it("the topic's own page: figures, the seven parts, what to do and the pages you need", async () => {
+  it("the topic's own page: figures, the five parts and the brief for its one page", async () => {
     answer();
     const { container } = shown(<TopicPage />);
     await screen.findByRole("heading", { name: "App development" });
-    expect(screen.getByText("What to do to cover App development fully, and who covers each subtopic on Google.")).toBeInTheDocument();
+    expect(screen.getByText("How you do in App development, and the brief for its page.")).toBeInTheDocument();
     // The days the places were checked, never the day the build finished (8 December 2026).
     expect(screen.getByText("Checked between 27 November and 6 December")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Apps/ })).toHaveAttribute("href", "/app/insights/site_1/topics/group/apps");
-    expect(screen.getByRole("link", { name: /Subtopics on page one/ })).toHaveTextContent("1 of 2");
-    // Who covers each subtopic is a page of its own, opened from this box (9 December 2026: one table a page).
-    expect(screen.getByRole("link", { name: /Subtopics on page one/ })).toHaveAttribute("href", topicPartHref(SITE, KEY, "subtopics"));
+    expect(screen.getByRole("link", { name: /Keywords you rank for/ })).toHaveTextContent("3 of 6");
     expect(screen.getByRole("link", { name: /Keywords you rank for/ })).toHaveAttribute("href", topicPartHref(SITE, KEY, "keywords"));
+    expect(screen.getByRole("link", { name: /Missing keywords/ })).toHaveTextContent("Searched 900 times a month");
+    expect(screen.getByRole("link", { name: /Missing keywords/ })).toHaveAttribute("href", topicPartHref(SITE, KEY, "missing"));
     // A page no other page of yours in the topic links to (8 December 2026: "2 or fewer" counted every page of 3).
     expect(screen.getByRole("link", { name: /Your pages with no links in/ })).toHaveTextContent("1 of 3");
     expect(screen.getByRole("link", { name: /Your pages with no links in/ })).toHaveAttribute("href", `${topicPartHref(SITE, KEY, "links")}?show=noIn#links`);
     expect(screen.getByRole("link", { name: /AI Overviews quoting you/ })).toHaveAttribute("href", `${topicPartHref(SITE, KEY, "ai-overviews")}?show=you#overviews`);
-    expect(screen.getByText("The seven parts of topical authority")).toBeInTheDocument();
-    expect(container.querySelector('[data-part="from-to-grid"]')).toBeNull();
-    // What to do: where you stand, then the steps, every page named in them a link.
+    expect(screen.getByText("The five parts of topical authority")).toBeInTheDocument();
+    expect(screen.queryByText(/[Ss]ubtopic/)).not.toBeInTheDocument();
+    // The brief: its page in the title, then the steps, every page named in them a link. No table on the page.
+    expect(screen.getByText("The brief for /apps/")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Catch up with rival-a/ })).toHaveAttribute("aria-expanded", "true");
     expect(linkTo(`${A}/app-agency/`)).toContain(sitePageHref(SITE, KEY, A, "/app-agency/"));
-    expect(screen.getByRole("button", { name: /Catch up on your main page/ })).toHaveAttribute("aria-expanded", "true");
     expect(linkTo("/hub/cost/")).toContain(sitePageHref(SITE, KEY, OWN, "/hub/cost/"));
-    // The pages you need: the target opens the brief, a new page's address too, and their page opens theirs.
-    const table = screen.getByRole("table");
-    expect(within(table).getByRole("link", { name: "app developers" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
-    expect(within(table).getByRole("link", { name: "/flutter/" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "flutter"));
-    expect(within(table).getByRole("link", { name: `${A}/app-agency/` })).toHaveAttribute("href", sitePageHref(SITE, KEY, A, "/app-agency/"));
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    // A brief already written isn't asked for again.
+    expect(askBrief).not.toHaveBeenCalled();
     await expectApprovedLook(container, PLAN, "topic", "Insights → Topical Authority → a topic");
   });
 
-  it("who covers each subtopic, on a page of its own", async () => {
-    answer();
-    const { container } = shown(<TopicSubtopicsPage />);
-    await screen.findByRole("heading", { name: "Subtopics in App development" });
-    expect(screen.getByRole("link", { name: /App development/ })).toHaveAttribute("href", "/app/insights/site_1/topics/app-development");
-    expect(screen.getByText("Who covers each subtopic")).toBeInTheDocument();
-    // Each square opens its subtopic's brief; the subtopic left out has no row.
-    // Each subtopic's name opens its brief, and each website's its pages in the topic (8 December 2026).
-    expect(within(container.querySelector<HTMLElement>('[data-part="from-to-grid"]')!).getByRole("link", { name: "Hiring app developers" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
-    expect(within(container.querySelector<HTMLElement>('[data-part="from-to-grid"]')!).getByRole("link", { name: A })).toHaveAttribute("href", sitePagesHref(SITE, KEY, A));
-    const square = screen.getByLabelText(`${A} is on page one for 2 of the 3 keywords in Hiring app developers, with /app-agency/`);
-    expect(square).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
-    // Pointing at a square lists every website for its subtopic, in the seven parts' readout (Way 3, 7 December 2026).
-    const grid = container.querySelector('[data-part="from-to-grid"] > div')!;
-    fireEvent.mouseEnter(square);
-    fireEvent.mouseMove(grid, { clientX: 200, clientY: 60 });
-    const readout = within(container.querySelector<HTMLElement>('[data-part="mouse-readout"]')!);
-    for (const words of ["Hiring app developers", "3 keywords", "On page one", "Page", `${OWN} (you)`, A, B, "1 of 3", "2 of 3", "/apps/", "/app-agency/", "/apps-b/"]) {
-      expect(readout.getAllByText(words).length, words).toBeGreaterThan(0);
-    }
-    fireEvent.mouseLeave(grid);
-    expect(container.querySelector('[data-part="mouse-readout"]')).toBeNull();
-    expect(screen.queryByText("App developer jobs")).not.toBeInTheDocument();
-    await expectApprovedLook(container, PLAN, "subtopics", "Insights → Topical Authority → a topic → its subtopics");
+  it("asks for the brief as the page opens, and says it's being written", async () => {
+    answer({ ...DETAIL, brief: null, briefWriting: true });
+    shown(<TopicPage />);
+    expect(await screen.findByText("Writing this brief")).toBeInTheDocument();
+    expect(screen.getByText("This takes a few minutes. The brief shows here once it's ready.")).toBeInTheDocument();
+    await waitFor(() => expect(askBrief).toHaveBeenCalledWith({ siteId: SITE, topicKey: KEY }));
   });
 
-  it("leaves out a box with no figure, and a tracked website that ranks for nothing in the topic", async () => {
-    const parts = (DETAIL.parts as Array<ReturnType<typeof part>>).map((row) => ({ ...row, ai: [0, 0] }));
+  it("says a brief that couldn't be written can be asked for again", async () => {
+    askBrief.mockImplementationOnce(async () => "NONE");
+    answer({ ...DETAIL, brief: null, briefWriting: false });
+    shown(<TopicPage />);
+    expect(await screen.findByText("No brief yet")).toBeInTheDocument();
+    expect(screen.getByText("It couldn't be written just now. It's tried again when you next open this page.")).toBeInTheDocument();
+  });
+
+  it("titles a new page's brief with its new address", async () => {
+    answer({ ...DETAIL, page: { path: "/app-development/", isNew: true } });
+    shown(<TopicPage />);
+    expect(await screen.findByText("The brief for a new page at /app-development/")).toBeInTheDocument();
+  });
+
+  it("leaves out a box with no figure", async () => {
+    const parts = (DETAIL.parts as Array<ReturnType<typeof part>>).map((entry) => ({ ...entry, ai: [0, 0] }));
     answer({ ...DETAIL, topic: { ...TOPIC, sites: figures([3, 5, 0]) }, parts });
     shown(<TopicPage />);
     await screen.findByRole("heading", { name: "App development" });
     expect(screen.queryByText("AI Overviews quoting you")).not.toBeInTheDocument();
-    cleanup();
-    shown(<TopicSubtopicsPage />);
-    await screen.findByRole("heading", { name: "Subtopics in App development" });
-    const grid = within(document.querySelector<HTMLElement>('[data-part="from-to-grid"]')!);
-    expect(grid.getByRole("link", { name: A })).toBeInTheDocument();
-    expect(grid.queryByRole("link", { name: B })).not.toBeInTheDocument();
   });
 
   it("the links between your pages in the topic", async () => {
@@ -238,12 +213,11 @@ describe("a measured topic's boards, as signed off on 6 December 2026", () => {
     answer();
     const { container } = shown(<TopicQuestionsPage />);
     await screen.findByRole("heading", { name: "Google's questions on App development" });
-    expect(screen.getByRole("link", { name: /Questions to answer/ })).toHaveTextContent("3 of 4");
+    expect(screen.getByRole("link", { name: /^Questions/ })).toHaveTextContent("4");
     expect(screen.getByRole("link", { name: /About cost/ })).toHaveTextContent("1 of 4");
-    expect(screen.getByRole("link", { name: /No page for now/ })).toHaveTextContent("1 of 4");
+    expect(screen.getByRole("link", { name: /Shown for 2 keywords or more/ })).toHaveTextContent("2 of 4");
     const table = screen.getByRole("table");
     expect(within(table).getByText("How much does an app cost?")).toBeInTheDocument();
-    expect(within(table).getAllByRole("link", { name: "Hiring app developers" })[0]).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
     expect(screen.getByRole("link", { name: /About cost/ })).toHaveAttribute("href", `${topicPartHref(SITE, KEY, "questions")}?show=cost#questions`);
     // Each question names the most searched keyword it was shown under, which opens it.
     expect(within(table).getAllByRole("link", { name: "app developers" })[0]).toHaveAttribute("href", keywordHref(SITE, KEY, "app developers"));
@@ -303,26 +277,26 @@ describe("a topic whose Google results aren't all in yet", () => {
 });
 
 describe("a topic without the full check", () => {
-  it("says a topic not measured this month has no plan, and draws no board", async () => {
-    answer({ ...DETAIL, topic: { ...TOPIC, measured: false }, parts: [], plan: [], advice: null, subtopics: [] });
+  it("still has its brief, and says why its five parts aren't measured", async () => {
+    answer({ ...DETAIL, topic: { ...TOPIC, measured: false }, parts: [] });
     shown(<TopicPage />);
-    expect(await screen.findByText("Left out of the full check")).toBeInTheDocument();
-    expect(screen.queryByText("The seven parts of topical authority")).not.toBeInTheDocument();
+    expect(await screen.findByText("Each month your 10 most searched topics about your business get a full check. App development wasn't one of them at the last check.")).toBeInTheDocument();
+    expect(screen.queryByText("The five parts of topical authority")).not.toBeInTheDocument();
+    expect(screen.queryByText("Your pages with no links in")).not.toBeInTheDocument();
+    expect(screen.getByText("The brief for /apps/")).toBeInTheDocument();
   });
 
-  it("says a topic's map failed, and keeps the run log's reason off the screen", async () => {
-    answer({ ...DETAIL, topic: { ...TOPIC, measured: false }, mapFailed: "The map broke the rules twice.", parts: [], plan: [], advice: null, subtopics: [] });
+  it("keeps its other boards shut, as they read the full check", async () => {
+    answer({ ...DETAIL, topic: { ...TOPIC, measured: false }, parts: [] });
     shown(<TopicQuestionsPage />);
-    expect(await screen.findByText("No advice at the last check")).toBeInTheDocument();
-    expect(screen.queryByText(/The map broke the rules twice/)).not.toBeInTheDocument();
+    expect(await screen.findByText("Left out of the full check")).toBeInTheDocument();
   });
 
-  it("says the advice failed, and still lists the pages you need", async () => {
-    answer({ ...DETAIL, advice: null, adviceFailed: "The AI was too busy." });
+  it("says a topic outside the business is left out, with no brief asked for", async () => {
+    answer({ ...DETAIL, topic: { ...TOPIC, measured: false, inBusiness: false }, parts: [], brief: null });
     shown(<TopicPage />);
-    expect(await screen.findByText("No advice at the last check")).toBeInTheDocument();
-    expect(screen.queryByText(/The AI was too busy/)).not.toBeInTheDocument();
-    expect(screen.getByText("The pages you need")).toBeInTheDocument();
+    expect(await screen.findByText("Not about your business")).toBeInTheDocument();
+    expect(askBrief).not.toHaveBeenCalled();
   });
 
   it("says a topic that isn't in the newest check isn't there", async () => {
@@ -336,7 +310,7 @@ describe("the frame round every Topics page (8 December 2026)", () => {
   it("draws the app's top bar, where the eye and the bell are, above the page", async () => {
     answer();
     shown(<TopicPage />);
-    expect(await screen.findByText("The seven parts of topical authority")).toBeInTheDocument();
+    expect(await screen.findByText("The five parts of topical authority")).toBeInTheDocument();
     expect(screen.getByTestId("top-bar")).toBeInTheDocument();
   });
 
@@ -355,17 +329,6 @@ describe("the frame round every Topics page (8 December 2026)", () => {
 
 describe("the topic's sums", () => {
   const detail = DETAIL as unknown as TopicDetail;
-
-  it("counts each subtopic's keywords on page one by website, and leaves out what's left out", () => {
-    const covers = subtopicCover(detail, ROWS);
-    expect(covers.map((cover) => cover.key)).toEqual(["hire", "flutter"]);
-    expect(covers[0]).toMatchObject({ top10: [1, 2, 1], page: ["/apps/", "/app-agency/", "/apps-b/"] });
-  });
-
-  it("works out each page's missed searches from the keywords you don't rank for", () => {
-    const plan = planRows(detail, ROWS);
-    expect(plan.map((entry) => [entry.target, entry.subtopicKey, entry.missed])).toEqual([["app developers", "hire", 600], ["flutter app", "flutter", 800]]);
-  });
 
   it("counts each page's links in and out, most linked first", () => {
     expect(linkRows(detail.parts[0]).map((entry) => [entry.path, entry.linksIn, entry.linksOut])).toEqual([["/apps/", 1, 1], ["/hub/cost/", 1, 1], ["/ux/", 0, 0]]);

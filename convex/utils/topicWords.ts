@@ -1,5 +1,5 @@
 /**
- * A keyword's main words, as the rules that sort keywords into topics and subtopics compare them
+ * A keyword's main words, as the rules that sort keywords into topics compare them
  * (topical-authority-cheap-plan-2026-12-08.md, "Sort by rules and Jev"). Pure, so the same keywords give the same
  * words every month.
  *

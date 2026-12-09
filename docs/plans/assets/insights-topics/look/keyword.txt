@@ -8,7 +8,6 @@ figures
   figure: Your place →
   figure: Searches a month →
   figure: In Search Console →
-  figure: Subtopic →
 chart-card: Place over time
   filter: Tracked websites
 table: Website | Place | Page

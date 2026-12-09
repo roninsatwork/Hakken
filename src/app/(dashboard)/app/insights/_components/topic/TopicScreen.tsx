@@ -17,8 +17,8 @@ import { checkedOfBuild } from "../detail/DetailFrame";
 import type { TopicDetail } from "./topicPageData";
 import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
 
-/** The boards of a measured topic drawn here: its own page, its links, Google's questions, its AI Overviews and who covers each subtopic. */
-export type TopicBoard = "topic" | "links" | "questions" | "ai" | "subtopics";
+/** The boards of a topic drawn here: its own page, and for a measured topic its links, Google's questions and its AI Overviews. */
+export type TopicBoard = "topic" | "links" | "questions" | "ai";
 
 /** What a measured topic's board reads, once it's all there. */
 export type TopicReady = {
@@ -33,7 +33,7 @@ export type TopicReady = {
   colour: Record<string, string>;
 };
 
-const ICONS = { topic: Network, links: Network, questions: SearchIcon, ai: Lightbulb, subtopics: Network } as const;
+const ICONS = { topic: Network, links: Network, questions: SearchIcon, ai: Lightbulb } as const;
 
 /** The topic's key from the address, as `topicHref` wrote it. */
 function useTopicKey(): string {
@@ -48,8 +48,8 @@ function useTopicKey(): string {
 /**
  * A measured topic's board inside the app's frame (the canvas's `RecordFrame`) once the topic is read. Each board draws
  * its own `DetailHeader` (`useTopicHeader`) above its table, so the header and the table sit in one file. A topic not in
- * the newest check, not measured this month or whose map failed says so plainly under the header, as the canvas drew
- * only a measured topic.
+ * the newest check, outside the business, or not measured this month on a board that needs the full check says so
+ * plainly under the header.
  */
 export function TopicScreen({ board, children }: { board: TopicBoard; children: (ready: TopicReady) => ReactNode }) {
   const t = useTranslations("insights.topics.topic");
@@ -71,12 +71,15 @@ export function TopicScreen({ board, children }: { board: TopicBoard; children: 
   const hosts = (model.sites.length ? model.sites : detail.build.sites.map((site) => site.host)).filter((host) => host === own || rankedIn(host));
   const ready: TopicReady = { siteId, topicKey, model, detail, own, hosts, tracked: hosts.filter((host) => host !== own), colour: model.colour };
   const name = detail.topic.name;
-  if (!detail.mapFailed && detail.topic.measured) return <div className="flex flex-col gap-6 pb-8">{children(ready)}</div>;
+  // A topic's own page opens for every topic about the business, as each has a brief (9 December 2026); the other
+  // boards read the full check, so only a measured topic's open.
+  const opens = board === "topic" ? detail.topic.inBusiness : detail.topic.measured;
+  if (opens) return <div className="flex flex-col gap-6 pb-8">{children(ready)}</div>;
   return (
     <div className="flex flex-col gap-6 pb-8">
       <TopicStateHeader board={board} ready={ready} />
-      {detail.mapFailed
-        ? <HakkenEmptyState icon={Network} title={t("states.mapFailedTitle")} description={t("states.mapFailed", { topic: name })} />
+      {board === "topic"
+        ? <HakkenEmptyState icon={Network} title={t("states.outsideTitle")} description={t("states.outside", { topic: name })} />
         : <HakkenEmptyState icon={Network} title={t("states.unmeasuredTitle")} description={t("states.unmeasured", { topic: name, count: TOPICS_MEASURED })} />}
     </div>
   );

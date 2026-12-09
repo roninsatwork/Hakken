@@ -4,7 +4,6 @@ import { tenantQuery } from "./tenantFunctions";
 import { readPageKinds } from "./pageKinds";
 import type { SiteReader } from "./siteAccess";
 import { MOST_SITES } from "./topicMap";
-import { MOST_SUBTOPICS } from "./utils/topicalAuthority";
 import { topicKeywords } from "./topicReads";
 import { newestBuild } from "./topicScreens";
 import { nextCollectionDay } from "./seoCollectionDue";
@@ -27,7 +26,7 @@ const MOST_PAGES_READ = 500;
 export const MOST_QUOTED = 20;
 
 const bare = (host: string) => host.replace(/^www\./, "").toLowerCase();
-/** A question as Google's pages are tallied by it (`utils/topicParts.ts`, `questionsBySubtopic`). */
+/** A question as Google's pages are tallied by it: each counted once, however it's spelled. */
 const asAsked = (question: string) => question.trim().toLowerCase();
 
 /** The first day of a build's month, and of the month after: Google's pages read are the ones filed between. */
@@ -91,14 +90,13 @@ export const topicGoogleChecked = tenantQuery({
 });
 
 /**
- * Google's questions on a measured topic: each as the build filed it into a subtopic, and how many of the topic's
- * keywords Google showed it under. Null while there's no build, or the topic isn't measured.
+ * Google's questions on a measured topic: every one Google showed under its keywords this month, how many keywords it
+ * was shown under and the most searched of them. Null while there's no build, or the topic isn't measured.
  */
 export const topicQuestions = tenantQuery({
   args: { siteId: v.id("companyWebsites"), topicKey: v.string() },
   returns: v.union(v.null(), v.array(v.object({
     question: v.string(),
-    subtopicKey: v.string(),
     /** How many of the topic's keywords Google showed it under, and the most searched of them, null when none this month. */
     times: v.number(),
     shownFor: v.union(v.string(), v.null()),
@@ -108,20 +106,18 @@ export const topicQuestions = tenantQuery({
     if (!build) return null;
     const serps = await topicSerps(ctx, build, args.topicKey);
     if (!serps) return null;
-    const shown = new Map<string, { times: number; top: { keyword: string; volume: number } }>();
+    const shown = new Map<string, { text: string; times: number; top: { keyword: string; volume: number } }>();
     for (const { row, page } of serps) {
-      for (const question of new Set((page?.questions ?? []).map(asAsked))) {
-        const held = shown.get(question);
-        const top = !held || row.volume > held.top.volume ? { keyword: row.keyword, volume: row.volume } : held.top;
-        shown.set(question, { times: (held?.times ?? 0) + 1, top });
+      for (const text of new Set((page?.questions ?? []).map((question) => question.trim()).filter(Boolean))) {
+        const held = shown.get(asAsked(text));
+        // Written as Google wrote it under the most searched of the keywords.
+        const higher = !held || row.volume > held.top.volume;
+        const top = higher ? { keyword: row.keyword, volume: row.volume } : held.top;
+        shown.set(asAsked(text), { text: higher ? text : held.text, times: (held?.times ?? 0) + 1, top });
       }
     }
-    const subtopics = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", build._id).eq("topicKey", args.topicKey)).take(MOST_SUBTOPICS);
-    return subtopics
-      .flatMap((subtopic) => subtopic.questions.map((question) => {
-        const held = shown.get(asAsked(question));
-        return { question, subtopicKey: subtopic.key, times: held?.times ?? 0, shownFor: held?.top.keyword ?? null };
-      }))
+    return [...shown.values()]
+      .map((held) => ({ question: held.text, times: held.times, shownFor: held.top.keyword }))
       .sort((a, b) => b.times - a.times || a.question.localeCompare(b.question));
   },
 });
@@ -140,7 +136,6 @@ export const topicAiOverviews = tenantQuery({
     rows: v.array(v.object({
       keyword: v.string(),
       volume: v.number(),
-      subtopicKey: v.union(v.string(), v.null()),
       /** The compared websites it quotes, by their hosts in the build. */
       quotes: v.array(v.string()),
       /** Your pages it quotes, by their paths. */
@@ -172,7 +167,6 @@ export const topicAiOverviews = tenantQuery({
       rows.push({
         keyword: row.keyword,
         volume: row.volume,
-        subtopicKey: row.subtopicKey ?? null,
         quotes: build.sites.filter((site) => domains.has(bare(site.host))).map((site) => site.host),
         yourPages: [...yourPages],
       });

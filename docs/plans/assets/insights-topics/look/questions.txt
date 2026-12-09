@@ -6,15 +6,12 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Questions →
-  figure: Questions to answer →
   figure: About cost →
-  figure: No page for now →
-chart-card: Questions in each subtopic
-table: Question | Subtopic | Shown for | Keywords
+  figure: Shown for # keywords or more →
+table: Question | Shown for | Keywords
   table-bar: Every question
   table-controls
     search: Search questions…
     filter: Show
-    filter: Subtopic
   table-footer
     select: Rows per page

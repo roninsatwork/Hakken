@@ -19,11 +19,16 @@ export function TopicsSees({ screen, siteId, data, links }: { screen: string; si
 const MOST_LINKS = 8;
 const mostMissed = <T extends Topic>(rows: readonly T[]) => [...rows].sort((a, b) => b.missingVolume - a.missingVolume).slice(0, MOST_LINKS);
 
-/** Topics, Every topic or a group: Every topic, Your pages, then the groups and topics missing the most searches. */
-export function useTopicsLinks(siteId: string, topics: readonly Topic[], groups: readonly Group[] | null) {
+/**
+ * Topics, Every topic or a group: a group's What to do first (`whatToDo`, its address), then Every topic, Your pages,
+ * then the groups and topics missing the most searches.
+ */
+export function useTopicsLinks(siteId: string, topics: readonly Topic[], groups: readonly Group[] | null, whatToDo?: string) {
   const map = useTranslations("insights.topics.map");
   const detail = useTranslations("insights.topics.detail");
+  const advice = useTranslations("insights.topics.groupAdvice");
   return [
+    ...(whatToDo ? [{ label: advice("title"), href: whatToDo }] : []),
     { label: map("everyTitle"), href: everyTopicHref(siteId) },
     { label: detail("yourPages.title"), href: yourPagesHref(siteId) },
     ...(groups ? mostMissed(groups).map((group) => ({ label: group.name, href: groupHref(siteId, group.id) })) : []),
@@ -32,15 +37,15 @@ export function useTopicsLinks(siteId: string, topics: readonly Topic[], groups:
 }
 
 /**
- * A topic's own page: What to do first, as the eye says where the topic stands and leaves the advice to that box
- * (topical-authority-cheap-plan-2026-12-08.md), then the keywords it misses and ranks for, its pages, links, Google's
+ * A topic's own page: the brief for its page first, as the eye says where the topic stands and leaves the advice to
+ * that box (topical-authority-cheap-plan-2026-12-08.md), then the keywords it misses and ranks for, its pages, links, Google's
  * questions and AI Overviews.
  */
 export function useTopicLinks(siteId: string, topicKey: string, topic: string) {
   const detail = useTranslations("insights.topics.detail");
   const boards = useTranslations("insights.topics.topic");
   return [
-    { label: boards("advice.title"), href: `${topicHref(siteId, topicKey)}#what-to-do` },
+    { label: boards("brief.forTopic", { topic }), href: `${topicHref(siteId, topicKey)}#what-to-do` },
     { label: detail("keys.missingTitle", { topic }), href: topicPartHref(siteId, topicKey, "missing") },
     { label: detail("keys.rankedTitle", { topic }), href: topicPartHref(siteId, topicKey, "keywords") },
     { label: detail("pages.title", { topic }), href: topicPartHref(siteId, topicKey, "pages") },

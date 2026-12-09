@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { partValidator, topicSiteFiguresValidator } from "./topicMapSchema";
+import { partValidator } from "./topicMapSchema";
 import { hasCaseStudy } from "./utils/topicParts";
 import { readBudget } from "./utils/topicPages";
 
@@ -88,32 +88,25 @@ export const holdsLinksInternal = internalQuery({
 
 const partsValidator = v.object({
   topicKey: v.string(), websiteId: v.id("websites"), host: v.string(),
-  coverage: partValidator, keywords: partValidator, proof: partValidator, fresh: partValidator, ai: partValidator,
+  keywords: partValidator, proof: partValidator, fresh: partValidator, ai: partValidator,
   linkingWebsites: v.optional(v.number()),
   mainPage: v.union(v.string(), v.null()), pages: v.array(v.string()),
   links: v.optional(v.array(v.object({ from: v.string(), to: v.string(), words: v.string() }))),
   cutOff: v.optional(v.array(v.string())),
 });
 
-/** One topic's parts for every website, and its subtopics' figures: saved afresh, so a step begun again saves them once. */
+/** One topic's parts for every website: saved afresh, so a step begun again saves them once. */
 export const saveTopicMeasuresInternal = internalMutation({
   args: {
     buildId: v.id("insightTopicBuilds"),
     topicKey: v.string(),
     parts: v.array(partsValidator),
-    subtopics: v.array(v.object({ key: v.string(), sites: v.array(topicSiteFiguresValidator) })),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
     const held = await ctx.db.query("insightTopicParts").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(100);
     for (const row of held) await ctx.db.delete(row._id);
     for (const part of args.parts) await ctx.db.insert("insightTopicParts", { buildId: args.buildId, ...part });
-    const subtopics = await ctx.db.query("insightSubtopics").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(200);
-    const figures = new Map(args.subtopics.map((subtopic) => [subtopic.key, subtopic.sites]));
-    for (const subtopic of subtopics) {
-      const sites = figures.get(subtopic.key);
-      if (sites) await ctx.db.patch(subtopic._id, { sites });
-    }
     return null;
   },
 });

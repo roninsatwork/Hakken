@@ -1,9 +1,8 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
-import { searchesOnce } from "@/convex/utils/searchFamilies";
 
 /**
- * A measured topic's own screens' figures (the Topics canvas, `docs/plans/assets/insights-topics/main.tsx.txt`, boards
+ * A topic's own screens' figures (the Topics canvas, `docs/plans/assets/insights-topics/main.tsx.txt`, boards
  * "topic", "links", "questions" and "ai"), worked out from what the monthly build saved: `topicScreens.topicDetail`,
  * its keyword rows and Google's pages (`topicSerpScreens.ts`). Kept free of React so the tests read the same sums.
  */
@@ -11,10 +10,12 @@ import { searchesOnce } from "@/convex/utils/searchFamilies";
 export type TopicDetail = NonNullable<FunctionReturnType<typeof api.topicScreens.topicDetail>>;
 export type KeywordRow = FunctionReturnType<typeof api.topicScreens.topicKeywordRows>[number];
 export type TopicPart = TopicDetail["parts"][number];
-export type Subtopic = TopicDetail["subtopics"][number];
 
-/** The seven parts of topical authority, in the canvas's order. "outside" is Links in. */
-export const PART_KEYS = ["coverage", "keywords", "depth", "proof", "outside", "fresh", "ai"] as const;
+/**
+ * The five parts of topical authority, in the canvas's order. "outside" is Links in. Coverage and Depth counted
+ * subtopics, so they went with them on 9 December 2026.
+ */
+export const PART_KEYS = ["keywords", "proof", "outside", "fresh", "ai"] as const;
 export type PartKey = (typeof PART_KEYS)[number];
 
 /** A page's path from its full address, or the address as it is when it isn't one. */
@@ -45,70 +46,6 @@ export function partShare(part: readonly number[] | undefined): number | null {
 export function ownPart(detail: TopicDetail): TopicPart | null {
   const own = detail.build.sites[0]?.websiteId;
   return detail.parts.find((part) => part.websiteId === own) ?? null;
-}
-
-/** Whether a subtopic is left out of the topic: something the business shouldn't answer. */
-export const leftOut = (subtopic: Subtopic) => subtopic.page?.kind === "LEAVE";
-
-// ── Who covers each subtopic ────────────────────────────────────────────────
-
-export type SubtopicCover = { key: string; name: string; keywords: number; volume: number; top10: number[]; page: Array<string | null> };
-
-/**
- * The subtopics the business should answer and that have keywords, most searched first: for each website, by its place
- * in the build's websites, the keywords it's on Google's page one for and the page that's there for the most of them.
- */
-export function subtopicCover(detail: TopicDetail, rows: readonly KeywordRow[]): SubtopicCover[] {
-  const sites = detail.build.sites.length;
-  return detail.subtopics
-    .filter((subtopic) => !leftOut(subtopic) && subtopic.keywords > 0)
-    .sort((a, b) => b.volume - a.volume || a.name.localeCompare(b.name))
-    .map((subtopic) => {
-      const own = rows.filter((row) => row.subtopicKey === subtopic.key);
-      const top10 = Array.from({ length: sites }, () => 0);
-      const pages = Array.from({ length: sites }, () => new Map<string, number>());
-      for (const row of own) {
-        for (const place of row.places) {
-          if (place.position > 10 || place.site >= sites) continue;
-          top10[place.site] += 1;
-          pages[place.site].set(place.page, (pages[place.site].get(place.page) ?? 0) + 1);
-        }
-      }
-      const page = pages.map((counts) => [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null);
-      return { key: subtopic.key, name: subtopic.name, keywords: subtopic.keywords, volume: subtopic.volume, top10, page };
-    });
-}
-
-// ── The pages you need ─────────────────────────────────────────────────────
-
-export type Priority = TopicDetail["plan"][number]["priority"];
-export const PRIORITIES: Priority[] = ["HIGH", "MEDIUM", "LOW"];
-export const PRIORITY_TONE = { HIGH: "warning", MEDIUM: "info", LOW: "neutral" } as const;
-
-export type PlanRow = {
-  id: string;
-  kind: TopicDetail["plan"][number]["kind"];
-  path: string;
-  /** The keyword the page is built round: the specialist's pick, else its subtopic's most searched. */
-  target: string;
-  /** The subtopic whose page it is first, whose brief it opens. */
-  subtopicKey: string | null;
-  theirs: { host: string; page: string } | null;
-  /** Searches a month for its keywords the website doesn't rank for, as its priority counts them. */
-  missed: number;
-  priority: Priority;
-};
-
-/** The plan's pages in the order the build saved them, each with its target, its subtopic and the searches it misses. */
-export function planRows(detail: TopicDetail, rows: readonly KeywordRow[]): PlanRow[] {
-  const byMapId = new Map(detail.subtopics.map((subtopic) => [subtopic.mapId ?? subtopic.key, subtopic]));
-  return detail.plan.map((row) => {
-    const subtopics = row.subtopics.map((id) => byMapId.get(id)).filter((subtopic): subtopic is Subtopic => !!subtopic);
-    const keys = new Set(subtopics.map((subtopic) => subtopic.key));
-    const missed = searchesOnce(rows.filter((keyword) => keyword.subtopicKey !== null && keys.has(keyword.subtopicKey) && !keyword.places.some((place) => place.site === 0)));
-    const target = detail.advice?.pages.find((page) => page.page === row.id)?.target || subtopics[0]?.target || row.path;
-    return { id: row.id, kind: row.kind, path: row.path, target, subtopicKey: subtopics[0]?.key ?? null, theirs: row.theirs, missed, priority: row.priority };
-  });
 }
 
 // ── Links between your pages ───────────────────────────────────────────────
@@ -152,7 +89,7 @@ export function shortName(name: string, most = 16): string {
 /** A question about what something costs: its price, a fee or how much it is. */
 export const ABOUT_COST = /\b(?:cost|costs|costing|price|prices|pricing|priced|how much|cheap|cheaper|cheapest|expensive|fee|fees|budget|afford|affordable)\b/i;
 
-// ── Pages named in the advice ──────────────────────────────────────────────
+// ── Pages named in the brief ───────────────────────────────────────────────
 
 /** A page named in the specialist's words: a website's address with its path, or a path alone. */
 const ADDRESS = /((?:[a-z0-9-]+\.)+[a-z]{2,}\/[a-z0-9\-/]*|(?<![\w.])\/[a-z0-9][a-z0-9\-/]*)/gi;
@@ -162,10 +99,10 @@ export function splitAddresses(text: string): Array<{ text: string; address: boo
   return text.split(ADDRESS).map((part, at) => ({ text: part, address: at % 2 === 1 })).filter((part) => part.text !== "");
 }
 
-/** Where a page named in the advice is: a tracked website's, a new page of the plan, or one of yours. */
-export type NamedPage = { host: string; path: string } | { brief: string };
+/** Where a page named in the brief is: a website's page, or null for the topic's own page while it's new. */
+export type NamedPage = { host: string; path: string } | null;
 
-export function namedPage(name: string, args: { own: string; tracked: readonly string[]; plan: readonly PlanRow[]; yours: ReadonlySet<string>; theirs: ReadonlyMap<string, string> }): NamedPage {
+export function namedPage(name: string, args: { own: string; tracked: readonly string[]; fresh: string | null; yours: ReadonlySet<string>; theirs: ReadonlyMap<string, string> }): NamedPage {
   const slash = name.indexOf("/");
   if (slash > 0) {
     const host = bare(name.slice(0, slash));
@@ -174,15 +111,15 @@ export function namedPage(name: string, args: { own: string; tracked: readonly s
     return { host: tracked ?? (bare(args.own) === host ? args.own : host), path };
   }
   const page = samePage(name);
-  const fresh = args.plan.find((row) => row.kind === "NEW" && samePage(row.path) === page && row.subtopicKey);
-  if (fresh?.subtopicKey) return { brief: fresh.subtopicKey };
+  // The page the brief is for, while you don't have it yet: there's nothing to open but this page.
+  if (args.fresh && samePage(args.fresh) === page) return null;
   if (!args.yours.has(page) && args.theirs.has(page)) return { host: args.theirs.get(page) as string, path: name };
   return { host: args.own, path: name };
 }
 
 /** Each page a website ranks with in the topic, by its path: yours, and the tracked websites' with their host. */
 export function knownPages(detail: TopicDetail, rows: readonly KeywordRow[]): { yours: Set<string>; theirs: Map<string, string> } {
-  const yours = new Set<string>([...(ownPart(detail)?.pages ?? []), ...detail.plan.filter((row) => row.kind !== "NEW").map((row) => row.path)].map(samePage));
+  const yours = new Set<string>([...(ownPart(detail)?.pages ?? []), ...(detail.page && !detail.page.isNew ? [detail.page.path] : [])].map(samePage));
   const theirs = new Map<string, string>();
   for (const row of rows) {
     for (const place of row.places) {

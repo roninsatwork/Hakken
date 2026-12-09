@@ -10,7 +10,7 @@ figures
   figure: Your pages quoted →
   figure: Quoting a tracked website →
 chart-card: The websites quoted most
-table: Keyword | Subtopic | Volume | Quotes you | Tracked
+table: Keyword | Volume | Quotes you | Tracked
   table-bar: Keywords with an AI Overview
   table-controls
     search: Search keywords…

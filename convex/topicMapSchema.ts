@@ -68,6 +68,12 @@ export const topicBriefValidator = v.object({
   steps: v.array(v.object({ title: v.string(), paragraphs: v.array(v.string()) })),
 });
 
+/** A group's What to do, as `checkGroupAdvice` reads it: where the website stands, and a step for each topic picked. */
+export const groupAdviceValidator = v.object({
+  stand: v.string(),
+  steps: v.array(v.object({ topicKey: v.string(), topic: v.string(), page: v.union(v.string(), v.null()), paragraph: v.string() })),
+});
+
 /** One website's figures in a topic, from Visibility's ranked keywords. */
 export const topicSiteFiguresValidator = v.object({
   websiteId: v.id("websites"),
@@ -175,8 +181,8 @@ export const topicMapTables = {
     .index("by_build_key", ["buildId", "key"]),
 
   /**
-   * A subtopic of a measured topic, from the Topical Authority specialist's map: one page's job, the search the page is
-   * built round (its most searched keyword), and the questions Google showed for its keywords.
+   * A subtopic of a measured topic, saved by builds made before 9 December 2026, when a topic was split into subtopics.
+   * None is saved since (a topic is one page) and no screen reads them: old builds' rows go with their builds.
    */
   insightSubtopics: defineTable({
     buildId: v.id("insightTopicBuilds"),
@@ -265,16 +271,38 @@ export const topicMapTables = {
     .index("by_build_topic", ["buildId", "topicKey"]),
 
   /**
-   * The seven parts for one measured topic and one website, each a count of a total (`utils/topicParts.ts`). Depth is
-   * the Topical Authority specialist's judgement and Links in is held only for the company's own website, so either
-   * may be absent, and a screen says so.
+   * What to do for one group of topics, such as Web design (Anthony, 9 December 2026: the groups are the main topics).
+   * Code picks the topics and their figures (`utils/topicGroupAdvice.ts`); the Topical Authority specialist writes the
+   * words. Carried on from last month while the group's standing is the same, saying from which build.
+   */
+  insightGroupAdvice: defineTable({
+    buildId: v.id("insightTopicBuilds"),
+    groupKey: v.string(),
+    advice: v.optional(groupAdviceValidator),
+    /** Lines still at fault after they were asked for again. */
+    faults: v.optional(v.array(v.string())),
+    /** What code handed the specialist, so next month carries the words on while it's the same (`groupStanding`). */
+    standing: v.optional(v.string()),
+    carriedFrom: v.optional(v.id("insightTopicBuilds")),
+    failed: v.optional(v.string()),
+    /** Times the AI was too busy to write it, each followed by a wait (`BUSY_WAITS`). */
+    waits: v.optional(v.number()),
+    runId: v.optional(v.id("agentRuns")),
+    at: v.number(),
+  })
+    .index("by_build_group", ["buildId", "groupKey"]),
+
+  /**
+   * The parts for one measured topic and one website, each a count of a total (`utils/topicParts.ts`). Links in is held
+   * only for the company's own website, so it may be absent, and a screen says so. Coverage and Depth counted subtopics:
+   * a build since 9 December 2026 saves neither, and no screen reads them.
    */
   insightTopicParts: defineTable({
     buildId: v.id("insightTopicBuilds"),
     topicKey: v.string(),
     websiteId: v.id("websites"),
     host: v.string(),
-    coverage: partValidator,
+    coverage: v.optional(partValidator),
     keywords: partValidator,
     depth: v.optional(partValidator),
     proof: partValidator,

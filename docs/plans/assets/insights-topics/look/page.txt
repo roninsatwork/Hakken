@@ -6,11 +6,10 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Keywords it ranks for →
-  figure: Subtopics it ranks in →
   figure: Keywords it's first for →
   figure: Your page →
 chart-card: Its places and yours
-table: Keyword | Volume | Its place | You | Subtopic
+table: Keyword | Volume | Its place | You
   table-bar: Its keywords
   table-controls
     search: Search keywords…

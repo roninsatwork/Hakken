@@ -8,8 +8,8 @@ import { useFixedDay } from "@/src/test/realTime";
 
 /**
  * The Topical Authority detail screens' own reads (`topicPageScreens.ts`; the Topics canvas, signed off on 6 December
- * 2026): your pages across every topic and one of them, a keyword's places at each monthly check, a subtopic's AI
- * Overviews and the keywords two of your pages share. Each reads the newest finished build of one of the company's
+ * 2026): your pages across every topic and one of them, a keyword's places at each monthly check and the keywords two
+ * of your pages share. Each reads the newest finished build of one of the company's
  * own websites, and only while Insights is on.
  */
 
@@ -49,11 +49,10 @@ async function seeded(t: Harness) {
     const figures = (ranked: number) => [{ websiteId: you, host: YOU, ranked, top10: ranked, best: 2, page: "/web-apps/", pages: 1, traffic: 0 }];
     await ctx.db.insert("insightTopics", { buildId, key: "apps", name: "App development", groupKey: "g1", inBusiness: true, from: "PAGES", keywords: 3, volume: 900, sites: figures(2) });
     await ctx.db.insert("insightTopics", { buildId, key: "flights", name: "Cheap flights", groupKey: "g1", inBusiness: false, from: "AI", keywords: 1, volume: 50, sites: figures(1) });
-    await ctx.db.insert("insightSubtopics", { buildId, topicKey: "apps", key: "web", name: "Web app development", target: "web app development", keywords: 2, volume: 800, questions: [], mapId: "s1", page: { kind: "OWN", path: "/web-apps/" } });
-    const keyword = (word: string, topicKey: string, volume: number, places: { site: number; position: number; page: string }[], subtopicKey?: string) =>
-      ctx.db.insert("insightTopicKeywords", { buildId, keyword: word, topicKey, volume, places, ...(subtopicKey ? { subtopicKey } : {}) });
-    await keyword("web app development", "apps", 500, [{ site: 0, position: 2, page: "/web-apps/" }, { site: 1, position: 4, page: "/web/" }], "web");
-    await keyword("web app agency", "apps", 300, [{ site: 1, position: 1, page: "/web/" }, { site: 0, position: 9, page: "/web-apps" }], "web");
+    const keyword = (word: string, topicKey: string, volume: number, places: { site: number; position: number; page: string }[]) =>
+      ctx.db.insert("insightTopicKeywords", { buildId, keyword: word, topicKey, volume, places });
+    await keyword("web app development", "apps", 500, [{ site: 0, position: 2, page: "/web-apps/" }, { site: 1, position: 4, page: "/web/" }]);
+    await keyword("web app agency", "apps", 300, [{ site: 1, position: 1, page: "/web/" }, { site: 0, position: 9, page: "/web-apps" }]);
     await keyword("app developers", "apps", 100, [{ site: 0, position: 5, page: "/" }]);
     await keyword("cheap flights to rome", "flights", 50, [{ site: 0, position: 3, page: "/web-apps/" }]);
     const pullId = await ctx.db.insert("seoDataPulls", {
@@ -89,12 +88,11 @@ describe("your pages across every topic", () => {
     expect(byPage.get("/about/")).toMatchObject({ keywords: 0, best: null, topic: null, words: 400 });
   });
 
-  test("one page: every keyword it ranks for, its subtopic and its audit", async () => {
+  test("one page: every keyword it ranks for, the topic it ranks in most and its audit", async () => {
     const t = harness();
     const { siteId, member } = await seeded(t);
     const read = await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/web-apps/" });
     expect(read?.rows.map((row) => row.keyword).sort()).toEqual(["web app agency", "web app development"]);
-    expect(read?.pageFor).toEqual({ topicKey: "apps", key: "web", name: "Web app development" });
     expect(read?.mainTopic).toEqual({ key: "apps", name: "App development" });
     expect(read?.audit).toEqual({ day: "2026-12-02", words: 1500, depth: 2, linksIn: 12 });
     const none = await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/nowhere/" });
@@ -160,23 +158,11 @@ describe("a keyword's places at each check", () => {
   });
 });
 
-describe("a subtopic's AI Overviews and the keywords two of your pages share", () => {
-  test("counts the Google pages of the build's month that had an AI Overview, and those quoting the website", async () => {
+describe("the keywords two of your pages share", () => {
+  test("are the ones Search Console shows two of your pages for, as the specialist was handed them", async () => {
     const t = harness();
     const { siteId, member } = await seeded(t);
     await t.run(async (ctx) => {
-      const pullId = await ctx.db.insert("seoDataPulls", {
-        operationId: "serp", family: "SERP", mode: "LIVE", taskArgsJson: "{}", status: "READY", tag: "serp", attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
-      });
-      const serp = (keyword: string, day: string, overview: boolean, quotes: string[]) => ctx.db.insert("siteSerpPages", {
-        keyword, locationCode: UK, day, pullId, resultCount: 0, results: [], features: overview ? ["ai_overview"] : [], aiOverviewDomains: quotes,
-        localPackDomains: [], questions: [], related: [], createdAt: Date.now(),
-      });
-      await serp("web app development", "2026-11-12", true, ["www.ronins.co.uk", RIVAL]);
-      await serp("web app agency", "2026-11-12", true, [RIVAL]);
-      // Before the build's month, and after it: neither is this month's page.
-      await serp("web app agency", "2026-10-01", true, [YOU]);
-      await serp("web app agency", "2026-12-03", true, [YOU]);
       const facts = {
         host: YOU, topic: "App development", tracked: [RIVAL], rankedOn: "2026-11-27", searchConsole: { from: "2026-09-05", to: "2026-12-04" }, crawledOn: "2026-12-02", pages: [],
         keywords: [
@@ -187,7 +173,6 @@ describe("a subtopic's AI Overviews and the keywords two of your pages share", (
       const buildId = (await ctx.db.query("insightTopicBuilds").first())?._id as Id<"insightTopicBuilds">;
       await ctx.db.insert("insightTopicPlans", { buildId, topicKey: "apps", facts, at: Date.now() });
     });
-    expect(await member.query(api.topicPageScreens.subtopicOverviews, { siteId, topicKey: "apps", subtopicKeys: ["web"] })).toEqual({ checked: 2, shown: 2, quoting: 1 });
     expect(await member.query(api.topicPageScreens.topicKeywordShares, { siteId, topicKey: "apps" })).toEqual([{ keyword: "web app development", top: "/web-apps/", next: "/blog/web-apps/" }]);
     expect(await member.query(api.topicPageScreens.topicKeywordShares, { siteId, topicKey: "flights" })).toEqual([]);
   });
