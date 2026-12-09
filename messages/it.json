@@ -10189,6 +10189,26 @@
           "other": "Entrambi o nessuno"
         }
       },
+      "insightsReportPoint": {
+        "name": "Questo punto va nel riepilogo?",
+        "description": "Legge ogni punto che il riepilogo del Report SEO potrebbe toccare e ne sceglie al massimo sei per il titolare.",
+        "rule": "Quando questo controllo è spento, il riepilogo prende il primo punto di ogni tipo, fino a sei.",
+        "answers": {
+          "0": "Non conta per il titolare",
+          "1": "Solo nel report",
+          "2": "Va nel riepilogo",
+          "3": "Conta di più per il titolare"
+        }
+      },
+      "insightsReportWords": {
+        "name": "Questo paragrafo dice solo ciò che dicono i suoi punti?",
+        "description": "Controlla che ogni paragrafo del riepilogo del Report SEO si attenga ai suoi punti.",
+        "rule": "Quando questo controllo è spento, si controllano solo i numeri, le ricerche e lo stile.",
+        "answers": {
+          "yes": "Dice lo stesso",
+          "no": "Aggiunge o cambia qualcosa"
+        }
+      },
       "insightsTopicFit": {
         "name": "Questa azienda vende questo argomento?",
         "description": "Legge le ricerche di un argomento e le pagine che si posizionano. Solo gli argomenti che l'azienda vende hanno un passo in Cosa fare.",

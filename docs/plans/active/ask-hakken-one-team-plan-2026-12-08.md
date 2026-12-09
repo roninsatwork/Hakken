@@ -26,7 +26,36 @@ look at the eye's words. It doesn't. That was only in a code comment. Nothing in
 Jev are the checks, for the eye, the chat and the summary alike. The table under "What happens today" and step 5 are
 read with that correction.
 
-## The summary's rules, done again (9 December 2026)
+## Jev picks the points, the agent writes them up (9 December 2026)
+
+Anthony: "we have key data for the page , jev can decide what's worthy for the exec summary and we pass that to the agent
+to write up". This takes the place of the design in the next section.
+
+1. **Hakken makes the points** (`convex/utils/seoReportPoints.ts`). Each is one thing the report shows, in finished plain
+   sentences, with what to do about it where the report says.
+2. **Jev scores each one** (`insights.report-point`, 0 to 3). The best six at most are kept, with no more than two of a
+   kind. With Jev off, the first of each kind is taken.
+3. **The Head of Strategy writes up only those** (`convex/utils/seoReportSummary.ts`). It is sent the points, never the
+   report, and not its own saved brief, which asks it to think for itself.
+4. **Each paragraph is held to its own points.** Code checks every number and quoted search. Jev checks that nothing was
+   added (`insights.report-words`), in place of its two checks on guesses and loose steps. The second reader is gone.
+5. **A paragraph that never passes is shown in its points' own sentences**, so a report always gets a summary.
+
+The figures given to the old writer misled it before it wrote a word. These are put right in the points:
+
+| Website | What was said | What was true |
+| --- | --- | --- |
+| nec.ac.uk | Number 1 for Google's AI answers | None of its 8 tracked websites had that figure |
+| morehandles.co.uk | Health score of 50, fix the broken pages | Its newest audit read 2 pages |
+| morehandles.co.uk | 2,638 pages left out of Google | Of the 400 looked at, 348 were copies Google should skip |
+| morehandles.co.uk | Named in more AI answers, 14 to 16 | 5 assistants were asked, against 4. Questions it was named for fell from 7 to 5 |
+
+**The report's own screens still show those figures.** Only the summary is put right here.
+
+**Test:** Anthony sees Jev's picks for the five websites first. One summary each is written only if he likes them. The
+whole test is capped at $1.
+
+## The summary's rules, done again (9 December 2026, replaced the same day)
 
 Anthony, after four rounds on ronins.co.uk's summary: "why are you banning phraes thats not good". Each ban caught only
 the words seen last time (`2c0685d2`, `3d6465f2`, `e07397a1`). He approved this in their place:
@@ -53,7 +82,7 @@ The conversion rate is left out, as the report has no earlier rate to set it aga
 
 **Proof on dev: the mark was missed.** The mark was 9 of 10 fresh summaries needing no change. Two each were written for
 ronins.co.uk, kordatackle.com, nec.ac.uk, morehandles.co.uk and conterraops.com, and every line was read against its
-figures. 5 of the 10 needed no change. They cost $1.75, and the trials and reader tests before them $0.91.
+figures. 3 of the 10 needed no change. They cost $1.75, and the trials and reader tests before them $0.91.
 
 | Summary | What was wrong |
 | --- | --- |
@@ -66,12 +95,11 @@ figures. 5 of the 10 needed no change. They cost $1.75, and the trials and reade
 - The second reader caught 28 of 30 known bad lines on their own and flagged none of 40 good ones. In the 10 real
   summaries it passed every fault above. **It isn't strong enough yet.**
 - All 10 first drafts were sent back on reading age, most of them by less than a year.
-- Both morehandles.co.uk summaries left out its 2,638 pages Google has left out of its results. Nothing checks for a big
-  thing left unsaid.
+- Two more were wrong in ways no reader could catch, as the figures given were misleading (the table above).
 
 Since the 10 were written, each audit problem comes with its plain meaning, an unmoved health score reads "the same as
 the audit before", and questions never asked are left out. **Those three are tested in code, not on a real summary.**
-Left: a stronger second reader, then 10 more summaries.
+The design above replaced this one before any more were written.
 
 Read [insights-vision-2026-12-06.md](insights-vision-2026-12-06.md) and
 [docs/developer/what-hakken-sees-guide.md](../../developer/what-hakken-sees-guide.md) first.

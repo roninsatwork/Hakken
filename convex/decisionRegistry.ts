@@ -707,6 +707,50 @@ export const DECISIONS: readonly DecisionDefinition[] = [
     describeAction: () => null,
   },
   {
+    key: "insights.report-point",
+    name: "Does this point belong in the summary?",
+    copyKey: "insightsReportPoint",
+    usedIn: "seo",
+    // It picks what a monthly report's summary says. The report itself shows everything either way.
+    stakes: "LOW",
+    defaultMode: "OFF",
+    question: {
+      type: "score",
+      instructions: {
+        task: "Decide how much this point belongs in the executive summary of a business's monthly SEO report.",
+        context:
+          "`business.website` is the website the report is for, and `business.does` is what it says it does, where known. `month` says how its 30 days went. `point.says` is one thing the report shows, and `point.next` is what to do about it, where the report says. The owner reads about six points. Everything else stays in the report.",
+        guidance:
+          "Judge by what it means for customers and sales: how much it changed, how many people it touches and whether the owner could act on it. A search matters when the people typing it may buy what this business sells. A search for another business or person by name, or for something it doesn't sell, doesn't. A fault on the website matters when it stops people or Google using its pages, not when it is a detail of the code.",
+      },
+      criteria: [
+        "Leave it out. It is a small detail, it changes nothing for the business, or it has nothing to do with what the business sells.",
+        "It is worth having in the report, but not worth the owner's minute.",
+        "It belongs in the summary. The owner would want to know it, or could do something useful about it.",
+        "It is one of the first things to tell the owner: a big change in customers, or the best chance to win more.",
+      ],
+    },
+    describeAction: (answer) => (answer.kind === "score" && answer.score < 1.5 ? "left a point out of an SEO Report's summary" : null),
+  },
+  {
+    key: "insights.report-words",
+    name: "Does this paragraph say only what its points say?",
+    copyKey: "insightsReportWords",
+    usedIn: "seo",
+    stakes: "LOW",
+    defaultMode: "OFF",
+    question: {
+      type: "noul",
+      instructions: {
+        task: "Decide whether the paragraph says only what its points say.",
+        context: "`points` are true sentences about a website. `paragraph` was written from them alone, for the website's owner. A page given by its address, such as /web-design-london/, is named in words in the paragraph.",
+        yes: "Everything in the paragraph is in the points, in the same or plainer words. Joining two points, or leaving out small words, is fine.",
+        no: "It adds something the points don't say, such as a reason, a result or an opinion, or it changes what a number counts, what it is compared with or which way it went.",
+      },
+    },
+    describeAction: (answer) => (answer.kind === "yes-no" && !answer.yes ? "sent a paragraph of an SEO Report's summary back" : null),
+  },
+  {
     key: "insights.topic-fit",
     name: "Does this business sell this topic?",
     copyKey: "insightsTopicFit",

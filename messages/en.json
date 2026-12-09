@@ -10189,6 +10189,26 @@
           "other": "Both or neither"
         }
       },
+      "insightsReportPoint": {
+        "name": "Does this point belong in the summary?",
+        "description": "Reads each point the SEO Report's summary could make and picks up to six to tell the owner.",
+        "rule": "When this check is off, the summary takes the first point of each kind, up to six.",
+        "answers": {
+          "0": "Doesn't matter to the owner",
+          "1": "Only in the report",
+          "2": "Belongs in the summary",
+          "3": "Matters most to the owner"
+        }
+      },
+      "insightsReportWords": {
+        "name": "Does this paragraph say only what its points say?",
+        "description": "Checks that each paragraph of the SEO Report's summary sticks to its points.",
+        "rule": "When this check is off, only the numbers, the searches and the writing style are checked.",
+        "answers": {
+          "yes": "Says the same",
+          "no": "Adds or changes something"
+        }
+      },
       "insightsTopicFit": {
         "name": "Does this business sell this topic?",
         "description": "Reads a topic's searches and the pages that rank for it. Only topics the business sells get a step in What to do.",

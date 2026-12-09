@@ -195,6 +195,11 @@ export const seoReportBodyValidator = v.object({
   siteHealth: v.object({
     score: maybe(nowBeforeValidator),
     problems: v.number(),
+    /**
+     * Pages the newest audit read. More Handles' website's read 2 of its 3,000, and its score and problems spoke for
+     * neither (9 December 2026). Missing on reports written before then.
+     */
+    pagesRead: v.optional(v.number()),
     /** Pages Google gave a reason for not indexing, at Search Console's newest check; null when none has run yet. */
     notIndexed: maybe(v.number()),
     audits: v.array(v.object({ day: v.string(), score: v.number() })),

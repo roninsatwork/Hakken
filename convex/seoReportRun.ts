@@ -13,14 +13,11 @@ import { gatherHealth } from "./seoReportGatherHealth";
 import { gatherMarket } from "./seoReportGatherMarket";
 import { gatherSearch } from "./seoReportGatherSearch";
 import { ROWS_A_WRITE, STAGGER_MS } from "./seoReports";
-import { briefFor } from "./utils/insightBriefs";
-import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
 import { SEES_MODEL_USE_CASE } from "./aiModelService";
-import { judgeWords, prepareSeesJudge } from "./seesJudge";
-import { GROUND_RULES } from "./utils/insightTeam";
+import { heldToPoints, prepareReportJudge, scorePoints } from "./seoReportJudge";
 import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
-import { checkSummary, keepable, pagesNamed, periodDays, READER_RULES, readerFaults, readerPrompt, readerSays, SEO_REPORT_FIXED, SEO_REPORT_TASK, SUMMARY_READING_AGE, summaryDays, summaryFacts, summaryPrompt, summarySentences, withoutWrong, type AuditProblem, type CheckedSummary, type ReaderFault, type SummaryUpdate } from "./utils/seoReportSummary";
-import { MOST_READING_AGE } from "./utils/writingRules";
+import { auditSpeaks, openingOf, pickPoints, reportPoints, type PointRows, type PointUpdate } from "./utils/seoReportPoints";
+import { checkSummary, SEO_REPORT_FIXED, SEO_REPORT_TASK, shownSummary, summaryItems, summaryPrompt, type CheckedSummary } from "./utils/seoReportSummary";
 import { appError } from "./utils/appError";
 
 /**
@@ -31,11 +28,9 @@ import { appError } from "./utils/appError";
  *
  * 1. **Gathering** (`gatherStep`): code reads each part's figures from where its section keeps them. The report never
  *    asks Google (R14). It saves the parts and the table rows.
- * 2. **The summary** (`summaryStep`): Ask Hakken writes the executive summary from the gathered figures alone, as R12
- *    asked: its Head of Strategy writes, on the eye's words model where Admin sets one, the Editor's rules check every
- *    figure and word, Jev reads it for guesses and advice that fits any website, and a second reader checks that each
- *    sentence says what its figures count (ask-hakken-one-team-plan-2026-12-08.md, step 2 and "The summary's rules"). Every figure it names is keyed and filled in from what was gathered, and a summary at fault is asked for
- *    again. Only a summary that passes writes the report (I6).
+ * 2. **The summary** (`summaryStep`): Hakken turns the saved report into finished points, Jev picks the few worth the
+ *    owner's time, and Ask Hakken's Head of Strategy writes up only those (Anthony, 9 December 2026). Code and Jev hold
+ *    each paragraph to the points it is from. One that still fails is shown in its points' own sentences.
  *
  * It runs in Node, as every Insights writer does: the model's library asks for a key in Convex's own runtime, and the
  * first real report failed three times on that (7 December 2026).
@@ -209,30 +204,13 @@ function placeRows(rows: readonly ReportRow[]): Array<{ at: number; row: ReportR
   });
 }
 
-/**
- * The prompt again, with the best answer so far to mend: a paragraph that broke no rule is kept as it was. With no
- * answer to mend (none came back as a list), only what went wrong is said.
- */
-const askedAgain = (prompt: string, keyed: readonly string[], faults: readonly string[]) => {
-  const said = faults.slice(0, 30).join("\n");
-  if (keyed.length === 0) return `${prompt}\n\nYour last answer broke these rules. Write it again, fixing each:\n${said}`;
-  return [
-    prompt,
-    `Your best answer so far is below. It broke these rules:\n${said}`,
-    "Mend only the paragraphs named. Keep every other paragraph word for word.",
-    JSON.stringify({ paragraphs: keyed }),
-  ].join("\n\n");
-};
-
-const untrue = (checked: CheckedSummary) => (checked.read ?? []).filter((fault) => fault.kind === "untrue").length;
-
-/** Whether a try beats the best so far: one that may be kept, then the fewer untrue sentences, then the fewer faults. */
-function betterSummary(tried: CheckedSummary, best: CheckedSummary): boolean {
-  if (keepable(tried) !== keepable(best)) return keepable(tried);
-  if (keepable(tried) && untrue(tried) !== untrue(best)) return untrue(tried) < untrue(best);
-  if ((tried.paragraphs === null) !== (best.paragraphs === null)) return tried.paragraphs !== null;
-  return best.paragraphs === null || tried.faults.length < best.faults.length;
-}
+/** The prompt for another try: the last answer and what broke the rules, so only the paragraphs at fault are mended. */
+const askedAgain = (prompt: string, last: CheckedSummary) => [
+  prompt,
+  `Your last answer is below. It broke these rules:\n${last.faults.slice(0, 30).join("\n")}`,
+  "Mend only those paragraphs. Keep every other paragraph word for word.",
+  JSON.stringify({ paragraphs: last.paragraphs.map((paragraph) => ({ from: paragraph.from.map((item) => item.id), text: paragraph.text })) }),
+].join("\n\n");
 
 /** Step 2: the executive summary, from the gathered figures alone, then the report is written. */
 export const summaryStep = internalAction({
@@ -255,74 +233,39 @@ export const summaryStep = internalAction({
       const wordsModelId: string | null = await ctx.runQuery(internal.aiModels.jobModelIdInternal, { useCase: SEES_MODEL_USE_CASE, companyId: report.companyId });
       const member: TeamMember = wordsModelId ? { ...lead, requestedModelId: wordsModelId } : lead;
       await line("The team", `The Head of Strategy writes the summary${wordsModelId ? `, with ${wordsModelId}, the model set for the eye's words` : ""}.`);
-      const updates: SummaryUpdate[] = await ctx.runQuery(internal.seoReportGatherHealth.updatesForSummary, { ids: body.coreUpdates });
-      const facts = summaryFacts(body);
-      const days = summaryDays(body, updates);
-      const searches: string[] = await ctx.runQuery(internal.seoReports.searchesJustBelowTop, { reportId: args.reportId });
-      const problems: AuditProblem[] = await ctx.runQuery(internal.seoReports.worstProblems, { reportId: args.reportId });
-      const checks = { periodDays: periodDays(body, updates), pages: pagesNamed(body) };
-      const system = [briefFor(INSIGHTS_LEAD_ROLE, lead.instructions), GROUND_RULES, SEO_REPORT_TASK, SEO_REPORT_FIXED].join("\n\n");
-      const prompt = summaryPrompt(body, host, facts, updates, searches, problems);
-      const run: AskRun = { runId: args.runId, companyId: report.companyId, host };
-      // Jev reads a summary the Editor's rules passed, as it reads the eye's words: a guess stated as fact, or a step that
-      // would fit any website, sends it back. Unreachable, it passes, and the rules have run.
+      const updates: PointUpdate[] = await ctx.runQuery(internal.seoReportGatherHealth.updatesForSummary, { ids: body.coreUpdates });
+      const rows: PointRows = await ctx.runQuery(internal.seoReports.pointRows, { reportId: args.reportId });
+      const business: { sector: string | null; description: string | null } | null = await ctx.runQuery(internal.holdProfiles.businessOfInternal, { companyId: report.companyId, websiteId: report.websiteId });
+      const opening = openingOf(body);
+      const points = reportPoints(body, rows, updates);
+      if (!auditSpeaks(body)) await line("The audit left out", `The newest audit read ${plural(body.siteHealth.pagesRead ?? 0, "page", "pages")}, too few to speak for the website.`);
+
+      // Jev picks the few points worth the owner's time. Without its scores, the first of each kind.
       const judgeRun = { companyId: report.companyId, runId: args.runId };
-      const prepared = await prepareSeesJudge(ctx, judgeRun);
-      const figuresForJev = facts.slice(0, 60).map((fact) => ({ what: fact.label, value: fact.value }));
-      const jevReads = async (checked: CheckedSummary): Promise<CheckedSummary> => {
-        if (!checked.paragraphs || checked.faults.some((fault) => !checked.overAim.includes(fault))) return checked;
-        const { says, steps } = summarySentences(checked.paragraphs);
-        const why = await judgeWords(ctx, judgeRun, prepared, host, says, steps, figuresForJev);
-        if (!why) return checked;
-        // Said back like any fault, and keepable on the last try: Jev's view is weighed, never a reason to write no report.
-        const fault = `Jev: ${why}`;
-        return { ...checked, faults: [...checked.faults, fault], overAim: [...checked.overAim, fault] };
-      };
-      // The second reader: a fresh ask, told what the writer was given, reads each sentence for whether it's true, clear and
-      // of use. Unreachable, the summary stands on the rules and Jev, and the run log says so.
-      const secondReads = async (checked: CheckedSummary, attempt: number): Promise<CheckedSummary> => {
-        if (!checked.paragraphs || !keepable(checked)) return checked;
-        let read: ReaderFault[] | null = null;
+      const prepared = await prepareReportJudge(ctx, judgeRun);
+      const scores = await scorePoints(ctx, judgeRun, prepared, { host, does: business?.description ?? business?.sector ?? "", month: opening }, points);
+      const picked = pickPoints(points, scores);
+      const chosen = new Set(picked.map((point) => point.id));
+      await line(scores.size ? "Jev's picks" : "Picked without Jev", [...points].sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)).map((point) => `${chosen.has(point.id) ? "In" : "Out"}${scores.size ? ` ${(scores.get(point.id) ?? 0).toFixed(1)}` : ""}: ${point.says}`).join("\n"));
+      const items = summaryItems(opening, picked);
+
+      // The agent writes up only those. What it can't get right after the last try is shown in the points' own sentences.
+      const run: AskRun = { runId: args.runId, companyId: report.companyId, host };
+      const system = [SEO_REPORT_TASK, SEO_REPORT_FIXED].join("\n\n");
+      const prompt = summaryPrompt(host, items, picked);
+      let best: CheckedSummary = checkSummary({ paragraphs: [] }, items);
+      for (let attempt = 0; attempt <= AGAIN && best.faults.length > 0; attempt += 1) {
         try {
-          read = readerFaults(await ask(ctx, run, member, `the second read of the SEO Report's summary, try ${attempt + 1}`, READER_RULES, readerPrompt(prompt, checked, facts), SUMMARY_LIMIT_MS, undefined, false, "LOW", SUMMARY_TOKENS), checked.paragraphs);
+          const answer = await ask(ctx, run, member, attempt === 0 ? "the SEO Report's summary" : `the SEO Report's summary, try ${attempt + 1}`, system, best.paragraphs.length ? askedAgain(prompt, best) : prompt, SUMMARY_LIMIT_MS, undefined, false, "LOW", SUMMARY_TOKENS);
+          const checked = await heldToPoints(ctx, judgeRun, prepared, checkSummary(answer, items), attempt);
+          if (checked.faults.length) await line(`Summary, try ${attempt + 1}, sent back`, checked.faults.slice(0, 12).join(" "), true);
+          if (shownSummary(checked, items).stoodIn.length <= shownSummary(best, items).stoodIn.length) best = checked;
         } catch (error) {
-          await line("Not read a second time", failureSummary(error), true);
-          return checked;
+          await line(`Summary, try ${attempt + 1}, not written`, failureSummary(error), true);
         }
-        if (!read) {
-          await line("Not read a second time", "The second reader's answer had no list of faults.", true);
-          return checked;
-        }
-        const said = read.map(readerSays);
-        return { ...checked, read, faults: [...checked.faults, ...said], overAim: [...checked.overAim, ...said] };
-      };
-      let best: CheckedSummary = { paragraphs: null, keyed: [], faults: ["No answer came back."], overAim: [] };
-      // Whether the model answered at all, on any try: a model that couldn't be asked never broke a rule.
-      let answered = false;
-      for (let attempt = 0; attempt <= AGAIN && (attempt === 0 || best.faults.length > 0); attempt += 1) {
-        let checked: typeof best;
-        try {
-          const answer = await ask(ctx, run, member, attempt === 0 ? "the SEO Report's summary" : `the SEO Report's summary, try ${attempt + 1}`, system, attempt === 0 ? prompt : askedAgain(prompt, best.keyed, best.faults), SUMMARY_LIMIT_MS, undefined, false, "LOW", SUMMARY_TOKENS);
-          answered = true;
-          checked = await secondReads(await jevReads(checkSummary(answer, facts, days, checks)), attempt);
-        } catch (error) {
-          checked = { paragraphs: null, keyed: [], faults: [failureSummary(error)], overAim: [] };
-        }
-        if (betterSummary(checked, best)) best = checked;
-        if (checked.faults.length) await line(`Summary, try ${attempt + 1}, sent back`, checked.faults.slice(0, 12).join(" "), true);
       }
-      if (!answered) return await fail(ctx, args, `${host}'s SEO Report wasn't written: the model couldn't be asked for its summary. ${best.faults.slice(0, 3).join(" ")}`);
-      if (!best.paragraphs || !keepable(best)) {
-        return await fail(ctx, args, `${host}'s SEO Report wasn't written: its summary broke the rules ${AGAIN + 1} times. ${best.faults.slice(0, 6).join(" ")}`);
-      }
-      const paragraphs = withoutWrong(best);
-      if (!paragraphs) return await fail(ctx, args, `${host}'s SEO Report wasn't written: its summary still said something untrue after ${AGAIN + 1} tries. ${(best.read ?? []).map(readerSays).slice(0, 4).join(" ")}`);
-      const readLeft = (best.read ?? []).map(readerSays);
-      if (readLeft.length) await line("The second reader", `After ${AGAIN + 1} tries, any untrue sentence was cut and the rest kept. ${readLeft.join(" ")}`.slice(0, 1_800));
-      const jevLeft = best.overAim.filter((fault) => fault.startsWith("Jev: "));
-      const ageLeft = best.overAim.filter((fault) => !fault.startsWith("Jev: ") && !readLeft.includes(fault));
-      if (ageLeft.length) await line(`Summary kept over age ${SUMMARY_READING_AGE}`, `Under the checks' line of ${MOST_READING_AGE} after ${AGAIN + 1} tries. ${ageLeft.join(" ")}`);
-      if (jevLeft.length) await line("Jev", `Kept after ${AGAIN + 1} tries, though: ${jevLeft.join(" ")}`.slice(0, 900));
+      const { paragraphs, stoodIn } = shownSummary(best, items);
+      if (stoodIn.length) await line("In the points' own words", `After ${AGAIN + 1} tries, these are shown as they were given: ${stoodIn.join(", ")}.`);
       await ctx.runMutation(internal.seoReports.markWritten, { reportId: args.reportId, paragraphs });
       await ctx.scheduler.runAfter(0, internal.seoReports.clearOldReports, {});
       const costUsd: number = await ctx.runQuery(internal.roleRuns.readRunCost, { runId: args.runId });

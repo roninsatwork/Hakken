@@ -9,7 +9,7 @@ import { checksDoneOf, problemPagesOf } from "./searchConsoleIndexing";
 import { CRAWL_ISSUES } from "./siteCrawl";
 import { ukDay } from "./utils/calendarPeriods";
 import { MOST_PART_ROWS, shiftDay, updateFactValidator, type GatherInput, type HealthSlice, type ReportRow, type ReportRowPart } from "./utils/seoReportShape";
-import type { SummaryUpdate } from "./utils/seoReportSummary";
+import type { PointUpdate } from "./utils/seoReportPoints";
 
 /**
  * The SEO Report's Site health, How people read your pages and Google core updates (insights-seo-report-plan-
@@ -38,7 +38,7 @@ const SHAPES = 8;
 export const healthInternal = internalQuery({
   args: { holdId: v.id("companyWebsites"), websiteId: v.id("websites") },
   returns: v.object({
-    audits: v.array(v.object({ day: v.string(), score: v.union(v.number(), v.null()), issues: v.array(v.object({ check: v.string(), pages: v.number() })) })),
+    audits: v.array(v.object({ day: v.string(), score: v.union(v.number(), v.null()), pagesRead: v.number(), issues: v.array(v.object({ check: v.string(), pages: v.number() })) })),
     /** Null when Search Console hasn't checked a page with Google yet: never 0, which says Google found nothing. */
     notIndexed: v.union(v.number(), v.null()),
     notIndexedPages: v.array(v.object({ page: v.string(), reason: v.string(), crawled: v.union(v.string(), v.null()) })),
@@ -50,6 +50,7 @@ export const healthInternal = internalQuery({
     const audits = crawls.map((crawl) => ({
       day: crawl.day,
       score: crawl.onPageScore === undefined ? null : Math.round(crawl.onPageScore),
+      pagesRead: crawl.pagesCrawled,
       issues: crawl.issues.filter((issue) => CRAWL_ISSUES[issue.check] !== undefined && issue.pages > 0),
     }));
     const done = await checksDoneOf(ctx, args.holdId);
@@ -146,7 +147,7 @@ export const updatesForSummary = internalQuery({
   args: { ids: v.array(v.id("googleUpdates")) },
   returns: v.array(v.object({ title: v.string(), startedOn: v.string(), finishedOn: v.union(v.string(), v.null()), announced: v.boolean() })),
   handler: async (ctx, args) => {
-    const out: SummaryUpdate[] = [];
+    const out: PointUpdate[] = [];
     for (const id of args.ids) {
       const row = await ctx.db.get(id);
       if (row) out.push({ title: row.titleEn, startedOn: row.startedOn, finishedOn: row.finishedOn ?? null, announced: row.comingIn !== undefined });
@@ -202,6 +203,7 @@ export async function gatherHealth(ctx: ActionCtx, input: GatherInput): Promise<
     siteHealth: {
       score: newest?.score !== null && newest?.score !== undefined ? { now: newest.score, before: previous?.score ?? null } : null,
       problems: newest?.issues.length ?? 0,
+      ...(newest ? { pagesRead: newest.pagesRead } : {}),
       notIndexed: health.notIndexed,
       audits: [...health.audits].reverse().flatMap((audit) => (audit.score === null ? [] : [{ day: audit.day, score: audit.score }])),
       ...(previous ? { beforeDay: previous.day } : {}),

@@ -7,9 +7,10 @@ import { closeRoleRun, lastMoved, ROLE_RUN_LIVE_MS } from "./roleRuns";
 import { CRAWL_ISSUES } from "./siteCrawl";
 import { insightsOn } from "./topicResults";
 import { englishWords } from "./utils/sees/serverWords";
+import type { PointRows } from "./utils/seoReportPoints";
 import { isTrackedHold } from "./utils/websitePairing";
 import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
-import { reportDates, reportRowValidator, SEO_REPORT_ROLE, seoReportBodyValidator } from "./utils/seoReportShape";
+import { MOST_PART_ROWS, reportDates, reportRowValidator, SEO_REPORT_ROLE, seoReportBodyValidator, type ReportRow, type ReportRowPart } from "./utils/seoReportShape";
 
 /**
  * The SEO Report's records (docs/plans/active/insights-seo-report-plan-2026-12-07.md, phases 3 and 4): which websites
@@ -272,51 +273,37 @@ export const summaryWriter = internalQuery({
   handler: async (ctx) => await teamMember(ctx, INSIGHTS_LEAD_ROLE),
 });
 
-/** The most the summary's steps name of the searches just below Google's top spots, and the most rows read to pick them. */
-const SEARCHES_TO_NAME = 3;
-const MOST_QUICK_WIN_ROWS = 300;
-
-/**
- * The searches just below Google's top spots that the summary's steps may name, the most shown first: "Work on the
- * searches just below Google's top spots" named none (8 December 2026).
- */
-export const searchesJustBelowTop = internalQuery({
-  args: { reportId: v.id("reports") },
-  returns: v.array(v.string()),
-  handler: async (ctx, args) => {
-    const rows = await ctx.db.query("reportRows").withIndex("by_report_part_at", (q) => q.eq("reportId", args.reportId).eq("row.part", "quickWins")).take(MOST_QUICK_WIN_ROWS);
-    return rows
-      .flatMap((entry) => (entry.row.part === "quickWins" ? [entry.row] : []))
-      .sort((a, b) => b.shown - a.shown)
-      .slice(0, SEARCHES_TO_NAME)
-      .map((row) => row.keyword);
-  },
-});
-
-/** The most problems the summary's steps may name, and the most rows read to pick them: one a check. */
-const PROBLEMS_TO_NAME = 3;
+/** Rows read from each table to make the summary's points: each table opens with the rows that matter most. */
+const POINT_ROWS = { pages: 100, trackedPages: 100, quickWins: 100, channels: 60, questions: 500, readPages: 1 } as const;
 /** Each is a part of `is_broken`, so naming it as well would name one problem twice. */
 const COUNTED_IN_BROKEN = new Set(["is_4xx_code", "is_5xx_code"]);
-const SEVERITY_FIRST = ["ERROR", "WARNING", "NOTICE"];
+const SEVERITY_FIRST = ["ERROR", "WARNING"];
 
-/**
- * The newest audit's worst problems by the names its screen gives them, the most serious first and then those on most
- * pages, so a step says what to fix: "fix the 23 audit problems" named none (9 December 2026). Each comes with what it
- * means: its name alone was copied as it stood, "fix secure pages linking to insecure ones".
- */
-export const worstProblems = internalQuery({
+/** The table rows the summary's points are made from (`utils/seoReportPoints.ts`). */
+export const pointRows = internalQuery({
   args: { reportId: v.id("reports") },
-  returns: v.array(v.object({ problem: v.string(), means: v.string() })),
-  handler: async (ctx, args) => {
-    const rows = await ctx.db.query("reportRows").withIndex("by_report_part_at", (q) => q.eq("reportId", args.reportId).eq("row.part", "problems")).take(Object.keys(CRAWL_ISSUES).length);
-    const name = englishWords("sites.audit.checks");
-    const means = englishWords("sites.audit.explain");
-    const rank = (check: string) => SEVERITY_FIRST.indexOf(CRAWL_ISSUES[check]);
-    return rows
-      .flatMap((entry) => (entry.row.part === "problems" && CRAWL_ISSUES[entry.row.problem] && !COUNTED_IN_BROKEN.has(entry.row.problem) ? [entry.row] : []))
-      .sort((a, b) => rank(a.problem) - rank(b.problem) || b.pages - a.pages)
-      .slice(0, PROBLEMS_TO_NAME)
-      .map((row) => ({ problem: name(row.problem), means: means(row.problem) }));
+  returns: v.any(),
+  handler: async (ctx, args): Promise<PointRows> => {
+    const rowsOf = async <P extends ReportRowPart>(part: P, most: number) =>
+      (await ctx.db.query("reportRows").withIndex("by_report_part_at", (q) => q.eq("reportId", args.reportId).eq("row.part", part)).take(most)).map((entry) => entry.row as Extract<ReportRow, { part: P }>);
+    const explain = englishWords("sites.audit.explain");
+    const problems = (await rowsOf("problems", Object.keys(CRAWL_ISSUES).length))
+      .filter((row) => SEVERITY_FIRST.includes(CRAWL_ISSUES[row.problem]) && !COUNTED_IN_BROKEN.has(row.problem))
+      .map((row) => ({ problem: row.problem, pages: row.pages, explain: explain(row.problem), severity: SEVERITY_FIRST.indexOf(CRAWL_ISSUES[row.problem]) }));
+    const reasons = new Map<string, number>();
+    // A list kept short can't be counted, so it makes no point.
+    const cut = ((await ctx.db.get(args.reportId))?.body?.cutParts ?? []).includes("notIndexed");
+    for (const row of cut ? [] : await rowsOf("notIndexed", MOST_PART_ROWS)) reasons.set(row.reason, (reasons.get(row.reason) ?? 0) + 1);
+    return {
+      pages: await rowsOf("pages", POINT_ROWS.pages),
+      trackedPages: await rowsOf("trackedPages", POINT_ROWS.trackedPages),
+      quickWins: await rowsOf("quickWins", POINT_ROWS.quickWins),
+      channels: await rowsOf("channels", POINT_ROWS.channels),
+      questions: await rowsOf("questions", POINT_ROWS.questions),
+      readPages: await rowsOf("readPages", POINT_ROWS.readPages),
+      problems,
+      reasons: [...reasons].map(([reason, pages]) => ({ reason, pages })),
+    };
   },
 });
 
