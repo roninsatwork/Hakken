@@ -25,6 +25,8 @@ export type ReportPoint = {
   next?: string;
   /** The page it is about, which the agent names as people say it. */
   page?: string;
+  /** Where Jev put it among those picked, 0 the highest: the summary's steps are the highest points' own. */
+  rank?: number;
 };
 
 /** A problem as the audit's screen explains it, and how serious it is: 0 is the most. */
@@ -80,9 +82,24 @@ const sameSearch = (a: string, b: string) => {
   return short.every((word) => long.includes(word));
 };
 
+/** Audit problems whose own words an owner wouldn't follow, said for them: the problem first, then what to do. */
+const PLAINER: Record<string, string> = {
+  canonical_to_redirect: "These pages tell Google their main address is one that has moved. Change it to the address it moved to.",
+  canonical_to_broken: "These pages tell Google their main address is a page that doesn't work. Change it to a page that loads.",
+  canonical_chain: "These pages tell Google their main address is a page that names another one. Change it to the last page.",
+  recursive_canonical: "These pages name each other as the main one, so Google can't tell which to show. Choose one and point the others at it.",
+};
+
+/** What to do about pages Google left out, where the reason says: the audit's own words for the same fault. */
+const REASON_STEPS: Record<string, string> = {
+  notFound: "Bring back each page that has gone, or send people on to the page that replaced it.",
+  serverError: "Ask whoever runs the website to fix the pages that broke when Google asked for them.",
+  redirectError: "Point each link that goes round in a loop at a page that loads.",
+};
+
 /** Google Analytics' own channel names in plain words. A channel not here, such as paid adverts, isn't the report's job. */
 const CHANNELS: Record<string, string> = {
-  "Organic Search": "Google and other search engines",
+  "Organic Search": "search engines",
   "AI assistants": "AI assistants",
   Direct: "people who came straight to your website",
   Referral: "links on other websites",
@@ -110,7 +127,7 @@ const way = (figure: NowBefore) => (figure.before === null ? null : moved(figure
  */
 export function openingOf(body: SeoReportBody): string {
   const said = ([
-    [body.summary.organicVisits, "visits from Google and other search engines"],
+    [body.summary.organicVisits, "visits from search engines"],
     [body.summary.clicks, "Google clicks"],
     [body.summary.conversions, "conversions"],
   ] as const).flatMap(([figure, name]) => {
@@ -141,7 +158,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   const onPage = (row: { page: string; clicks: number; before: number }) => {
     const name = pageWords(row.page);
     const fell = row.clicks < row.before;
-    add("pages", `Your ${tracked.has(row.page) ? "tracked " : ""}${name} got ${count(row.clicks, "Google click", "Google clicks")}, ${fell ? "down" : "up"} from ${n(row.before)} in the 30 days before.`, {
+    add("pages", `Your ${tracked.has(row.page) ? "tracked " : ""}${name} got ${row.clicks ? count(row.clicks, "Google click", "Google clicks") : "no Google clicks"}, ${fell ? "down" : "up"} from ${n(row.before)} in the 30 days before.`, {
       page: row.page,
       ...(fell ? { next: `Look at your ${name} to see why it lost clicks, then work on winning them back.` } : {}),
     });
@@ -169,8 +186,9 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   });
 
   for (const update of updates) {
-    if (update.announced) add("google", `Google announced its ${update.title} on ${dayWords(update.startedOn)}.`);
-    else add("google", update.finishedOn ? `Google ran its ${update.title} from ${dayWords(update.startedOn)} to ${dayWords(update.finishedOn)}.` : `Google started its ${update.title} on ${dayWords(update.startedOn)}, and it is still going.`);
+    const what = "A core update changes how Google picks the pages it shows.";
+    if (update.announced) add("google", `Google announced its ${update.title} on ${dayWords(update.startedOn)}. ${what}`);
+    else add("google", update.finishedOn ? `Google ran its ${update.title} from ${dayWords(update.startedOn)} to ${dayWords(update.finishedOn)}. ${what}` : `Google started its ${update.title} on ${dayWords(update.startedOn)}, and it is still going. ${what}`);
   }
   const sc = searchConsoleDates(body.dates);
   const volatility = body.volatility.flatMap((row) => (row.score !== null && row.day >= sc.from && row.day <= sc.to ? [{ day: row.day, score: row.score }] : []));
@@ -218,14 +236,16 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
       add("audit", `Your website health score is ${n(score.now)} out of 100${against}.`);
     }
     rows.problems.filter((row) => row.pages > 1).sort((a, b) => a.severity - b.severity || b.pages - a.pages).slice(0, MOST_A_LIST).forEach((row) => {
-      const [first, ...rest] = row.explain.split(/(?<=[.!?])\s+/);
-      add("audit", `The newest audit found one problem on ${count(row.pages, "page", "pages")}. ${first}`, rest.length ? { next: rest.join(" ") } : {});
+      const [first, ...rest] = (PLAINER[row.problem] ?? row.explain).split(/(?<=[.!?])\s+/);
+      // "These pages have no title." reads "The newest audit found that 4 pages have no title."
+      const found = first.replace(/\bthese pages\b/i, `${n(row.pages)} pages`);
+      add("audit", `The newest audit found that ${found[0].toLowerCase()}${found.slice(1)}`, rest.length ? { next: rest.join(" ") } : {});
     });
   }
   rows.reasons
-    .flatMap((row) => { const reason = reasonOf(row.reason); return reason && (reason.kind === "error" || reason.kind === "notChosen") && row.pages >= PAGE_MOVE ? [{ ...row, means: reason.means }] : []; })
+    .flatMap((row) => { const reason = reasonOf(row.reason); return reason && (reason.kind === "error" || reason.kind === "notChosen") && row.pages >= PAGE_MOVE ? [{ ...row, key: reason.key, means: reason.means }] : []; })
     .sort((a, b) => b.pages - a.pages).slice(0, MOST_A_LIST)
-    .forEach((row) => add("audit", `Google has left ${n(row.pages)} pages out of its results for one reason. ${row.means}`));
+    .forEach((row) => add("audit", row.key === "notFound" ? `${n(row.pages)} pages have gone, so Google has left them out. People who click them see an error.` : `Google has left ${n(row.pages)} pages out of its results for one reason. ${row.means}`, REASON_STEPS[row.key] ? { next: REASON_STEPS[row.key] } : {}));
 
   if (body.reading) {
     const broke = body.reading.broke.now;
@@ -236,14 +256,14 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   return points;
 }
 
-/** The most points the summary makes. */
-export const MOST_POINTS = 6;
+/** The most points the summary makes: about a minute's reading, with its opening and its steps. */
+export const MOST_POINTS = 8;
 /** Jev's levels run 0 to 3 (`decisionRegistry.ts`, "insights.report-point"). Under this a point isn't worth the owner's time. */
 export const WORTHY = 1.5;
 const ORDER: readonly PointGroup[] = ["conversions", "google", "pages", "searches", "ai", "market", "reading", "audit"];
 
 /**
- * The points the summary makes, in the order it makes them: Jev's six highest, whatever they are about. No kind of point
+ * The points the summary makes, in the order it makes them: Jev's eight highest, whatever they are about. No kind of point
  * has a limit of its own: one conversions point a website left More Handles' biggest rises out (Anthony, 9 December 2026:
  * "the direction of only 1 point never came from me"). Without Jev's scores (switched off or out of reach) the first
  * point of each kind is taken, as nothing else says which matter.
@@ -252,5 +272,5 @@ export function pickPoints(points: readonly ReportPoint[], scores: ReadonlyMap<s
   const ranked = scores.size > 0
     ? points.filter((point) => (scores.get(point.id) ?? 0) >= WORTHY).sort((a, b) => scores.get(b.id)! - scores.get(a.id)!)
     : points.filter((point, at) => points.findIndex((other) => other.group === point.group) === at);
-  return ranked.slice(0, MOST_POINTS).sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
+  return ranked.slice(0, MOST_POINTS).map((point, rank) => ({ ...point, rank })).sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
 }

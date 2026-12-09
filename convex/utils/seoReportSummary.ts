@@ -30,6 +30,8 @@ export const SEO_REPORT_FIXED = [
   "Use every id once and only once. Start with \"opening\". Then write up the points, one or two that belong together in each paragraph. End with one paragraph from all the \"next\" ids.",
   "Say only what a paragraph's own points say. Add no reason, no link between two points, no advice and no opinion of your own. Two things in the same days are not cause and effect.",
   "Keep every number exactly as it is given, with what it counts and what it is set against. Keep a search or a question in quotes, word for word.",
+  "Say \"the 30 days before\" in the opening only. After that, \"down from 513\" is enough. \"The check before\" and \"the audit before\" are other times, so keep those.",
+  "Vary how sentences start, as a person would. Never open two in a row the same way.",
   "Name a page as people say it, from its address: /web-design-london/ is \"your London web design page\". Never write the address itself.",
   "Write at a reading age of 12: one to three short sentences in each paragraph, in everyday words. No dashes or colons joining two ideas, and no comma before the \"and\" that ends a list.",
   CONVERSIONS_RULE,
@@ -38,12 +40,22 @@ export const SEO_REPORT_FIXED = [
 /** One thing the summary must say: the opening, a point or a step, by the id the writer names it by. */
 export type SummaryItem = { id: string; says: string; page?: string };
 
-/** What the summary says, in order: the opening, the points picked, then what to do next for up to three of them. */
+/**
+ * The points whose steps end the summary: the highest of each kind, then the highest left. By score alone, kordatackle.com's
+ * three all said to look at a page, and left out two faults with a clear fix (9 December 2026).
+ */
+function stepPoints(points: readonly ReportPoint[]): ReportPoint[] {
+  const ranked = points.filter((point) => point.next).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+  const first = ranked.filter((point, at) => ranked.findIndex((other) => other.group === point.group) === at);
+  return [...first, ...ranked.filter((point) => !first.includes(point))].slice(0, MOST_STEPS);
+}
+
+/** What the summary says, in order: the opening, the points picked, then what to do next (`stepPoints`). */
 export function summaryItems(opening: string, points: readonly ReportPoint[]): SummaryItem[] {
   return [
     { id: "opening", says: opening },
     ...points.map((point) => ({ id: point.id, says: point.says, ...(point.page ? { page: point.page } : {}) })),
-    ...points.filter((point) => point.next).slice(0, MOST_STEPS).map((point, at) => ({ id: `next${at + 1}`, says: point.next!, ...(point.page ? { page: point.page } : {}) })),
+    ...stepPoints(points).map((point, at) => ({ id: `next${at + 1}`, says: point.next!, ...(point.page ? { page: point.page } : {}) })),
   ];
 }
 
@@ -56,6 +68,8 @@ export function summaryPrompt(host: string, items: readonly SummaryItem[], point
 const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
 const numbersIn = (text: string) => (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((number) => number.replace(/,/g, ""));
 const quotesIn = (text: string) => [...text.matchAll(/["“]([^"”]+)["”]/g)].map((match) => match[1].replace(/[.,?!]+$/, "").toLowerCase());
+/** Numbers a paragraph may leave out: an address, which 30 days, and an update's year. */
+const MAY_GO = /\/\S*|\b30 days\b|\b20\d\d\b/g;
 /** The words of an address, which a page's name is made from: "your London web design page". */
 const pageWords = (pages: readonly string[]) => new Set(pages.flatMap((page) => page.toLowerCase().replace(/^https?:\/\/[^/]+/, "").split(/[^a-z0-9]+/)).filter(Boolean));
 
@@ -106,7 +120,7 @@ export function checkSummary(answer: unknown, items: readonly SummaryItem[]): Ch
     const added = numbersIn(words).filter((number) => !numbers.has(number));
     if (added.length) hard.push(`has ${added.join(", ")}, which its points don't.`);
     const said = new Set(numbersIn(words));
-    const lost = mine.flatMap((item) => numbersIn(item.says.replace(/\/\S*/g, ""))).filter((number) => !said.has(number));
+    const lost = mine.flatMap((item) => numbersIn(item.says.replace(MAY_GO, ""))).filter((number) => !said.has(number));
     if (lost.length) hard.push(`leaves out ${[...new Set(lost)].join(", ")}. Keep every number its points give.`);
     const quotes = quotesIn(given);
     const madeUp = quotesIn(words).filter((quote) => !quotes.includes(quote));

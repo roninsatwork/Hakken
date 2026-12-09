@@ -3,6 +3,8 @@ import { assembleBody, EMPTY_ANALYTICS, EMPTY_SEARCH, reportDates, reportWeeks, 
 import { auditSpeaks, dayWords, MOST_POINTS, openingOf, pickPoints, reportPoints, type PointRows, type ReportPoint } from "./seoReportPoints";
 import { summaryAge } from "./seoReportSummary";
 import { writingFaults } from "./writingRules";
+import { CRAWL_ISSUES } from "../siteCrawl";
+import { englishWords } from "./sees/serverWords";
 import type { Id } from "../_generated/dataModel";
 
 const dates = reportDates("2026-12-04");
@@ -65,13 +67,13 @@ const said = (body: SeoReportBody, over: Partial<PointRows> = {}) => reportPoint
 
 describe("the opening", () => {
   it("names the report's dates and which way each box went, never the boxes' figures", () => {
-    expect(openingOf(gathered())).toBe(`From ${dayWords(dates.from)} to ${dayWords(dates.to)}, you had more visits from Google and other search engines than in the 30 days before. You had more Google clicks and fewer conversions.`);
+    expect(openingOf(gathered())).toBe(`From ${dayWords(dates.from)} to ${dayWords(dates.to)}, you had more visits from search engines than in the 30 days before. You had more Google clicks and fewer conversions.`);
   });
 
   it("calls a move under 2% about the same, and says nothing of a figure with nothing before it", () => {
     const body = gathered();
     const still: SeoReportBody = { ...body, summary: { ...body.summary, organicVisits: { now: 1001, before: 1000 }, clicks: { now: 5, before: null }, conversions: null } };
-    expect(openingOf(still)).toContain("you had about as many visits from Google and other search engines as in the 30 days before.");
+    expect(openingOf(still)).toContain("you had about as many visits from search engines as in the 30 days before.");
     expect(openingOf(still)).not.toContain("clicks");
   });
 });
@@ -80,11 +82,11 @@ describe("the points", () => {
   it("says what each figure counts and what it is set against, in plain words", () => {
     const points = reportPoints(gathered(), rows(), [{ title: "November 2026 core update", startedOn: "2026-11-10", finishedOn: null, announced: false }]);
     const says = points.map((point) => point.says);
-    expect(says).toContain("Conversions from Google and other search engines fell to 22, from 40 in the 30 days before.");
+    expect(says).toContain("Conversions from search engines fell to 22, from 40 in the 30 days before.");
     expect(says).toContain("Your page /guide/ got 40 Google clicks, down from 95 in the 30 days before.");
     expect(says).toContain("Your tracked page /services/ got 60 Google clicks, up from 25 in the 30 days before.");
     expect(says).toContain("Google showed you 900 times for \"door handles\", at about number 9. That brought no clicks.");
-    expect(says).toContain("Google started its November 2026 core update on 10 November, and it is still going.");
+    expect(says).toContain("Google started its November 2026 core update on 10 November, and it is still going. A core update changes how Google picks the pages it shows.");
     for (const point of points) {
       for (const words of [point.says, ...(point.next ? [point.next] : [])]) {
         expect(summaryAge(words, point.page ? [point.page] : []) ?? 0, words).toBeLessThanOrEqual(12);
@@ -112,12 +114,24 @@ describe("the points", () => {
     expect(auditSpeaks(thin)).toBe(false);
     expect(said(thin)).not.toMatch(/health score|newest audit/);
     expect(auditSpeaks({ ...thin, siteHealth: { ...thin.siteHealth, pagesRead: 900 } })).toBe(true);
-    expect(said(body)).toContain("The newest audit found one problem on 4 pages.");
+    expect(said(body)).toContain("The newest audit found that 4 pages link to pages that don't work.");
+  });
+
+  it("can say every problem the audit finds, with how many pages, at a reading age of 14 or under", () => {
+    const explain = englishWords("sites.audit.explain");
+    for (const problem of Object.keys(CRAWL_ISSUES)) {
+      const words = said(gathered(), { problems: [{ problem, pages: 37, explain: explain(problem), severity: 0 }], reasons: [] }).split("\n").find((line) => line.startsWith("The newest audit found that"))!;
+      expect(words, problem).toContain("37 pages");
+      expect(words, problem).not.toMatch(/these pages|main version/i);
+      expect(summaryAge(words) ?? 0, words).toBeLessThanOrEqual(14);
+    }
   });
 
   it("counts only the pages Google left out for a reason to mind", () => {
     expect(said(gathered())).toContain("Google has left 36 pages out");
     expect(said(gathered())).not.toContain("2,000");
+    const gone = reportPoints(gathered(), rows({ reasons: [{ reason: "Not found (404)", pages: 71 }] }), []).find((point) => point.says.includes("71 pages"));
+    expect(gone?.next).toContain("Bring back each page");
   });
 
   it("sets AI assistants against the check before only when as many were asked", () => {
@@ -143,8 +157,8 @@ describe("picking them", () => {
     expect(picked.map((one) => one.id)).toEqual(["e", "b", "c", "a", "f"]);
   });
 
-  it("keeps six of one kind when Jev scores them highest", () => {
-    const many = [...Array.from({ length: 8 }, (_, at) => point(`c${at}`, "conversions")), point("x", "pages")];
+  it("keeps all of one kind when Jev scores them highest", () => {
+    const many = [...Array.from({ length: 9 }, (_, at) => point(`c${at}`, "conversions")), point("x", "pages")];
     const picked = pickPoints(many, new Map(many.map((one) => [one.id, one.group === "pages" ? 2 : 2.5])));
     expect(picked).toHaveLength(MOST_POINTS);
     expect(picked.every((one) => one.group === "conversions")).toBe(true);

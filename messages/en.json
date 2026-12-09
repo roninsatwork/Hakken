@@ -10191,8 +10191,8 @@
       },
       "insightsReportPoint": {
         "name": "Does this point belong in the summary?",
-        "description": "Reads each point the SEO Report's summary could make and picks up to six to tell the owner.",
-        "rule": "When this check is off, the summary takes the first point of each kind, up to six.",
+        "description": "Reads each point the SEO Report's summary could make and picks up to eight to tell the owner.",
+        "rule": "When this check is off, the summary takes the first point of each kind, up to eight.",
         "answers": {
           "0": "Doesn't matter to the owner",
           "1": "Only in the report",

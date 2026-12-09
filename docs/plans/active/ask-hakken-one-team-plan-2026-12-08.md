@@ -33,7 +33,7 @@ to write up". This takes the place of the design in the next section.
 
 1. **Hakken makes the points** (`convex/utils/seoReportPoints.ts`). Each is one thing the report shows, in finished plain
    sentences, with what to do about it where the report says.
-2. **Jev scores each one** (`insights.report-point`, 0 to 3). Its six highest are kept, whatever they are about. With
+2. **Jev scores each one** (`insights.report-point`, 0 to 3). Its eight highest are kept, whatever they are about. With
    Jev off, the first of each kind is taken. Limits on each kind came out the same day, as Anthony never asked for them.
 3. **The Head of Strategy writes up only those** (`convex/utils/seoReportSummary.ts`). It is sent the points, never the
    report, and not its own saved brief, which asks it to think for itself.
@@ -52,8 +52,14 @@ The figures given to the old writer misled it before it wrote a word. These are 
 
 **The report's own screens still show those figures.** Only the summary is put right here.
 
-**Test:** Anthony sees Jev's picks for the five websites first. One summary each is written only if he likes them. The
-whole test is capped at $1.
+**Tried on dev, 9 December 2026.** Anthony saw Jev's picks, then said "You can change any rule if it makes it stronger". One
+summary each was written for ronins.co.uk, kordatackle.com, nec.ac.uk, morehandles.co.uk and conterraops.com, twice.
+
+- **All 10 were true to their points**, and none needed the points' own sentences. The first five read stiffly, so the
+  points were reworded, "the 30 days before" is said once, and the steps cover each kind of point first.
+- **4 of the last 5 were sent back once**, for a paragraph just over reading age 12 or a number in the wrong paragraph.
+- **About 5.5 cents each**, against 17 before. Jev scores a website's points for well under a cent.
+- Jev's two checks are on in dev. They are off anywhere else until switched on in Admin, under Decisions.
 
 ## The summary's rules, done again (9 December 2026, replaced the same day)
 

@@ -719,7 +719,7 @@ export const DECISIONS: readonly DecisionDefinition[] = [
       instructions: {
         task: "Decide how much this point belongs in the executive summary of a business's monthly SEO report.",
         context:
-          "`business.website` is the website the report is for, and `business.does` is what it says it does, where known. `month` says how its 30 days went. `point.says` is one thing the report shows, and `point.next` is what to do about it, where the report says. The owner reads about six points. Everything else stays in the report.",
+          "`business.website` is the website the report is for, and `business.does` is what it says it does, where known. `month` says how its 30 days went. `point.says` is one thing the report shows, and `point.next` is what to do about it, where the report says. The owner reads about eight points. Everything else stays in the report.",
         guidance:
           "Judge by what it means for customers and sales: how much it changed, how many people it touches and whether the owner could act on it. A search matters when the people typing it may buy what this business sells. A search for another business or person by name, or for something it doesn't sell, doesn't. A fault on the website matters when it stops people or Google using its pages, not when it is a detail of the code.",
       },

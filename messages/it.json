@@ -10191,8 +10191,8 @@
       },
       "insightsReportPoint": {
         "name": "Questo punto va nel riepilogo?",
-        "description": "Legge ogni punto che il riepilogo del Report SEO potrebbe toccare e ne sceglie al massimo sei per il titolare.",
-        "rule": "Quando questo controllo è spento, il riepilogo prende il primo punto di ogni tipo, fino a sei.",
+        "description": "Legge ogni punto che il riepilogo del Report SEO potrebbe toccare e ne sceglie al massimo otto per il titolare.",
+        "rule": "Quando questo controllo è spento, il riepilogo prende il primo punto di ogni tipo, fino a otto.",
         "answers": {
           "0": "Non conta per il titolare",
           "1": "Solo nel report",

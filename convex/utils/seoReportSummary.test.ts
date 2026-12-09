@@ -25,6 +25,11 @@ describe("what the writer is given", () => {
   });
 });
 
+it("takes the steps from the highest of each kind first, then the highest left", () => {
+  const ranked = (["pages", "pages", "pages", "audit"] as const).map((group, at): ReportPoint => ({ id: `p${at}`, group, says: `Point ${at}.`, next: `Step ${at}.`, rank: [2, 0, 1, 3][at] }));
+  expect(summaryItems(opening, ranked).filter((item) => item.id.startsWith("next")).map((item) => item.says)).toEqual(["Step 1.", "Step 3.", "Step 2."]);
+});
+
 describe("holding the summary to its points", () => {
   it("passes one that says only what they say", () => {
     expect(checkSummary({ paragraphs: good }, items).faults).toEqual([]);
@@ -36,6 +41,12 @@ describe("holding the summary to its points", () => {
     expect(faultsOf(1, "Your London web design page got 29 Google clicks.")).toContain("leaves out 1050");
     expect(faultsOf(2, "Google showed you 900 times for \"ai firm\", at about number 9.")).toContain("quotes \"ai firm\"");
     expect(faultsOf(1, "Your page /web-design-london/ got 29 Google clicks, down from 1,050.")).toContain("writes a page's address");
+  });
+
+  it("lets a paragraph say which 30 days once, or leave an update's year out", () => {
+    expect(faultsOf(1, "Your London web design page got 29 Google clicks, down from 1,050.")).toBe("");
+    const update = [{ id: "opening", says: "Google ran its November 2026 core update from 10 November to 24 November." }];
+    expect(checkSummary({ paragraphs: [{ from: ["opening"], text: "Google ran its November core update from 10 to 24 November." }] }, update).faults).toEqual([]);
   });
 
   it("holds a figure to its own paragraph's points, so two can't be swapped", () => {
