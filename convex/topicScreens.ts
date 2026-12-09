@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { tenantQuery } from "./tenantFunctions";
 import { MAX_HOLDS, requireMySite, type SiteReader } from "./siteAccess";
 import { lastBuild, MOST_GROUPS, MOST_PLANS, MOST_SITES } from "./topicMap";
-import { MOST_TRACKED } from "./utils/topicCounts";
+import { BRIEF_ASK_FRESH_MS, MOST_TRACKED } from "./utils/topicCounts";
 import { nextCollectionDay } from "./seoCollectionDue";
 import { buildTopics, topicKeywords } from "./topicReads";
 import { MOST_SUBTOPICS } from "./utils/topicalAuthority";
@@ -221,6 +221,8 @@ export const topicDetail = tenantQuery({
     /** The month the advice was written, when it's carried on from an earlier build. */
     carriedFrom: v.union(v.string(), v.null()),
     briefs: v.array(topicBriefValidator),
+    /** Briefs someone opened that are being written now, by id: the page says so until each is saved. */
+    briefsWriting: v.array(v.string()),
   })),
   handler: async (ctx, args) => {
     const { site, build } = await newestBuild(ctx, args.siteId);
@@ -253,6 +255,8 @@ export const topicDetail = tenantQuery({
       adviceFailed: advice?.failed ?? null,
       carriedFrom: carried?.month ?? null,
       briefs: advice?.briefs ?? [],
+      // A query's clock is the moment it ran, so an ask past its window shows as asked until the page reads again.
+      briefsWriting: (advice?.briefsAsked ?? []).filter((entry) => Date.now() - entry.at < BRIEF_ASK_FRESH_MS).map((entry) => entry.id),
     };
   },
 });

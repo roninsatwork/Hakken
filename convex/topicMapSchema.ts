@@ -240,6 +240,11 @@ export const topicMapTables = {
     /** Times the briefs were asked for: those at fault are asked again, three times in all at most. */
     briefTries: v.optional(v.number()),
     briefRunId: v.optional(v.id("agentRuns")),
+    /**
+     * Briefs asked for by someone opening them, being written now: each by its id ("p1", "s9") and when it was asked.
+     * Since 9 December 2026 a brief is written the first time it's opened, not for every page each month.
+     */
+    briefsAsked: v.optional(v.array(v.object({ id: v.string(), at: v.number() }))),
     /** Last month's build the advice and briefs were carried on from, unchanged. */
     carriedFrom: v.optional(v.id("insightTopicBuilds")),
     /**

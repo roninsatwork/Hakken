@@ -1,7 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useQuery } from "convex/react";
+import { useEffect, type ReactNode } from "react";
+import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { Layers } from "lucide-react";
 import { api } from "@/convex/_generated/api";
@@ -54,12 +54,26 @@ function briefSteps(ready: DetailReady, briefFor: string | null): Step[] | null 
   return brief.steps.map((step) => ({ title: step.title, heading: splitAddresses(step.title).some((part) => part.address) ? linked(step.title) : undefined, body: step.paragraphs.map(linked) }));
 }
 
-/** What to do: the brief as steps, or a note that the last check wrote none. */
-function WhatToDo({ steps, name }: { steps: Step[] | null; name: string }) {
+/**
+ * What to do: the brief as steps. A brief not written yet is asked for as the page opens, and the box says it's being
+ * written until it's saved (9 December 2026: each brief is written the first time it's opened). A topic with no advice
+ * has no brief to ask for, and says so.
+ */
+function WhatToDo({ ready, steps, name, briefId }: { ready: DetailReady; steps: Step[] | null; name: string; briefId: string | null }) {
   const t = useTranslations("insights.topics.detail");
+  const askBrief = useMutation(api.topicBriefAsk.askBrief);
+  const { siteId, topicKey, detail } = ready;
+  const askable = !steps && !!briefId && !!detail.advice;
+  useEffect(() => {
+    // Asked once a page opening, whatever the answer: a brief already being written isn't asked for twice (`askBrief`).
+    if (askable && briefId) void Promise.resolve().then(() => askBrief({ siteId, topicKey, briefId })).catch(() => undefined);
+  }, [askable, askBrief, siteId, topicKey, briefId]);
+  const writing = askable && !!briefId && detail.briefsWriting.includes(briefId);
   return (
     <SettingsCard title={t("subtopic.whatToDo")}>
-      {steps ? <StepList steps={steps} /> : <EmptyState icon={Layers} title={t("empty.briefTitle")} description={t("empty.brief", { subtopic: name })} />}
+      {steps ? <StepList steps={steps} />
+        : writing ? <EmptyState icon={Layers} title={t("empty.briefWritingTitle")} description={t("empty.briefWriting")} />
+          : <EmptyState icon={Layers} title={t("empty.briefTitle")} description={t("empty.brief", { subtopic: name })} />}
     </SettingsCard>
   );
 }
@@ -107,7 +121,7 @@ function PageBrief({ ready, sub }: { ready: DetailReady; sub: Subtopic }) {
         <Figure label={t("subtopic.aiQuoting")} value={overviews?.shown ? t("ofTotal", { count: fmt(overviews.quoting), total: fmt(overviews.shown) }) : "–"} href={topicPartHref(siteId, topicKey, "ai-overviews")} />
       </FigureRow>
       <CoverChart rows={list} sites={ready.sites} own={own} exportName={`${own}-${topicKey}-${sub.key}`} />
-      <WhatToDo steps={steps} name={sub.name} />
+      <WhatToDo ready={ready} steps={steps} name={sub.name} briefId={row?.id ?? null} />
     </KeywordsScreen>
   );
 }
@@ -136,7 +150,7 @@ function LeftOut({ ready, sub }: { ready: DetailReady; sub: Subtopic }) {
       keywords={{ list, title: t("subtopic.tableLeave"), links: ready.links, last: "page", filtered: false, id: "keywords" }}
     >
       <CoverChart rows={list} sites={ready.sites} own={own} exportName={`${own}-${topicKey}-${sub.key}`} />
-      <WhatToDo steps={steps} name={sub.name} />
+      <WhatToDo ready={ready} steps={steps} name={sub.name} briefId={sub.mapId} />
     </KeywordsScreen>
   );
 }

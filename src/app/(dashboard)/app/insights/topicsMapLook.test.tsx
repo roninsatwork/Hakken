@@ -10,7 +10,7 @@ import { TopicsProvider } from "./_components/TopicsContext";
 import TopicsPage from "./[siteId]/topics/page";
 import GroupPage from "./[siteId]/topics/group/[groupKey]/page";
 import EveryTopicPage from "./[siteId]/topics/every/page";
-import { everyTopicHref, groupHref, sitePageHref, subtopicHref, topicHref, yourPagesHref } from "./_components/topicHrefs";
+import { everyTopicHref, groupHref, sitePageHref, topicHref, yourPagesHref } from "./_components/topicHrefs";
 
 /**
  * Topical Authority's Topics, a group's page and Every topic hold to the Topics canvas Anthony signed off on 6 December
@@ -73,14 +73,10 @@ const HOME = {
   waiting: { hosts: [] as string[], day: null as string | null, cut: [] as string[] },
 };
 
-const SUBTOPICS = [
-  { topicKey: "app-development", key: "web-app-development", name: "Web app development", keywords: 4, volume: 900, sites: [{ host: "ronins.co.uk", ranked: 1, pages: 1 }, { host: "chilliapple.co.uk", ranked: 3, pages: 2 }] },
-];
-
 let wide: MockInstance | null = null;
 
 function answer() {
-  vi.mocked(useQuery).mockImplementation(answerQueries({ "topicScreens:topicsHome": HOME, "topicMapScreens:topicMapSubtopics": SUBTOPICS }));
+  vi.mocked(useQuery).mockImplementation(answerQueries({ "topicScreens:topicsHome": HOME}));
 }
 
 function at(path: string, search = "", params: Record<string, string> = { siteId: SITE }) {
@@ -135,10 +131,11 @@ describe("Topics, as drawn on 6 December 2026", () => {
     // Apps' leader opens its page in the group's topic it ranks for most.
     expect(within(table).getAllByRole("link", { name: "chilliapple.co.uk" })[0]).toHaveAttribute("href", sitePageHref(SITE, "web-apps", "chilliapple.co.uk", "/web-apps/"));
 
-    // The mind map: the two biggest groups open, each topic opening its page, and App development's subtopics under it.
+    // The mind map: the groups holding the topics worth most open, each topic opening its page. No subtopics on the
+    // map (9 December 2026: "i find this map very useful if we dropped the 3rd level").
     const map = container.querySelector('[data-map="mind"]') as HTMLElement;
     expect(within(map).getByRole("link", { name: /App development/ })).toHaveAttribute("href", topicHref(SITE, "app-development"));
-    expect(within(map).getByRole("link", { name: /Web app development/ })).toHaveAttribute("href", subtopicHref(SITE, "app-development", "web-app-development"));
+    expect(within(map).queryByRole("link", { name: /Web app development/ })).not.toBeInTheDocument();
     expect(within(map).getByRole("button", { name: /Websites/ })).toHaveAttribute("aria-expanded", "true");
     // A group's name opens its page, its arrow opens and closes it, and you in the middle open your pages.
     expect(within(map).getByRole("link", { name: "Websites" })).toHaveAttribute("href", groupHref(SITE, "websites"));
@@ -173,7 +170,6 @@ describe("Topics' website menu (8 December 2026)", () => {
     at("/app/insights/site_1/topics");
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "topicScreens:topicsHome": HOME,
-      "topicMapScreens:topicMapSubtopics": SUBTOPICS,
       "topicScreens:topicWebsites": [{ siteId: SITE, host: "ronins.co.uk", built: true }, { siteId: "site_2", host: "roninsapps.co.uk", built: false }],
     }));
     const asked: string[] = [];
@@ -188,7 +184,6 @@ describe("Topics' website menu (8 December 2026)", () => {
     at("/app/insights/site_1/topics");
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "topicScreens:topicsHome": HOME,
-      "topicMapScreens:topicMapSubtopics": SUBTOPICS,
       "topicScreens:topicWebsites": [{ siteId: SITE, host: "ronins.co.uk", built: true }],
     }));
     renderPage(<TopicsPage />);
@@ -216,7 +211,6 @@ describe("A group's page, as drawn on 6 December 2026", () => {
     // kyan.com was added after the check, and the 21st tracked website is past the most one check compares.
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "topicScreens:topicsHome": { ...HOME, waiting: { hosts: ["kyan.com", "cow-shed.com"], day: "2027-01-02", cut: ["tomandco.co.uk"] } },
-      "topicMapScreens:topicMapSubtopics": SUBTOPICS,
     }));
     at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
     renderPage(<GroupPage />);

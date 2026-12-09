@@ -4,6 +4,9 @@
  */
 export const TOPICS_MEASURED = 10;
 
+/** A brief someone opened, asked for this long ago and still not saved, is asked for again when it's next opened. */
+export const BRIEF_ASK_FRESH_MS = 15 * 60 * 1000;
+
 /** Tracked websites one website's topics are compared with, at most: the first added. The Topics screens name any left out. */
 export const MOST_TRACKED = 20;
 

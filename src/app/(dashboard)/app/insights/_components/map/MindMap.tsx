@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/src/ui/components/screens/Button";
 import { Meter } from "@/src/ui/components/screens/Meter";
@@ -11,19 +11,18 @@ import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { HoverArea, useHoverReadout } from "../../../sites/_components/HoverReadout";
 import { SiteMark } from "../../../sites/_components/SiteMark";
 import { pct } from "../TopicCells";
-import { groupHref, subtopicHref, topicHref, yourPagesHref } from "../topicHrefs";
+import { groupHref, topicHref, yourPagesHref } from "../topicHrefs";
 import type { Topic, TopicsModel } from "../topicsModel";
 import { TopicReadout, partsOf } from "./TopicMapParts";
 
 /**
  * Way 1 of the topic map, the mind map (the Topics canvas's `MindMap`, signed off on 6 December 2026): you in the
- * middle, the groups round you, each group's topics out from it, and a measured topic's subtopics under it. A group
- * opens and closes; a topic or subtopic opens its own page. Drawn in real pixels at the measured width, so it never
+ * middle, the groups round you and each group's topics out from it. Subtopics are on each topic's own page, not the
+ * map (Anthony, 9 December 2026: "i find this map very useful if we dropped the 3rd level"). A group
+ * opens and closes; a topic opens its own page. Drawn in real pixels at the measured width, so it never
  * stretches.
  */
 
-/** A measured topic's subtopic, as the map reads it (`topicMapScreens.topicMapSubtopics`). */
-export type MapSubtopic = { topicKey: string; key: string; name: string; keywords: number; volume: number; sites: { host: string; ranked: number; pages: number }[] };
 
 const ROW = 30;
 const CENTRE_W = 132;
@@ -39,25 +38,9 @@ const FIRST_TOPICS = 10;
  */
 export const TOP_TOPICS = 15;
 
-type Leaf = { topic: Topic } | { more: number } | { sub: Topic; topicKey: string; subKey: string; parent: string };
+type Leaf = { topic: Topic } | { more: number };
 type Placed = { key: string; name: string; topics: Topic[]; leaves: Leaf[]; open: boolean; top: number; rows: number };
 type Side = { subjects: Placed[]; height: number };
-
-/** A subtopic as the map draws it: the same shape as a topic, so its row and hover are a topic's. */
-function subAsTopic(parent: Topic, sub: MapSubtopic): Topic {
-  const by = new Map(sub.sites.map((site) => [site.host, site]));
-  return {
-    ...parent,
-    id: `sub:${sub.topicKey}:${sub.key}`,
-    name: sub.name,
-    searches: sub.keywords,
-    volume: sub.volume,
-    sites: Object.fromEntries(Object.keys(parent.sites).map((host) => {
-      const ranked = by.get(host)?.ranked ?? 0;
-      return [host, { ...parent.sites[host], ranked, share: sub.keywords ? ranked / sub.keywords : null, pages: by.get(host)?.pages ?? 0 }];
-    })) as Topic["sites"],
-  };
-}
 
 /** Some topics' figures added up, for a group's box: what the box's bar and its hover show. */
 function summed(id: string, name: string, topics: Topic[], hosts: readonly string[]): Topic {
@@ -80,7 +63,7 @@ function topOf(model: TopicsModel, keep: (topic: Topic) => boolean): Set<string>
   return new Set(model.topics.filter(keep).sort((a, b) => b.volume - a.volume).slice(0, TOP_TOPICS).map((topic) => topic.id));
 }
 
-function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, keep: (topic: Topic) => boolean, deep: Set<string>, subsOf: Map<string, Leaf[]>, top: Set<string>): [Side, Side] {
+function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, keep: (topic: Topic) => boolean, top: Set<string>): [Side, Side] {
   const subjects = model.groups
     .map((group) => ({ key: group.id, name: group.name, topics: group.topics.filter(keep).sort((a, b) => b.volume - a.volume) }))
     .filter((subject) => subject.topics.length > 0)
@@ -93,10 +76,9 @@ function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, k
     const best = subject.topics.filter((topic) => top.has(topic.id));
     const first = best.length ? best : subject.topics.slice(0, FIRST_TOPICS);
     const cut = !whole.has(subject.key) && subject.topics.length > first.length + 1;
-    const withSubs = (topic: Topic): Leaf[] => [{ topic }, ...(deep.has(topic.id) ? subsOf.get(topic.id) ?? [] : [])];
     const leaves: Leaf[] = !isOpen ? [] : cut
-      ? [...first.flatMap(withSubs), { more: subject.topics.length - first.length }]
-      : subject.topics.flatMap(withSubs);
+      ? [...first.map((topic) => ({ topic })), { more: subject.topics.length - first.length }]
+      : subject.topics.map((topic) => ({ topic }));
     const rows = Math.max(CLOSED_H / ROW, leaves.length);
     // The side with less on it takes the next group, so the map stays even.
     const side = sides[0].height <= sides[1].height ? sides[0] : sides[1];
@@ -122,20 +104,9 @@ const toggled = (now: Set<string>, key: string) => {
   return next;
 };
 
-export function MindMap({ model, siteId, keep, subtopics }: { model: TopicsModel; siteId: string; keep: (topic: Topic) => boolean; subtopics: readonly MapSubtopic[] }) {
+export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: string; keep: (topic: Topic) => boolean }) {
   const t = useTranslations("insights.topics.map");
   const [watch, width] = useElementWidth();
-  const byId = useMemo(() => new Map(model.topics.map((topic) => [topic.id, topic])), [model]);
-  // Each measured topic's subtopics, most searched first, as leaves under it.
-  const subsOf = useMemo(() => {
-    const leaves = new Map<string, Leaf[]>();
-    for (const sub of [...subtopics].sort((a, b) => b.volume - a.volume)) {
-      const parent = byId.get(sub.topicKey);
-      if (!parent) continue;
-      leaves.set(parent.id, [...(leaves.get(parent.id) ?? []), { sub: subAsTopic(parent, sub), topicKey: sub.topicKey, subKey: sub.key, parent: parent.id }]);
-    }
-    return leaves;
-  }, [subtopics, byId]);
   const top = topOf(model, keep);
   // The groups holding the topics worth most start open, so those topics are what the map shows first.
   const topKey = [...top].join(",");
@@ -143,19 +114,14 @@ export function MindMap({ model, siteId, keep, subtopics }: { model: TopicsModel
   const [chosenOpen, setOpen] = useState<Set<string> | null>(null);
   const open = chosenOpen ?? startOpen;
   const [whole, setWhole] = useState<Set<string>>(() => new Set());
-  // The most searched topic with subtopics starts open, to show the third level, as the canvas opened App development's.
-  const firstDeep = useMemo(() => model.topics.filter((topic) => subsOf.has(topic.id)).sort((a, b) => b.volume - a.volume)[0]?.id ?? null, [model, subsOf]);
-  const [chosenDeep, setDeep] = useState<Set<string> | null>(null);
-  const deep = chosenDeep ?? new Set(firstDeep ? [firstDeep] : []);
   const { hover, bind } = useHoverReadout<string>();
-  const sides = layoutMind(model, open, whole, keep, deep, subsOf, top);
+  const sides = layoutMind(model, open, whole, keep, top);
   const shapes = new Map<string, { topic: Topic; pages: boolean }>();
   for (const side of sides) {
     for (const subject of side.subjects) {
       shapes.set(`group:${subject.key}`, { topic: summed(`group:${subject.key}`, subject.name, subject.topics, model.sites), pages: false });
       for (const leaf of subject.leaves) {
         if ("topic" in leaf) shapes.set(leaf.topic.id, { topic: leaf.topic, pages: true });
-        if ("sub" in leaf) shapes.set(leaf.sub.id, { topic: leaf.sub, pages: true });
       }
     }
   }
@@ -182,14 +148,6 @@ export function MindMap({ model, siteId, keep, subtopics }: { model: TopicsModel
                   const fromCentre = curve(left ? middle - CENTRE_W / 2 : middle + CENTRE_W / 2, centreY, left ? subjectX + SUBJECT_W : subjectX, y);
                   const leaves = subject.leaves.map((leaf, row) => {
                     const leafY = leafTop(subject, row);
-                    if ("sub" in leaf) {
-                      // A subtopic hangs off its topic's row: down from the topic, then across to the subtopic.
-                      const leafX = left ? subjectX - GAP - leafW : subjectX + SUBJECT_W + GAP;
-                      const stemX = left ? leafX + leafW - 10 : leafX + 10;
-                      const parentRow = subject.leaves.findIndex((entry) => "topic" in entry && entry.topic.id === leaf.parent);
-                      const fromY = row === parentRow + 1 ? leafTop(subject, parentRow) + 11 : leafTop(subject, row - 1);
-                      return <path key={`${subject.key}-${row}`} d={`M${stemX},${fromY} V${leafY} H${left ? stemX - 14 : stemX + 14}`} fill="none" stroke={CHART_COMPARATOR_GREY} strokeWidth={1.25} />;
-                    }
                     const fromX = left ? subjectX : subjectX + SUBJECT_W;
                     const toX = left ? subjectX - GAP : subjectX + SUBJECT_W + GAP;
                     return <path key={`${subject.key}-${row}`} d={curve(fromX, y, toX, leafY)} fill="none" stroke={CHART_COMPARATOR_GREY} strokeWidth={1.25} strokeDasharray={"more" in leaf ? "3 3" : undefined} />;
@@ -256,46 +214,15 @@ export function MindMap({ model, siteId, keep, subtopics }: { model: TopicsModel
                           </Button>
                         );
                       }
-                      if ("sub" in leaf) {
-                        const sub = leaf.sub;
-                        const yoursIn = sub.sites[host];
-                        return (
-                          <Link
-                            key={sub.id}
-                            href={subtopicHref(siteId, leaf.topicKey, leaf.subKey)}
-                            {...bind(sub.id)}
-                            className={`absolute flex items-center gap-2.5 rounded-[6px] px-1.5 hover:bg-hover ${left ? "text-right" : ""}`}
-                            style={{ left: left ? x : x + 26, top: leafY - 11, width: leafW - 26, height: 22, flexDirection: left ? "row-reverse" : "row" }}
-                          >
-                            <span className="min-w-0 flex-1 truncate text-[13px] text-secondary" title={sub.name}>{sub.name}</span>
-                            <Meter parts={partsOf(model, sub)} lit={null} bind={() => bind(sub.id)} className="w-12 shrink-0" />
-                            <span className={`w-9 shrink-0 font-mono text-[12px] ${yoursIn?.ranked ? "text-foreground" : "text-muted"}`}>{yoursIn?.ranked ? pct(yoursIn.share) : "–"}</span>
-                          </Link>
-                        );
-                      }
                       const topic = leaf.topic;
                       const you = topic.sites[host];
-                      const hasSubs = subsOf.has(topic.id);
-                      const Arrow = deep.has(topic.id) ? ChevronDown : left ? ChevronLeft : ChevronRight;
                       return (
                         <div key={topic.id}>
-                          {hasSubs ? (
-                            <Button
-                              variant="ghost"
-                              onClick={() => setDeep(toggled(deep, topic.id))}
-                              aria-expanded={deep.has(topic.id)}
-                              title={deep.has(topic.id) ? t("hideSubtopics", { name: topic.name }) : t("showSubtopics", { name: topic.name })}
-                              className="absolute flex items-center justify-center rounded-[6px] p-0 text-secondary hover:bg-hover hover:text-foreground"
-                              style={{ left: left ? x + leafW - 20 : x, top: leafY - 11, width: 20, height: 22 }}
-                            >
-                              <Arrow className="h-3.5 w-3.5" />
-                            </Button>
-                          ) : null}
                           <Link
                             href={topicHref(siteId, topic.id)}
                             {...bind(topic.id)}
                             className={`absolute flex items-center gap-2.5 rounded-[6px] px-1.5 hover:bg-hover ${left ? "text-right" : ""}`}
-                            style={{ left: hasSubs && !left ? x + 20 : x, top: leafY - 11, width: hasSubs ? leafW - 20 : leafW, height: 22, flexDirection: left ? "row-reverse" : "row" }}
+                            style={{ left: x, top: leafY - 11, width: leafW, height: 22, flexDirection: left ? "row-reverse" : "row" }}
                           >
                             <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{topic.name}</span>
                             <Meter parts={partsOf(model, topic)} lit={null} bind={() => bind(topic.id)} className="w-12 shrink-0" />

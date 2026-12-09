@@ -1,6 +1,6 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { ask } from "./insightsAsk";
@@ -185,6 +185,10 @@ describe("What to do and the page briefs, the eye's way", () => {
     expect(saved?.rules).toBe(ADVICE_RULES);
     expect(saved?.advice?.steps[1].paragraphs[1]).toMatch(/^It ranks for 1 keywords\./);
     expect(saved?.advice?.stand[0]).toMatch(/^Your website ranks for 2 of the topic's keywords\./);
+    // The last topic's advice ends the build: no brief is written until someone opens it (9 December 2026).
+    expect((await t.run(async (ctx) => await ctx.db.get(buildId)))?.status).toBe("DONE");
+    expect(saved?.briefs ?? []).toEqual([]);
+    expect(asked).toHaveBeenCalledTimes(2);
   });
 
   test("the run log says so when the global wiki has nothing on topical authority yet", async () => {
@@ -199,9 +203,13 @@ describe("What to do and the page briefs, the eye's way", () => {
     expect(lines).toContain("The global wiki has no pages on topical authority yet, so it works from its brief alone.");
   });
 
-  test("each brief is written from an outline in one step, and only its lines at fault are asked for again", async () => {
+  test("a brief is written when it's first opened, from an outline in one step, and only its lines at fault are asked for again", async () => {
     const t = harness();
-    const { buildId } = await seeded(t, { status: "RUNNING", startedAt: Date.now() });
+    // The build is done: since 9 December 2026 it ends with the advice, and a brief is written when it's opened.
+    const { buildId, owner: held } = await seeded(t, { status: "DONE", startedAt: Date.now() });
+    const siteId = held.companyWebsiteId;
+    const KEY = "app-development";
+    const owner = { subject: await t.run(async (ctx) => ctx.db.insert("users", { name: "Member", email: "member@test.com", role: "ADMIN" as const, companyId: held.companyId, createdAt: Date.now() })) };
     await t.run(async (ctx) => {
       const row = await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", buildId)).first();
       await ctx.db.patch(row!._id, {
@@ -214,11 +222,15 @@ describe("What to do and the page briefs, the eye's way", () => {
         words: 900, headings: [{ level: 1, text: "App cost in 2026" }, { level: 2, text: "What drives the price" }, { level: 4, text: "Too deep to list" }], links: [], figures: 0, author: false, dates: [], updated: [], faq: false, text: "", readAt: Date.now(),
       });
     });
-    asked.mockResolvedValueOnce({ briefs: [brief("p1"), brief("p2", true), brief("p3")] }).mockImplementationOnce(async (_ctx, _run, _member, _what, _system, prompt) => {
+    // Opened, p2's brief is asked for; asked again while it's written, nothing more is booked.
+    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY, briefId: "p2" })).toBe("ASKED");
+    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY, briefId: "p2" })).toBe("WRITING");
+    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY, briefId: "nope" })).toBe("NONE");
+    asked.mockResolvedValueOnce({ briefs: [brief("p2", true)] }).mockImplementationOnce(async (_ctx, _run, _member, _what, _system, prompt) => {
       const id = /^(L\d+) \(a paragraph, p2, step 2, paragraph 2\)/m.exec(prompt)?.[1];
       return { lines: [{ id, text: good("It ranks for [[p2.page]] keywords.") }] };
     });
-    await t.action(internal.topicAdviceRun.briefStep, { buildId });
+    await t.action(internal.topicAdviceRun.writeOpenedBrief, { buildId, topicKey: KEY, briefId: "p2" });
 
     expect(asked).toHaveBeenCalledTimes(2);
     const [, , , what, system, prompt] = every(0);
@@ -236,19 +248,16 @@ describe("What to do and the page briefs, the eye's way", () => {
     const mendPrompt = every(1)[5];
     expect(mendPrompt).toContain("p2, step 2, paragraph 2): It ranks for 12 keywords today.");
     expect(mendPrompt).not.toContain("Brief p1");
+    // Only the brief opened is outlined.
+    expect(prompt).not.toContain("Brief p1:");
+    expect(prompt).not.toContain("Brief p3:");
     expect(every(1)[4]).not.toContain("WIKI PAGE");
 
     const saved = await adviceRow(t, buildId);
-    expect(saved?.briefs?.map((entry) => entry.for)).toEqual(["p1", "p2", "p3"]);
-    expect(saved?.briefFaults).toEqual([]);
-    expect(saved?.briefsAtFault).toEqual([]);
-    expect(saved?.briefTries).toBe(2);
-    expect(saved?.briefs?.[1].steps[1].paragraphs[1]).toMatch(/^It ranks for 0 keywords\./);
-    // Done once: the next step finds no topic still to brief and finishes the build, asking nothing more. There's no
-    // plainer-words step after the briefs any more.
-    await t.action(internal.topicAdviceRun.briefStep, { buildId });
-    expect(asked).toHaveBeenCalledTimes(2);
-    expect((await t.run(async (ctx) => await ctx.db.get(buildId)))?.status).toBe("DONE");
+    expect(saved?.briefs?.map((entry) => entry.for)).toEqual(["p2"]);
+    expect(saved?.briefsAsked).toEqual([]);
+    expect(saved?.briefs?.[0].steps[1].paragraphs[1]).toMatch(/^It ranks for 0 keywords\./);
+    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY, briefId: "p2" })).toBe("WRITTEN");
   });
 
   test("a topic whose figures didn't move keeps last month's advice and briefs, and asks nothing", async () => {

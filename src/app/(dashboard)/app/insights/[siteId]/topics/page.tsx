@@ -1,10 +1,8 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { useQuery } from "convex/react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
@@ -75,7 +73,6 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
   const { menu, keep } = useShown(model);
   const [map, setMap] = useSiteParam<MapKind>("map", "mind", MAPS);
   const [size, setSize] = useState<BubbleSize>("volume");
-  const subtopics = useQuery(api.topicMapScreens.topicMapSubtopics, { siteId });
   const offTopics = useOffTopics(model, siteId);
   const shown = model.topics.filter(keep).length;
   const eyeLinks = useTopicsLinks(siteId, model.topics, model.groups);
@@ -127,7 +124,7 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
       >
         <div className="flex flex-col gap-3">
           {map === "mind"
-            ? <MindMap model={model} siteId={siteId} keep={keep} subtopics={subtopics ?? []} />
+            ? <MindMap model={model} siteId={siteId} keep={keep} />
             : <BubbleMap model={model} siteId={siteId} keep={keep} size={size} />}
         </div>
       </TopicChartCard>

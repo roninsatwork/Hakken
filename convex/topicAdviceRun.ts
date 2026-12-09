@@ -123,8 +123,10 @@ export const adviseStep = internalAction({
         done = said === "DONE";
       }
       const left = topics.filter((topic) => topic.mapped && !topic.advised).length - (done ? 1 : 0);
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: left ? "ADVISE" : "BRIEF" });
-      await ctx.scheduler.runAfter(0, left ? internal.topicAdviceRun.adviseStep : internal.topicAdviceRun.briefStep, { buildId: args.buildId });
+      // The last topic's advice ends the build: each brief is written when someone first opens it (`writeOpenedBrief`).
+      if (!left) return await finishBuild(ctx, args.buildId, state, await ctx.runQuery(internal.topicAdvice.adviceStateInternal, { buildId: args.buildId }), line);
+      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "ADVISE" });
+      await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };
     } catch (error) {
       return await fail(failureSummary(error));
@@ -215,9 +217,9 @@ async function adviseTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, st
 }
 
 /**
- * Each page's brief for one topic, a topic a step: every brief from its outline, then the briefs whose shape broke and
- * the lines at fault asked for again in the same step (`writeBriefs`). Written once a month and kept until the next
- * build: a topic whose figures didn't move carried last month's on with its advice. The last step hands on to plainer words.
+ * A build saved at the brief step before 9 December 2026, woken by its watch: it finishes, with nothing asked. Since
+ * then the advice ends the build, and each brief is written the first time someone opens it (`writeOpenedBrief`):
+ * writing every page's brief each month cost most of a rebuild, and most were never read.
  */
 export const briefStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
@@ -225,27 +227,9 @@ export const briefStep = internalAction({
   handler: async (ctx, args): Promise<Result> => {
     const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
     if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
-    const buildRunId = state.runId;
-    const { line, fail } = buildTools(ctx, args.buildId, buildRunId, state.companyId);
+    const { line, fail } = buildTools(ctx, args.buildId, state.runId, state.companyId);
     try {
-      const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
-      if (!member) return await fail("The Topical Authority specialist isn't made yet.");
-      // Carried briefs are last month's, finished then: nothing moved, so they aren't asked for again.
-      const needs = (topic: { hasAdvice: boolean; carried: boolean; briefTries: number }) => topic.hasAdvice && !topic.carried && topic.briefTries === 0;
       const topics = await ctx.runQuery(internal.topicAdvice.adviceStateInternal, { buildId: args.buildId });
-      const next = topics.find(needs);
-      const said = next ? await briefTopic(ctx, args.buildId, state, member, next.topicKey, next.waits, line) : "DONE";
-      if (said === "WAIT") {
-        await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "BRIEF", waitMs: BUSY_WAIT_MS });
-        await ctx.scheduler.runAfter(BUSY_WAIT_MS, internal.topicAdviceRun.briefStep, { buildId: args.buildId });
-        return { ok: true, buildId: args.buildId };
-      }
-      const left = topics.filter(needs).length - (next && said === "DONE" ? 1 : 0);
-      if (left > 0) {
-        await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "BRIEF" });
-        await ctx.scheduler.runAfter(0, internal.topicAdviceRun.briefStep, { buildId: args.buildId });
-        return { ok: true, buildId: args.buildId };
-      }
       return await finishBuild(ctx, args.buildId, state, topics, line);
     } catch (error) {
       return await fail(failureSummary(error));
@@ -254,25 +238,57 @@ export const briefStep = internalAction({
 });
 
 /**
+ * A brief someone opened, written then (Anthony, 9 December 2026, agreeing briefs are written only when opened). Its
+ * topic's advice must be written. While the AI is too busy it waits and tries again, three times at most; however it
+ * ends, the brief leaves the list of those being written, so opening it again asks again.
+ */
+export const writeOpenedBrief = internalAction({
+  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), briefId: v.string(), waits: v.optional(v.number()) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const waits = args.waits ?? 0;
+    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
+    const member = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
+    let said: "WAIT" | "DONE" = "DONE";
+    try {
+      if (state && member) {
+        const line: Line = async () => {};
+        said = await briefTopic(ctx, args.buildId, state, member, args.topicKey, waits, line, [args.briefId]);
+      }
+    } catch (error) {
+      console.error("A brief someone opened couldn't be written", failureSummary(error));
+    }
+    if (said === "WAIT" && waits + 1 < BUSY_WAITS) {
+      await ctx.scheduler.runAfter(BUSY_WAIT_MS, internal.topicAdviceRun.writeOpenedBrief, { ...args, waits: waits + 1 });
+      return null;
+    }
+    await ctx.runMutation(internal.topicBriefAsk.briefAnsweredInternal, { buildId: args.buildId, topicKey: args.topicKey, briefId: args.briefId });
+    return null;
+  },
+});
+
+/**
  * A topic's briefs, in one step: "WAIT" when the AI was too busy to give a first answer, which doesn't count as a try.
  * Each brief's outline reads the month's saved Google questions and the tracked pages' headings (`briefExtrasInternal`).
  */
-async function briefTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, state: BuildState & { companyWebsiteId: Id<"companyWebsites"> }, member: Member, topicKey: string, waits: number, buildLine: Line): Promise<"WAIT" | "DONE"> {
+async function briefTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, state: BuildState, member: Member, topicKey: string, waits: number, buildLine: Line, only?: readonly string[]): Promise<"WAIT" | "DONE"> {
   const startedAt = Date.now();
   const plan = await ctx.runQuery(internal.topicAdvice.topicPlanInternal, { buildId, topicKey });
   const saved = await ctx.runQuery(internal.topicAdvice.topicAdviceInternal, { buildId, topicKey });
   if (!plan?.map || !saved?.advice) {
-    await ctx.runMutation(internal.topicAdvice.saveAdviceInternal, { buildId, topicKey, briefTries: 1, briefsAtFault: [] });
+    if (!only) await ctx.runMutation(internal.topicAdvice.saveAdviceInternal, { buildId, topicKey, briefTries: 1, briefsAtFault: [] });
     return "DONE";
   }
   const host = state.sites[0]?.host ?? "";
-  const runId = saved.briefRunId ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: state.companyId, host, topic: plan.name, briefs: true });
+  // A brief opened gets a run of its own, as each costs its own spend; a month's briefs shared one.
+  const runId = (only ? null : saved.briefRunId) ?? await ctx.runMutation(internal.topicalAuthority.startTopicRunInternal, { companyId: state.companyId, host, topic: plan.name, briefs: true });
   if (!runId) throw appError("MODULE_DISABLED", "The Topical Authority specialist is switched off in Admin → Agents.");
   const line = runLine(ctx, runId, state.companyId);
   const map: TopicMap = plan.map;
   const rows = saved.rows;
   // The tracked pages each brief is set against, and the page first for the most of its keywords: their headings.
-  const against = briefsFor(map, rows).flatMap((want) => {
+  const wanted = briefsFor(map, rows).filter((want) => !only || only.includes(want.id));
+  const against = wanted.flatMap((want) => {
     const row = rows.find((entry) => entry.id === want.id);
     const leader = firstPage(want.keywords, plan.facts);
     return [row?.theirs, leader].filter((page): page is { host: string; page: string } => !!page).map((page) => ({ host: page.host, page: page.page }));
@@ -282,16 +298,20 @@ async function briefTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, sta
   await line("What the outlines read", `Google's questions for ${read.questions.length} subtopics, and the headings of ${read.headings.length} of the ${new Set(against.map((page) => `${page.host}${page.page}`)).size} tracked pages set against them.`);
   const system = await systemFor(ctx, member, line);
   const writer = await writerOf(ctx, member, state.companyId, line);
-  const written = await writeBriefs(ctx, { runId, companyId: state.companyId, host }, writer, system, { map, rows, advice: saved.advice, facts: plan.facts, parts: plan.parts, extras }, line, timingFrom(startedAt, BRIEF_TIMING));
+  const written = await writeBriefs(ctx, { runId, companyId: state.companyId, host }, writer, system, { map, rows, advice: saved.advice, facts: plan.facts, parts: plan.parts, extras, ...(only ? { only } : {}) }, line, timingFrom(startedAt, BRIEF_TIMING));
   if (written.busy && waits + 1 < BUSY_WAITS) {
     await ctx.runMutation(internal.topicAdvice.saveAdviceInternal, { buildId, topicKey, waits: waits + 1, briefRunId: runId });
     await line("The AI was too busy to answer", `${written.faults[0] ?? ""} It's asked again in ${BUSY_WAIT_MS / 60_000} minutes.`, true);
     await buildLine(`Briefs for ${plan.name} wait for the AI`, `The AI was too busy to write them (${waits + 1} of ${BUSY_WAITS} times). They're asked again in ${BUSY_WAIT_MS / 60_000} minutes.`, true);
     return "WAIT";
   }
-  await ctx.runMutation(internal.topicAdvice.saveAdviceInternal, { buildId, topicKey, briefs: written.briefs, briefFaults: written.faults, briefsAtFault: written.atFault, briefTries: Math.max(1, written.asks), briefRunId: runId });
+  // A brief opened joins those already written; a month's briefs replace them.
+  const briefs = only ? [...(saved.briefs ?? []).filter((brief) => !only.includes(brief.for)), ...written.briefs] : written.briefs;
+  await ctx.runMutation(internal.topicAdvice.saveAdviceInternal, only
+    ? { buildId, topicKey, briefs, briefRunId: runId }
+    : { buildId, topicKey, briefs, briefFaults: written.faults, briefsAtFault: written.atFault, briefTries: Math.max(1, written.asks), briefRunId: runId });
   if (written.faults.length) await line("Brief lines still at fault", written.faults.slice(0, 20).join(" "), true);
-  const missing = briefsFor(map, rows).length - written.briefs.length;
+  const missing = wanted.length - written.briefs.length;
   const summary = written.briefs.length
     ? `Wrote ${written.briefs.length} briefs for ${plan.name} on ${host}${missing ? `, with ${missing} missing` : ""}${written.faults.length ? `, with ${written.faults.length} faults left` : ""}.`
     : `No brief for ${plan.name} came back whole.`;

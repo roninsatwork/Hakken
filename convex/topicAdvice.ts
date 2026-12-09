@@ -176,6 +176,7 @@ const adviceFieldsValidator = {
   briefsAtFault: v.optional(v.array(v.string())),
   briefTries: v.optional(v.number()),
   briefRunId: v.optional(v.id("agentRuns")),
+  briefsAsked: v.optional(v.array(v.object({ id: v.string(), at: v.number() }))),
   carriedFrom: v.optional(v.id("insightTopicBuilds")),
   rules: v.optional(v.string()),
   failed: v.optional(v.string()),

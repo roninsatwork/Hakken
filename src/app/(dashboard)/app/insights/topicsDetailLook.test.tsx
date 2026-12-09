@@ -1,6 +1,6 @@
-import { cleanup, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { cleanup, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
@@ -112,6 +112,7 @@ const DETAIL = {
   adviceFaults: 0,
   adviceFailed: null,
   carriedFrom: null,
+  briefsWriting: [] as string[],
   briefs: [
     { for: "p1", path: "/web-application-development/", steps: [
       { title: "Add the parts the top pages have", paragraphs: ["lightflows.co.uk/web-app-development/ has a part on support after launch.", "Link to it from /mobile-app-developers/ in its words."] },
@@ -262,6 +263,18 @@ describe("A subtopic's brief, as drawn on 6 December 2026", () => {
     expect(screen.getByText("Only make a city page if you have an office there.")).toBeInTheDocument();
     const table = screen.getByRole("table");
     expect(within(table).getByRole("link", { name: "/app-developers-manchester/" })).toHaveAttribute("href", sitePageHref(SITE, TOPIC, "chilliapple.co.uk", "/app-developers-manchester/"));
+  });
+
+  it("asks for a brief not written yet as the page opens, and says it's being written (9 December 2026)", async () => {
+    at(`/${TOPIC}/subtopics/web-apps`, "", { topicKey: TOPIC, subtopicKey: "web-apps" });
+    const askBrief = vi.fn(async () => "ASKED");
+    vi.mocked(useMutation).mockReturnValue(askBrief as never);
+    const advice = { stand: ["Where it stands."], steps: [], pages: [] };
+    answer({ "topicScreens:topicDetail": { ...DETAIL, advice, briefs: [], briefsWriting: ["p1"] } });
+    renderPage(<SubtopicPage />);
+    expect(await screen.findByText("Writing this brief")).toBeInTheDocument();
+    expect(screen.getByText("It takes about a minute. It shows here once it's ready.")).toBeInTheDocument();
+    await waitFor(() => expect(askBrief).toHaveBeenCalledWith({ siteId: SITE, topicKey: TOPIC, briefId: "p1" }));
   });
 
   it("says when a subtopic has no brief, isn't in the topic or the topic isn't measured", async () => {

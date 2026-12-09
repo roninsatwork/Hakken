@@ -223,11 +223,12 @@ export type WrittenBriefs = { briefs: Brief[]; faults: string[]; atFault: string
  * for again, twice at most, as the advice's are. Written once a month and kept: a topic whose figures didn't move
  * carries last month's on (`topicAdviceRun.adviseTopic`). Busy when the AI was too busy to give a first answer.
  */
-export async function writeBriefs(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { map: TopicMap; rows: PageRow[]; advice: Advice; facts: TopicFacts; parts: readonly PartCounts[]; extras: BriefExtras }, line: Line, timing: Timing): Promise<WrittenBriefs> {
-  const { map, rows, advice, facts, parts, extras } = input;
+export async function writeBriefs(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { map: TopicMap; rows: PageRow[]; advice: Advice; facts: TopicFacts; parts: readonly PartCounts[]; extras: BriefExtras; only?: readonly string[] }, line: Line, timing: Timing): Promise<WrittenBriefs> {
+  const { map, rows, advice, facts, parts, extras, only } = input;
   const heldList = adviceHeld(map, rows, facts, parts);
   const held = factsByKey(heldList);
-  const all = briefsFor(map, rows);
+  // `only`: the briefs someone opened, written then and no others (9 December 2026).
+  const all = briefsFor(map, rows).filter((want) => !only || only.includes(want.id));
   const best = new Map<string, BriefChecked>();
   const check = (answer: unknown, wanted: readonly BriefFor[]) => checkBriefs(answer, wanted, facts, held, advice);
   const what = `the briefs for ${facts.topic}`;
