@@ -4,10 +4,10 @@ import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { holdProfileOf } from "./holdProfiles";
 import { listPlace } from "./siteListAi";
-import { checkDaysValidator, topicLeftOutValidator, topicMapValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
-import { topicFactsValidator, BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
+import { checkDaysValidator, topicLeftOutValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
+import { BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
 import { readBudget } from "./utils/topicPages";
-import { insightsOn, measuredTopics } from "./topicResults";
+import { insightsOn } from "./topicResults";
 import { buildTopics } from "./topicReads";
 import { isTrackedHold } from "./utils/websitePairing";
 import { addressOf } from "./utils/pageAddresses";
@@ -307,88 +307,6 @@ export const keywordPageInternal = internalQuery({
       cursor: page.continueCursor,
       done: page.isDone,
     };
-  },
-});
-
-/**
- * The topics a build measures, without their keywords: a measured topic can hold thousands, and ten of them read in one
- * query passed what a query may read on a big website. The steps read each topic's keywords a part at a time
- * (`topicKeywordPageInternal`, `topicMapRun.readMeasured`).
- */
-export const measuredInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: v.array(v.object({ key: v.string(), name: v.string() })),
-  handler: async (ctx, args) => {
-    return measuredTopics(await buildTopics(ctx, args.buildId)).map((topic) => ({ key: topic.key, name: topic.name }));
-  },
-});
-
-/** One topic's keywords, a page at a time. */
-export const topicKeywordPageInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string(), cursor: v.union(v.null(), v.string()) },
-  returns: v.object({ rows: v.array(v.object({ keyword: v.string(), volume: v.number() })), cursor: v.string(), done: v.boolean() }),
-  handler: async (ctx, args) => {
-    const page = await ctx.db.query("insightTopicKeywords").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).paginate({ cursor: args.cursor, numItems: RANK_PAGE });
-    return {
-      rows: page.page.map((row) => ({ keyword: row.keyword, volume: row.volume })),
-      cursor: page.continueCursor,
-      done: page.isDone,
-    };
-  },
-});
-
-/** Google's top results this month for some keywords, from any purchase that filed them, the newest day first. */
-export const serpTopsInternal = internalQuery({
-  args: { keywords: v.array(v.string()), locationCode: v.number(), from: v.string(), most: v.number() },
-  returns: v.array(v.object({ keyword: v.string(), urls: v.array(v.string()) })),
-  handler: async (ctx, args) => {
-    const out = [];
-    for (const keyword of args.keywords.slice(0, LOOKUP_MOST)) {
-      const page = await ctx.db.query("siteSerpPages").withIndex("by_keyword_place_day", (q) => q.eq("keyword", keyword).eq("locationCode", args.locationCode).gte("day", args.from)).order("desc").first();
-      if (!page) continue;
-      out.push({ keyword, urls: page.results.filter((row) => row.url).sort((a, b) => a.position - b.position).slice(0, args.most).map((row) => row.url as string) });
-    }
-    return out;
-  },
-});
-
-/** Lookups one query makes at most. */
-const LOOKUP_MOST = 200;
-
-/** Which measured topics have a plan already, mapped or failed: a step begun again doesn't map one twice. */
-export const plannedTopicsInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: v.array(v.string()),
-  handler: async (ctx, args) => {
-    const rows = await ctx.db.query("insightTopicPlans").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId)).take(MOST_PLANS);
-    // A plan with neither a map nor a failure is still to map: a build from before 8 December 2026 waiting for the AI.
-    return rows.filter((row) => row.map || row.failed).map((row) => row.topicKey);
-  },
-});
-
-/**
- * One topic's plan, saved afresh so a step begun again saves it once. A build made before 9 December 2026 kept
- * subtopics too: they're cleared with it, and none is saved since.
- */
-export const savePlanInternal = internalMutation({
-  args: {
-    buildId: v.id("insightTopicBuilds"),
-    topicKey: v.string(),
-    facts: topicFactsValidator,
-    map: v.optional(topicMapValidator),
-    mended: v.optional(v.number()),
-    failed: v.optional(v.string()),
-    waits: v.optional(v.number()),
-    runId: v.optional(v.id("agentRuns")),
-  },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    for (const table of ["insightTopicPlans", "insightSubtopics"] as const) {
-      const held = await ctx.db.query(table).withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", args.topicKey)).take(500);
-      for (const row of held) await ctx.db.delete(row._id);
-    }
-    await ctx.db.insert("insightTopicPlans", { ...args, at: Date.now() });
-    return null;
   },
 });
 

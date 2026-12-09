@@ -15,7 +15,6 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
-import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { TopicChartCard } from "../TopicChartCard";
 import { formatDayInWords } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
@@ -23,8 +22,8 @@ import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/a
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { useTopics } from "../TopicsContext";
-import { keywordHref, sitePageHref, topicHref, topicsHref, yourPageHref, yourPagesHref } from "../topicHrefs";
-import { NARROW, fmt, mono, quietDash } from "../TopicCells";
+import { groupSitePageHref, topicsHref, yourPageHref, yourPagesHref } from "../topicHrefs";
+import { NARROW, fmt, mono, plainName, quietDash } from "../TopicCells";
 import { KeywordsScreen, NO_KEY, PageLink, PlaceBands, YOU_COLOUR, head, type KeywordLinks } from "./DetailParts";
 import { DetailColumn, EmptyDetail, EmptyState, useLastChecked, type Checked } from "./DetailFrame";
 import { keyRowsOf } from "./detailData";
@@ -149,7 +148,7 @@ function YourPages({ siteId, data, checked: days, topicsRanked }: { siteId: Id<"
           sort={tableSort}
           columns={[
             { key: "page", header: head(tp("page"), t("pageHover")), sortable: true, className: "w-[36%] max-w-0 min-w-[160px]", cell: (row) => <PageLink href={yourPageHref(siteId, row.page)}>{row.page}</PageLink> },
-            { key: "topic", header: head(t("topic"), t("topicHover")), className: "w-[22%] max-w-0", cell: (row) => (row.topic ? <RecordLinkCell cut href={topicHref(siteId, row.topic.key)}>{row.topic.name}</RecordLinkCell> : quietDash(t("noTopic"))) },
+            { key: "topic", header: head(t("topic"), t("topicHover")), className: "w-[22%] max-w-0", cell: (row) => (row.topic ? plainName(row.topic.name) : quietDash(t("noTopic"))) },
             { key: "keywords", header: head(tp("keywords"), t("keywordsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.keywords), row.keywords === 0) },
             { key: "words", header: head(t("words"), day ? t("wordsHover", { day }) : t("noAudit")), sortable: true, align: "right", className: NARROW, cell: (row) => (row.words === null ? notAudited : mono(fmt(row.words))) },
             { key: "depth", header: head(t("depth"), t("depthHover")), sortable: true, align: "right", className: NARROW, cell: (row) => (row.depth === null ? notAudited : mono(fmt(row.depth))) },
@@ -183,15 +182,20 @@ export function YourPageScreen({ siteId, path, back, hosts, checked: days }: { s
   const t = useTranslations("insights.topics.detail");
   const tc = useTranslations("insights.topics.common");
   const data = useQuery(api.topicPageScreens.yourTopicPage, { siteId, page: path });
+  const { model } = useTopics();
   const checked = useLastChecked(days);
   if (data === undefined) return null;
   if (data === null) return <EmptyState back={back} title={t("empty.noBuildTitle")} description={t("empty.noBuild")} />;
   if (data.rows.length === 0 && !data.audit) return <EmptyState back={back} icon={FileText} title={t("empty.pageTitle")} description={t("empty.yourPage")} />;
   const own = hosts[0] ?? data.host;
   const rows = keyRowsOf(data.rows, hosts);
+  // A tracked website's page opens inside the keyword's group: a topic has no page of its own since 9 December 2026.
+  const groupOf = new Map((model?.topics ?? []).map((topic) => [topic.id, topic.groupKey]));
   const links: KeywordLinks = {
-    keyword: (row) => keywordHref(siteId, row.topicKey ?? "", row.search),
-    leader: (row) => (row.leader && row.leaderPage ? sitePageHref(siteId, row.topicKey ?? "", row.leader, row.leaderPage) : null),
+    leader: (row) => {
+      const group = row.topicKey ? groupOf.get(row.topicKey) : undefined;
+      return row.leader && row.leaderPage && group ? groupSitePageHref(siteId, group, row.leader, row.leaderPage) : null;
+    },
   };
   const audit = data.audit;
   const day = audit ? formatDayInWords(audit.day) : null;

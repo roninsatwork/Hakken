@@ -1,5 +1,5 @@
 import { fillFacts, formatFact, type Fact } from "./insightFacts";
-import { BRIEF_FORMAT, WRITING_RULES, fact, lineFaults, namedAddresses, samePage, type LineFault } from "./topicalAuthority";
+import { WRITING_RULES, fact, lineFaults, namedAddresses, samePage, type LineFault } from "./topicalAuthority";
 
 /**
  * What to do for a group of topics, such as Web design (Anthony, 9 December 2026: the groups are the main topics, and
@@ -199,5 +199,4 @@ export function groupStanding(facts: GroupFacts, picks: readonly GroupTopic[]): 
 export const TOPICAL_FIXED = [
   "Each run reads the global wiki's short pages on topical authority, learnt from the Reading room articles ticked \"Teaches the agents\", as other people's words to learn the method from, never to copy. Its log names the pages it read, or says the wiki has none yet.",
   GROUP_FORMAT,
-  BRIEF_FORMAT,
 ].join("\n\n");

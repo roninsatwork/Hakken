@@ -22,8 +22,8 @@ import { searchesOnce } from "@/convex/utils/searchFamilies";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { useTopics } from "../TopicsContext";
 import type { TopicsModel } from "../topicsModel";
-import { NAME_COLUMN, NARROW, fmt, mono, quietDash } from "../TopicCells";
-import { groupHref, groupSiteHref, groupSitePageHref, groupSitesHref, keywordHref, topicHref, topicsHref, yourPageHref, type GroupSiteOpening } from "../topicHrefs";
+import { NAME_COLUMN, NARROW, fmt, mono, plainName, quietDash } from "../TopicCells";
+import { groupHref, groupSiteHref, groupSitePageHref, groupSitesHref, topicsHref, yourPageHref, type GroupSiteOpening } from "../topicHrefs";
 import { CheckedOn, NoTopics, RivalLine } from "../map/TopicMapParts";
 import { CoverChart, PlaceBands, RANKED, YOU_COLOUR, head } from "../detail/DetailParts";
 import { DetailColumn, EmptyDetail, EmptyState, checkedOfBuild, useRouteKey } from "../detail/DetailFrame";
@@ -355,8 +355,8 @@ function ItsKeywords({ ready, host, rows, filters }: {
       footer={pager.footer}
       sort={tableSort}
       columns={[
-        { key: "keyword", header: head(td("table.keyword"), td("table.keywordHover")), sortable: true, className: "w-[30%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={keywordHref(siteId, row.topic.key, row.search)}>{row.search}</RecordLinkCell> },
-        { key: "topic", header: head(t("headTopic"), t("headTopicHover", { group: name })), sortable: true, className: "w-[22%] max-w-0", cell: (row) => <RecordLinkCell cut href={topicHref(siteId, row.topic.key)}>{row.topic.name}</RecordLinkCell> },
+        { key: "keyword", header: head(td("table.keyword"), td("table.keywordHover")), sortable: true, className: "w-[30%] max-w-0 min-w-[160px]", cell: (row) => plainName(row.search) },
+        { key: "topic", header: head(t("headTopic"), t("headTopicHover", { group: name })), sortable: true, className: "w-[22%] max-w-0", cell: (row) => plainName(row.topic.name) },
         { key: "place", header: head(td("sitePage.its"), t("headItsPlaceHover", { host })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.place)) },
         { key: "you", header: head(td("table.you"), td("table.youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => <YourPlace place={row.you} /> },
         { key: "volume", header: head(td("table.volume"), td("table.volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
@@ -397,7 +397,7 @@ function ItsPages({ ready, host, pages, showMenu, title }: { ready: GroupReady; 
       columns={[
         { key: "page", header: head(t("headPage"), t("headPageHover", { host, group: name })), sortable: true, className: "w-[34%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={groupSitePageHref(siteId, groupKey, host, row.page)}>{row.page}</RecordLinkCell> },
         { key: "keywords", header: head(t("headKeywords"), t("headPageKeywordsHover", { group: name })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.rows.length)) },
-        { key: "topic", header: head(t("headTopic"), t("headPageTopicHover")), sortable: true, className: "w-[30%] max-w-0", cell: (row) => <RecordLinkCell cut href={topicHref(siteId, row.topic.key)}>{row.topic.name}</RecordLinkCell> },
+        { key: "topic", header: head(t("headTopic"), t("headPageTopicHover")), sortable: true, className: "w-[30%] max-w-0", cell: (row) => plainName(row.topic.name) },
         { key: "best", header: head(t("headBest"), t("headBestHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.best)) },
         { key: "volume", header: head(td("table.volume"), t("addedHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
       ]}
@@ -491,8 +491,8 @@ function TrackedSitePage({ ready, host, path }: { ready: GroupReady; host: strin
           footer={pager.footer}
           sort={tableSort}
           columns={[
-            { key: "keyword", header: head(td("table.keyword"), td("table.keywordHover")), sortable: true, className: "w-[30%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={keywordHref(siteId, row.topic.key, row.search)}>{row.search}</RecordLinkCell> },
-            { key: "topic", header: head(t("headTopic"), t("headTopicHover", { group: name })), sortable: true, className: "w-[22%] max-w-0", cell: (row) => <RecordLinkCell cut href={topicHref(siteId, row.topic.key)}>{row.topic.name}</RecordLinkCell> },
+            { key: "keyword", header: head(td("table.keyword"), td("table.keywordHover")), sortable: true, className: "w-[30%] max-w-0 min-w-[160px]", cell: (row) => plainName(row.search) },
+            { key: "topic", header: head(t("headTopic"), t("headTopicHover", { group: name })), sortable: true, className: "w-[22%] max-w-0", cell: (row) => plainName(row.topic.name) },
             { key: "place", header: head(td("sitePage.its"), td("sitePage.itsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.place)) },
             { key: "you", header: head(td("table.you"), td("table.youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => <YourPlace place={row.you} /> },
             { key: "volume", header: head(td("table.volume"), td("table.volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },

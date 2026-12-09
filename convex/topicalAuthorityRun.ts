@@ -12,11 +12,8 @@ import { failureSummary } from "./roleRuns";
 import { briefFor } from "./utils/insightBriefs";
 import { factsByKey, type Fact } from "./utils/insightFacts";
 import { GROUND_RULES } from "./utils/insightTeam";
-import {
-  BRIEF_FORMAT, WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, askedAgain, briefPrompt, briefsFor, checkBriefs, isBusy, mendBrief,
-  type Advice, type Brief, type BriefChecked, type BriefExtras, type BriefFor, type LineFault, type PageRow, type TopicFacts, type TopicMap,
-} from "./utils/topicalAuthority";
-import { MEND_FORMAT, adviceHeld, betterLines, checkMend, mendPrompt } from "./utils/topicalAuthorityWords";
+import { WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, askedAgain, isBusy, type LineFault } from "./utils/topicalAuthority";
+import { MEND_FORMAT, betterLines, checkMend, mendPrompt } from "./utils/topicalAuthorityWords";
 import { GROUP_FORMAT, checkGroupAdvice, groupFacts, groupPrompt, mendGroupAdvice, type GroupAdvice, type GroupChecked, type GroupFacts, type GroupTopic } from "./utils/topicGroupAdvice";
 
 /**
@@ -26,8 +23,8 @@ import { GROUP_FORMAT, checkGroupAdvice, groupFacts, groupPrompt, mendGroupAdvic
  * is named by its key and checked. A line at fault is asked for again on its own, never the whole answer, unless the
  * answer's shape broke.
  *
- * Since 9 December 2026 it writes What to do for each group of topics (`writeGroupAdvice`) and the brief for a topic's
- * one page when someone opens it (`writeBriefs`), both for the monthly build (`topicAdviceRun.ts`).
+ * Since 9 December 2026 it writes only What to do for each group of topics (`writeGroupAdvice`), with the monthly build
+ * (`topicAdviceRun.ts`). The briefs for a topic's page went with the topic pages that day.
  */
 
 /** How often an answer is asked again for what broke a rule (`askChecked`). */
@@ -200,67 +197,4 @@ async function mendLines(ctx: ActionCtx, run: AskRun, writer: TeamMember, system
   const kept = betterLines(lines, linesAfter(fixes), fixes);
   await line("Lines at fault written again", `${kept.size} of the ${ids.size} lines asked for again now break fewer rules, in ${prompt.length} characters.`, kept.size < ids.size);
   return { kept, asked: true };
-}
-
-/** Which of two checks of a brief to keep: one that came back, then the fewest faults that ask for it whole, then the fewest. */
-const betterBrief = (next: BriefChecked, now: BriefChecked | undefined) =>
-  !now || (!!next.brief && (!now.brief || next.whole.length < now.whole.length || (next.whole.length === now.whole.length && next.faults.length < now.faults.length)));
-
-export type WrittenBriefs = { briefs: Brief[]; faults: string[]; atFault: string[]; busy?: boolean; asks: number };
-
-/**
- * A topic's brief, from the outline code built (`briefPrompt`): in one answer with the wiki, then asked for again whole,
- * once, without it where it's missing or its shape broke. Then only the lines at fault are asked for again, twice at
- * most, as What to do's are. Written when someone first opens it. Busy when the AI was too busy to give a first answer.
- */
-export async function writeBriefs(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { map: TopicMap; rows: PageRow[]; advice: Advice; facts: TopicFacts; extras: BriefExtras; only?: readonly string[] }, line: Line, timing: Timing): Promise<WrittenBriefs> {
-  const { map, rows, advice, facts, extras, only } = input;
-  const heldList = adviceHeld(map, rows, facts);
-  const held = factsByKey(heldList);
-  // `only`: the briefs someone opened, written then and no others (9 December 2026).
-  const all = briefsFor(map, rows).filter((want) => !only || only.includes(want.id));
-  const best = new Map<string, BriefChecked>();
-  const check = (answer: unknown, wanted: readonly BriefFor[]) => checkBriefs(answer, wanted, facts, held, advice);
-  const what = `the briefs for ${facts.topic}`;
-  let asks = 0;
-  let wanted: BriefFor[] = all;
-  for (let attempt = 0; attempt <= WHOLE_AGAIN && wanted.length > 0; attempt += 1) {
-    const limitMs = timeFor(timing, attempt === 0 ? timing.firstMs : timing.againMs);
-    if (limitMs === null) break;
-    const prompt = briefPrompt(map, rows, advice, facts, heldList, wanted, extras);
-    if (attempt === 0) await line("What the briefs are written from", `${wanted.length} outlines in ${prompt.length} characters, with ${system.chars} characters from the global wiki.`);
-    try {
-      asks += 1;
-      const faults = wanted.flatMap((want) => best.get(want.id)?.whole ?? []);
-      const answer = await ask(ctx, run, writer, attempt === 0 ? what : `${what}, try ${attempt + 1}`, attempt === 0 ? system(BRIEF_FORMAT) : system.bare(BRIEF_FORMAT), attempt === 0 ? prompt : askedAgain(prompt, faults), limitMs, undefined, false, THINKING, BRIEFS_TOKENS);
-      for (const [id, next] of check(answer, wanted)) if (betterBrief(next, best.get(id))) best.set(id, next);
-    } catch (error) {
-      const why = failureSummary(error);
-      if (isBusy(error) && best.size === 0) return { briefs: [], faults: [why], atFault: all.map((want) => want.id), busy: true, asks };
-      for (const want of wanted) if (!best.has(want.id)) best.set(want.id, { brief: null, faults: [why], whole: [why], lines: [], raw: null });
-      if (isBusy(error)) break;
-    }
-    wanted = all.filter((want) => !best.get(want.id)?.brief || (best.get(want.id)?.whole.length ?? 0) > 0);
-  }
-  const given = heldList.filter((entry) => /^(?:topic|you)\./.test(entry.key) || /^[psk]\d+\./.test(entry.key));
-  for (let round = 0; round < MENDS; round += 1) {
-    const lines = all.flatMap((want) => (best.get(want.id)?.raw ? best.get(want.id)?.lines ?? [] : []));
-    if (!lines.length) break;
-    // Each brief's lines put back in it and checked in place: a brief's id starts every line's place ("p1, step 2…").
-    const recheck = (fixes: ReadonlyMap<string, string>) => all.flatMap((want) => {
-      const now = best.get(want.id);
-      if (!now?.raw) return [];
-      return check({ briefs: [mendBrief(now.raw, fixes)] }, [want]).get(want.id)?.lines ?? [];
-    });
-    const fixed = await mendLines(ctx, run, writer, system, `${what}, lines at fault${round ? `, try ${round + 1}` : ""}`, lines, given, held, timing, line, recheck);
-    asks += fixed.asked ? 1 : 0;
-    if (!fixed.kept.size) break;
-    for (const want of all) {
-      const now = best.get(want.id);
-      if (now?.raw) best.set(want.id, check({ briefs: [mendBrief(now.raw, fixed.kept)] }, [want]).get(want.id) ?? now);
-    }
-  }
-  const briefs = all.map((want) => best.get(want.id)?.brief).filter((brief): brief is Brief => !!brief);
-  const faultsOf = all.map((want) => ({ id: want.id, faults: best.get(want.id)?.faults ?? [`There is no brief for ${want.id}.`] }));
-  return { briefs, faults: faultsOf.flatMap((entry) => entry.faults), atFault: faultsOf.filter((entry) => entry.faults.length > 0).map((entry) => entry.id), asks };
 }

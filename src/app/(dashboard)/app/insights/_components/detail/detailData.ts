@@ -1,14 +1,8 @@
-import type { FunctionReturnType } from "convex/server";
-import type { api } from "@/convex/_generated/api";
-
 /**
  * The figures Topical Authority's detail screens draw (the Topics canvas, `docs/plans/assets/insights-topics/main.tsx.txt`,
  * boards "keys", "missing", "pages", "keyword", "page", "yourpages" and
  * "yourpage"), worked out from what the monthly build saved. Kept free of React so the tests read the same sums.
  */
-
-export type TopicDetail = NonNullable<FunctionReturnType<typeof api.topicScreens.topicDetail>>;
-export type SavedKeywordRow = FunctionReturnType<typeof api.topicScreens.topicKeywordRows>[number];
 
 /** A keyword as the canvas's tables read it: each website's place and page, by host, and yours and the best tracked one's apart. */
 export type KeyRow = {

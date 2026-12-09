@@ -59,19 +59,5 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
     parts: ["the group's topics: its share of each one's keywords, the leader's share and the searches it misses"],
     never: TOPICS_NEVER,
   },
-  "insights.topic": {
-    writer: "INSIGHTS_TOPICAL_AUTHORITY",
-    source: "market",
-    about: "one topic: where the website stands on it, the keywords in it the website ranks for, how many are on Google's page one, and its score on each part of covering a topic against the best tracked website",
-    parts: [
-      "where the website stands: the keywords it ranks for, those on page one and those it misses",
-      "the parts of covering a topic: coverage, page one, depth, proof, links in, up to date and AI Overviews",
-      "the tracked websites on the same topic",
-      "What to do, the topic's own advice written once a month: the eye's steps send the reader to it or to the topic's pages",
-    ],
-    never: [
-      ...TOPICS_NEVER,
-      "advice of its own: the What to do box on the page holds the topic's advice, so each step sends the reader to it or to one of the topic's pages",
-    ],
-  },
+
 };

@@ -1,15 +1,14 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { api, internal } from "./_generated/api";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
-import { finishScheduled } from "@/src/test/finishScheduled";
 import { ask } from "./insightsAsk";
 import type { TopicFacts, TopicKeyword } from "./utils/topicalAuthority";
 
 /**
- * The monthly build's What to do, a group of topics at a time, and each topic's brief, written when its page is first
- * opened (Anthony, 9 December 2026: the groups are the main topics, each topic is one page). The writer gets only the
+ * The monthly build's What to do, a group of topics at a time (Anthony, 9 December 2026: the groups are the main
+ * topics; a topic's own page and brief went the same day). The writer gets only the
  * short list code found and the global wiki's pages, never the Reading room's articles; a line at fault is asked for
  * again on its own; and a group whose figures didn't move keeps last month's What to do, asking nothing. The model's
  * answers and the wiki's reader are stubbed; every check they meet is the real one.
@@ -75,11 +74,6 @@ const GROUP_ANSWER = {
   stand: good("You rank for [[you.ranked]] of the group's keywords, and lightflows.co.uk ranks for [[lightflows.co.uk.ranked]]."),
   steps: [{ topic: "t1", paragraph: TYPED }],
 };
-
-const brief = (faulted = false) => ({
-  for: "p1",
-  steps: ["Open with the answer", "Say what it costs", "Show the work", "End with a call"].map((title, at) => ({ title, paragraphs: [good("Build the page round \"app development\"."), faulted && at === 1 ? TYPED : good("Check it each month.")] })),
-});
 
 type Owner = { companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; sites: Array<{ websiteId: Id<"websites">; host: string }> };
 
@@ -193,80 +187,5 @@ describe("What to do in each group, the eye's way", () => {
     const saved = await groupRow(t, buildId);
     expect(saved?.carriedFrom).toBe(last.buildId);
     expect(saved?.advice?.steps[0].paragraph).toMatch(/^Add to \/app-development\/\./);
-  });
-});
-
-describe("a topic's brief, written when its page is first opened", () => {
-  test("is one brief for the topic's page, from an outline in one step, and only its lines at fault are asked for again", async () => {
-    // The clock is faked so the brief booked on opening runs when the test says, never on its own.
-    vi.useFakeTimers();
-    const t = harness();
-    // The build is done: it ends with the groups' What to do, and a brief is written when it's opened.
-    const { buildId, owner: held } = await seeded(t, { status: "DONE", startedAt: Date.now() });
-    const siteId = held.companyWebsiteId;
-    const KEY = "app-development";
-    const owner = { subject: await t.run(async (ctx) => ctx.db.insert("users", { name: "Member", email: "member@test.com", role: "ADMIN" as const, companyId: held.companyId, createdAt: Date.now() })) };
-    await t.run(async (ctx) => {
-      await ctx.db.insert("topicPageReads", {
-        url: "https://www.lightflows.co.uk/apps/", landedUrl: "https://www.lightflows.co.uk/apps/", host: "lightflows.co.uk", month: "2026-12", status: "READ",
-        words: 900, headings: [{ level: 1, text: "Apps we build" }, { level: 2, text: "What an app costs" }, { level: 4, text: "Too deep to list" }], links: [], figures: 0, author: false, dates: [], updated: [], faq: false, text: "", readAt: Date.now(),
-      });
-      const pullId = await ctx.db.insert("seoDataPulls", {
-        operationId: "serp_google_organic", family: "SERP", mode: "LIVE", taskArgsJson: "{}", status: "READY", tag: "serp", attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
-      });
-      const serp = (search: string, questions: string[]) => ctx.db.insert("siteSerpPages", {
-        keyword: search, locationCode: 2826, day: "2026-12-03", pullId, resultCount: 100, results: [], features: [], aiOverviewDomains: [], localPackDomains: [], questions, related: [], createdAt: Date.now(),
-      });
-      await serp("app development", ["How much does an app cost in the UK?", "How long does an app take?"]);
-      await serp("app developers london", ["how much does an app cost in the uk?"]);
-    });
-    asked.mockResolvedValueOnce({ briefs: [brief(true)] }).mockImplementationOnce(async (_ctx, _run, _member, _what, _system, prompt) => {
-      const id = /^(L\d+) \(a paragraph, p1, step 2, paragraph 2\)/m.exec(prompt)?.[1];
-      return { lines: [{ id, text: good("It ranks for [[you.ranked]] keywords.") }] };
-    });
-    // Opened, its brief is asked for; asked again while it's written, nothing more is booked.
-    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY })).toBe("ASKED");
-    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY })).toBe("WRITING");
-    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: "nope" })).toBe("NONE");
-    await finishScheduled(t);
-
-    expect(asked).toHaveBeenCalledTimes(2);
-    const [, , , what, system, prompt] = every(0);
-    expect(what).toBe("the briefs for App development");
-    expect(system).toContain("WIKI PAGE");
-    expect(system).not.toContain(ARTICLE);
-    // The outline: the topic's one page, Google's questions on its keywords and the tracked page's headings.
-    expect(prompt).toContain("Brief p1: /app-development/ | the topic's page, which the website has");
-    expect(prompt).toContain("  its target keyword: \"app development\". Build the page round it.");
-    expect(prompt).toContain("  Google's questions on them:\n    How much does an app cost in the UK?\n    How long does an app take?");
-    expect(prompt).toContain("  the headings on lightflows.co.uk/apps/, to learn from and never copy:\n    Apps we build\n    What an app costs");
-    expect(prompt).not.toContain("Too deep to list");
-    expect(prompt).not.toContain("subtopic");
-    expect(prompt.length + system.length).toBeLessThan(20_000);
-    const mendPrompt = every(1)[5];
-    expect(mendPrompt).toContain("p1, step 2, paragraph 2): It ranks for 12 keywords today.");
-    expect(every(1)[4]).not.toContain("WIKI PAGE");
-
-    const saved = await t.run(async (ctx) => await ctx.db.query("insightTopicAdvice").withIndex("by_build_topic", (q) => q.eq("buildId", buildId).eq("topicKey", KEY)).first());
-    expect(saved?.briefs?.map((entry) => [entry.for, entry.path])).toEqual([["p1", "/app-development/"]]);
-    expect(saved?.briefsAsked).toEqual([]);
-    expect(saved?.briefs?.[0].steps[1].paragraphs[1]).toMatch(/^It ranks for 2 keywords\./);
-    expect(await t.withIdentity(owner).mutation(api.topicBriefAsk.askBrief, { siteId, topicKey: KEY })).toBe("WRITTEN");
-  });
-
-  test("stays asked for while the AI is too busy, so the page says it's being written and never that it failed", async () => {
-    vi.useFakeTimers();
-    const t = harness();
-    const { buildId } = await seeded(t, { status: "DONE", startedAt: Date.now() });
-    const long = Date.now() - 14 * 60 * 1000;
-    await t.run(async (ctx) => {
-      await ctx.db.insert("insightTopicAdvice", { buildId, topicKey: "app-development", rows: [], briefsAsked: [{ id: "p1", at: long }], at: long });
-    });
-    asked.mockRejectedValue(new Error('{"error":{"code":429,"message":"Resource exhausted. Please try again later.","status":"RESOURCE_EXHAUSTED"}}'));
-    await t.action(internal.topicAdviceRun.writeOpenedBrief, { buildId, topicKey: "app-development" });
-    const saved = await t.run(async (ctx) => await ctx.db.query("insightTopicAdvice").first());
-    expect(saved?.briefsAsked).toEqual([{ id: "p1", at: expect.any(Number) }]);
-    expect(saved!.briefsAsked![0].at).toBeGreaterThan(long);
-    expect(saved?.briefs ?? []).toEqual([]);
   });
 });

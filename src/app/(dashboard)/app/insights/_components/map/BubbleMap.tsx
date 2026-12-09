@@ -6,7 +6,7 @@ import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { HoverArea, useHoverReadout } from "../../../sites/_components/HoverReadout";
 import { pct } from "../TopicCells";
-import { groupHref, topicHref } from "../topicHrefs";
+import { groupHref } from "../topicHrefs";
 import type { Topic, TopicsModel } from "../topicsModel";
 import { TopicReadout, partsOf } from "./TopicMapParts";
 import { TOP_TOPICS } from "./MindMap";
@@ -15,7 +15,8 @@ import { TOP_TOPICS } from "./MindMap";
  * Way 2 of the topic map, the bubble map (the Topics canvas's `MoleculeMap`, signed off on 6 December 2026): each topic a
  * ball sized by its searches or keywords, its ring split between the websites ranking for its keywords, lines joining
  * topics whose keywords rank with the same pages. Balls of a group pull together. A ball can be dragged, or clicked to
- * open its topic. Drawn in real pixels at the measured width, so it never stretches.
+ * open its topic's group (a topic has no page of its own since 9 December 2026). Drawn in real pixels at the
+ * measured width, so it never stretches.
  */
 
 export type BubbleSize = "volume" | "searches";
@@ -167,7 +168,11 @@ export function BubbleMap({ model, siteId, keep, size }: { model: TopicsModel; s
     }
   }
 
-  const open = (id: string) => router.push(topicHref(siteId, id));
+  // A topic opens its group's page: it has no page of its own since 9 December 2026.
+  const open = (id: string) => {
+    const topic = model.topics.find((each) => each.id === id);
+    if (topic) router.push(groupHref(siteId, topic.groupKey));
+  };
   const pointAt = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - box.left, y: event.clientY - box.top };

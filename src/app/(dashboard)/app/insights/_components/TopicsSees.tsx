@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { Id } from "@/convex/_generated/dataModel";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
-import { everyTopicHref, groupHref, topicHref, topicPartHref, yourPagesHref } from "./topicHrefs";
+import { everyTopicHref, groupHref, yourPagesHref } from "./topicHrefs";
 import type { Group, Topic } from "./topicsModel";
 
 /**
@@ -19,9 +19,21 @@ export function TopicsSees({ screen, siteId, data, links }: { screen: string; si
 const MOST_LINKS = 8;
 const mostMissed = <T extends Topic>(rows: readonly T[]) => [...rows].sort((a, b) => b.missingVolume - a.missingVolume).slice(0, MOST_LINKS);
 
+/** The groups of the topics missing the most searches, each once, leaving out a group already linked. */
+function topicGroups(topics: readonly Topic[], groups: readonly Group[] | null): Topic[] {
+  const linked = new Set((groups ? mostMissed(groups) : []).map((group) => group.id));
+  const seen = new Set<string>();
+  return mostMissed(topics).filter((topic) => {
+    if (linked.has(topic.groupKey) || seen.has(topic.groupKey)) return false;
+    seen.add(topic.groupKey);
+    return true;
+  });
+}
+
 /**
  * Topics, Every topic or a group: a group's What to do first (`whatToDo`, its address), then Every topic, Your pages,
- * then the groups and topics missing the most searches.
+ * then the groups missing the most searches, and the groups of the topics missing the most. A topic has no page of its
+ * own since 9 December 2026, so its group's page is where it opens. A group's own page links to no other group.
  */
 export function useTopicsLinks(siteId: string, topics: readonly Topic[], groups: readonly Group[] | null, whatToDo?: string) {
   const map = useTranslations("insights.topics.map");
@@ -32,25 +44,6 @@ export function useTopicsLinks(siteId: string, topics: readonly Topic[], groups:
     { label: map("everyTitle"), href: everyTopicHref(siteId) },
     { label: detail("yourPages.title"), href: yourPagesHref(siteId) },
     ...(groups ? mostMissed(groups).map((group) => ({ label: group.name, href: groupHref(siteId, group.id) })) : []),
-    ...mostMissed(topics).map((topic) => ({ label: topic.name, href: topicHref(siteId, topic.id) })),
-  ];
-}
-
-/**
- * A topic's own page: the brief for its page first, as the eye says where the topic stands and leaves the advice to
- * that box (topical-authority-cheap-plan-2026-12-08.md), then the keywords it misses and ranks for, its pages, links, Google's
- * questions and AI Overviews.
- */
-export function useTopicLinks(siteId: string, topicKey: string, topic: string) {
-  const detail = useTranslations("insights.topics.detail");
-  const boards = useTranslations("insights.topics.topic");
-  return [
-    { label: boards("brief.forTopic", { topic }), href: `${topicHref(siteId, topicKey)}#what-to-do` },
-    { label: detail("keys.missingTitle", { topic }), href: topicPartHref(siteId, topicKey, "missing") },
-    { label: detail("keys.rankedTitle", { topic }), href: topicPartHref(siteId, topicKey, "keywords") },
-    { label: detail("pages.title", { topic }), href: topicPartHref(siteId, topicKey, "pages") },
-    { label: boards("links.title", { topic }), href: topicPartHref(siteId, topicKey, "links") },
-    { label: boards("questions.title", { topic }), href: topicPartHref(siteId, topicKey, "questions") },
-    { label: boards("ai.title", { topic }), href: topicPartHref(siteId, topicKey, "ai-overviews") },
+    ...(whatToDo ? [] : topicGroups(topics, groups).map((topic) => ({ label: topic.subject, href: groupHref(siteId, topic.groupKey) }))),
   ];
 }

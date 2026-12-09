@@ -1,6 +1,6 @@
 import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
-import { topicFindings, topicsFindings } from "./insightsTopics";
+import { topicsFindings } from "./insightsTopics";
 
 /**
  * The SEO Report's own findings (insights-seo-report-plan-2026-12-07.md, phase 9). It reads the report as it was saved
@@ -65,5 +65,4 @@ export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (da
   "insights.topics": { general: false, find: topicsFindings },
   "insights.everyTopic": { general: false, find: topicsFindings },
   "insights.topicGroup": { general: false, find: topicsFindings },
-  "insights.topic": { general: false, find: topicFindings },
 };

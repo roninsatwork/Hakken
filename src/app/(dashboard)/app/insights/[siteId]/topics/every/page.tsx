@@ -10,11 +10,10 @@ import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/Si
 import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
 import { TopicChartCard } from "../../../_components/TopicChartCard";
 import { useTopics } from "../../../_components/TopicsContext";
-import { topicHref, topicsHref } from "../../../_components/topicHrefs";
+import { topicsHref } from "../../../_components/topicHrefs";
 import { standOf, type TopicsModel } from "../../../_components/topicsModel";
 import { useTopicTable } from "../../../_components/map/TopicTable";
 import { CheckedOn, NoTopics, STANDS, useOffTopics, useShown } from "../../../_components/map/TopicMapParts";
-import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
 import { openingKey } from "../../../_components/openingKey";
 import { TopicsSees, useTopicsLinks } from "../../../_components/TopicsSees";
 import { topicsEyeData } from "../../../_components/topicsEye";
@@ -58,8 +57,7 @@ function EveryTopicScreen({ model, siteId }: { model: TopicsModel; siteId: strin
     filters: menu,
     title: t("topicsTable"),
     word: "topic",
-    href: (row) => topicHref(siteId, row.id),
-    description: [t("everyTableDescription", { count: TOPICS_MEASURED }), offTopics].filter(Boolean).join(" "),
+    description: [t("everyTableDescription"), offTopics].filter(Boolean).join(" "),
   });
   return (
     <div className="flex flex-col gap-6 pb-8">

@@ -11,7 +11,7 @@ import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { HoverArea, useHoverReadout } from "../../../sites/_components/HoverReadout";
 import { SiteMark } from "../../../sites/_components/SiteMark";
 import { pct } from "../TopicCells";
-import { groupHref, topicHref, yourPagesHref } from "../topicHrefs";
+import { groupHref, yourPagesHref } from "../topicHrefs";
 import type { Topic, TopicsModel } from "../topicsModel";
 import { TopicReadout, partsOf } from "./TopicMapParts";
 
@@ -19,7 +19,7 @@ import { TopicReadout, partsOf } from "./TopicMapParts";
  * Way 1 of the topic map, the mind map (the Topics canvas's `MindMap`, signed off on 6 December 2026): you in the
  * middle, the groups round you and each group's topics out from it, and no third level (Anthony, 9 December 2026: "i
  * find this map very useful if we dropped the 3rd level"; topics have no subtopics since that day). A group
- * opens and closes; a topic opens its own page. Drawn in real pixels at the measured width, so it never
+ * opens and closes; a topic has no page of its own since 9 December 2026. Drawn in real pixels at the measured width, so it never
  * stretches.
  */
 
@@ -218,16 +218,16 @@ export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: s
                       const you = topic.sites[host];
                       return (
                         <div key={topic.id}>
-                          <Link
-                            href={topicHref(siteId, topic.id)}
+                          {/* A topic has no page of its own since 9 December 2026: its group's name above opens the group. */}
+                          <div
                             {...bind(topic.id)}
-                            className={`absolute flex items-center gap-2.5 rounded-[6px] px-1.5 hover:bg-hover ${left ? "text-right" : ""}`}
+                            className={`absolute flex items-center gap-2.5 rounded-[6px] px-1.5 ${left ? "text-right" : ""}`}
                             style={{ left: x, top: leafY - 11, width: leafW, height: 22, flexDirection: left ? "row-reverse" : "row" }}
                           >
                             <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{topic.name}</span>
                             <Meter parts={partsOf(model, topic)} lit={null} bind={() => bind(topic.id)} className="w-12 shrink-0" />
                             <span className={`w-9 shrink-0 font-mono text-[12px] ${you?.ranked ? "text-foreground" : "text-muted"}`}>{you?.ranked ? pct(you.share) : "–"}</span>
-                          </Link>
+                          </div>
                         </div>
                       );
                     })}

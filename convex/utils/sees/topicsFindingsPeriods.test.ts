@@ -2,16 +2,14 @@ import { describe, expect, test } from "vitest";
 import { expectEyeHolds } from "@/src/test/eyeHolds";
 import { readFixture } from "@/src/test/readFixture";
 import { topicsModel, type TopicsHome } from "@/src/app/(dashboard)/app/insights/_components/topicsModel";
-import { PART_KEYS, type TopicDetail } from "@/src/app/(dashboard)/app/insights/_components/topic/topicPageData";
-import { topicEyeData, topicsEyeData } from "@/src/app/(dashboard)/app/insights/_components/topicsEye";
+import { topicsEyeData } from "@/src/app/(dashboard)/app/insights/_components/topicsEye";
 import { findingWords } from "./findings";
 import { pageDataFor } from "./pageData";
 import { pageFindings } from "./pageFindings";
 
 /**
- * Topical Authority's eye on its four pages (8 December 2026; AGENTS.md, "What Hakken Sees On A Screen"). It reads
- * Ronins' topic map as dev held it on 8 December 2026 (`roninsTopicsHome.json`, the Topics pages' one read, and
- * `roninsTopicDetail.json`, one topic's page), handed to the eye the way each page hands it (`topicsEye.ts`). Its own domain is written `ronins.example`, as in every
+ * Topical Authority's eye on its three pages (8 December 2026; AGENTS.md, "What Hakken Sees On A Screen"). It reads
+ * Ronins' topic map as dev held it on 8 December 2026 (`roninsTopicsHome.json`, the Topics pages' one read), handed to the eye the way each page hands it (`topicsEye.ts`). Its own domain is written `ronins.example`, as in every
  * fixture.
  *
  * The map is checked once a month and its pages have no date menu: whatever period another page was left on, the eye
@@ -22,10 +20,6 @@ type Period = "thisWeek" | "lastWeek" | "last2Weeks" | "thisMonth" | "lastMonth"
 const PERIODS: readonly Period[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
 
 const MODEL = topicsModel(readFixture("roninsTopicsHome") as TopicsHome);
-const DETAIL = readFixture("roninsTopicDetail") as TopicDetail;
-const PART_NAMES: Record<(typeof PART_KEYS)[number], string> = {
-  keywords: "Page one", proof: "Proof", outside: "Links in", fresh: "Up to date", ai: "AI Overviews",
-};
 const firstGroup = [...MODEL.groups].sort((a, b) => b.topics.length - a.topics.length)[0]!;
 
 const PAGES: ReadonlyArray<{ screen: string; data: () => unknown; headline: RegExp }> = [
@@ -39,7 +33,6 @@ const PAGES: ReadonlyArray<{ screen: string; data: () => unknown; headline: RegE
     }),
     headline: /topics/i,
   },
-  { screen: "insights.topic", data: () => topicEyeData(DETAIL, MODEL, (key) => PART_NAMES[key]), headline: /keywords/i },
 ];
 
 /** Each finding in words, with the eye held to its promises on the page. */

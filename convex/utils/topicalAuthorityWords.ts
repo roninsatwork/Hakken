@@ -1,6 +1,6 @@
 import { formatFact, namedFacts, type Fact } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
-import { WRITING_RULES, adviceFacts, briefFacts, type LineFault, type PageRow, type TopicFacts, type TopicMap } from "./topicalAuthority";
+import { WRITING_RULES, type LineFault } from "./topicalAuthority";
 
 /**
  * The Topical Authority specialist's words written the eye's way (topical-authority-cheap-plan-2026-12-08.md, items 4
@@ -8,11 +8,6 @@ import { WRITING_RULES, adviceFacts, briefFacts, type LineFault, type PageRow, t
  * Kept apart from `topicalAuthority.ts`, whose map, checks and brief outlines they read, so neither grows past the
  * module ceiling. Free of Convex functions, so the run and the tests share one copy.
  */
-
-/** Every figure a brief may name, whatever its outline showed: what its words are checked against. */
-export function adviceHeld(map: TopicMap, rows: readonly PageRow[], facts: TopicFacts): Fact[] {
-  return [...adviceFacts(map, rows, facts), ...briefFacts(facts)];
-}
 
 // ── Asking again for only the lines at fault ───────────────────────────────
 

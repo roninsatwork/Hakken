@@ -16,11 +16,10 @@ import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/Si
 import { TopicChartCard } from "../../../../_components/TopicChartCard";
 import { useTopics } from "../../../../_components/TopicsContext";
 import { fmt, pct } from "../../../../_components/TopicCells";
-import { groupHref, groupSiteHref, groupSitesHref, topicHref, topicsHref } from "../../../../_components/topicHrefs";
+import { groupHref, groupSiteHref, groupSitesHref, topicsHref } from "../../../../_components/topicHrefs";
 import type { Group, TopicsModel } from "../../../../_components/topicsModel";
 import { useTopicTable } from "../../../../_components/map/TopicTable";
 import { CheckedOn, NoTopics, RivalLine, showStands, useShown } from "../../../../_components/map/TopicMapParts";
-import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
 import { openingKey } from "../../../../_components/openingKey";
 import { TopicsSees, useTopicsLinks } from "../../../../_components/TopicsSees";
 import { topicsEyeData } from "../../../../_components/topicsEye";
@@ -124,8 +123,7 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
     filters: menu,
     title: t("topicsIn", { group: group.name }),
     word: "topic",
-    href: (row) => topicHref(siteId, row.id),
-    description: t("groupTopicsDescription", { count: TOPICS_MEASURED }),
+    description: t("groupTopicsDescription"),
   });
   return (
     <div className="flex flex-col gap-6 pb-8">

@@ -10,7 +10,7 @@ import { TopicsProvider } from "./_components/TopicsContext";
 import TopicsPage from "./[siteId]/topics/page";
 import GroupPage from "./[siteId]/topics/group/[groupKey]/page";
 import EveryTopicPage from "./[siteId]/topics/every/page";
-import { everyTopicHref, groupHref, sitePageHref, topicHref, yourPagesHref } from "./_components/topicHrefs";
+import { everyTopicHref, groupHref, groupSitePageHref, yourPagesHref } from "./_components/topicHrefs";
 
 /**
  * Topical Authority's Topics, a group's page and Every topic hold to the Topics canvas Anthony signed off on 6 December
@@ -128,13 +128,14 @@ describe("Topics, as drawn on 6 December 2026", () => {
     const table = screen.getByRole("table");
     expect(within(table).getByRole("link", { name: "Apps" })).toHaveAttribute("href", groupHref(SITE, "apps"));
     expect(within(table).queryByRole("link", { name: "Travel" })).toBeNull();
-    // Apps' leader opens its page in the group's topic it ranks for most.
-    expect(within(table).getAllByRole("link", { name: "chilliapple.co.uk" })[0]).toHaveAttribute("href", sitePageHref(SITE, "web-apps", "chilliapple.co.uk", "/web-apps/"));
+    // Apps' leader opens its page in the group, the one ranking in the group's topic it ranks for most.
+    expect(within(table).getAllByRole("link", { name: "chilliapple.co.uk" })[0]).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/web-apps/"));
 
-    // The mind map: the groups holding the topics worth most open, each topic opening its page. No subtopics on the
-    // map (9 December 2026: "i find this map very useful if we dropped the 3rd level").
+    // The mind map: the groups holding the topics worth most open, each topic named with no page of its own (9 December
+    // 2026: "remove the detail pages for the sub topics down"). No subtopics on the map either.
     const map = container.querySelector('[data-map="mind"]') as HTMLElement;
-    expect(within(map).getByRole("link", { name: /App development/ })).toHaveAttribute("href", topicHref(SITE, "app-development"));
+    expect(within(map).getByText("App development")).toBeInTheDocument();
+    expect(within(map).queryByRole("link", { name: /App development/ })).not.toBeInTheDocument();
     expect(within(map).queryByRole("link", { name: /Web app development/ })).not.toBeInTheDocument();
     expect(within(map).getByRole("button", { name: /Websites/ })).toHaveAttribute("aria-expanded", "true");
     // A group's name opens its page, its arrow opens and closes it, and you in the middle open your pages.
@@ -203,8 +204,10 @@ describe("A group's page, as drawn on 6 December 2026", () => {
     expect(screen.getByText("chilliapple.co.uk covers 47%")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute("href", "/app/insights/site_1/topics");
     const table = screen.getByRole("table");
-    expect(within(table).getByRole("link", { name: "App development" })).toHaveAttribute("href", topicHref(SITE, "app-development"));
-    expect(within(table).queryByRole("link", { name: "WordPress agencies" })).toBeNull();
+    // A topic has no page of its own: its name is plain words, and only Apps' topics are listed.
+    expect(within(table).getByText("App development")).toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: "App development" })).toBeNull();
+    expect(within(table).queryByText("WordPress agencies")).toBeNull();
   });
 
   it("names the tracked websites its chart leaves out, and when they join", async () => {
@@ -228,6 +231,9 @@ describe("A group's page, as drawn on 6 December 2026", () => {
   });
 });
 
+/** The topics a table lists, in its order: each row's first cell. */
+const topicNames = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0]?.textContent ?? "");
+
 describe("Every topic, as drawn on 6 December 2026", () => {
   it("shows where you stand in each group, then every topic in the business", async () => {
     at("/app/insights/site_1/topics/every");
@@ -237,10 +243,11 @@ describe("Every topic, as drawn on 6 December 2026", () => {
 
     expect(screen.getByText("Every topic about your business, in every group. See how well you cover each one next to your tracked websites.")).toBeInTheDocument();
     const table = screen.getByRole("table");
-    expect(within(table).getByRole("link", { name: "WordPress agencies" })).toHaveAttribute("href", topicHref(SITE, "wordpress-agencies"));
-    expect(within(table).queryByRole("link", { name: "Cheap flights" })).toBeNull();
+    expect(within(table).getByText("WordPress agencies")).toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: "WordPress agencies" })).toBeNull();
+    expect(within(table).queryByText("Cheap flights")).toBeNull();
     // Most keywords missing first.
-    const names = within(table).getAllByRole("link").map((link) => link.textContent).filter((name) => HOME.topics.some((row) => row.name === name));
+    const names = topicNames(table);
     expect(names[0]).toBe("What web apps are");
     // The topics left out are said, so the list never reads as every topic there is (8 December 2026).
     expect(screen.getByText(/1 topic isn't about your business, so it's left out\. It's Cheap flights\./)).toBeInTheDocument();
@@ -253,7 +260,7 @@ describe("Every topic, as drawn on 6 December 2026", () => {
     await screen.findByText("Where you stand in each group");
     const table = screen.getByRole("table");
     const led = HOME.topics.filter((row) => row.inBusiness && row.sites[0]!.ranked > 0 && row.sites[0]!.ranked >= Math.max(...row.sites.map((site) => site.ranked))).map((row) => row.name);
-    const listed = within(table).getAllByRole("link").map((link) => link.textContent).filter((name) => HOME.topics.some((row) => row.name === name));
+    const listed = topicNames(table);
     expect(led.length).toBeGreaterThan(0);
     expect([...listed].sort()).toEqual([...led].sort());
   });

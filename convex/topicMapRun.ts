@@ -7,24 +7,17 @@ import type { Id } from "./_generated/dataModel";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { failureSummary } from "./roleRuns";
 import { SAVE_CHUNK } from "./topicMap";
-import { monthsBefore, TEXT_MOST } from "./topicPages";
+import { monthsBefore } from "./topicPages";
 import { notCheckedHosts } from "./utils/topicCounts";
-import { fetchPage } from "./webScrapeActions";
 import { whereItLands } from "./utils/pageLanding";
-import { pageReadCostUsd } from "./utils/autoSetupAgent";
-import { metadataText } from "./utils/pageMetadata";
-import { buildMonth, pageFacts, pageKey, topicPagesToRead } from "./utils/topicPages";
-import { topicLinks, topicParts } from "./utils/topicParts";
+import { buildMonth } from "./utils/topicPages";
 import { brandWords, checkDaysOf, figuresFor, onePage, oneTopicPerSearch, placesOf, screenFigures, shownPage, type PageOf, type RankRow } from "./utils/topicMap";
 import { mainWords, placeWords } from "./utils/topicWords";
 import { groupByRules, mainKeyword, MOST_CHECKS, MOST_DOUBTS, rankingPages, sortByRules, topicName, type Doubt, type RuleSort } from "./utils/topicRules";
 import { ruleOutcome, type DoubtOutcome } from "./utils/topicDoubts";
-import { onePageMap } from "./utils/topicOnePage";
 import { judgeDoubts, prepareTopicJudge } from "./topicJudge";
 import { searchesOnce } from "./utils/searchFamilies";
-import { samePage } from "./utils/topicalAuthority";
-import { fittedFacts, topicKeywordFacts, topicPagePaths } from "./utils/topicFacts";
-import { bareHost, byWebsiteInTurn, inBatches, inReadBatches } from "./utils/topicMapBatches";
+import { bareHost, byWebsiteInTurn, inReadBatches } from "./utils/topicMapBatches";
 
 /**
  * Sorts a website's keywords, and its tracked websites', into topics and groups, by rules
@@ -35,10 +28,9 @@ import { bareHost, byWebsiteInTurn, inBatches, inReadBatches } from "./utils/top
  *
  * Steps, each handing on to the next, because a Convex action stops at ten minutes: `buildTopicMap` reads, sorts by
  * the rules and saves; `placeStep` asks Jev about the doubtful keywords, a few minutes a step; `landStep` checks where
- * the tracked websites' pages land; `finishStep` puts the topics into groups and saves their figures; `mapStep` maps
- * each measured topic's one page by rules; `readStep` reads its pages; `measureStep` counts the five
- * parts and hands on to each group's What to do (`topicAdviceRun.ts`). `topicMap.watchBuild` begins again a step that stops
- * without handing on.
+ * the tracked websites' pages land; `finishStep` puts the topics into groups, saves their figures and hands on to each
+ * group's What to do (`topicAdviceRun.ts`). `topicMap.watchBuild` begins again a step that stops without handing on.
+ * The steps that planned, read and measured each topic for its own page went with the topic pages on 9 December 2026.
  */
 
 /** A placing step starts asking no more after this, well inside an action's ten minutes. */
@@ -109,24 +101,6 @@ async function readKeywords(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): 
     cursor = page.cursor;
   }
   return rows;
-}
-
-type MeasuredTopic = { key: string; name: string; keywords: { keyword: string; volume: number }[] };
-
-/** The topics a build measures, with their keywords, each topic read a part at a time. */
-async function readMeasured(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): Promise<MeasuredTopic[]> {
-  const out: MeasuredTopic[] = [];
-  for (const topic of await ctx.runQuery(internal.topicMap.measuredInternal, { buildId })) {
-    const keywords: MeasuredTopic["keywords"] = [];
-    for (let cursor: string | null = null, done = false; !done;) {
-      const page: { rows: MeasuredTopic["keywords"]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.topicKeywordPageInternal, { buildId, topicKey: topic.key, cursor });
-      keywords.push(...page.rows);
-      cursor = page.cursor;
-      done = page.done;
-    }
-    out.push({ ...topic, keywords });
-  }
-  return out;
 }
 
 /** The run's log line and its failure, shared by every step. */
@@ -456,8 +430,10 @@ export const finishStep = internalAction({
       const summary = `${counts.topics} topics in ${counts.groups} groups from ${counts.keywords} keywords: ${counts.byPages} placed by the rules, ${counts.byAi} by Jev, ${counts.brand} brand searches and ${counts.unrelated} unrelated left out.`;
       await line("Topics saved", summary);
       await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId: args.buildId, counts });
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "MAP" });
-      await ctx.scheduler.runAfter(0, internal.topicMapRun.mapStep, { buildId: args.buildId });
+      // Each group's What to do comes next. A topic has no page of its own since 9 December 2026, so nothing is
+      // planned, read or measured for one.
+      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "ADVISE" });
+      await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };
     } catch (error) {
       return await fail(failureSummary(error));
@@ -526,333 +502,19 @@ export const fillScreenFigures = internalAction({
   },
 });
 
-/** A mapping step starts no new topic after this, well inside an action's ten minutes. */
-const MAP_STEP_MS = 4 * 60 * 1000;
-
 /**
- * Plan the measured topics, as many as a step's minutes allow: each topic's facts from what the sections saved
- * (Visibility, Search Console's last three months, the site audit and each keyword's intent), and its one page
- * (`utils/topicOnePage.onePageMap`). No model is asked. Since 9 December 2026 a topic is one page and has no subtopics
- * (Anthony: "we delete the sub sub topics altogether").
+ * A build woken at a step taken out on 9 December 2026 (Anthony: "remove the detail pages for the sub topics down"):
+ * each measured topic's plan, page reads and five parts fed only a topic's own page, which went that day. It hands on
+ * to each group's What to do, as `finishStep` now does, and buys nothing.
  */
-export const mapStep = internalAction({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: resultValidator,
-  handler: async (ctx, args): Promise<Result> => {
-    const begun = Date.now();
-    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
-    if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
-    const { line, fail } = runTools(ctx, args.buildId, state.runId, state.companyId);
-    try {
-      const measured = await readMeasured(ctx, args.buildId);
-      const planned = new Set(await ctx.runQuery(internal.topicMap.plannedTopicsInternal, { buildId: args.buildId }));
-      const waiting = measured.filter((topic) => !planned.has(topic.key));
-      const ranks = waiting.length ? await readRanks(ctx, state.sites, state.locationCode) : { rows: [], rankedOn: null };
-      let mapped = 0;
-      for (const topic of waiting) {
-        if (Date.now() - begun > MAP_STEP_MS) break;
-        await planTopic(ctx, args.buildId, state, topic, ranks, line);
-        mapped += 1;
-      }
-      const left = waiting.length - mapped;
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: left ? "MAP" : "READ" });
-      await ctx.scheduler.runAfter(0, left ? internal.topicMapRun.mapStep : internal.topicMapRun.readStep, { buildId: args.buildId });
-      return { ok: true, buildId: args.buildId };
-    } catch (error) {
-      return await fail(failureSummary(error));
-    }
-  },
-});
-
-type BuildState = { companyWebsiteId: Id<"companyWebsites">; month: string; locationCode: number; sites: readonly Site[] };
-
-/** One topic's facts and its one page, saved as its plan. */
-async function planTopic(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, state: BuildState, topic: { key: string; name: string; keywords: readonly { keyword: string; volume: number }[] }, ranks: { rows: readonly RankRow[]; rankedOn: string | null }, line: Line): Promise<void> {
-  const facts = await topicFactsFor(ctx, state, topic, ranks);
-  const map = onePageMap(facts.facts);
-  await ctx.runMutation(internal.topicMap.savePlanInternal, { buildId, topicKey: topic.key, facts: facts.facts, map });
-  await line(`Planned ${topic.name}`, `${facts.facts.keywords.length} keywords on one page, ${map.main}.${facts.cut ? " The topic was too big to keep every tracked website's place, so each keyword kept its best 3." : ""}`);
+async function toAdvice(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): Promise<Result> {
+  const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId });
+  if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId, why: "The build isn't running." };
+  await ctx.runMutation(internal.topicMap.stepInternal, { buildId, stage: "ADVISE" });
+  await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId });
+  return { ok: true, buildId };
 }
 
-/**
- * A topic outside the ten measured, planned when someone first opens its brief (`topicAdviceRun.writeOpenedBrief`):
- * its facts read from what the sections saved, as a measured topic's are. Nothing is bought or read from the web.
- */
-export const planOpenedTopicInternal = internalAction({
-  args: { buildId: v.id("insightTopicBuilds"), topicKey: v.string() },
-  returns: v.boolean(),
-  handler: async (ctx, args) => {
-    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
-    const topic = state?.topics.find((each) => each.key === args.topicKey && each.inBusiness);
-    if (!state || !topic) return false;
-    const keywords: { keyword: string; volume: number }[] = [];
-    for (let cursor: string | null = null, done = false; !done;) {
-      const page: { rows: { keyword: string; volume: number }[]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.topicKeywordPageInternal, { buildId: args.buildId, topicKey: topic.key, cursor });
-      keywords.push(...page.rows);
-      cursor = page.cursor;
-      done = page.done;
-    }
-    if (!keywords.length) return false;
-    const ranks = await readRanks(ctx, state.sites, state.locationCode);
-    await planTopic(ctx, args.buildId, state, { key: topic.key, name: topic.name, keywords }, ranks, async () => {});
-    return true;
-  },
-});
-
-/** One topic's facts, from what the sections saved, and the questions Google showed for each of its keywords this month. */
-async function topicFactsFor(ctx: ActionCtx, state: BuildState, topic: { name: string; keywords: readonly { keyword: string; volume: number }[] }, read: { rows: readonly RankRow[]; rankedOn: string | null }) {
-  const words = topic.keywords.map((row) => row.keyword);
-  const inTopic = new Set(words);
-  const { rows, rankedOn } = read;
-  const ranks = rows.filter((rank) => inTopic.has(rank.keyword)).map((rank) => ({ site: rank.site, keyword: rank.keyword, page: rank.page, position: rank.position }));
-  const own = state.sites[0] as Site;
-  const sc = await ctx.runQuery(internal.topicFacts.searchConsoleFactsInternal, { companyWebsiteId: state.companyWebsiteId, keywords: words });
-  const intents = await inBatches(words, async (batch) => await ctx.runQuery(internal.topicFacts.intentsInternal, { websiteId: own.websiteId, locationCode: state.locationCode, keywords: batch }));
-  const keywords = topicKeywordFacts({
-    keywords: topic.keywords,
-    hosts: state.sites.map((site) => site.host),
-    ranks,
-    searchConsole: new Map(sc.rows.map((row) => [row.keyword, row])),
-    intents: new Map(intents.map((row) => [row.keyword, row.intent])),
-  });
-  const paths = topicPagePaths(keywords);
-  // The audit's day is said even when the website has no page in the topic.
-  let crawledOn: string | null = paths.length ? null : (await ctx.runQuery(internal.topicFacts.auditPagesInternal, { websiteId: own.websiteId, paths: [] })).day;
-  const pages = await inBatches(paths, async (batch) => {
-    const audit = await ctx.runQuery(internal.topicFacts.auditPagesInternal, { websiteId: own.websiteId, paths: batch });
-    crawledOn = audit.day;
-    return audit.pages;
-  });
-  const { from } = buildMonth(state.month);
-  const questions = await inBatches(words, async (batch) => await ctx.runQuery(internal.topicFacts.serpQuestionsByKeywordInternal, { keywords: batch, locationCode: state.locationCode, from }));
-  const named = new Set([...paths, ...pages.map((page) => samePage(page.page))]);
-  const otherPages = [...new Set((await ctx.runQuery(internal.topicFacts.sitePathsInternal, { websiteId: own.websiteId })).map(samePage))].filter((path) => !named.has(path)).sort();
-  const fitted = fittedFacts({
-    host: own.host, topic: topic.name, tracked: state.sites.slice(1).map((site) => site.host),
-    rankedOn: rankedOn ?? "not known", searchConsole: { from: sc.from ?? "not connected", to: sc.to ?? "not connected" }, crawledOn: crawledOn ?? "no site audit yet",
-    keywords, pages, ...(otherPages.length ? { otherPages } : {}),
-  });
-  return { ...fitted, questions };
-}
-
-/** Each tracked website's pages read for a topic: the ones ranking for most of its keywords. */
-const TRACKED_PAGES_EACH = 3;
-/** Google's top 10 for each topic's most searched keyword are read too: its brief learns from their headings. */
-const SERP_PAGES_EACH = 10;
-/** Pages read at once, and how long a reading step starts new ones for. */
-const READ_AT_ONCE = 5;
-const READ_STEP_MS = 4 * 60 * 1000;
-
-/**
- * Read the measured topics' pages, once a month each: the website's own that rank for a topic, each tracked website's
- * best few and Google's top 10 for its most searched keyword. A page read this month for anyone isn't read
- * again. Each step reads for a few minutes and hands on; the last finishes the build.
- */
-export const readStep = internalAction({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: resultValidator,
-  handler: async (ctx, args): Promise<Result> => {
-    const begun = Date.now();
-    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
-    if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
-    const runId = state.runId;
-    const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
-    try {
-      const { month, from } = buildMonth(state.month);
-      const measured = await readMeasured(ctx, args.buildId);
-      const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
-      const wanted = new Map<string, string>();
-      const add = (url: string) => { const key = pageKey(url); if (!wanted.has(key)) wanted.set(key, url); };
-      for (const topic of measured) {
-        for (const url of topicPagesToRead(ranks.map((rank) => ({ site: rank.site, keyword: rank.keyword, url: rank.url ?? null })), new Set(topic.keywords.map((row) => row.keyword)), TRACKED_PAGES_EACH)) add(url);
-        // Google's top 10 for the topic's most searched keyword: the search its one page is built round.
-        const targets = [...topic.keywords].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, 1).map((row) => row.keyword);
-        for (const serp of await ctx.runQuery(internal.topicMap.serpTopsInternal, { keywords: targets, locationCode: state.locationCode, from, most: SERP_PAGES_EACH })) for (const url of serp.urls) add(url);
-      }
-      const urls = [...wanted.values()];
-      const done = new Set(await inReadBatches(urls, async (batch) => {
-        const part = await ctx.runQuery(internal.topicPages.readThisMonthInternal, { urls: batch, month });
-        return { rows: part.done, checked: part.checked };
-      }));
-      const toRead = urls.filter((url) => !done.has(url));
-
-      let read = 0;
-      let failed = 0;
-      for (let at = 0; at < toRead.length && Date.now() - begun < READ_STEP_MS; at += READ_AT_ONCE) {
-        const batch = toRead.slice(at, at + READ_AT_ONCE);
-        const pages = await Promise.all(batch.map(async (url) => ({ url, page: await fetchPage({ url, mainContentOnly: true, withStructuredData: true }) })));
-        for (const { url, page } of pages) {
-          // A page that couldn't be saved is passed over, saved as failed where it can be: one page never stops the build.
-          const failedRead = (why: string) => ({
-            url, landedUrl: url, host: hostOf(url), month, status: "FAILED" as const, why,
-            words: 0, headings: [], links: [], figures: 0, author: false, dates: [], updated: [], faq: false, text: "",
-          });
-          if (page.status === "error") {
-            failed += 1;
-            const why = page.reason === "refused" && page.httpStatus ? `The page answered ${page.httpStatus}.` : `It couldn't be read (${page.reason}).`;
-            await savePageRead(ctx, failedRead(why));
-            continue;
-          }
-          try {
-            const landedUrl = metadataText(page.metadata, "url", "sourceURL") ?? url;
-            const facts = pageFacts(page.markdown, landedUrl, metadataText(page.metadata, "title", "ogTitle") ?? null, page.structuredData ?? []);
-            await ctx.runMutation(internal.topicPages.savePageReadInternal, { read: {
-              url, landedUrl, host: hostOf(landedUrl), month, status: "READ",
-              ...(facts.title ? { title: facts.title } : {}),
-              words: facts.words, headings: facts.headings, links: facts.links, figures: facts.figures, author: facts.author,
-              dates: facts.dates, updated: facts.updated, faq: facts.faq,
-              text: page.markdown.slice(0, TEXT_MOST), ...(page.markdown.length > TEXT_MOST ? { cut: true } : {}),
-            } });
-            read += 1;
-          } catch (error) {
-            failed += 1;
-            await savePageRead(ctx, failedRead(`It was read but couldn't be saved (${failureSummary(error)}).`));
-          }
-        }
-      }
-      // Every page asked for is paid for, read or not.
-      const asked = read + failed;
-      if (asked > 0) await ctx.runMutation(internal.roleRuns.recordRunServiceCall, { runId, providerKey: "firecrawl", actionContext: `Read ${asked} pages for ${state.sites[0]?.host ?? "a website"}'s topics`, costUsd: asked * pageReadCostUsd() });
-
-      const left = toRead.length - asked;
-      await line(left ? "Read some pages" : "Read the pages", `${read} pages read and ${failed} that couldn't be, for ${measured.length} topics. ${done.size} were read this month already.${left ? ` ${left} still to read.` : ""}`);
-      if (left) {
-        await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "READ" });
-        await ctx.scheduler.runAfter(0, internal.topicMapRun.readStep, { buildId: args.buildId });
-        return { ok: true, buildId: args.buildId };
-      }
-      await ctx.runMutation(internal.topicPages.clearOldReads, { month });
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "MEASURE" });
-      await ctx.scheduler.runAfter(0, internal.topicMapRun.measureStep, { buildId: args.buildId });
-      return { ok: true, buildId: args.buildId };
-    } catch (error) {
-      return await fail(failureSummary(error));
-    }
-  },
-});
-
-/** A website's address without "www.", or the address itself where it isn't one. */
-const hostOf = (url: string): string => {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return url;
-  }
-};
-
-type PageRead = {
-  url: string; landedUrl: string; host: string; month: string; status: "READ" | "FAILED"; why?: string; words: number;
-  headings: { level: number; text: string }[]; links: { to: string; words: string }[]; figures: number; author: boolean;
-  dates: string[]; updated: string[]; faq: boolean; text: string;
-};
-
-/** A page's read saved where it can be: a save that fails is left out, so the page is read again next month. */
-async function savePageRead(ctx: ActionCtx, read: PageRead): Promise<void> {
-  try {
-    await ctx.runMutation(internal.topicPages.savePageReadInternal, { read });
-  } catch {
-    // Left out: nothing else stops for one page.
-  }
-}
-
-const pathOf = (url: string): string => {
-  try {
-    return new URL(url).pathname;
-  } catch {
-    return url;
-  }
-};
-
-/** How many websites link to some of a website's own pages: every link to each page, read a part at a time. */
-async function linkingWebsitesTo(ctx: ActionCtx, websiteId: Id<"websites">, paths: readonly string[]): Promise<number> {
-  const domains = new Set<string>();
-  for (const path of new Set(paths)) {
-    for (let cursor: string | null = null, done = false; !done;) {
-      const part: { domains: string[]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMeasures.linkingWebsitesInternal, { websiteId, path, cursor });
-      for (const domain of part.domains) domains.add(domain);
-      cursor = part.cursor;
-      done = part.done;
-    }
-  }
-  return domains.size;
-}
-
-/**
- * Count the five parts for each measured topic and each website, then hand on to each group's What to do
- * (`topicAdviceRun.adviseStep`). Links in is counted for the company's own website from Visibility's list of every link
- * to it, which tracked websites don't have.
- */
-export const measureStep = internalAction({
-  args: { buildId: v.id("insightTopicBuilds") },
-  returns: resultValidator,
-  handler: async (ctx, args): Promise<Result> => {
-    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId: args.buildId });
-    if (!state || state.status !== "RUNNING" || !state.runId) return { ok: false, buildId: args.buildId, why: "The build isn't running." };
-    const runId = state.runId;
-    const { line, fail } = runTools(ctx, args.buildId, runId, state.companyId);
-    try {
-      const { month, year, from } = buildMonth(state.month);
-      const measured = await readMeasured(ctx, args.buildId);
-      const { rows: ranks } = await readRanks(ctx, state.sites, state.locationCode);
-      const ownId = state.sites[0]?.websiteId;
-      const holdsLinks = ownId ? await ctx.runQuery(internal.topicMeasures.holdsLinksInternal, { websiteId: ownId }) : false;
-      const byKeyword = new Map<string, RankRow[]>();
-      for (const rank of ranks) byKeyword.set(rank.keyword, [...(byKeyword.get(rank.keyword) ?? []), rank]);
-      const rankAt = ranks.map((rank) => ({ site: rank.site, keyword: rank.keyword, url: rank.url ?? null, position: rank.position }));
-      const pageOf = await landedPages(ctx, state.sites, ranks, month);
-
-      for (const topic of measured) {
-        const words = topic.keywords.map((row) => row.keyword);
-        const serps = await inBatches(words, async (batch) => await ctx.runQuery(internal.topicMeasures.serpFactsInternal, { keywords: batch, locationCode: state.locationCode, from }));
-        // Every page any website ranks with for the topic, read this month.
-        const urls = [...new Set(rankAt.filter((rank) => rank.url && words.includes(rank.keyword)).map((rank) => rank.url as string))];
-        const facts = await inReadBatches(urls, async (batch) => {
-          const part = await ctx.runQuery(internal.topicMeasures.pageFactsInternal, { urls: batch, month });
-          return { rows: part.facts, checked: part.checked };
-        });
-        const reads = new Map(facts.map((fact) => [pageKey(fact.url), fact]));
-
-        const parts = [];
-        for (const [site, each] of state.sites.entries()) {
-          const landed = (url: string) => {
-            try {
-              const address = new URL(url);
-              const path = pageOf(site, address.pathname);
-              return path === onePage(address.pathname) ? url : `${address.origin}${path}`;
-            } catch {
-              return url;
-            }
-          };
-          const counted = topicParts({ site, host: each.host, keywords: words, ranks: rankAt, serps, reads, year, landed });
-          let linkingWebsites: number | undefined;
-          let links: { from: string; to: string; words: string }[] | undefined;
-          let cutOff: string[] | undefined;
-          if (site === 0) {
-            // Links in is a share of the websites linking to every compared website's topic pages, and only the
-            // company's own are held: its count is kept, and the part waits for the tracked websites' links.
-            if (holdsLinks) linkingWebsites = await linkingWebsitesTo(ctx, each.websiteId, counted.top20.map(pathOf));
-            const linked = topicLinks(counted.pages, reads);
-            links = linked.links;
-            cutOff = linked.cutOff;
-          }
-          parts.push({
-            topicKey: topic.key, websiteId: each.websiteId, host: each.host,
-            keywords: counted.keywords, proof: counted.proof, fresh: counted.fresh, ai: counted.ai,
-            ...(linkingWebsites !== undefined ? { linkingWebsites } : {}), mainPage: counted.mainPage, pages: counted.pages,
-            ...(links ? { links } : {}), ...(cutOff ? { cutOff } : {}),
-          });
-        }
-        await ctx.runMutation(internal.topicMeasures.saveTopicMeasuresInternal, { buildId: args.buildId, topicKey: topic.key, parts });
-        const mine = parts[0];
-        if (mine) await line(`Measured ${topic.name}`, `${state.sites[0]?.host}: page one for ${mine.keywords[0]} of ${mine.keywords[1]} keywords. ${serps.length} of the ${words.length} keywords have Google's page this month.`);
-      }
-
-      await line("Measured", `${measured.length} topics measured. What to do comes next, a group at a time.`);
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "ADVISE" });
-      await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId: args.buildId });
-      return { ok: true, buildId: args.buildId };
-    } catch (error) {
-      return await fail(failureSummary(error));
-    }
-  },
-});
+export const mapStep = internalAction({ args: { buildId: v.id("insightTopicBuilds") }, returns: resultValidator, handler: async (ctx, args): Promise<Result> => await toAdvice(ctx, args.buildId) });
+export const readStep = internalAction({ args: { buildId: v.id("insightTopicBuilds") }, returns: resultValidator, handler: async (ctx, args): Promise<Result> => await toAdvice(ctx, args.buildId) });
+export const measureStep = internalAction({ args: { buildId: v.id("insightTopicBuilds") }, returns: resultValidator, handler: async (ctx, args): Promise<Result> => await toAdvice(ctx, args.buildId) });

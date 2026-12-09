@@ -10,8 +10,7 @@ import { RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
 import { useSiteSearch } from "../../../sites/_components/useSiteParam";
-import { HeadingHint, NAME_COLUMN, NARROW, fmt, mono, pct, quietDash } from "../TopicCells";
-import { topicPartHref } from "../topicHrefs";
+import { HeadingHint, NAME_COLUMN, NARROW, fmt, mono, pct, plainName, quietDash } from "../TopicCells";
 import { leaderOf, type Topic, type TopicsModel } from "../topicsModel";
 import { leaderHref, useNamed } from "./TopicMapParts";
 
@@ -45,8 +44,8 @@ export function useTopicTable({ model, siteId, list, filters, title, description
   title: string;
   description: string;
   word: "topic" | "group";
-  /** Where a row's name opens. */
-  href: (row: Topic) => string;
+  /** Where a row's name opens: a group's page. A topic has no page of its own, so its name is plain words. */
+  href?: (row: Topic) => string;
 }): TopicTableProps {
   const t = useTranslations("insights.topics.map");
   const named = useNamed(model);
@@ -75,7 +74,7 @@ export function useTopicTable({ model, siteId, list, filters, title, description
         header: groups ? <HeadingHint words={t("headGroup")} hover={t("headGroupHover", { example })} /> : <HeadingHint words={t("headTopic")} hover={t("headTopicHover", { example })} />,
         sortable: true,
         className: NAME_COLUMN,
-        cell: (row) => <RecordLinkCell cut href={href(row)}>{row.name}</RecordLinkCell>,
+        cell: (row) => (href ? <RecordLinkCell cut href={href(row)}>{row.name}</RecordLinkCell> : plainName(row.name)),
       },
       { key: "volume", header: <HeadingHint words={t("headVolume")} hover={t("headVolumeHover")} />, sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
       {
@@ -106,8 +105,8 @@ export function useTopicTable({ model, siteId, list, filters, title, description
         sortable: true,
         align: "right",
         className: NARROW,
-        // A count opens the keywords it counts: a topic's Missing list, or a group's own page with its topics' counts.
-        cell: (row) => (row.missing === 0 ? mono(fmt(0), true) : <RecordLinkCell className="font-mono text-[12px] text-foreground" href={groups ? href(row) : topicPartHref(siteId, row.id, "missing")}>{fmt(row.missing)}</RecordLinkCell>),
+        // A group's count opens the group's page, with its topics' counts. A topic's is a plain figure.
+        cell: (row) => (row.missing === 0 ? mono(fmt(0), true) : href ? <RecordLinkCell className="font-mono text-[12px] text-foreground" href={href(row)}>{fmt(row.missing)}</RecordLinkCell> : mono(fmt(row.missing))),
       },
     ],
   };

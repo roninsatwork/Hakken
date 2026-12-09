@@ -15,7 +15,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { MOST_TRACKED } from "@/convex/utils/topicCounts";
 import { RivalName, andList, fmt, pct } from "../TopicCells";
-import { sitePageHref, topicHref, topicsHref } from "../topicHrefs";
+import { groupSiteHref, groupSitePageHref, topicsHref } from "../topicHrefs";
 import { bestTracked, standOf, type Stand, type Topic, type TopicsModel } from "../topicsModel";
 
 /**
@@ -194,14 +194,14 @@ export function CheckedOn({ span, day }: { span: { from: string; to: string } | 
 }
 
 /**
- * Where a leader's name opens: the page of theirs that ranks for the most of the topic's keywords, inside Insights. A
- * group's leader opens their page in the group's topic they rank for most. With no such page, the topic's own page.
+ * Where a leader's name opens, inside the topic's group: the page of theirs that ranks for the most of its keywords, or
+ * their website in the group with no such page. A topic has no page of its own since 9 December 2026.
  */
 export function leaderHref(siteId: string, row: Topic & { topics?: Topic[] }, host: string): string {
   const topics = row.topics ?? [row];
   const best = [...topics]
     .filter((topic) => topic.sites[host]?.page)
     .sort((a, b) => (b.sites[host]?.ranked ?? 0) - (a.sites[host]?.ranked ?? 0))[0];
-  if (best) return sitePageHref(siteId, best.id, host, best.sites[host]?.page as string);
-  return topicHref(siteId, topics[0]?.id ?? row.id);
+  if (best) return groupSitePageHref(siteId, row.groupKey, host, best.sites[host]?.page as string);
+  return groupSiteHref(siteId, row.groupKey, host);
 }

@@ -303,11 +303,8 @@ describe("the topics after a collection", () => {
 
 describe("a build reads its own month", () => {
   const PAGE = `https://${YOU}/web-apps/`;
-  const NEW_PAGE = `https://${YOU}/new/`;
-  const GONE = `https://${YOU}/gone/`;
-  const BROKEN = `https://${YOU}/broken/`;
 
-  /** November's build, mapped, reaching its reading step after midnight on 1 December. */
+  /** November's build, mapped, woken at its old reading step after midnight on 1 December. */
   async function novemberBuild(t: Harness, seed: Seeded) {
     const { buildId } = await started(t, seed, "2026-11");
     await t.mutation(internal.topicMap.stepInternal, { buildId, stage: "READ" });
@@ -328,7 +325,7 @@ describe("a build reads its own month", () => {
     return buildId;
   }
 
-  test("a step after midnight at the month's end reads and saves the build's month, never the clock's", async () => {
+  test("a build woken at the reading step taken out on 9 December 2026 reads no page and goes on to What to do", async () => {
     const t = harness();
     vi.setSystemTime(Date.parse("2026-12-01T00:05:00Z"));
     const seed = await seeded(t);
@@ -336,18 +333,11 @@ describe("a build reads its own month", () => {
 
     const result = await t.action(internal.topicMapRun.readStep, { buildId });
     expect(result.ok).toBe(true);
-    // November's read page isn't read again; the others are, and saved as November's.
-    expect(fetched.urls.sort()).toEqual([BROKEN, GONE, NEW_PAGE]);
-    const reads = await t.run(async (ctx) => (await ctx.db.query("topicPageReads").collect()).map((row) => [row.url, row.month, row.status]));
-    expect(reads.sort()).toEqual([
-      [BROKEN, "2026-11", "FAILED"],
-      [GONE, "2026-11", "FAILED"],
-      [NEW_PAGE, "2026-11", "READ"],
-      [PAGE, "2026-11", "READ"],
-    ].sort());
-    // A page that couldn't be saved is passed over, and the build goes on to measuring.
-    expect(await t.run(async (ctx) => (await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", BROKEN).eq("month", "2026-11")).first())?.why)).toMatch(/couldn't be saved/);
-    expect(await buildOf(t, buildId)).toMatchObject({ status: "RUNNING", stage: "MEASURE" });
+    // Nothing is bought or read: a topic has no page of its own to read for.
+    expect(fetched.urls).toEqual([]);
+    const reads = await t.run(async (ctx) => (await ctx.db.query("topicPageReads").collect()).map((row) => row.url));
+    expect(reads).toEqual([PAGE]);
+    expect(await buildOf(t, buildId)).toMatchObject({ status: "RUNNING", stage: "ADVISE" });
   });
 
   test("the build's month, its year and its first day", async () => {
@@ -371,19 +361,17 @@ describe("reads that stay inside one query", () => {
     dates: [], updated: [], faq: false, text: "x".repeat(bytes), readAt: 0,
   });
 
-  test("a lookup of big page reads stops at its share and says how far it got", async () => {
+  test("a landing lookup through big page reads stops at its share and says how far it got", async () => {
     const t = harness();
     const urls = Array.from({ length: 8 }, (_, at) => `https://${YOU}/page-${at}/`);
     await t.run(async (ctx) => { for (const url of urls) await ctx.db.insert("topicPageReads", bigRead(url, 790_000)); });
-    const first = await t.query(internal.topicPages.readThisMonthInternal, { urls, month: "2026-12" });
+    const first = await t.query(internal.topicPages.unlandedInternal, { urls, month: "2026-12" });
     expect(first.checked).toBeGreaterThan(0);
     expect(first.checked).toBeLessThan(urls.length);
-    expect(first.done).toEqual(urls.slice(0, first.checked));
-    // The next lookup goes on from there and finds the rest.
-    const rest = await t.query(internal.topicPages.readThisMonthInternal, { urls: urls.slice(first.checked), month: "2026-12" });
-    expect([...first.done, ...rest.done]).toEqual(urls);
-    const facts = await t.query(internal.topicMeasures.pageFactsInternal, { urls, month: "2026-12" });
-    expect(facts.checked).toBe(first.checked);
+    // A page read whole this month has landed: none is left to check.
+    expect(first.left).toEqual([]);
+    const rest = await t.query(internal.topicPages.unlandedInternal, { urls: urls.slice(first.checked), month: "2026-12" });
+    expect(rest.left).toEqual([]);
   });
 
   test("a list read stops at its share of rows or bytes and says it was cut", async () => {
@@ -396,23 +384,6 @@ describe("reads that stay inside one query", () => {
     const byBytes = await rowsWithin([rows(30, 1_000)], { rows: 100, bytes: 5_000 });
     expect(byBytes.cut).toBe(true);
     expect(byBytes.rows.length).toBeLessThan(10);
-  });
-
-  test("a measured topic's keywords are read a page at a time", async () => {
-    const t = harness();
-    const seed = await seeded(t);
-    const { buildId } = await started(t, seed);
-    await t.run(async (ctx) => {
-      await ctx.db.insert("insightTopics", { buildId, key: "apps", name: "App development", groupKey: "g1", inBusiness: true, from: "PAGES", keywords: 2, volume: 900, sites: [] });
-      await ctx.db.insert("insightTopics", { buildId, key: "flights", name: "Cheap flights", groupKey: "g1", inBusiness: false, from: "AI", keywords: 1, volume: 50, sites: [] });
-      await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "web app development", topicKey: "apps", volume: 500, subtopicKey: "web" });
-      await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app developers", topicKey: "apps", volume: 100 });
-    });
-    expect(await t.query(internal.topicMap.measuredInternal, { buildId })).toEqual([{ key: "apps", name: "App development" }]);
-    const page = await t.query(internal.topicMap.topicKeywordPageInternal, { buildId, topicKey: "apps", cursor: null });
-    expect(page.done).toBe(true);
-    // A row an older build filed under a subtopic is read without it: subtopics went on 9 December 2026.
-    expect(page.rows).toEqual([{ keyword: "app developers", volume: 100 }, { keyword: "web app development", volume: 500 }]);
   });
 
   test("one of your pages reads only its own keywords once each keyword's own page is saved", async () => {
@@ -447,37 +418,3 @@ describe("reads that stay inside one query", () => {
   });
 });
 
-describe("a page read always fits one row", () => {
-  test("a huge page in another alphabet, with thousands of links and headings, is cut to fit and saved", async () => {
-    const { fitPageRead, rowBytes, ROW_BYTES_MOST, READ_PARTS_MOST } = await import("./utils/topicPages");
-    const huge = {
-      url: `https://${YOU}/huge/`, landedUrl: `https://${YOU}/huge/`, host: YOU, month: "2026-12", status: "READ" as const, words: 1, figures: 0, author: false, faq: false,
-      title: "Ж".repeat(2_000),
-      headings: Array.from({ length: 1_000 }, (_, at) => ({ level: 2, text: `Заголовок ${at} ${"Ж".repeat(300)}` })),
-      links: Array.from({ length: 2_000 }, (_, at) => ({ to: `https://${YOU}/page-${at}/`, words: "ссылка ".repeat(30) })),
-      dates: Array.from({ length: 50 }, () => "2026-12-01"),
-      updated: [],
-      // 400,000 characters of three bytes each: past a row's megabyte on its own.
-      text: "日本語".repeat(133_334),
-    };
-    const fitted = fitPageRead(huge);
-    expect(rowBytes(fitted)).toBeLessThanOrEqual(ROW_BYTES_MOST);
-    expect(fitted.cut).toBe(true);
-    expect(fitted.headings.length).toBeLessThanOrEqual(READ_PARTS_MOST.headings);
-    expect(fitted.links.length).toBeLessThanOrEqual(READ_PARTS_MOST.links);
-    expect(fitted.text.length).toBeGreaterThan(0);
-    expect(huge.text.startsWith(fitted.text)).toBe(true);
-
-    const t = harness();
-    await t.mutation(internal.topicPages.savePageReadInternal, { read: huge });
-    const saved = await t.run(async (ctx) => await ctx.db.query("topicPageReads").first());
-    expect(saved?.cut).toBe(true);
-    expect(rowBytes(saved)).toBeLessThan(1_000_000);
-  });
-
-  test("a page that fits is kept whole", async () => {
-    const { fitPageRead } = await import("./utils/topicPages");
-    const read = { url: "u", landedUrl: "u", host: YOU, month: "2026-12", status: "READ" as const, words: 3, figures: 0, author: false, faq: false, headings: [{ level: 1, text: "Hi" }], links: [{ to: "https://a/", words: "a" }], dates: [], updated: [], text: "Three short words" };
-    expect(fitPageRead(read)).toEqual(read);
-  });
-});

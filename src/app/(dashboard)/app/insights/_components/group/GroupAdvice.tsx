@@ -9,17 +9,17 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StepList, type Step } from "@/src/ui/components/screens/StepList";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
-import { InlineLink } from "../topic/TopicBits";
-import { pathOf, samePage, splitAddresses } from "../topic/topicPageData";
-import { groupSitePageHref, topicHref, yourPageHref } from "../topicHrefs";
+import { InlineLink, pathOf, samePage, splitAddresses } from "./AdviceWords";
+import { groupSitePageHref, yourPageHref } from "../topicHrefs";
 import type { Group } from "../topicsModel";
 import { GROUPS_ADVISED } from "@/convex/utils/topicCounts";
 
 /**
  * A group's What to do (the Topics canvas's `GroupAdvice`, 9 December 2026; Anthony: "only create what to do for the
  * main topics pages leaving the report shorter"): where you stand in the group, then a step for each of the topics
- * that miss the most searches, each with the one page for it and a link to the topic's brief. The specialist writes it
- * with the monthly check (`topicAdviceRun.adviseStep`); the step headings are made here from the figures.
+ * that miss the most searches, each with the one page for it. It's the only advice: a topic has no page of its own
+ * since 9 December 2026 ("remove the detail pages for the sub topics down"). The specialist writes it with the monthly
+ * check (`topicAdviceRun.adviseStep`); the step headings are made here from the figures.
  */
 export function GroupAdvice({ siteId, group, own }: { siteId: Id<"companyWebsites">; group: Group; own: string }) {
   const t = useTranslations("insights.topics.groupAdvice");
@@ -66,10 +66,7 @@ export function GroupAdvice({ siteId, group, own }: { siteId: Id<"companyWebsite
       heading: step.page
         ? t.rich("addToRich", { topic: step.topic, path: step.page, page: (chunks) => <InlineLink href={yourPageHref(siteId, step.page as string)}>{chunks}</InlineLink> })
         : undefined,
-      body: [
-        linked(step.paragraph),
-        t.rich("open", { topic: step.topic, link: (chunks) => <InlineLink href={topicHref(siteId, step.topicKey)}>{chunks}</InlineLink> }),
-      ],
+      body: [linked(step.paragraph)],
     };
   });
   return (

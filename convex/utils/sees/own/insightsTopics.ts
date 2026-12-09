@@ -92,25 +92,3 @@ export function topicsFindings(data: Row): OwnFound[] {
   if (total && none && none > 0) found.push(partWithFacts("notRankedIn", "Topics you don't rank in", "topicCount", none, total, 0.8 + none / total));
   return firstOfEachList(found.filter((one): one is OwnFound => one !== null).sort((a, b) => b.score - a.score), MOST);
 }
-
-/** A topic's own page: the five parts and its keywords, you beside the best tracked website. */
-export function topicFindings(data: Row): OwnFound[] {
-  const website = text(data.website);
-  if (!website) return [];
-  const rivals = rowsOf(data.trackedWebsites);
-  // The parts in the shape shareGap reads: each part's name, your share and the leading tracked website's.
-  const parts = rowsOf(data.parts).map((part) => ({ name: part.name, keywordSharePercent: part.yours, leaderSharePercent: part.best, leader: part.bestWebsite }));
-  const found: Array<OwnFound | null> = [
-    // The page's headline, its first box, leads: a part's gap can be wider, but it's said after.
-    youBeside("keywordsRanked", website, "keywordsRanked", num(data.keywordsRanked), rivals, 4),
-    youBeside("pageOne", website, "pageOneKeywords", num(data.pageOneKeywords), rivals, 2.2),
-    shareGap("partsBehind", parts, "behind", 2, "partShare"),
-    shareGap("partsAhead", parts, "ahead", 1, "partShare"),
-  ];
-  const missing = num(data.missingSearches);
-  const searches = num(data.searches);
-  if (missing && searches && missing >= MISSED_LEAST) {
-    found.push(partWithFacts("missed", "Keywords you miss", "missingSearches", missing, searches, 1.5 + missing / searches, { of: "the topic's searches a month" }));
-  }
-  return firstOfEachList(found.filter((one): one is OwnFound => one !== null).sort((a, b) => b.score - a.score), MOST);
-}

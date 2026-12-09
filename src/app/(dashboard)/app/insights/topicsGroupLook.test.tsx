@@ -7,7 +7,7 @@ import { answerQueries } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import { useScreenDay } from "@/src/test/realTime";
 import { TopicsProvider } from "./_components/TopicsContext";
-import { groupHref, groupSiteHref, groupSitePageHref, groupSitesHref, keywordHref, topicHref, yourPageHref } from "./_components/topicHrefs";
+import { groupHref, groupSiteHref, groupSitePageHref, groupSitesHref, yourPageHref } from "./_components/topicHrefs";
 import GroupPage from "./[siteId]/topics/group/[groupKey]/page";
 import GroupSitesPage from "./[siteId]/topics/group/[groupKey]/websites/page";
 import GroupSitePage from "./[siteId]/topics/group/[groupKey]/websites/site/page";
@@ -98,7 +98,8 @@ function renderPage(page: React.ReactElement) {
 /** A figure box's link, by its label. */
 const figure = (label: string) => screen.getByRole("link", { name: new RegExp(`^${label} →`) });
 /** The keywords or pages a table shows, by their links in its first column. */
-const names = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((row) => within(row).queryAllByRole("link")[0]?.textContent ?? "");
+/** Each row's name, its first cell: a keyword is plain words since 9 December 2026. */
+const names = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0]?.textContent ?? "");
 
 let wide: MockInstance | null = null;
 
@@ -189,8 +190,10 @@ describe("A tracked website in a group, as drawn on 7 December 2026", () => {
 
     const table = screen.getByRole("table");
     expect(names(table)).toEqual(["web design agency", "web design company", "wordpress agency", "web design london"]);
-    expect(within(table).getByRole("link", { name: "web design agency" })).toHaveAttribute("href", keywordHref(SITE, "agency", "web design agency"));
-    expect(within(table).getAllByRole("link", { name: "Web design agency" })[0]).toHaveAttribute("href", topicHref(SITE, "agency"));
+    // A keyword and a topic have no page of their own since 9 December 2026: both are plain words.
+    expect(within(table).queryByRole("link", { name: "web design agency" })).toBeNull();
+    expect(within(table).getAllByText("Web design agency")[0]).toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: "Web design agency" })).toBeNull();
     expect(within(table).getAllByRole("link", { name: "/web-design-agency/" })[0]).toHaveAttribute("href", groupSitePageHref(SITE, GROUP, RIVAL, "/web-design-agency/"));
     expect(within(table).getByRole("link", { name: "/wordpress/" })).toHaveAttribute("href", groupSitePageHref(SITE, GROUP, RIVAL, "/wordpress/"));
   });

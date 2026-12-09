@@ -28,6 +28,12 @@ export const pct = (share: number | null) => (share === null ? "–" : share > 0
 export const mono = (text: string, quiet = false) => <span className={`font-mono text-[12px] ${quiet ? "text-muted" : "text-foreground"}`}>{text}</span>;
 
 /** A figure there isn't, saying why on hover. */
+/**
+ * A name with no page of its own, cut to one line with the whole of it on hover: a topic or a keyword, since their
+ * pages went on 9 December 2026 (Anthony: "remove the detail pages for the sub topics down").
+ */
+export const plainName = (text: string) => <span title={text} className="block truncate text-[13px] text-foreground">{text}</span>;
+
 export const quietDash = (hover: string) => <span className="text-[13px] text-muted" title={hover}>–</span>;
 
 /** "a, b and c", with no comma before the last. */

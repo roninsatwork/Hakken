@@ -2,14 +2,11 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import schema from "./schema";
-import type { Id } from "./_generated/dataModel";
-import { mergePoints } from "./positionHistory";
 import { useFixedDay } from "@/src/test/realTime";
 
 /**
  * The Topical Authority detail screens' own reads (`topicPageScreens.ts`; the Topics canvas, signed off on 6 December
- * 2026): your pages across every topic and one of them, a keyword's places at each monthly check and the keywords two
- * of your pages share. Each reads the newest finished build of one of the company's
+ * 2026): your pages across every topic and one of them. Each reads the newest finished build of one of the company's
  * own websites, and only while Insights is on.
  */
 
@@ -98,83 +95,6 @@ describe("your pages across every topic", () => {
     const none = await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/nowhere/" });
     expect(none?.rows).toEqual([]);
     expect(none?.audit).toBeNull();
-  });
-});
-
-describe("a keyword's places at each check", () => {
-  test("one point a month over the 12 to the build's check, from the keyword lists only", async () => {
-    const t = harness();
-    const { siteId, member, you, rival } = await seeded(t);
-    await t.run(async (ctx) => {
-      const key = { keyword: "web app development", locationCode: UK };
-      await mergePoints(ctx, { ...key, websiteId: you, month: "2026-10" }, [
-        { day: "2026-10-03", position: 6, pagePosition: null, url: null, kind: "LIST" },
-        { day: "2026-10-27", position: 4, pagePosition: null, url: null, kind: "LIST" },
-      ]);
-      await mergePoints(ctx, { ...key, websiteId: you, month: "2026-11" }, [{ day: "2026-11-27", position: 2, pagePosition: null, url: null, kind: "LIST" }]);
-      // A one-by-one check exists only because some company tracks the search: never read here.
-      await mergePoints(ctx, { ...key, websiteId: rival, month: "2026-11" }, [{ day: "2026-11-20", position: 1, pagePosition: null, url: null, kind: "CHECK" }]);
-    });
-    const read = await member.query(api.topicPageScreens.topicKeywordLines, { siteId, topicKey: "apps", keyword: "web app development" });
-    expect(read).toEqual({
-      from: "2025-12",
-      to: "2026-11",
-      lines: [
-        { site: 0, points: [{ month: "2026-10", lastDay: "2026-10-27", position: 4 }, { month: "2026-11", lastDay: "2026-11-27", position: 2 }] },
-        { site: 1, points: [] },
-      ],
-    });
-    // A keyword of another topic isn't this topic's.
-    expect(await member.query(api.topicPageScreens.topicKeywordLines, { siteId, topicKey: "apps", keyword: "cheap flights to rome" })).toBeNull();
-  });
-
-  test("a later check that didn't find the keyword says it didn't rank, and each line ends at the check the table counts (8 December 2026)", async () => {
-    const t = harness();
-    const { siteId, member, you, rival } = await seeded(t);
-    await t.run(async (ctx) => {
-      const key = { keyword: "web app development", locationCode: UK };
-      await mergePoints(ctx, { ...key, websiteId: you, month: "2026-11" }, [{ day: "2026-11-12", position: 28, pagePosition: null, url: null, kind: "LIST" }]);
-      await mergePoints(ctx, { ...key, websiteId: rival, month: "2026-11" }, [{ day: "2026-11-27", position: 3, pagePosition: null, url: null, kind: "LIST" }]);
-      const build = await ctx.db.query("insightTopicBuilds").first();
-      if (build) await ctx.db.patch(build._id, { checkDays: [{ from: "2026-11-27", to: "2026-11-27" }, { from: "2026-11-20", to: "2026-11-20" }] });
-      // Each website's keyword list as checked: yours on 12 and 27 November, the rival's on 20 and 27 November.
-      const list = async (websiteId: typeof you, day: string) => {
-        const pullId = await ctx.db.insert("seoDataPulls", {
-          websiteId, operationId: "domain_ranked_keywords_list", family: "DataForSEO Labs", mode: "LIVE", taskArgsJson: "{}", status: "READY", tag: "list", attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now(),
-        });
-        await ctx.db.insert("seoWebsiteMetrics", { websiteId, day, operationId: "domain_ranked_keywords_list", pullId, metricsJson: "{}", locationCode: UK, createdAt: Date.now() });
-      };
-      await list(you, "2026-11-12");
-      await list(you, "2026-11-27");
-      await list(rival, "2026-11-20");
-      await list(rival, "2026-11-27");
-    });
-    const read = await member.query(api.topicPageScreens.topicKeywordLines, { siteId, topicKey: "apps", keyword: "web app development" });
-    expect(read?.lines).toEqual([
-      { site: 0, points: [{ month: "2026-11", lastDay: "2026-11-27", position: null }] },
-      // The rival's 27 November check came after the one the build counts, so its line ends on 20 November.
-      { site: 1, points: [{ month: "2026-11", lastDay: "2026-11-20", position: null }] },
-    ]);
-  });
-});
-
-describe("the keywords two of your pages share", () => {
-  test("are the ones Search Console shows two of your pages for, as the specialist was handed them", async () => {
-    const t = harness();
-    const { siteId, member } = await seeded(t);
-    await t.run(async (ctx) => {
-      const facts = {
-        host: YOU, topic: "App development", tracked: [RIVAL], rankedOn: "2026-11-27", searchConsole: { from: "2026-09-05", to: "2026-12-04" }, crawledOn: "2026-12-02", pages: [],
-        keywords: [
-          { search: "web app development", volume: 500, intent: "BUYING" as const, you: { place: 2, page: "/web-apps/" }, sites: [], sc: null, shared: { top: "/web-apps/", next: "/blog/web-apps/" } },
-          { search: "web app agency", volume: 300, intent: "BUYING" as const, you: null, sites: [], sc: null },
-        ],
-      };
-      const buildId = (await ctx.db.query("insightTopicBuilds").first())?._id as Id<"insightTopicBuilds">;
-      await ctx.db.insert("insightTopicPlans", { buildId, topicKey: "apps", facts, at: Date.now() });
-    });
-    expect(await member.query(api.topicPageScreens.topicKeywordShares, { siteId, topicKey: "apps" })).toEqual([{ keyword: "web app development", top: "/web-apps/", next: "/blog/web-apps/" }]);
-    expect(await member.query(api.topicPageScreens.topicKeywordShares, { siteId, topicKey: "flights" })).toEqual([]);
   });
 });
 

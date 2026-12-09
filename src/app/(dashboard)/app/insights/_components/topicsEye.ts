@@ -1,5 +1,4 @@
 import { coversBest, standOf, type Group, type Topic, type TopicsModel } from "./topicsModel";
-import { PART_KEYS, partShare, type TopicDetail } from "./topic/topicPageData";
 
 /**
  * The short figures a Topics page hands its eye (8 December 2026; findings in `convex/utils/sees/own/insightsTopics.ts`).
@@ -49,33 +48,5 @@ export function topicsEyeData(model: TopicsModel, topics: readonly Topic[], grou
     trackedWebsites: model.tracked.map((host) => ({ name: host, topicsRankedIn: rankedIn(host), topicsCoveredBest: best(host), rankingPages: pages[host] ?? 0 })),
     ...(groups ? { groups: byMissed(groups).map((group) => rowOf(model, group)) } : {}),
     topicsMissing: byMissed(topics).map((topic) => rowOf(model, topic, topic.subject)),
-  };
-}
-
-/** A topic's own page: its keywords and the five parts, you beside each tracked website. */
-export function topicEyeData(detail: TopicDetail, model: TopicsModel, partName: (key: (typeof PART_KEYS)[number]) => string) {
-  const host = model.host;
-  const siteOf = (name: string) => detail.topic.sites.find((site) => site.host === name);
-  const partOf = (name: string) => detail.parts.find((part) => part.host === name);
-  const tracked = model.tracked.filter((name) => siteOf(name));
-  return {
-    website: host,
-    topic: detail.topic.name,
-    group: detail.group?.name ?? null,
-    keywords: detail.topic.keywords,
-    searches: detail.topic.volume,
-    keywordsRanked: siteOf(host)?.ranked ?? 0,
-    pageOneKeywords: siteOf(host)?.top10 ?? 0,
-    missingKeywords: detail.topic.missing ?? 0,
-    missingSearches: detail.topic.missingVolume ?? 0,
-    trackedWebsites: tracked.map((name) => ({ name, keywordsRanked: siteOf(name)?.ranked ?? 0, pageOneKeywords: siteOf(name)?.top10 ?? 0 })),
-    parts: PART_KEYS.map((key) => {
-      const yours = partShare(partOf(host)?.[key] as readonly number[] | undefined);
-      const theirs = tracked
-        .map((name) => ({ name, share: partShare(partOf(name)?.[key] as readonly number[] | undefined) }))
-        .filter((one): one is { name: string; share: number } => one.share !== null)
-        .sort((a, b) => b.share - a.share)[0];
-      return { name: partName(key), yours, best: theirs?.share ?? null, bestWebsite: theirs?.name ?? null };
-    }),
   };
 }

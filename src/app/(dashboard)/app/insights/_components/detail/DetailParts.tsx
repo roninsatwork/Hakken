@@ -17,7 +17,7 @@ import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSit
 import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { HeadingHint, NAME_COLUMN, NARROW, fmt, mono, quietDash } from "../TopicCells";
+import { HeadingHint, NAME_COLUMN, NARROW, fmt, mono, plainName, quietDash } from "../TopicCells";
 import { BANDS, STANDINGS, TODO_TONE, bandOf, standingsOf, todoOf, type Band, type KeyRow, type Standing } from "./detailData";
 
 /**
@@ -110,9 +110,8 @@ export function CoverChart({ rows, sites, own, exportName, title, hint, totals =
   );
 }
 
-/** Where a keyword table's names open. */
+/** Where a keyword table's names open. A keyword has no page of its own since 9 December 2026, so it's plain words. */
 export type KeywordLinks = {
-  keyword: (row: KeyRow) => string;
   /** The tracked website in the best place, opening its page. */
   leader: (row: KeyRow) => string | null;
 };
@@ -133,8 +132,6 @@ type TopicKeywordsProps = {
   /** The last column: what to do, or the page the tracked website in the best place ranks with. */
   last?: "page" | "todo";
   id?: string;
-  /** Search Console's dates, when its figures are in the rows. */
-  searchConsole?: { from: string; to: string } | null;
 };
 
 /**
@@ -155,7 +152,7 @@ export function KeywordsScreen({ header, children, keywords }: { header: Compone
  * A topic's keywords, shared by its keywords pages and your page's. Where you stand on each: two of your
  * pages compete for it, a near miss, missing, or the rest you rank for. A keyword shows while any of its own is ticked.
  */
-function TopicKeywords({ list, title, links, filtered = true, last = "page", id, searchConsole }: TopicKeywordsProps) {
+function TopicKeywords({ list, title, links, filtered = true, last = "page", id }: TopicKeywordsProps) {
   const t = useTranslations("insights.topics.detail.table");
   const present = STANDINGS.filter((standing) => list.some((row) => standingsOf(row).includes(standing)));
   const [shown, setShown] = useState<Standing[]>(present);
@@ -176,12 +173,12 @@ function TopicKeywords({ list, title, links, filtered = true, last = "page", id,
         filters={filtered ? (
           <TickSelect align="end" changed={false} label={t("show")} everyWord={t("every")} choices={present.map((standing) => ({ key: standing, label: t(standing) }))} ticked={shown} onChange={(next) => setShown(next as Standing[])} />
         ) : undefined}
-        cardHeader={<TableBar footer={pager.footer} noun="keywords" title={title} description={filtered && searchConsole ? t("describeSearchConsole", searchConsole) : t("describe")} />}
+        cardHeader={<TableBar footer={pager.footer} noun="keywords" title={title} description={t("describe")} />}
         empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: t("noMatch") }}
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "keyword", header: head(t("keyword"), t("keywordHover")), sortable: true, className: last === "page" ? "w-[34%] max-w-0 min-w-[160px]" : NAME_COLUMN, cell: (row) => <RecordLinkCell cut href={links.keyword(row)}>{row.search}</RecordLinkCell> },
+          { key: "keyword", header: head(t("keyword"), t("keywordHover")), sortable: true, className: last === "page" ? "w-[34%] max-w-0 min-w-[160px]" : NAME_COLUMN, cell: (row) => plainName(row.search) },
           { key: "volume", header: head(t("volume"), t("volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
           { key: "you", header: head(t("you"), t("youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.you === null ? "–" : String(row.you), row.you === null) },
           { key: "best", header: head(t("best"), t("bestHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.leaderPosition === null ? "–" : String(row.leaderPosition), row.leaderPosition === null) },
