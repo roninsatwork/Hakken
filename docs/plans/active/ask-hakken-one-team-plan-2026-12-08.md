@@ -33,8 +33,8 @@ to write up". This takes the place of the design in the next section.
 
 1. **Hakken makes the points** (`convex/utils/seoReportPoints.ts`). Each is one thing the report shows, in finished plain
    sentences, with what to do about it where the report says.
-2. **Jev scores each one** (`insights.report-point`, 0 to 3). The best six at most are kept, with no more than two of a
-   kind. With Jev off, the first of each kind is taken.
+2. **Jev scores each one** (`insights.report-point`, 0 to 3). Its six highest are kept, whatever they are about. With
+   Jev off, the first of each kind is taken. Limits on each kind came out the same day, as Anthony never asked for them.
 3. **The Head of Strategy writes up only those** (`convex/utils/seoReportSummary.ts`). It is sent the points, never the
    report, and not its own saved brief, which asks it to think for itself.
 4. **Each paragraph is held to its own points.** Code checks every number and quoted search. Jev checks that nothing was

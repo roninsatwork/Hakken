@@ -62,7 +62,11 @@ const FEWEST_MEASURED = 3;
 const AUDIT_SHARE = 0.05;
 /** A move under this share is "about the same". */
 const SAME = 0.02;
-const MOST = { falls: 3, rises: 2, searches: 6, channels: 3, problems: 5, reasons: 2, questions: 2 };
+/**
+ * The most points made from any one list, its biggest first. Jev chooses among them, so this only keeps a list of
+ * thousands from being sent whole.
+ */
+const MOST_A_LIST = 10;
 
 const n = (value: number) => Math.round(value).toLocaleString("en-GB");
 const count = (value: number, one: string, many: string) => `${n(value)} ${value === 1 ? one : many}`;
@@ -129,7 +133,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
     rows.channels
       .filter((row) => CHANNELS[row.channel] && Math.max(row.conversions, row.before) >= ENOUGH && moved(row.conversions, row.before) >= 0.1)
       .sort((a, b) => Math.abs(b.conversions - b.before) - Math.abs(a.conversions - a.before))
-      .slice(0, MOST.channels)
+      .slice(0, MOST_A_LIST)
       .forEach((row) => add("conversions", `Conversions from ${CHANNELS[row.channel]} ${row.conversions > row.before ? "rose" : "fell"} to ${n(row.conversions)}, from ${n(row.before)} in the 30 days before.`));
   }
 
@@ -143,8 +147,8 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
     });
   };
   const moves = [...new Map([...rows.pages, ...rows.trackedPages].map((row) => [row.page, row])).values()].filter((row) => Math.abs(row.clicks - row.before) >= PAGE_MOVE);
-  moves.filter((row) => row.clicks < row.before).sort((a, b) => (b.before - b.clicks) - (a.before - a.clicks)).slice(0, MOST.falls).forEach(onPage);
-  moves.filter((row) => row.clicks > row.before).sort((a, b) => (b.clicks - b.before) - (a.clicks - a.before)).slice(0, MOST.rises).forEach(onPage);
+  moves.filter((row) => row.clicks < row.before).sort((a, b) => (b.before - b.clicks) - (a.before - a.clicks)).slice(0, MOST_A_LIST).forEach(onPage);
+  moves.filter((row) => row.clicks > row.before).sort((a, b) => (b.clicks - b.before) - (a.clicks - a.before)).slice(0, MOST_A_LIST).forEach(onPage);
   if (body.pagesMoved.up + body.pagesMoved.down >= ENOUGH) {
     add("pages", `${count(body.pagesMoved.down, "page", "pages")} got fewer Google clicks than in the 30 days before, and ${n(body.pagesMoved.up)} got more.`);
   }
@@ -158,7 +162,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   }
   // "door handle" beside "door handles" is the same chance twice.
   const chances: typeof rows.quickWins = [];
-  for (const row of rows.quickWins) if (chances.length < MOST.searches && row.shown >= SHOWN_ENOUGH && !chances.some((held) => sameSearch(held.keyword, row.keyword))) chances.push(row);
+  for (const row of rows.quickWins) if (chances.length < MOST_A_LIST && row.shown >= SHOWN_ENOUGH && !chances.some((held) => sameSearch(held.keyword, row.keyword))) chances.push(row);
   chances.forEach((row) => {
     const search = quoted(row.keyword);
     add("searches", `Google showed you ${n(row.shown)} times for ${search}, at about number ${n(row.position)}. That brought ${row.clicks ? count(row.clicks, "click", "clicks") : "no clicks"}.`, { next: `Work on your page for ${search}, to move it towards Google's top three.` });
@@ -185,7 +189,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
     const against = !fair ? "" : now === before ? " That is the same as the check before." : ` That is ${now > before ? "up" : "down"} from ${n(before)} at the check before.`;
     const many = body.aiAnswers.questions;
     add("ai", `At the newest check, AI assistants named you for ${now === 0 ? "none" : now === many ? "all" : n(now)} of your ${n(many)} questions.${against}`);
-    rows.questions.filter((row) => row.named === 0 && row.asked > 0).slice(0, MOST.questions).forEach((row) => {
+    rows.questions.filter((row) => row.named === 0 && row.asked > 0).slice(0, MOST_A_LIST).forEach((row) => {
       add("ai", `No AI assistant named you when asked ${quoted(row.question)}.`, { next: `Make sure a page on your website answers ${quoted(row.question)}.` });
     });
   }
@@ -213,14 +217,14 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
       const against = by === null ? "" : by === 0 ? ", the same as the audit before" : `, ${count(Math.abs(by), "point", "points")} ${by > 0 ? "higher" : "lower"} than the audit before`;
       add("audit", `Your website health score is ${n(score.now)} out of 100${against}.`);
     }
-    rows.problems.filter((row) => row.pages > 1).sort((a, b) => a.severity - b.severity || b.pages - a.pages).slice(0, MOST.problems).forEach((row) => {
+    rows.problems.filter((row) => row.pages > 1).sort((a, b) => a.severity - b.severity || b.pages - a.pages).slice(0, MOST_A_LIST).forEach((row) => {
       const [first, ...rest] = row.explain.split(/(?<=[.!?])\s+/);
       add("audit", `The newest audit found one problem on ${count(row.pages, "page", "pages")}. ${first}`, rest.length ? { next: rest.join(" ") } : {});
     });
   }
   rows.reasons
     .flatMap((row) => { const reason = reasonOf(row.reason); return reason && (reason.kind === "error" || reason.kind === "notChosen") && row.pages >= PAGE_MOVE ? [{ ...row, means: reason.means }] : []; })
-    .sort((a, b) => b.pages - a.pages).slice(0, MOST.reasons)
+    .sort((a, b) => b.pages - a.pages).slice(0, MOST_A_LIST)
     .forEach((row) => add("audit", `Google has left ${n(row.pages)} pages out of its results for one reason. ${row.means}`));
 
   if (body.reading) {
@@ -232,28 +236,21 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   return points;
 }
 
-/** The most points the summary makes, and the most from any one group, so it never reads as a list of one thing. */
+/** The most points the summary makes. */
 export const MOST_POINTS = 6;
-const MOST_A_GROUP: Record<PointGroup, number> = { conversions: 1, pages: 2, searches: 2, google: 1, ai: 1, market: 1, audit: 2, reading: 1 };
 /** Jev's levels run 0 to 3 (`decisionRegistry.ts`, "insights.report-point"). Under this a point isn't worth the owner's time. */
 export const WORTHY = 1.5;
 const ORDER: readonly PointGroup[] = ["conversions", "google", "pages", "searches", "ai", "market", "reading", "audit"];
 
 /**
- * The points the summary makes, in the order it makes them: Jev's highest, a few from each group. Without Jev's scores
- * (switched off or out of reach) the order the code made them in decides, which puts the likeliest to matter first.
+ * The points the summary makes, in the order it makes them: Jev's six highest, whatever they are about. No kind of point
+ * has a limit of its own: one conversions point a website left More Handles' biggest rises out (Anthony, 9 December 2026:
+ * "the direction of only 1 point never came from me"). Without Jev's scores (switched off or out of reach) the first
+ * point of each kind is taken, as nothing else says which matter.
  */
 export function pickPoints(points: readonly ReportPoint[], scores: ReadonlyMap<string, number>): ReportPoint[] {
-  const judged = scores.size > 0;
-  const ranked = judged ? points.filter((point) => (scores.get(point.id) ?? 0) >= WORTHY).sort((a, b) => scores.get(b.id)! - scores.get(a.id)!) : [...points];
-  const taken = new Map<PointGroup, number>();
-  const kept: ReportPoint[] = [];
-  for (const point of ranked) {
-    const already = taken.get(point.group) ?? 0;
-    // With no scores, one from each group first: six page points would fill it otherwise.
-    if (kept.length >= MOST_POINTS || already >= (judged ? MOST_A_GROUP[point.group] : 1)) continue;
-    taken.set(point.group, already + 1);
-    kept.push(point);
-  }
-  return kept.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
+  const ranked = scores.size > 0
+    ? points.filter((point) => (scores.get(point.id) ?? 0) >= WORTHY).sort((a, b) => scores.get(b.id)! - scores.get(a.id)!)
+    : points.filter((point, at) => points.findIndex((other) => other.group === point.group) === at);
+  return ranked.slice(0, MOST_POINTS).sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
 }

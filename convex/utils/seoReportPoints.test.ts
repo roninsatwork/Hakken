@@ -138,9 +138,16 @@ describe("picking them", () => {
   const point = (id: string, group: ReportPoint["group"]): ReportPoint => ({ id, group, says: id });
   const all = [point("a", "pages"), point("b", "pages"), point("c", "pages"), point("d", "ai"), point("e", "conversions"), point("f", "audit")];
 
-  it("takes Jev's highest, two of a kind at most, and nothing under the line", () => {
+  it("takes Jev's highest whatever they are about, and nothing under the line", () => {
     const picked = pickPoints(all, new Map([["a", 2], ["b", 2.9], ["c", 2.5], ["d", 1.4], ["e", 3], ["f", 1.6]]));
-    expect(picked.map((one) => one.id)).toEqual(["e", "b", "c", "f"]);
+    expect(picked.map((one) => one.id)).toEqual(["e", "b", "c", "a", "f"]);
+  });
+
+  it("keeps six of one kind when Jev scores them highest", () => {
+    const many = [...Array.from({ length: 8 }, (_, at) => point(`c${at}`, "conversions")), point("x", "pages")];
+    const picked = pickPoints(many, new Map(many.map((one) => [one.id, one.group === "pages" ? 2 : 2.5])));
+    expect(picked).toHaveLength(MOST_POINTS);
+    expect(picked.every((one) => one.group === "conversions")).toBe(true);
   });
 
   it("takes the first of each kind without Jev, and never more than the summary holds", () => {
