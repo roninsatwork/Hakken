@@ -54,7 +54,7 @@ export const SEO_REPORT_TASK = [
 export const SEO_REPORT_FIXED = [
   "Answer in JSON only: {\"paragraphs\": [\"…\", \"…\"]}.",
   `Write ${FEWEST_PARAGRAPHS} to ${MOST_PARAGRAPHS} short paragraphs, each one to three short sentences, for a business owner reading in two minutes.`,
-  "Say what the month's figures mean and what to do next. The four boxes beside the summary show organic visits, conversions, Google clicks and AI answers, so never repeat those figures.",
+  "Say what the month's figures mean and what to do next. The four boxes beside the summary show visits from Google and other search engines, conversions, Google clicks and AI answers, so never repeat those figures.",
   "Never type a number. Name a figure by its key in double square brackets, as [[pages.up]], and only a key you were given.",
   "Name the report's dates once, in the first sentence, as \"From 8 November to 7 December\". After that say \"these 30 days\" and \"the 30 days before\". Never name those dates again, and never write \"this month\", \"last month\" or \"the month before\".",
   "Name any other day as the facts name it, as 10 November, and only a day you were given.",
@@ -64,6 +64,7 @@ export const SEO_REPORT_FIXED = [
   "A change key is how far a figure moved between the 30 days before and these. Write it with \"than\", as \"[[quickWins.change]] more than the 30 days before\". Never \"rose by [[quickWins.change]] in the 30 days before\", which says it rose during those days.",
   `Don't list figures. Use at most ${MOST_FIGURES} in a paragraph, and say what they mean for the business: more or fewer people finding the website, getting in touch or buying.`,
   "Never use a tool's own name for a figure, such as Volatility or Domain rank. Say what it means in plain words, as \"Google's results moved most on 10 November\".",
+  "Say \"visits from Google and other search engines\", never \"organic visits\". Say \"a click that did nothing\", never \"a dead click\".",
   CONVERSIONS_RULE,
   "Never write a count of one after \"your\". Write \"your tracked page\", never \"your 1 tracked page\".",
   "A score says its scale, as \"[[volatility.highest]] out of 10\" or \"[[health.score.now]] out of 100\".",
@@ -174,7 +175,7 @@ export function summaryFacts(body: SeoReportBody): Fact[] {
   // never a percentage. As a percent it was written "0.9% conversions for every 100 visits" (8 December 2026). A score
   // with no "out of" in its words is written to one place and needs no scale.
   add("leads.rate", body.leads.rate, "score", "analytics", "Conversions for every 100 visits to the whole website, from every channel. One visit can count more than once, so it is not a percentage. Write it as \"[[leads.rate]] conversions for every 100 visits\"");
-  if (body.leads.topChannel) add("leads.topChannel", body.leads.topChannel.conversions, "count", "analytics", `Conversions from ${body.leads.topChannel.name}, the channel with most`);
+  if (body.leads.topChannel) add("leads.topChannel", body.leads.topChannel.conversions, "count", "analytics", `Conversions from ${body.leads.topChannel.name === "Organic Search" ? "Google and other search engines" : body.leads.topChannel.name}, the channel with most`);
   add("ai.questions", body.aiAnswers.questions, "count", "ai", "Questions on Tracked AI searches");
   if (body.aiAnswers.mostNamed) add("ai.mostNamed", body.aiAnswers.mostNamed.questions, "count", "ai", `Answers ${assistantName(body.aiAnswers.mostNamed.engine)} named the website in at the newest check, the assistant that named it most`, "none");
   // The health score is the newest audit's, set against the audit before it, never a figure for the report's dates:
@@ -225,7 +226,7 @@ export function summaryPrompt(body: SeoReportBody, host: string, facts: readonly
   const { from, to, beforeFrom, beforeTo } = body.dates;
   const sc = searchConsoleDates(body.dates);
   const boxes = {
-    organicVisits: direction(body.summary.organicVisits),
+    visitsFromGoogleAndOtherSearchEngines: direction(body.summary.organicVisits),
     conversions: direction(body.summary.conversions),
     googleClicks: direction(body.summary.clicks),
     namedInAiAnswers: direction(body.summary.namedInAi),

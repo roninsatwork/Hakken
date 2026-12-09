@@ -195,7 +195,7 @@ describe("writing the summary", () => {
   test("never keeps a paragraph over the checks' line of 14", async () => {
     const t = harness();
     const ids = await gathered(t);
-    asked.mockResolvedValue({ paragraphs: ["From 4 November to 3 December, organic visitors decreased considerably.", ...GOOD.slice(1)] });
+    asked.mockResolvedValue({ paragraphs: ["From 4 November to 3 December, returning visitors decreased considerably.", ...GOOD.slice(1)] });
     await t.action(internal.seoReportRun.summaryStep, ids);
     await finishDueNow(t);
     const state = await stateOf(t, ids.reportId, ids.runId);

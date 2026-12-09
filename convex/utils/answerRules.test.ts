@@ -59,6 +59,16 @@ describe("the rules every Ask Hakken answer keeps", () => {
     expect(plainWordFaults("Conversions became more common on phones.")).toEqual([]);
   });
 
+  test("the summary says organic visits and dead clicks in plain words; the pages that use those names may say them", () => {
+    for (const words of ["You had fewer organic visits.", "Organic traffic fell.", "Organic Search led."]) {
+      expect(plainWordFaults(words, { toolNames: true })[0]).toContain("visits from Google and other search engines");
+      expect(plainWordFaults(words)).toEqual([]);
+    }
+    expect(plainWordFaults("Fix the dead clicks.", { toolNames: true })[0]).toContain("a click that did nothing");
+    expect(plainWordFaults("Fix the dead clicks.")).toEqual([]);
+    expect(plainWordFaults("Work on your page for \"organic tea\".", { toolNames: true })).toEqual([]);
+  });
+
   test("no answer says enquiries or gives advice that fits any website; a tool's own names only where asked", () => {
     expect(plainWordFaults("This can bring more enquiries.")).toEqual(["says \"enquiries\". Say conversions."]);
     expect(plainWordFaults("Keep building helpful content.")[0]).toContain("Say which page or searches to work on");

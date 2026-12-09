@@ -67,7 +67,9 @@ describe("the figures the summary may name", () => {
     const values = summaryFacts(body).map((fact) => fact.value);
     for (const box of [1500, 1200, 40, 44, 420, 380]) expect(values).not.toContain(box);
     const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", summaryFacts(body), [])) as { theBoxesBesideYou: Record<string, string> };
-    expect(prompt.theBoxesBesideYou).toMatchObject({ organicVisits: "up", conversions: "down", googleClicks: "up", namedInAiAnswers: "up" });
+    expect(prompt.theBoxesBesideYou).toMatchObject({ visitsFromGoogleAndOtherSearchEngines: "up", conversions: "down", googleClicks: "up", namedInAiAnswers: "up" });
+    // Nothing the writer is given says "organic", which it repeated on 9 December 2026.
+    expect(JSON.stringify(prompt)).not.toMatch(/organic/i);
   });
 
   it("places the website among the websites it tracks on each leaderboard", () => {

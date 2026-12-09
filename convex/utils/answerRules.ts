@@ -42,6 +42,9 @@ const NEVER_WORDS: ReadonlyArray<{ pattern: RegExp; fix: string }> = [
 const TOOL_NAMES: ReadonlyArray<{ pattern: RegExp; fix: string }> = [
   { pattern: /\bvolatility\b/i, fix: "Say what it means in plain words, as \"Google's results moved most on 10 November\"." },
   { pattern: /\bdomain rank\b/i, fix: "Say what it means in plain words, as \"strength in Google's eyes\"." },
+  // The summary of 9 December 2026. Only beside a word for visits, so a shop's own "organic tea" is left alone.
+  { pattern: /\borganic (?:visit(?:or)?s?|traffic|search|clicks?|sessions?)\b/i, fix: "Say \"visits from Google and other search engines\"." },
+  { pattern: /\bdead[ -]clicks?\b/i, fix: "Say \"a click that did nothing\"." },
 ];
 
 /** Plain words that break a rule, each fault said after its subject: "A sentence" or "Paragraph 2" and these words. */
