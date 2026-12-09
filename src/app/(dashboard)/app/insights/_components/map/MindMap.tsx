@@ -31,8 +31,13 @@ const SUBJECT_W = 156;
 const GAP = 28;
 /** A closed group's room, so its box never touches the next. */
 const CLOSED_H = 90;
-/** How many of an open group's topics show before "more". */
+/** How many of an open group's topics show before "more", in a group with none of the topics worth most. */
 const FIRST_TOPICS = 10;
+/**
+ * The topics worth most, by searches a month, that the map shows to start: the rest sit behind each group's "more"
+ * (Anthony, 9 December 2026, agreeing the Topics trims: 188 topics was too many to read).
+ */
+export const TOP_TOPICS = 15;
 
 type Leaf = { topic: Topic } | { more: number } | { sub: Topic; topicKey: string; subKey: string; parent: string };
 type Placed = { key: string; name: string; topics: Topic[]; leaves: Leaf[]; open: boolean; top: number; rows: number };
@@ -70,7 +75,12 @@ function summed(id: string, name: string, topics: Topic[], hosts: readonly strin
   };
 }
 
-function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, keep: (topic: Topic) => boolean, deep: Set<string>, subsOf: Map<string, Leaf[]>): [Side, Side] {
+/** The topics worth most among those kept, by searches a month: the ones the map shows to start. */
+function topOf(model: TopicsModel, keep: (topic: Topic) => boolean): Set<string> {
+  return new Set(model.topics.filter(keep).sort((a, b) => b.volume - a.volume).slice(0, TOP_TOPICS).map((topic) => topic.id));
+}
+
+function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, keep: (topic: Topic) => boolean, deep: Set<string>, subsOf: Map<string, Leaf[]>, top: Set<string>): [Side, Side] {
   const subjects = model.groups
     .map((group) => ({ key: group.id, name: group.name, topics: group.topics.filter(keep).sort((a, b) => b.volume - a.volume) }))
     .filter((subject) => subject.topics.length > 0)
@@ -79,10 +89,13 @@ function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, k
   const sides: [Side, Side] = [{ subjects: [], height: 0 }, { subjects: [], height: 0 }];
   for (const subject of subjects) {
     const isOpen = open.has(subject.key);
-    const cut = !whole.has(subject.key) && subject.topics.length > FIRST_TOPICS + 1;
+    // A group shows its topics among those worth most, or its first ten when it has none of them; the rest wait behind "more".
+    const best = subject.topics.filter((topic) => top.has(topic.id));
+    const first = best.length ? best : subject.topics.slice(0, FIRST_TOPICS);
+    const cut = !whole.has(subject.key) && subject.topics.length > first.length + 1;
     const withSubs = (topic: Topic): Leaf[] => [{ topic }, ...(deep.has(topic.id) ? subsOf.get(topic.id) ?? [] : [])];
     const leaves: Leaf[] = !isOpen ? [] : cut
-      ? [...subject.topics.slice(0, FIRST_TOPICS).flatMap(withSubs), { more: subject.topics.length - FIRST_TOPICS }]
+      ? [...first.flatMap(withSubs), { more: subject.topics.length - first.length }]
       : subject.topics.flatMap(withSubs);
     const rows = Math.max(CLOSED_H / ROW, leaves.length);
     // The side with less on it takes the next group, so the map stays even.
@@ -123,16 +136,19 @@ export function MindMap({ model, siteId, keep, subtopics }: { model: TopicsModel
     }
     return leaves;
   }, [subtopics, byId]);
-  const biggest = useMemo(() => [...model.groups].sort((a, b) => b.volume - a.volume).slice(0, 2).map((group) => group.id), [model]);
+  const top = topOf(model, keep);
+  // The groups holding the topics worth most start open, so those topics are what the map shows first.
+  const topKey = [...top].join(",");
+  const startOpen = useMemo(() => new Set(model.groups.filter((group) => group.topics.some((topic) => topKey.split(",").includes(topic.id))).map((group) => group.id)), [model, topKey]);
   const [chosenOpen, setOpen] = useState<Set<string> | null>(null);
-  const open = chosenOpen ?? new Set(biggest);
+  const open = chosenOpen ?? startOpen;
   const [whole, setWhole] = useState<Set<string>>(() => new Set());
   // The most searched topic with subtopics starts open, to show the third level, as the canvas opened App development's.
   const firstDeep = useMemo(() => model.topics.filter((topic) => subsOf.has(topic.id)).sort((a, b) => b.volume - a.volume)[0]?.id ?? null, [model, subsOf]);
   const [chosenDeep, setDeep] = useState<Set<string> | null>(null);
   const deep = chosenDeep ?? new Set(firstDeep ? [firstDeep] : []);
   const { hover, bind } = useHoverReadout<string>();
-  const sides = layoutMind(model, open, whole, keep, deep, subsOf);
+  const sides = layoutMind(model, open, whole, keep, deep, subsOf, top);
   const shapes = new Map<string, { topic: Topic; pages: boolean }>();
   for (const side of sides) {
     for (const subject of side.subjects) {

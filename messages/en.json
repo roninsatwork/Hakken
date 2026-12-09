@@ -23268,6 +23268,10 @@
             "rest": "Other pages"
           }
         },
+        "subtopics": {
+          "title": "Subtopics in {topic}",
+          "description": "Who is on Google's page one for each subtopic."
+        },
         "questions": {
           "title": "Google's questions on {topic}",
           "description": "The questions Google shows when people search the topic's keywords.",

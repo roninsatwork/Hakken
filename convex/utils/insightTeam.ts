@@ -154,8 +154,17 @@ export const TEAM_AGENTS: Record<InsightsRole, { name: string; description: stri
   INSIGHTS_EDITOR: { name: "Insights: Editor", description: "Checks every figure, comparison and claim before a customer sees it, and tells real change from chance." },
   INSIGHTS_REPORT_WRITER: { name: "Insights: Report Writer", description: "Writes the weekly brief, the monthly report and the quarterly board report from the week's findings." },
   INSIGHTS_STRUCTURE: { name: "Insights: Site structure reviewer", description: "Writes the site structure review: how the website's pages are laid out, which share keywords on Google and what to change, page by page, with a plan in order." },
-  INSIGHTS_TOPICAL_AUTHORITY: { name: "Insights: Topical Authority specialist", description: "Maps a topic's keywords into subtopics, picks the main page and the page for each subtopic, and writes what to do against the tracked websites' pages. Reads the Reading room's Topical Authority articles each time it works, so a new article there teaches it." },
+  INSIGHTS_TOPICAL_AUTHORITY: { name: "Insights: Topical Authority specialist", description: "Writes what to do on each topic and a brief for each page, against the tracked websites' pages. Code sorts the keywords into topics first. It learns topical authority from the wiki: tick Teaches the agents on a Reading room article to teach it." },
   INSIGHTS_SEO_REPORT: { name: "Insights: SEO Report Agent", description: "Gathers each owned website's SEO Report once a month from every section's saved figures for the last 30 days, then hands them to the Head of Strategy, who writes the summary. Never asks Google." },
+};
+
+/** Descriptions Hakken wrote and has since reworded: one still held word for word is brought up to date. */
+export const EARLIER_DESCRIPTIONS: Partial<Record<InsightsRole, readonly string[]>> = {
+  // Until 9 December 2026 the Topical Authority specialist mapped each topic and read every Reading room article whole.
+  INSIGHTS_TOPICAL_AUTHORITY: [
+    "Maps a topic's keywords into subtopics, picks the main page and the page for each subtopic, and writes what to do against the tracked websites' pages. Reads every article in the Reading room's Topical Authority topic each time it works, so a new article there teaches it.",
+    "Maps a topic's keywords into subtopics, picks the main page and the page for each subtopic, and writes what to do against the tracked websites' pages. Reads the Reading room's Topical Authority articles each time it works, so a new article there teaches it.",
+  ],
 };
 
 /**

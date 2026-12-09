@@ -122,7 +122,7 @@ export const INSIGHT_BRIEFS: Record<InsightsRole, { job: string; brief: string }
   // Dash and Anthony's own on mapping a topic). The run hands it every such article again each time, so a new one
   // teaches it with no change here (topical-authority-agent-2026-12-06.md).
   INSIGHTS_TOPICAL_AUTHORITY: {
-    job: "When a topic's advice is asked for: reads the topic's keywords, where the website and each tracked website rank and with which page, Search Console and the site audit, and the Reading room's Topical Authority articles. Maps the topic into subtopics, picks the main page and the page for each subtopic, and writes what to do, step by step, against the tracked websites' pages.",
+    job: "When a topic's advice is asked for: reads the topic map code made, where the website and each tracked website rank and with which page, Search Console, the site audit and the wiki's pages on topical authority. Writes what to do, step by step, against the tracked websites' pages, and a brief for each page.",
     brief: [
       "You are the Topical Authority specialist: the agency's senior SEO strategist who decides how a website comes to own a whole subject on Google, not just single keywords.",
       "Topical authority is earned by covering every part of a subject well, connecting those pages and staying on the subject. Google has never named it as a ranking factor: it is the result of the relevance and quality signals Google does use. Work by the method in the Reading room articles you are given, and never copy their words.",
@@ -175,6 +175,8 @@ export const EARLIER_BRIEFS: Partial<Record<InsightsRole, readonly string[]>> = 
  * was never edited.
  */
 export const EARLIER_JOBS: Partial<Record<InsightsRole, readonly string[]>> = {
+  // Until 9 December 2026 the Topical Authority specialist mapped each topic and read every Reading room article whole.
+  INSIGHTS_TOPICAL_AUTHORITY: ["When a topic's advice is asked for: reads the topic's keywords, where the website and each tracked website rank and with which page, Search Console and the site audit, and the Reading room's Topical Authority articles. Maps the topic into subtopics, picks the main page and the page for each subtopic, and writes what to do, step by step, against the tracked websites' pages.", "When a topic's advice is asked for: reads the topic's keywords, where the website and each tracked website rank and with which page, Search Console and the site audit, and every article in the Reading room's Topical Authority topic. Maps the topic into subtopics, picks the main page and the page for each subtopic, and writes what to do, step by step, against the tracked websites' pages."],
   // Until 8 December 2026 the SEO Report Agent wrote the summary itself (ask-hakken-one-team-plan-2026-12-08.md).
   INSIGHTS_SEO_REPORT: ["Once a month, on its row of Admin's Schedules: writes each owned website's SEO Report for the last 30 days. Code gathers every part's figures from the sections' saved data, then the agent writes the executive summary from those figures alone. It never asks Google."],
 };

@@ -7,7 +7,6 @@ import { Network } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StepList, type Step } from "@/src/ui/components/screens/StepList";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -21,21 +20,21 @@ import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/Site
 import { TopicChartCard } from "../TopicChartCard";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { HeadingHint, NARROW, fmt, mono, quietDash } from "../TopicCells";
-import { sitePageHref, sitePagesHref, subtopicHref, topicPartHref } from "../topicHrefs";
+import { sitePageHref, subtopicHref, topicPartHref } from "../topicHrefs";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTopicHeader, type TopicReady } from "./TopicScreen";
 import { TopicsSees, useTopicLinks } from "../TopicsSees";
 import { topicEyeData } from "../topicsEye";
 import { KEYLESS, InlineLink, OfWords, useGoogleChecked, useNamed } from "./TopicBits";
 import {
-  PART_KEYS, PRIORITIES, PRIORITY_TONE, knownPages, linkRows, namedPage, ownPart, partShare, pathOf, planRows, splitAddresses, subtopicCover,
+  PART_KEYS, PRIORITIES, PRIORITY_TONE, knownPages, linkRows, namedPage, ownPart, partShare, pathOf, planRows, splitAddresses,
   type KeywordRow, type PlanRow, type Priority,
 } from "./topicPageData";
 
 /**
- * A measured topic's own page (the Topics canvas's `GatheredTopicPage`, signed off on 6 December 2026): four figures,
- * the seven parts of topical authority, who covers each subtopic, what to do as the Topical Authority specialist wrote
- * it, and the pages you need.
+ * A measured topic's own page (the Topics canvas's `GatheredTopicPage`, signed off on 6 December 2026): the figures,
+ * the seven parts of topical authority, what to do as the Topical Authority specialist wrote it, and the pages you
+ * need. Who covers each subtopic opens from its figure (`TopicSubtopicsBoard`, 9 December 2026).
  */
 export function TopicOwnBoard({ ready }: { ready: TopicReady }) {
   const header = useTopicHeader("topic", ready);
@@ -60,7 +59,8 @@ function Board({ ready, rows }: { ready: TopicReady; rows: KeywordRow[] }) {
       <TopicFigures ready={ready} />
       {/* The chart sits just under the hero boxes, never at the bottom (Anthony, 6 December 2026). */}
       <SevenParts ready={ready} />
-      <Coverage ready={ready} rows={rows} />
+      {/* Who covers each subtopic is a page of its own, opened from Subtopics on page one (Anthony, 9 December 2026:
+          one table a page, What to do and the pages you need first). */}
       {/* The eye's steps open What to do here by this anchor (useTopicLinks): the eye says where the topic stands, and the advice is this box's. */}
       <div id="what-to-do">
         <WhatToDo ready={ready} rows={rows} plan={plan} />
@@ -78,12 +78,14 @@ function TopicFigures({ ready }: { ready: TopicReady }) {
   const ranked = detail.topic.sites[0]?.ranked ?? 0;
   const google = useGoogleChecked(ready);
   const notAllIn = !!google && google.checked < google.keywords;
+  // Shown once there is a figure: a box with a dash says nothing (Anthony, 9 December 2026).
+  const aiHeld = !!yours?.ai?.[1];
   return (
-    <FigureRow columns={4}>
-      <Figure emphasis label={t("page.subtopicsOnPageOne")} value={<OfWords part={yours?.coverage} />} href="#subtopics" />
+    <FigureRow columns={aiHeld ? 4 : 3}>
+      <Figure emphasis label={t("page.subtopicsOnPageOne")} value={<OfWords part={yours?.coverage} />} href={topicPartHref(siteId, topicKey, "subtopics")} />
       <Figure label={t("page.keywordsYouRankFor")} value={t("of", { count: fmt(ranked), total: fmt(detail.topic.keywords) })} href={topicPartHref(siteId, topicKey, "keywords")} />
       <Figure label={t("page.noLinksIn")} value={t("of", { count: fmt(links.filter((row) => row.linksIn === 0).length), total: fmt(links.length) })} href={`${topicPartHref(siteId, topicKey, "links")}?show=noIn#links`} />
-      <Figure label={t("page.aiQuotingYou")} value={<OfWords part={yours?.ai} />} href={`${topicPartHref(siteId, topicKey, "ai-overviews")}?show=you#overviews`} detail={notAllIn ? t("page.googleNotAllIn") : undefined} />
+      {aiHeld ? <Figure label={t("page.aiQuotingYou")} value={<OfWords part={yours?.ai} />} href={`${topicPartHref(siteId, topicKey, "ai-overviews")}?show=you#overviews`} detail={notAllIn ? t("page.googleNotAllIn") : undefined} /> : null}
     </FigureRow>
   );
 }
@@ -132,72 +134,6 @@ function SevenParts({ ready }: { ready: TopicReady }) {
         />
       </div>
     </TopicChartCard>
-  );
-}
-
-/**
- * Who covers each subtopic: a row a subtopic, a column a website, each square its keywords on page one. Pointing at a
- * square lists every website for its subtopic, in the readout the seven parts use just above (Way 3 on the Topics
- * canvas, 7 December 2026).
- */
-function Coverage({ ready, rows }: { ready: TopicReady; rows: KeywordRow[] }) {
-  const t = useTranslations("insights.topics.topic.coverage");
-  const tt = useTranslations("insights.topics.topic");
-  const named = useNamed(ready.own);
-  const { detail, hosts, colour, siteId, topicKey } = ready;
-  const covers = useMemo(() => subtopicCover(detail, rows), [detail, rows]);
-  const byKey = new Map(covers.map((cover) => [cover.key, cover]));
-  const siteAt = (host: string) => detail.build.sites.findIndex((site) => site.host === host);
-  return (
-    <div id="subtopics">
-      <TopicChartCard tracked title={t("title")} hint={t("hint")} exportName={`${ready.own}-${topicKey}-subtopics`} enoughData>
-        <FromToGrid
-          rows={covers.map((cover) => ({ key: cover.key, label: cover.name, href: subtopicHref(siteId, topicKey, cover.key) }))}
-          columns={hosts.map((host) => ({ key: host, label: named(host), href: sitePagesHref(siteId, topicKey, host) }))}
-          cell={(key, host) => {
-            const cover = byKey.get(key);
-            const at = siteAt(host);
-            if (!cover || at < 0) return null;
-            const count = cover.top10[at] ?? 0;
-            const page = cover.page[at];
-            const words = { host, count: fmt(count), total: fmt(cover.keywords), subtopic: cover.name };
-            return {
-              count,
-              text: fmt(count),
-              label: page ? t("cellPage", { ...words, page }) : t("cell", words),
-              colour: colour[host],
-              href: subtopicHref(siteId, topicKey, key),
-            };
-          }}
-          readout={(key) => {
-            const cover = byKey.get(key);
-            if (!cover) return null;
-            return (
-              <ChartReadoutTable
-                heading={cover.name}
-                note={t("keywords", { count: cover.keywords })}
-                columns={[{ key: "onPageOne", label: t("onPageOne"), tone: "band" }, { key: "page", label: t("page") }]}
-                rows={hosts.map((host) => {
-                  const at = siteAt(host);
-                  const count = at < 0 ? 0 : cover.top10[at] ?? 0;
-                  const page = at < 0 ? null : cover.page[at];
-                  return {
-                    key: host,
-                    name: named(host),
-                    colour: colour[host],
-                    cells: {
-                      onPageOne: count ? { text: tt("of", { count: fmt(count), total: fmt(cover.keywords) }) } : { text: "–", quiet: true },
-                      page: page ? { text: page } : { text: "–", quiet: true },
-                    },
-                  };
-                })}
-              />
-            );
-          }}
-          legend={[]}
-        />
-      </TopicChartCard>
-    </div>
   );
 }
 

@@ -17,8 +17,8 @@ import { checkedOfBuild } from "../detail/DetailFrame";
 import type { TopicDetail } from "./topicPageData";
 import { TOPICS_MEASURED } from "@/convex/utils/topicCounts";
 
-/** The four boards of a measured topic drawn here: its own page, its links, Google's questions and its AI Overviews. */
-export type TopicBoard = "topic" | "links" | "questions" | "ai";
+/** The boards of a measured topic drawn here: its own page, its links, Google's questions, its AI Overviews and who covers each subtopic. */
+export type TopicBoard = "topic" | "links" | "questions" | "ai" | "subtopics";
 
 /** What a measured topic's board reads, once it's all there. */
 export type TopicReady = {
@@ -26,14 +26,14 @@ export type TopicReady = {
   topicKey: string;
   model: TopicsModel;
   detail: TopicDetail;
-  /** Your website's host, and every website compared that Visibility checked, yours first. */
+  /** Your website's host, and every website compared that Visibility checked and ranks in the topic, yours first. */
   own: string;
   hosts: string[];
   tracked: string[];
   colour: Record<string, string>;
 };
 
-const ICONS = { topic: Network, links: Network, questions: SearchIcon, ai: Lightbulb } as const;
+const ICONS = { topic: Network, links: Network, questions: SearchIcon, ai: Lightbulb, subtopics: Network } as const;
 
 /** The topic's key from the address, as `topicHref` wrote it. */
 function useTopicKey(): string {
@@ -65,7 +65,10 @@ export function TopicScreen({ board, children }: { board: TopicBoard; children: 
     );
   }
   const own = detail.build.sites[0]?.host ?? model.host;
-  const hosts = model.sites.length ? model.sites : detail.build.sites.map((site) => site.host);
+  // A tracked website that ranks for none of the topic's keywords is left out of every board: a row of noughts says
+  // nothing (Anthony, 9 December 2026, agreeing the Topics trims). Your own website always stays.
+  const rankedIn = (host: string) => (detail.topic.sites[detail.build.sites.findIndex((site) => site.host === host)]?.ranked ?? 0) > 0;
+  const hosts = (model.sites.length ? model.sites : detail.build.sites.map((site) => site.host)).filter((host) => host === own || rankedIn(host));
   const ready: TopicReady = { siteId, topicKey, model, detail, own, hosts, tracked: hosts.filter((host) => host !== own), colour: model.colour };
   const name = detail.topic.name;
   if (!detail.mapFailed && detail.topic.measured) return <div className="flex flex-col gap-6 pb-8">{children(ready)}</div>;

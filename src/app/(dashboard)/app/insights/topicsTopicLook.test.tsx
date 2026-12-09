@@ -9,6 +9,7 @@ import TopicPage from "./[siteId]/topics/[topicKey]/page";
 import TopicLinksPage from "./[siteId]/topics/[topicKey]/links/page";
 import TopicQuestionsPage from "./[siteId]/topics/[topicKey]/questions/page";
 import TopicAiOverviewsPage from "./[siteId]/topics/[topicKey]/ai-overviews/page";
+import TopicSubtopicsPage from "./[siteId]/topics/[topicKey]/subtopics/page";
 import { keywordHref, sitePageHref, sitePagesHref, subtopicHref, topicPartHref } from "./_components/topicHrefs";
 import { linkRows, partShare, planRows, splitAddresses, subtopicCover, type TopicDetail } from "./_components/topic/topicPageData";
 
@@ -147,7 +148,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("a measured topic's boards, as signed off on 6 December 2026", () => {
-  it("the topic's own page: figures, the seven parts, who covers each subtopic, what to do and the pages you need", async () => {
+  it("the topic's own page: figures, the seven parts, what to do and the pages you need", async () => {
     answer();
     const { container } = shown(<TopicPage />);
     await screen.findByRole("heading", { name: "App development" });
@@ -156,12 +157,33 @@ describe("a measured topic's boards, as signed off on 6 December 2026", () => {
     expect(screen.getByText("Checked between 27 November and 6 December")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Apps/ })).toHaveAttribute("href", "/app/insights/site_1/topics/group/apps");
     expect(screen.getByRole("link", { name: /Subtopics on page one/ })).toHaveTextContent("1 of 2");
+    // Who covers each subtopic is a page of its own, opened from this box (9 December 2026: one table a page).
+    expect(screen.getByRole("link", { name: /Subtopics on page one/ })).toHaveAttribute("href", topicPartHref(SITE, KEY, "subtopics"));
     expect(screen.getByRole("link", { name: /Keywords you rank for/ })).toHaveAttribute("href", topicPartHref(SITE, KEY, "keywords"));
     // A page no other page of yours in the topic links to (8 December 2026: "2 or fewer" counted every page of 3).
     expect(screen.getByRole("link", { name: /Your pages with no links in/ })).toHaveTextContent("1 of 3");
     expect(screen.getByRole("link", { name: /Your pages with no links in/ })).toHaveAttribute("href", `${topicPartHref(SITE, KEY, "links")}?show=noIn#links`);
     expect(screen.getByRole("link", { name: /AI Overviews quoting you/ })).toHaveAttribute("href", `${topicPartHref(SITE, KEY, "ai-overviews")}?show=you#overviews`);
     expect(screen.getByText("The seven parts of topical authority")).toBeInTheDocument();
+    expect(container.querySelector('[data-part="from-to-grid"]')).toBeNull();
+    // What to do: where you stand, then the steps, every page named in them a link.
+    expect(linkTo(`${A}/app-agency/`)).toContain(sitePageHref(SITE, KEY, A, "/app-agency/"));
+    expect(screen.getByRole("button", { name: /Catch up on your main page/ })).toHaveAttribute("aria-expanded", "true");
+    expect(linkTo("/hub/cost/")).toContain(sitePageHref(SITE, KEY, OWN, "/hub/cost/"));
+    // The pages you need: the target opens the brief, a new page's address too, and their page opens theirs.
+    const table = screen.getByRole("table");
+    expect(within(table).getByRole("link", { name: "app developers" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
+    expect(within(table).getByRole("link", { name: "/flutter/" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "flutter"));
+    expect(within(table).getByRole("link", { name: `${A}/app-agency/` })).toHaveAttribute("href", sitePageHref(SITE, KEY, A, "/app-agency/"));
+    await expectApprovedLook(container, PLAN, "topic", "Insights → Topical Authority → a topic");
+  });
+
+  it("who covers each subtopic, on a page of its own", async () => {
+    answer();
+    const { container } = shown(<TopicSubtopicsPage />);
+    await screen.findByRole("heading", { name: "Subtopics in App development" });
+    expect(screen.getByRole("link", { name: /App development/ })).toHaveAttribute("href", "/app/insights/site_1/topics/app-development");
+    expect(screen.getByText("Who covers each subtopic")).toBeInTheDocument();
     // Each square opens its subtopic's brief; the subtopic left out has no row.
     // Each subtopic's name opens its brief, and each website's its pages in the topic (8 December 2026).
     expect(within(container.querySelector<HTMLElement>('[data-part="from-to-grid"]')!).getByRole("link", { name: "Hiring app developers" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
@@ -179,16 +201,21 @@ describe("a measured topic's boards, as signed off on 6 December 2026", () => {
     fireEvent.mouseLeave(grid);
     expect(container.querySelector('[data-part="mouse-readout"]')).toBeNull();
     expect(screen.queryByText("App developer jobs")).not.toBeInTheDocument();
-    // What to do: where you stand, then the steps, every page named in them a link.
-    expect(linkTo(`${A}/app-agency/`)).toContain(sitePageHref(SITE, KEY, A, "/app-agency/"));
-    expect(screen.getByRole("button", { name: /Catch up on your main page/ })).toHaveAttribute("aria-expanded", "true");
-    expect(linkTo("/hub/cost/")).toContain(sitePageHref(SITE, KEY, OWN, "/hub/cost/"));
-    // The pages you need: the target opens the brief, a new page's address too, and their page opens theirs.
-    const table = screen.getByRole("table");
-    expect(within(table).getByRole("link", { name: "app developers" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "hire"));
-    expect(within(table).getByRole("link", { name: "/flutter/" })).toHaveAttribute("href", subtopicHref(SITE, KEY, "flutter"));
-    expect(within(table).getByRole("link", { name: `${A}/app-agency/` })).toHaveAttribute("href", sitePageHref(SITE, KEY, A, "/app-agency/"));
-    await expectApprovedLook(container, PLAN, "topic", "Insights → Topical Authority → a topic");
+    await expectApprovedLook(container, PLAN, "subtopics", "Insights → Topical Authority → a topic → its subtopics");
+  });
+
+  it("leaves out a box with no figure, and a tracked website that ranks for nothing in the topic", async () => {
+    const parts = (DETAIL.parts as Array<ReturnType<typeof part>>).map((row) => ({ ...row, ai: [0, 0] }));
+    answer({ ...DETAIL, topic: { ...TOPIC, sites: figures([3, 5, 0]) }, parts });
+    shown(<TopicPage />);
+    await screen.findByRole("heading", { name: "App development" });
+    expect(screen.queryByText("AI Overviews quoting you")).not.toBeInTheDocument();
+    cleanup();
+    shown(<TopicSubtopicsPage />);
+    await screen.findByRole("heading", { name: "Subtopics in App development" });
+    const grid = within(document.querySelector<HTMLElement>('[data-part="from-to-grid"]')!);
+    expect(grid.getByRole("link", { name: A })).toBeInTheDocument();
+    expect(grid.queryByRole("link", { name: B })).not.toBeInTheDocument();
   });
 
   it("the links between your pages in the topic", async () => {
@@ -309,7 +336,7 @@ describe("the frame round every Topics page (8 December 2026)", () => {
   it("draws the app's top bar, where the eye and the bell are, above the page", async () => {
     answer();
     shown(<TopicPage />);
-    expect(await screen.findByText("Who covers each subtopic")).toBeInTheDocument();
+    expect(await screen.findByText("The seven parts of topical authority")).toBeInTheDocument();
     expect(screen.getByTestId("top-bar")).toBeInTheDocument();
   });
 

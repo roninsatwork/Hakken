@@ -23268,6 +23268,10 @@
             "rest": "Altre pagine"
           }
         },
+        "subtopics": {
+          "title": "Sottoargomenti su {topic}",
+          "description": "Chi è nella prima pagina di Google per ogni sottoargomento."
+        },
         "questions": {
           "title": "Le domande di Google su {topic}",
           "description": "Le domande che Google mostra quando le persone cercano le parole chiave dell'argomento.",

@@ -17,7 +17,7 @@ const openingOf = (opening: GroupSiteOpening) => Object.entries(opening).filter(
 export const groupSiteHref = (siteId: Site, groupKey: string, host: string, opening: GroupSiteOpening = {}) => `${groupSitesHref(siteId, groupKey)}/site?host=${part(host)}${openingOf(opening)}`;
 /** A tracked website's page in a group, opening on its top 3 with `place`. */
 export const groupSitePageHref = (siteId: Site, groupKey: string, host: string, page: string, opening: Pick<GroupSiteOpening, "place"> = {}) => `${groupSitesHref(siteId, groupKey)}/page?host=${part(host)}&path=${part(page)}${openingOf(opening)}`;
-export const topicPartHref = (siteId: Site, topicKey: string, page: "links" | "questions" | "ai-overviews" | "pages" | "keywords" | "missing") => `${topicHref(siteId, topicKey)}/${page}`;
+export const topicPartHref = (siteId: Site, topicKey: string, page: "links" | "questions" | "ai-overviews" | "pages" | "keywords" | "missing" | "subtopics") => `${topicHref(siteId, topicKey)}/${page}`;
 /** A topic's pages with one website's ticked, as a keyword's "Who ranks for it" opens them. */
 export const sitePagesHref = (siteId: Site, topicKey: string, host: string) => `${topicPartHref(siteId, topicKey, "pages")}?site=${part(host)}`;
 export const subtopicHref = (siteId: Site, topicKey: string, subtopicKey: string) => `${topicHref(siteId, topicKey)}/subtopics/${part(subtopicKey)}`;

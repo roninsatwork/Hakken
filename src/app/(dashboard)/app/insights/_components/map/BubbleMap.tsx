@@ -9,6 +9,7 @@ import { pct } from "../TopicCells";
 import { groupHref, topicHref } from "../topicHrefs";
 import type { Topic, TopicsModel } from "../topicsModel";
 import { TopicReadout, partsOf } from "./TopicMapParts";
+import { TOP_TOPICS } from "./MindMap";
 
 /**
  * Way 2 of the topic map, the bubble map (the Topics canvas's `MoleculeMap`, signed off on 6 December 2026): each topic a
@@ -24,8 +25,11 @@ type Link = { a: number; b: number; shared: number; across?: boolean };
 
 export const MAP_H = 720;
 const LABELLED = 30;
-/** The topics drawn as balls: the most searched, or with the most keywords. The table lists every one. */
-export const DRAWN = 60;
+/**
+ * The topics drawn as balls: the most searched, or with the most keywords. The table lists every one. 15, as the mind
+ * map starts with (Anthony, 9 December 2026: 188 topics was too many to read); it drew 60 before.
+ */
+export const DRAWN = TOP_TOPICS;
 
 /** A repeatable random number, so the map is drawn the same each time it opens. */
 function seeded(seed: number) {

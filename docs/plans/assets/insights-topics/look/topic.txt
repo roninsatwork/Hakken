@@ -10,8 +10,6 @@ figures
   figure: Your pages with no links in →
   figure: AI Overviews quoting you →
 chart-card: The seven parts of topical authority
-chart-card: Who covers each subtopic
-from-to-grid
 settings-card: What to do
   step-list
 table: Target | Change | Address | Their page | Missed | Priority
