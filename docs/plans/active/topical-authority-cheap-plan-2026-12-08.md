@@ -154,3 +154,24 @@ $4.50, against $18.16. A month where most topics carry on costs far less. $1 isn
 
 **For him to decide:** whether the map, names and groups come back to the AI once per topic, carried on by rules after;
 whether briefs are written only when a page's brief is opened; and whether the writer uses a cheaper model.
+
+## Decided on 9 December 2026: groups are the main topics, and no subtopics
+
+Anthony, of the topic map: "i find this map very useful if we dropped the 3rd level". Then: "i think we delete the sub
+sub topics altogether and only create what to do for the main topics pages leaving the report shorter and we can go
+into more detail". Asked whether the main topics are the groups (Web design) or the topics (Web design agency), he
+answered "a", the groups, and "we need to update the canvas only to show the pages we are displaying too".
+
+What that means:
+
+- **No subtopics anywhere.** The map, a topic's page, its keywords, its pages, its questions and its AI Overviews lose
+  them. So do the two parts of topical authority that count them, Coverage and Depth. The subtopic pages and their
+  grid go.
+- **What to do is written for each group**, such as Web design, on the group's page: two lines on where it stands,
+  then the three steps worth most. Each step names a topic and the one page for it.
+- **Every topic is one page.** A topic's own page carries the brief for that page, written when the page is first
+  opened (built 9 December, uncommitted then: `convex/topicBriefAsk.ts`).
+- **Already done the same day:** the map shows groups and topics only (`MindMap.tsx`), and the map's subtopic read is
+  gone (`topicMapScreens.ts`).
+- **The canvas comes first.** The Topics canvas shows only the pages we'll display, for him to agree before the build
+  goes on.

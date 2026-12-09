@@ -101,6 +101,8 @@ type KeywordRow = {
   sc?: SearchConsoleFigures | null;
 };
 
+/** A big figure rounded to the thousand, as the writing guide asks: "about 531,000". */
+const roughly = (value: number) => (value >= 10_000 ? `about ${fmt(Math.round(value / 1000) * 1000)}` : fmt(value));
 const SITES = DATA.sites as string[];
 const TRACKED = SITES.slice(1);
 const TOPICS = DATA.topics as unknown as Topic[];
@@ -419,7 +421,8 @@ function subAsTopic(sub: SubFigures): Topic {
 
 /** The third level: a topic's subtopics, under it on the map. Only App development's are sorted for this drawing. */
 const subLeaves = (topic: Topic): Leaf[] => {
-  if (topic.id !== OPENED.id) return [];
+  // No subtopics on the map since 9 December 2026 ("i find this map very useful if we dropped the 3rd level").
+  if (topic.id !== OPENED.id || topic) return [];
   return SUBS.map((sub, at) => ({ sub: subAsTopic(sub), id: sub.id, parent: topic.id, last: at === SUBS.length - 1 }));
 };
 
@@ -462,7 +465,7 @@ function MindMap({ keep }: { keep: (topic: Topic) => boolean }) {
   const [open, setOpen] = useState<Set<string>>(() => new Set(biggest));
   const [whole, setWhole] = useState<Set<string>>(() => new Set());
   // App development's subtopics start open, to show the third level.
-  const [deep, setDeep] = useState<Set<string>>(() => new Set([OPENED.id]));
+  const [deep, setDeep] = useState<Set<string>>(() => new Set());
   const { hover, bind } = useHoverReadout<string>();
   const sides = layoutMind(open, whole, keep, deep);
   const subTopics = useMemo(() => new Map(SUBS.map((sub) => [`sub:${sub.id}`, subAsTopic(sub)])), []);
@@ -584,7 +587,7 @@ function MindMap({ keep }: { keep: (topic: Topic) => boolean }) {
                       }
                       const topic = leaf.topic;
                       const you = topic.sites[HOST];
-                      const hasSubs = topic.id === OPENED.id;
+                      const hasSubs = false;
                       const Arrow = deep.has(topic.id) ? ChevronDown : left ? ChevronLeft : ChevronRight;
                       return (
                         <div key={topic.id}>
@@ -1126,7 +1129,7 @@ function TopicsFigures() {
     <FigureRow columns={4}>
       <Figure emphasis label="Topics you rank in" value={fmt(ranks(HOST))} href="AllTopics.dc.html" detail={<RivalLine rival={rankRival} one="ranks" many="rank" rest={`in ${rankRival.value}`} />} />
       <Figure label="Topics you cover best" value={fmt(best(HOST))} href="AllTopics.dc.html" detail={<RivalLine rival={bestRival} one="covers" many="cover" rest={`${bestRival.value} best`} />} />
-      <Figure label="Missing keywords" value={fmt(missing)} href="AllTopics.dc.html" detail={`Searched ${fmt(missingVolume)} times a month`} />
+      <Figure label="Missing keywords" value={fmt(missing)} href="AllTopics.dc.html" detail={`Searched ${roughly(missingVolume)} times a month`} />
       <Figure label="Your pages that rank" value={fmt(PAGE_COUNTS.all[HOST])} href="YourPages.dc.html" detail={<RivalLine rival={pagesRival} one="has" many="have" rest={fmt(pagesRival.value)} />} />
     </FigureRow>
   );
@@ -1292,7 +1295,7 @@ function GroupPage() {
       <FigureRow columns={4}>
         <Figure emphasis label="You cover" value={pct(group.sites[HOST].share)} href="#topics" detail={`${top} covers ${pct(group.sites[top].share)}`} />
         <Figure label="Topics you rank in" value={fmt(ranks(HOST))} href="#topics" detail={<RivalLine rival={rankRival} one="ranks" many="rank" rest={`in ${rankRival.value}`} />} />
-        <Figure label="Missing keywords" value={fmt(group.missing)} href="#topics" detail={`Searched ${fmt(group.missingVolume)} times a month`} />
+        <Figure label="Missing keywords" value={fmt(group.missing)} href="#topics" detail={`Searched ${roughly(group.missingVolume)} times a month`} />
         <Figure label="Your pages that rank" value={fmt(group.sites[HOST].pages)} href="YourPages.dc.html" detail={<RivalLine rival={pagesRival} one="has" many="have" rest={fmt(pagesRival.value)} />} />
       </FigureRow>
       <CoverBars figures={group} />
@@ -1621,7 +1624,7 @@ const KEYWORD_SORTS: SiteSortColumns<KeywordRow, "keyword" | "volume" | "you" | 
   best: { value: (row) => row.leaderPosition, first: "asc" },
 };
 
-function TopicKeywords({ list = OPENED_ROWS, title = "Every keyword", filtered = true, last = "sub", id }: {
+function TopicKeywords({ list = OPENED_ROWS, title = "Every keyword", filtered = true, last = "page", id }: {
   list?: KeywordRow[];
   title?: string;
   filtered?: boolean;
@@ -2007,7 +2010,7 @@ function TopicPagesPage() {
         back={{ label: OPENED.name, href: "Topic.dc.html" }}
         icon={<FileText className="h-6 w-6 text-brand" />}
         title={`Pages in ${OPENED.name}`}
-        description={`Every page of yours and your tracked websites' that ranks for ${OPENED.name}'s keywords. Home pages are left out.`}
+        description={`Your pages and your tracked websites' pages that rank for ${OPENED.name}'s keywords. Home pages are left out.`}
         pills={<StatusLabel tone="success">{`Last checked ${COLLECTED}`}</StatusLabel>}
       />
       <SeesStandIn section="visibility" />
@@ -2019,14 +2022,12 @@ function TopicPagesPage() {
         rowKey={(row) => row.key}
         search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
         filters={<TickSelect align="end" changed={false} label="Website" everyWord="Every website" choices={SITES.map((host) => ({ key: host, label: named(host) }))} ticked={ticked} onChange={setTicked} />}
-        cardHeader={<TableBar footer={pager.footer} noun="pages" title="Pages" description="Most keywords first. A page ranking in many subtopics is a website's main page for the topic. Click a page to see its keywords." />}
+        cardHeader={<TableBar footer={pager.footer} noun="pages" title="Pages" description="Most keywords first. Click a page to see its keywords." />}
         empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No page matches that." }}
         footer={pager.footer}
         sort={tableSort}
         columns={[
           { key: "page", header: head("Page", "A page that ranks for this topic's keywords, on your website or a tracked one"), sortable: true, className: "w-[42%] max-w-0 min-w-[160px]", cell: (row) => <PageLink host={row.host} page={row.page} whole /> },
-          { key: "main", header: head("Subtopic", "The subtopic it ranks for the most keywords in"), className: NARROW, cell: (row) => { const sub = SUB_BY.get(row.main ?? ""); return sub ? <RecordLinkCell href={subHref(sub.id)}>{sub.short}</RecordLinkCell> : quietDash("Not in a subtopic"); } },
-          { key: "subs", header: head("Subtopics", `How many of the ${SUBS.length} subtopics it ranks in`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.subs)) },
           { key: "keywords", header: head("Keywords", `${OPENED.name}'s keywords it ranks for`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.keywords)) },
           { key: "best", header: head("Best", `Its best place on Google for ${OPENED.name}'s keywords`), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.best === null ? "–" : String(row.best), row.best === null) },
         ]}
@@ -2091,7 +2092,7 @@ function KeywordPage() {
         <Figure emphasis label="Your place" href="#who" value={row.you === null ? "–" : String(row.you)} detail={best ? `${best.host} is ${ordinal(best.place as number)}` : undefined} />
         <Figure label="Searches a month" href={row.you === null ? "TopicMissing.dc.html" : "TopicKeys.dc.html"} value={fmt(row.volume ?? 0)} detail="Estimated, for an average month" />
         <Figure label="In Search Console" href={row.sc ? "YourPage.dc.html" : "YourPages.dc.html"} value={row.sc ? ordinal(Math.round(row.sc.position)) : "–"} detail={row.sc ? oneLine(`Average, ${SC_DATES}`) : "Not shown in three months"} />
-        <Figure label="Subtopic" named value={sub.short} href={subHref(sub.id)} detail={`You rank for ${fmt(sub.ranked[HOST])} of its ${fmt(sub.rows.length)} keywords`} />
+        <Figure label="Topic" named value={OPENED.name} href="Topic.dc.html" detail={`You rank for ${fmt(OPENED_ROWS.filter((entry) => entry.you !== null).length)} of its ${fmt(OPENED_ROWS.length)} keywords`} />
       </FigureRow>
       <SiteChartCard
         title="Place over time"
@@ -2163,9 +2164,8 @@ function TrackedPagePage() {
         pills={<StatusLabel tone="success">{`Last checked ${COLLECTED}`}</StatusLabel>}
       />
       <SeesStandIn section="visibility" />
-      <FigureRow columns={4}>
+      <FigureRow columns={3}>
         <Figure emphasis label="Keywords it ranks for" value={fmt(rows.length)} href="#its-keywords" detail={`You rank for ${fmt(yours)} of them`} />
-        <Figure label="Subtopics it ranks in" value={fmt(subs)} href="#its-keywords" detail={`Of the ${SUBS.length} in ${OPENED.name}`} />
         <Figure label="Keywords it's first for" value={fmt(first)} href="#its-keywords" detail={`You're first for ${yourFirst === 0 ? "none" : fmt(yourFirst)} of its ${fmt(rows.length)}`} />
         <Figure label="Your page" named value={oneLine(nearest?.value ?? "–")} href={nearest ? "YourPage.dc.html" : undefined} detail={nearest ? `Ranks for ${fmt(nearest.count)} of the same keywords` : "None of your pages ranks for them"} />
       </FigureRow>
@@ -2193,7 +2193,6 @@ function TrackedPagePage() {
             { key: "volume", header: head("Volume", "Estimated searches a month"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.volume === null ? "–" : fmt(row.volume), row.volume === null) },
             { key: "its", header: head("Its place", "Where this page ranks on Google for the keyword"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(placeOf(row, learn.host) ?? "–")) },
             { key: "you", header: head("You", "Where you rank on Google for this keyword. – means you don't rank for it."), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.you === null ? "–" : String(row.you), row.you === null) },
-            { key: "sub", header: head("Subtopic", "The part of the topic it's in"), className: NARROW, cell: (row) => { const sub = SUB_BY.get(row.sub ?? ""); return sub ? <RecordLinkCell href={subHref(sub.id)}>{sub.short}</RecordLinkCell> : quietDash("Not in a subtopic"); } },
           ]}
         />
       </div>
@@ -2334,7 +2333,7 @@ function YourPagePage() {
         back={{ label: OPENED.name, href: "Topic.dc.html" }}
         icon={<FileText className="h-6 w-6 text-brand" />}
         title={`${HOST}${YOUR_PAGE}`}
-        description={`Your page for ${(SUB_BY.get(DRAWN_SUB) as SubFigures).name.toLowerCase()}, with every keyword it ranks for, its length and the links to it from your other pages.`}
+        description={`Your page for ${(SUB_BY.get(DRAWN_SUB) as SubFigures).name.toLowerCase()}. See every keyword it ranks for, how many words it has and the links to it from your other pages.`}
         pills={<StatusLabel tone="success">{`Last checked ${COLLECTED}`}</StatusLabel>}
       />
       <SeesStandIn section="visibility" />
@@ -2342,7 +2341,7 @@ function YourPagePage() {
         <Figure emphasis label="Keywords it ranks for" value={fmt(YOUR_ROWS.length)} href="#its-keywords" detail={`In the top three for ${fmt(top)}`} />
         <Figure label="Words" value={fmt(audit.words)} href="YourPages.dc.html" detail={`At the site audit on ${AUDITED}`} />
         <Figure label="Clicks from home" value={fmt(audit.depth)} href="YourPages.dc.html" detail={audit.depth === 1 ? "Your home page links to it" : "The fewest it takes"} />
-        <Figure label="Links in" value={fmt(audit.linksIn)} href="YourPages.dc.html" detail="From your other pages" />
+        <Figure label="Links in" value={fmt(audit.linksIn)} href="YourPages.dc.html" detail="From your other pages, menus too" />
       </FigureRow>
       <PlaceBands
         title="Its places and the tracked websites' best"
@@ -2449,13 +2448,16 @@ const PARTS: { key: PartKey; name: string; says: string }[] = [
   { key: "ai", name: "AI Overviews", says: "Google's AI Overviews for the topic's keywords that quote it" },
 ];
 
+/** Coverage and Depth counted subtopics, so they went with them on 9 December 2026. */
+const FIVE_PARTS = PARTS.filter((part) => part.key !== "coverage" && part.key !== "depth");
+
 function TaFigures() {
   const yours = TA_MEASURES[HOST];
   const ranked = TA_KEYWORDS.filter((row) => row.at[HOST]).length;
   return (
     <FigureRow columns={4}>
-      <Figure emphasis label="Subtopics on page one" value={ofText(yours.coverage)} href="#subtopics" />
-      <Figure label="Keywords you rank for" value={`${fmt(ranked)} of ${fmt(TA_KEYWORDS.length)}`} href="TopicKeys.dc.html" />
+      <Figure emphasis label="Keywords you rank for" value={`${fmt(ranked)} of ${fmt(TA_KEYWORDS.length)}`} href="TopicKeys.dc.html" />
+      <Figure label="Missing keywords" value={fmt(TA_KEYWORDS.length - ranked)} href="TopicMissing.dc.html" />
       <Figure label="Pages with 2 links or fewer" value={`${TA_LINKS.filter((row) => row.text <= 2).length} of ${TA_LINKS.length}`} href="TopicLinks.dc.html" />
       <Figure label="AI Overviews quoting you" value={ofText(yours.ai)} href="TopicAi.dc.html" />
     </FigureRow>
@@ -2464,16 +2466,16 @@ function TaFigures() {
 
 /** The seven parts, you beside each tracked website, each as a share with its count on hover. */
 function SevenParts() {
-  const data = PARTS.map((part) => ({ label: part.name, key: part.key, ...Object.fromEntries(SITES.map((host) => [host, partPct(TA_MEASURES[host][part.key])])) }));
+  const data = FIVE_PARTS.map((part) => ({ label: part.name, key: part.key, ...Object.fromEntries(SITES.map((host) => [host, partPct(TA_MEASURES[host][part.key])])) }));
   return (
-    <SiteChartCard title="The seven parts of topical authority" hint="How you and each tracked website do on each part, as a percentage. Hover a bar for what it counts." exportName={`${HOST}-${OPENED.id}-seven-parts`} enoughData dated={false}>
+    <SiteChartCard title="The five parts of topical authority" hint="How you and each tracked website do on each part, as a percentage. Hover a bar for what it counts." exportName={`${HOST}-${OPENED.id}-seven-parts`} enoughData dated={false}>
       <SiteBarChart
         data={data}
         named
         series={SITES.map((host) => ({ key: host, name: named(host), colour: COLOUR[host] }))}
         formatScale={(value) => `${value}%`}
         readout={({ row, heading }) => {
-          const part = PARTS.find((entry) => entry.key === row.key) as (typeof PARTS)[number];
+          const part = FIVE_PARTS.find((entry) => entry.key === row.key) as (typeof PARTS)[number];
           return (
             <ChartReadoutTable
               heading={heading}
@@ -2558,7 +2560,7 @@ const TOPIC_STEPS = taSteps([
   {
     title: "Answer the questions people ask Google",
     body: [
-      "Google lists 346 questions for this topic's keywords. [See every question](TopicQuestions.dc.html), with its subtopic.",
+      "Google lists 346 questions for this topic's keywords. [See every question](TopicQuestions.dc.html).",
       "11 are about building an app with AI, such as \"Can ChatGPT build me an app?\". You have no page on it in App development.",
       "Put the answer in the first two sentences under a heading, then the detail. That makes it easy for Google and AI to quote.",
     ],
@@ -2618,6 +2620,9 @@ function TaPlan() {
   );
 }
 
+/** The brief for the topic's one page. Drawn from the advice of 6 December, cut to the steps about that page. */
+const PAGE_BRIEF = [TOPIC_STEPS[2], TOPIC_STEPS[0], TOPIC_STEPS[5], TOPIC_STEPS[6], TOPIC_STEPS[7]];
+
 function GatheredTopicPage() {
   return (
     <RecordFrame>
@@ -2625,17 +2630,15 @@ function GatheredTopicPage() {
         back={{ label: OPENED.subject, href: "Group.dc.html" }}
         icon={<Network className="h-6 w-6 text-brand" />}
         title={OPENED.name}
-        description={`What to do to cover ${OPENED.name} fully, and who covers each part of it on Google.`}
+        description={`What to do to cover ${OPENED.name} fully, and who covers it on Google.`}
         pills={<StatusLabel tone="success">{`Last checked ${BOUGHT_ON}`}</StatusLabel>}
       />
       <SeesStandIn section="visibility" />
       <TaFigures />
       <SevenParts />
-      <TaCoverage />
-      <SettingsCard title="What to do">
-        <StepList steps={TOPIC_STEPS} />
+      <SettingsCard title="The brief for /mobile-app-developers/">
+        <StepList steps={PAGE_BRIEF} />
       </SettingsCard>
-      <TaPlan />
     </RecordFrame>
   );
 }
@@ -2718,14 +2721,13 @@ const SHORT_NAME: Record<string, string> = {
 
 function TopicQuestionsPage() {
   const subs = [...new Set(TA_QUESTIONS.map((row) => row.sub))].map((id) => TA_SUB.get(id) as TaSub).sort((a, b) => b.questions.length - a.questions.length);
-  const [ticked, setTicked] = useState<string[]>(subs.map((sub) => sub.id));
+  const edges = ["IN", "OUT"];
   const [search, setSearch, settled] = useSiteSearch();
   const matches = wordStartMatcher(settled.toLowerCase());
-  const rows = TA_QUESTIONS.filter((row) => ticked.includes(row.sub) && (!matches || matches(row.q)));
+  const rows = TA_QUESTIONS.filter((row) => edges.includes(row.edge) && (!matches || matches(row.q)));
   const pager = useSitePager(rows);
   const inEdge = TA_QUESTIONS.filter((row) => row.edge === "IN").length;
   const cost = TA_QUESTIONS.filter((row) => row.sub === "cost").length;
-  const bars = subs.map((sub) => ({ label: SHORT_NAME[sub.id] ?? sub.name, name: sub.name, value: sub.questions.length }));
   return (
     <RecordFrame>
       <DetailHeader
@@ -2736,35 +2738,16 @@ function TopicQuestionsPage() {
         pills={<StatusLabel tone="success">{`Last checked ${BOUGHT_ON}`}</StatusLabel>}
       />
       <SeesStandIn section="visibility" />
-      <FigureRow columns={4}>
-        <Figure emphasis label="Questions" value={fmt(TA_QUESTIONS.length)} href="#questions" />
-        <Figure label="In the topic" value={`${fmt(inEdge)} of ${fmt(TA_QUESTIONS.length)}`} href="#questions" />
-        <Figure label="About cost" value={`${fmt(cost)} of ${fmt(TA_QUESTIONS.length)}`} href="#questions" />
-        <Figure label="Left out" value={`${fmt(TA_QUESTIONS.length - inEdge)} of ${fmt(TA_QUESTIONS.length)}`} href="#questions" />
-      </FigureRow>
-      <SiteChartCard title="Questions in each subtopic" hint="Hover a bar for the subtopic's full name." exportName={`${HOST}-${OPENED.id}-questions`} enoughData dated={false}>
-        <SiteBarChart
-          data={bars}
-          named
-          series={[{ key: "value", name: "Questions", colour: CHART_SERIES_ORANGE }]}
-          labels={(value) => fmt(value)}
-          readout={({ row }) => (
-            <ChartReadoutTable heading={String(row.name)} columns={[{ key: "count", label: "Questions" }]} rows={[{ key: "value", name: "Questions", colour: CHART_SERIES_ORANGE, cells: { count: { text: fmt(Number(row.value)) } } }]} />
-          )}
-        />
-      </SiteChartCard>
       <div id="questions">
         <DataTable
           rows={pager.pageRows}
           rowKey={(row) => row.q}
           search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }}
-          filters={<TickSelect align="end" changed={false} label="Subtopic" everyWord="Every subtopic" choices={subs.map((sub) => ({ key: sub.id, label: sub.name }))} ticked={ticked} onChange={setTicked} />}
-          cardHeader={<TableBar footer={pager.footer} noun="questions" title="Every question" description="Shown under the most keywords first. Click a subtopic to open its brief." />}
+          cardHeader={<TableBar footer={pager.footer} noun="questions" title="Every question" description="The questions Google shows for the most keywords come first." />}
           empty={{ icon: <SearchIcon className="h-8 w-8 text-muted/30" />, label: "No question matches that." }}
           footer={pager.footer}
           columns={[
             { key: "q", header: head("Question", "A question Google shows under its results, in People also ask"), className: NAME_COLUMN, cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.q}>{row.q}</span> },
-            { key: "sub", header: head("Subtopic", "The part of the topic it's about"), className: NARROW, cell: (row) => <RecordLinkCell href={taHref(row.sub)}>{TA_SUB.get(row.sub)?.name ?? row.sub}</RecordLinkCell> },
             { key: "times", header: head("Keywords", "The topic's keywords Google showed it under"), align: "right", className: NARROW, cell: (row) => mono(fmt(row.times)) },
           ]}
         />
@@ -2817,7 +2800,6 @@ function TopicAiPage() {
           footer={pager.footer}
           columns={[
             { key: "keyword", header: head("Keyword", "A search people make on Google"), className: NAME_COLUMN, cell: (row) => <RecordLinkCell cut href="Keyword.dc.html">{row.search}</RecordLinkCell> },
-            { key: "sub", header: head("Subtopic", "The part of the topic it's in"), className: NARROW, cell: (row) => <RecordLinkCell href={taHref(row.sub)}>{TA_SUB.get(row.sub)?.name ?? row.sub}</RecordLinkCell> },
             { key: "volume", header: head("Volume", "Estimated searches a month"), align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
             { key: "you", header: head("Quotes you", "Whether the AI Overview quotes a page of yours"), className: NARROW, cell: (row) => (row.aiQuotes.includes(HOST) ? <StatusLabel tone="success">Yes</StatusLabel> : <StatusLabel tone="neutral">No</StatusLabel>) },
             { key: "tracked", header: head("Tracked", "How many of your tracked websites it quotes"), align: "right", className: NARROW, cell: (row) => mono(fmt(row.aiQuotes.filter((host) => host !== HOST).length), !row.aiQuotes.some((host) => host !== HOST)) },
@@ -3092,6 +3074,37 @@ const LIVE_TOPIC_SORTS: SiteSortColumns<Topic, "topic" | "volume" | "you" | "its
   missing: { value: (row) => row.missing, first: "desc" },
 };
 
+/**
+ * What to do for a group, since 9 December 2026 (Anthony: "only create what to do for the main topics pages leaving the
+ * report shorter"). Two lines on where it stands, then the three topics missing the most searches, each with the one
+ * page for it. A wireframe: the words are stand-ins, worked out by code from the figures on this page.
+ */
+function GroupAdvice() {
+  const group = L_GROUP;
+  const top = group.leader as string;
+  const steps: Step[] = [...L_TOPICS].filter((topic) => topic.leader && topic.sites[topic.leader].ranked > topic.sites[HOST].ranked).sort((a, b) => b.missingVolume - a.missingVolume).slice(0, 3).map((topic) => {
+    const lead = topic.leader as string;
+    const you = topic.sites[HOST];
+    return {
+      title: you.page ? `Add to ${you.page} for ${topic.name}` : `Make a page for ${topic.name}`,
+      body: [
+        `${lead} ranks for ${fmt(topic.sites[lead].ranked)} of its ${fmt(topic.searches)} keywords. You rank for ${you.ranked === 0 ? "none" : fmt(you.ranked)}.`,
+        `The ones you miss are searched ${roughly(topic.missingVolume)} times a month.`,
+        md(`[Open ${topic.name}](Topic.dc.html) for the brief for this page.`),
+      ],
+    };
+  });
+  return (
+    <SettingsCard title="What to do">
+      <div className="flex max-w-3xl flex-col gap-3 pb-3 text-[13px] leading-relaxed text-foreground/80">
+        <p>{`You cover ${pct(group.sites[HOST].share)} of ${WD}'s keywords. ${top} covers ${pct(group.sites[top].share)}.`}</p>
+        <p>{`You miss ${fmt(group.missing)} keywords a tracked website ranks for. These three topics miss the most searches.`}</p>
+      </div>
+      <StepList steps={steps} />
+    </SettingsCard>
+  );
+}
+
 function LiveGroupPage() {
   const [shown, setShown] = useState<string[]>([...STANDS]);
   const APP_STAND: Record<Stand, string> = { LEAD: "Topics you cover best", BEHIND: "Topics a tracked website covers better", NONE: "Topics you don't rank in" };
@@ -3119,10 +3132,11 @@ function LiveGroupPage() {
       <FigureRow columns={4}>
         <Figure emphasis label="You cover" value={pct(group.sites[HOST].share)} href="#topics" detail={`${top} covers ${pct(group.sites[top].share)}`} />
         <Figure label="Topics you rank in" value={fmt(ranks(HOST))} href="#topics" detail={<RivalLine rival={rankRival} one="ranks" many="rank" rest={`in ${rankRival.value}`} />} />
-        <Figure label="Missing keywords" value={fmt(group.missing)} href="#topics" detail={`Searched ${fmt(group.missingVolume)} times a month`} />
+        <Figure label="Missing keywords" value={fmt(group.missing)} href="#topics" detail={`Searched ${roughly(group.missingVolume)} times a month`} />
         <Figure label="Your pages that rank" value={fmt(group.sites[HOST].pages)} href="YourPages.dc.html" detail={<RivalLine rival={pagesRival} one="has" many="have" rest={fmt(pagesRival.value)} />} />
       </FigureRow>
       <LiveCoverBars />
+      <GroupAdvice />
       <div id="topics">
         <DataTable
           rows={pager.pageRows}

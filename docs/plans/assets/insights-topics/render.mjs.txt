@@ -3,23 +3,20 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-const require = createRequire("/Users/ants/Projects/Kakken/package.json");
+const require = createRequire("/Users/ants/Projects/Hakken/package.json");
 const { chromium } = require("playwright");
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
+const KIT = "/Users/ants/Projects/Hakken/docs/design/drawing-kit/build/kit.css";
 const [kitBlob, bundleBlob] = process.argv.slice(2);
 const BOARDS = [
   { view: "way1", file: "Main.dc.html", title: "Topics · Mind map picked" },
   { view: "way2", file: "Way2.dc.html", title: "Topics · Bubble map picked" },
-  { view: "group", file: "Group.dc.html", title: "A group's own page · drawn for Web design as the app has it today, with two new things. A new button, See each website's keywords and pages, sits on the chart Who covers these topics. Under the title, Checked between 26 September and 6 December takes the place of Last checked 6 December" },
-  { view: "topic", file: "Topic.dc.html", title: "A topic's own page · drawn for App development. Every topic opens one like it" },
+  { view: "group", file: "Group.dc.html", title: "A group's own page · drawn for Web design, with What to do for the group. A wireframe, so the words in What to do are stand-ins" },
+  { view: "topic", file: "Topic.dc.html", title: "A topic's own page · drawn for App development, with the brief for its one page. A wireframe, so the brief's words are stand-ins" },
   { view: "links", file: "TopicLinks.dc.html", title: "Links between your pages in a topic, opened from Pages with 2 links or fewer" },
-  { view: "questions", file: "TopicQuestions.dc.html", title: "Google's questions on a topic, opened from What to do and each brief" },
+  { view: "questions", file: "TopicQuestions.dc.html", title: "Google's questions on a topic, opened from the brief" },
   { view: "ai", file: "TopicAi.dc.html", title: "Google's AI Overviews on a topic, opened from AI Overviews quoting you" },
-  { view: "subtopic", file: "Subtopic.dc.html", title: "The brief for a page of yours to add to · drawn for Web apps. Each subtopic with a page of yours opens one like it" },
-  { view: "subtopic2", file: "Subtopic2.dc.html", title: "The brief for a new page · drawn for Flutter apps" },
-  { view: "subtopic3", file: "Subtopic3.dc.html", title: "The brief for a subtopic with no page for now · drawn for App developers in other UK cities" },
   { view: "pages", file: "TopicPages.dc.html", title: "Every website's pages in a topic, opened from Your pages in it" },
   { view: "keys", file: "TopicKeys.dc.html", title: "The keywords you rank for in a topic, opened from Keywords you rank for" },
   { view: "missing", file: "TopicMissing.dc.html", title: "The keywords you're missing in a topic, opened from Missing keywords" },
