@@ -4,7 +4,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { memberValidator, teamMember } from "./insightsTeam";
 import { closeRoleRun, lastMoved, ROLE_RUN_LIVE_MS } from "./roleRuns";
+import { CRAWL_ISSUES } from "./siteCrawl";
 import { insightsOn } from "./topicResults";
+import { englishWords } from "./utils/sees/serverWords";
 import { isTrackedHold } from "./utils/websitePairing";
 import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
 import { reportDates, reportRowValidator, SEO_REPORT_ROLE, seoReportBodyValidator } from "./utils/seoReportShape";
@@ -288,6 +290,33 @@ export const searchesJustBelowTop = internalQuery({
       .sort((a, b) => b.shown - a.shown)
       .slice(0, SEARCHES_TO_NAME)
       .map((row) => row.keyword);
+  },
+});
+
+/** The most problems the summary's steps may name, and the most rows read to pick them: one a check. */
+const PROBLEMS_TO_NAME = 3;
+/** Each is a part of `is_broken`, so naming it as well would name one problem twice. */
+const COUNTED_IN_BROKEN = new Set(["is_4xx_code", "is_5xx_code"]);
+const SEVERITY_FIRST = ["ERROR", "WARNING", "NOTICE"];
+
+/**
+ * The newest audit's worst problems by the names its screen gives them, the most serious first and then those on most
+ * pages, so a step says what to fix: "fix the 23 audit problems" named none (9 December 2026). Each comes with what it
+ * means: its name alone was copied as it stood, "fix secure pages linking to insecure ones".
+ */
+export const worstProblems = internalQuery({
+  args: { reportId: v.id("reports") },
+  returns: v.array(v.object({ problem: v.string(), means: v.string() })),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("reportRows").withIndex("by_report_part_at", (q) => q.eq("reportId", args.reportId).eq("row.part", "problems")).take(Object.keys(CRAWL_ISSUES).length);
+    const name = englishWords("sites.audit.checks");
+    const means = englishWords("sites.audit.explain");
+    const rank = (check: string) => SEVERITY_FIRST.indexOf(CRAWL_ISSUES[check]);
+    return rows
+      .flatMap((entry) => (entry.row.part === "problems" && CRAWL_ISSUES[entry.row.problem] && !COUNTED_IN_BROKEN.has(entry.row.problem) ? [entry.row] : []))
+      .sort((a, b) => rank(a.problem) - rank(b.problem) || b.pages - a.pages)
+      .slice(0, PROBLEMS_TO_NAME)
+      .map((row) => ({ problem: name(row.problem), means: means(row.problem) }));
   },
 });
 

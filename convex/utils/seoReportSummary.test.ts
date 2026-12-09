@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { assembleBody, EMPTY_ANALYTICS, EMPTY_SEARCH, reportDates, reportWeeks, type SeoReportBody } from "./seoReportShape";
-import { checkSummary, dayWords, periodDays, summaryDays, summaryFacts, summaryPrompt, type SummaryUpdate } from "./seoReportSummary";
+import { checkSummary, dayWords, fillSummary, periodDays, readerFaults, readerPrompt, readerSays, SEO_REPORT_FIXED, summaryAge, summaryDays, summaryFacts, summaryPrompt, withoutWrong, type CheckedSummary, type SummaryUpdate } from "./seoReportSummary";
 import type { Id } from "../_generated/dataModel";
 
 const dates = reportDates("2026-12-04");
@@ -67,7 +67,13 @@ describe("the figures the summary may name", () => {
     const values = summaryFacts(body).map((fact) => fact.value);
     for (const box of [1500, 1200, 40, 44, 420, 380]) expect(values).not.toContain(box);
     const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", summaryFacts(body), [])) as { theBoxesBesideYou: Record<string, string> };
-    expect(prompt.theBoxesBesideYou).toMatchObject({ visitsFromGoogleAndOtherSearchEngines: "up", conversions: "down", googleClicks: "up", namedInAiAnswers: "up" });
+    expect(prompt.theBoxesBesideYou).toMatchObject({
+      visitsFromGoogleAndOtherSearchEngines: "up, against the 30 days before",
+      conversions: "down, against the 30 days before",
+      googleClicks: "up, against the 30 days before",
+      // Two checks, never two spans of days.
+      answersFromAiAssistantsThatNameYou: "up at the newest check, against the check before it",
+    });
     // Nothing the writer is given says "organic", which it repeated on 9 December 2026.
     expect(JSON.stringify(prompt)).not.toMatch(/organic/i);
   });
@@ -87,11 +93,18 @@ describe("the figures the summary may name", () => {
     expect(facts.get("volatility.average")).toBe(4.1);
   });
 
-  it("names Volatility in plain words, never by its name", () => {
+  it("names Volatility as what it is: how far the website's own places moved", () => {
     for (const fact of summaryFacts(gathered()).filter((one) => one.key.startsWith("volatility."))) {
-      expect(fact.label).not.toMatch(/volatility/i);
-      expect(fact.label).toContain("Google's results moved");
+      expect(fact.label).not.toMatch(/volatility|results moved/i);
+      expect(fact.label).toContain("your places on Google moved");
     }
+  });
+
+  it("says what a Clarity error and a site audit's problem really count", () => {
+    const facts = new Map(summaryFacts(gathered()).map((fact) => [fact.key, fact]));
+    // Script errors alone, never clicks that did nothing or angry clicks (9 December 2026).
+    expect(facts.get("reading.broke.now")).toMatchObject({ reads: "5 visits where a page broke", label: "Visits where a page had an error, in Microsoft Clarity" });
+    expect(facts.get("health.problems")?.reads).toMatch(/kinds of problem$/);
   });
 
   it("names Search Console's figures by the days Search Console holds, not the report's", () => {
@@ -101,10 +114,9 @@ describe("the figures the summary may name", () => {
     const facts = new Map(summaryFacts(body).map((fact) => [fact.key, fact]));
     expect(facts.get("tracked.clicks.now")).toMatchObject({ from: "2026-11-02", to: "2026-12-01" });
     expect(facts.get("tracked.clicks.before")).toMatchObject({ from: "2026-10-03", to: "2026-11-01" });
-    expect(facts.get("tracked.clicks.change")?.label).toContain("compared with the 30 days before");
     expect(facts.get("pages.up")).toMatchObject({ from: "2026-11-02", to: "2026-12-01" });
     // Google Analytics keeps the report's own dates.
-    expect(facts.get("leads.rate")).toMatchObject({ from: dates.from, to: dates.to });
+    expect(facts.get("leads.topChannel")).toMatchObject({ from: dates.from, to: dates.to });
     const allowed = summaryDays(body, []);
     for (const day of ["2026-11-02", "2026-12-01", "2026-10-03", "2026-11-01"]) expect(allowed.has(dayWords(day))).toBe(true);
     const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", summaryFacts(body), [])) as { searchConsoleDays?: string };
@@ -125,24 +137,31 @@ describe("the figures the summary may name", () => {
     const facts = new Map(summaryFacts(gathered()).map((fact) => [fact.key, fact]));
     // Tracked pages' clicks fell from 100 to 90: 10%, said as a fall, never "-10%".
     expect(facts.get("tracked.clicks.change")).toMatchObject({ value: 10, unit: "percent" });
-    // Measured against the earlier dates, never "from" them, which read as a rise during them (8 December 2026).
-    expect(facts.get("tracked.clicks.change")?.label).toContain("how far it fell compared with the 30 days before");
-    expect(facts.get("quickWins.change")?.label).toContain("how far it rose compared with");
+    expect(facts.get("tracked.clicks.change")?.reads).toBe("10% fewer than the 30 days before");
+    expect(facts.get("quickWins.change")?.reads).toMatch(/% more than the 30 days before$/);
     // Site health from 95 to 96 is 1 point, not 1.1%.
     expect(facts.get("health.score.change")).toMatchObject({ value: 1, unit: "score" });
-    expect(facts.get("health.score.change")?.label).toContain("in points");
+    expect(facts.get("health.score.change")?.reads).toBe("1 point higher than the audit before");
   });
 
-  it("says the conversion rate is the whole website's, never one channel's", () => {
-    expect(summaryFacts(gathered()).find((fact) => fact.key === "leads.rate")?.label).toContain("whole website");
-  });
-
-  it("marks a count of one, so the model writes \"1 page\"", () => {
+  it("says nothing of tracked pages when none are tracked", () => {
     const body = gathered();
-    body.trackedPages.pages = 1;
-    const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", summaryFacts(body), [])) as { facts: Array<{ key: string; isOne?: boolean }> };
-    expect(prompt.facts.find((fact) => fact.key === "tracked.pages")?.isOne).toBe(true);
-    expect(prompt.facts.find((fact) => fact.key === "pages.up")?.isOne).toBeUndefined();
+    body.trackedPages.pages = 0;
+    expect(keysOf(body).filter((key) => key.startsWith("tracked."))).toEqual([]);
+  });
+
+  it("says a health score that didn't move is the same, and asks no one about questions never asked", () => {
+    const body = gathered();
+    body.siteHealth.score = { now: 69, before: 69 };
+    body.aiAnswers.questions = 0;
+    const facts = new Map(summaryFacts(body).map((fact) => [fact.key, fact]));
+    expect(facts.get("health.score.change")?.reads).toBe("the same as the audit before");
+    expect(facts.has("health.score.before")).toBe(false);
+    expect(facts.has("ai.questions")).toBe(false);
+  });
+
+  it("leaves out the conversion rate, which has nothing to be set against", () => {
+    expect(keysOf(gathered())).not.toContain("leads.rate");
   });
 
   it("names the assistant that named the website most as people write it", () => {
@@ -179,7 +198,7 @@ describe("checking the summary", () => {
   it("passes plain paragraphs that name every figure by its key, and fills them in", () => {
     const result = checkSummary({ paragraphs: good }, facts, days);
     expect(result.faults).toEqual([]);
-    expect(result.paragraphs?.[0]).toBe("From 4 November to 3 December, 12 pages got more clicks. Just 5 got fewer.");
+    expect(result.paragraphs?.[0]).toBe("From 4 November to 3 December, 12 pages got more clicks. Just 5 pages got fewer.");
   });
 
   it("sends back an answer with no paragraphs list", () => {
@@ -230,43 +249,9 @@ describe("checking the summary", () => {
     expect(faults).toContain("Paragraph 4 names 4 figures. Keep the 3 that matter most and say what they mean for the business.");
   });
 
-  it("sends back a tool's own name for a figure, and enquiries", () => {
-    const faults = checkSummary({ paragraphs: [...good.slice(0, 2), "Google's Volatility was high in November. Watch your pages.", "This can bring more enquiries. Keep going."] }, facts, days).faults;
-    expect(faults.some((fault) => fault.startsWith("Paragraph 3 says \"Volatility\"."))).toBe(true);
-    expect(faults.some((fault) => fault.startsWith("Paragraph 4 says \"enquiries\". Say conversions."))).toBe(true);
-  });
-
-  it("sends back \"your 1 tracked page\", and passes \"your 6 tracked pages\"", () => {
-    const body = gathered();
-    body.trackedPages.pages = 1;
-    const one = summaryFacts(body);
-    const said = (paragraph: string, from: typeof facts) => checkSummary({ paragraphs: [...good.slice(0, 3), paragraph] }, from, days).faults;
-    expect(said("Your [[tracked.pages]] tracked page got fewer clicks. Look at its title.", one).some((fault) => fault.includes("your [[tracked.pages]]"))).toBe(true);
-    expect(said("Your [[tracked.pages]] tracked pages got fewer clicks. Look at their titles.", facts)).toEqual([]);
-  });
-
-  it("sends back a change said as if it happened during the earlier dates, and passes one with \"than\"", () => {
-    const said = (paragraph: string) => checkSummary({ paragraphs: [...good.slice(0, 3), paragraph] }, facts, days).faults;
-    // Search Console's earlier dates start on 3 October in this report.
-    expect(said("That group rose by [[quickWins.change]] from 3 October to 1 November. Work on it next.").some((fault) => fault.includes("during the earlier dates"))).toBe(true);
-    expect(said("That group is [[quickWins.change]] bigger than from 3 October to 1 November. Work on it next.")).toEqual([]);
-  });
-
-  it("sends back a score with no scale, and passes one that says it", () => {
-    const said = (paragraph: string) => checkSummary({ paragraphs: [...good.slice(0, 3), paragraph] }, facts, days).faults;
-    expect(said("Google's results moved most on 10 November, reaching [[volatility.highest]]. Check your top pages.").some((fault) => fault.includes("no scale"))).toBe(true);
-    expect(said("Google's results moved most on 10 November, reaching [[volatility.highest]] out of 10. Check your top pages.")).toEqual([]);
-  });
-
-  it("sends back the newest audit's score said with dates, and passes it said at the newest audit", () => {
-    const said = (paragraph: string) => checkSummary({ paragraphs: [...good.slice(0, 3), paragraph] }, facts, days).faults;
-    expect(said("From 4 November to 3 December, your health score is [[health.score.now]] out of 100. Fix the worst problems.").some((fault) => fault.includes("newest check or audit"))).toBe(true);
-    expect(said("Your health score is [[health.score.now]] out of 100 at the newest audit. Fix the worst problems.")).toEqual([]);
-  });
-
-  it("sends back advice that names no place to work", () => {
-    const faults = checkSummary({ paragraphs: [...good.slice(0, 3), "Keep building helpful content. More people will find you."] }, facts, days).faults;
-    expect(faults.some((fault) => fault.includes("Say which page or searches to work on"))).toBe(true);
+  it("sends back enquiries, the one word it holds the writer to", () => {
+    const faults = checkSummary({ paragraphs: [...good.slice(0, 3), "This can bring more enquiries. Keep going."] }, facts, days).faults;
+    expect(faults).toEqual(["Paragraph 4 says \"enquiries\". Say conversions."]);
   });
 });
 
@@ -287,7 +272,7 @@ describe("where the summary's steps point", () => {
     const facts = new Map(summaryFacts(gathered()).map((fact) => [fact.key, fact]));
     expect(facts.get("health.score.now")).toMatchObject({ value: 96, label: expect.stringContaining("at the newest audit") });
     expect(facts.get("health.score.now")?.from).toBeUndefined();
-    expect(facts.get("health.score.change")).toMatchObject({ value: 1, unit: "score", label: expect.stringContaining("since the audit before") });
+    expect(facts.get("health.score.change")).toMatchObject({ value: 1, unit: "score", label: "How far the website health score moved since the audit before" });
   });
 
   it("lets the summary name the day Google's results moved most", () => {
@@ -295,65 +280,36 @@ describe("where the summary's steps point", () => {
   });
 });
 
-/**
- * The report's dates named once, then "these 30 days" (8 December 2026: "from 7 November to 6 December" beside "from 8
- * November to 7 December" read as a mistake), a small count said plainly, no sentence that only says something would
- * help, and the searches just below the top named.
- */
-describe("dates named once, plain counts, no filler and named searches", () => {
+describe("the report's dates, named once", () => {
   const body = gathered();
   const facts = summaryFacts(body);
   const days = summaryDays(body, []);
-  const checks = { periodDays: periodDays(body, []), searches: ["web design london", "ai agency"] };
+  const checks = { periodDays: periodDays(body, []) };
   const good = [
-    "From 4 November to 3 December, [[pages.up]] pages got more clicks. Just [[pages.down]] got fewer.",
-    "You now show for [[keywords.won]] new searches. You lost [[keywords.lost]] in these 30 days.",
-    "Google's results moved most on 10 November, at [[volatility.highest]] out of 10.",
+    "From 4 November to 3 December, [[pages.up]] got more clicks. Just [[pages.down]] got fewer.",
+    "You now show for [[keywords.won]] you didn't before. You lost [[keywords.lost]] in these 30 days.",
+    "Your places on Google moved most on 10 November, at [[volatility.highest]].",
     "Work on \"web design london\" and \"ai agency\", which sit just below Google's top spots.",
   ];
 
-  it("passes the dates in the first paragraph, an event's day anywhere and named searches", () => {
+  it("passes the dates in the first paragraph and an event's day anywhere", () => {
     expect(checkSummary({ paragraphs: good }, facts, days, checks).faults).toEqual([]);
   });
 
   it("sends back the report's dates named again after the first paragraph", () => {
-    const faults = checkSummary({ paragraphs: [good[0], "From 4 November to 3 December, you lost [[keywords.lost]] searches.", ...good.slice(2)] }, facts, days, checks).faults;
+    const faults = checkSummary({ paragraphs: [good[0], "From 4 November to 3 December, you lost [[keywords.lost]].", ...good.slice(2)] }, facts, days, checks).faults;
     expect(faults).toContain('Paragraph 2 names the report\'s dates again. Name them once, in the first sentence, then say "these 30 days" or "the 30 days before".');
   });
 
-  it("sends back a month left unnamed", () => {
-    const faults = checkSummary({ paragraphs: [...good.slice(0, 3), "You lost [[keywords.lost]] searches last month."] }, facts, days, checks).faults;
-    expect(faults).toContain('Paragraph 4 says "last month". Say "these 30 days" or "the 30 days before".');
-  });
-
-  it("sends back a sentence that only says something would help", () => {
-    const faults = checkSummary({ paragraphs: [...good, "More Google clicks could help you pass the sites above you."] }, facts, days, checks).faults;
-    expect(faults.some((fault) => fault.includes("only says something would help"))).toBe(true);
-  });
-
-  it("sends back the searches just below the top with none named", () => {
-    const faults = checkSummary({ paragraphs: [...good.slice(0, 3), "Work on the searches just below Google's top spots."] }, facts, days, checks).faults;
-    expect(faults.some((fault) => fault.includes("without saying which searches"))).toBe(true);
-  });
-
-  it("tells the writer which 30 days each fact is, never its dates, and marks a small count", () => {
-    const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", facts, [], ["web design london"])) as { searchesJustBelowTop: string[]; facts: Array<{ key: string; when: string; from?: string; isSmall?: boolean }> };
+  it("tells the writer what each figure reads, what it counts and which days it is for, never its dates", () => {
+    const prompt = JSON.parse(summaryPrompt(body, "example.co.uk", facts, [], ["web design london"])) as { searchesJustBelowTop: string[]; facts: Array<{ key: string; reads: string; what: string; when: string; from?: string }> };
     expect(prompt.searchesJustBelowTop).toEqual(["web design london"]);
     const byKey = new Map(prompt.facts.map((fact) => [fact.key, fact]));
     expect(byKey.get("tracked.clicks.now")?.when).toBe("these 30 days");
     expect(byKey.get("tracked.clicks.before")?.when).toBe("the 30 days before");
     expect(byKey.get("health.problems")?.when).toBe("at the newest check");
-    expect(byKey.get("volatility.highest")?.when).toBe("on the day it names");
-    expect(prompt.facts.find((fact) => fact.key === "leads.rate")).toMatchObject({ when: "these 30 days" });
-    // Conversions for every 100 visits, never a percentage: one visit can count more than once.
-    const rate = facts.find((fact) => fact.key === "leads.rate");
-    expect(rate?.unit).toBe("score");
-    expect(checkSummary({ paragraphs: [...good.slice(0, 3), "You got [[leads.rate]] conversions for every 100 visits."] }, facts, days, checks).paragraphs?.[3]).toBe("You got 2.7 conversions for every 100 visits.");
-    expect(prompt.facts.every((fact) => fact.from === undefined)).toBe(true);
-    // 5 pages fell: not small. A count under 5 is.
-    expect(byKey.get("pages.down")?.isSmall).toBeUndefined();
-    const fewer = JSON.parse(summaryPrompt(body, "example.co.uk", facts.map((fact) => (fact.key === "pages.down" ? { ...fact, value: 2 } : fact)), [])) as { facts: Array<{ key: string; isSmall?: boolean }> };
-    expect(fewer.facts.find((fact) => fact.key === "pages.down")?.isSmall).toBe(true);
+    expect(byKey.get("volatility.highest")).toMatchObject({ reads: "6.2 out of 10", when: "on the day it names" });
+    expect(prompt.facts.every((fact) => fact.from === undefined && fact.reads.length > 0)).toBe(true);
   });
 
   it("names as bounds the report's days and Search Console's, never a core update's", () => {
@@ -362,4 +318,98 @@ describe("dates named once, plain counts, no filler and named searches", () => {
     expect(bounds.has(dayWords("2026-12-01"))).toBe(true);
     expect(bounds.has(dayWords(dates.to))).toBe(false);
   });
+});
+
+/**
+ * A figure carries its own words, so what it counts can't be left off or twisted (Anthony, 9 December 2026: "why are you
+ * banning phraes thats not good").
+ */
+describe("a figure's own words", () => {
+  const body = gathered();
+  body.trackedPages.pages = 1;
+  const facts = new Map(summaryFacts(body).map((fact) => [fact.key, fact]));
+  const said = (text: string) => fillSummary(text, facts).text;
+
+  it("stand in for its key", () => {
+    expect(said("[[pages.up]] got more Google clicks.")).toBe("12 pages got more Google clicks.");
+    expect(said("Your health score is [[health.score.now]], [[health.score.change]].")).toBe("Your health score is 96 out of 100, 1 point higher than the audit before.");
+  });
+
+  it("are said once when the writer adds some of them too", () => {
+    expect(said("[[pages.up]] pages got more Google clicks.")).toBe("12 pages got more Google clicks.");
+    expect(said("You are number [[leaderboards.trafficPlace]] for visits.")).toBe("You are number 2 for visits.");
+    expect(said("It is [[health.score.now]] out of 100. Fix the rest.")).toBe("It is 96 out of 100. Fix the rest.");
+    expect(said("Clicks were [[tracked.clicks.change]] than the 30 days before.")).toBe("Clicks were 10% fewer than the 30 days before.");
+    expect(said("Look at [[pages.down]], pages that fell.")).toBe("Look at 5 pages, pages that fell.");
+  });
+
+  it("drop a count of one after \"your\"", () => {
+    expect(said("Your [[tracked.pages]] got fewer clicks.")).toBe("Your tracked page got fewer clicks.");
+    expect(said("You have [[tracked.pages]].")).toBe("You have 1 tracked page.");
+  });
+
+  it("say which keys weren't given", () => {
+    expect(fillSummary("Sales rose by [[sales.change]].", facts).missing).toEqual(["sales.change"]);
+  });
+});
+
+describe("the reading age, less the words the writer can't change", () => {
+  const pages = ["https://example.co.uk/blog/kapferer-brand-identity-prism", "https://example.co.uk/ai-agency"];
+
+  it("passes the plain paragraphs that were sent back on 9 December 2026", () => {
+    const opening = "From 9 November to 8 December, you had fewer Google clicks and fewer conversions than the 30 days before. Visits from Google and other search engines also fell.";
+    const steps = "Next, update your AI agency page and Kapferer brand identity prism page to win back clicks. Then work on pages for \"ai automation agency\" and \"ai development company\" to reach Google's top spots.";
+    for (const plain of [opening, steps]) expect(summaryAge(plain, pages)).toBeLessThanOrEqual(12);
+  });
+
+  it("still counts every other hard word, and a page name only when the page was given", () => {
+    expect(summaryAge("Organisational discoverability deteriorated considerably in November.", pages)).toBeGreaterThan(14);
+    const named = "Update your Kapferer brand identity prism page.";
+    expect(summaryAge(named, pages)!).toBeLessThan(summaryAge(named, [])!);
+  });
+});
+
+describe("the second reader", () => {
+  const body = gathered();
+  const facts = summaryFacts(body);
+  const paragraphs = [
+    "From 4 November to 3 December, [[pages.up]] got more clicks. Just [[pages.down]] got fewer.",
+    "You now show for [[keywords.won]] you didn't before.",
+    "You had trouble on [[reading.broke.now]]. They are easy to fix. Your health score is [[health.score.now]].",
+    "Your places on Google moved most on 10 November.",
+    "Work on \"web design london\" next.",
+  ];
+  const checked = checkSummary({ paragraphs }, facts, summaryDays(body, []));
+  const read = (...faults: Array<{ sentence: number; kind: string }>): CheckedSummary => ({ ...checked, read: readerFaults({ faults: faults.map((fault) => ({ ...fault, why: "It isn't so.", instead: "Say this." })) }, checked.paragraphs!)! });
+
+  it("is shown each sentence as the client would see it, with what its figures count", () => {
+    const prompt = JSON.parse(readerPrompt(summaryPrompt(body, "example.co.uk", facts, []), checked, facts)) as { whatTheWriterWasAsked: string; given: { facts: unknown[]; searchConsoleDays?: string }; sentences: Array<{ sentence: number; says: string; figures: Array<{ what: string; when: string }> }> };
+    expect(prompt.sentences[3]).toMatchObject({ sentence: 4, says: "You had trouble on 5 visits where a page broke.", figures: [{ what: "Visits where a page had an error, in Microsoft Clarity", when: "these 30 days" }] });
+    expect(prompt.sentences[4].figures).toEqual([]);
+    expect(prompt.given.facts).toHaveLength(facts.length);
+    // The report's dates, and never Search Console's own last day, which made it call them wrong.
+    expect(prompt.whatTheWriterWasAsked).toContain("4 November to 3 December");
+    expect(prompt.given.searchConsoleDays).toBeUndefined();
+  });
+
+  it("is held to the sentences it was shown, and says back what is wrong and what to say", () => {
+    expect(readerFaults({ text: "Fine." }, checked.paragraphs!)).toBeNull();
+    expect(readerFaults({ faults: [{ sentence: 40, kind: "untrue" }, { sentence: 1, kind: "dull" }, null] }, checked.paragraphs!)).toEqual([]);
+    expect(readerSays(read({ sentence: 3, kind: "unclear" }).read![0])).toBe('Paragraph 2 says "You now show for 30 searches you didn\'t before.", which is unclear. It isn\'t so. It could say: "Say this."');
+  });
+
+  it("has an untrue sentence cut after the last try, with one that points back to it, and keeps the rest", () => {
+    expect(withoutWrong(read({ sentence: 4, kind: "untrue" }))?.[2]).toBe("Your health score is 96 out of 100.");
+    expect(withoutWrong(read({ sentence: 7, kind: "untrue" }))).toHaveLength(4);
+    expect(withoutWrong(read({ sentence: 4, kind: "unclear" }))).toEqual(checked.paragraphs);
+  });
+
+  it("stops the report when the dates' sentence is untrue, or too little would be left", () => {
+    expect(withoutWrong(read({ sentence: 1, kind: "untrue" }))).toBeNull();
+    expect(withoutWrong(read({ sentence: 3, kind: "untrue" }, { sentence: 7, kind: "untrue" }))).toBeNull();
+  });
+});
+
+it("gives the writer ten rules, not one for every bad line seen", () => {
+  expect(SEO_REPORT_FIXED.split("\n")).toHaveLength(10);
 });

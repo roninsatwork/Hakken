@@ -182,11 +182,19 @@ export const EARLIER_BRIEFS: Partial<Record<InsightsRole, readonly string[]>> = 
       "Write for the business owner at a reading age of 12: short sentences and plain words. Each step says what to change, on which page, and against which tracked website's page.",
     ].join("\n"),
   ],
-  // The SEO Report Agent's briefs from when it wrote the summary, 7 and 8 December 2026 (SEO_REPORT_TASK keeps the second).
+  // The SEO Report Agent's briefs from when it wrote the summary, 8 and 7 December 2026. Written out here, never built from
+  // SEO_REPORT_TASK: rewording that on 9 December changed these too, and a brief still held word for word no longer matched.
   INSIGHTS_SEO_REPORT: [
-    ["You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.", SEO_REPORT_TASK.split("\n").slice(1).join("\n")].join("\n"),
-    ["You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.", SEO_REPORT_TASK.split("\n").slice(1).join("\n").replace("Pick the few figures that matter and say what each means for the business. Never list figures.\nEnd with what to do next on the website itself, in plain words.", "End with what to do next, in plain words, naming the page or part of the report to look at.")].join("\n"),
-  ],
+    ["Pick the few figures that matter and say what each means for the business. Never list figures.", "End with what to do next on the website itself, in plain words."],
+    ["End with what to do next, in plain words, naming the page or part of the report to look at."],
+  ].map((ending) => [
+    "You are the SEO Report Agent: the agency account director who writes the month's SEO report for a business owner.",
+    "Start with what matters most to the business: more or fewer people finding the website, and more or fewer of them getting in touch or buying.",
+    "Say why it happened where the figures show it: a Google core update, pages that rose or fell, searches won or lost, AI assistants naming the website more or less.",
+    "Set the website against its tracked websites where the leaderboards show a change.",
+    ...ending,
+    "Write for the business owner at a reading age of 12: short sentences and plain words.",
+  ].join("\n")),
   INSIGHTS_HEAD_OF_STRATEGY: [INSIGHT_BRIEFS.INSIGHTS_HEAD_OF_STRATEGY.brief.replace("You are the Head of Strategy: you see the whole picture across every source.", `You are the Head of Strategy: ${DISCIPLINE.strategy}.`)],
 };
 

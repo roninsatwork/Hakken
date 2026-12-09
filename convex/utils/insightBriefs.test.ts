@@ -33,8 +33,8 @@ describe("an Insights agent's brief", () => {
     expect(INSIGHT_BRIEFS.INSIGHTS_SEO_REPORT.brief).toMatch(/You write nothing/);
     expect(fixedRulesFor("INSIGHTS_SEO_REPORT")).toEqual([]);
     const head = fixedRulesFor("INSIGHTS_HEAD_OF_STRATEGY").find((rule) => rule.part === "seoReport")?.text ?? "";
-    expect(head).toContain("Never list figures");
-    expect(head).toContain("Never send the reader to a page");
+    expect(head).toContain("Pick the few figures that matter");
+    expect(head).toContain("Never send the reader to a part of this report");
     // Its briefs from when it wrote the summary, saved word for word, take the new one.
     expect(EARLIER_BRIEFS.INSIGHTS_SEO_REPORT).toHaveLength(2);
     // The 8 December wording, word for word as it was saved.

@@ -13,7 +13,7 @@ Overall: 100% of the 23 days built and proved on dev. Left for Anthony: read the
 
 | # | Step | State |
 | --- | --- | --- |
-| 1 | One checker | Built. `convex/utils/answerRules.ts` holds the rules the eye, the chat and the summary share: the scale, the newest check, conversions, tool names and steps that fit any website. The eye's checker (`seesAsk.ts`) and the summary's (`seoReportSummary.ts`) both call it. The summary keeps its own checks for what only it has, such as its paragraphs and its dates. |
+| 1 | One checker | Built. `convex/utils/answerRules.ts` holds the rules the eye, the chat and the summary share: the scale, the newest check, conversions, tool names and steps that fit any website (the summary's part changed on 9 December, below). The eye's checker (`seesAsk.ts`) and the summary's (`seoReportSummary.ts`) both call it. The summary keeps its own checks for what only it has, such as its paragraphs and its dates. |
 | 2 | The summary | Built. The Head of Strategy writes it (`seoReportRun.ts`), on the eye's words model, and Jev reads its steps. The SEO Report Agent gathers and writes nothing. If the Head is switched off, no summary is written and the run says so. |
 | 3 | The chat's figures checked | Built another way. With the words streaming in (A2) the model types its figures, so keys can't be used. The Editor instead reads every number in what the answer's tools read, the page it started on and the chat before it. It checks each number the answer typed against those, allowing for rounding, a share, a difference and a change in percent (`convex/utils/chatEditor.ts`). |
 | 4 | The chat through the team | Built. Code picks the specialist from the question's words, then the page it started on, then the Head of Strategy for a question about figures that names no subject (`convex/utils/chatTeam.ts`). A question about using Hakken, or with no figures in it, keeps the quick path (A1). The specialist's brief joins the chat's instructions. Once the answer is on screen the Editor checks it (`convex/chatEditor.ts`). A fault is written again once, and the rewrite replaces the answer only if it is better, with a line under it (A5). A visitor's chat on a client's website is never routed. |
@@ -25,6 +25,53 @@ Overall: 100% of the 23 days built and proved on dev. Left for Anthony: read the
 look at the eye's words. It doesn't. That was only in a code comment. Nothing in this build adds one: the Editor and
 Jev are the checks, for the eye, the chat and the summary alike. The table under "What happens today" and step 5 are
 read with that correction.
+
+## The summary's rules, done again (9 December 2026)
+
+Anthony, after four rounds on ronins.co.uk's summary: "why are you banning phraes thats not good". Each ban caught only
+the words seen last time (`2c0685d2`, `3d6465f2`, `e07397a1`). He approved this in their place:
+
+- **A fair reading age** (`summaryAge`). The aim stays 12. A search in quotes, a month, "conversions" and a page's own
+  name each count as one short word.
+- **Figures carry their own words** (`reads`, `fillSummary`). The phrase bans are gone from the summary. The eye and the
+  chat still check for "enquiries" and advice that fits any website, as they have no second reader.
+- **A second reader** (`READER_RULES`). A fresh ask marks each sentence that is untrue, unclear or of no use. A sentence
+  still called untrue after three tries is cut. If it's the first sentence, or too little is left, no report is written.
+- **10 rules, not 24** (`SEO_REPORT_FIXED`).
+
+Some labels we gave the writer were wrong, and are put right:
+
+| Figure | What the writer was told | What it counts |
+| --- | --- | --- |
+| Clarity's errors | Page errors, clicks that did nothing and angry clicks | Visits where a page had an error |
+| Volatility | How much Google's results moved | How much the website's own places moved |
+| Audit problems | Problems | Kinds of problem, each on one page or more |
+| AI assistants box | These 30 days against the 30 before | The newest check against the one before |
+| AI Overview place | How often Google's AI answers name you | How many searches have one that links to you |
+
+The conversion rate is left out, as the report has no earlier rate to set it against.
+
+**Proof on dev: the mark was missed.** The mark was 9 of 10 fresh summaries needing no change. Two each were written for
+ronins.co.uk, kordatackle.com, nec.ac.uk, morehandles.co.uk and conterraops.com, and every line was read against its
+figures. 5 of the 10 needed no change. They cost $1.75, and the trials and reader tests before them $0.91.
+
+| Summary | What was wrong |
+| --- | --- |
+| ronins.co.uk, first | "fix the … secure pages linking to insecure ones", a name copied from the audit |
+| nec.ac.uk, first | Says the A level courses page lost conversions. Only its clicks were given. The audit's name again |
+| morehandles.co.uk, first | Says broken pages can stop people "reaching your site". They stop them reaching those pages |
+| conterraops.com, first | "1 search just below Google's top three, including "contera"", when it is the only one |
+| conterraops.com, second | "69 out of 100, the same as 69 out of 100", and "plenty of room to grow your visibility" |
+
+- The second reader caught 28 of 30 known bad lines on their own and flagged none of 40 good ones. In the 10 real
+  summaries it passed every fault above. **It isn't strong enough yet.**
+- All 10 first drafts were sent back on reading age, most of them by less than a year.
+- Both morehandles.co.uk summaries left out its 2,638 pages Google has left out of its results. Nothing checks for a big
+  thing left unsaid.
+
+Since the 10 were written, each audit problem comes with its plain meaning, an unmoved health score reads "the same as
+the audit before", and questions never asked are left out. **Those three are tested in code, not on a real summary.**
+Left: a stronger second reader, then 10 more summaries.
 
 Read [insights-vision-2026-12-06.md](insights-vision-2026-12-06.md) and
 [docs/developer/what-hakken-sees-guide.md](../../developer/what-hakken-sees-guide.md) first.

@@ -11,9 +11,6 @@ import type { Fact } from "./insightFacts";
 /** A figure's key as the writers name it, "[[pages.up]]". */
 const FIGURE_KEY = /\[\[([^\]]+)\]\]/g;
 const YOUR_FIGURE = /\byour\s+\[\[([^\]]+)\]\]/gi;
-const CHANGE_KEY = /\[\[[^\]]+\.change\]\]/;
-const MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December";
-const DATE_RANGE = new RegExp(`\\b\\d{1,2} (?:${MONTHS}) to \\d{1,2} (?:${MONTHS})\\b`, "i");
 
 /** A score's scale, read from its label ("out of 10"); a change in points has none of its own. */
 export function scaleOf(fact: Pick<Fact, "key" | "unit" | "label">): string | null {
@@ -21,59 +18,37 @@ export function scaleOf(fact: Pick<Fact, "key" | "unit" | "label">): string | nu
   return /out of \d+/i.exec(fact.label)?.[0].toLowerCase() ?? null;
 }
 
-/** What to call conversions, as every writer is told it. `NEVER_WORDS` checks both halves. */
-export const CONVERSIONS_RULE = "A conversion is someone getting in touch or buying. Never write enquiries or inquiries, and never say people became conversions. Write \"you had fewer conversions\".";
+/** What to call conversions, as every writer is told it: the word Hakken uses everywhere. */
+export const CONVERSIONS_RULE = "A conversion is each time someone gets in touch or buys, as \"you had fewer conversions\". Never write enquiries or inquiries.";
 
-/**
- * Words no answer uses, whoever it's for. "Enquiries" is Conversions everywhere in Hakken; general advice names no
- * page, search or problem to work on, and fits any website.
- */
-const NEVER_WORDS: ReadonlyArray<{ pattern: RegExp; fix: string }> = [
-  { pattern: /\b(?:enquir|inquir)(?:y|ies)\b/i, fix: "Say conversions." },
-  // The summary of 8 December 2026: "Fewer people became conversions". A conversion is what someone does, not who they are.
-  { pattern: /\b(?:became|becom(?:e|es|ing)) (?:(?:more |fewer |[\d,.]+ )?conversions|a conversion)\b/i, fix: "People don't become conversions. Say there were more or fewer conversions." },
-  { pattern: /\b(?:helpful|quality|great|fresh|valuable|engaging) content\b|\bkeep up the good work\b|\bcontinue to monitor\b/i, fix: "Say which page or searches to work on, and what to change." },
-];
-
-/**
- * A tool's own name for a figure, which a business owner doesn't know. Only where the reader isn't on the page that
- * uses the word: Search Console's Volatility screen is called Volatility, so its eye may say it.
- */
-const TOOL_NAMES: ReadonlyArray<{ pattern: RegExp; fix: string }> = [
-  { pattern: /\bvolatility\b/i, fix: "Say what it means in plain words, as \"Google's results moved most on 10 November\"." },
-  { pattern: /\bdomain rank\b/i, fix: "Say what it means in plain words, as \"strength in Google's eyes\"." },
-  // The summary of 9 December 2026. Only beside a word for visits, so a shop's own "organic tea" is left alone.
-  { pattern: /\borganic (?:visit(?:or)?s?|traffic|search|clicks?|sessions?)\b/i, fix: "Say \"visits from Google and other search engines\"." },
-  { pattern: /\bdead[ -]clicks?\b/i, fix: "Say \"a click that did nothing\"." },
-];
-
-/** Plain words that break a rule, each fault said after its subject: "A sentence" or "Paragraph 2" and these words. */
-export function plainWordFaults(text: string, options: { toolNames?: boolean } = {}): string[] {
-  const faults: string[] = [];
-  for (const word of [...NEVER_WORDS, ...(options.toolNames ? TOOL_NAMES : [])]) {
-    const found = word.pattern.exec(text);
-    if (found) faults.push(`says "${found[0]}". ${word.fix}`);
-  }
-  return faults;
+/** Conversions called enquiries, said after its subject; null when they aren't. */
+export function conversionsFault(text: string): string | null {
+  const found = /\b(?:enquir|inquir)(?:y|ies)\b/i.exec(text);
+  return found ? `says "${found[0]}". Say conversions.` : null;
 }
 
-/** What the keyed rules need to know beyond the facts. */
-export type KeyedRuleOptions = {
-  /**
-   * The days the earlier dates start on, as the words name them ("8 October"). A change said "from" one of them, with
-   * no "than", reads as a change during those dates.
-   */
-  earlierStarts?: readonly string[];
-  /** A fact with no dates is how things stand at the newest check, so a sentence of them never names dates. */
-  datelessIsNewest?: boolean;
-};
+/** Advice that names no page, search or problem to work on, and fits any website. */
+const GENERAL_ADVICE = /\b(?:helpful|quality|great|fresh|valuable|engaging) content\b|\bkeep up the good work\b|\bcontinue to monitor\b/i;
 
 /**
- * The rules on keyed words, as the writer wrote them (keys and all): a score says its scale, "your" never comes before
- * a count of one, a change is said with "than", and a figure from the newest check is never given dates. Each fault is
- * said after its subject, as `plainWordFaults` are.
+ * Plain words that break a rule, each fault said after its subject: "A sentence" and these words. For the eye and the
+ * chat; the summary has a second reader for advice of no use (`seoReportSummary.ts`).
  */
-export function keyedFaults(keyed: string, facts: ReadonlyMap<string, Pick<Fact, "key" | "unit" | "label" | "value" | "from">>, options: KeyedRuleOptions = {}): string[] {
+export function plainWordFaults(text: string): string[] {
+  const conversions = conversionsFault(text);
+  const general = GENERAL_ADVICE.exec(text);
+  return [
+    ...(conversions ? [conversions] : []),
+    ...(general ? [`says "${general[0]}". Say which page or searches to work on, and what to change.`] : []),
+  ];
+}
+
+/**
+ * The rules on keyed words, as the eye's writers wrote them (keys and all): a score says its scale, and "your" never
+ * comes before a count of one. Each fault is said after its subject, as `plainWordFaults` are. The summary's figures
+ * carry their own words, so it needs neither.
+ */
+export function keyedFaults(keyed: string, facts: ReadonlyMap<string, Pick<Fact, "key" | "unit" | "label" | "value">>): string[] {
   const faults: string[] = [];
   for (const match of keyed.matchAll(FIGURE_KEY)) {
     const fact = facts.get(match[1]);
@@ -84,15 +59,6 @@ export function keyedFaults(keyed: string, facts: ReadonlyMap<string, Pick<Fact,
   }
   for (const match of keyed.matchAll(YOUR_FIGURE)) {
     if (facts.get(match[1])?.value === 1) faults.push(`writes "your [[${match[1]}]]", and it is 1. Write "your" and the thing, as "your tracked page".`);
-  }
-  for (const sentence of keyed.split(/(?<=[.!?])\s+/)) {
-    const named = [...sentence.matchAll(FIGURE_KEY)].map((match) => facts.get(match[1]));
-    if (options.datelessIsNewest && named.length > 0 && named.every((fact) => fact && !fact.from) && DATE_RANGE.test(sentence)) {
-      faults.push(`says "${sentence}" with dates, but its figures are from the newest check or audit. Say "at the newest check" or "at the newest audit".`);
-    }
-    if (!CHANGE_KEY.test(sentence) || /\bthan\b/i.test(sentence)) continue;
-    const during = (options.earlierStarts ?? []).find((day) => new RegExp(`\\bfrom ${day}\\b`, "i").test(sentence));
-    if (during) faults.push(`says "${sentence}", as if the change happened during the earlier dates. Write it with "than", as "more than from ${during} to …".`);
   }
   return faults;
 }
