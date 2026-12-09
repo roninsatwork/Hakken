@@ -7750,18 +7750,15 @@
     },
     "teachesAgents": {
       "label": "Insegna agli agenti",
-      "hint": "Ogni agente impara da questo articolo. Prima controlli tu cosa insegna.",
+      "hint": "Una volta pubblicato e salvato, ogni agente può imparare da questo articolo.",
       "why": {
         "NOT_PUBLISHED": "Insegna agli agenti quando è pubblicato.",
-        "TURNED_DOWN": "L'hai rifiutato. Modificalo e salva per controllarlo di nuovo.",
         "FAILED": "Non è stato possibile leggerlo. Salva per riprovare."
       },
       "state": {
         "NOT_PUBLISHED": "Non pubblicato",
         "READING": "In lettura",
-        "WAITING": "Ti aspetta",
         "LEARNT": "Imparato",
-        "TURNED_DOWN": "Rifiutato",
         "FAILED": "Non letto"
       },
       "agentPage": {

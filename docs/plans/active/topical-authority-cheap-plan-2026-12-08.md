@@ -115,9 +115,12 @@ Built on his "ok build it", with $3 to spend on real runs. Nothing is pushed.
 
 **Built:**
 
-- A "Teaches the agents" tick on Reading room articles. A ticked article goes to the global wiki, waiting for his
-  approval in Admin → AI → Knowledge. Each agent's menu has an Articles page listing them. The 5 Topical Authority
-  articles are ticked and waiting. None is approved.
+- A "Teaches the agents" tick on Reading room articles. A ticked article goes to the global wiki. Each agent's menu
+  has an Articles page listing them. The 5 Topical Authority articles are ticked.
+- **Changed 9 December 2026: the tick is the approval.** Anthony: "if we click the article to be added to wiki we
+  dont need a second step". A ticked article is learnt once it's read, with no review in AI → Knowledge. The 5
+  articles filed for review the night before were approved in place (`knowledgeTeaching.learnWaitingInternal`).
+  This replaces "review-first" above for ticked articles only; other global imports still wait for review.
 - Sorting, names, groups and subtopics by rules. Jev places doubtful keywords and checks every placed keyword is about
   the business (`seo.keyword-intent`, and the new `insights.keyword-topic`, switched on in dev for the try).
 - Depth counted in code from each main page's headings and words.

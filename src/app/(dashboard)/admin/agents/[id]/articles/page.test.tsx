@@ -18,7 +18,7 @@ vi.mock("next/navigation", async () => ({
 
 const ROWS = [
   { kind: "OURS", articleId: "article_1", title: "What topical authority is", fromName: "", words: 1240, state: "LEARNT" },
-  { kind: "WEB", articleId: "library_1", title: "Topical authority, explained", fromName: "Example", words: 3412, state: "WAITING" },
+  { kind: "WEB", articleId: "library_1", title: "Topical authority, explained", fromName: "Example", words: 3412, state: "READING" },
 ];
 
 const withRows = (rows: unknown[] | undefined) => {
@@ -56,7 +56,7 @@ describe("An agent's Articles page", () => {
     expect(within(ours).getByText("admin.teachesAgents.state.LEARNT")).toBeInTheDocument();
     const web = screen.getByText("Topical authority, explained").closest("tr") as HTMLElement;
     expect(within(web).getByText("Example")).toBeInTheDocument();
-    expect(within(web).getByText("admin.teachesAgents.state.WAITING").closest("a")).toHaveAttribute("href", "/admin/ai/knowledge/waiting");
+    expect(within(web).getByText("admin.teachesAgents.state.READING")).toBeInTheDocument();
   });
 
   it("opens each article's own page, ours and the web's", () => {

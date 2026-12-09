@@ -154,19 +154,19 @@ describe("Admin Knowledge articles", () => {
     await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ articleId: "article_1", teachesAgents: true })));
   });
 
-  it("says where a ticked article stands, and waiting opens the list where it is checked", () => {
+  it("says where a ticked article stands", () => {
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "knowledgeArticles:getArticle": { ...ARTICLE, teachesAgents: true, teaching: "WAITING" },
+      "knowledgeArticles:getArticle": { ...ARTICLE, teachesAgents: true, teaching: "LEARNT" },
       "news:getLeadForAdmin": LEAD,
       "topics:listTopicChoices": [],
     }));
     renderWithProviders(<ArticleEditor articleId={"article_1" as never} />);
 
     expect(screen.getByRole("checkbox", { name: "admin.teachesAgents.label" })).toBeChecked();
-    expect(screen.getByText("admin.teachesAgents.state.WAITING").closest("a")).toHaveAttribute("href", "/admin/ai/knowledge/waiting");
+    expect(screen.getByText("admin.teachesAgents.state.LEARNT")).toBeInTheDocument();
     // Unticked and not yet saved, it no longer says where the saved tick stands.
     fireEvent.click(screen.getByRole("checkbox", { name: "admin.teachesAgents.label" }));
-    expect(screen.queryByText("admin.teachesAgents.state.WAITING")).not.toBeInTheDocument();
+    expect(screen.queryByText("admin.teachesAgents.state.LEARNT")).not.toBeInTheDocument();
   });
 
   it("shows those that teach the agents, those that don't, or both, on the server", () => {

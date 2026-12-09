@@ -7750,18 +7750,15 @@
     },
     "teachesAgents": {
       "label": "Teaches the agents",
-      "hint": "Every agent learns from it. You check what it teaches them first.",
+      "hint": "Once it's published and saved, every agent can learn from it.",
       "why": {
         "NOT_PUBLISHED": "It teaches them once it's published.",
-        "TURNED_DOWN": "You turned it down. Change it and save to check it again.",
         "FAILED": "It couldn't be read. Save to try again."
       },
       "state": {
         "NOT_PUBLISHED": "Not published",
         "READING": "Reading it",
-        "WAITING": "Waiting for you",
         "LEARNT": "Learnt",
-        "TURNED_DOWN": "Turned down",
         "FAILED": "Couldn't be read"
       },
       "agentPage": {

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { internalMutation } from "./_generated/server";
 import { superAdminQuery } from "./tenantFunctions";
 import { eraseDocument, requeueKnowledgeDocument } from "./knowledge";
 import { buildKnowledgeDocumentRecord } from "./knowledgeService";
@@ -15,20 +16,22 @@ import { KNOWLEDGE_LIST_MAX } from "./knowledgeList";
  *
  * Ticked and published, the article's words are filed on the global wiki's
  * shelf as a document with no company and no agent, the same as a text
- * pasted in AI → Knowledge (`knowledge.saveManualText`). It is always marked
- * for review, so the Reviewer lists what it claims and nothing is written to
- * the wiki until the super admin approves it (`wikiReviews.ts`). Edited once
- * approved, the document is read again through the road every edited
- * document takes (`requeueKnowledgeDocument`, then the ready hook's
- * `refreshSourceNote`). Edited before it was approved, or after it was turned
- * down, it is filed afresh so the review shows the new words. Unticked,
+ * pasted in AI → Knowledge (`knowledge.saveManualText`). The tick is the
+ * approval (Anthony, 9 December 2026: "if we click the article to be added to
+ * wiki we don't need a second step"), so it isn't marked for review: the wiki
+ * learns from it once it's read. A document filed for review before that is
+ * approved in place when it's next saved, or by `learnWaitingInternal`.
+ * Edited once learnt, the document is read again through the road every
+ * edited document takes (`requeueKnowledgeDocument`, then the ready hook's
+ * `refreshSourceNote`). Edited while still waiting, or after it was turned
+ * down, it is filed afresh with the new words. Unticked,
  * taken back to a draft or deleted, the document goes through the delete
  * every document takes (`eraseDocument`), which takes what it taught out of
  * the wiki.
  */
 
 /** Where an article stands with the agents, for its page and the agent's page. */
-export const TEACHING_STATES = ["NOT_PUBLISHED", "READING", "WAITING", "LEARNT", "TURNED_DOWN", "FAILED"] as const;
+export const TEACHING_STATES = ["NOT_PUBLISHED", "READING", "LEARNT", "FAILED"] as const;
 export type TeachingState = (typeof TEACHING_STATES)[number];
 export const teachingStateValidator = v.union(...TEACHING_STATES.map((state) => v.literal(state)));
 
@@ -60,6 +63,26 @@ async function forget(ctx: MutationCtx, document: Doc<"knowledgeDocuments">, act
 }
 
 /**
+ * A document filed for review before the tick became the approval, approved
+ * as AI → Knowledge → Waiting would: its waiting review is marked approved by
+ * whoever filed it, and once read, the wiki learns from it.
+ */
+async function learnNow(ctx: MutationCtx, document: Doc<"knowledgeDocuments">): Promise<void> {
+  const now = Date.now();
+  for (const review of await reviewsOf(ctx, document._id)) {
+    if (review.status === "PENDING") await ctx.db.patch(review._id, { status: "APPROVED", decidedAt: now, decidedBy: document.createdBy });
+  }
+  await ctx.db.patch(document._id, { wikiReviewRequested: false });
+  // Still being read, the ready hook sends it to the Distiller now it isn't marked.
+  if (document.status === "ready") await ctx.scheduler.runAfter(0, internal.wikiDistillActions.distilNewDocument, { documentId: document._id });
+}
+
+/** A document that was turned down in review: kept, never taught, so it is filed afresh. */
+async function turnedDown(ctx: QueryCtx, documentId: Id<"knowledgeDocuments">): Promise<boolean> {
+  return (await reviewsOf(ctx, documentId)).some((review) => review.status === "REJECTED");
+}
+
+/**
  * Brings the global wiki's copy of an article in step with it. Returns the
  * document now standing for the article, or undefined when there is none,
  * for the caller to keep on the article.
@@ -79,8 +102,13 @@ export async function syncTeaching(
 
   if (document) {
     const failed = document.status === "failed";
-    if (!failed && document.title === title && (document.textContent ?? "") === text) return document._id;
-    if (!failed && approved(document)) {
+    const same = document.title === title && (document.textContent ?? "") === text;
+    if (!failed && same && approved(document)) return document._id;
+    if (!failed && same && !(await turnedDown(ctx, document._id))) {
+      await learnNow(ctx, document);
+      return document._id;
+    }
+    if (!failed && approved(document) && !(await turnedDown(ctx, document._id))) {
       await ctx.db.patch(document._id, { title, textContent: text });
       await requeueKnowledgeDocument(ctx, { ...document, title, textContent: text });
       return document._id;
@@ -102,8 +130,8 @@ export async function syncTeaching(
       createdAt: now,
       lastQueuedAt: now,
     }),
-    // Review-first, always: the super admin approves what it learnt before any agent reads it.
-    wikiReviewRequested: true,
+    // The tick is the approval: once read, the wiki learns from it.
+    wikiReviewRequested: false,
   });
   await ctx.scheduler.runAfter(0, internal.knowledgeActions.ingestDocument, { documentId });
   await ctx.db.insert("auditLogs", {
@@ -157,11 +185,7 @@ export async function teachingStateOf(
   if (!readable) return "NOT_PUBLISHED";
   const document = article.teachingDocumentId ? await ctx.db.get(article.teachingDocumentId) : null;
   if (!document || document.status === "failed") return "FAILED";
-  if (approved(document)) return "LEARNT";
-  const reviews = await reviewsOf(ctx, document._id);
-  if (reviews.some((review) => review.status === "REJECTED")) return "TURNED_DOWN";
-  if (reviews.some((review) => review.status === "PENDING")) return "WAITING";
-  return "READING";
+  return approved(document) && document.status === "ready" ? "LEARNT" : "READING";
 }
 
 const teachingRowValidator = v.object({
@@ -204,5 +228,26 @@ export const listTeachingArticles = superAdminQuery({
     return shown
       .filter((row): row is NonNullable<typeof row> => row !== null)
       .sort((left, right) => left.title.localeCompare(right.title, "en-GB"));
+  },
+});
+
+/**
+ * Approves every ticked article still waiting in review, filed before the tick
+ * became the approval (9 December 2026). Run once; safe to run again.
+ */
+export const learnWaitingInternal = internalMutation({
+  args: {},
+  returns: v.number(),
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("knowledgeList").withIndex("by_teaches_agents", (q) => q.eq("teachesAgents", true)).take(KNOWLEDGE_LIST_MAX);
+    let learnt = 0;
+    for (const row of rows) {
+      const article = row.knowledgeArticleId ? await ctx.db.get(row.knowledgeArticleId) : row.libraryArticleId ? await ctx.db.get(row.libraryArticleId) : null;
+      const document = article?.teachingDocumentId ? await ctx.db.get(article.teachingDocumentId) : null;
+      if (!document || document.status === "failed" || approved(document) || (await turnedDown(ctx, document._id))) continue;
+      await learnNow(ctx, document);
+      learnt += 1;
+    }
+    return learnt;
   },
 });

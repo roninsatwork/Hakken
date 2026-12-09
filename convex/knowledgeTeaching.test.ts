@@ -22,7 +22,7 @@ vi.mock("./vertexProviderService", async (importOriginal) => ({
 /**
  * Teaches the agents (topical-authority-cheap-plan-2026-12-08.md, "Agreed: the
  * Reading room knowledge is kept, learnt once"): a ticked, published Knowledge
- * article is filed on the global wiki's shelf for review; an edit refreshes it
+ * article is filed on the global wiki's shelf and learnt, no review; an edit refreshes it
  * the way any edited document is; unticked or deleted, the wiki forgets it.
  */
 
@@ -70,11 +70,10 @@ const scheduledFor = (t: ReturnType<typeof harness>, documentId: Id<"knowledgeDo
 const landIngestion = (t: ReturnType<typeof harness>, documentId: Id<"knowledgeDocuments">) =>
   t.mutation(internal.knowledge.saveChunksInternal, { documentId, chunks: [] });
 
-/** The super admin approves the waiting review, as AI → Knowledge → Waiting does. */
-async function approve(t: ReturnType<typeof harness>, superAdmin: ReturnType<ReturnType<typeof harness>["withIdentity"]>, documentId: Id<"knowledgeDocuments">) {
+/** A document filed for review before the tick became the approval (before 9 December 2026), its review waiting. */
+async function fileForReview(t: ReturnType<typeof harness>, documentId: Id<"knowledgeDocuments">) {
+  await t.run(async (ctx) => ctx.db.patch(documentId, { wikiReviewRequested: true }));
   await t.mutation(internal.wikiReviews.fileReviewInternal, { documentId, title: "Review", claimsJson: "[]" });
-  const [review] = await superAdmin.query(api.wikiReviews.listPendingReviewsForGlobal, {});
-  await superAdmin.mutation(api.wikiReviews.decideReviewForGlobal, { reviewId: review.reviewId, approve: true });
 }
 
 describe("Teaches the agents", () => {
@@ -85,24 +84,23 @@ describe("Teaches the agents", () => {
     vi.useRealTimers();
   });
 
-  test("ticked and published, an article of ours is filed on the global wiki's shelf for review first", async () => {
+  test("ticked and published, an article of ours is filed on the global wiki's shelf and learnt with no second step", async () => {
     const t = harness();
     const { superAdmin } = await people(t);
 
     const articleId = await superAdmin.mutation(api.knowledgeArticles.createArticle, { ...OURS, teachesAgents: true });
     const [document] = await globalDocuments(t);
-    expect(document).toMatchObject({ title: OURS.titleEn, textContent: OURS.bodyEn, status: "processing", wikiReviewRequested: true });
+    expect(document).toMatchObject({ title: OURS.titleEn, textContent: OURS.bodyEn, status: "processing", wikiReviewRequested: false });
     expect(await scheduledFor(t, document._id)).toEqual(["knowledgeActions:ingestDocument"]);
     expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teachesAgents: true, teaching: "READING" });
 
-    // Once read, the Reviewer prepares what it claims for a person. The Distiller waits for the approval.
+    // Once read, the Distiller learns from it straight away: the tick was the approval.
     await landIngestion(t, document._id);
     const booked = await scheduledFor(t, document._id);
-    expect(booked).toContain("wikiReviewActions:prepareReview");
-    expect(booked).not.toContain("wikiDistillActions:distilNewDocument");
-
-    await t.mutation(internal.wikiReviews.fileReviewInternal, { documentId: document._id, title: OURS.titleEn, claimsJson: "[]" });
-    expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teaching: "WAITING" });
+    expect(booked).toContain("wikiDistillActions:distilNewDocument");
+    expect(booked).not.toContain("wikiReviewActions:prepareReview");
+    expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teaching: "LEARNT" });
+    expect(await superAdmin.query(api.wikiReviews.listPendingReviewsForGlobal, {})).toEqual([]);
   });
 
   test("a draft teaches nothing until it is published, and an unticked article never does", async () => {
@@ -120,13 +118,12 @@ describe("Teaches the agents", () => {
     expect(await globalDocuments(t)).toHaveLength(1);
   });
 
-  test("edited once approved, the same document is read again through the refresh every edited document takes", async () => {
+  test("edited once learnt, the same document is read again through the refresh every edited document takes", async () => {
     const t = harness();
     const { superAdmin } = await people(t);
     const articleId = await superAdmin.mutation(api.knowledgeArticles.createArticle, { ...OURS, teachesAgents: true });
     const [document] = await globalDocuments(t);
     await landIngestion(t, document._id);
-    await approve(t, superAdmin, document._id);
     // The Distiller's claim, as its run would stamp it.
     await t.run(async (ctx) => ctx.db.patch(document._id, { wikiDistilledAt: Date.now() }));
     expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teaching: "LEARNT" });
@@ -140,42 +137,55 @@ describe("Teaches the agents", () => {
     expect(await scheduledFor(t, document._id)).toContain("wikiDistillActions:refreshSourceNote");
   });
 
-  test("edited before it is approved, it is filed again so the review shows the new words", async () => {
+  test("one filed for review before the tick was the approval is approved in place, by a save or by the one-off", async () => {
+    const t = harness();
+    const { superAdmin } = await people(t);
+    const articleId = await superAdmin.mutation(api.knowledgeArticles.createArticle, { ...OURS, teachesAgents: true });
+    const [document] = await globalDocuments(t);
+    await landIngestion(t, document._id);
+    await fileForReview(t, document._id);
+    expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teaching: "READING" });
+
+    expect(await t.mutation(internal.knowledgeTeaching.learnWaitingInternal, {})).toBe(1);
+    const [after] = await globalDocuments(t);
+    expect(after).toMatchObject({ _id: document._id, wikiReviewRequested: false });
+    expect(await scheduledFor(t, document._id)).toContain("wikiDistillActions:distilNewDocument");
+    expect(await superAdmin.query(api.wikiReviews.listPendingReviewsForGlobal, {})).toEqual([]);
+    expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teaching: "LEARNT" });
+    // Run again, there is nothing left to approve.
+    expect(await t.mutation(internal.knowledgeTeaching.learnWaitingInternal, {})).toBe(0);
+
+    // Another still waiting is approved by its next save, words unchanged.
+    const second = await superAdmin.mutation(api.knowledgeArticles.createArticle, { ...OURS, titleEn: "Second", teachesAgents: true });
+    const secondDocument = (await globalDocuments(t)).find((row) => row.title === "Second")!;
+    await landIngestion(t, secondDocument._id);
+    await fileForReview(t, secondDocument._id);
+    await superAdmin.mutation(api.knowledgeArticles.updateArticle, { articleId: second, ...OURS, titleEn: "Second" });
+    expect((await globalDocuments(t)).find((row) => row.title === "Second")).toMatchObject({ _id: secondDocument._id, wikiReviewRequested: false });
+  });
+
+  test("edited while still waiting, or once turned down, it is filed afresh with the new words and learnt", async () => {
     const t = harness();
     const { superAdmin } = await people(t);
     const articleId = await superAdmin.mutation(api.knowledgeArticles.createArticle, { ...OURS, teachesAgents: true });
     const [first] = await globalDocuments(t);
     await landIngestion(t, first._id);
-    await t.mutation(internal.wikiReviews.fileReviewInternal, { documentId: first._id, title: OURS.titleEn, claimsJson: "[]" });
+    await fileForReview(t, first._id);
+    const [review] = await superAdmin.query(api.wikiReviews.listPendingReviewsForGlobal, {});
+    await superAdmin.mutation(api.wikiReviews.decideReviewForGlobal, { reviewId: review.reviewId, approve: false });
 
-    await superAdmin.mutation(api.knowledgeArticles.updateArticle, { articleId, ...OURS, bodyEn: "New words." });
+    // Turned down, the one-off leaves it alone: only a save files it again.
+    expect(await t.mutation(internal.knowledgeTeaching.learnWaitingInternal, {})).toBe(0);
+
+    await superAdmin.mutation(api.knowledgeArticles.updateArticle, { articleId, ...OURS, bodyEn: "Better words." });
     const documents = await globalDocuments(t);
     expect(documents).toHaveLength(1);
     expect(documents[0]._id).not.toBe(first._id);
-    expect(documents[0]).toMatchObject({ textContent: "New words.", wikiReviewRequested: true });
-    // The old review leaves the waiting list with its document.
-    expect(await superAdmin.query(api.wikiReviews.listPendingReviewsForGlobal, {})).toEqual([]);
+    expect(documents[0]).toMatchObject({ textContent: "Better words.", wikiReviewRequested: false });
 
     // Saved again unchanged, nothing is filed twice.
-    await superAdmin.mutation(api.knowledgeArticles.updateArticle, { articleId, ...OURS, bodyEn: "New words." });
-    expect((await globalDocuments(t)).map((document) => document._id)).toEqual([documents[0]._id]);
-  });
-
-  test("turned down in review, it says so, and a change files it for review again", async () => {
-    const t = harness();
-    const { superAdmin } = await people(t);
-    const articleId = await superAdmin.mutation(api.knowledgeArticles.createArticle, { ...OURS, teachesAgents: true });
-    const [first] = await globalDocuments(t);
-    await landIngestion(t, first._id);
-    await t.mutation(internal.wikiReviews.fileReviewInternal, { documentId: first._id, title: OURS.titleEn, claimsJson: "[]" });
-    const [review] = await superAdmin.query(api.wikiReviews.listPendingReviewsForGlobal, {});
-    await superAdmin.mutation(api.wikiReviews.decideReviewForGlobal, { reviewId: review.reviewId, approve: false });
-    expect(await superAdmin.query(api.knowledgeArticles.getArticle, { articleId })).toMatchObject({ teaching: "TURNED_DOWN" });
-
     await superAdmin.mutation(api.knowledgeArticles.updateArticle, { articleId, ...OURS, bodyEn: "Better words." });
-    const [again] = await globalDocuments(t);
-    expect(again._id).not.toBe(first._id);
-    expect(again).toMatchObject({ textContent: "Better words.", wikiReviewRequested: true });
+    expect((await globalDocuments(t)).map((document) => document._id)).toEqual([documents[0]._id]);
   });
 
   test("unticked, taken back to a draft or deleted, the wiki forgets it through the delete every document takes", async () => {
@@ -205,7 +215,7 @@ describe("Teaches the agents", () => {
     const { superAdmin } = await people(t);
     const articleId = await superAdmin.mutation(api.libraryArticles.createArticle, { ...WEB, teachesAgents: true });
     const [document] = await globalDocuments(t);
-    expect(document).toMatchObject({ title: WEB.title, textContent: WEB.body, wikiReviewRequested: true });
+    expect(document).toMatchObject({ title: WEB.title, textContent: WEB.body, wikiReviewRequested: false });
 
     await superAdmin.mutation(api.libraryArticles.updateArticle, { articleId, ...WEB, description: "Changed details only." });
     expect(await superAdmin.query(api.libraryArticles.getArticle, { articleId })).toMatchObject({ teachesAgents: true, teaching: "READING" });
