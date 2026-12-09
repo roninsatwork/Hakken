@@ -1,5 +1,5 @@
 import type { InsightsRole } from "./agentRoles";
-import { SCALE_RULE, YOUR_ONE_RULE } from "./answerRules";
+import { CONVERSIONS_RULE, SCALE_RULE, YOUR_ONE_RULE } from "./answerRules";
 import { MODEL_ENGINES } from "../seoAiEngines";
 
 /** The AI assistants a company's questions are asked of, by name, as the AI visibility specialist's words. */
@@ -72,7 +72,7 @@ export const CHAT_TEAM_RULES = [
   "Every figure you give must be one you read with your tools in this conversation, or one on the page it started on, as it was read. Never work a figure out yourself, round it differently or guess one: the Editor checks every number against what was read, and a figure it can't find is put right after you've answered.",
   "Say what the figures show, and offer a reason only as a possibility.",
   "Every step to take names where: a page, a group of searches or a problem to fix. Never give general advice such as \"keep building helpful content\".",
-  "Call people getting in touch or buying conversions. Never write enquiries or inquiries.",
+  CONVERSIONS_RULE,
   SCALE_RULE.replace(": write its key, then the scale", ""),
   YOUR_ONE_RULE,
 ].join("\n");

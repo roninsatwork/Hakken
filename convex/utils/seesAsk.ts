@@ -3,7 +3,7 @@ import type { InsightsRole } from "./agentRoles";
 import { ANALYTICS_READ } from "./agentTools";
 import { fillFacts, namedFacts, type Fact } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
-import { keyedFaults, plainWordFaults, SCALE_RULE, YOUR_ONE_RULE } from "./answerRules";
+import { CONVERSIONS_RULE, keyedFaults, plainWordFaults, SCALE_RULE, YOUR_ONE_RULE } from "./answerRules";
 import { seesScreenFor, sourceOfSection } from "./sees/screens";
 import { beforeOf } from "../searchConsoleDays";
 import { isCalendarPeriod, periodBounds, ukDay } from "./calendarPeriods";
@@ -186,6 +186,7 @@ export const SEES_FORMAT = [
   "The most useful thing first: what a client would act on, never what did not happen.",
   // The platform's word (Anthony, GA19, 2026-10-09), though some screens' own figures still say enquiries.
   "Call them conversions, never enquiries, even where the page's figures say enquiries.",
+  CONVERSIONS_RULE,
   // The rules every Ask Hakken answer keeps (answerRules.ts, 8 December 2026).
   SCALE_RULE,
   YOUR_ONE_RULE,

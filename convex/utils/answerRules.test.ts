@@ -51,6 +51,14 @@ describe("the rules every Ask Hakken answer keeps", () => {
     expect(keyedFaults(dated, byKey)).toEqual([]);
   });
 
+  test("people never become conversions, in any form; conversions themselves are said plainly", () => {
+    for (const words of ["Fewer people became conversions.", "More visits become conversions.", "One visitor became a conversion.", "They are becoming fewer conversions."]) {
+      expect(plainWordFaults(words)[0]).toContain("People don't become conversions");
+    }
+    expect(plainWordFaults("You had fewer conversions than the 30 days before.")).toEqual([]);
+    expect(plainWordFaults("Conversions became more common on phones.")).toEqual([]);
+  });
+
   test("no answer says enquiries or gives advice that fits any website; a tool's own names only where asked", () => {
     expect(plainWordFaults("This can bring more enquiries.")).toEqual(["says \"enquiries\". Say conversions."]);
     expect(plainWordFaults("Keep building helpful content.")[0]).toContain("Say which page or searches to work on");

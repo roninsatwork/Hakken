@@ -21,12 +21,17 @@ export function scaleOf(fact: Pick<Fact, "key" | "unit" | "label">): string | nu
   return /out of \d+/i.exec(fact.label)?.[0].toLowerCase() ?? null;
 }
 
+/** What to call conversions, as every writer is told it. `NEVER_WORDS` checks both halves. */
+export const CONVERSIONS_RULE = "A conversion is someone getting in touch or buying. Never write enquiries or inquiries, and never say people became conversions. Write \"you had fewer conversions\".";
+
 /**
  * Words no answer uses, whoever it's for. "Enquiries" is Conversions everywhere in Hakken; general advice names no
  * page, search or problem to work on, and fits any website.
  */
 const NEVER_WORDS: ReadonlyArray<{ pattern: RegExp; fix: string }> = [
   { pattern: /\b(?:enquir|inquir)(?:y|ies)\b/i, fix: "Say conversions." },
+  // The summary of 8 December 2026: "Fewer people became conversions". A conversion is what someone does, not who they are.
+  { pattern: /\b(?:became|becom(?:e|es|ing)) (?:(?:more |fewer |[\d,.]+ )?conversions|a conversion)\b/i, fix: "People don't become conversions. Say there were more or fewer conversions." },
   { pattern: /\b(?:helpful|quality|great|fresh|valuable|engaging) content\b|\bkeep up the good work\b|\bcontinue to monitor\b/i, fix: "Say which page or searches to work on, and what to change." },
 ];
 

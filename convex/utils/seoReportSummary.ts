@@ -1,7 +1,7 @@
 import type { Fact } from "./insightFacts";
 import { factsByKey, fillFacts } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
-import { keyedFaults, plainWordFaults } from "./answerRules";
+import { CONVERSIONS_RULE, keyedFaults, plainWordFaults } from "./answerRules";
 import { MOST_READING_AGE, readingAge, writingFaults } from "./writingRules";
 import { searchConsoleDates, type NowBefore, type SeoReportBody } from "./seoReportShape";
 import { AI_ENGINE_NAMES, type AiEngine } from "../seoAiEngines";
@@ -64,7 +64,7 @@ export const SEO_REPORT_FIXED = [
   "A change key is how far a figure moved between the 30 days before and these. Write it with \"than\", as \"[[quickWins.change]] more than the 30 days before\". Never \"rose by [[quickWins.change]] in the 30 days before\", which says it rose during those days.",
   `Don't list figures. Use at most ${MOST_FIGURES} in a paragraph, and say what they mean for the business: more or fewer people finding the website, getting in touch or buying.`,
   "Never use a tool's own name for a figure, such as Volatility or Domain rank. Say what it means in plain words, as \"Google's results moved most on 10 November\".",
-  "Call people getting in touch or buying conversions. Never write enquiries or inquiries.",
+  CONVERSIONS_RULE,
   "Never write a count of one after \"your\". Write \"your tracked page\", never \"your 1 tracked page\".",
   "A score says its scale, as \"[[volatility.highest]] out of 10\" or \"[[health.score.now]] out of 100\".",
   "A fact with no from and to is how things stand at the newest check or audit. Say it that way, as \"at the newest audit\", never with dates.",
