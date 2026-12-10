@@ -1,0 +1,372 @@
+// Settings → Your websites → a website → Key topics (Anthony, 10 December 2026: "should we have a screen on the setting
+// section for the users of a website to add their key topics in for us as part of the setup", then "Yes, draw it"). A
+// wireframe: nothing here is built. Ronins' six are his. What each covers, and the nine filled in, are stand-ins.
+// Anthony, the same day: "can we add a button to auto fill out these from the website - be it services or products as
+// well as a manual entry". Add topics from your website reads the pages Hakken already knows are services, products or
+// product categories (PAGE_TYPES), and nothing is added until it's ticked and pressed. The shop's topics are stand-ins.
+// Every board is the same small working page opened on a different screen, so each row, button and back link works.
+import "./opening";
+import { useEffect, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { Network, Pencil, Plus, ScanSearch, Sparkles, Trash2 } from "lucide-react";
+import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FieldLabel, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { Button } from "@/src/ui/components/screens/Button";
+import { SaveAction } from "@/src/ui/components/screens/SaveControls";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { Shell } from "./frame";
+
+const HOST = "ronins.co.uk";
+type Topic = { id: string; name: string; covers: string };
+const SIX: Topic[] = [
+  { id: "websites", name: "Websites", covers: "Web design, web development, WordPress and Shopify" },
+  { id: "ux", name: "UX", covers: "UX and UI design, user testing and conversion rate" },
+  { id: "apps", name: "Apps", covers: "Mobile apps, web apps and bespoke software" },
+  { id: "ai", name: "AI", covers: "AI consultancy, AI development, automation and chatbots" },
+  { id: "brand", name: "Brand", covers: "Branding, brand identity, logos and graphic design" },
+  { id: "consultancy", name: "Consultancy", covers: "Digital strategy, venture studio, SEO and marketing" },
+];
+// "these topics and sub topics are exactly correct" (Anthony, 10 December). Names of services: never reword them.
+const SUGGESTED: Topic[] = [
+  { id: "ai", name: "AI", covers: "AI consultancy, AI development, automation and chatbots" },
+  { id: "branding", name: "Branding", covers: "Brand identity, logos and graphic design" },
+  { id: "ecommerce", name: "Ecommerce", covers: "Online shops, Shopify and WooCommerce" },
+  { id: "marketing", name: "Marketing", covers: "SEO, digital marketing and conversion rate" },
+  { id: "mobile", name: "Mobile apps", covers: "iPhone and Android apps" },
+  { id: "software", name: "Software", covers: "Bespoke software, web apps, blockchain and support" },
+  { id: "strategy", name: "Strategy", covers: "Digital strategy, digital products and venture studio" },
+  { id: "ux", name: "UX design", covers: "UX design and UX consultancy" },
+  { id: "web", name: "Web design", covers: "Web design, web development, WordPress and Webflow" },
+];
+/** Two topics' words as one list: "web design, WordPress, online shops and Shopify". */
+function bothCover(first: string, second: string) {
+  const parts = [first, /^[A-Z][a-z]/.test(second) ? second[0].toLowerCase() + second.slice(1) : second].flatMap((words) => (words.includes(", ") ? words.split(/, | and (?=[^,]*$)/) : [words])).filter(Boolean);
+  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+}
+const SHOP: Topic[] = [
+  { id: "doors", name: "Door handles", covers: "Lever handles, pull handles and door knobs" },
+  { id: "cabinets", name: "Cabinet handles", covers: "Cupboard handles, cup pulls and small knobs" },
+  { id: "hinges", name: "Hinges", covers: "Door hinges and cupboard hinges" },
+  { id: "locks", name: "Locks", covers: "Locks, latches and bolts" },
+  { id: "windows", name: "Window fittings", covers: "Window handles, stays and catches" },
+  { id: "front", name: "Front doors", covers: "Letter plates, door knockers and house numbers" },
+];
+/** Stand-ins for what AI would say a topic covers, read from the website's own pages. Any other name finds nothing. */
+const SUGGESTS: Record<string, string> = {
+  websites: "Web design, web development, WordPress and Webflow", ux: "UX design, UX consultancy and user testing",
+  apps: "iPhone and Android apps, web apps and bespoke software", brand: "Brand identity, logos and graphic design",
+  consultancy: "Digital strategy, venture studio and marketing", ai: "AI consultancy, AI agents, automation and chatbots",
+  seo: "SEO checks, keyword research and writing for websites", shopify: "Shopify shops, from design to support", wordpress: "WordPress websites, from design to support",
+  ...Object.fromEntries([...SUGGESTED, ...SHOP].filter((row) => row.name !== "AI").map((row) => [row.name.toLowerCase(), row.covers])),
+};
+/** A website, and what its own pages would fill in. */
+type Site = { host: string; kind: "service" | "product"; found: Topic[]; counts: boolean };
+const RONINS: Site = { host: HOST, kind: "service", found: SUGGESTED, counts: true };
+const MORE_HANDLES: Site = { host: "morehandles.co.uk", kind: "product", found: SHOP, counts: false };
+type Screen = { at: "list" } | { at: "found" } | { at: "add" } | { at: "topic"; id: string };
+
+function Frame({ site, count, children, onList }: { site: Site; count: number; children: ReactNode; onList: () => void }) {
+  const base = "#";
+  const host = site.host;
+  const held = (value: string) => (site.counts ? value : undefined);
+  return (
+    <Shell>
+      <DetailHeader layout="compact" back={{ label: "Your websites", href: base }} icon={<SiteMark host={host} iconUrl={null} owned />} title={host} />
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[240px_minmax(0,1fr)]">
+        <aside className="xl:sticky xl:top-4 xl:self-start" onClickCapture={(event) => {
+          event.preventDefault();
+          if ((event.target as HTMLElement).closest("a")?.textContent?.startsWith("Key topics")) onList();
+        }}>
+          <SectionMenu
+            label={`${host}'s settings`}
+            currentId="topics"
+            openAtFirst={["website", "pages", "tracked"]}
+            groups={[
+              { id: "website", label: "This website", items: [
+                { id: "names", label: "Names and business", href: base },
+                { id: "topics", label: "Key topics", href: base, count: String(count) },
+                { id: "countries", label: "Countries", href: base, count: held("1") },
+                { id: "collection", label: "Collection", href: base },
+              ] },
+              { id: "pages", label: "Its pages", items: [
+                { id: "classifications", label: "Classifications", href: base, count: held("12") },
+                { id: "classify", label: "Classify pages", href: base, count: held("173") },
+              ] },
+              { id: "tracked", label: "What's tracked", items: [
+                { id: "searches", label: "Tracked keywords", href: base, count: held("4") },
+                { id: "websites", label: "Tracked websites", href: base, count: held("7") },
+                { id: "questions", label: "Tracked AI searches", href: base, count: held("10") },
+              ] },
+            ]}
+          />
+        </aside>
+        <section className="flex min-w-0 flex-col gap-6">{children}</section>
+      </div>
+    </Shell>
+  );
+}
+
+const SORTS: SiteSortColumns<Topic, "topic"> = { topic: { value: (row) => row.name, first: "asc" } };
+
+function List({ site, topics, filledIn, open, add, fill, remove }: { site: Site; topics: Topic[]; filledIn: boolean; fill: () => void; open: (id: string) => void; add: () => void; remove: (topic: Topic) => void }) {
+  const [search, setSearch, term] = useSiteSearch();
+  const matches = wordStartMatcher(term.toLowerCase());
+  const { rows, tableSort } = useSiteSortedList(topics.filter((row) => !matches || matches(row.name) || matches(row.covers)), SORTS, { opening: "topic", name: (row) => row.name });
+  const pages = useSitePager(rows);
+  return (
+    <>
+      <PageHeader
+        icon={<Network className="h-5 w-5 text-brand" />}
+        title="Key topics"
+        description="What you want people to find you for on Google."
+        action={
+          <div className="flex shrink-0 flex-wrap items-center gap-3">
+            <Button variant="quiet" className="inline-flex items-center gap-2" onClick={fill}><ScanSearch className="h-4 w-4" />Add topics from your website</Button>
+            <PagePrimaryAction variant="brand" icon={<Plus className="h-4 w-4" />} onClick={add}>Add a topic</PagePrimaryAction>
+          </div>
+        }
+      />
+      <Notice>
+        {filledIn
+          ? `These came from your ${site.kind} pages. Change any that aren't right.`
+          : "Your keywords are sorted into your topics on Topical Authority, in Insights. Any that don't fit a topic are left out."}
+      </Notice>
+      <DataTable
+        rows={pages.pageRows}
+        rowKey={(row) => row.id}
+        onRowClick={(row) => open(row.id)}
+        search={{ value: search, onChange: setSearch, placeholder: "Find a topic…" }}
+        cardHeader={<TableBar footer={pages.footer} noun="topics" title="Your topics" />}
+        empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: term ? "No topic matches that search." : "No topics yet. Add them from your website or type your own." }}
+        footer={pages.footer}
+        sort={tableSort}
+        columns={[
+          { key: "topic", header: "Topic", sortable: true, className: "w-[26%] max-w-0 min-w-[160px]", cell: (row) => <span title={row.name} className="block truncate text-[13px] text-foreground">{row.name}</span> },
+          { key: "covers", header: <span title="What the topic covers">Covers</span>, className: "max-w-0", cell: (row) => <span title={row.covers} className="block truncate text-[12px] text-secondary">{row.covers}</span> },
+          {
+            key: "actions", hiddenHeader: "Change or remove", align: "right", className: "w-24",
+            cell: (row) => (
+              <RowActions alwaysVisible>
+                <RowIconButton navigates label={`Change ${row.name}`} onClick={() => open(row.id)}><Pencil className="h-4 w-4" /></RowIconButton>
+                <RowIconButton tone="danger" label={`Remove ${row.name}`} onClick={() => remove(row)}><Trash2 className="h-4 w-4" /></RowIconButton>
+              </RowActions>
+            ),
+          },
+        ]}
+      />
+    </>
+  );
+}
+
+/** What the website's own pages say it sells, less what the topics already cover. Nothing is added until it's pressed. */
+function Found({ site, found, reading, back, add }: { site: Site; found: Topic[]; reading: boolean; back: () => void; add: (topics: Topic[]) => void }) {
+  const [done, setDone] = useState(!reading);
+  const [off, setOff] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => {
+    if (done) return;
+    const timer = setTimeout(() => setDone(true), 1400);
+    return () => clearTimeout(timer);
+  }, [done]);
+  const { rows, tableSort } = useSiteSortedList(found, SORTS, { opening: "topic", name: (row) => row.name });
+  const pages = useSitePager(rows);
+  const ticked = found.filter((row) => !off.has(row.id));
+  const tick = (id: string) => setOff((now) => { const next = new Set(now); if (!next.delete(id)) next.add(id); return next; });
+  return (
+    <>
+      <div onClickCapture={(event) => { if ((event.target as HTMLElement).closest("a")) { event.preventDefault(); back(); } }}>
+        <DetailHeader
+          back={{ label: "Key topics", href: "#" }}
+          icon={<ScanSearch className="h-6 w-6 text-brand" />}
+          title="Add topics from your website"
+          description={done && found.length > 0 ? `Found on your ${site.kind} pages. Untick any you don't want.` : undefined}
+          action={done && found.length > 0 ? (
+            <PagePrimaryAction variant="brand" icon={<Plus className="h-4 w-4" />} disabled={ticked.length === 0} onClick={() => add(ticked)}>
+              {ticked.length === 1 ? "Add 1 topic" : `Add ${ticked.length} topics`}
+            </PagePrimaryAction>
+          ) : undefined}
+        />
+      </div>
+      {!done && <Notice>{`Reading your ${site.kind} pages…`}</Notice>}
+      {done && found.length === 0 && <Notice>{`Nothing to add. Your topics cover everything on your ${site.kind} pages.`}</Notice>}
+      {done && found.length > 0 && (
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => tick(row.id)}
+          cardHeader={<TableBar footer={pages.footer} noun="topics" title="Topics found" />}
+          empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: "No topics found." }}
+          footer={pages.footer}
+          sort={tableSort}
+          columns={[
+            { key: "tick", hiddenHeader: "Add it", className: "w-12", cell: (row) => <span onClick={(event) => event.stopPropagation()}><Checkbox labelHidden label={`Add ${row.name}`} checked={!off.has(row.id)} onChange={() => tick(row.id)} /></span> },
+            { key: "topic", header: "Topic", sortable: true, className: "w-[26%] max-w-0 min-w-[160px]", cell: (row) => <span title={row.name} className="block truncate text-[13px] text-foreground">{row.name}</span> },
+            { key: "covers", header: <span title="What the topic covers">Covers</span>, className: "max-w-0", cell: (row) => <span title={row.covers} className="block truncate text-[12px] text-secondary">{row.covers}</span> },
+          ]}
+        />
+      )}
+    </>
+  );
+}
+
+function TopicForm({ site, topic, typed, others, joining, back, save, join }: {
+  site: Site; topic: Topic | null; typed?: Topic; others: Topic[]; joining?: string; back: () => void; save: (topic: Topic) => void; join: (into: Topic, other: Topic) => void;
+}) {
+  const [name, setName] = useState((topic ?? typed)?.name ?? "");
+  const [covers, setCovers] = useState((topic ?? typed)?.covers ?? "");
+  const [other, setOther] = useState(joining ?? "");
+  const [saved, setSaved] = useState(false);
+  const picked = others.find((row) => row.id === other);
+  // Anthony's comments, 10 December: a button for AI to suggest this, on a topic's page and on Add a topic.
+  const [asking, setAsking] = useState(false);
+  const [mine, setMine] = useState<string | null>(null);
+  const [nothingFor, setNothingFor] = useState<string | null>(null);
+  useEffect(() => {
+    if (!asking) return;
+    const timer = setTimeout(() => {
+      const found = SUGGESTS[name.trim().toLowerCase()];
+      setAsking(false);
+      if (!found) return setNothingFor(name.trim());
+      if (covers.trim() && covers !== found) setMine(covers);
+      setCovers(found); setSaved(false);
+    }, 1400);
+    return () => clearTimeout(timer);
+  }, [asking, name, covers]);
+  const now = { id: topic?.id ?? `new-${others.length}`, name: name.trim(), covers: covers.trim() };
+  const changed = name.trim() !== "" && (!topic || name !== topic.name || covers !== topic.covers);
+  return (
+    <>
+      <div onClickCapture={(event) => { if ((event.target as HTMLElement).closest("a")) { event.preventDefault(); back(); } }}>
+        <DetailHeader
+          back={{ label: "Key topics", href: "#" }}
+          icon={<Network className="h-6 w-6 text-brand" />}
+          title={topic ? topic.name : "Add a topic"}
+          description={topic ? undefined : "Add something you want people to find you for."}
+        />
+      </div>
+      <SettingsCard title="The topic">
+        <Field label="Name" hint="One or two words your customers would use." placeholder="Websites" value={name} onChange={(event) => { setName(event.target.value); setSaved(false); }} />
+        <TextAreaField label="What it covers" hint="The services or products that go in this topic." placeholder="Web design, web development and online shops" error={nothingFor ? `Nothing on your website about ${nothingFor}. Type what it covers yourself.` : undefined} rows={3} maxLength={300} disabled={asking} value={covers} onChange={(event) => { setCovers(event.target.value); setSaved(false); setNothingFor(null); }} />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="quiet" className="inline-flex items-center gap-2" disabled={asking || name.trim() === ""} title={name.trim() === "" ? "Type a name first" : undefined} onClick={() => { setNothingFor(null); setMine(null); setAsking(true); }}>
+              <Sparkles className="h-4 w-4" />{asking ? "Reading your website…" : "Suggest what it covers"}
+            </Button>
+            {mine !== null && !asking && <Button variant="quiet" onClick={() => { setCovers(mine); setMine(null); }}>Put my words back</Button>}
+          </div>
+          <SaveAction onClick={() => { save(now); setSaved(true); setMine(null); }} isSaving={false} disabled={!changed || asking} label={topic ? "Save changes" : "Add the topic"} savingLabel="Saving…" successLabel="Saved" showSuccess={saved} />
+        </div>
+      </SettingsCard>
+      {topic && others.length > 0 && (
+        <SettingsCard title="Join another topic to this one">
+          <p className="max-w-2xl text-[12px] leading-relaxed text-secondary">
+            {picked ? `${picked.name} becomes part of ${name} and comes off your topics.` : `Choose a topic to make part of ${name}.`}
+          </p>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex w-full max-w-sm flex-col gap-2">
+              <FieldLabel htmlFor="join-topic">The other topic</FieldLabel>
+              <Select id="join-topic" className="w-full" value={other} onChange={setOther}>
+                <option value="">Choose a topic</option>
+                {others.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+              </Select>
+            </div>
+            <Button variant="quiet" disabled={!picked} onClick={() => {
+              if (!picked) return;
+              const joined = { ...now, covers: bothCover(now.covers, picked.covers) };
+              setCovers(joined.covers); setOther(""); join(joined, picked);
+            }}>Join them</Button>
+          </div>
+        </SettingsCard>
+      )}
+    </>
+  );
+}
+
+function KeyTopics({ site = RONINS, start, covered = false, filledIn: filledFirst = false, opening = { at: "list" }, typed, joining, removing: removeFirst }: { site?: Site; start: Topic[]; /** The topics already cover all it sells. */ covered?: boolean; filledIn?: boolean; opening?: Screen; typed?: Topic; joining?: string; removing?: string }) {
+  const [topics, setTopics] = useState(start);
+  const [screen, setScreen] = useState<Screen>(opening);
+  const [removing, setRemoving] = useState<Topic | null>(start.find((row) => row.id === removeFirst) ?? null);
+  const [filledIn, setFilledIn] = useState(filledFirst);
+  // The board opens on the answer. Pressed in Play, it reads first.
+  const [pressed, setPressed] = useState(false);
+  // A topic joined to another is covered for as long as the other is on the list.
+  const [joined, setJoined] = useState<Record<string, string>>({});
+  const held = (id: string): boolean => topics.some((row) => row.id === id) || (joined[id] !== undefined && held(joined[id]));
+  const missing = (covered ? start : site.found).filter((row) => !held(row.id));
+  const list = () => setScreen({ at: "list" });
+  const put = (topic: Topic) => setTopics((all) => (all.some((row) => row.id === topic.id) ? all.map((row) => (row.id === topic.id ? topic : row)) : [...all, topic]));
+  const topic = screen.at === "topic" ? topics.find((row) => row.id === screen.id) ?? null : null;
+  return (
+    <Frame site={site} count={topics.length} onList={list}>
+      {screen.at === "list" ? (
+        <List site={site} topics={topics} fill={() => { setPressed(true); setScreen({ at: "found" }); }} filledIn={filledIn} open={(id) => setScreen({ at: "topic", id })} add={() => setScreen({ at: "add" })} remove={setRemoving} />
+      ) : screen.at === "found" ? (
+        <Found site={site} found={missing} reading={pressed} back={list} add={(found) => { setFilledIn(topics.length === 0 || filledIn); setTopics((all) => [...all, ...found]); list(); }} />
+      ) : (
+        <TopicForm
+          site={site}
+          key={screen.at === "topic" ? screen.id : "add"}
+          topic={topic}
+          typed={typed}
+          others={topics.filter((row) => row.id !== topic?.id)}
+          joining={joining}
+          back={list}
+          save={(next) => { put(next); if (screen.at === "add") { setFilledIn(false); list(); } }}
+          join={(into, other) => { setJoined((all) => ({ ...all, [other.id]: into.id })); setTopics((all) => all.filter((row) => row.id !== other.id).map((row) => (row.id === into.id ? into : row))); }}
+        />
+      )}
+      <ConfirmationModal
+        isOpen={removing !== null}
+        onClose={() => setRemoving(null)}
+        title="Remove this topic?"
+        cancelLabel="Keep it"
+        confirmLabel="Remove the topic"
+        isSubmitting={false}
+        onConfirm={() => { setTopics((all) => all.filter((row) => row.id !== removing?.id)); setRemoving(null); }}
+      >
+        <p>{`${removing?.name ?? ""} comes off your topics. Its keywords go into your other topics if they fit. The rest are left out.`}</p>
+      </ConfirmationModal>
+    </Frame>
+  );
+}
+
+const VIEWS: Record<string, () => ReactNode> = {
+  six: () => <KeyTopics start={SIX} covered />,
+  topic: () => <KeyTopics start={SIX} covered opening={{ at: "topic", id: "websites" }} />,
+  empty: () => <KeyTopics start={[]} />,
+  found: () => <KeyTopics start={[]} opening={{ at: "found" }} />,
+  foundShop: () => <KeyTopics site={MORE_HANDLES} start={[]} opening={{ at: "found" }} />,
+  nothingNew: () => <KeyTopics start={SIX} covered opening={{ at: "found" }} />,
+  suggested: () => <KeyTopics start={SUGGESTED} filledIn />,
+  join: () => <KeyTopics start={SUGGESTED} filledIn opening={{ at: "topic", id: "web" }} joining="ecommerce" />,
+  add: () => <KeyTopics start={SIX} covered opening={{ at: "add" }} />,
+  addSuggested: () => <KeyTopics start={SIX} covered opening={{ at: "add" }} typed={{ id: "seo", name: "SEO", covers: SUGGESTS.seo }} />,
+  remove: () => <KeyTopics start={SIX} covered removing="ux" />,
+};
+
+function mount(element: HTMLElement, view = "six") {
+  const root = createRoot(element);
+  root.render((VIEWS[view] ?? VIEWS.six)());
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

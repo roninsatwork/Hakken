@@ -1,0 +1,10 @@
+import { createRequire } from "node:module"; import fs from "node:fs"; import http from "node:http";
+const { chromium } = createRequire("/Users/ants/Projects/Hakken/package.json")("playwright");
+const s=http.createServer((q,r)=>{const u=q.url; if(u==="/kit.css"){r.writeHead(200,{"content-type":"text/css"});return r.end(fs.readFileSync("/Users/ants/Projects/Hakken/docs/design/drawing-kit/build/kit.css"))} if(u==="/b.js"){r.writeHead(200,{"content-type":"text/javascript"});return r.end(fs.readFileSync("out/board.js"))} r.writeHead(200,{"content-type":"text/html"});r.end('<link rel="stylesheet" href="/kit.css"><script src="/b.js"></script><div id="live"></div>')}); await new Promise(r=>s.listen(0,"127.0.0.1",r));
+const b=await chromium.launch({channel:"chrome"}); const p=await b.newPage({viewport:{width:1440,height:1100}}); await p.goto(`http://127.0.0.1:${s.address().port}/`);
+await p.evaluate(()=>HakkenBoards.mount(document.getElementById("live"),"suggested")); const rows=async()=>(await p.locator("tbody tr").allInnerTexts()).map(t=>t.replace(/\s+/g," ").trim());
+async function join(into,other,name){ await p.locator("tbody tr",{hasText:into}).first().click(); await p.locator("#join-topic").selectOption({label:other}); await p.getByRole("button",{name:"Join them"}).click(); await p.getByLabel("Name").fill(name); await p.getByRole("button",{name:"Save changes"}).click(); await p.locator("section a",{hasText:"Key topics"}).click(); }
+await join("Web design","Ecommerce","Websites"); await join("Mobile apps","Software","Apps"); await join("Strategy","Marketing","Consultancy"); console.log(await rows());
+await p.getByRole("button",{name:"Add a topic"}).click(); await p.getByLabel("Name").fill("Print"); await p.getByRole("button",{name:"Add the topic"}).click(); console.log((await rows()).length);
+await p.getByRole("button",{name:"Remove Print"}).click(); await p.getByRole("button",{name:"Remove the topic"}).click(); console.log((await rows()).length); await p.getByRole("button",{name:"Change AI"}).click(); console.log(await p.getByLabel("Name").inputValue());
+await b.close(); s.close();

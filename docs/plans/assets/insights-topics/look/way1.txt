@@ -1,10 +1,10 @@
 # Insights → Topical Authority → Topics — the approved look (board "way1" of docs/plans/assets/insights-topics/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
-page-header: Topics
+page-header: Topics Compared
 figures
-  figure: Topics you rank in →
-  figure: Topics you cover best →
+  figure: Key topics you rank in
+  figure: Key topics you cover best
   figure: Missing keywords →
   figure: Your pages that rank →
 chart-card: Your topic map
@@ -14,5 +14,6 @@ table: Group | Volume | You cover | Leader | It covers | Missing
   table-bar: Every group
   table-controls
     search: Search groups…
+    filter: Show
   table-footer
     select: Rows per page

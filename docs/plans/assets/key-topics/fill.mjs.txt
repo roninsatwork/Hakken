@@ -1,0 +1,25 @@
+import { createRequire } from "node:module"; import fs from "node:fs"; import http from "node:http";
+const { chromium } = createRequire("/Users/ants/Projects/Hakken/package.json")("playwright");
+const s=http.createServer((q,r)=>{const u=q.url; if(u==="/kit.css"){r.writeHead(200,{"content-type":"text/css"});return r.end(fs.readFileSync("/Users/ants/Projects/Hakken/docs/design/drawing-kit/build/kit.css"))} if(u==="/b.js"){r.writeHead(200,{"content-type":"text/javascript"});return r.end(fs.readFileSync("out/board.js"))} r.writeHead(200,{"content-type":"text/html"});r.end('<link rel="stylesheet" href="/kit.css"><script src="/b.js"></script><div id="live"></div>')}); await new Promise(r=>s.listen(0,"127.0.0.1",r));
+const b=await chromium.launch({channel:"chrome"}); const p=await b.newPage({viewport:{width:1440,height:1100}}); await p.goto(`http://127.0.0.1:${s.address().port}/`);
+
+const names=async()=>(await p.locator("tbody tr").allInnerTexts()).map(t=>t.trim().split(/[\t\n]/)[0].trim());
+let fails=0; const is=(what,got,want)=>{const ok=JSON.stringify(got)===JSON.stringify(want); if(!ok)fails++; console.log(ok?"ok  ":"FAIL",what,ok?"":JSON.stringify(got)+" wanted "+JSON.stringify(want));};
+const open=async(view)=>{await p.reload(); await p.evaluate(v=>{HakkenBoards.mount(document.getElementById("live"),v)},view); await p.waitForTimeout(300);};
+const fill=()=>p.getByRole("button",{name:"Add topics from your website"}).click();
+const back=()=>p.locator("section a",{hasText:"Key topics"}).click();
+await open("empty"); await fill(); is("says it is reading",await p.getByText("Reading your service pages").count(),1);
+await p.getByRole("button",{name:"Add 9 topics"}).waitFor(); await p.locator("tbody tr",{hasText:"Marketing"}).click(); await p.getByRole("checkbox",{name:"Add Strategy"}).click();
+is("button counts the ticks",await p.getByRole("button",{name:"Add 7 topics"}).count(),1); await p.getByRole("button",{name:"Add 7 topics"}).click(); is("seven added",(await names()).length,7);
+await fill(); await p.getByRole("button",{name:"Add 2 topics"}).waitFor(); is("only the two left out are offered",await p.locator("tbody tr").count(),2);
+for(const n of ["Add Marketing","Add Strategy"]) await p.getByRole("checkbox",{name:n}).click(); is("none ticked cannot be added",await p.getByRole("button",{name:"Add 0 topics"}).isDisabled(),true);
+await back(); is("going back adds nothing",(await names()).length,7);
+await p.getByRole("button",{name:"Add a topic"}).click(); await p.getByLabel("Name").fill("Print"); await p.getByRole("button",{name:"Add the topic"}).click(); is("one added by hand too",(await names()).length,8); is("and it stops saying they all came from the pages",await p.getByText("These came from your").count(),0);
+await open("suggested"); await p.locator("tbody tr",{hasText:"Web design"}).first().click(); await p.locator("#join-topic").selectOption({label:"Ecommerce"}); await p.getByRole("button",{name:"Join them"}).click(); await back(); await fill(); await p.getByText("Nothing to add").waitFor(); is("a joined topic is not offered again",await p.locator("tbody tr").count(),0);
+await open("six"); await p.getByRole("button",{name:"Remove UX"}).click(); await p.getByRole("button",{name:"Remove the topic"}).click(); await fill(); await p.getByRole("button",{name:"Add 1 topic"}).waitFor(); is("a removed topic can come back",await p.locator("tbody tr").count(),1);
+await open("foundShop"); await p.getByRole("button",{name:"Add 6 topics"}).click(); is("the shop's six added",(await names()).length,6); is("and it says product pages",await p.getByText("from your product pages").count(),1);
+const sug=()=>p.getByRole("button",{name:"Suggest what it covers"}); const cov=()=>p.getByLabel("What it covers").inputValue();
+await open("add"); is("needs a name first",await sug().isDisabled(),true); await p.getByLabel("Name").fill("Shopify"); await sug().click(); is("says it is reading the website",await p.getByText("Reading your website").count(),1); await sug().waitFor(); is("it writes what it covers",await cov(),"Shopify shops, from design to support"); await p.getByRole("button",{name:"Add the topic"}).click(); is("and it can be added",(await names()).length,7);
+await open("add"); await p.getByLabel("Name").fill("Print"); await sug().click(); await p.getByText("on your website about Print").waitFor(); is("nothing found leaves the box empty",await cov(),"");
+await open("topic"); const before=await cov(); await sug().click(); await p.getByRole("button",{name:"Put my words back"}).waitFor(); is("it changes the words",(await cov())!==before,true); await p.getByRole("button",{name:"Put my words back"}).click(); is("and yours come back",await cov(),before);
+console.log(fails?fails+" FAILED":"all passed"); await b.close(); s.close();

@@ -1,0 +1,12 @@
+# Settings → a website → Key topics — the approved look (board "Main" of docs/plans/assets/key-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Key topics
+  primary-action: Add a topic
+notice (info)
+table: Topic | Covers | Change or remove
+  table-bar: Your topics
+  table-controls
+    search: Find a topic…
+  table-footer
+    select: Rows per page

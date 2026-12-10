@@ -1,0 +1,11 @@
+# Key topics → Add topics from your website — the approved look (board "Found" of docs/plans/assets/key-topics/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Key topics
+  page-header: ‹the record's name›
+    primary-action: Add # topics
+table: Add | Topic | Covers
+  table-bar: Topics found
+  table-footer
+    select: Rows per page

@@ -1,0 +1,188 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T13:00:00Z"
+ },
+ "title": "Key topics in Settings",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Key topics · with your six",
+   "is_interactive": true
+  },
+  "Topic.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "A topic's own page · drawn for Websites",
+   "is_interactive": true
+  },
+  "Remove.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Remove a topic · drawn for UX",
+   "is_interactive": true
+  },
+  "Empty.dc.html": {
+   "x": 0,
+   "y": 1900,
+   "w": 1440,
+   "h": 1000,
+   "title": "Key topics · with none yet",
+   "is_interactive": true
+  },
+  "Found.dc.html": {
+   "x": 1520,
+   "y": 1900,
+   "w": 1440,
+   "h": 1120,
+   "title": "Add topics from your website · a business that sells services",
+   "is_interactive": true
+  },
+  "FoundShop.dc.html": {
+   "x": 3040,
+   "y": 1900,
+   "w": 1440,
+   "h": 1000,
+   "title": "Add topics from your website · a shop, with made-up topics",
+   "is_interactive": true
+  },
+  "NothingNew.dc.html": {
+   "x": 4560,
+   "y": 1900,
+   "w": 1440,
+   "h": 1000,
+   "title": "Add topics from your website · nothing left to add",
+   "is_interactive": true
+  },
+  "Add.dc.html": {
+   "x": 0,
+   "y": 3800,
+   "w": 1440,
+   "h": 1000,
+   "title": "Add a topic",
+   "is_interactive": true
+  },
+  "AddSuggested.dc.html": {
+   "x": 1520,
+   "y": 3800,
+   "w": 1440,
+   "h": 1000,
+   "title": "Add a topic · what AI suggests for SEO",
+   "is_interactive": true
+  },
+  "Suggested.dc.html": {
+   "x": 0,
+   "y": 5700,
+   "w": 1440,
+   "h": 1174,
+   "title": "Key topics · a new website's first topics",
+   "is_interactive": true
+  },
+  "Join.dc.html": {
+   "x": 1520,
+   "y": 5700,
+   "w": 1440,
+   "h": 1000,
+   "title": "Joining two topics · drawn for Web design and Ecommerce",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Topic.dc.html",
+  "Remove.dc.html",
+  "Empty.dc.html",
+  "Found.dc.html",
+  "FoundShop.dc.html",
+  "NothingNew.dc.html",
+  "Add.dc.html",
+  "AddSuggested.dc.html",
+  "Suggested.dc.html",
+  "Join.dc.html"
+ ],
+ "notes": {
+  "rowSix": {
+   "x": 0,
+   "y": -560,
+   "text": "Ronins, with your six topics",
+   "kind": "title1",
+   "maxW": 4400
+  },
+  "try": {
+   "x": 0,
+   "y": -360,
+   "w": 640,
+   "size": "m",
+   "text": "Press Play on a board to try it. You can add, change, join and remove topics. The rest of the menu doesn't open on this canvas."
+  },
+  "covers": {
+   "x": 720,
+   "y": -360,
+   "w": 640,
+   "size": "m",
+   "text": "You chose the six names. The words under Covers are guesses, so please check them. They decide which topic each keyword goes in."
+  },
+  "rowNew": {
+   "x": 0,
+   "y": 5140,
+   "text": "A new website, with its topics filled in",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "joins": {
+   "x": 0,
+   "y": 5340,
+   "w": 640,
+   "size": "m",
+   "text": "These nine came from Ronins' service pages. You said they're exactly right, so their words haven't changed."
+  },
+  "rowFill": {
+   "x": 0,
+   "y": 1340,
+   "text": "Add topics from your website",
+   "kind": "title1",
+   "maxW": 5900
+  },
+  "fill": {
+   "x": 0,
+   "y": 1540,
+   "w": 640,
+   "size": "m",
+   "text": "Add topics from your website reads your service or product pages. Your topics don't change until you press Add."
+  },
+  "shop": {
+   "x": 3040,
+   "y": 1540,
+   "w": 640,
+   "size": "m",
+   "text": "This is how a shop would look. The More Handles topics are made up for the drawing."
+  },
+  "rowAdd": {
+   "x": 0,
+   "y": 3240,
+   "text": "Add a topic yourself, with help from AI",
+   "kind": "title1",
+   "maxW": 2960
+  },
+  "ai": {
+   "x": 0,
+   "y": 3440,
+   "w": 640,
+   "size": "m",
+   "text": "Type a name, then press Suggest what it covers. Change the words if you like, then press Add the topic. In Play, try SEO or Shopify. The suggestions are made up for the drawing."
+  }
+ },
+ "designSystems": []
+}

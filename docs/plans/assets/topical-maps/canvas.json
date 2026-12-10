@@ -1,0 +1,115 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T22:00:00Z"
+ },
+ "title": "Topical Maps in Insights",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1721,
+   "title": "Topical Maps \u00b7 Ronins' nine key topics",
+   "is_interactive": true
+  },
+  "Topic.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1717,
+   "title": "A key topic's map \u00b7 drawn for Mobile apps",
+   "is_interactive": true
+  },
+  "Write.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1239,
+   "title": "A page to write \u00b7 drawn for iPhone app development",
+   "is_interactive": true
+  },
+  "Have.dc.html": {
+   "x": 0,
+   "y": 2241,
+   "w": 1440,
+   "h": 1151,
+   "title": "A page you have, marked by you \u00b7 drawn for Flutter app development",
+   "is_interactive": true
+  },
+  "Pages.dc.html": {
+   "x": 1520,
+   "y": 2241,
+   "w": 1440,
+   "h": 1343,
+   "title": "Every page on your maps \u00b7 opened from the boxes",
+   "is_interactive": true
+  },
+  "Search.dc.html": {
+   "x": 3040,
+   "y": 2241,
+   "w": 1440,
+   "h": 1000,
+   "title": "A search on a map \u00b7 drawn for iphone app developers",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Topic.dc.html",
+  "Write.dc.html",
+  "Have.dc.html",
+  "Pages.dc.html",
+  "Search.dc.html"
+ ],
+ "notes": {
+  "rowMaps": {
+   "x": 0,
+   "y": -300,
+   "text": "Your maps, one key topic and a page to write",
+   "kind": "title1",
+   "maxW": 4400
+  },
+  "rowMore": {
+   "x": 0,
+   "y": 1941,
+   "text": "A page you have, every page and a search",
+   "kind": "title1",
+   "maxW": 4400
+  },
+  "standIns": {
+   "x": 4640,
+   "y": 0,
+   "w": 560,
+   "size": "m",
+   "text": "This is a wireframe. Ronins' nine key topics are real. Every figure, page and address on the boards is made up, apart from /mobile-app-developers/ and /app-developers-london/."
+  },
+  "agreed": {
+   "x": 4640,
+   "y": 520,
+   "w": 560,
+   "size": "m",
+   "text": "What we agreed. The specialist suggests the pages, and each shows its Google searches a month. A guide is only on a map when people search for it. Search Console decides if you have a page, and you can change it. No tracked websites."
+  },
+  "yourSay": {
+   "x": 4640,
+   "y": 2241,
+   "w": 560,
+   "size": "m",
+   "text": "To change what's decided, open the page. Pick your page, or It needs writing, then press Save. Your answer stays when the map is built again."
+  },
+  "map": {
+   "x": 4640,
+   "y": 1040,
+   "w": 560,
+   "size": "m",
+   "text": "The map is a new part, a mind map of pages. It's built like Topics' map. Press Play, then open and close a branch with its arrow. Click any page on it to open that page. Point at one to see its figures. A tick means you have it, and a warning sign means it's to write."
+  }
+ },
+ "designSystems": []
+}

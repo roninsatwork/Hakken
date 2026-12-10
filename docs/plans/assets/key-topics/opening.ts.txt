@@ -1,0 +1,4 @@
+// The board's pretend address, set before any part reads it.
+window.__HK_PATH = "/app/settings/websites/ronins/topics";
+window.__HK_SEARCH = "";
+export {};

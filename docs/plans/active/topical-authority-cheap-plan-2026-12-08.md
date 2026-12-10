@@ -208,3 +208,21 @@ group's advice was read whole: 25 steps, all things an agency like Ronins sells.
   with no addresses or quotes, the two read at 12.1 and 11.5.
 - Design's advice, written before its instructions were corrected, says its topics come first as the website has pages
   for them. They come first on missed searches. It's put right the next time Design is written.
+
+## Tried on a shop: More Handles (9 December 2026)
+
+One build, on Anthony's "Build it". $1.25: $1.11 of AI for 12 groups and 14 cents of Jev. 8,898 keywords, 1,161 topics, 13
+groups, 32 steps, no restarts. All 32 steps were read. The screens weren't seen: Insights is off for Period House Group.
+
+Faults found, none fixed yet:
+
+1. **"Make a new page" when the page exists.** The writer is given only the page that ranks for a topic, never the
+   website's other pages. 22 of the 32 steps ask for a new page. At least two exist: brass door knobs
+   (`/door-knobs/mortice-door-knobs/brass-door-knobs.html`) and screws (`/hardware/screws.html`). Ronins has it too: a
+   new page for Software development agency, beside `/bespoke-software-development-company/`. `holdPages` holds the
+   pages, though one of More Handles' two sitemap files is too large to read, so its list isn't whole.
+2. **What the business sells is judged wrong for a shop.** 37 of the 164 topics left out have More Handles' own pages
+   ranking, wood filler (28 keywords) and Osmo oil (24) among them. Jev wasn't sure of Hinges, Door hinges, Door lock or
+   Locks, so none could get a step.
+3. **Other holds 487 topics**, 227 of them things the shop sells, and gets no What to do.
+4. "Light for cupboard" was sent to a brass handles page, and its step says to leave the searches out.
