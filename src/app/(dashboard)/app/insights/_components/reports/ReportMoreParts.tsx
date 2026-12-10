@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { auditCheckNameFrom } from "@/convex/utils/sees/eyeData/visibility";
+import { fairHealth, fairQuestions } from "@/convex/utils/seoReportFair";
 import { shiftDay, type ReportRow, type ReportRowPart } from "@/convex/utils/seoReportShape";
 import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { SiteGainLossChart } from "@/src/ui/components/charts/SiteGainLossChart";
@@ -299,6 +300,7 @@ export function AiAnswers() {
   const { body } = useReport();
   const off = useNotConnectedWords();
   const ai = body.aiAnswers;
+  const named = fairQuestions(body);
   const checks = ai.checks;
   const newest = checks.at(-1);
   const previous = checks.at(-2);
@@ -333,7 +335,7 @@ export function AiAnswers() {
             <Figure
               label={t("named")}
               value={t("namedValue", { named: formatNumber(ai.named.now), questions: formatNumber(ai.questions) })}
-              detail={<ThanBefore figure={ai.named} before={t("theCheck", { month: previousMonth ?? newestMonth })} {...(previousMonth ? {} : { none: t("noEarlierCheck") })} />}
+              detail={<ThanBefore figure={named.figure} before={t("theCheck", { month: previousMonth ?? newestMonth })} {...(named.thin === "now" ? { none: t("thin") } : !previousMonth ? { none: t("noEarlierCheck") } : named.thin ? { none: t("thinBefore", { month: previousMonth }) } : {})} />}
               href="#ai-answers-details"
             />
             <Figure
@@ -359,7 +361,12 @@ export function AiAnswers() {
 type HealthShow = "problems" | "notIndexed";
 
 /** Site health's details: the audit's problems, or the pages Google hasn't indexed, picked from a Show menu. */
-function SiteHealthDetails({ newestMonth, previousMonth }: { newestMonth: string; previousMonth: string | null }) {
+function SiteHealthDetails({ newestMonth, previousMonth, notCompared }: {
+  newestMonth: string;
+  previousMonth: string | null;
+  /** Why the two audits can't be compared, where one read too few pages: Before and Up or down are then left blank. */
+  notCompared: string | null;
+}) {
   const t = useTranslations("insights.reports.health");
   const tt = useTranslations("insights.reports.table");
   const audit = useTranslations("sites.audit");
@@ -371,14 +378,15 @@ function SiteHealthDetails({ newestMonth, previousMonth }: { newestMonth: string
       {(["problems", "notIndexed"] as const).map((choice) => <option key={choice} value={choice}>{words[choice]}</option>)}
     </Select>
   );
+  const before = (row: RowOf<"problems">) => (notCompared ? null : row.before);
   const problems: ListSpec<RowOf<"problems">> = {
     table: "site-health-problems", noun: "problems", title: t("problemsTitle"), search: t("problemsSearch"),
     rowKey: (row) => row.problem,
     name: { words: t("problem"), hover: t("problemHover"), text: (row) => checkName(row.problem) },
     columns: [
       numberColumn("pages", t("pages"), t("pagesHover", { month: newestMonth }), (row) => row.pages),
-      numberColumn("before", tt("before"), previousMonth ? t("pagesHover", { month: previousMonth }) : t("noEarlierAudit"), (row) => row.before),
-      upOrDownColumn(tt("upOrDown"), previousMonth ? t("changeHover", { month: previousMonth }) : t("noEarlierAudit"), (row) => row.pages, (row) => row.before),
+      numberColumn("before", tt("before"), notCompared ?? (previousMonth ? t("pagesHover", { month: previousMonth }) : t("noEarlierAudit")), before),
+      upOrDownColumn(tt("upOrDown"), notCompared ?? (previousMonth ? t("changeHover", { month: previousMonth }) : t("noEarlierAudit")), (row) => row.pages, before),
     ],
   };
   const notIndexed: ListSpec<RowOf<"notIndexed">> = {
@@ -416,25 +424,29 @@ export function SiteHealth() {
   const t = useTranslations("insights.reports.health");
   const { body } = useReport();
   const health = body.siteHealth;
-  const audits = health.audits;
-  const newest = audits.at(-1);
+  // An audit that read too few pages gives no score and no bar: it says how many it read instead.
+  const { speaks, score, beforeThin, audits } = fairHealth(body);
+  const newestDay = health.newestDay ?? health.audits.at(-1)?.day;
   // The audit the Before figures come from (`beforeDay`), or on an older report the scored one before the newest.
-  const previousDay = health.beforeDay ?? audits.at(-2)?.day;
-  const newestMonth = monthOf(newest?.day ?? body.dates.to);
+  const previousDay = health.beforeDay ?? health.audits.at(-2)?.day;
+  const newestMonth = monthOf(newestDay ?? body.dates.to);
   const previousMonth = previousDay ? monthOf(previousDay) : null;
+  const thin = speaks ? null : t("thin", { count: health.pagesRead ?? 0 });
+  const none = previousMonth === null ? t("noEarlierAudit") : beforeThin ? t("thinBefore", { month: previousMonth }) : undefined;
   return (
     <Part id="site-health" title={t("title")} line={t("line")}>
       <FigureRow columns={3}>
         <Figure
           label={t("score")}
-          value={health.score ? t("scoreValue", { score: formatNumber(health.score.now) }) : <NoFigure />}
-          detail={health.score ? <ThanBefore figure={health.score} points before={t("theAudit", { month: previousMonth ?? newestMonth })} {...(previousMonth ? {} : { none: t("noEarlierAudit") })} /> : <span className="text-muted">{t("noAudit")}</span>}
+          value={score ? t("scoreValue", { score: formatNumber(score.now) }) : <NoFigure />}
+          detail={score ? <ThanBefore figure={score} points before={t("theAudit", { month: previousMonth ?? newestMonth })} {...(none ? { none } : {})} /> : <span className="text-muted">{thin ?? t(newestDay ? "noScore" : "noAudit")}</span>}
           href="#site-health-details"
         />
         <Figure
           label={t("problems")}
-          value={newest ? formatNumber(health.problems) : <NoFigure />}
-          detail={<span className="text-secondary">{newest ? t("problemsDetail", { month: newestMonth }) : t("noAudit")}</span>}
+          // An audit that read no pages found no problems because it looked at none: never 0.
+          value={newestDay && health.pagesRead !== 0 ? formatNumber(health.problems) : <NoFigure />}
+          detail={<span className="text-secondary">{newestDay ? t("problemsDetail", { month: newestMonth }) : t("noAudit")}</span>}
           href="#site-health-details"
         />
         {/* Null when no page was checked with Google yet: never 0, which says Google found nothing (8 December 2026). */}
@@ -444,7 +456,7 @@ export function SiteHealth() {
           <Figure label={t("notIndexed")} value={formatNumber(health.notIndexed)} detail={<span className="text-secondary">{t(health.notIndexed > 0 ? "notIndexedDetail" : "notIndexedNone")}</span>} href="#not-indexed-details" />
         )}
       </FigureRow>
-      <ReportChartCard part="site-health" title={t("chartTitle")} hint={t("chartHint")} enoughData={audits.length > 0} emptyText={t("noAudit")}>
+      <ReportChartCard part="site-health" title={t("chartTitle")} hint={t(audits.length < health.audits.length ? "chartHintLeftOut" : "chartHint")} enoughData={audits.length > 0} emptyText={newestDay ? t("chartEmpty") : t("noAudit")}>
         <SiteBarChart
           keyless
           named
@@ -453,7 +465,7 @@ export function SiteHealth() {
           series={[{ key: "score", name: t("score"), colour: SITE_SERIES_COLOURS[0] }]}
         />
       </ReportChartCard>
-      <SiteHealthDetails newestMonth={newestMonth} previousMonth={previousMonth} />
+      <SiteHealthDetails newestMonth={newestMonth} previousMonth={previousMonth} notCompared={thin ?? (previousMonth !== null && beforeThin ? t("thinBefore", { month: previousMonth }) : null)} />
     </Part>
   );
 }

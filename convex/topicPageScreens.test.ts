@@ -43,7 +43,7 @@ async function seeded(t: Harness) {
       sites: [{ websiteId: you, host: YOU }, { websiteId: rival, host: RIVAL }], rankedOn: "2026-11-27",
       keywords: 4, topics: 2, groups: 1, brand: 0, unrelated: 0, byPages: 4, byAi: 0, startedAt: Date.now(), finishedAt: Date.now(),
     });
-    const figures = (ranked: number) => [{ websiteId: you, host: YOU, ranked, top10: ranked, best: 2, page: "/web-apps/", pages: 1, traffic: 0 }];
+    const figures = (ranked: number) => [{ websiteId: you, host: YOU, ranked, top10: ranked, top3: ranked, best: 2, page: "/web-apps/", pages: 1, traffic: 0 }];
     await ctx.db.insert("insightTopics", { buildId, key: "apps", name: "App development", groupKey: "g1", inBusiness: true, from: "PAGES", keywords: 3, volume: 900, sites: figures(2) });
     await ctx.db.insert("insightTopics", { buildId, key: "flights", name: "Cheap flights", groupKey: "g1", inBusiness: false, from: "AI", keywords: 1, volume: 50, sites: figures(1) });
     const keyword = (word: string, topicKey: string, volume: number, places: { site: number; position: number; page: string }[]) =>
@@ -92,6 +92,9 @@ describe("your pages across every topic", () => {
     expect(read?.rows.map((row) => row.keyword).sort()).toEqual(["web app agency", "web app development"]);
     expect(read?.mainTopic).toEqual({ key: "apps", name: "App development" });
     expect(read?.audit).toEqual({ day: "2026-12-02", words: 1500, depth: 2, linksIn: 12 });
+    // A page of the website that ranks for nothing and is in no audit still opens: What to do sends people to such pages.
+    await t.run(async (ctx) => await ctx.db.insert("holdPages", { companyWebsiteId: siteId, page: "/quiet/", crawled: false, shown: true, clicks: 0, ranks: false, pageType: "SERVICE" }));
+    expect(await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/quiet/" })).toMatchObject({ rows: [], audit: null, held: true });
     const none = await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/nowhere/" });
     expect(none?.rows).toEqual([]);
     expect(none?.audit).toBeNull();

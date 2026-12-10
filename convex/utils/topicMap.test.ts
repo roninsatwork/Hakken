@@ -60,14 +60,14 @@ describe("kept month to month", () => {
 });
 
 describe("each website's figures in a topic", () => {
-  test("ranked, page one, best place, its main page and visits", () => {
+  test("ranked, page one, top 3, best place, its main page and visits", () => {
     const rows = [row(0, "a", "/p/", 3, 100, 10), row(0, "b", "/p/", 15, 50, 1), row(0, "c", "/q/", null), row(1, "a", "/x/", 1, 100, 30)];
     const byKeyword = new Map<string, RankRow[]>();
     for (const each of rows) byKeyword.set(each.keyword, [...(byKeyword.get(each.keyword) ?? []), each]);
     expect(figuresFor(["a", "b", "c"], byKeyword, 3)).toEqual([
-      { ranked: 2, top10: 1, best: 3, page: "/p/", pages: 1, traffic: 11 },
-      { ranked: 1, top10: 1, best: 1, page: "/x/", pages: 1, traffic: 30 },
-      { ranked: 0, top10: 0, best: null, page: null, pages: 0, traffic: 0 },
+      { ranked: 2, top10: 1, top3: 1, best: 3, page: "/p/", pages: 1, traffic: 11 },
+      { ranked: 1, top10: 1, top3: 1, best: 1, page: "/x/", pages: 1, traffic: 30 },
+      { ranked: 0, top10: 0, top3: 0, best: null, page: null, pages: 0, traffic: 0 },
     ]);
     expect(volumesOf([row(0, "a", "/", 1, 90), row(1, "a", "/", 1, 110)]).get("a")).toBe(110);
   });

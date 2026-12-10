@@ -6,7 +6,7 @@ import { myRivals, requireMySite, type SiteReader } from "./siteAccess";
 import { pointsBetween } from "./positionHistory";
 import { bucketOf, stepValidator, type Step } from "./siteFigures";
 import { readKeywordCopy } from "./siteKeywordCopy";
-import { linksCopyKey, readListCopy } from "./siteListCopies";
+import { linksCopyKey, partsEach, readListCopy } from "./siteListCopies";
 import { LINK_COPY_FIELDS } from "./siteLinkLists";
 import { pagePath } from "./utils/siteShapes";
 
@@ -34,6 +34,24 @@ import { pagePath } from "./utils/siteShapes";
  * answer says how many were left out (`cut`).
  */
 export const MAX_PAGE_SEARCHES = 500;
+/** What one read may look up: Convex allows 4,096 lookups and 32,000 records, some of them spent on the rest of the page. */
+const LOOKUPS_MOST = 3_800;
+const RECORDS_MOST = 28_000;
+
+/** The months a span of days touches, each a record of a search's checks. */
+const monthsIn = (from: string, to: string): number => Math.max(1, (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) + 1);
+
+/** How many of a page's searches, the most searched first, can be looked up for the website and each tracked website that has them. */
+export function searchesWithin(searches: readonly string[], theirs: readonly ReadonlySet<string>[], months: number): number {
+  const most = Math.min(LOOKUPS_MOST, Math.floor(RECORDS_MOST / months));
+  let lookups = 0;
+  for (const [at, search] of searches.entries()) {
+    lookups += 1 + theirs.filter((held) => held.has(search)).length;
+    if (lookups > most) return at;
+  }
+  return searches.length;
+}
+
 /** Google's first page: positions 1 to 10. */
 const PAGE_ONE = 10;
 const MAX_PATH = 2_000;
@@ -66,7 +84,7 @@ export const pageChecks = moduleQuery({
     })),
     /** The links still pointing at the page, and the websites they're from, from the copy of every link the website keeps. */
     links: v.object({ live: v.number(), websites: v.number(), preparing: v.boolean() }),
-    /** Searches left out past `MAX_PAGE_SEARCHES`. */
+    /** Searches left out past `MAX_PAGE_SEARCHES`, or past what every website's checks could be looked up for (`searchesWithin`). */
     cut: v.union(v.number(), v.null()),
   }),
   handler: async (ctx, args) => await readPageChecks(ctx, args),
@@ -111,7 +129,21 @@ export async function readPageChecks(ctx: SiteReader, args: ObjectType<typeof pa
     if (!byKeyword.has(row.keyword)) byKeyword.set(row.keyword, { keyword: row.keyword, page: row.page, volume: row.volumeKnown ? row.volume : null, traffic: row.traffic ?? null, day: row.day });
   }
   const all = [...byKeyword.values()].sort((left, right) => (right.volume ?? -1) - (left.volume ?? -1) || left.keyword.localeCompare(right.keyword));
-  const candidates = all.slice(0, MAX_PAGE_SEARCHES);
+
+  // The searches each tracked website has too, from its own list; every one is looked up where its list is too long to
+  // read whole beside the others'.
+  const rivals = await myRivals(ctx, site);
+  const parts = partsEach(rivals.length);
+  const wanted = all.slice(0, MAX_PAGE_SEARCHES).map((row) => row.keyword);
+  const alsoTheirs: Array<{ rival: (typeof rivals)[number]; searches: ReadonlySet<string> }> = [];
+  for (const rival of rivals) {
+    const theirs = parts > 0 ? await readKeywordCopy(ctx, rival.website._id, place, parts) : null;
+    if (parts > 0 && !theirs) continue;
+    const held = theirs?.whole ? new Set(theirs.rows.map((row) => row.keyword)) : null;
+    alsoTheirs.push({ rival, searches: new Set(held ? wanted.filter((keyword) => held.has(keyword)) : wanted) });
+  }
+  // The same searches are counted for every website, so where they're too many to look up, the least searched go for all.
+  const candidates = all.slice(0, searchesWithin(wanted, alsoTheirs.map((each) => each.searches), monthsIn(args.from, args.to)));
 
   const spots = new Map<string, Map<string, Spot>>();
   for (const row of candidates) spots.set(row.keyword, await stepsOf(ctx, websiteId, place, row.keyword, page, args));
@@ -148,13 +180,11 @@ export async function readPageChecks(ctx: SiteReader, args: ObjectType<typeof pa
     traffic: visitsDay !== null && row.page === page ? row.traffic ?? null : null,
   }));
 
-  // Each tracked website's place on these same searches, where they're in its own list (its top 1,000), at each step.
+  // Each tracked website's place on these same searches, where they're in its own list, at each step.
   const tracked = [];
   const rankingAt = (keyword: string, day: string) => (spots.get(keyword)?.get(day)?.position ?? null) !== null;
-  for (const rival of await myRivals(ctx, site)) {
-    const copy = await readKeywordCopy(ctx, rival.website._id, place);
-    if (!copy) continue;
-    const held = copy.rows.filter((row) => byKeyword.has(row.keyword) && spots.has(row.keyword)).map((row) => row.keyword);
+  for (const { rival, searches: theirs } of alsoTheirs) {
+    const held = candidates.map((row) => row.keyword).filter((keyword) => theirs.has(keyword));
     if (held.length === 0) continue;
     const counts = new Map<string, { lastDay: string; pageOne: number }>();
     for (const keyword of held) {
@@ -179,6 +209,6 @@ export async function readPageChecks(ctx: SiteReader, args: ObjectType<typeof pa
     visitsDay,
     tracked,
     links: { live: live.length, websites: linkingWebsites.size, preparing: linkCopy === null },
-    cut: all.length > MAX_PAGE_SEARCHES ? all.length - MAX_PAGE_SEARCHES : null,
+    cut: all.length > candidates.length ? all.length - candidates.length : null,
   };
 }

@@ -28,6 +28,7 @@ import {
 import { mainPagesOf, readJson } from "./utils/autoSetupText";
 import { metadataText } from "./utils/pageMetadata";
 import { fetchPage } from "./webScrapeActions";
+import { findTopics } from "./keyTopicsRun";
 
 /**
  * One step of a company's Auto Setup run (docs/plans/active/auto-setup-plan.md,
@@ -75,10 +76,10 @@ function pageOf(url: string, fetched: Extract<Awaited<ReturnType<typeof fetchPag
 }
 
 /** A website's home page and up to five of its main pages, read at once; how many could not be read. */
-async function readSite(host: string, most: number): Promise<{ pages: Page[]; unread: number }> {
+async function readSite(host: string, most: number): Promise<{ pages: Page[]; unread: number; links: string[] }> {
   const homeUrl = `https://${host}/`;
   const home = await fetchPage({ url: homeUrl, withLinks: true });
-  if (home.status !== "success") return { pages: [], unread: 1 };
+  if (home.status !== "success") return { pages: [], unread: 1, links: [] };
   const more = mainPagesOf(host, home.links, most - 1);
   const read = await Promise.all(more.map(async (url) => ({ url, page: await fetchPage({ url }) })));
   const pages = [pageOf(homeUrl, home)];
@@ -87,7 +88,7 @@ async function readSite(host: string, most: number): Promise<{ pages: Page[]; un
     if (page.status === "success") pages.push(pageOf(url, page));
     else unread += 1;
   }
-  return { pages, unread };
+  return { pages, unread, links: home.links };
 }
 
 // ── Pricing on the run ─────────────────────────────────────────────────────
@@ -502,6 +503,17 @@ async function setUpOwnWebsite(ctx: ActionCtx, job: Job, own: OwnJob, model: Res
       await note(`The model wrote no names or profile for ${own.host}`, "Its answer could not be read, so those boxes stay empty for a person, or for the next press of Auto Setup.", true);
     }
     if (limit) return "LIMIT";
+  }
+
+  // Its key topics, where it has none, from the same home page: what Topical Authority sorts its keywords into.
+  if (own.topicsEmpty) {
+    try {
+      const found = await findTopics(ctx, own.holdId, run.runId, { links: site.links });
+      const saved: number = found?.topics.length ? await ctx.runMutation(internal.keyTopics.fillEmptyInternal, { companyWebsiteId: own.holdId, topics: found.topics }) : 0;
+      await note(`Read ${own.host}'s key topics`, saved && found ? `${found.topics.map((topic) => topic.name).join(", ")}.` : "Its pages didn't show what it sells, so it has none yet. They're looked for again when its monthly topics are made.", !saved);
+    } catch (error: unknown) {
+      await note(`Couldn't read ${own.host}'s key topics`, appErrorMessage(error, String(error)).slice(0, 300), true);
+    }
   }
 
   const ranked = await rivalsRankFor(ctx, own, run, bar);

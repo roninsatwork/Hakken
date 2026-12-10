@@ -4,17 +4,18 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { ask } from "./insightsAsk";
-import type { TopicFacts, TopicKeyword } from "./utils/topicalAuthority";
+import { askPages, askSearches, askTexts, prepareStepJudge } from "./topicStepJudge";
+import { fetchPage } from "./webScrapeActions";
+import { WHOLE_WEBSITE } from "./utils/topicCounts";
 
 /**
- * The monthly build's What to do, a group of topics at a time (Anthony, 9 December 2026: the groups are the main
- * topics; a topic's own page and brief went the same day). The writer gets only the
- * short list code found and the global wiki's pages, never the Reading room's articles; a line at fault is asked for
- * again on its own; and a group whose figures didn't move keeps last month's What to do, asking nothing. The model's
- * answers and the wiki's reader are stubbed; every check they meet is the real one.
+ * The monthly build's What to do, worded from the pages themselves (Anthony, 10 December 2026: "Yes", to building Ronins'
+ * steps into the monthly update). Jev, the page reader and the specialist are stubbed; everything between them is the real code.
  */
-const wiki = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>>, context: "" }));
+const wiki = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }));
 vi.mock("./insightsAsk", async (importOriginal) => ({ ...(await importOriginal<typeof import("./insightsAsk")>()), ask: vi.fn() }));
+vi.mock("./webScrapeActions", async (importOriginal) => ({ ...(await importOriginal<typeof import("./webScrapeActions")>()), fetchPage: vi.fn() }));
+vi.mock("./topicStepJudge", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicStepJudge")>()), prepareStepJudge: vi.fn(), askPages: vi.fn(), askSearches: vi.fn(), askTexts: vi.fn() }));
 vi.mock("./wikiActions", async (importOriginal) => {
   const actual = await importOriginal<typeof import("./wikiActions")>();
   const { internalAction } = await import("./_generated/server");
@@ -25,185 +26,358 @@ vi.mock("./wikiActions", async (importOriginal) => {
       args: { companyId: v.optional(v.id("companies")), query: v.string(), includeCustomerPages: v.boolean(), maxChars: v.optional(v.number()), agentId: v.optional(v.id("agents")) },
       handler: async (_ctx, args) => {
         wiki.calls.push(args);
-        return { context: wiki.context, pageKeys: wiki.context ? ["topical-authority"] : [] };
+        return { context: "WIKI PAGE: a page says its price.", pageKeys: ["topical-authority"] };
       },
     }),
   };
 });
 
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
-const asked = vi.mocked(ask);
+type Harness = ReturnType<typeof harness>;
+const [asked, fetched, pages, searches, texts, prepared] = [vi.mocked(ask), vi.mocked(fetchPage), vi.mocked(askPages), vi.mocked(askSearches), vi.mocked(askTexts), vi.mocked(prepareStepJudge)];
+
+const OURS = "/app-development/";
+const THEIRS = "/apps/";
+const check = (key: string, say: string) => ({ key, asks: `Does \`text\` show ${key}?`, counts: "It counts however it's worded.", say });
+const LIST = { checks: [check("says-price", "Share your prices."), check("says-time", "Say how long the work takes."), check("says-steps", "Share the steps you take."), check("says-who", "Say who does the work.")] };
+const jev = (mode: "ACT" | "OFF") => ({
+  modes: { "insights.topic-page": mode, "insights.topic-search": mode, "insights.page-check": mode },
+  ...(mode === "ACT" ? { model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev", source: "default" } as never } : {}),
+});
+const page = (words: string) => ({ status: "success" as const, markdown: `${words} ${"We make apps for people who run a business. ".repeat(20)}`, metadata: { statusCode: 200 }, structuredData: [] }) as never;
 
 beforeEach(() => {
-  asked.mockReset();
   wiki.calls = [];
-  wiki.context = "WIKI PAGE: a topic is covered by one strong page, linked from the pages near it.";
+  vi.stubEnv("FIRECRAWL_API_KEY", "test");
+  for (const mock of [asked, fetched, pages, searches, texts, prepared]) mock.mockReset();
+  prepared.mockResolvedValue(jev("ACT"));
+  asked.mockResolvedValue(LIST);
+  fetched.mockImplementation(async ({ url }) => page(url));
+  pages.mockImplementation(async (_ctx, _run, _prepared, asks) => asks.map(({ key }) => ({ key, said: { choice: OURS, sure: true, likely: [{ choice: OURS, value: 0.97 }] } })));
+  searches.mockImplementation(async (_ctx, _run, _prepared, asks) => asks.map(({ key }) => ({ key, likely: 0.95 })));
+  // The tracked website's page has everything. Ours has all but its prices.
+  texts.mockImplementation(async (_ctx, _run, _prepared, checks, asks) => asks.map(({ key, search }) => ({
+    key, yes: search !== undefined ? { offers: 0.95 } : Object.fromEntries(checks.map((each) => [each.key, key.startsWith("ronins") && each.key === "says-price" ? 0.02 : 0.97])),
+  })));
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-const keyword = (search: string, volume: number, rest: Partial<TopicKeyword> = {}): TopicKeyword => ({ search, volume, intent: "BUYING", you: null, sites: [], sc: null, ...rest });
-
-const FACTS: TopicFacts = {
-  host: "ronins.co.uk",
-  topic: "App development",
-  tracked: ["lightflows.co.uk", "chilliapple.co.uk"],
-  rankedOn: "2026-11-27",
-  searchConsole: { from: "2026-09-05", to: "2026-12-04" },
-  crawledOn: "2026-12-02",
-  keywords: [
-    keyword("app development", 2400, { you: { place: 8, page: "/app-development" }, sites: [{ host: "lightflows.co.uk", place: 2, page: "/apps/" }], sc: { shown: 900, position: 7.4, page: "/app-development/" } }),
-    keyword("app developers london", 1000, { sites: [{ host: "lightflows.co.uk", place: 1, page: "/apps/" }, { host: "chilliapple.co.uk", place: 3, page: "/london/" }] }),
-    keyword("how much does an app cost", 500, { intent: "RESEARCHING", sites: [{ host: "chilliapple.co.uk", place: 1, page: "/blog/app-cost/" }] }),
-    keyword("flutter app development", 300, { you: { place: 12, page: "/flutter/" }, sc: { shown: 200, position: 11, page: "/flutter/" } }),
-  ],
-  pages: [{ page: "/app-development/", words: 1200, depth: 1, linksIn: 40 }, { page: "/flutter/", words: 600, depth: 2, linksIn: 5 }],
-};
-
-/** The Reading room article that taught the specialist until 8 December 2026: never sent again. */
-const ARTICLE = "READING ROOM ARTICLE: the whole of a long article on topical authority.";
-
-/** A paragraph of five short sentences that passes every check. */
-const good = (words: string) => `${words} It helps people find you. Make it short and clear. Then check it each month. Keep it up to date.`;
-/** One paragraph that types a figure: the line a mend asks for again. */
-const TYPED = "It ranks for 12 keywords today. It helps people find you. Make it short and clear. Then check it each month.";
-
-/** What to do in the group, as the specialist writes it: its one step's paragraph types a figure. */
-const GROUP_ANSWER = {
-  stand: good("You rank for [[you.ranked]] of the group's keywords, and lightflows.co.uk ranks for [[lightflows.co.uk.ranked]]."),
-  steps: [{ topic: "t1", paragraph: TYPED }],
-};
-
-type Owner = { companyId: Id<"companies">; companyWebsiteId: Id<"companyWebsites">; sites: Array<{ websiteId: Id<"websites">; host: string }> };
-
-/** A company, its website and two tracked websites, the specialist, and a build of December with one group of one topic. */
-async function seeded(t: ReturnType<typeof harness>, build: { status: "RUNNING" | "DONE"; startedAt: number; owner?: Owner }) {
+/** A company, its website and one tracked website, the specialist, and a running build with one group of one topic. */
+async function seeded(t: Harness) {
   return await t.run(async (ctx) => {
     const now = Date.now();
-    let owner = build.owner;
-    if (!owner) {
-      const companyId = await ctx.db.insert("companies", { name: "Ronins", createdAt: now });
-      const sites = [];
-      for (const host of [FACTS.host, ...FACTS.tracked]) sites.push({ websiteId: await ctx.db.insert("websites", { host, displayHost: host, firstSeenAt: now }), host });
-      const companyWebsiteId = await ctx.db.insert("companyWebsites", { companyId, websiteId: sites[0].websiteId, relationship: "OWNED", locationCode: 2826, createdAt: now });
-      await ctx.db.insert("agents", { name: "Insights: Topical Authority specialist", systemKey: "INSIGHTS_TOPICAL_AUTHORITY", modelId: "model-test", thinkingMode: false, isActive: true, createdAt: now, updatedAt: now });
-      await ctx.db.insert("knowledgeArticles", { titleEn: "Topical authority", bodyEn: ARTICLE, status: "PUBLISHED", topic: "TOPICAL_AUTHORITY", publishedAt: now, updatedAt: now });
-      owner = { companyId, companyWebsiteId, sites };
-    }
-    const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", "INSIGHTS_TOPICAL_AUTHORITY")).first();
-    const runId = await ctx.db.insert("agentRuns", { agentId: agent!._id, triggerType: "EVENT", objective: "Build the topics", title: "Topics", status: build.status === "RUNNING" ? "RUNNING" : "SUCCESS", companyId: owner.companyId, startedAt: build.startedAt, updatedAt: build.startedAt });
+    const companyId = await ctx.db.insert("companies", { name: "Ronins", createdAt: now });
+    const sites: Array<{ websiteId: Id<"websites">; host: string }> = [];
+    for (const host of ["ronins.co.uk", "lightflows.co.uk"]) sites.push({ websiteId: await ctx.db.insert("websites", { host, displayHost: host, firstSeenAt: now }), host });
+    const companyWebsiteId = await ctx.db.insert("companyWebsites", { companyId, websiteId: sites[0].websiteId, relationship: "OWNED", locationCode: 2826, createdAt: now });
+    const agentId = await ctx.db.insert("agents", { name: "Insights: Topical Authority specialist", systemKey: "INSIGHTS_TOPICAL_AUTHORITY", modelId: "model-test", thinkingMode: false, isActive: true, createdAt: now, updatedAt: now });
+    const runId = await ctx.db.insert("agentRuns", { agentId, triggerType: "EVENT", objective: "Build the topics", title: "Topics", status: "RUNNING", companyId, startedAt: now, updatedAt: now });
     const buildId = await ctx.db.insert("insightTopicBuilds", {
-      companyId: owner.companyId, companyWebsiteId: owner.companyWebsiteId, websiteId: owner.sites[0].websiteId, locationCode: 2826, month: "2026-12", status: build.status, runId,
-      sites: owner.sites, keywords: 4, topics: 1, groups: 1, brand: 0, unrelated: 0, byPages: 4, byAi: 0, startedAt: build.startedAt, stage: "ADVISE",
+      companyId, companyWebsiteId, websiteId: sites[0].websiteId, locationCode: 2826, month: "2026-12", status: "RUNNING", runId,
+      sites, keywords: 2, topics: 1, groups: 1, brand: 0, unrelated: 0, byPages: 2, byAi: 0, startedAt: now, stage: "ADVISE",
     });
     await ctx.db.insert("insightTopicGroups", { buildId, key: "apps", name: "Apps", topics: 1 });
-    const figures = (at: number, ranked: number, top10: number, page: string) => ({ websiteId: owner.sites[at].websiteId, host: owner.sites[at].host, ranked, top10, best: 2, page, pages: 1, traffic: 0 });
+    const figures = (at: number, ranked: number, top3: number, address: string) => ({ websiteId: sites[at].websiteId, host: sites[at].host, ranked, top10: top3, top3, best: 2, page: address, pages: 1, traffic: 0 });
     await ctx.db.insert("insightTopics", {
-      buildId, key: "app-development", name: FACTS.topic, groupKey: "apps", inBusiness: true, from: "PAGES", keywords: 4, volume: 4200, missing: 2, missingVolume: 1500,
-      sites: [figures(0, 2, 1, "/app-development/"), figures(1, 3, 2, "/apps/"), figures(2, 2, 2, "/london/")],
+      buildId, key: "app-development", name: "App development", groupKey: "apps", inBusiness: true, from: "PAGES", keywords: 2, volume: 3400, missing: 1, missingVolume: 1000, fit: "SELLS",
+      own: { pages: [{ page: OURS, title: "App Development", same: true }], products: 0, mayBeNew: false },
+      sites: [figures(0, 1, 0, OURS), figures(1, 2, 2, THEIRS)],
     });
-    await ctx.db.insert("insightTopicPlans", { buildId, topicKey: "app-development", facts: FACTS, at: now });
-    for (const site of owner.sites) {
-      await ctx.db.insert("insightTopicParts", {
-        buildId, topicKey: "app-development", websiteId: site.websiteId, host: site.host, keywords: [1, 4], proof: [0, 2], fresh: [2, 2], ai: [0, 1], mainPage: null,
-        pages: site.host === "lightflows.co.uk" ? ["https://www.lightflows.co.uk/apps/"] : [],
-      });
-    }
-    return { buildId, owner };
+    await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app development", topicKey: "app-development", volume: 2400, places: [{ site: 0, position: 8, page: OURS }, { site: 1, position: 2, page: THEIRS }] });
+    await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app development company", topicKey: "app-development", volume: 1000, places: [{ site: 1, position: 1, page: THEIRS }] });
+    await ctx.db.insert("holdPages", { companyWebsiteId, page: OURS, title: "App Development", crawled: true, shown: true, clicks: 4, ranks: true, pageType: "SERVICE" });
+    return { buildId, companyWebsiteId, sites };
   });
 }
 
-const groupRow = async (t: ReturnType<typeof harness>, buildId: Id<"insightTopicBuilds">) =>
-  await t.run(async (ctx) => await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", buildId).eq("groupKey", "apps")).first());
+const run = (t: Harness, buildId: Id<"insightTopicBuilds">) => t.action(internal.topicAdviceRun.adviseStep, { buildId });
+const look = (t: Harness, buildId: Id<"insightTopicBuilds">) => t.run(async (ctx) => {
+  const rows = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", buildId)).collect();
+  return {
+    build: await ctx.db.get(buildId),
+    group: rows.find((row) => row.groupKey === "apps"),
+    website: rows.find((row) => row.groupKey === WHOLE_WEBSITE),
+    log: (await ctx.db.query("agentRunSteps").collect()).map((step) => `${step.input ?? ""} ${step.output ?? ""}`).join("\n"),
+    waiting: (await ctx.db.system.query("_scheduled_functions").collect()).filter((job) => job.name.includes("adviseStep") && job.state.kind === "pending").length,
+  };
+});
+const wordsOf = (group: { steps?: { title: string; paragraphs: string[] }[] } | undefined) => (group?.steps ?? []).flatMap((step) => [step.title, ...step.paragraphs]).join(" ");
 
-const every = (at: number) => asked.mock.calls[at] as unknown as [unknown, unknown, unknown, string, string, string];
-
-describe("What to do in each group, the eye's way", () => {
-  test("is written from the short list and the wiki, and only its line at fault is asked for again", async () => {
+describe("What to do from the pages themselves", () => {
+  test("says what the tracked website's page plainly has and ours plainly hasn't, and ends the build", async () => {
     const t = harness();
-    const { buildId } = await seeded(t, { status: "RUNNING", startedAt: Date.now() });
-    asked.mockResolvedValueOnce(GROUP_ANSWER).mockImplementationOnce(async (_ctx, _run, _member, _what, _system, prompt) => {
-      const id = /^(L\d+) \([^)]*Step 1\)/m.exec(prompt)?.[1];
-      return { lines: [{ id, text: good("It ranks for [[t1.you]] keywords.") }] };
-    });
-    await t.action(internal.topicAdviceRun.adviseStep, { buildId });
-
-    expect(asked).toHaveBeenCalledTimes(2);
-    const [, , , what, system, prompt] = every(0);
-    expect(what).toBe("What to do in Apps");
-    // The wiki, read with no company, so only the platform's own; never the Reading room's articles.
+    const { buildId } = await seeded(t);
+    expect(await run(t, buildId)).toMatchObject({ ok: true });
+    const { build, group } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(group?.steps).toHaveLength(1);
+    expect(wordsOf(group)).toContain(OURS);
+    expect(wordsOf(group)).toMatch(/share your prices/i);
+    expect(wordsOf(group)).toContain(`lightflows.co.uk${THEIRS}`);
+    expect(wordsOf(group)).not.toMatch(/how long the work takes/i);
+    expect(fetched.mock.calls.map(([args]) => args.url).sort()).toEqual([`https://lightflows.co.uk${THEIRS}`, `https://ronins.co.uk${OURS}`]);
+    // The platform's own wiki alone, never a company's pages.
     expect(wiki.calls).toEqual([expect.objectContaining({ includeCustomerPages: false })]);
     expect(wiki.calls[0]).not.toHaveProperty("companyId");
-    expect(system).toContain("WIKI PAGE: a topic is covered");
-    expect(system).not.toContain(ARTICLE);
-    expect(prompt).not.toContain(ARTICLE);
-    // The short list: the group's figures and its one topic, with the page that ranks for it.
-    expect(prompt).toContain("The group of topics: Apps.");
-    expect(prompt).toContain("t1 App development | its page: /app-development/");
-    expect(prompt).toContain("  the tracked website that ranks for the most of its keywords: lightflows.co.uk, with lightflows.co.uk/apps/");
-    expect(prompt.length + system.length).toBeLessThan(20_000);
-
-    // The mend: the one line at fault with its faults, never the knowledge or the short list again.
-    const [, , , mendWhat, mendSystem, mendPrompt] = every(1);
-    expect(mendWhat).toBe("What to do in Apps, lines at fault");
-    expect(mendPrompt).toContain("It ranks for 12 keywords today.");
-    expect(mendPrompt).toContain("types 12: name each figure by its key.");
-    expect(mendPrompt).not.toContain("The group of topics");
-    expect(mendSystem).not.toContain("WIKI PAGE");
-    expect(mendPrompt.length).toBeLessThan(3_000);
-
-    const saved = await groupRow(t, buildId);
-    expect(saved?.faults).toEqual([]);
-    expect(saved?.advice?.stand).toMatch(/^You rank for 2 of the group's keywords, and lightflows\.co\.uk ranks for 3\./);
-    expect(saved?.advice?.steps).toEqual([expect.objectContaining({ topicKey: "app-development", topic: "App development", page: "/app-development/" })]);
-    expect(saved?.advice?.steps[0].paragraph).toMatch(/^It ranks for 2 keywords\./);
-    // The last group's What to do ends the build: no brief is written until someone opens it.
-    expect((await t.run(async (ctx) => await ctx.db.get(buildId)))?.status).toBe("DONE");
-    expect(await t.run(async (ctx) => await ctx.db.query("insightTopicAdvice").collect())).toEqual([]);
   });
 
-  test("Other gets none, nor does a group where nothing it misses is sold, and each page can say why", async () => {
+  test("a page that couldn't be read is never said to lack anything", async () => {
     const t = harness();
-    const { buildId } = await seeded(t, { status: "RUNNING", startedAt: Date.now() });
+    const { buildId } = await seeded(t);
+    fetched.mockImplementation(async ({ url }) => (url.includes("ronins") ? ({ status: "success", markdown: "Not found", metadata: { statusCode: 404 }, structuredData: [] } as never) : page(url)));
+    await run(t, buildId);
+    const { build, group, log } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(wordsOf(group)).toContain("Check that");
+    expect(wordsOf(group)).not.toMatch(/share your prices/i);
+    expect(log).toContain("1 couldn't be read whole");
+  });
+
+  test("with the questions switched off nothing is asked, read or bought", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    prepared.mockResolvedValue(jev("OFF"));
+    await run(t, buildId);
+    for (const mock of [asked, fetched, pages, searches, texts]) expect(mock).not.toHaveBeenCalled();
+    const { build, group } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(wordsOf(group)).toContain("Check that");
+  });
+
+  test("a group with no page to be sure of saves no steps", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    pages.mockImplementation(async (_ctx, _run, _prepared, asks) => asks.map(({ key }) => ({ key, said: { choice: "other", sure: true, likely: [] } })));
+    await run(t, buildId);
+    const { build, group } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(group?.steps).toEqual([]);
+    expect(group?.stepsIn).toBeUndefined();
+    expect(fetched).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
+  });
+});
+
+describe("a step that stops part way", () => {
+  test("waits while Jev can't be reached, then carries on without asking or buying anything twice", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    const answer = texts.getMockImplementation()!;
+    texts.mockImplementation(async (_ctx, _run, _prepared, _checks, asks) => asks.map(({ key }) => ({ key, yes: undefined })));
+    await run(t, buildId);
+    const first = await look(t, buildId);
+    expect(first.build).toMatchObject({ status: "RUNNING", stage: "ADVISE" });
+    expect(first.website?.waits).toBe(1);
+    expect(first.waiting).toBe(1);
+    expect(first.group?.steps).toBeUndefined();
+
+    texts.mockImplementation(answer);
+    await run(t, buildId);
+    const second = await look(t, buildId);
+    expect(second.build?.status).toBe("DONE");
+    expect(wordsOf(second.group)).toMatch(/share your prices/i);
+    expect(pages).toHaveBeenCalledTimes(1);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(fetched).toHaveBeenCalledTimes(2);
+  });
+
+  test("after the last wait it does without, so no build hangs on an outage", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    texts.mockImplementation(async (_ctx, _run, _prepared, _checks, asks) => asks.map(({ key }) => ({ key, yes: undefined })));
+    for (let at = 0; at < 3; at += 1) await run(t, buildId);
+    const { build, group } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(wordsOf(group)).toContain("Check that");
+  });
+
+  test("the page reader out of credit is waited for, and the page isn't marked as failed", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    fetched.mockResolvedValue({ status: "error", reason: "refused", httpStatus: 402 } as never);
+    await run(t, buildId);
+    expect((await look(t, buildId)).build?.status).toBe("RUNNING");
+    expect(await t.run(async (ctx) => await ctx.db.query("topicPageReads").collect())).toEqual([]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("agentRuns").first())?.costUsd ?? 0)).toBe(0);
+  });
+
+  test("a page the reader can't manage is tried twice and left, and the rest are read", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    fetched.mockImplementation(async ({ url }) => (url.includes("lightflows") ? ({ status: "error", reason: "refused", httpStatus: 500, detail: "" } as never) : page(url)));
+    await run(t, buildId);
+    const { build, group, log } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(fetched).toHaveBeenCalledTimes(3);
+    expect(wordsOf(group)).toContain("Check that");
+    expect(log).toContain("1 not read, as the reader failed on them twice");
+    // Nothing is kept against the page, so another build can read it.
+    expect(await t.run(async (ctx) => (await ctx.db.query("topicPageReads").collect()).map((row) => [row.host, row.status]))).toEqual([["ronins.co.uk", "READ"]]);
+  });
+
+  test("a page of ours that sends people on to another is told nothing from the other's words", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    fetched.mockImplementation(async ({ url }) => ({ ...(page(url) as object), metadata: { statusCode: 200, url: url.includes("ronins") ? "https://ronins.co.uk/all-services/" : url } }) as never);
+    await run(t, buildId);
+    expect(wordsOf((await look(t, buildId)).group)).toContain("Check that");
+  });
+
+  test("checks that broke the rules are paid for once, and the tried ones are used", async () => {
+    const t = harness();
+    const { buildId } = await seeded(t);
+    asked.mockResolvedValue({ checks: [] });
+    const answer = texts.getMockImplementation()!;
+    texts.mockImplementation(async (_ctx, _run, _prepared, _checks, asks) => asks.map(({ key }) => ({ key, yes: undefined })));
+    await run(t, buildId);
+    texts.mockImplementation(answer);
+    await run(t, buildId);
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect((await look(t, buildId)).build?.status).toBe("DONE");
+    expect(texts.mock.calls.at(-1)?.[3].map((each) => each.key)).toEqual(["client-words", "work-shown"]);
+  });
+});
+
+test("the checks are written once, and again only when the articles that teach change", async () => {
+  const t = harness();
+  const checks = LIST.checks;
+  const before = await t.query(internal.topicAdvice.pageChecksInternal, { kind: "SERVICE" });
+  expect(before).toEqual({ checks: null, taught: "", changed: true });
+  await t.mutation(internal.topicAdvice.savePageChecksInternal, { kind: "SERVICE", checks, taught: before.taught });
+  expect(await t.query(internal.topicAdvice.pageChecksInternal, { kind: "SERVICE" })).toMatchObject({ checks, changed: false });
+  expect((await t.query(internal.topicAdvice.pageChecksInternal, { kind: "SHOP" })).checks).toBeNull();
+  await t.run(async (ctx) => { await ctx.db.insert("knowledgeList", { kind: "OURS", title: "Topical authority", came: "WRITTEN", fromName: "", words: 900, status: "PUBLISHED", addedAt: 1, teachesAgents: true }); });
+  expect((await t.query(internal.topicAdvice.pageChecksInternal, { kind: "SERVICE" })).changed).toBe(true);
+});
+
+test("links to a page leave out lost and broken ones, and none collected isn't none", async () => {
+  const t = harness();
+  const { sites } = await seeded(t);
+  const websiteId = sites[0].websiteId;
+  expect(await t.query(internal.topicAdvice.linksToPagesInternal, { websiteId, pages: [OURS] })).toEqual({ rows: [{ page: OURS, links: null }], checked: 1 });
+  await t.run(async (ctx) => {
+    const pullId = await ctx.db.insert("seoDataPulls", { operationId: "backlinks", family: "Backlinks", mode: "LIVE", taskArgsJson: "{}", status: "READY", tag: "links", attempts: 0, costUsd: 0, sandbox: false, submittedAt: Date.now() });
+    for (const [domainFrom, pageTo, status, isBroken] of [["a.example", OURS, "LIVE", false], ["a.example", "/app-development", "LIVE", false], ["b.example", OURS, "LOST", false], ["c.example", OURS, "LIVE", true], ["d.example", "/app-development", "NEW", false]] as const) {
+      await ctx.db.insert("siteBacklinks", { websiteId, pass: "ALL", pullId, day: "2026-12-01", domainFrom, urlFrom: `https://${domainFrom}/`, urlTo: `https://ronins.co.uk${pageTo}`, pageTo, dofollow: true, status, isBroken, domainRank: 10, searchText: domainFrom });
+    }
+  });
+  expect((await t.query(internal.topicAdvice.linksToPagesInternal, { websiteId, pages: [OURS, "/none/"] })).rows).toEqual([{ page: OURS, links: 2 }, { page: "/none/", links: 0 }]);
+});
+
+test("Other gets no steps, nor does a group where nothing it misses is sold", async () => {
+  const t = harness();
+  const { buildId } = await seeded(t);
+  const topic = await t.run(async (ctx) => (await ctx.db.query("insightTopics").collect())[0]);
+  await t.run(async (ctx) => {
+    const { _id, _creationTime, ...rest } = topic;
+    await ctx.db.insert("insightTopicGroups", { buildId, key: "other", name: "Other", topics: 1 });
+    await ctx.db.insert("insightTopics", { ...rest, key: "chatgpt", name: "What is chatgpt", groupKey: "other" });
+  });
+  expect((await t.query(internal.topicAdvice.groupAdviceStateInternal, { buildId })).map((group) => group.groupKey)).toEqual(["apps"]);
+  await t.run(async (ctx) => { await ctx.db.patch(topic._id, { fit: "READS" }); });
+  expect(await t.query(internal.topicAdvice.groupAdviceStateInternal, { buildId })).toEqual([]);
+});
+
+describe("written again once a finished build's topics are sorted again", () => {
+  /** The build done, with old advice for the group, ready to be written again. */
+  async function sortedAgain(t: Harness) {
+    const ids = await seeded(t);
     await t.run(async (ctx) => {
-      const [topic] = await ctx.db.query("insightTopics").collect();
-      const { _id, _creationTime, ...rest } = topic;
-      await ctx.db.insert("insightTopicGroups", { buildId, key: "other", name: "Other", topics: 1 });
-      await ctx.db.insert("insightTopics", { ...rest, key: "chatgpt", name: "What is chatgpt", groupKey: "other" });
-      await ctx.db.patch(_id, { fit: "READS" });
+      const now = Date.now();
+      await ctx.db.patch(ids.buildId, { status: "DONE", finishedAt: now - 1_000, sortedAt: now });
+      await ctx.db.insert("insightGroupAdvice", { buildId: ids.buildId, groupKey: "apps", advice: { stand: "For the old groups.", steps: [] }, stepsIn: "old", section: "lighting", at: now - 5_000 });
+      await ctx.db.insert("insightStepAnswers", { buildId: ids.buildId, kind: "TEXT", key: "lightflows.co.uk/apps", yes: [{ key: "an-old-check", value: 0.9 }] });
+      await ctx.db.insert("insightStepAnswers", { buildId: ids.buildId, kind: "PAGE", key: "app-development", said: { choice: OURS, sure: true, likely: [{ choice: OURS, value: 0.97 }] } });
     });
-    expect(await t.query(internal.topicAdvice.groupAdviceStateInternal, { buildId })).toEqual([]);
-    await t.run(async (ctx) => {
-      const topic = await ctx.db.query("insightTopics").withIndex("by_build_key", (q) => q.eq("buildId", buildId).eq("key", "app-development")).first();
-      await ctx.db.patch(topic!._id, { fit: "SELLS" });
-    });
-    expect((await t.query(internal.topicAdvice.groupAdviceStateInternal, { buildId })).map((group) => group.groupKey)).toEqual(["apps"]);
+    return { ...ids, begin: () => t.mutation(internal.topicAdvice.adviseAgainInternal, { buildId: ids.buildId }) };
+  }
+
+  test("the build stays done, the old groups' words go, and what's already known isn't asked again", async () => {
+    vi.useFakeTimers();
+    const t = harness();
+    const { buildId, begin } = await sortedAgain(t);
+    const runId = await begin();
+    expect((await look(t, buildId)).build).toMatchObject({ status: "DONE", advising: runId });
+    expect(await run(t, buildId)).toMatchObject({ ok: true });
+    const { build, group } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(build?.advising).toBeUndefined();
+    expect(wordsOf(group)).toMatch(/share your prices/i);
+    expect(group).not.toHaveProperty("advice");
+    expect(group).not.toHaveProperty("stepsIn");
+    expect(group?.at).toBeGreaterThanOrEqual(build?.sortedAt ?? Infinity);
+    expect(pages).not.toHaveBeenCalled();
+    expect(await t.run(async (ctx) => await ctx.db.get(runId as Id<"agentRuns">))).toMatchObject({ status: "SUCCESS" });
+    // Done, so a step woken late has nothing to do.
+    expect(await run(t, buildId)).toMatchObject({ ok: false });
   });
 
-  test("the run log says so when the global wiki has nothing on topical authority yet", async () => {
+  test("worded again from what's saved, nothing is asked or read", async () => {
+    vi.useFakeTimers();
     const t = harness();
-    wiki.context = "";
-    const { buildId } = await seeded(t, { status: "RUNNING", startedAt: Date.now() });
-    asked.mockResolvedValueOnce({ ...GROUP_ANSWER, steps: [{ topic: "t1", paragraph: good("Add to /app-development/.") }] });
-    await t.action(internal.topicAdviceRun.adviseStep, { buildId });
-    expect(asked).toHaveBeenCalledTimes(1);
-    expect(every(0)[4]).not.toContain("platform wiki");
-    const lines = await t.run(async (ctx) => (await ctx.db.query("agentRunSteps").collect()).map((step) => `${step.input ?? ""} ${step.output ?? ""}`).join("\n"));
-    expect(lines).toContain("The global wiki has no pages on topical authority yet, so it works from its brief alone.");
+    const { buildId, begin } = await sortedAgain(t);
+    await begin();
+    await run(t, buildId);
+    for (const mock of [pages, searches, texts, fetched]) mock.mockClear();
+    await t.mutation(internal.topicAdvice.adviseAgainInternal, { buildId, fromSaved: true });
+    expect(await run(t, buildId)).toMatchObject({ ok: true });
+    expect((await look(t, buildId)).group?.steps).toHaveLength(1);
+    for (const mock of [pages, searches, texts, fetched]) expect(mock).not.toHaveBeenCalled();
   });
 
-  test("a group whose figures didn't move keeps last month's What to do, and asks nothing", async () => {
+  test("a sort made while it's being written takes over, and the one before saves nothing", async () => {
+    vi.useFakeTimers();
     const t = harness();
-    const last = await seeded(t, { status: "RUNNING", startedAt: Date.now() - 30 * 24 * 60 * 60 * 1000 });
-    asked.mockResolvedValueOnce({ ...GROUP_ANSWER, steps: [{ topic: "t1", paragraph: good("Add to /app-development/.") }] });
-    await t.action(internal.topicAdviceRun.adviseStep, { buildId: last.buildId });
-    expect(asked).toHaveBeenCalledTimes(1);
-    const { buildId } = await seeded(t, { status: "RUNNING", startedAt: Date.now(), owner: last.owner });
-    await t.action(internal.topicAdviceRun.adviseStep, { buildId });
-    expect(asked).toHaveBeenCalledTimes(1);
-    const saved = await groupRow(t, buildId);
-    expect(saved?.carriedFrom).toBe(last.buildId);
-    expect(saved?.advice?.steps[0].paragraph).toMatch(/^Add to \/app-development\/\./);
+    const { buildId, begin } = await sortedAgain(t);
+    const first = await begin();
+    let second: Id<"agentRuns"> | null = null;
+    const answer = texts.getMockImplementation() as NonNullable<ReturnType<typeof texts.getMockImplementation>>;
+    texts.mockImplementationOnce(async (...args) => { second = await begin(); return await answer(...args); });
+    expect(await run(t, buildId)).toMatchObject({ ok: false });
+    const { build, group } = await look(t, buildId);
+    expect(build?.advising).toBe(second);
+    expect(second).not.toBe(first);
+    expect(group?.steps).toBeUndefined();
+    expect(await run(t, buildId)).toMatchObject({ ok: true });
+    expect((await look(t, buildId)).group?.steps).toHaveLength(1);
+  });
+
+  test("a failure leaves the build done and its map up", async () => {
+    vi.useFakeTimers();
+    const t = harness();
+    const { buildId, begin } = await sortedAgain(t);
+    const runId = await begin();
+    texts.mockRejectedValue(new Error("Broken"));
+    expect(await run(t, buildId)).toMatchObject({ ok: false });
+    expect((await look(t, buildId)).build).toMatchObject({ status: "DONE" });
+    expect((await look(t, buildId)).build?.advising).toBeUndefined();
+    expect(await t.run(async (ctx) => await ctx.db.get(runId as Id<"agentRuns">))).toMatchObject({ status: "FAILED" });
+  });
+
+  test("a step that keeps stopping is begun again twice, then given up with the build still done", async () => {
+    vi.useFakeTimers();
+    const t = harness();
+    const { buildId, begin } = await sortedAgain(t);
+    await begin();
+    for (let restarts = 0; restarts < 3; restarts += 1) {
+      const { build } = await look(t, buildId);
+      expect(build).toMatchObject({ status: "DONE", restarts });
+      vi.setSystemTime(Date.now() + 14 * 60_000);
+      await t.mutation(internal.topicMap.watchBuild, { buildId, stepAt: build?.stepAt ?? 0 });
+    }
+    const { build } = await look(t, buildId);
+    expect(build?.status).toBe("DONE");
+    expect(build?.advising).toBeUndefined();
+  });
+
+  test("with the specialist switched off, nothing is begun", async () => {
+    vi.useFakeTimers();
+    const t = harness();
+    const { buildId, begin } = await sortedAgain(t);
+    await t.run(async (ctx) => { for (const agent of await ctx.db.query("agents").collect()) await ctx.db.patch(agent._id, { isActive: false }); });
+    expect(await begin()).toBeNull();
+    expect((await look(t, buildId)).waiting).toBe(0);
   });
 });

@@ -23,7 +23,7 @@ import { CheckedOn, NoTopics, RivalLine, showStands, useShown } from "../../../.
 import { openingKey } from "../../../../_components/openingKey";
 import { TopicsSees, useTopicsLinks } from "../../../../_components/TopicsSees";
 import { topicsEyeData } from "../../../../_components/topicsEye";
-import { GroupAdvice } from "../../../../_components/group/GroupAdvice";
+import { GroupAdvice, useStepTitles } from "../../../../_components/group/GroupAdvice";
 
 /**
  * A group's own page, between Topics and a topic (the Topics canvas's `GroupPage`, board "group", signed off on
@@ -115,7 +115,8 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
   const top = group.leader;
   const rivals = model.tracked.length > 0;
   const eyeLinks = useTopicsLinks(siteId, group.topics, null, `${groupHref(siteId, group.id)}#what-to-do`);
-  const eyeData = useMemo(() => ({ group: group.name, ...topicsEyeData(model, group.topics, null, Object.fromEntries(model.sites.map((site) => [site, group.sites[site]?.pages ?? 0]))) }), [model, group]);
+  const steps = useStepTitles(siteId as Id<"companyWebsites">, group.id);
+  const eyeData = useMemo(() => ({ group: group.name, ...steps, ...topicsEyeData(model, group.topics, null, Object.fromEntries(model.sites.map((site) => [site, group.sites[site]?.pages ?? 0]))) }), [model, group, steps]);
   const topics = useTopicTable({
     model,
     siteId,

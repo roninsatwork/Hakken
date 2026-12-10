@@ -42,6 +42,7 @@ export function sectionOfKind(kind: CreditKind): CreditSection | null {
     case "sees":
     case "autoClassify":
     case "autoSetup":
+    case "keyTopics":
       return null;
   }
 }

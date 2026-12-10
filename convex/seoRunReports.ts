@@ -13,7 +13,6 @@ import { superAdminQuery } from "./tenantFunctions";
 import { attentionRow, runReportFields } from "./utils/siteShapes";
 import { PARSE_FAILED } from "./seoFiling";
 import { boughtUnderTodaysRules, cadenceOf, DAY_MS, estimateMonthly, estimateShape, everyDaysOf, newestPrices, repeatDays, reportOf } from "./seoRunEstimate";
-import { isPagedListOperation, sentOffset } from "./sitePagedLists";
 import { isTrackedHold } from "./utils/websitePairing";
 import { SEO_COMPETITORS_PER_WEBSITE, SEO_MAX_SENDS_PER_CYCLE } from "./seoCollectionPolicy";
 import { readFanOutLimits } from "./fanOutLimits";
@@ -144,8 +143,6 @@ const pullForReport = v.object({
   eachRun: v.optional(v.boolean()),
   /** Bought for one of the run's company's competitors, not its own website. */
   tracked: v.optional(v.boolean()),
-  /** A page of a list past its first. */
-  laterPage: v.optional(v.boolean()),
 });
 type PullForReport = Infer<typeof pullForReport>;
 
@@ -218,7 +215,6 @@ export const pullsForReport = internalQuery({
         ...(pull.rowsLeftOff ? { rowsLeftOff: pull.rowsLeftOff } : {}),
         ...(pull.eachRun ? { eachRun: true } : {}),
         ...(pull.websiteId && tracked.has(pull.websiteId) ? { tracked: true } : {}),
-        ...(isPagedListOperation(pull.operationId) && sentOffset(pull.taskArgsJson) > 0 ? { laterPage: true } : {}),
       })),
       cursor: result.continueCursor,
       isDone: result.isDone,
@@ -451,7 +447,7 @@ type SiteTally = {
 /** A run's requests added up as they are read. */
 export function tallyRequests(rows: readonly PullForReport[]) {
   const byOperation = new Map<string, {
-    operationId: string; requests: number; costUsd: number; answering: number; everyRunCostUsd?: number; trackedCostUsd?: number; trackedFirstPageCostUsd?: number;
+    operationId: string; requests: number; costUsd: number; answering: number; everyRunCostUsd?: number; trackedCostUsd?: number;
   }>();
   const bySite = new Map<string, SiteTally>();
   const siteOfPull = new Map<string, string>();
@@ -476,11 +472,8 @@ export function tallyRequests(rows: readonly PullForReport[]) {
     operation.costUsd += row.costUsd;
     // The everyday check's pages are bought on every run, whatever the list's own cadence.
     if (row.eachRun) operation.everyRunCostUsd = (operation.everyRunCostUsd ?? 0) + row.costUsd;
-    // Bought for a competitor, and of that its lists' first pages: what today's rules still buy for one.
-    if (row.tracked) {
-      operation.trackedCostUsd = (operation.trackedCostUsd ?? 0) + row.costUsd;
-      if (!row.laterPage) operation.trackedFirstPageCostUsd = (operation.trackedFirstPageCostUsd ?? 0) + row.costUsd;
-    }
+    // Bought for a competitor: priced at its own cadence, or not at all where today's rules no longer buy it.
+    if (row.tracked) operation.trackedCostUsd = (operation.trackedCostUsd ?? 0) + row.costUsd;
     if (row.status === "SUBMITTED") operation.answering += 1;
     byOperation.set(row.operationId, operation);
 

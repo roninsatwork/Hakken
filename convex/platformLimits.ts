@@ -54,14 +54,14 @@ type LimitDef = {
   start: number;
   /** How far down it can be set: two cover a whole company and stop there; six are the platform's alone. */
   reach: "website" | "company" | "platform";
-  /** Whether a competitor has it: only the Data limits, since a competitor asks no prompts of its own. */
+  /** Whether a competitor has it: only its backlinks, as its keywords follow the website it's compared with (`resolveSiteDataLimits`) and it asks no prompts of its own. */
   competitor: boolean;
 };
 
 export const LIMIT_KEYS: LimitKey[] = [...DATA_LIMIT_KEYS, ...FAN_OUT_LIMIT_KEYS, ...SHARED_LIMIT_KEYS];
 
 export const LIMITS = Object.fromEntries([
-  ...DATA_LIMIT_KEYS.map((key) => [key, { choices: DATA_LIMIT_CHOICES, start: DATA_LIMIT_STARTS[key], reach: "website", competitor: true }]),
+  ...DATA_LIMIT_KEYS.map((key) => [key, { choices: DATA_LIMIT_CHOICES, start: DATA_LIMIT_STARTS[key], reach: "website", competitor: key === "backlinksPerSite" }]),
   ...FAN_OUT_LIMIT_KEYS.map((key) => [key, {
     choices: FAN_OUT_LIMITS[key].choices,
     start: FAN_OUT_LIMITS[key].fallback,
@@ -306,7 +306,8 @@ export const setSiteLimits = superAdminMutation({
   args: { companyWebsiteId: v.id("companyWebsites"), limits: v.record(v.string(), v.union(v.number(), v.null())) },
   returns: v.null(),
   handler: async (ctx, { companyWebsiteId, limits }) => {
-    assertLimits(limits, WEBSITE_KEYS);
+    const hold = await ctx.db.get(companyWebsiteId);
+    assertLimits(limits, WEBSITE_KEYS.filter((key) => !hold || !isTrackedHold(hold) || LIMITS[key].competitor));
     const { data, fanOut } = split(limits);
     if (Object.keys(data).length > 0) await writeSiteDataLimits(ctx, ctx.userId, companyWebsiteId, data);
     if (Object.keys(fanOut).length > 0) await writeSiteFanOutLimits(ctx, ctx.userId, companyWebsiteId, fanOut);

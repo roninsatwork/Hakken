@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assembleBody, EMPTY_ANALYTICS, EMPTY_SEARCH, reportDates, reportWeeks, type SeoReportBody } from "./seoReportShape";
-import { auditSpeaks, dayWords, MOST_POINTS, openingOf, pickPoints, reportPoints, type PointRows, type ReportPoint } from "./seoReportPoints";
+import { auditSpeaks } from "./seoReportFair";
+import { dayWords, MOST_POINTS, openingOf, pickPoints, reportPoints, type PointRows, type ReportPoint } from "./seoReportPoints";
 import { summaryAge } from "./seoReportSummary";
 import { writingFaults } from "./writingRules";
 import { CRAWL_ISSUES } from "../siteCrawl";
@@ -135,7 +136,7 @@ describe("the points", () => {
   });
 
   it("sets AI assistants against the check before only when as many were asked", () => {
-    const asked = (now: number, before: number) => said(gathered(), { questions: [{ part: "questions", question: "Who sells door handles?", named: 1, asked: now, namedBefore: 1, askedBefore: before }] });
+    const asked = (now: number, before: number) => { const body = gathered(); return said({ ...body, aiAnswers: { ...body.aiAnswers, answers: { now, before } } }); };
     expect(asked(5, 5)).toContain("named you for 8 of your 10 questions. That is up from 7");
     expect(asked(5, 4)).toContain("named you for 8 of your 10 questions.");
     expect(asked(5, 4)).not.toContain("up from 7");

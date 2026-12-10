@@ -6,7 +6,8 @@ import type { Id } from "./_generated/dataModel";
 import { parseDomainRankedKeywords } from "./dataForSeoParsers";
 import { isCrawlUnfinished } from "./dataForSeoCrawlOperations";
 import { findSeoOperation, seoSiteOperationParams } from "./dataForSeoRegistry";
-import { parseCrawlSummary, TURNED_AWAY_PAGES, turnedAwayOf } from "./siteCrawl";
+import { parseCrawlSummary, turnedAwayOf } from "./siteCrawl";
+import { TURNED_AWAY_PAGES } from "./utils/turnedAway";
 import { useFixedDay } from "@/src/test/realTime";
 
 /**

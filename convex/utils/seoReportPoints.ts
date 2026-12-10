@@ -1,4 +1,5 @@
 import { reasonOf } from "./indexingReasons";
+import { auditSpeaks, fairHealth, fairQuestions } from "./seoReportFair";
 import { searchConsoleDates, type NowBefore, type ReportRow, type SeoReportBody } from "./seoReportShape";
 
 /**
@@ -60,8 +61,6 @@ const PAGE_MOVE = 10;
 const SHOWN_ENOUGH = 100;
 /** The fewest tracked websites a figure must be held for before a place among them means anything. */
 const FEWEST_MEASURED = 3;
-/** An audit that read less than this share of the pages Google sends people to says nothing about the website. */
-const AUDIT_SHARE = 0.05;
 /** A move under this share is "about the same". */
 const SAME = 0.02;
 /**
@@ -111,12 +110,6 @@ const CHANNELS: Record<string, string> = {
 function pageWords(page: string): string {
   const path = page.replace(/^https?:\/\/[^/]+/, "") || "/";
   return path === "/" ? "home page" : `page ${path}`;
-}
-
-/** Whether the newest audit read enough of the website to speak for it. An audit with no count kept is trusted. */
-export function auditSpeaks(body: SeoReportBody): boolean {
-  const read = body.siteHealth.pagesRead;
-  return read === undefined || (read > 1 && read >= (body.pagesMoved.up + body.pagesMoved.down) * AUDIT_SHARE);
 }
 
 const way = (figure: NowBefore) => (figure.before === null ? null : moved(figure.now, figure.before) < SAME ? "about as many" : figure.now > figure.before ? "more" : "fewer");
@@ -199,12 +192,8 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   }
 
   if (body.aiAnswers.questions > 0) {
-    const { now, before } = body.aiAnswers.named;
-    const asked = rows.questions.reduce((sum, row) => sum + row.asked, 0);
-    const askedBefore = rows.questions.some((row) => row.askedBefore === null) ? null : rows.questions.reduce((sum, row) => sum + (row.askedBefore ?? 0), 0);
-    // More assistants asked is more chances to be named, so a rise then proves nothing, and a fall still does.
-    const fair = before !== null && askedBefore !== null && (asked === askedBefore || (asked > askedBefore && now < before) || (asked < askedBefore && now > before));
-    const against = !fair ? "" : now === before ? " That is the same as the check before." : ` That is ${now > before ? "up" : "down"} from ${n(before)} at the check before.`;
+    const { now, before } = fairQuestions(body).figure ?? body.aiAnswers.named;
+    const against = before === null ? "" : now === before ? " That is the same as the check before." : ` That is ${now > before ? "up" : "down"} from ${n(before)} at the check before.`;
     const many = body.aiAnswers.questions;
     add("ai", `At the newest check, AI assistants named you for ${now === 0 ? "none" : now === many ? "all" : n(now)} of your ${n(many)} questions.${against}`);
     rows.questions.filter((row) => row.named === 0 && row.asked > 0).slice(0, MOST_A_LIST).forEach((row) => {
@@ -229,7 +218,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   }
 
   if (auditSpeaks(body)) {
-    const score = body.siteHealth.score;
+    const { score } = fairHealth(body);
     if (score) {
       const by = score.before === null ? null : Math.round(score.now - score.before);
       const against = by === null ? "" : by === 0 ? ", the same as the audit before" : `, ${count(Math.abs(by), "point", "points")} ${by > 0 ? "higher" : "lower"} than the audit before`;

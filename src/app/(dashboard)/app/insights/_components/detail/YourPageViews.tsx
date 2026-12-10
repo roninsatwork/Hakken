@@ -186,7 +186,7 @@ export function YourPageScreen({ siteId, path, back, hosts, checked: days }: { s
   const checked = useLastChecked(days);
   if (data === undefined) return null;
   if (data === null) return <EmptyState back={back} title={t("empty.noBuildTitle")} description={t("empty.noBuild")} />;
-  if (data.rows.length === 0 && !data.audit) return <EmptyState back={back} icon={FileText} title={t("empty.pageTitle")} description={t("empty.yourPage")} />;
+  if (data.rows.length === 0 && !data.audit && !data.held) return <EmptyState back={back} icon={FileText} title={t("empty.pageTitle")} description={t("empty.yourPage")} />;
   const own = hosts[0] ?? data.host;
   const rows = keyRowsOf(data.rows, hosts);
   // A tracked website's page opens inside the keyword's group: a topic has no page of its own since 9 December 2026.

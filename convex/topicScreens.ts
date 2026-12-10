@@ -1,17 +1,17 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
+import { keyTopicsOf } from "./keyTopics";
 import { tenantQuery } from "./tenantFunctions";
 import { MAX_HOLDS, requireMySite, type SiteReader } from "./siteAccess";
 import { lastBuild, MOST_GROUPS } from "./topicMap";
-import { MOST_TRACKED } from "./utils/topicCounts";
 import { nextCollectionDay } from "./seoCollectionDue";
 import { buildTopics } from "./topicReads";
 import { insightsOn } from "./topicResults";
 import { groupFactsOf } from "./topicAdvice";
-import { groupPicks } from "./utils/topicGroupAdvice";
-import { OTHER_GROUP } from "./utils/topicCounts";
+import { stepTopics } from "./utils/topicSteps";
+import { MOST_TRACKED, OTHER_GROUP, WHOLE_WEBSITE } from "./utils/topicCounts";
 import {
-  checkDaysValidator, groupAdviceValidator, topicSiteFiguresValidator,
+  checkDaysValidator, groupAdviceValidator, topicSiteFiguresValidator, writtenStepValidator,
 } from "./topicMapSchema";
 import { appError } from "./utils/appError";
 import { isTrackedHold } from "./utils/websitePairing";
@@ -164,18 +164,28 @@ async function neverAdvised(ctx: Reader, build: Doc<"insightTopicBuilds">, group
   if (!group) return null;
   if (group.name === OTHER_GROUP) return "OTHER";
   const facts = groupFactsOf(build, group, await buildTopics(ctx, build._id));
-  return facts.topics.some((topic) => topic.missing > 0) && groupPicks(facts).length === 0 ? "NOT_SOLD" : null;
+  return facts.topics.some((topic) => topic.missing > 0) && stepTopics(facts).length === 0 ? "NOT_SOLD" : null;
 }
 
-/** A group's What to do, as the monthly build saved it: null while it's not written, with why where it failed. */
+/** A group's What to do, or the whole website's (`WHOLE_WEBSITE`), as it was saved: null while it's not written, with why where it failed. */
 export const groupAdvice = tenantQuery({
   args: { siteId: v.id("companyWebsites"), groupKey: v.string() },
   returns: v.object({
     advice: v.union(v.null(), groupAdviceValidator),
+    /** Steps from the pages themselves, shown in place of `advice` where there are any. */
+    steps: v.array(writtenStepValidator),
+    /** Where you stand in the key topic, a paragraph a line, shown above its steps. */
+    stand: v.array(v.string()),
+    /** The group whose step covers this one's page, where it has no steps of its own. */
+    stepsIn: v.union(v.null(), v.object({ key: v.string(), name: v.string() })),
+    /** The build looked for steps here and found none it could be sure of. */
+    unsure: v.boolean(),
     failed: v.union(v.string(), v.null()),
     faults: v.number(),
     /** Whether the newest build is still running, and whether it wrote What to do for any group. A build made before 9 December 2026 wrote none. */
     running: v.boolean(),
+    /** It's being written again, as the website's key topics have changed. */
+    again: v.boolean(),
     advised: v.boolean(),
     /** Why a group is never given any: it's Other, or none of the topics it misses is clearly something the business sells. */
     never: v.union(v.null(), v.literal("OTHER"), v.literal("NOT_SOLD")),
@@ -184,10 +194,15 @@ export const groupAdvice = tenantQuery({
     const { site, build } = await newestBuild(ctx, args.siteId);
     const latest = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", site.hold._id)).order("desc").first();
     const running = latest?.status === "RUNNING";
-    if (!build) return { advice: null, failed: null, faults: 0, running, advised: false, never: null };
-    const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).first();
-    const advised = !!held || !!(await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id)).first());
-    return { advice: held?.advice ?? null, failed: held?.failed ?? null, faults: held?.faults?.length ?? 0, running, advised, never: held ? null : await neverAdvised(ctx, build, args.groupKey) };
+    if (!build) return { advice: null, steps: [], stand: [], stepsIn: null, unsure: false, failed: null, faults: 0, running, again: false, advised: false, never: null };
+    // Written for the groups as they are now: every page of the website's is whatever its groups.
+    const current = (row: Doc<"insightGroupAdvice">) => row.groupKey === WHOLE_WEBSITE || row.at >= (build.sortedAt ?? 0);
+    const rows = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", build._id)).take(MOST_GROUPS);
+    const held = rows.find((row) => row.groupKey === args.groupKey && current(row));
+    // Every key topic is written for, so one with none is still to come, whatever the others have.
+    const advised = !!held || (!(await keyTopicsOf(ctx, site.hold._id)).length && rows.some((row) => row.groupKey !== WHOLE_WEBSITE && current(row)));
+    const other = held?.stepsIn ? (await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", build._id)).take(MOST_GROUPS)).find((each) => each.key === held.stepsIn) : undefined;
+    return { advice: held?.advice ?? null, steps: held?.steps ?? [], stand: held?.stand ?? [], stepsIn: other ? { key: other.key, name: other.name } : null, unsure: !!held?.steps && !held.steps.length && !held.stand?.length && !other && !held.advice, failed: held?.failed ?? null, faults: held?.faults?.length ?? 0, running, again: !!build.advising, advised, never: held ? null : await neverAdvised(ctx, build, args.groupKey) };
   },
 });
 

@@ -35,9 +35,9 @@ import { untickAutomaticQueries } from "./promptFanOut";
 import { followPlatformWhereStartingNumber } from "./companyDataLimits";
 import { SCHEDULE_MIGRATIONS } from "./scheduler";
 import { removeSampleResearch } from "./keywordResearchSampleMigration";
-import { prepareMainCountryOf } from "./searchConsoleMainCountry";
-import { connectionsPage } from "./searchConsoleSync";
+import { switchToHomeCountries } from "./searchConsoleMigrations";
 import { addAiModeToQuestions, fillSerpOverviews } from "./discoveryMigrations";
+import { fillTopicTop3 } from "./topicTop3Migration";
 import {
   rebuildAnswerSummaries,
   rebuildOperationCosts,
@@ -203,22 +203,8 @@ const MIGRATIONS: Record<string, MigrationRunner> = {
   "2026-09-28-company-limits-follow-platform": followPlatformWhereStartingNumber,
   /** Keyword research's sample figures from its removed Test mode go, with any lookup left with none real (keyword-research-plan.md). */
   "2026-10-04-remove-sample-keyword-research": removeSampleResearch,
-  /**
-   * Each Search Console connection switched to its main home country now,
-   * rather than at its next run (`prepareMainCountryOf`;
-   * search-console-home-countries-plan.md): its all-countries figures cleared,
-   * and the main country's 90 days collected at the Collector's next run.
-   */
-  "2026-10-06-search-console-home-countries": async (ctx, cursor, batchSize) => {
-    const page = await connectionsPage(ctx, cursor, Math.min(batchSize, 20));
-    let updated = 0;
-    for (const connection of page.page) {
-      if (connection.clearing) continue;
-      if ((await prepareMainCountryOf(ctx, connection)) === "SWITCHING") updated += 1;
-    }
-    return { cursor: page.continueCursor, isDone: page.isDone, processed: page.page.length, updated };
-  },
-
+  /** In `searchConsoleMigrations.ts`, as this file is at its size limit. */
+  "2026-10-06-search-console-home-countries": switchToHomeCountries,
 
   /**
    * Takes the Collector off each company's Collection schedule, and the next
@@ -815,6 +801,7 @@ const MIGRATIONS: Record<string, MigrationRunner> = {
   // Visibility's step 3 (discovery-local-reputation-ai-plan.md): in `discoveryMigrations.ts`.
   "2026-10-09-serp-overviews": fillSerpOverviews,
   "2026-10-09-ai-mode-on-every-question": addAiModeToQuestions,
+  "2026-12-10-topic-top-3": fillTopicTop3,
 };
 
 export function getRegisteredMigrationNames() {

@@ -263,11 +263,12 @@ describe("A company's own websites", () => {
 
     await admin.mutation(api.companyDataLimits.setCompanyDataLimits, { companyId: company, keywordsPerSite: 10_000, backlinksPerSite: 1_000 });
     const rivalHold = await t.run(async (ctx) => (await ctx.db.query("companyWebsites").collect()).find((row) => row._id !== site)!._id);
-    await admin.mutation(api.companyDataLimits.setSiteDataLimits, { companyWebsiteId: rivalHold, keywordsPerSite: 2_500, backlinksPerSite: null });
+    await admin.mutation(api.companyDataLimits.setSiteDataLimits, { companyWebsiteId: rivalHold, keywordsPerSite: 2_500, backlinksPerSite: 500 });
 
     const limits = await limitsOf();
     expect(limits["ours.com"]).toEqual({ keywordsPerSite: 10_000, backlinksPerSite: 1_000, everydayKeywords: 1_000, keywordsOwn: false, backlinksOwn: false, everydayOwn: false });
-    expect(limits["rival.com"]).toEqual({ keywordsPerSite: 2_500, backlinksPerSite: 1_000, everydayKeywords: 1_000, keywordsOwn: true, backlinksOwn: false, everydayOwn: false });
+    // A tracked website keeps as many keywords as the one it's compared with, whatever its own limit says.
+    expect(limits["rival.com"]).toEqual({ keywordsPerSite: 10_000, backlinksPerSite: 500, everydayKeywords: 1_000, keywordsOwn: false, backlinksOwn: true, everydayOwn: false });
   });
 
   test("the list shows only that company's websites", async () => {

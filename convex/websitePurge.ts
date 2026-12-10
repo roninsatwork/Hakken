@@ -8,6 +8,7 @@ import { purgeHoldDataLimits } from "./companyDataLimits";
 import { purgeCompanyFanOutLimits, purgeHoldFanOutLimits } from "./fanOutLimits";
 import { purgeHoldClassifications } from "./pageClassifications";
 import { purgeHoldProfile } from "./holdProfiles";
+import { purgeHoldKeyTopics } from "./keyTopics";
 import { citedPageOf, recountCitedPages, type CitedPage } from "./siteRankings";
 import { purgeHoldMoves } from "./websiteMoves";
 import type { Id } from "./_generated/dataModel";
@@ -63,6 +64,7 @@ export const purgeWebsiteHoldingsInternal = internalMutation({
       await purgeHoldFanOutLimits(ctx, owner._id);
       await purgeHoldClassifications(ctx, owner._id);
       await purgeHoldProfile(ctx, owner._id);
+      await purgeHoldKeyTopics(ctx, owner._id);
       // Its Local offices and rivals, finds and menu numbers (`localSweep.ts`); the businesses themselves are the platform's.
       await purgeHoldLocal(ctx, owner._id);
       // Its Search Console connection and figures, the company's alone, and the angles of its questions' searches.
@@ -545,6 +547,7 @@ export const purgeCompanyWebsitesInternal = internalMutation({
       await purgeHoldFanOutLimits(ctx, row._id);
       await purgeHoldClassifications(ctx, row._id);
       await purgeHoldProfile(ctx, row._id);
+      await purgeHoldKeyTopics(ctx, row._id);
       // Its own searches, questions and AI lines go with it (V9), and its Search Console.
       await ctx.scheduler.runAfter(0, internal.websitePurge.purgeHoldListsInternal, { companyWebsiteId: row._id });
       await ctx.scheduler.runAfter(0, internal.googleConnection.forgetHold, { companyWebsiteId: row._id });

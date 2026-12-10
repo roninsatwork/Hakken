@@ -58,6 +58,13 @@ export type DecisionRequest = {
    * the call's subject stands.
    */
   subjectId?: string;
+  /**
+   * More answers for a pick-one whose registry entry takes them (`takesOptions`): the website's own pages, each an answer
+   * by its address. The question and its fixed answers stay the registry's.
+   */
+  options?: Record<string, string | null>;
+  /** The question itself, for a yes or no whose registry entry takes it (`takesQuestion`), and what counts as a yes. */
+  asks?: { question: string; guidance: string };
   /** The rule the platform used before this Decision existed. */
   fallback: () => DecisionAnswer | Promise<DecisionAnswer>;
 };
@@ -89,6 +96,13 @@ export type RunDecisionsArgs = {
   /** The modes and model looked up once for many calls (`prepareDecisions`), rather than again on each. */
   prepared?: PreparedDecisions;
 };
+
+/** The registry's question, with the caller's answers before its own where it takes them, or the caller's check. */
+function questionFor(definition: DecisionDefinition, { options, asks }: DecisionRequest): TypesafeQuestion {
+  const { question } = definition;
+  if (asks) return { type: "noul", instructions: asks };
+  return options && question.type === "choice" ? { ...question, criteria: { ...options, ...question.criteria } } : question;
+}
 
 type ResolvedDecisionModel = Awaited<ReturnType<typeof resolveDecisionModel>>;
 
@@ -148,6 +162,8 @@ export async function runDecisions(
   for (const request of args.requests) {
     const definition = getDecision(request.key);
     if (!definition) throw appError("INVALID_INPUT", `Unknown decision '${request.key}'.`);
+    if (request.options && !(definition.takesOptions && definition.question.type === "choice")) throw appError("INVALID_INPUT", `Decision '${request.key}' takes no answers of the caller's.`);
+    if (!!request.asks !== !!definition.takesQuestion) throw appError("INVALID_INPUT", `Decision '${request.key}' ${request.asks ? "takes no question of the caller's" : "needs the caller's question"}.`);
     definitions.set(request.key, definition);
   }
   if (args.requests.length === 0) return {};
@@ -188,7 +204,7 @@ export async function runDecisions(
       fallbackReason = "NO_MODEL";
     } else {
       const questions: Record<string, TypesafeQuestion> = {};
-      for (const request of askedRequests) questions[idOf(request)] = definitions.get(request.key)!.question;
+      for (const request of askedRequests) questions[idOf(request)] = questionFor(definitions.get(request.key)!, request);
       // Any model can answer a Decision (Anthony's ruling, 2026-09-17).
       // TypeSafe measures its certainty; a text model estimates it, in the
       // same wire shape, and its bands are cut higher for that.

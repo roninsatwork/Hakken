@@ -2,8 +2,7 @@ import type { Doc } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { creditKindOfLine, creditUnitsOfRequest } from "./creditKinds";
 import { findSeoOperation } from "./dataForSeoRegistry";
-import { boughtForCompetitor, competitorFirstPageOnly } from "./seoBuyingRules";
-import { sentOffset } from "./sitePagedLists";
+import { boughtForCompetitor } from "./seoBuyingRules";
 
 /**
  * What a competitor's scheduled check will charge under today's buying rules
@@ -11,12 +10,11 @@ import { sentOffset } from "./sitePagedLists";
  *
  * Coming up books each check at what its last run charged
  * (`scheduledChecks` in `creditUsage.ts`). A competitor's last run, bought
- * before 2026-10-05, charged for its crawl, every link list and its whole
- * keyword list; from now it is bought only what benchmarking needs
+ * before 2026-10-05, charged for its crawl and every link list; from now it is bought only what benchmarking needs
  * (`seoBuyingRules.ts`) — so its next runs are booked at the share of that
  * charge today's rules still buy: its Site audit at nothing, never crawled;
- * its links and keywords at the units of the lines it would still be bought,
- * the keyword list's first page alone. A last run bought under today's rules
+ * its links and keywords at the units of the lines it would still be bought.
+ * A last run bought under today's rules
  * comes back as it was.
  */
 
@@ -48,9 +46,7 @@ export async function competitorChargeUnderTodaysRules(
     if (!pull) continue;
     const units = creditUnitsOfRequest(charge.kind, pull.taskArgsJson);
     total += units;
-    const stillBought = boughtForCompetitor(line.operationId)
-      && !(competitorFirstPageOnly(line.operationId) && sentOffset(pull.taskArgsJson) > 0);
-    if (stillBought) kept += units;
+    if (boughtForCompetitor(line.operationId)) kept += units;
   }
   if (total === 0 || kept === total) return null;
   return Math.ceil((charge.creditsOut * kept) / total);

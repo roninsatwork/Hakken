@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { readPlatformLimitRow } from "./platformLimitRow";
 import { superAdminMutation } from "./tenantFunctions";
 import { appError } from "./utils/appError";
+import { isTrackedHold } from "./utils/websitePairing";
 
 /**
  * How much a company collects about each website it holds.
@@ -118,6 +119,16 @@ export async function readCompanyDataLimits(ctx: Reader, companyId: Id<"companie
   };
 }
 
+/** The hold of the website a tracked one is compared with; null for a company's own website. */
+async function comparedWith(ctx: Reader, companyWebsiteId: Id<"companyWebsites">): Promise<{ holdId: Id<"companyWebsites"> | null } | null> {
+  const hold = await ctx.db.get(companyWebsiteId);
+  if (!hold || !isTrackedHold(hold)) return null;
+  const againstWebsiteId = hold.againstWebsiteId;
+  if (!againstWebsiteId) return { holdId: null };
+  const against = await ctx.db.query("companyWebsites").withIndex("by_company_website", (q) => q.eq("companyId", hold.companyId).eq("websiteId", againstWebsiteId)).first();
+  return { holdId: against?._id ?? null };
+}
+
 /** A website's limits, and for each whether it is the website's own or its company's. */
 export type SiteDataLimits = CompanyDataLimits & { keywordsOwn: boolean; backlinksOwn: boolean; everydayOwn: boolean };
 
@@ -125,6 +136,13 @@ export type SiteDataLimits = CompanyDataLimits & { keywordsOwn: boolean; backlin
  * One website's limits: its own where it set them, else its company's —
  * field by field, so a site can keep more keywords and follow its company on
  * backlinks. Given the company's, so a list of its websites reads them once.
+ *
+ * **A tracked website keeps as many keywords as the website it's compared
+ * with**, never a number of its own (Anthony, 2026-12-10: "we need to keep
+ * this like for like"). Until then it kept its top 1,000 while the company's
+ * own kept up to 10,000, so every comparison by keyword flattered the
+ * company: morehandles.co.uk had 5,397 and ironmongerydirect.co.uk 892 of
+ * its 18,082.
  */
 export async function resolveSiteDataLimits(
   ctx: Reader,
@@ -132,6 +150,18 @@ export async function resolveSiteDataLimits(
   companyWebsiteId: Id<"companyWebsites">,
 ): Promise<SiteDataLimits> {
   const own = await holdRow(ctx, companyWebsiteId);
+  const against = await comparedWith(ctx, companyWebsiteId);
+  if (against) {
+    const theirs = against.holdId ? await holdRow(ctx, against.holdId) : null;
+    return {
+      keywordsPerSite: theirs?.keywordsPerSite ?? company.keywordsPerSite,
+      backlinksPerSite: own?.backlinksPerSite ?? company.backlinksPerSite,
+      everydayKeywords: own?.everydayKeywords ?? company.everydayKeywords,
+      keywordsOwn: false,
+      backlinksOwn: own?.backlinksPerSite !== undefined,
+      everydayOwn: own?.everydayKeywords !== undefined,
+    };
+  }
   return {
     keywordsPerSite: own?.keywordsPerSite ?? company.keywordsPerSite,
     backlinksPerSite: own?.backlinksPerSite ?? company.backlinksPerSite,

@@ -203,10 +203,10 @@ export async function gatherHealth(ctx: ActionCtx, input: GatherInput): Promise<
     siteHealth: {
       score: newest?.score !== null && newest?.score !== undefined ? { now: newest.score, before: previous?.score ?? null } : null,
       problems: newest?.issues.length ?? 0,
-      ...(newest ? { pagesRead: newest.pagesRead } : {}),
+      ...(newest ? { pagesRead: newest.pagesRead, newestDay: newest.day } : {}),
       notIndexed: health.notIndexed,
-      audits: [...health.audits].reverse().flatMap((audit) => (audit.score === null ? [] : [{ day: audit.day, score: audit.score }])),
-      ...(previous ? { beforeDay: previous.day } : {}),
+      audits: [...health.audits].reverse().flatMap((audit) => (audit.score === null ? [] : [{ day: audit.day, score: audit.score, pagesRead: audit.pagesRead }])),
+      ...(previous ? { beforeDay: previous.day, beforePagesRead: previous.pagesRead } : {}),
     },
     reading,
     coreUpdates: updates.map((update) => update.id),

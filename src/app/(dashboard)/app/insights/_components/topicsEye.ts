@@ -1,4 +1,4 @@
-import { coversBest, standOf, type Group, type Topic, type TopicsModel } from "./topicsModel";
+import { coversBest, keyTopicsOf, standOf, type Group, type Topic, type TopicsModel } from "./topicsModel";
 
 /**
  * The short figures a Topics page hands its eye (8 December 2026; findings in `convex/utils/sees/own/insightsTopics.ts`).
@@ -33,15 +33,17 @@ function rowOf(model: TopicsModel, topic: Topic, group?: string) {
  * that rank are the whole website's, or the group's, as the page's own box counts them.
  */
 export function topicsEyeData(model: TopicsModel, topics: readonly Topic[], groups: readonly Group[] | null, pages: Record<string, number>) {
-  const rankedIn = (host: string) => topics.filter((topic) => (topic.sites[host]?.ranked ?? 0) > 0).length;
-  const best = (host: string) => topics.filter((topic) => coversBest(model, topic, host)).length;
+  // Topics' boxes count its key topics, the other two pages' their own topics: the eye counts what the page does.
+  const counted: readonly Topic[] = groups ? keyTopicsOf(groups) : topics;
+  const rankedIn = (host: string) => counted.filter((topic) => (topic.sites[host]?.ranked ?? 0) > 0).length;
+  const best = (host: string) => counted.filter((topic) => coversBest(model, topic, host)).length;
   const byMissed = <T extends Topic>(rows: readonly T[]) => [...rows].sort((a, b) => b.missingVolume - a.missingVolume).slice(0, MOST_ROWS);
   return {
     website: model.host,
-    topics: topics.length,
+    topics: counted.length,
     topicsRankedIn: rankedIn(model.host),
     topicsCoveredBest: best(model.host),
-    topicsNotRankedIn: topics.filter((topic) => standOf(model, topic) === "NONE").length,
+    topicsNotRankedIn: counted.filter((topic) => standOf(model, topic) === "NONE").length,
     missingKeywords: topics.reduce((sum, topic) => sum + topic.missing, 0),
     missingSearches: topics.reduce((sum, topic) => sum + topic.missingVolume, 0),
     rankingPages: pages[model.host] ?? 0,

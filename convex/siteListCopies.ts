@@ -73,27 +73,45 @@ export type ListCopy = {
   cut: number | null;
   meta: Record<string, string | number | null>;
   builtAt: number;
+  /** Whether every row is here: false when only the first parts were asked for and there are more. */
+  whole: boolean;
 };
+
+/** What a copy kept with its most searched rows first says in its `meta.order`. */
+export const MOST_SEARCHED_FIRST = "volume";
+
+/**
+ * Parts of other websites' lists one read may take in all: a part is up to 700,000 bytes, about 550,000 as it's kept,
+ * and a query may read 16 MiB. Tracked websites keep up to 10,000 keywords each (2026-12-10), so 25 of them read whole
+ * would be 32 MB.
+ */
+const OTHER_LISTS_PARTS = 22;
+
+/** The parts each of so many websites' lists may have of one read; 0 when there are too many websites for even one each. */
+export const partsEach = (websites: number): number => Math.floor(OTHER_LISTS_PARTS / Math.max(1, websites));
 
 /**
  * The copy of one list, or null when there is none yet — or one written in a
  * layout this code does not read, which is as good as none: `fields` is the
  * layout the reader expects, so a copy from before a column was added is
- * rebuilt rather than misread.
+ * rebuilt rather than misread. `most` reads only its first parts, the most
+ * searched rows, from a copy kept in that order.
  */
-export async function readListCopy(ctx: { db: QueryCtx["db"] }, kind: AnyCopyKind, key: string, fields: readonly string[]): Promise<ListCopy | null> {
+export async function readListCopy(ctx: { db: QueryCtx["db"] }, kind: AnyCopyKind, key: string, fields: readonly string[], most?: number): Promise<ListCopy | null> {
   const header = await ctx.db
     .query("siteListCopies")
     .withIndex("by_kind_key", (q) => q.eq("kind", kind).eq("key", key))
     .unique();
   if (!header || header.fields.join("\u0000") !== fields.join("\u0000")) return null;
+  const wanted = most !== undefined && header.meta.order === MOST_SEARCHED_FIRST ? Math.min(Math.max(1, most), header.parts) : header.parts;
   const parts = await ctx.db
     .query("siteListCopyParts")
     .withIndex("by_build", (q) => q.eq("kind", kind).eq("key", key).eq("buildId", header.buildId))
-    .take(header.parts);
+    .take(wanted);
   const rows = parts.flatMap((part) => decodeCopyRows(part.data));
-  if (parts.length !== header.parts || rows.length !== header.rows) return null;
-  return { fields: header.fields, rows, cut: header.cut, meta: header.meta, builtAt: header.builtAt };
+  const whole = wanted === header.parts;
+  if (parts.length !== wanted || (whole && rows.length !== header.rows)) return null;
+  return { fields: header.fields, rows, cut: header.cut, meta: header.meta, builtAt: header.builtAt, whole };
 }
 
 /**

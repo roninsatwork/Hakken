@@ -10,6 +10,7 @@ import { buildSeoIdempotencyKey } from "./seoIdempotency";
 import { runDayOf } from "./seoRunDay";
 import { DEFAULT_LOCATION_CODE } from "./utils/seoLocations";
 import { readSentLocationCode } from "./utils/seoSentPlace";
+import { isTrackedHold } from "./utils/websitePairing";
 
 /**
  * The lists bought a thousand rows a request, in as many requests as a
@@ -44,10 +45,10 @@ import { readSentLocationCode } from "./utils/seoSentPlace";
  * (`listReach`, in the list's own unit), so a first page bought for the
  * everyday check never queues the rest of the list.
  *
- * **A competitor's: its top 1,000, once a month** (finish-off plan, items 6b
- * and 6c, 2026-10-05): the keyword list's first page alone, with a reach of
- * none, so it queues nothing more; and of the link lists only the linking
- * websites (`seoBuyingRules.ts`). The link lists are all bought monthly.
+ * **A competitor's: as many as the website it's compared with, once a month**
+ * (2026-12-10, "we need to keep this like for like"; its top 1,000 alone from
+ * 2026-10-05, with a reach of none): the keyword list with no everyday check;
+ * and of the link lists only the linking websites (`seoBuyingRules.ts`). The link lists are all bought monthly.
  */
 
 /** The most rows DataForSEO returns in one request of either list. */
@@ -404,7 +405,8 @@ export const queueListPages = internalMutation({
     // As far as its run meant to buy: a page bought for the everyday check
     // queues the everyday check's pages, never the week's list.
     const reach = Math.min(listLimitOf(list, limits), pull.listReach ?? listLimitOf(list, limits));
-    const everyRun = everyRunReach(list, limits);
+    // A competitor has no everyday check.
+    const everyRun = hold && isTrackedHold(hold) ? 0 : everyRunReach(list, limits);
 
     let pages: Array<{ offset: number; limit: number; eachRun: boolean }> = [];
     if (list.unit === "rows") {

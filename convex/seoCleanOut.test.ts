@@ -3,7 +3,6 @@ import { describe, expect, test } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
-import { COMPETITOR_KEYWORDS_KEPT } from "./seoCleanOut";
 import { writeReferringDomainPart } from "./siteReferringDomainParts";
 import { writeAnchorPart, writeServerPart } from "./siteLinkGroupParts";
 import { writeLinkChanges } from "./siteLinkWeeks";
@@ -46,9 +45,9 @@ async function collected(t: Harness, websiteId: Id<"websites">, keywordRanks: nu
     for (const operationId of ["backlinks_all", "backlinks_summary", "domain_competitors"]) {
       await ctx.db.insert("seoWebsiteMetrics", { websiteId, day: DAY, operationId, pullId: links, metricsJson: "{}", locationCode: UK, createdAt: 1 } as never);
     }
-    // The keyword list: its first page kept, its second gone.
-    for (const offset of [0, COMPETITOR_KEYWORDS_KEPT]) {
-      const page = await pull("domain_ranked_keywords_list", { offset, limit: COMPETITOR_KEYWORDS_KEPT });
+    // The keyword list, kept whole since 10 December 2026: as many as the website it's compared with.
+    for (const offset of [0, 1_000]) {
+      const page = await pull("domain_ranked_keywords_list", { offset, limit: 1_000 });
       await ctx.db.insert("siteKeywordFeatures", { websiteId, locationCode: UK, keyword: `kw ${offset}`, feature: "featured_snippet", day: DAY, pullId: page } as never);
     }
     for (let index = 0; index < keywordRanks; index += 1) {
@@ -75,7 +74,7 @@ async function setup() {
     return { own, rival };
   });
   await collected(t, ids.own, 3);
-  await collected(t, ids.rival, COMPETITOR_KEYWORDS_KEPT + 2);
+  await collected(t, ids.rival, 5);
   return { t, ...ids };
 }
 
@@ -106,9 +105,9 @@ describe("clearing out what competitors no longer have collected", () => {
     expect(counted?.websites).toBe(1);
     expect(counted?.tally).toMatchObject({
       crawls: 1, crawlPages: 1, crawlLinks: 1, crawlFigures: 1, backlinks: 1, anchors: 1, ips: 1, linkDays: 1,
-      metrics: 2, keywordPages: 1, keywordRanks: 2, discovery: 1,
+      metrics: 2, discovery: 1,
     });
-    expect(await heldBy(t, rival)).toMatchObject({ crawls: 3, links: 4, ranks: COMPETITOR_KEYWORDS_KEPT + 2 });
+    expect(await heldBy(t, rival)).toMatchObject({ crawls: 3, links: 4, ranks: 5 });
 
     await t.action(internal.seoCleanOut.cleanOutCompetitors, { go: true });
 
@@ -118,8 +117,8 @@ describe("clearing out what competitors no longer have collected", () => {
       links: 0,
       linkingWebsites: 1,
       metrics: ["backlinks_summary"],
-      features: 1,
-      ranks: COMPETITOR_KEYWORDS_KEPT,
+      features: 2,
+      ranks: 5,
     });
     expect(await heldBy(t, own)).toEqual(before);
     expect(await t.run(async (ctx) => (await ctx.db.query("discoveredCompetitors").collect()).length)).toBe(0);

@@ -78,11 +78,13 @@ export type KeywordCopy = {
   latestCheckDay: string | null;
   /** The check before it, of the same kind: a search held then and not at the latest left the list (§4.C). */
   previousCheckDay: string | null;
+  /** Whether every keyword is here, or only the most searched (`most`). */
+  whole: boolean;
 };
 
-/** A site's keyword copy from one place, or null while it has none yet. */
-export async function readKeywordCopy(ctx: { db: QueryCtx["db"] }, websiteId: Id<"websites">, locationCode: number): Promise<KeywordCopy | null> {
-  const copy = await readListCopy(ctx, "keywords", keywordsCopyKey(websiteId, locationCode), KEYWORD_COPY_FIELDS);
+/** A site's keyword copy from one place, or null while it has none yet. `most`: only its first parts, the most searched (`partsEach`). */
+export async function readKeywordCopy(ctx: { db: QueryCtx["db"] }, websiteId: Id<"websites">, locationCode: number, most?: number): Promise<KeywordCopy | null> {
+  const copy = await readListCopy(ctx, "keywords", keywordsCopyKey(websiteId, locationCode), KEYWORD_COPY_FIELDS, most);
   if (!copy) return null;
   const rankingDay = typeof copy.meta.rankingDay === "string" ? copy.meta.rankingDay : null;
   const kept = typeof copy.meta.latestCheckDay === "string" ? copy.meta.latestCheckDay : null;
@@ -94,7 +96,7 @@ export async function readKeywordCopy(ctx: { db: QueryCtx["db"] }, websiteId: Id
   const latestCheckDay = kept !== null && newest !== null && newest < kept ? newest : kept;
   const previous = typeof copy.meta.previousCheckDay === "string" ? copy.meta.previousCheckDay : null;
   const previousCheckDay = previous !== null && latestCheckDay !== null && previous >= latestCheckDay ? null : previous;
-  return { rows, rankingDay, latestCheckDay, previousCheckDay };
+  return { rows, rankingDay, latestCheckDay, previousCheckDay, whole: copy.whole };
 }
 
 /**

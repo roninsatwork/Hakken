@@ -5,6 +5,7 @@ import { useQuery } from "convex/react";
 import { Trophy } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { fairNamedInAi, hasPlaces } from "@/convex/utils/seoReportFair";
 import { shiftDay, type NowBefore, type SeoReportBody } from "@/convex/utils/seoReportShape";
 import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
@@ -35,6 +36,7 @@ export function ExecutiveSummary() {
   const { summary, connected } = body;
   const ai = useTranslations("insights.reports.ai");
   const previousCheck = body.aiAnswers.checks.at(-2);
+  const named = fairNamedInAi(body);
   const box = (label: string, figure: NowBefore | null, on: boolean, offWords: string, before: string, emphasis = false, none?: string) => (
     <Figure
       emphasis={emphasis}
@@ -56,7 +58,7 @@ export function ExecutiveSummary() {
         {box(t("conversions"), summary.conversions, connected.analytics, off.analytics, spans.before)}
         {box(t("clicks"), summary.clicks, connected.searchConsole, off.searchConsole, spans.scBefore)}
         {/* Set against the AI check before the newest, as the AI answers part is, never the 30 days before. */}
-        {box(t("namedInAi"), summary.namedInAi, connected.aiSearches, off.aiSearches, previousCheck ? t("aiBefore", { month: monthOf(previousCheck.day) }) : "", false, previousCheck ? undefined : ai("noEarlierCheck"))}
+        {box(t("namedInAi"), named.figure, connected.aiSearches, off.aiSearches, previousCheck ? t("aiBefore", { month: monthOf(previousCheck.day) }) : "", false, named.thin === "now" ? ai("thin") : !previousCheck ? ai("noEarlierCheck") : named.thin ? ai("thinBefore", { month: monthOf(previousCheck.day) }) : undefined)}
       </FigureRow>
     </section>
   );
@@ -182,10 +184,11 @@ function LeaderTable({ measure }: { measure: Measure }) {
   const { body, host } = useReport();
   const [sort, setSort] = useState<{ key: string; direction: "asc" | "desc" }>({ key: measure, direction: "desc" });
   const figureOf = (row: Standing) => row[measure];
-  // A website with no figure has no position, and sorts last whichever way.
+  // A website with no figure has no position, and sorts last whichever way. With only one measured, nobody has one.
+  const places = hasPlaces(body.leaderboards.map(figureOf));
   const ranked: Placed[] = [...body.leaderboards]
     .sort((a, b) => (figureOf(b) ?? -1) - (figureOf(a) ?? -1))
-    .map((row, at) => ({ ...row, place: figureOf(row) === null ? null : at + 1 }));
+    .map((row, at) => ({ ...row, place: !places || figureOf(row) === null ? null : at + 1 }));
   const valueOf = (row: Placed): number | string | null => (sort.key === "website" ? row.host : sort.key === "place" ? row.place : figureOf(row));
   const rows = [...ranked].sort((a, b) => {
     const one = valueOf(a);

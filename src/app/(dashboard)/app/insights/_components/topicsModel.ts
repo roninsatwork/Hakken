@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
+import { OTHER_GROUP } from "@/convex/utils/topicCounts";
 import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { RIVAL_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { checkedSpan } from "./group/groupData";
@@ -13,7 +14,8 @@ import { checkedSpan } from "./group/groupData";
 
 export type TopicsHome = FunctionReturnType<typeof api.topicScreens.topicsHome>;
 
-export type SiteFigures = { ranked: number; top10: number; best: number | null; share: number | null; page: string | null; pages: number };
+/** A website's figures in a topic. `traffic`: the visits a month its keywords there are estimated to bring. */
+export type SiteFigures = { ranked: number; top3: number; traffic: number; best: number | null; share: number | null; page: string | null; pages: number };
 export type Topic = {
   id: string;
   name: string;
@@ -67,7 +69,7 @@ export function topicsModel(home: TopicsHome): TopicsModel {
     const sites = Object.fromEntries(checked.map((host) => {
       const figures = topic.sites.find((site) => site.host === host);
       const ranked = figures?.ranked ?? 0;
-      return [host, { ranked, top10: figures?.top10 ?? 0, best: figures?.best ?? null, share: topic.keywords > 0 ? ranked / topic.keywords : null, page: figures?.page ?? null, pages: figures?.pages ?? 0 }];
+      return [host, { ranked, top3: figures?.top3 ?? 0, traffic: figures?.traffic ?? 0, best: figures?.best ?? null, share: topic.keywords > 0 ? ranked / topic.keywords : null, page: figures?.page ?? null, pages: figures?.pages ?? 0 }];
     }));
     return {
       id: topic.key,
@@ -128,7 +130,7 @@ function groupOf(name: string, key: string, topics: Topic[], hosts: readonly str
   const sites = Object.fromEntries(hosts.map((host) => {
     const bests = topics.map((topic) => topic.sites[host]?.best ?? null).filter((best): best is number => best !== null);
     const ranked = add((topic) => topic.sites[host]?.ranked ?? 0);
-    return [host, { ranked, top10: add((topic) => topic.sites[host]?.top10 ?? 0), best: bests.length ? Math.min(...bests) : null, share: searches > 0 ? ranked / searches : null, page: null, pages: pages[host] ?? 0 }];
+    return [host, { ranked, top3: add((topic) => topic.sites[host]?.top3 ?? 0), traffic: add((topic) => topic.sites[host]?.traffic ?? 0), best: bests.length ? Math.min(...bests) : null, share: searches > 0 ? ranked / searches : null, page: null, pages: pages[host] ?? 0 }];
   }));
   return {
     id: key,
@@ -151,6 +153,12 @@ export function coversBest(model: Pick<TopicsModel, "sites">, topic: Topic, host
   const most = Math.max(...model.sites.map((site) => topic.sites[site]?.ranked ?? 0));
   return most > 0 && topic.sites[host]?.ranked === most;
 }
+
+/**
+ * The top-level topics Topics' boxes count (Anthony, 10 December 2026: "the hero boxes need to reflect the top level topics
+ * on this page, not the sub topics"). Other is no topic, so a map made before the website had key topics leaves it out.
+ */
+export const keyTopicsOf = (groups: readonly Group[]): Group[] => groups.filter((group) => group.name !== OTHER_GROUP);
 
 /** Where you stand in a topic: you cover it best, a tracked website covers it better, or you don't rank in it. */
 export type Stand = "LEAD" | "BEHIND" | "NONE";

@@ -2,6 +2,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { WHOLE_WEBSITE } from "./utils/topicCounts";
 import schema from "./schema";
 import { STALLED_FOR_GOOD_MS } from "./topicMap";
 import { useFixedDay } from "@/src/test/realTime";
@@ -40,6 +41,9 @@ vi.mock("./utils/topicPages", async (original) => {
 
 // Jev is never really asked: every ask fails, as a provider that can't be reached does.
 const jev = vi.hoisted(() => ({ asked: 0 }));
+// No address is really checked: one with "old" in it is gone, and every other lands where it is.
+vi.mock("./utils/pageLanding", () => ({ whereItLands: async (url: string) => ({ landedUrl: url, code: url.includes("old") ? 404 : 200 }) }));
+
 vi.mock("./typesafeProviderService", async (original) => ({
   ...(await original<typeof import("./typesafeProviderService")>()),
   askTypesafe: async () => {
@@ -59,6 +63,27 @@ vi.mock("./topicJudge", async (original) => ({
   },
 }));
 
+// The sort into key topics, as a test says: Jev's part is tested in topicKeySort.test.ts.
+const keySort = vi.hoisted(() => ({ by: null as Record<string, string> | null, asked: [] as { key: string; outside: boolean; page: string | null }[] }));
+vi.mock("./topicKeySort", async (original) => ({
+  ...(await original<typeof import("./topicKeySort")>()),
+  prepareKeySort: async () => (keySort.by ? {} : null),
+  sortIntoKeyTopics: async (_ctx: unknown, _run: unknown, _prepared: unknown, _business: unknown, _keyTopics: unknown, topics: typeof keySort.asked) => {
+    keySort.asked = [...topics];
+    const names = [...new Set(Object.values(keySort.by ?? {}))];
+    return {
+      groups: names.map((name) => ({ key: name.toLowerCase(), name, topics: topics.filter((topic) => keySort.by?.[topic.key] === name).map((topic) => topic.key) })),
+      none: topics.filter((topic) => !keySort.by?.[topic.key]).map((topic) => topic.key), byWords: 0,
+    };
+  },
+}));
+// A website with no key topics has them read from its pages: nothing is found unless a test says so.
+const reader = vi.hoisted(() => ({ topics: [] as { name: string; covers: string }[], calls: 0 }));
+vi.mock("./keyTopicsRun", async (original) => ({
+  ...(await original<typeof import("./keyTopicsRun")>()),
+  findTopics: async () => { reader.calls += 1; return { topics: reader.topics, sells: "SERVICE", pages: 12 }; },
+}));
+
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
 const UK = 2826;
@@ -71,6 +96,10 @@ beforeEach(() => {
   jev.asked = 0;
   sold.fits = {};
   sold.asked = [];
+  keySort.by = null;
+  keySort.asked = [];
+  reader.topics = [];
+  reader.calls = 0;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -351,6 +380,75 @@ describe("topics the business doesn't sell", () => {
     expect(grouped).toBe(1);
     expect(log).toContain("1 are nothing to do with the business and are left out: App land.");
     expect(await buildOf(t, buildId)).toMatchObject({ status: "RUNNING", stage: "ADVISE" });
+  });
+
+  test("the website's own pages are matched, checked live, and those that are gone kept for What to do", async () => {
+    const t = harness();
+    const buildId = await ready(t);
+    await t.run(async (ctx) => {
+      const build = await ctx.db.get(buildId);
+      const rival = await ctx.db.insert("websites", { host: "rival.example", displayHost: "rival.example", firstSeenAt: Date.now() });
+      await ctx.db.patch(buildId, { sites: [...build!.sites, { websiteId: rival, host: "rival.example" }] });
+      // A tracked website ranks for another of the topic's keywords, so there's something to advise on.
+      await ctx.db.insert("insightTopicKeywords", { buildId, keyword: "app developers uk", topicKey: "apps", volume: 300 });
+      await ctx.db.insert("siteKeywordRanks", {
+        websiteId: rival, locationCode: UK, keyword: "app developers uk", position: 3, band: "p01_03", page: "/apps/", volume: 300, volumeKnown: true, intent: "UNJUDGED", status: "SAME", change: 0,
+        day: "2026-11-27", firstSeenDay: "2026-11-27",
+      });
+      // Topics sharing the word "app", so the rules make a group of them and not Other.
+      for (const keyword of ["app design", "app testing", "app hosting", "app support"]) {
+        const key = keyword.replace(" ", "-");
+        await ctx.db.insert("insightTopics", { buildId, key, name: keyword, groupKey: "", inBusiness: true, from: "PAGES", keywords: 0, volume: 0, sites: [] });
+        await ctx.db.insert("insightTopicKeywords", { buildId, keyword, topicKey: key, volume: 50 });
+      }
+      for (const [page, pageType] of [["/app-developers/", "SERVICE"], ["/old-app-developers/", "SERVICE"], ["/brand-design/", "SERVICE"], ["/about/", "ABOUT"]] as const) {
+        await ctx.db.insert("holdPages", { companyWebsiteId: build!.companyWebsiteId, page, crawled: true, shown: false, clicks: 0, ranks: false, pageType });
+      }
+    });
+    sold.fits = { apps: "SELLS", "app-land": "READS" };
+    expect((await t.action(internal.topicMapRun.finishStep, { buildId })).ok).toBe(true);
+    const { topics, log } = await saved(t, buildId);
+    expect(topics.apps.own).toMatchObject({ pages: [{ page: "/app-developers/", same: true }], mayBeNew: true });
+    expect(topics["app-land"].own).toBeUndefined();
+    expect(log).toContain("1 more are gone or send people on to another page");
+    // The page that's gone is kept, so no step is about it.
+    const held = await t.run(async (ctx) => await ctx.db.query("insightGroupAdvice").collect());
+    expect(held.map((row) => [row.groupKey, row.gone])).toEqual([[WHOLE_WEBSITE, ["/old-app-developers/"]]]);
+  });
+
+  test("the website's key topics are its groups, and what fits none is left out with its places kept", async () => {
+    const t = harness();
+    const buildId = await ready(t);
+    await t.run(async (ctx) => {
+      const build = await ctx.db.get(buildId);
+      await ctx.db.insert("keyTopics", { companyId: build!.companyId, companyWebsiteId: build!.companyWebsiteId, name: "Mobile", covers: "iPhone and Android apps", from: "PERSON", updatedAt: Date.now() });
+    });
+    sold.fits = { apps: "SELLS", "app-land": "OUTSIDE" };
+    keySort.by = { apps: "Mobile" };
+    expect((await t.action(internal.topicMapRun.finishStep, { buildId })).ok).toBe(true);
+    expect(keySort.asked.map(({ key, outside, page }) => [key, outside, page]).sort()).toEqual([["app-land", true, `${YOU}/work/land-app/`], ["apps", false, `${YOU}/apps/`]]);
+    const { topics } = await saved(t, buildId);
+    expect(topics.apps).toMatchObject({ groupKey: "mobile", inBusiness: true });
+    expect(topics["app-land"]).toMatchObject({ groupKey: "", inBusiness: false });
+    const { groups, places } = await t.run(async (ctx) => ({
+      groups: await ctx.db.query("insightTopicGroups").collect(),
+      places: (await ctx.db.query("insightTopicKeywords").collect()).map((row) => [row.keyword, row.places?.length]),
+    }));
+    expect(groups.map(({ name, topics: held }) => [name, held])).toEqual([["Mobile", 1]]);
+    expect(places).toEqual([["app developers", 1], ["app land", 1]]);
+    // Its own topics are used as they are: nothing is read.
+    expect(reader.calls).toBe(0);
+  });
+
+  test("a website with no key topics has them read from its own pages and saved", async () => {
+    const t = harness();
+    const buildId = await ready(t);
+    reader.topics = [{ name: "Apps", covers: "iPhone and Android apps" }];
+    keySort.by = { apps: "Apps" };
+    expect((await t.action(internal.topicMapRun.finishStep, { buildId })).ok).toBe(true);
+    const held = await t.run(async (ctx) => await ctx.db.query("keyTopics").collect());
+    expect(held.map(({ name, from }) => [name, from])).toEqual([["Apps", "WEBSITE"]]);
+    expect((await saved(t, buildId)).topics.apps.groupKey).toBe("apps");
   });
 
   test("with Jev switched off every topic counts, and the log says so", async () => {

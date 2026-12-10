@@ -88,6 +88,10 @@ export function topicsFindings(data: Row): OwnFound[] {
     shareGap("groupsAhead", groups, "ahead", 1),
   ];
   const total = num(data.topics);
+  // Level with the best tracked website, the headline is how many of the topics you cover best: Topics counts its few key
+  // topics, where a tie is common (10 December 2026).
+  const led = num(data.topicsCoveredBest);
+  if (total && led && bestOf(rivals, "topicsCoveredBest")?.value === led) found.push(partWithFacts("coveredBest", "Topics you cover best", "topicCount", led, total, 3));
   const none = num(data.topicsNotRankedIn);
   if (total && none && none > 0) found.push(partWithFacts("notRankedIn", "Topics you don't rank in", "topicCount", none, total, 0.8 + none / total));
   return firstOfEachList(found.filter((one): one is OwnFound => one !== null).sort((a, b) => b.score - a.score), MOST);

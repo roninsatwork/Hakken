@@ -4,6 +4,8 @@ import { describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import type { Id } from "./_generated/dataModel";
+import { readSiteDataLimits } from "./companyDataLimits";
+import { pagedListParams } from "./sitePagedLists";
 import { SEO_COMPETITORS_PER_WEBSITE, SEO_EXPANSION_PAGE, SEO_MAX_SENDS_PER_CYCLE } from "./seoCollectionPolicy";
 import { findSeoOperation, seoSiteOperationParams } from "./dataForSeoRegistry";
 import { companyHasWorkDue } from "./seoCollectionDue";
@@ -90,7 +92,7 @@ const SITE_OPERATIONS = 9;
 
 /**
  * The same for a competitor (a tracked hold): only what benchmarking needs —
- * its keyword totals and its keyword list's top 1,000, its link totals and its
+ * its keyword totals and its keyword list, its link totals and its
  * linking websites (finish-off plan, items 6 and 6b, 2026-10-05).
  */
 const COMPETITOR_OPERATIONS = 4;
@@ -653,7 +655,7 @@ describe("the reuse ladder", () => {
     expect(pages("backlinks_all", smallSite)).toEqual([[0, 100]]);
   });
 
-  test("a website's own limit wins over its company's: a small competitor on the everyday hundred gets no list", async () => {
+  test("a website's own limit wins over its company's: one of its own on the everyday hundred gets no list", async () => {
     const t = harness();
     const korda = await seedCompany(t, "Korda");
     await seedSchedule(t, korda, DAILY);
@@ -661,7 +663,7 @@ describe("the reuse ladder", () => {
     const small = await seedWebsite(t, "gocatch.fish");
     await seedCompanyWebsite(t, korda, own);
     const smallHold = await t.run(async (ctx) => await ctx.db.insert("companyWebsites", {
-      companyId: korda, websiteId: small, relationship: "TRACKED", againstWebsiteId: own, createdAt: Date.now(),
+      companyId: korda, websiteId: small, relationship: "OWNED", createdAt: Date.now(),
     }));
     await t.run(async (ctx) => {
       await ctx.db.insert("companyDataLimits", { companyId: korda, keywordsPerSite: 10_000, backlinksPerSite: 10_000, updatedAt: Date.now() });
@@ -898,7 +900,21 @@ describe("a competitor", () => {
     return { company, own, rival };
   }
 
-  test("gets only what benchmarking needs: keyword and link totals, its top 1,000 keywords and its linking websites", async () => {
+  /** Pages of a website's keyword list bought and answered so many days ago, to the reach given. */
+  async function heldList(t: Harness, websiteId: Id<"websites">, host: string, days: number, offsets: readonly number[], listReach: number) {
+    const at = Date.now() - days * 24 * 60 * 60 * 1000;
+    await t.run(async (ctx) => {
+      for (const offset of offsets) {
+        await ctx.db.insert("seoDataPulls", {
+          operationId: "domain_ranked_keywords_list", family: "DataForSEO Labs", mode: "LIVE", target: host, websiteId,
+          taskArgsJson: JSON.stringify(pagedListParams("domain_ranked_keywords_list", host, undefined, { offset, limit: 1_000 })),
+          status: "READY", tag: `list-${host}-${offset}`, costUsd: 0.13, sandbox: false, submittedAt: at, completedAt: at, listReach,
+        });
+      }
+    });
+  }
+
+  test("gets only what benchmarking needs: keyword and link totals, its keywords as far as the company's own, and its linking websites", async () => {
     const t = harness();
     const { company, own, rival } = await watched(t);
     const cycleId = await openCycle(t, company);
@@ -911,31 +927,44 @@ describe("a competitor", () => {
     expect(kinds(own)).toHaveLength(SITE_OPERATIONS);
     expect(kinds(own)).toContain("domain_competitors");
 
-    // One page of a thousand rows, however long its list and the company's limit.
+    // As far as the website it's compared with goes, like for like (10 December 2026), with no everyday pages.
     const list = all.filter((row) => row.websiteId === rival && row.operationId === "domain_ranked_keywords_list");
-    expect(list.map((row) => JSON.parse(row.taskArgsJson) as { offset: number; limit: number }).map((sent) => [sent.offset, sent.limit])).toEqual([[0, 1_000]]);
-    expect(list[0]).toMatchObject({ listReach: 0 });
-    expect(list[0].eachRun).toBeUndefined();
+    expect(list.map((row) => JSON.parse(row.taskArgsJson) as { offset: number; limit: number }).map((sent) => [sent.offset, sent.limit]))
+      .toEqual(Array.from({ length: 10 }, (_, page) => [page * 1_000, 1_000]));
+    expect(list.every((row) => row.listReach === 10_000 && row.eachRun === undefined)).toBe(true);
     // Its linking websites, paged up to the company's limit as an own website's are.
     expect(all.filter((row) => row.websiteId === rival && row.operationId === "referring_domains_list")).toHaveLength(2);
+  });
 
-    // Its answer queues no second page.
-    expect(await t.mutation(internal.sitePagedLists.queueListPages, { pullId: list[0]._id, total: 30_000 })).toBe(0);
+  test("keeps as many keywords as the website it's compared with, whatever its own limit or its company's", async () => {
+    const t = harness();
+    const { company, own, rival } = await watched(t);
+    const limits = await t.run(async (ctx) => {
+      const hold = async (websiteId: Id<"websites">) => (await ctx.db.query("companyWebsites").withIndex("by_company_website", (q) => q.eq("companyId", company).eq("websiteId", websiteId)).unique())!;
+      const [mine, theirs] = [await hold(own), await hold(rival)];
+      await ctx.db.insert("websiteDataLimits", { companyId: company, companyWebsiteId: mine._id, keywordsPerSite: 2_500, updatedAt: 1 });
+      await ctx.db.insert("websiteDataLimits", { companyId: company, companyWebsiteId: theirs._id, keywordsPerSite: 500, backlinksPerSite: 100, updatedAt: 1 });
+      return await readSiteDataLimits(ctx, company, theirs._id);
+    });
+    expect(limits).toMatchObject({ keywordsPerSite: 2_500, backlinksPerSite: 100 });
+  });
+
+  test("a top 1,000 bought days ago is bought again with the rest, so its list is one day's", async () => {
+    const t = harness();
+    const { company, rival } = await watched(t);
+    await heldList(t, rival, "gocatch.fish", 10, [0], 0);
+    const cycleId = await openCycle(t, company);
+    await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
+    const list = (await pulls(t)).filter((row) => row.cycleId === cycleId && row.websiteId === rival && row.operationId === "domain_ranked_keywords_list");
+    expect(list.map((row) => (JSON.parse(row.taskArgsJson) as { offset: number }).offset)).toEqual(Array.from({ length: 10 }, (_, page) => page * 1_000));
   });
 
   test("its keyword list is bought once a month, the company's own weekly", async () => {
     const t = harness();
     const { company, own, rival } = await watched(t);
-    const tenDays = Date.now() - 10 * 24 * 60 * 60 * 1000;
-    await t.run(async (ctx) => {
-      for (const [websiteId, host] of [[own, "kordatackle.com"], [rival, "gocatch.fish"]] as const) {
-        await ctx.db.insert("seoDataPulls", {
-          operationId: "domain_ranked_keywords_list", family: "DataForSEO Labs", mode: "LIVE", target: host, websiteId,
-          taskArgsJson: JSON.stringify({ target: host, limit: 1_000, offset: 0, location_code: 2826, language_code: "en", item_types: ["organic", "featured_snippet", "local_pack", "ai_overview_reference"], order_by: ["ranked_serp_element.serp_item.etv,desc"] }),
-          status: "READY", tag: `list-${host}`, costUsd: 0.13, sandbox: false, submittedAt: tenDays, completedAt: tenDays,
-        });
-      }
-    });
+    const whole = Array.from({ length: 10 }, (_, page) => page * 1_000);
+    await heldList(t, own, "kordatackle.com", 10, whole, 10_000);
+    await heldList(t, rival, "gocatch.fish", 10, whole, 10_000);
     const cycleId = await openCycle(t, company);
     await t.mutation(internal.seoCollection.expandSeoCycle, { cycleId });
 

@@ -10,13 +10,14 @@ import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable"
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { formatDayInWords } from "../../../sites/_components/siteFormat";
+import { useSiteTicks } from "../../../sites/_components/useSiteParam";
+import { formatDayInWords, formatVisits } from "../../../sites/_components/siteFormat";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { MOST_TRACKED } from "@/convex/utils/topicCounts";
 import { RivalName, andList, fmt, pct } from "../TopicCells";
 import { groupSiteHref, groupSitePageHref, topicsHref } from "../topicHrefs";
-import { bestTracked, standOf, type Stand, type Topic, type TopicsModel } from "../topicsModel";
+import { bestTracked, keyTopicsOf, standOf, type Group, type Stand, type Topic, type TopicsModel } from "../topicsModel";
 
 /**
  * The parts the Topics, group and Every topic screens share (the Topics canvas, `main.tsx.txt`, signed off on 6 December
@@ -52,6 +53,33 @@ export function useShown(model: Pick<TopicsModel, "sites" | "host">) {
   return { shown, menu, keep: (topic: Topic) => shown.includes(standOf(model, topic)) };
 }
 
+/** The address's key for the Show menu over Topics' list of groups: `show` is the map's own. */
+const GROUPS_SHOWN = "groups";
+
+/** Where a box on Topics opens: the list of groups on the same page, narrowed to those it counts, the map left as it is. */
+export const shownGroups = (stands: readonly Stand[], map: string | null) => `?${map ? `map=${map}&` : ""}${GROUPS_SHOWN}=${stands.join(",")}#groups`;
+
+/** The Show menu over Topics' list of groups, kept in the address so a box narrows the list to the key topics it counts. */
+export function useShownGroups(model: Pick<TopicsModel, "sites" | "host" | "groups">): { menu: ReactNode; groups: Group[] } {
+  const t = useTranslations("insights.topics.map");
+  const [ticks, setTicks] = useSiteTicks(GROUPS_SHOWN);
+  const shown = ticks ? STANDS.filter((stand) => ticks.includes(stand)) : STANDS;
+  const words: Record<Stand, string> = { LEAD: t("seriesLead"), BEHIND: t("seriesBehind"), NONE: t("seriesNone") };
+  const menu = (
+    <TickSelect
+      align="end"
+      changed={false}
+      label={t("show")}
+      everyWord={t("everyGroup")}
+      choices={STANDS.map((stand) => ({ key: stand, label: words[stand] }))}
+      ticked={shown}
+      onChange={setTicks}
+    />
+  );
+  const every = shown.length === STANDS.length;
+  return { menu, groups: every ? model.groups : keyTopicsOf(model.groups).filter((group) => shown.includes(standOf(model, group))) };
+}
+
 /**
  * The line saying how many topics are left out as not about the business, naming the most searched, or null when none
  * is: Topics and Every topic both say it, so a list never reads as every topic when some are left out.
@@ -77,7 +105,8 @@ export function partsOf(model: Pick<TopicsModel, "sites" | "colour">, topic: Top
 }
 
 /**
- * The hover over a topic: every website, the share of its keywords it ranks for, how many, and its pages. A group's box
+ * The hover over a topic: every website, the share of its keywords it ranks for, how many, how many
+ * of those are in Google's top 3, the visits a month they're estimated to bring it, and its pages. A group's box
  * on the mind map leaves its pages out (`pages={false}`): it adds up the topics shown, and a page ranking in two of them
  * would be counted twice.
  */
@@ -90,11 +119,16 @@ export function TopicReadout({ model, topic, pages: withPages = true }: { model:
       columns={[
         { key: "cover", label: t("readoutCovers"), tone: "band" },
         { key: "ranked", label: t("readoutKeywords") },
+        { key: "top3", label: t("readoutTop3") },
+        { key: "traffic", label: t("readoutTraffic") },
         ...(withPages ? [{ key: "pages", label: t("readoutPages") }] : []),
       ]}
       rows={model.sites.map((host) => {
         const site = topic.sites[host];
         const ranked = site?.ranked ?? 0;
+        const top3 = site?.top3 ?? 0;
+        // Saved to one decimal place, so a website that ranks can hold 0: it reads "<1", never no visits at all.
+        const traffic = ranked ? Math.max(site?.traffic ?? 0, 0.1) : 0;
         const pages = site?.pages ?? 0;
         return {
           key: host,
@@ -103,6 +137,8 @@ export function TopicReadout({ model, topic, pages: withPages = true }: { model:
           cells: {
             cover: { text: ranked ? pct(site?.share ?? null) : "–", quiet: !ranked },
             ranked: { text: fmt(ranked), quiet: ranked === 0 },
+            top3: { text: fmt(top3), quiet: top3 === 0 },
+            traffic: { text: formatVisits(traffic), quiet: traffic === 0 },
             pages: { text: fmt(pages), quiet: pages === 0 },
           },
         };

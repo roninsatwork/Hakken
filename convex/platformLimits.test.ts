@@ -170,13 +170,15 @@ describe("limits on three levels", () => {
     expect((await admin.query(api.platformLimits.getSiteLimits, { companyWebsiteId: rival.holdId }))?.keys).not.toContain("competitorsPerSite");
   });
 
-  test("a competitor's Limits offer only how much of it is kept", async () => {
+  test("a competitor's Limits offer only how many of its backlinks are kept", async () => {
     const t = harness();
     const { holdId } = await company(t, "Korda", "nashtackle.co.uk", "TRACKED");
     const admin = await superAdmin(t);
 
     const limits = await admin.query(api.platformLimits.getSiteLimits, { companyWebsiteId: holdId });
-    expect(limits).toMatchObject({ competitor: true, keys: ["keywordsPerSite", "everydayKeywords", "backlinksPerSite"] });
+    expect(limits).toMatchObject({ competitor: true, keys: ["backlinksPerSite"] });
+    // Its keywords follow the website it's compared with, so a number of its own would do nothing.
+    await expect(admin.mutation(api.platformLimits.setSiteLimits, { companyWebsiteId: holdId, limits: { keywordsPerSite: 100 } })).rejects.toThrow();
     await admin.mutation(api.platformLimits.setSiteLimits, { companyWebsiteId: holdId, limits: { backlinksPerSite: 100 } });
     await expect(admin.mutation(api.platformLimits.setSiteLimits, { companyWebsiteId: holdId, limits: { anglesShown: 500 } })).rejects.toThrow();
   });

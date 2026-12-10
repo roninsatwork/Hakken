@@ -322,8 +322,8 @@
     "widget": "Widget",
     "askPlatform": "Chiedi a {platformName}",
     "insights": "Insights",
-    "reports": "Report",
-    "topicalAuthority": "Autorità tematica",
+    "reports": "Report SEO",
+    "topicalAuthority": "Argomenti a confronto",
     "hakkenTasks": "Attività di {platformName}",
     "tasks": "Attività",
     "calls": "Chiamate",
@@ -3278,6 +3278,7 @@
                 "editor": "I controlli dell’Editor",
                 "structure": "Come viene scritta la revisione della struttura del sito",
                 "topical": "Cosa legge, come si mappa un argomento e come si scrive il suo consiglio",
+                "topicSteps": "Cosa fare per un argomento chiave",
                 "seoReport": "Come si scrive il riepilogo e cosa può dire"
               }
             }
@@ -6206,12 +6207,12 @@
       "fields": {
         "keywordsPerSite": {
           "label": "Parole chiave conservate per sito",
-          "description": "Le ricerche Google per cui un sito compare già, prima le più frequentate. Aggiornate ogni settimana.",
-          "cost": "Circa $0,15–$0,22 a settimana ogni 1.000. Un sito con meno parole chiave costa meno."
+          "description": "Il massimo di parole chiave salvate per ogni sito, prima quelle che portano più visite. Vengono aggiornate una volta al mese. Un sito seguito usa il limite del sito con cui è confrontato.",
+          "cost": "Circa $0,15–$0,22 al mese ogni 1.000. Un sito con meno parole chiave costa meno."
         },
         "everydayKeywords": {
           "label": "Parole chiave ricontrollate a ogni raccolta",
-          "description": "Delle parole chiave conservate, quante ricevono una nuova posizione Google a ogni raccolta. Le altre aspettano l’aggiornamento settimanale.",
+          "description": "Delle parole chiave conservate, quante ricevono una nuova posizione Google a ogni raccolta.",
           "cost": "Circa $0,15–$0,22 ogni 1.000, a ogni raccolta."
         },
         "trackedPerSite": {
@@ -7238,6 +7239,7 @@
         "chatApps": "Per {per, plural, =1 {domanda} other {# domande}}",
         "autoClassify": "Per {per, plural, =1 {pagina} other {# pagine}}",
         "autoSetup": "Per {per, plural, =1 {sito} other {# siti}}",
+        "keyTopics": "Per {per, plural, =1 {lettura} other {# letture}} di un sito",
         "brandRadar": "Ogni {per, plural, =1 {lettura} other {# letture}}. Una lettura è un mese di AI Overview di Google per un sito, il tuo o di un sito seguito."
       },
       "was": "era {credits} · non salvato",
@@ -10209,10 +10211,47 @@
           "no": "Aggiunge o cambia qualcosa"
         }
       },
+      "insightsTopicPage": {
+        "name": "Quale pagina è per questo argomento?",
+        "description": "Guarda cosa cercano le persone in un argomento e sceglie la pagina del sito dell'azienda più adatta. Può anche dire che l'argomento ha bisogno di una pagina nuova.",
+        "rule": "Quando questo controllo è spento o il modello non è sicuro, un argomento ha la pagina che porta il suo nome. Se non c'è, può avere una pagina che si posiziona per l'argomento e ne condivide le parole. Altrimenti non ha un passo in Cosa fare.",
+        "answers": {
+          "new-page": "Serve una pagina nuova",
+          "not-sold": "L'azienda non lo vende",
+          "other": "Non si capisce"
+        }
+      },
+      "insightsKeyTopic": {
+        "name": "Qual è l'argomento chiave?",
+        "description": "Guarda cosa cercano le persone in un gruppo di parole chiave e sceglie l'argomento chiave a cui appartiene. Può anche dire che il gruppo non rientra in nessuno.",
+        "rule": "Quando questo controllo è spento, le parole chiave di un negozio sono raggruppate per le sezioni del sito. Quelle degli altri siti sono raggruppate per le parole che hanno in comune. Se il modello non risponde per alcune, vanno nell'argomento chiave che ha parole in comune. Se non ce n'è uno, restano fuori.",
+        "answers": {
+          "none-of-these": "Non rientra in nessuno",
+          "other": "Non si capisce"
+        }
+      },
+      "insightsTopicSearch": {
+        "name": "Questa ricerca va bene per questa pagina?",
+        "description": "Controlla che ogni ricerca sia adatta alla pagina prima che Cosa fare la nomini. Le ricerche per un'altra azienda o per qualcosa che la pagina non tratta restano fuori.",
+        "rule": "Quando questo controllo è spento, Cosa fare lascia comunque fuori le ricerche di alcune altre aziende e marche. Può nominare ricerche non adatte alla pagina.",
+        "answers": {
+          "yes": "Adatta alla pagina",
+          "no": "Non adatta alla pagina"
+        }
+      },
+      "insightsPageCheck": {
+        "name": "Questa pagina ha quello che dovrebbe?",
+        "description": "Legge una pagina e cerca una cosa alla volta, per esempio i prezzi. Cosa fare dice che a una pagina manca quella cosa solo quando la pagina di un sito seguito ce l'ha. Controlla anche che la pagina dica che l'azienda offre quello che le persone cercano.",
+        "rule": "Quando questo controllo è spento, nessuna pagina viene letta. Cosa fare nomina comunque ogni pagina e le sue ricerche, ma non quello che manca alla pagina.",
+        "answers": {
+          "yes": "La pagina ce l'ha",
+          "no": "La pagina non ce l'ha"
+        }
+      },
       "insightsTopicFit": {
         "name": "Questa azienda vende questo argomento?",
-        "description": "Legge le ricerche di un argomento e le pagine che si posizionano. Solo gli argomenti che l'azienda vende hanno un passo in Cosa fare.",
-        "rule": "Quando questo controllo è spento, ogni argomento conta e può avere un passo. Quando il modello non è sicuro, l'argomento resta ma non ha un passo.",
+        "description": "Guarda le ricerche di un argomento, quali pagine si posizionano e quali pagine dell'azienda sono più vicine. Solo gli argomenti che l'azienda vende hanno un passo in Cosa fare.",
+        "rule": "Quando questo controllo è spento, ogni argomento conta e può avere un passo. Quando il modello non è sicuro, un argomento ha un passo solo se l'azienda ha pagine che lo vendono.",
         "answers": {
           "sells": "Lo vende",
           "reads": "Si legge per informarsi",
@@ -11999,7 +12038,7 @@
       "moveOfEvery": "Conserviamo {held} delle {total} ricerche segnate «{move}» tra tutte quelle per cui questo sito si posiziona.",
       "newToHeld": "Una ricerca può risultare nuova qui anche perché è entrata tra quelle conservate.",
       "notInListThatDay": "Non nell’elenco di quel giorno",
-      "competitorTop": "Per un sito seguito questo elenco contiene le sue prime 1.000 ricerche, quelle che gli portano più visite, aggiornate una volta al mese. I suoi totali vengono controllati a ogni raccolta."
+      "competitorTop": "Questo elenco ha lo stesso limite di quello del sito con cui lo confronti. I siti seguiti vengono controllati una volta al mese."
     },
     "pages": {
       "title": "Pagine",
@@ -12146,7 +12185,7 @@
       "rivals": {
         "title": "Siti che segui su questa ricerca",
         "thisWebsite": "Questo sito",
-        "notRanking": "Non tra le 1.000 ricerche che gli portano più visite",
+        "notRanking": "Non nel suo elenco di parole chiave per queste date",
         "none": "Nessun sito da seguire impostato per questo sito.",
         "notOnPage": "Non tra i primi {count} di Google",
         "website": "Sito",
@@ -22432,6 +22471,7 @@
       "chatApps": "MCP",
       "autoClassify": "Classificazione automatica",
       "autoSetup": "Siti preparati",
+      "keyTopics": "Argomenti chiave",
       "brandRadar": "Brand radar"
     },
     "prices": {
@@ -22450,6 +22490,7 @@
       "chatApps": "{credits} per {per, plural, =1 {domanda} other {# domande}}",
       "autoClassify": "{credits} per {per, plural, =1 {pagina} other {# pagine}}",
       "autoSetup": "{credits} per {per, plural, =1 {sito} other {# siti}}",
+      "keyTopics": "{credits} per {per, plural, =1 {lettura} other {# letture}} del tuo sito",
       "brandRadar": "{credits} ogni {per, plural, =1 {lettura} other {# letture}}"
     },
     "units": {
@@ -22468,6 +22509,7 @@
       "chatApps": "{count, plural, =1 {# domanda} other {# domande}}",
       "autoClassify": "{count, plural, =1 {# pagina} other {# pagine}}",
       "autoSetup": "{count, plural, =1 {# sito} other {# siti}}",
+      "keyTopics": "{count, plural, =1 {# lettura del tuo sito} other {# letture del tuo sito}}",
       "brandRadar": "{count, plural, =1 {# lettura} other {# letture}}"
     },
     "about": {
@@ -22486,6 +22528,7 @@
       "chatApps": "Ogni domanda di ChatGPT o Claude sui tuoi siti che ha avuto una risposta.",
       "autoClassify": "Ogni pagina che qualcuno del tuo team ha chiesto alla classificazione automatica di ordinare. Salta le pagine che una regola prende o che qualcuno ha impostato a mano. Salta anche le pagine che ha già guardato. Le guarda di nuovo alla pressione successiva, dopo che aggiungi, togli o rinomini una Classificazione, o ne cambi tipo o descrizione.",
       "autoSetup": "Ogni sito che qualcuno del tuo team ha aggiunto nelle Impostazioni. Nomi, attività, parole chiave monitorate e ricerche IA monitorate vengono compilati dalle sue pagine e dal web.",
+      "keyTopics": "Ogni volta che qualcuno del tuo team ha fatto leggere il tuo sito per gli Argomenti chiave nelle Impostazioni.",
       "brandRadar": "Quanto spesso le AI Overview di Google nominano te e i siti che segui, letto una volta al mese."
     },
     "often": {
@@ -22690,7 +22733,7 @@
         "week": "Questa settimana",
         "month": "Il tuo mese",
         "strategy": "Strategia",
-        "reports": "Report",
+        "reports": "Report SEO",
         "findings": "Panoramica",
         "track": "Storico",
         "leagues": "Tutte le classifiche",
@@ -22730,7 +22773,7 @@
         "SEO": "Report SEO"
       },
       "list": {
-        "title": "Report",
+        "title": "Report SEO",
         "description": "Tutti i report scritti per {host}, dal più recente. Fai clic su uno per aprirlo.",
         "website": "Sito",
         "search": "Cerca report…",
@@ -22747,10 +22790,10 @@
       "when": "{day} {month} {year} alle {time}",
       "span": "dal {from} al {to}",
       "report": {
-        "back": "Report",
+        "back": "Report SEO",
         "writtenBy": "Scritto da Ask {platformName} il {when}",
         "notFoundTitle": "Questo report non è qui",
-        "notFound": "Può essere di un'altra azienda, non finito o sostituito da uno più recente. Tutti i report dei tuoi siti sono in Report."
+        "notFound": "Può essere di un'altra azienda, non finito o sostituito da uno più recente. Tutti i report dei tuoi siti sono in Report SEO."
       },
       "change": {
         "more": "▲ {change} in più rispetto a {before}",
@@ -22937,7 +22980,9 @@
         "beforeHover": "Quanti assistenti ti hanno citato, tra quelli interrogati al controllo di {month}",
         "changeHover": "Su o giù dal controllo di {month}",
         "of": "{named} su {asked}",
-        "noEarlierCheck": "Nessun controllo precedente da confrontare"
+        "noEarlierCheck": "Nessun controllo precedente da confrontare",
+        "thin": "L'ultimo controllo ha avuto troppe poche risposte per un confronto.",
+        "thinBefore": "Il controllo di {month} ha avuto troppe poche risposte per un confronto."
       },
       "health": {
         "title": "Salute del sito",
@@ -22953,7 +22998,10 @@
         "notIndexedNone": "Google non ha segnalato problemi per le pagine controllate finora.",
         "noAudit": "Ancora nessun controllo del sito",
         "chartTitle": "Salute del sito, ultimi 3 controlli",
-        "chartHint": "Il punteggio del controllo del sito su 100, a ciascuno degli ultimi 3 controlli.",
+        "noScore": "L'ultimo controllo non ha dato un punteggio.",
+        "chartHint": "Il punteggio del controllo del sito su 100, per gli ultimi controlli che ne hanno dato uno.",
+        "chartHintLeftOut": "Il punteggio del controllo del sito su 100. I controlli che hanno letto troppe poche pagine sono esclusi.",
+        "chartEmpty": "Nessun punteggio da mostrare per questi controlli.",
         "problemsChoice": "Problemi",
         "notIndexedChoice": "Pagine non indicizzate",
         "problemsTitle": "Problemi trovati",
@@ -22970,6 +23018,8 @@
         "checked": "Ultima visita",
         "checkedHover": "Quando Google ha visitato la pagina l'ultima volta",
         "noEarlierAudit": "Nessun controllo precedente da confrontare",
+        "thin": "L'ultimo controllo {count, plural, =0 {non ha letto nessuna pagina} one {ha letto solo # pagina} other {ha letto solo # pagine}}.",
+        "thinBefore": "Il controllo di {month} ha letto troppe poche pagine per un confronto.",
         "notIndexedNotChecked": "Non ancora controllate con Google."
       },
       "tracked": {
@@ -23019,13 +23069,15 @@
         "cut": "{count, plural, =1 {Solo i primi {most} siti monitorati aggiunti possono essere nei tuoi argomenti, quindi {hosts} è escluso.} other {Solo i primi {most} siti monitorati aggiunti possono essere nei tuoi argomenti, quindi {hosts} sono esclusi.}}"
       },
       "map": {
-        "title": "Argomenti",
+        "title": "Argomenti a confronto",
         "description": "Quanto {host} e i tuoi siti seguiti coprono ogni argomento su Google, divisi in gruppi.",
         "lastChecked": "Ultimo controllo {day}",
+        "keyRankIn": "Argomenti chiave in cui ti posizioni",
+        "keyCoverBest": "Argomenti chiave che copri meglio",
         "rankIn": "Argomenti in cui ti posizioni",
         "rankInRival": "{tied, plural, =1 {si posiziona} other {si posizionano}} in {value}",
         "coverBest": "Argomenti che copri meglio",
-        "coverBestRival": "{tied, plural, =1 {copre meglio} other {coprono meglio}} {value} argomenti",
+        "coverBestRival": "{tied, plural, =1 {ne copre meglio} other {ne coprono meglio}} {value}",
         "missing": "Parole chiave mancanti",
         "missingSearched": "Cercate {volume} volte al mese",
         "yourPages": "Le tue pagine posizionate",
@@ -23054,6 +23106,8 @@
         "readoutNote": "{keywords, plural, =1 {# parola chiave} other {# parole chiave}}, cercate {volume} volte al mese",
         "readoutCovers": "Copre",
         "readoutKeywords": "Parole chiave",
+        "readoutTop3": "Primi 3",
+        "readoutTraffic": "Traffico stim.",
         "readoutPages": "Pagine",
         "everyGroup": "Tutti i gruppi",
         "groupsDescription": "Prima i gruppi in cui ti mancano più parole chiave. Fai clic su un gruppo per vederne gli argomenti.",
@@ -23079,7 +23133,7 @@
         "headMissing": "Mancanti",
         "headMissingHover": "Parole chiave per cui si posiziona un sito seguito e tu no",
         "noLeader": "Nessun sito si posiziona per le sue parole chiave",
-        "back": "Argomenti",
+        "back": "Argomenti a confronto",
         "groupDescription": "Quanto tu e i tuoi siti seguiti coprite gli argomenti di {group} su Google.",
         "youCover": "Tu copri",
         "leaderCovers": "{host} copre {share}",
@@ -23182,6 +23236,7 @@
         "makePage": "Crea una pagina per {topic}",
         "writingTitle": "In scrittura",
         "writing": "Appare qui quando il controllo di questo mese è finito.",
+        "writingAgain": "I tuoi argomenti chiave sono cambiati. Cosa fare appare qui quando è scritto.",
         "failedTitle": "Non scritto questo mese",
         "failed": "Non è stato possibile scriverlo per {group}. Si riprova al prossimo controllo mensile.",
         "comingTitle": "Non ancora scritto",
@@ -23192,12 +23247,17 @@
         "notPicked": "Cosa fare viene scritto per i {count} gruppi dove perdi più ricerche. {group} non era tra questi questo mese.",
         "otherTitle": "Nessun Cosa fare per Altro",
         "other": "Questi argomenti non hanno un tema in comune. Guarda Cosa fare negli altri gruppi.",
+        "unsureTitle": "Nessun passo questo mese",
+        "unsure": "Non abbiamo trovato una pagina del tuo sito che sia chiaramente adatta alle ricerche che ti mancano in {group}. Guarderemo di nuovo al prossimo controllo mensile.",
         "notSoldTitle": "Niente da cambiare qui",
-        "notSold": "Nessuno degli argomenti che ti mancano in {group} è chiaramente qualcosa che vendi."
+        "notSold": "Nessuno degli argomenti che ti mancano in {group} è chiaramente qualcosa che vendi.",
+        "elsewhereTitle": "Vedi Cosa fare in {other}",
+        "elsewhere": "Una pagina del tuo sito è sia per {group} sia per {other}.",
+        "elsewhereOpen": "Apri {other}"
       },
       "detail": {
         "ofTotal": "{count} su {total}",
-        "topics": "Argomenti",
+        "topics": "Argomenti a confronto",
         "empty": {
           "noBuildTitle": "Nessun argomento ancora",
           "noBuild": "I tuoi argomenti compaiono qui dopo il tuo prossimo controllo mensile.",
@@ -23988,6 +24048,7 @@
         "switch": "Scegli un sito",
         "website": "Questo sito",
         "names": "Nomi e attività",
+        "topics": "Argomenti chiave",
         "countries": "Paesi",
         "collection": "Raccolta",
         "tracked": "Cosa monitori",
@@ -24090,6 +24151,83 @@
           "saveFailed": "Il giorno non è stato salvato. Riprova.",
           "switchFailed": "Non è stato possibile cambiarlo. Riprova."
         }
+      }
+    },
+    "topics": {
+      "title": "Argomenti chiave",
+      "description": "Per cosa vuoi che le persone ti trovino su Google.",
+      "loading": "Caricamento…",
+      "credits": "Usa {count, plural, =1 {# credito} other {# crediti}}",
+      "fullTip": "Hai {limit} argomenti, il massimo per questo sito.",
+      "cameFrom": "Questi vengono dal tuo sito. Cambia quelli che non vanno bene.",
+      "tableTitle": "I tuoi argomenti",
+      "search": "Trova un argomento…",
+      "empty": "Ancora nessun argomento. Aggiungili dal tuo sito o scrivi i tuoi.",
+      "none": "Ancora nessun argomento.",
+      "noMatch": "Nessun argomento corrisponde alla ricerca.",
+      "readFailed": "Non è stato possibile leggere il tuo sito. Riprova.",
+      "columns": {
+        "topic": "Argomento",
+        "covers": "Comprende",
+        "coversFull": "Cosa comprende l'argomento",
+        "actions": "Cambia o rimuovi"
+      },
+      "change": "Cambia {name}",
+      "remove": {
+        "label": "Rimuovi {name}",
+        "title": "Rimuovere questo argomento?",
+        "body": "{name} viene tolto dai tuoi argomenti. Le sue parole chiave passano agli altri argomenti, se sono adatte. Le altre restano fuori da Argomenti a confronto in Insights.",
+        "last": "{name} è il tuo ultimo argomento. Il prossimo controllo mensile ne aggiunge di nuovi dal tuo sito.",
+        "keep": "Tienilo",
+        "confirm": "Rimuovi l'argomento",
+        "failed": "Non è stato possibile rimuovere l'argomento. Riprova."
+      },
+      "add": {
+        "title": "Aggiungi un argomento",
+        "description": "Aggiungi qualcosa per cui vuoi farti trovare.",
+        "save": "Aggiungi l'argomento",
+        "failed": "Non è stato aggiunto nulla. Riprova."
+      },
+      "fromWebsite": {
+        "title": "Aggiungi argomenti dal tuo sito",
+        "reading": "Lettura del tuo sito…",
+        "found": "Trovati nelle pagine dei tuoi {sells, select, PRODUCT {prodotti} other {servizi}}. Togli la spunta a quelli che non vuoi.",
+        "nothing": "Niente da aggiungere. I tuoi argomenti comprendono già tutto ciò che c'è nelle pagine dei tuoi {sells, select, PRODUCT {prodotti} other {servizi}}.",
+        "noneFound": "Nessun argomento trovato sul tuo sito. Aggiungi i tuoi.",
+        "tableTitle": "Argomenti trovati",
+        "tick": "Aggiungi",
+        "tickOne": "Aggiungi {name}",
+        "add": "{count, plural, =1 {Aggiungi # argomento} other {Aggiungi # argomenti}}",
+        "again": "Riprova"
+      },
+      "edit": {
+        "card": "L'argomento",
+        "name": "Nome",
+        "nameHint": "Una o due parole che userebbero i tuoi clienti.",
+        "namePlaceholder": "Siti web",
+        "covers": "Cosa comprende",
+        "coversHint": "I servizi o i prodotti che rientrano in questo argomento.",
+        "coversPlaceholder": "Web design, sviluppo web e negozi online",
+        "nameFirst": "Scrivi prima un nome",
+        "suggest": "Suggerisci cosa comprende",
+        "reading": "Lettura del tuo sito…",
+        "putBack": "Rimetti le parole di prima",
+        "nothing": "Nessuna pagina del tuo sito sembra vendere {name}. Scrivi tu cosa comprende.",
+        "save": "Salva modifiche",
+        "saving": "Salvataggio…",
+        "saved": "Salvato",
+        "failed": "L'argomento non è stato salvato. Riprova.",
+        "gone": "Questo argomento non c'è più. Potrebbe essere stato rimosso."
+      },
+      "join": {
+        "title": "Unisci un altro argomento a questo",
+        "choose": "Scegli un argomento da unire a {name}.",
+        "becomes": "{other} entra a far parte di {name} e viene tolto dai tuoi argomenti.",
+        "other": "L'altro argomento",
+        "pick": "Scegli un argomento",
+        "confirm": "Uniscili",
+        "saveFirst": "Salva prima le modifiche",
+        "failed": "Gli argomenti non sono stati uniti. Riprova."
       }
     },
     "classification": {

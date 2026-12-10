@@ -50,6 +50,7 @@ const KIND_NAMES: Record<CreditKind, string> = {
   chatApps: "an MCP question",
   autoClassify: "pages checked by Auto Classify",
   autoSetup: "websites added and set up",
+  keyTopics: "times a website was read for its key topics",
 };
 
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;

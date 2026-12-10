@@ -2,7 +2,8 @@ import { v, type Infer } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { findSeoOperation } from "./dataForSeoRegistry";
-import { boughtForCompetitor, collectsEveryRun, COMPETITOR_KEYWORD_LIST_DAYS, competitorFirstPageOnly } from "./seoBuyingRules";
+import { KEYWORD_LIST_OPERATION_ID } from "./dataForSeoKeywordListOperations";
+import { boughtForCompetitor, collectsEveryRun, COMPETITOR_KEYWORD_LIST_DAYS } from "./seoBuyingRules";
 
 // The rule lives with the other buying rules; its old home still answers for it.
 export { collectsEveryRun };
@@ -83,15 +84,13 @@ export type Estimate = Infer<typeof estimateShape>;
 export type Priced = { operationId: string; costUsd: number; everyRunCostUsd?: number; ownDays?: number };
 
 /** A kind of request as a run's report keeps it (`runReportFields`). */
-type ReportLine = { operationId: string; costUsd: number; everyRunCostUsd?: number; trackedCostUsd?: number; trackedFirstPageCostUsd?: number };
+type ReportLine = { operationId: string; costUsd: number; everyRunCostUsd?: number; trackedCostUsd?: number };
 
 /**
  * What a run's spend on one kind of request comes to under today's buying
  * rules (`seoBuyingRules.ts`, finish-off plan item 15): a run bought before
- * them bought competitors crawls, every link list and their whole keyword
- * lists. A kind no longer bought for a competitor is priced on the company's
- * own websites alone; a competitor's keyword list at its top 1,000, once a
- * month. A report worked out before it kept what was bought for competitors
+ * them bought competitors crawls and every link list. A kind no longer bought for a competitor is priced on the company's
+ * own websites alone; a competitor's keyword list once a month. A report worked out before it kept what was bought for competitors
  * (`trackedCostUsd`) is priced whole — rebuild it (`rebuildRecentRunReports`).
  */
 export function boughtUnderTodaysRules(line: ReportLine): Priced[] {
@@ -99,14 +98,14 @@ export function boughtUnderTodaysRules(line: ReportLine): Priced[] {
   if (findSeoOperation(line.operationId)?.retired) return [];
   const tracked = line.trackedCostUsd ?? 0;
   const everyRun = line.everyRunCostUsd ? { everyRunCostUsd: line.everyRunCostUsd } : {};
-  if (boughtForCompetitor(line.operationId) && !competitorFirstPageOnly(line.operationId)) {
+  const list = line.operationId === KEYWORD_LIST_OPERATION_ID;
+  if (boughtForCompetitor(line.operationId) && !list) {
     return [{ operationId: line.operationId, costUsd: line.costUsd, ...everyRun }];
   }
   const own = line.costUsd - tracked;
-  const top = boughtForCompetitor(line.operationId) ? line.trackedFirstPageCostUsd ?? 0 : 0;
   return [
     ...(own > 0 ? [{ operationId: line.operationId, costUsd: own, ...everyRun }] : []),
-    ...(top > 0 ? [{ operationId: line.operationId, costUsd: top, ownDays: COMPETITOR_KEYWORD_LIST_DAYS }] : []),
+    ...(list && tracked > 0 ? [{ operationId: line.operationId, costUsd: tracked, ownDays: COMPETITOR_KEYWORD_LIST_DAYS }] : []),
   ];
 }
 

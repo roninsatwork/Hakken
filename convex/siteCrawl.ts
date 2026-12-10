@@ -8,6 +8,7 @@ import { placesWatching } from "./siteRankings";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { getErrorMessage } from "./utils/lang";
+import { TURNED_AWAY_PAGES } from "./utils/turnedAway";
 
 /**
  * The site crawl, filed and read (docs/plans/active/user-sites-plan.md, Phase
@@ -169,14 +170,6 @@ const summaryValidator = v.object({
   crawlStatus: v.optional(v.string()),
   issues: v.array(v.object({ check: v.string(), pages: v.number() })),
 });
-
-/**
- * A crawl that read this few pages was turned away (finish-off plan, item 7):
- * a working website's home page links to more. On 2026-10-05 seven of the
- * fourteen crawls stopped at one page — morehandles.co.uk, a large shop, among
- * them — and their audits read as empty, or as perfect.
- */
-export const TURNED_AWAY_PAGES = 3;
 
 const turnedAwayReason = v.union(
   v.literal("BLOCKED"),

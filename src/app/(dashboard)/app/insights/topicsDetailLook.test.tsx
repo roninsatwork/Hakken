@@ -46,7 +46,7 @@ const BUILD = {
 
 /** A website's figures in a topic, in the build's order of websites. */
 const figures = (ranked: [number, number, number]) => ranked.map((count, at) => ({
-  websiteId: `w${at}`, host: HOSTS[at], ranked: count, top10: count, best: count ? 1 : null, page: count ? "/apps/" : null, pages: count, traffic: 0,
+  websiteId: `w${at}`, host: HOSTS[at], ranked: count, top10: count, top3: count, best: count ? 1 : null, page: count ? "/apps/" : null, pages: count, traffic: 0,
 }));
 const TOPIC_ROW = {
   key: TOPIC, name: "App development", groupKey: "apps", inBusiness: true, from: "PAGES" as const, keywords: 6, volume: 2_250,
@@ -139,7 +139,7 @@ describe("Your pages, as drawn on 6 December 2026", () => {
     await screen.findByText("How far each page is from your home page");
     await expectApprovedLook(container, PLAN, "yourpages", "Insights → Topical Authority → Your pages");
 
-    expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute("href", topicsHref(SITE));
+    expect(screen.getByRole("link", { name: "Topics Compared" })).toHaveAttribute("href", topicsHref(SITE));
     expect(figure("Pages that open")).toHaveTextContent("4");
     expect(screen.getByText("Out of 6 pages the site audit found on 2 December")).toBeInTheDocument();
     // The home page ranks in a topic like any page (8 December 2026: "home in").

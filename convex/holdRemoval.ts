@@ -4,6 +4,7 @@ import type { MutationCtx } from "./_generated/server";
 import { purgeHoldDataLimits } from "./companyDataLimits";
 import { purgeHoldFanOutLimits } from "./fanOutLimits";
 import { purgeHoldProfile } from "./holdProfiles";
+import { purgeHoldKeyTopics } from "./keyTopics";
 import { purgeHoldLocal } from "./localSweep";
 import { purgeHoldClassifications } from "./pageClassifications";
 import { requestListRecount } from "./siteListAi";
@@ -26,6 +27,7 @@ export async function removeHoldCore(ctx: MutationCtx, companyWebsite: Doc<"comp
   await purgeHoldFanOutLimits(ctx, id);
   await purgeHoldClassifications(ctx, id);
   await purgeHoldProfile(ctx, id);
+  await purgeHoldKeyTopics(ctx, id);
   await purgeHoldLocal(ctx, id);
   // The company's own searches, questions and AI lines for it go too; what
   // was collected stays with the website (docs/plans/active/

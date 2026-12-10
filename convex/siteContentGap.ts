@@ -1,6 +1,7 @@
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { keywordStanding, readKeywordCopy, type KeywordCopyRow } from "./siteKeywordCopy";
+import { partsEach } from "./siteListCopies";
 import { GAP_KEYWORDS_PER_RIVAL, type RankIntent } from "./utils/siteShapes";
 
 /**
@@ -70,8 +71,10 @@ export async function contentGapOf(
   const ours = new Set(rankingNow(own.rows, own.latestCheckDay).map((row) => row.keyword));
 
   const gaps = new Map<string, GapRow>();
-  for (const rivalId of rivalIds.slice(0, MAX_RIVALS)) {
-    const copy = await readKeywordCopy(ctx, rivalId, site.place);
+  const compared = rivalIds.slice(0, MAX_RIVALS);
+  for (const rivalId of compared) {
+    // The first parts hold a rival's most searched keywords, so many rivals with long lists still fit in one read.
+    const copy = await readKeywordCopy(ctx, rivalId, site.place, partsEach(compared.length));
     if (!copy) continue;
     const ranking = rankingNow(copy.rows, copy.latestCheckDay)
       .sort((left, right) => (right.volume ?? -1) - (left.volume ?? -1))

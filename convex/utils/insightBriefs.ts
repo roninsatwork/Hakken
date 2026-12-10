@@ -8,7 +8,9 @@ import { COMPETING_ANSWER } from "./insightCompetingAgent";
 import { PAGE_ANSWER } from "./insightPageAgent";
 import { BOX_FORMAT, screensByRole } from "./insightBoxes";
 import { STRUCTURE_FIXED } from "./structureReviewWords";
-import { TOPICAL_FIXED } from "./topicGroupAdvice";
+import { TOPICAL_FIXED } from "./topicPageChecks";
+import { CHOOSE_FORMAT } from "./topicBrief";
+import { TEAM_FIXED, TEAM_TASK } from "./topicTeamAdvice";
 import { SEO_REPORT_FIXED, SEO_REPORT_TASK } from "./seoReportSummary";
 
 /**
@@ -224,7 +226,7 @@ const EDITOR_CHECKS = [
 ].join("\n");
 
 /** Which fixed part each is, for the page's headings. */
-export type FixedPart = "ground" | "shop" | "competing" | "owners" | "competingAnswer" | "pageAnswer" | "boxes" | "findings" | "strategy" | "why" | "review" | "drafts" | "panel" | "month" | "board" | "editor" | "structure" | "topical" | "seoReport";
+export type FixedPart = "ground" | "shop" | "competing" | "owners" | "competingAnswer" | "pageAnswer" | "boxes" | "findings" | "strategy" | "why" | "review" | "drafts" | "panel" | "month" | "board" | "editor" | "structure" | "topical" | "topicSteps" | "seoReport";
 
 /** What Hakken always adds to an agent's brief: shown read-only on its Instructions page, never edited there. */
 export function fixedRulesFor(role: InsightsRole): Array<{ part: FixedPart; text: string }> {
@@ -239,7 +241,7 @@ function rolesOwnRules(role: InsightsRole): Array<{ part: FixedPart; text: strin
   const competing = { part: "competing" as const, text: COMPETING_RULE };
   switch (role) {
     // The SEO Report's summary too, which it writes for Ask Hakken (ask-hakken-one-team-plan-2026-12-08.md, A3).
-    case "INSIGHTS_HEAD_OF_STRATEGY": return [...ground, competing, { part: "findings", text: FINDINGS_FORMAT }, { part: "strategy", text: STRATEGY_FORMAT }, { part: "seoReport", text: `${SEO_REPORT_TASK}\n${SEO_REPORT_FIXED}` }];
+    case "INSIGHTS_HEAD_OF_STRATEGY": return [...ground, competing, { part: "findings", text: FINDINGS_FORMAT }, { part: "strategy", text: STRATEGY_FORMAT }, { part: "seoReport", text: `${SEO_REPORT_TASK}\n${SEO_REPORT_FIXED}` }, { part: "topicSteps", text: `${TEAM_TASK}\n\n${TEAM_FIXED}` }];
     case "INSIGHTS_SEARCH": return [...ground, competing, { part: "findings", text: FINDINGS_FORMAT }];
     case "INSIGHTS_CANNIBALISATION": return [...ground, { part: "owners", text: OWNER_RULE }, { part: "competingAnswer", text: COMPETING_ANSWER }];
     case "INSIGHTS_PAGE_DECISIONS": return [...ground, { part: "pageAnswer", text: PAGE_ANSWER }];
@@ -252,7 +254,7 @@ function rolesOwnRules(role: InsightsRole): Array<{ part: FixedPart; text: strin
     case "INSIGHTS_EDITOR": return [{ part: "editor", text: EDITOR_CHECKS }];
     case "INSIGHTS_STRUCTURE": return [...ground, { part: "structure", text: STRUCTURE_FIXED }];
     // The ground rules only: its run adds no shop rule, and this list is what its Instructions page says is added.
-    case "INSIGHTS_TOPICAL_AUTHORITY": return [ground[0], { part: "topical", text: TOPICAL_FIXED }];
+    case "INSIGHTS_TOPICAL_AUTHORITY": return [ground[0], { part: "topical", text: TOPICAL_FIXED }, { part: "topicSteps", text: CHOOSE_FORMAT }];
     // Nothing: it gathers in code and writes nothing (ask-hakken-one-team-plan-2026-12-08.md, A3).
     case "INSIGHTS_SEO_REPORT": return [];
     default: return [...ground, { part: "findings", text: FINDINGS_FORMAT }];

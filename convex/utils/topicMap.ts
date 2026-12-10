@@ -170,7 +170,7 @@ export function askedAgain(prompt: string, faults: readonly string[]): string {
 // ---------------------------------------------------------------------------------------------------------------------
 // Each website's figures in a topic.
 
-export type SiteFigures = { ranked: number; top10: number; best: number | null; page: string | null; pages: number; traffic: number };
+export type SiteFigures = { ranked: number; top10: number; top3: number; best: number | null; page: string | null; pages: number; traffic: number };
 
 /**
  * A website's page as the counts take it: where its address lands, when Hakken read it and it sends people on
@@ -194,6 +194,7 @@ export function figuresFor(keywords: readonly string[], rowsByKeyword: ReadonlyM
   return Array.from({ length: siteCount }, (_, site) => {
     let ranked = 0;
     let top10 = 0;
+    let top3 = 0;
     let best: number | null = null;
     let traffic = 0;
     const pageCounts = new Map<string, number>();
@@ -203,6 +204,7 @@ export function figuresFor(keywords: readonly string[], rowsByKeyword: ReadonlyM
       if (!row || row.position === null) continue;
       ranked += 1;
       if (row.position <= 10) top10 += 1;
+      if (row.position <= 3) top3 += 1;
       best = best === null ? row.position : Math.min(best, row.position);
       traffic += row.traffic;
       const page = pageOf(site, row.page);
@@ -210,7 +212,7 @@ export function figuresFor(keywords: readonly string[], rowsByKeyword: ReadonlyM
       if (!shown.has(page)) shown.set(page, shownPage(pageOf, site, row.page));
     }
     const [top] = [...pageCounts.entries()].sort((a, b) => b[1] - a[1]);
-    return { ranked, top10, best, page: top ? (shown.get(top[0]) ?? top[0]) : null, pages: pageCounts.size, traffic: Math.round(traffic * 10) / 10 };
+    return { ranked, top10, top3, best, page: top ? (shown.get(top[0]) ?? top[0]) : null, pages: pageCounts.size, traffic: Math.round(traffic * 10) / 10 };
   });
 }
 
@@ -294,7 +296,7 @@ export function screenFigures(args: {
           all[place.site]?.add(page);
           group[place.site]?.add(page);
         }
-        if (page !== "/") linking.add(`${place.site} ${page}`);
+        if (page !== "/" && topic.inBusiness !== false) linking.add(`${place.site} ${page}`);
       }
     }
     for (const page of linking) topicsOfPage.set(page, [...(topicsOfPage.get(page) ?? []), topic.key]);

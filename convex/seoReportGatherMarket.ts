@@ -38,7 +38,7 @@ async function siteFor(ctx: Reader, companyId: Id<"companies">, holdId: Id<"comp
   return await findMySite({ db: ctx.db, companyId }, holdId);
 }
 
-const checkValidator = v.object({ day: v.string(), engines: v.array(v.object({ engine: v.string(), named: v.number() })) });
+const checkValidator = v.object({ day: v.string(), engines: v.array(v.object({ engine: v.string(), named: v.number(), asked: v.number() })) });
 
 /**
  * The website's last checks of its tracked AI searches, newest first: each day the questions were asked, with how many
@@ -56,7 +56,7 @@ async function checksOf(ctx: Reader, holdId: Id<"companyWebsites">, place: numbe
     .slice(0, CHECKS)
     .map((row) => ({
       day: row.day,
-      engines: AI_ENGINES.flatMap((engine) => row.ai.filter((entry) => entry.engine === engine).map((entry) => ({ engine, named: entry.named }))),
+      engines: AI_ENGINES.flatMap((engine) => row.ai.filter((entry) => entry.engine === engine).map((entry) => ({ engine, named: entry.named, asked: entry.asked }))),
     }));
 }
 
@@ -170,8 +170,12 @@ export async function gatherMarket(ctx: ActionCtx, input: GatherInput): Promise<
     aiAnswers: {
       questions: read.questions.length,
       named: questionsNamed,
+      answers: {
+        now: read.questions.reduce((sum, question) => sum + question.asked, 0),
+        before: knownBefore.length ? knownBefore.reduce((sum, question) => sum + (before.get(question.prompt)?.asked ?? 0), 0) : null,
+      },
       mostNamed: top && top.named > 0 ? { engine: top.engine, questions: top.named } : null,
-      checks: [...read.checks].reverse().map((check) => ({ day: check.day, engines: check.engines.map((entry) => ({ engine: entry.engine, named: entry.named })) })),
+      checks: [...read.checks].reverse().map((check) => ({ day: check.day, engines: check.engines.map((entry) => ({ engine: entry.engine, named: entry.named, asked: entry.asked })) })),
     },
     rows,
   };

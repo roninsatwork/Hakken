@@ -3,6 +3,7 @@ import { v } from "convex/values";
 import { aiEngineValidator } from "./seoAiEngines";
 import { fanOutTables } from "./fanOutSchema";
 import { holdProfileTables } from "./holdProfileSchema";
+import { keyTopicTables } from "./keyTopicsSchema";
 import { siteRebuildTables } from "./siteRebuildSchema";
 import { consoleScreenLimitFields } from "./searchConsoleSchema";
 import {
@@ -72,6 +73,7 @@ const linkStatusValidator = v.union(v.literal("LIVE"), v.literal("NEW"), v.liter
 export const siteTables = {
   ...fanOutTables,
   ...holdProfileTables,
+  ...keyTopicTables,
   ...siteRebuildTables,
 
   /**

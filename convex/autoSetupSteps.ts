@@ -8,6 +8,7 @@ import { doingNowValidator } from "./autoSetupSchema";
 import { comparedWith, findAutoSetup, forPersonOf, setupWorkOf, type OwnGap } from "./autoSetupStart";
 import { readFanOutLimits } from "./fanOutLimits";
 import { holdQuestions, holdSearches } from "./holdLists";
+import { keyTopicsOf } from "./keyTopics";
 import { MAX_BUSINESS_DESCRIPTION, MAX_PROFILE_LABEL, holdProfileOf, writeProfile } from "./holdProfiles";
 import { closeRoleRun, writeRunLine } from "./roleRuns";
 import { storePullAnswer } from "./seoPullAnswers";
@@ -110,6 +111,7 @@ export const stepWork = internalQuery({
           questionsRoom: gaps.includes("questions") ? Math.max(0, limits.promptsPerSite - questions.length) : 0,
           countriesRoom: gaps.includes("countries") ? limits.consoleCountriesPerSite : 0,
           names: (profile?.brandNames ?? []).map((entry) => entry.name),
+          topicsEmpty: (await keyTopicsOf(ctx, hold._id)).length === 0,
           rivals,
         },
         skipOwn: null,

@@ -12,3 +12,6 @@ export function notCheckedHosts(sites: readonly { host: string }[], rows: readon
 
 /** Groups given What to do each month at most, the most missed searches first: a build sorts its topics into ten to thirty. */
 export const GROUPS_ADVISED = 30;
+
+/** The What to do row for every page of the website, beside each group's: no group's key is written like it. */
+export const WHOLE_WEBSITE = "*";

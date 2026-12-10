@@ -23,8 +23,8 @@ export function pathOf(address: string): string {
 /** A path with one closing slash, so "/a" and "/a/" are one page. */
 export const samePage = (page: string) => `${pathOf(page).replace(/\/+$/, "")}/`.toLowerCase();
 
-/** A page named in the specialist's words: a website's address with its path, or a path alone. */
-const ADDRESS = /((?:[a-z0-9-]+\.)+[a-z]{2,}\/[a-z0-9\-/]*|(?<![\w.])\/[a-z0-9][a-z0-9\-/]*)/gi;
+/** A page named in the words: a website's address with its path, or a path alone. A shop's may end ".html", and a sentence's full stop is never part of one. */
+const ADDRESS = /((?:[a-z0-9-]+\.)+[a-z]{2,}\/[\w\-/%+~]*(?:\.(?:html?|php|aspx?)\b)?|(?<![\w.])\/[a-z0-9][\w\-/%+~]*(?:\.(?:html?|php|aspx?)\b)?)/gi;
 
 /** Words with the pages named in them picked out. */
 export function splitAddresses(text: string): Array<{ text: string; address: boolean }> {

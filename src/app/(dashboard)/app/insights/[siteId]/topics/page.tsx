@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Id } from "@/convex/_generated/dataModel";
+import { WHOLE_WEBSITE } from "@/convex/utils/topicCounts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
@@ -13,11 +14,12 @@ import { useSiteParam } from "../../../sites/_components/useSiteParam";
 import { useTopics } from "../../_components/TopicsContext";
 import { fmt } from "../../_components/TopicCells";
 import { everyTopicHref, groupHref, yourPagesHref } from "../../_components/topicHrefs";
-import { coversBest, type TopicsModel } from "../../_components/topicsModel";
+import { coversBest, keyTopicsOf, type TopicsModel } from "../../_components/topicsModel";
 import { BubbleMap, DRAWN, type BubbleSize } from "../../_components/map/BubbleMap";
+import { useStepTitles, WebsiteAdvice } from "../../_components/group/GroupAdvice";
 import { MindMap } from "../../_components/map/MindMap";
 import { useTopicTable } from "../../_components/map/TopicTable";
-import { CheckedOn, NoTopics, RivalLine, TopicsWebsitePicker, showStands, useOffTopics, useShown } from "../../_components/map/TopicMapParts";
+import { CheckedOn, NoTopics, RivalLine, TopicsWebsitePicker, shownGroups, useOffTopics, useShown, useShownGroups } from "../../_components/map/TopicMapParts";
 import { TopicsSees, useTopicsLinks } from "../../_components/TopicsSees";
 import { topicsEyeData } from "../../_components/topicsEye";
 
@@ -50,18 +52,21 @@ function NoTopicsYet({ siteId }: { siteId: string }) {
   );
 }
 
-function TopicsFigures({ model, siteId }: { model: TopicsModel; siteId: string }) {
+/** The first two boxes count the key topics, and narrow the list of groups below to those counted. */
+function TopicsFigures({ model, siteId, map }: { model: TopicsModel; siteId: string; map: MapKind }) {
   const t = useTranslations("insights.topics.map");
-  const ranks = (host: string) => model.topics.filter((topic) => (topic.sites[host]?.ranked ?? 0) > 0).length;
-  const best = (host: string) => model.topics.filter((topic) => coversBest(model, topic, host)).length;
+  const keyTopics = keyTopicsOf(model.groups);
+  const asked = map === "mind" ? null : map;
+  const ranks = (host: string) => keyTopics.filter((topic) => (topic.sites[host]?.ranked ?? 0) > 0).length;
+  const best = (host: string) => keyTopics.filter((topic) => coversBest(model, topic, host)).length;
   const pages = (host: string) => model.pageCounts.all[host] ?? 0;
   const missing = model.topics.reduce((sum, topic) => sum + topic.missing, 0);
   const missingVolume = model.topics.reduce((sum, topic) => sum + topic.missingVolume, 0);
   const rivals = model.tracked.length > 0;
   return (
     <FigureRow columns={4}>
-      <Figure emphasis label={t("rankIn")} value={fmt(ranks(model.host))} href={`${everyTopicHref(siteId)}${showStands(["LEAD", "BEHIND"])}#topics`} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
-      <Figure label={t("coverBest")} value={fmt(best(model.host))} href={`${everyTopicHref(siteId)}${showStands(["LEAD"])}#topics`} detail={rivals ? <RivalLine model={model} count={best} words="coverBestRival" /> : undefined} />
+      <Figure emphasis arrow={false} label={t("keyRankIn")} value={fmt(ranks(model.host))} href={shownGroups(["LEAD", "BEHIND"], asked)} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
+      <Figure arrow={false} label={t("keyCoverBest")} value={fmt(best(model.host))} href={shownGroups(["LEAD"], asked)} detail={rivals ? <RivalLine model={model} count={best} words="coverBestRival" /> : undefined} />
       <Figure label={t("missing")} value={fmt(missing)} href={`${everyTopicHref(siteId)}#topics`} detail={t("missingSearched", { volume: fmt(missingVolume) })} />
       <Figure label={t("yourPages")} value={fmt(pages(model.host))} href={`${yourPagesHref(siteId)}?show=ranks#pages`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
     </FigureRow>
@@ -74,15 +79,18 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
   const [map, setMap] = useSiteParam<MapKind>("map", "mind", MAPS);
   const [size, setSize] = useState<BubbleSize>("volume");
   const offTopics = useOffTopics(model, siteId);
+  const listed = useShownGroups(model);
   const shown = model.topics.filter(keep).length;
   const eyeLinks = useTopicsLinks(siteId, model.topics, model.groups);
-  const eyeData = useMemo(() => topicsEyeData(model, model.topics, model.groups, model.pageCounts.all), [model]);
+  const steps = useStepTitles(siteId, WHOLE_WEBSITE);
+  const eyeData = useMemo(() => ({ ...topicsEyeData(model, model.topics, model.groups, model.pageCounts.all), ...steps }), [model, steps]);
   const mapWords: Record<MapKind, string> = { mind: t("mindMap"), molecule: t("bubbleMap") };
   const sizeWords: Record<BubbleSize, string> = { volume: t("sizeVolume"), searches: t("sizeKeywords") };
   const groups = useTopicTable({
     model,
     siteId,
-    list: model.groups,
+    list: listed.groups,
+    filters: listed.menu,
     title: t("everyGroup"),
     word: "group",
     href: (row) => groupHref(siteId, row.id),
@@ -99,7 +107,7 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
         action={<TopicsWebsitePicker siteId={siteId} />}
         divider
       />
-      <TopicsFigures model={model} siteId={siteId} />
+      <TopicsFigures model={model} siteId={siteId} map={map} />
       <TopicChartCard
         tracked
         title={t("mapTitle")}
@@ -128,7 +136,10 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
             : <BubbleMap model={model} siteId={siteId} keep={keep} size={size} />}
         </div>
       </TopicChartCard>
-      <DataTable {...groups} footer={groups.footer} />
+      <WebsiteAdvice siteId={siteId} model={model} />
+      <div id="groups">
+        <DataTable {...groups} footer={groups.footer} />
+      </div>
     </div>
   );
 }

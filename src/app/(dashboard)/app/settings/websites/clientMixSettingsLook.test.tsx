@@ -53,6 +53,7 @@ const SETTINGS = {
   businessDescription: "Door, cupboard and window handles for homes and trade buyers across the UK.",
   countries: ["gbr", "irl"],
   countryLimit: 3,
+  keyTopics: 9,
   classifications: 2,
   pages: 817,
   pagesCut: false,
@@ -208,6 +209,7 @@ describe("Settings → a website, as picked on 5 December 2026", () => {
     const hrefs = within(menu).getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toEqual([
       "/app/settings/websites/site_1",
+      "/app/settings/websites/site_1/topics",
       "/app/settings/websites/site_1/countries",
       "/app/settings/websites/site_1/collection",
       "/app/settings/websites/site_1/classifications",

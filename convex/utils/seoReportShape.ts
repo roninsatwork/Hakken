@@ -189,7 +189,12 @@ export const seoReportBodyValidator = v.object({
     /** Questions any assistant named the website for, at the newest check and before it: never more than `questions`. */
     named: nowBeforeValidator,
     mostNamed: maybe(v.object({ engine: v.string(), questions: v.number() })),
-    checks: v.array(v.object({ day: v.string(), engines: v.array(v.object({ engine: v.string(), named: v.number() })) })),
+    /**
+     * The assistants' answers `named` was counted from, now and before: a question not asked before adds none to
+     * before. Missing on reports written before 10 December 2026, as is each check's `asked`.
+     */
+    answers: v.optional(nowBeforeValidator),
+    checks: v.array(v.object({ day: v.string(), engines: v.array(v.object({ engine: v.string(), named: v.number(), asked: v.optional(v.number()) })) })),
   }),
   /** Site health: the newest site audit's score and problems, the pages not indexed, and the last 3 audits' scores. */
   siteHealth: v.object({
@@ -202,7 +207,11 @@ export const seoReportBodyValidator = v.object({
     pagesRead: v.optional(v.number()),
     /** Pages Google gave a reason for not indexing, at Search Console's newest check; null when none has run yet. */
     notIndexed: maybe(v.number()),
-    audits: v.array(v.object({ day: v.string(), score: v.number() })),
+    audits: v.array(v.object({ day: v.string(), score: v.number(), pagesRead: v.optional(v.number()) })),
+    /** The day of the newest audit, scored or not. Missing on reports written before 9 December 2026. */
+    newestDay: v.optional(v.string()),
+    /** Pages the audit at `beforeDay` read. Missing on reports written before 9 December 2026. */
+    beforePagesRead: v.optional(v.number()),
     /**
      * The day of the audit the Before figures come from, the one just before the newest, scored or not: `audits` keeps
      * only scored ones, so its second-newest can be an older audit. Missing on reports written before 7 December 2026.

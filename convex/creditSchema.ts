@@ -28,6 +28,7 @@ export const creditKindValidator = v.union(
   v.literal("chatApps"),
   v.literal("autoClassify"),
   v.literal("autoSetup"),
+  v.literal("keyTopics"),
 );
 
 /**

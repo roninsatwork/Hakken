@@ -123,6 +123,9 @@ describe("the SEO Report's AI answers", () => {
     expect(slice.aiAnswers.questions).toBe(2);
     // Questions, not answers: Surrey was named, at both checks.
     expect(slice.aiAnswers.named).toEqual({ now: 1, before: 1 });
+    // Two assistants answered both questions, each time.
+    expect(slice.aiAnswers.answers).toEqual({ now: 4, before: 4 });
+    expect(slice.aiAnswers.checks.at(-1)?.engines.reduce((sum, entry) => sum + (entry.asked ?? 0), 0)).toBe(4);
     // Surrey before: ChatGPT's answer of 10 September, never its older one of 20 August, nor the newest check's own.
     expect(rowsOf(slice)).toEqual({ [SURREY]: [2, 2, 1, 2], [LEEDS]: [0, 2, 0, 2] });
   });
@@ -140,6 +143,8 @@ describe("the SEO Report's AI answers", () => {
     expect(rowsOf(slice)[ADDED]).toEqual([2, 2, null, null]);
     // Surrey and the new one named now; only Surrey and Leeds had answers before, and Surrey was named then.
     expect(slice.aiAnswers.named).toEqual({ now: 2, before: 1 });
+    // So the rise isn't set against the check before: the new question adds two answers now and none before.
+    expect(slice.aiAnswers.answers).toEqual({ now: 6, before: 4 });
     // The answers box counts every answer at each check as Generative Search's "Named you" does: the new question's two
     // answers are in the newest check's 4 and, never asked before, not in the 1 before.
     expect(slice.namedInAi).toEqual({ now: 4, before: 1 });

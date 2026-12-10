@@ -1,6 +1,8 @@
 import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
 import { topicsFindings } from "./insightsTopics";
+import { fairHealth, fairNamedInAi } from "../../seoReportFair";
+import type { SeoReportBody } from "../../seoReportShape";
 
 /**
  * The SEO Report's own findings (insights-seo-report-plan-2026-12-07.md, phase 9). It reads the report as it was saved
@@ -28,17 +30,18 @@ function figuresOf(data: Row): Array<{ list: string; measure: string; figure: Me
   const summary = isRow(data.summary) ? data.summary : {};
   const quickWins = isRow(data.quickWins) ? data.quickWins : {};
   const tracked = isRow(data.trackedPages) ? data.trackedPages : {};
-  const health = isRow(data.siteHealth) ? data.siteHealth : {};
+  // As the page shows them: no score from an audit that read too little, no rise that came with more answers.
+  const body = data as Partial<SeoReportBody>;
   const reading = isRow(data.reading) ? data.reading : null;
   return [
     // Only Organic Search's visits, so said as such: "visits" alone would read as every visit.
     { list: "analytics", measure: "organicVisits", figure: measureOf(summary.organicVisits) },
     { list: "analytics", measure: "conversions", figure: measureOf(summary.conversions) },
     { list: "searchConsole", measure: "clicks", figure: measureOf(summary.clicks) },
-    { list: "ai", measure: "aiMentions", figure: measureOf(summary.namedInAi) },
+    { list: "ai", measure: "aiMentions", figure: measureOf(fairNamedInAi(body).figure) },
     { list: "searchConsole", measure: "quickWins", figure: measureOf(quickWins.count) },
     { list: "trackedPages", measure: "trackedPageClicks", figure: measureOf(tracked.clicks) },
-    { list: "siteHealth", measure: "onPageScore", figure: measureOf(health.score) },
+    { list: "siteHealth", measure: "onPageScore", figure: measureOf(fairHealth(body).score) },
     ...(reading ? [
       { list: "clarity", measure: "visits", figure: measureOf(reading.visits) },
       { list: "clarity", measure: "scroll", figure: measureOf(reading.scroll) },

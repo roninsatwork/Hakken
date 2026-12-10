@@ -47,8 +47,9 @@ export function isCrawl(operationId: string): boolean {
  * benchmarking needs (finish-off plan, item 6b, agreed with Anthony on
  * 2026-10-05). Its keyword totals and its link totals, every run — the trend
  * charts' points; its linking websites ("we don't need every backlink for a
- * competitor, just the linking domains"); and its keyword list's top 1,000
- * ("happy with 1,000"). Where it ranks for the company's tracked searches and
+ * competitor, just the linking domains"); and its keyword list, as
+ * far as the list of the website it's compared with (2026-12-10, "we need to
+ * keep this like for like": its top 1,000 until then). Where it ranks for the company's tracked searches and
  * whether the AI engines name it come free, from the company's own searches
  * and questions.
  *
@@ -76,20 +77,12 @@ export function boughtForCompetitor(operationId: string): boolean {
   return BOUGHT_FOR_COMPETITORS.has(operationId);
 }
 
-/** A competitor's keyword list: its first thousand rows, the ones bringing it most visits. */
-export const COMPETITOR_KEYWORD_ROWS = 1_000;
-
 /**
  * A competitor's keyword list is bought once a month (item 6c), not at the
  * list's own weekly cadence — the company's own website keeps that, and its
  * everyday first pages.
  */
 export const COMPETITOR_KEYWORD_LIST_DAYS = 30;
-
-/** Whether a competitor's list stops at its first page: the keyword list's top 1,000. */
-export function competitorFirstPageOnly(operationId: string): boolean {
-  return operationId === KEYWORD_LIST_OPERATION_ID;
-}
 
 /**
  * A request's own cadence for this website, in days: the registry's, except a

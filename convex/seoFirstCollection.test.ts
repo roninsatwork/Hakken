@@ -127,6 +127,20 @@ describe("a tracked site's first collection", () => {
     expect(names).not.toContain("topicMap:afterCompanyCollection");
     expect(names).toContain("websiteMoves:deriveCycleMoves");
   });
+
+  test("a company's own monthly collection sorts its topics again at its end (switched on 10 December 2026)", async () => {
+    const t = harness();
+    const seeded = await seed(t);
+    const cycleId = await t.run(async (ctx) => await ctx.db.insert("seoCollectionCycles", {
+      companyId: seeded.companyId, trigger: "SCHEDULE", status: "COLLECTING", plannedCount: 0, reusedCount: 0, sentCount: 0, readyCount: 0, failedCount: 0, totalCostUsd: 0, startedAt: Date.now(),
+    }));
+
+    await t.run(async (ctx) => await finishSeoCycle(ctx, cycleId));
+
+    const names = await scheduledNames(t);
+    expect(names).toContain("searchConsoleSettling:afterCompanyCollection");
+    expect(names).toContain("topicMap:afterCompanyCollection");
+  });
 });
 
 describe("the topic check after a collection", () => {

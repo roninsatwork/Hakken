@@ -3,8 +3,9 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { holdProfileOf } from "./holdProfiles";
+import { keyTopicsOf } from "./keyTopics";
 import { listPlace } from "./siteListAi";
-import { checkDaysValidator, topicFitValidator, topicLeftOutValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
+import { checkDaysValidator, topicFitValidator, topicOwnValidator, topicLeftOutValidator, topicSiteFiguresValidator, topicStageValidator } from "./topicMapSchema";
 import { BUSY_WAIT_MS, samePage } from "./utils/topicalAuthority";
 import { readBudget } from "./utils/topicPages";
 import { insightsOn } from "./topicResults";
@@ -18,7 +19,7 @@ import { MOST_TRACKED } from "./utils/topicCounts";
  * follows are `utils/topicRules.ts` and `utils/topicMap.ts`.
  */
 
-const ROLE = "INSIGHTS_TOPICAL_AUTHORITY" as const;
+export const TOPICS_ROLE = "INSIGHTS_TOPICAL_AUTHORITY" as const;
 
 /** Ranked keywords read at a time: each row is small, as only what the sorting needs is handed back. */
 const RANK_PAGE = 2_000;
@@ -37,6 +38,12 @@ export async function lastBuild(ctx: Reader, companyWebsiteId: Id<"companyWebsit
 
 const siteValidator = v.object({ websiteId: v.id("websites"), host: v.string() });
 
+/** What the business does, from the website's own profile: what every question about its topics is judged by. */
+export async function businessOf(ctx: Reader, companyWebsiteId: Id<"companyWebsites">): Promise<string> {
+  const profile = await holdProfileOf(ctx, companyWebsiteId);
+  return [profile?.businessDescription, profile?.sector ? `Sector: ${profile.sector}.` : "", profile?.marketLabel ? `Sells to: ${profile.marketLabel}.` : ""].filter(Boolean).join(" ");
+}
+
 /** Who is compared, where from, what the business does and last month's places: all the sorting needs but the keywords. */
 export const buildInputsInternal = internalQuery({
   args: { companyWebsiteId: v.id("companyWebsites") },
@@ -46,6 +53,8 @@ export const buildInputsInternal = internalQuery({
     locationCode: v.number(),
     sites: v.array(siteValidator),
     business: v.string(),
+    /** What its owner wants to be found for, which its keywords are sorted into (`keyTopics.ts`). */
+    keyTopics: v.array(v.object({ name: v.string(), covers: v.string() })),
     brandNames: v.array(v.string()),
     previousBuildId: v.union(v.null(), v.id("insightTopicBuilds")),
     previousGroups: v.array(v.string()),
@@ -64,8 +73,8 @@ export const buildInputsInternal = internalQuery({
       const profile = await holdProfileOf(ctx, each._id);
       for (const brand of profile?.brandNames ?? []) brandNames.push(brand.name);
     }
-    const profile = await holdProfileOf(ctx, hold._id);
-    const business = [profile?.businessDescription, profile?.sector ? `Sector: ${profile.sector}.` : "", profile?.marketLabel ? `Sells to: ${profile.marketLabel}.` : ""].filter(Boolean).join(" ");
+    const business = await businessOf(ctx, hold._id);
+    const keyTopics = (await keyTopicsOf(ctx, hold._id)).map(({ name, covers }) => ({ name, covers }));
     const previous = await lastBuild(ctx, hold._id);
     const previousGroups = previous ? (await ctx.db.query("insightTopicGroups").withIndex("by_build", (q) => q.eq("buildId", previous._id)).take(100)).map((group) => group.name) : [];
     return {
@@ -74,6 +83,7 @@ export const buildInputsInternal = internalQuery({
       locationCode: listPlace(hold),
       sites,
       business,
+      keyTopics,
       brandNames,
       previousBuildId: previous?._id ?? null,
       previousGroups,
@@ -176,7 +186,7 @@ export const startBuildInternal = internalMutation({
   args: { companyWebsiteId: v.id("companyWebsites"), companyId: v.id("companies"), websiteId: v.id("websites"), locationCode: v.number(), sites: v.array(siteValidator), month: v.string() },
   returns: v.union(v.null(), v.object({ buildId: v.id("insightTopicBuilds"), runId: v.id("agentRuns") }), v.object({ running: v.id("insightTopicBuilds") })),
   handler: async (ctx, args) => {
-    const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", ROLE)).first();
+    const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", TOPICS_ROLE)).first();
     if (!agent || agent.isActive === false) return null;
     const now = Date.now();
     const held = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", args.companyWebsiteId)).order("desc").take(RUNNING_LOOKED_AT);
@@ -262,6 +272,8 @@ const buildStateValidator = v.object({
   companyId: v.id("companies"),
   status: v.union(v.literal("RUNNING"), v.literal("DONE"), v.literal("FAILED")),
   runId: v.union(v.null(), v.id("agentRuns")),
+  /** The run writing What to do again, once the build is done. */
+  advising: v.union(v.null(), v.id("agentRuns")),
   /** The month it sorts: every step reads that month's pages and Google's results, whatever the day it runs. */
   month: v.string(),
   locationCode: v.number(),
@@ -279,7 +291,7 @@ export const buildStateInternal = internalQuery({
     if (!build) return null;
     const topics = await buildTopics(ctx, args.buildId);
     return {
-      companyWebsiteId: build.companyWebsiteId, companyId: build.companyId, status: build.status, runId: build.runId ?? null, month: build.month,
+      companyWebsiteId: build.companyWebsiteId, companyId: build.companyId, status: build.status, runId: build.runId ?? null, advising: build.advising ?? null, month: build.month,
       locationCode: build.locationCode, sites: build.sites, topics: topics.map((topic) => ({ key: topic.key, name: topic.name, groupKey: topic.groupKey, inBusiness: topic.inBusiness })),
     };
   },
@@ -333,6 +345,7 @@ export const finishTopicsInternal = internalMutation({
       /** Named again from the keywords it holds once Jev has checked them. */
       name: v.optional(v.string()),
       fit: v.optional(topicFitValidator),
+      own: v.optional(topicOwnValidator),
       keywords: v.number(), volume: v.number(), sites: v.array(topicSiteFiguresValidator),
       missing: v.optional(v.number()), missingVolume: v.optional(v.number()), links: v.optional(v.array(v.object({ key: v.string(), shared: v.number() }))),
     })),
@@ -429,6 +442,12 @@ async function failIfStalled(ctx: MutationCtx, build: Doc<"insightTopicBuilds">,
 }
 
 /** A step begins: marked, and watched. Handing on means the step before finished, so its count of restarts starts again. */
+export async function beginStep(ctx: MutationCtx, buildId: Id<"insightTopicBuilds">, stage: NonNullable<Doc<"insightTopicBuilds">["stage"]>, waitMs = 0): Promise<void> {
+  const stepAt = Date.now();
+  await ctx.db.patch(buildId, { stage, stepAt, restarts: 0 });
+  await ctx.scheduler.runAfter(STEP_STALLED_MS + waitMs, internal.topicMap.watchBuild, { buildId, stepAt });
+}
+
 export const stepInternal = internalMutation({
   args: {
     buildId: v.id("insightTopicBuilds"),
@@ -438,9 +457,7 @@ export const stepInternal = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const stepAt = Date.now();
-    await ctx.db.patch(args.buildId, { stage: args.stage, stepAt, restarts: 0 });
-    await ctx.scheduler.runAfter(STEP_STALLED_MS + (args.waitMs ?? 0), internal.topicMap.watchBuild, { buildId: args.buildId, stepAt });
+    await beginStep(ctx, args.buildId, args.stage, args.waitMs);
     return null;
   },
 });
@@ -456,8 +473,14 @@ export const watchBuild = internalMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const build = await ctx.db.get(args.buildId);
-    if (!build || build.status !== "RUNNING" || build.stepAt !== args.stepAt) return null;
+    if (!build || (build.status !== "RUNNING" && !build.advising) || build.stepAt !== args.stepAt) return null;
     const restarts = build.restarts ?? 0;
+    // What to do written again for a finished build: the build stays done whatever becomes of it.
+    if (build.status !== "RUNNING" && build.advising && restarts >= MOST_RESTARTS) {
+      await ctx.db.patch(args.buildId, { advising: undefined });
+      await ctx.scheduler.runAfter(0, internal.roleRuns.finishRoleRun, { runId: build.advising, status: "FAILED", summary: `The advice step stopped ${restarts + 1} times without handing on.` });
+      return null;
+    }
     if (!build.stage || restarts >= MOST_RESTARTS) {
       const why = build.stage ? `The ${STEP_NAMES[build.stage]} step stopped ${restarts + 1} times without handing on.` : "The first step stopped without handing on.";
       await ctx.db.patch(args.buildId, { status: "FAILED", why, finishedAt: Date.now() });
@@ -570,7 +593,7 @@ export const clearOldBuilds = internalMutation({
     const old = builds.find((build) => build.status !== "RUNNING" && now - build.startedAt > (build.status === "FAILED" ? FAILED_KEPT_DAYS : BUILDS_KEPT_DAYS) * 86_400_000);
     if (!old) return null;
     let left = SAVE_CHUNK * 4;
-    for (const table of ["insightTopicKeywords", "insightTopics", "insightTopicGroups", "insightSubtopics", "insightTopicParts", "insightTopicPlans", "insightTopicAdvice", "insightGroupAdvice"] as const) {
+    for (const table of ["insightTopicKeywords", "insightTopics", "insightTopicGroups", "insightSubtopics", "insightTopicParts", "insightTopicPlans", "insightTopicAdvice", "insightGroupAdvice", "insightStepAnswers"] as const) {
       const rows = table === "insightTopicKeywords"
         ? await ctx.db.query(table).withIndex("by_build_keyword", (q) => q.eq("buildId", old._id)).take(left)
         : table === "insightTopics"

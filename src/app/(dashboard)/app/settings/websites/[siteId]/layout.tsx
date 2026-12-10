@@ -15,13 +15,13 @@ import { settingsTrackingPath } from "../../../_components/trackingPaths";
 import { SiteMark } from "../../../sites/_components/SiteMark";
 
 /** A page of a website's Settings, as its side menu names it. */
-type SettingsPage = "names" | "countries" | "collection" | "classifications" | "classify" | "searches" | "websites" | "questions";
+type SettingsPage = "names" | "topics" | "countries" | "collection" | "classifications" | "classify" | "searches" | "websites" | "questions";
 
 /**
  * Settings → Your websites → a website: its header, with the switch between the company's own websites, then its side
  * menu beside the page (Anthony, 5 December 2026: "why are you not using the secondary nav menu for these", then "we need
  * a secondary nav and now"), as a website's Visibility pages and every source's pages are laid out. One page each for
- * its names and business, countries, Classifications, Classify pages and collection, and what's tracked for it: copies of
+ * its names and business, key topics, countries, Classifications, Classify pages and collection, and what's tracked for it: copies of
  * Visibility's and Generative Search's own tracked pages, which stay there too ("copy them, don't move them … ensure
  * people can also have it where you put it"), so nobody leaves Settings ("we need to stay inside the section").
  */
@@ -50,7 +50,8 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
 
   const base = `/app/settings/websites/${siteId}`;
   const rest = pathname.slice(base.length);
-  const current: SettingsPage = rest.startsWith("/countries") ? "countries"
+  const current: SettingsPage = rest.startsWith("/topics") ? "topics"
+    : rest.startsWith("/countries") ? "countries"
     : rest.startsWith("/collection") ? "collection"
       : rest.startsWith("/classifications") ? "classifications"
         : rest.startsWith("/classify") ? "classify"
@@ -77,6 +78,7 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
       label: t("menu.website"),
       items: [
         { id: "names", label: t("menu.names"), href: base },
+        { id: "topics", label: t("menu.topics"), href: `${base}/topics`, count: number(settings.keyTopics) },
         { id: "countries", label: t("menu.countries"), href: `${base}/countries`, count: number(settings.countries.length) },
         { id: "collection", label: t("menu.collection"), href: `${base}/collection` },
       ],

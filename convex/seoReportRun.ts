@@ -16,7 +16,8 @@ import { ROWS_A_WRITE, STAGGER_MS } from "./seoReports";
 import { SEES_MODEL_USE_CASE } from "./aiModelService";
 import { heldToPoints, prepareReportJudge, scorePoints } from "./seoReportJudge";
 import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
-import { auditSpeaks, openingOf, pickPoints, reportPoints, type PointRows, type PointUpdate } from "./utils/seoReportPoints";
+import { auditSpeaks } from "./utils/seoReportFair";
+import { openingOf, pickPoints, reportPoints, type PointRows, type PointUpdate } from "./utils/seoReportPoints";
 import { checkSummary, SEO_REPORT_FIXED, SEO_REPORT_TASK, shownSummary, summaryItems, summaryPrompt, type CheckedSummary } from "./utils/seoReportSummary";
 import { appError } from "./utils/appError";
 

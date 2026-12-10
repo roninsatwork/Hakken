@@ -403,6 +403,69 @@ describe("The SEO Report", () => {
     expect(within(part).queryByRole("link", { name: /^Not indexed/ })).not.toBeInTheDocument();
   });
 
+  it("gives no score from an audit that read too few pages, and says how many it read", () => {
+    const body = SAVED.report.body as Record<string, unknown>;
+    answer({ report: { ...SAVED.report, body: { ...SAVED.report.body, pagesMoved: { ...(body.pagesMoved as object), up: 1300, down: 1700 }, siteHealth: { ...(body.siteHealth as object), pagesRead: 2 } } } });
+    render(<ReportPage />);
+
+    const part = document.querySelector('[data-part="site-health"]') as HTMLElement;
+    expect(within(part).queryByText(/^\d+ of 100$/)).not.toBeInTheDocument();
+    expect(within(part).getAllByText("The newest audit read only 2 pages.")).toHaveLength(1);
+    expect(within(part).getByText("No score to show for these audits.")).toBeInTheDocument();
+  });
+
+  it("says an audit gave no score, never that there's no audit, and never 0 problems from no pages", () => {
+    const body = SAVED.report.body as Record<string, unknown>;
+    const shown = (over: object) => {
+      answer({ report: { ...SAVED.report, body: { ...SAVED.report.body, siteHealth: { ...(body.siteHealth as object), newestDay: "2026-12-02", score: null, ...over } } } });
+      render(<ReportPage />);
+      const words = (document.querySelector('[data-part="site-health"]') as HTMLElement).textContent ?? "";
+      cleanup();
+      return words;
+    };
+    const unscored = shown({ pagesRead: 900 });
+    expect(unscored).toContain("The newest audit gave no score.");
+    expect(unscored).not.toContain("No site audit yet");
+    const unread = shown({ pagesRead: 0, problems: 0 });
+    expect(unread).toContain("The newest audit couldn't read any pages.");
+    expect(unread).toMatch(/Problems found →–/);
+  });
+
+  it("compares no problem with an audit that read too few pages", async () => {
+    const body = SAVED.report.body as Record<string, unknown>;
+    const moves = async (beforePagesRead: number) => {
+      answer({ report: { ...SAVED.report, body: { ...SAVED.report.body, pagesMoved: { ...(body.pagesMoved as object), up: 1300, down: 1700 }, siteHealth: { ...(body.siteHealth as object), pagesRead: 900, beforeDay: "2026-11-02", beforePagesRead } } } });
+      render(<ReportPage />);
+      const part = document.querySelector('[data-part="site-health"]') as HTMLElement;
+      fireEvent.click(within(part).getByRole("button", { name: /Details/ }));
+      await within(part).findAllByRole("row");
+      const before = [...part.querySelectorAll("tbody tr")].map((row) => row.querySelectorAll("td")[2]?.textContent?.trim());
+      const says = within(part).queryAllByText("The November audit read too few pages to compare.").length;
+      cleanup();
+      return { blank: before.length > 0 && before.every((words) => words === "–"), says };
+    };
+    expect(await moves(900)).toEqual({ blank: false, says: 0 });
+    expect(await moves(1)).toEqual({ blank: true, says: 1 });
+  });
+
+  it("gives no position on a leaderboard only your website has a figure for", () => {
+    const boards = SAVED.report.body.leaderboards as Array<{ isYou: boolean }>;
+    const positions = () => [...document.querySelectorAll('[data-part="leaderboards"] table')].map((table) => [...table.querySelectorAll("tbody tr td:first-child")].filter((cell) => /^\d+$/.test(cell.textContent?.trim() ?? "")).length);
+    answer({ report: { ...SAVED.report, body: { ...SAVED.report.body, leaderboards: boards.map((row) => ({ ...row, aiOverview: row.isYou ? 487 : null })) } } });
+    render(<ReportPage />);
+    expect(positions().slice(0, 3).every((count) => count > 1)).toBe(true);
+    expect(positions()[3]).toBe(0);
+  });
+
+  it("doesn't set AI answers against a check with fewer answers", () => {
+    const ai = SAVED.report.body.aiAnswers as { checks: Array<{ day: string; engines: unknown[] }> };
+    const checks = ai.checks.map((check, at) => ({ ...check, engines: at === ai.checks.length - 1 ? check.engines : check.engines.slice(0, 1) }));
+    answer({ report: { ...SAVED.report, body: { ...SAVED.report.body, summary: { ...(SAVED.report.body.summary as object), namedInAi: { now: 16, before: 14 } }, aiAnswers: { ...ai, checks } } } });
+    render(<ReportPage />);
+    const summary = document.querySelector('[data-part="executive-summary"]') as HTMLElement;
+    expect(within(summary).getByText(/^The [A-Z][a-z]+ check had too few answers to compare\.$/)).toBeInTheDocument();
+  });
+
   it("says 1 point, not 1 points", () => {
     const health = SAVED.report.body.siteHealth as { score: { now: number; before: number } };
     answer({ report: { ...SAVED.report, body: { ...SAVED.report.body, siteHealth: { ...health, score: { now: 82, before: 81 } } } } });

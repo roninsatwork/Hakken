@@ -53,7 +53,7 @@ function summed(id: string, name: string, topics: Topic[], hosts: readonly strin
     volume: topics.reduce((sum, topic) => sum + topic.volume, 0),
     sites: Object.fromEntries(hosts.map((host) => {
       const ranked = topics.reduce((sum, topic) => sum + (topic.sites[host]?.ranked ?? 0), 0);
-      return [host, { ranked, top10: 0, best: null, share: searches > 0 ? ranked / searches : null, page: null, pages: 0 }];
+      return [host, { ranked, top3: topics.reduce((sum, topic) => sum + (topic.sites[host]?.top3 ?? 0), 0), traffic: topics.reduce((sum, topic) => sum + (topic.sites[host]?.traffic ?? 0), 0), best: null, share: searches > 0 ? ranked / searches : null, page: null, pages: 0 }];
     })),
   };
 }

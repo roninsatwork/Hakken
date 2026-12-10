@@ -5,7 +5,7 @@ import type { Id } from "./_generated/dataModel";
 import type { ActionCtx } from "./_generated/server";
 import { prepareDecisions, runDecisions, type PreparedDecisions, type RunDecisionsDeps } from "./decisionActions";
 import { decisionFor, doubtState, outcomeOf, type DoubtOutcome, type JudgedAnswer, type TopicCardForJudging } from "./utils/topicDoubts";
-import { fitOf, fitState, type TopicFit, type TopicForFit } from "./utils/topicFit";
+import { fitOf, fitState, fitWithOwn, type TopicFit, type TopicForFit } from "./utils/topicFit";
 import type { Doubt } from "./utils/topicRules";
 
 /**
@@ -98,13 +98,13 @@ export async function judgeFits(ctx: ActionCtx, run: TopicJudgeRun, prepared: Pr
         }, deps))[FIT_KEY];
         if (result?.fallbackReason) why = result.fallbackReason;
         const fit = fitOf(result ? { acted: result.verdict === "ACT", choice: result.answer.kind === "pick-one" ? result.answer.choice : null, source: result.source } : null);
-        if (fit) fits.set(topic.key, fit);
+        if (fit) fits.set(topic.key, fitWithOwn(fit, topic.sold));
       } catch {
         // The engine throws only for a caller's mistake: the topic is counted as one Jev didn't answer.
       }
     }));
   }
   if (!fits.size) return { fits, notAsked: why };
-  for (const topic of topics) if (!fits.has(topic.key)) fits.set(topic.key, "UNSURE");
+  for (const topic of topics) if (!fits.has(topic.key)) fits.set(topic.key, fitWithOwn("UNSURE", topic.sold));
   return { fits };
 }

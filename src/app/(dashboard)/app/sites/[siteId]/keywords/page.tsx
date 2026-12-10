@@ -151,7 +151,7 @@ export default function SiteKeywordsPage() {
       />
       <SiteSees screen="keywords" seen={table.result?.seen} data={sees} />
 
-      {/* A competitor's list is its top 1,000, refreshed monthly (finish-off plan, items 6b, 6c and 14). */}
+      {/* A competitor's list goes as far as your own website's, refreshed monthly (finish-off plan, items 6c and 14; 2026-12-10). */}
       {site?.relationship === "TRACKED" ? <Notice>{t("competitorTop")}</Notice> : null}
 
       <YearBars

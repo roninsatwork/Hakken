@@ -14,7 +14,7 @@ import { screenNameKey } from "./usageNames";
  */
 
 /** The kinds of work in the order the menus list them. */
-export const CREDIT_KIND_ORDER: readonly CreditKind[] = ["rankings", "aiAnswers", "aiQuestions", "questionChecks", "brandRadar", "keywordResearch", "siteAudit", "backlinks", "assistant", "taskAlerts", "taskReports", "taskResearch", "sees", "chatApps", "autoClassify", "autoSetup"];
+export const CREDIT_KIND_ORDER: readonly CreditKind[] = ["rankings", "aiAnswers", "aiQuestions", "questionChecks", "brandRadar", "keywordResearch", "siteAudit", "backlinks", "assistant", "taskAlerts", "taskReports", "taskResearch", "sees", "chatApps", "autoClassify", "autoSetup", "keyTopics"];
 
 export type UsageWebsite = { websiteId: string; host: string; relationship: "owned" | "tracked"; iconUrl: string | null };
 

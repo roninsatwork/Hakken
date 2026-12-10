@@ -77,6 +77,24 @@ export const groupAdviceValidator = v.object({
   steps: v.array(v.object({ topicKey: v.string(), topic: v.string(), page: v.union(v.string(), v.null()), paragraph: v.string() })),
 });
 
+/** A step from pages that have been read, as `utils/topicSteps.writtenSteps` words it. */
+export const writtenStepValidator = v.object({ title: v.string(), paragraphs: v.array(v.string()) });
+
+/** `FINDING`: Jev's answer to a question about the short list What to do is chosen from (`utils/topicFindings.ts`), kept for the build. */
+export const stepAnswerKindValidator = v.union(v.literal("PAGE"), v.literal("SEARCH"), v.literal("TEXT"), v.literal("FINDING"));
+export const pageSaidValidator = v.object({ choice: v.string(), sure: v.boolean(), likely: v.array(v.object({ choice: v.string(), value: v.number() })) });
+export const pageCheckValidator = v.object({ key: v.string(), asks: v.string(), counts: v.string(), say: v.string() });
+
+/** What the company's own website holds for a topic: the pages nearest it and how many products are it (`utils/topicOwnPages.ts`). */
+export const topicOwnValidator = v.object({
+  pages: v.array(v.object({ page: v.string(), title: v.optional(v.string()), same: v.boolean() })),
+  products: v.number(),
+  /** A new page could be made for it: never for a shop that sells fewer than three of the thing. */
+  mayBeNew: v.boolean(),
+  /** Saved by builds of 9 December 2026 only, for the specialist's choice of page. */
+  rankingSells: v.optional(v.boolean()),
+});
+
 /** One website's figures in a topic, from Visibility's ranked keywords. */
 export const topicSiteFiguresValidator = v.object({
   websiteId: v.id("websites"),
@@ -85,6 +103,8 @@ export const topicSiteFiguresValidator = v.object({
   ranked: v.number(),
   /** The ones it's on Google's page one for. */
   top10: v.number(),
+  /** The ones it's in Google's top 3 for, which get most of the clicks. Absent from a build made before 10 December 2026 that hasn't been filled. */
+  top3: v.optional(v.number()),
   best: v.union(v.number(), v.null()),
   /** Its page that ranks for the most of the topic's keywords, and how many of its pages rank for any. */
   page: v.union(v.string(), v.null()),
@@ -145,6 +165,16 @@ export const topicMapTables = {
      * from a build made before 8 December 2026, whose page is read from every keyword.
      */
     ownPagesSaved: v.optional(v.boolean()),
+    /**
+     * When its topics were last sorted again into the website's key topics, after a change in Settings (`topicKeyStore.ts`).
+     * A group's What to do written before then was for the groups before, so it isn't shown.
+     */
+    sortedAt: v.optional(v.number()),
+    /**
+     * The run writing What to do again for a finished build, after its topics were sorted again (Anthony, 10 December 2026: "Yes,
+     * build and run it"). The build stays done, so its map stays up. A later sort puts its own run here, and the one before stops.
+     */
+    advising: v.optional(v.id("agentRuns")),
   })
     .index("by_hold_started", ["companyWebsiteId", "startedAt"]),
 
@@ -171,6 +201,8 @@ export const topicMapTables = {
     inBusiness: v.boolean(),
     /** Whether the business sells it, as Jev judged it whole (`utils/topicFit.ts`). Absent where nothing was asked. */
     fit: v.optional(topicFitValidator),
+    /** The website's own pages nearest it, whether or not they rank: saved only for a topic What to do may name. */
+    own: v.optional(topicOwnValidator),
     /** How its keywords were first put together: by the pages two websites rank with, or by the AI. */
     from: v.union(v.literal("PAGES"), v.literal("AI")),
     keywords: v.number(),
@@ -277,20 +309,44 @@ export const topicMapTables = {
 
   /**
    * What to do for one group of topics, such as Web design (Anthony, 9 December 2026: the groups are the main topics).
-   * Code picks the topics and their figures (`utils/topicGroupAdvice.ts`); the Topical Authority specialist writes the
-   * words. Carried on from last month while the group's standing is the same, saying from which build.
+   * Since 10 December 2026 the monthly build saves `steps`, worded by code from the pages themselves
+   * (`utils/topicStepWork.ts`). `advice` and what goes with it are from builds before that, when the specialist wrote it.
    */
   insightGroupAdvice: defineTable({
     buildId: v.id("insightTopicBuilds"),
     groupKey: v.string(),
     advice: v.optional(groupAdviceValidator),
+    /**
+     * Steps code worded from what Jev found on the pages themselves (Anthony, 10 December 2026, of the steps for Ronins: "Yes,
+     * go ahead"). Shown in place of `advice`, which is kept. The row for `WHOLE_WEBSITE` holds what most pages lack. Empty where
+     * the build found nothing it could say for sure.
+     */
+    steps: v.optional(v.array(writtenStepValidator)),
+    /**
+     * Where you stand in a key topic, a line a paragraph, written with its steps by the Head of Strategy (`topicTeamAdvice.writeUp`)
+     * and shown above them (Anthony, 10 December 2026, of Online shops': "Put it on"). None in builds before that day.
+     */
+    stand: v.optional(v.array(v.string())),
+    /** The group whose step covers this one's page, as a page is in one step on the whole website: its What to do is shown as there. */
+    stepsIn: v.optional(v.string()),
+    /**
+     * A key topic's What to do while the rest are still being written (`topicTeamAdvice.teamStep`): `forRun` is the writing it's
+     * part of, and `runId` its own run, kept so that trying again never pays for an answer twice. Shown once every topic is done.
+     */
+    draft: v.optional(v.object({ forRun: v.id("agentRuns"), runId: v.id("agentRuns"), tries: v.number(), steps: v.optional(v.array(writtenStepValidator)), stand: v.optional(v.array(v.string())), failed: v.optional(v.string()) })),
     /** Lines still at fault after they were asked for again. */
     faults: v.optional(v.array(v.string())),
     /** What code handed the specialist, so next month carries the words on while it's the same (`groupStanding`). */
     standing: v.optional(v.string()),
     carriedFrom: v.optional(v.id("insightTopicBuilds")),
     failed: v.optional(v.string()),
-    /** Times the AI was too busy to write it, each followed by a wait (`BUSY_WAITS`). */
+    /** The pages the specialist could choose from, in builds before 10 December 2026. */
+    choices: v.optional(v.array(v.string())),
+    /** The part of a shop's website the group is, such as "lighting" (`topicSections.ts`). */
+    section: v.optional(v.string()),
+    /** On the `WHOLE_WEBSITE` row: the website's own pages found gone when the topics were grouped, so no step is about one. */
+    gone: v.optional(v.array(v.string())),
+    /** Times an answer or a page couldn't be had, each followed by a wait (`BUSY_WAITS`): on the `WHOLE_WEBSITE` row. */
     waits: v.optional(v.number()),
     runId: v.optional(v.id("agentRuns")),
     at: v.number(),
@@ -371,6 +427,32 @@ export const topicMapTables = {
   })
     .index("by_url_month", ["url", "month"])
     .index("by_month", ["month"]),
+
+  /**
+   * Each answer Jev gave for a build's What to do, as it came, so a step begun again asks nothing twice. `PAGE` is a topic's page,
+   * `SEARCH` whether a search belongs on it and `TEXT` what a page read has. A row with no answer is one given up on.
+   */
+  insightStepAnswers: defineTable({
+    buildId: v.id("insightTopicBuilds"),
+    kind: stepAnswerKindValidator,
+    key: v.string(),
+    said: v.optional(pageSaidValidator),
+    yes: v.optional(v.array(v.object({ key: v.string(), value: v.number() }))),
+  })
+    .index("by_build", ["buildId", "kind", "key"]),
+
+  /**
+   * The yes or no checks made on a page, which the Topical Authority specialist writes from the wiki: one list for shops and one
+   * for businesses that sell their work, shared by every company. Written again when the Reading room's teaching articles on
+   * topical authority change (`taught`).
+   */
+  topicPageChecks: defineTable({
+    kind: v.union(v.literal("SHOP"), v.literal("SERVICE")),
+    checks: v.array(pageCheckValidator),
+    taught: v.string(),
+    at: v.number(),
+  })
+    .index("by_kind", ["kind"]),
 
   /** Each keyword's topic in one build, or why it's left out. */
   insightTopicKeywords: defineTable({

@@ -6,11 +6,13 @@ import { siteRebuildKey } from "./siteRankings";
 import { syncListAiLines } from "./siteListAiDays";
 import { KEYWORD_LIST_OPERATION_ID } from "./dataForSeoKeywordListOperations";
 import { KEYWORD_COPY_FIELDS, keywordCopyTuple } from "./siteKeywordCopy";
-import { LIST_PAGE_STUCK_MS, dropCopyOf, keywordsCopyKey, pagesCopyKey, writeListCopy } from "./siteListCopies";
+import { LIST_PAGE_STUCK_MS, MOST_SEARCHED_FIRST, dropCopyOf, keywordsCopyKey, pagesCopyKey, writeListCopy } from "./siteListCopies";
 import { isThisPlace, shiftDay, syncDayFigures, syncWindows } from "./siteDayFigures";
 import { lostKeywordsKeptFrom } from "./seoCollectionPolicy";
 import { bandCountsValidator, emptyBandCounts, pageTypeByAddress, sectionOf, intentSplitValidator, type IntentSplit } from "./utils/siteShapes";
 import { sameAddress } from "./utils/pageAddresses";
+
+const VOLUME_AT = KEYWORD_COPY_FIELDS.indexOf("volume");
 
 /**
  * Rebuilding a site's summaries from its latest rankings.
@@ -256,8 +258,9 @@ async function rebuildSiteNow(
     kind: "keywords",
     key: keywordsCopyKey(args.websiteId, args.locationCode),
     fields: KEYWORD_COPY_FIELDS,
-    rows: copyRows,
-    meta: { rankingDay: rankingDay || null, latestCheckDay, previousCheckDay },
+    // The most searched first, so a page comparing many websites can read the first part of each (`partsEach`).
+    rows: copyRows.sort((left, right) => ((right[VOLUME_AT] as number | null) ?? -1) - ((left[VOLUME_AT] as number | null) ?? -1)),
+    meta: { rankingDay: rankingDay || null, latestCheckDay, previousCheckDay, order: MOST_SEARCHED_FIRST },
   });
 
   // Pages and folders, written under this rebuild's id; whatever an older

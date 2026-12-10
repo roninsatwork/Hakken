@@ -5,6 +5,7 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { AUTO_SETUP } from "./utils/autoSetupAgent";
+import { FIND_INSTRUCTION } from "./utils/keyTopics";
 
 const { generate, fetchPage, streamTurn } = vi.hoisted(() => ({ generate: vi.fn(), fetchPage: vi.fn(), streamTurn: vi.fn() }));
 vi.mock("./aiProviderRegistry", async (importOriginal) => ({
@@ -33,7 +34,9 @@ beforeEach(() => {
   }));
   streamTurn.mockReset().mockResolvedValue({ text: "People call it National Extension College or NEC.", toolCalls: [], inputTokens: 200, outputTokens: 40, cachedInputTokens: 0, outcome: "COMPLETE" });
   generate.mockReset().mockImplementation(async ({ systemInstruction }: { systemInstruction: string }) => ({
-    text: systemInstruction.startsWith("You name the websites a business tracks")
+    text: systemInstruction === FIND_INSTRUCTION
+      ? JSON.stringify({ sells: "services", topics: [{ name: "A levels", covers: "A level courses and exams", pages: [1] }] })
+      : systemInstruction.startsWith("You name the websites a business tracks")
       ? JSON.stringify({ rivals: [{ website: "wolseyhalloxford.org.uk", names: ["Wolsey Hall Oxford"] }] })
       : JSON.stringify({
         names: [{ name: "National Extension College", kind: "NAME" }, { name: "NEC", kind: "NAME" }],
@@ -318,6 +321,9 @@ describe("a whole run, with the page reader, the web and the model stood in for"
     expect((await admin.query(api.holdProfiles.getHoldProfile, { companyWebsiteId: rival }))?.brandNames.map((entry) => entry.name)).toEqual(["Wolsey Hall Oxford"]);
     // The home page and its two main pages; the blog post and the other website's page are not read.
     expect(fetchPage.mock.calls.map(([args]) => args.url).filter((url: string) => url.includes("nec.ac.uk"))).toEqual(["https://nec.ac.uk/", "https://nec.ac.uk/about-us", "https://nec.ac.uk/a-levels"]);
+    // Its key topics come from the menu already read, so the home page isn't read twice.
+    expect((await t.run(async (ctx) => await ctx.db.query("keyTopics").withIndex("by_hold", (q) => q.eq("companyWebsiteId", own)).collect())).map(({ name, covers, from }) => ({ name, covers, from })))
+      .toEqual([{ name: "A levels", covers: "A level courses and exams", from: "WEBSITE" }]);
     const run = await t.run(async (ctx) => ctx.db.get(row!.agentRunId!));
     expect(run?.status).toBe("SUCCESS");
     // The model, the web searches and the page reads are each priced on the run.

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { holdQuestions, holdSearches } from "./holdLists";
+import { keyTopicsOf } from "./keyTopics";
 import { holdProfileOf, saveBrandNames, saveBusinessProfile } from "./holdProfiles";
 import { holdBrandNameValidator } from "./holdProfileSchema";
 import { FAN_OUT_LIMITS, readFanOutLimits } from "./fanOutLimits";
@@ -230,6 +231,7 @@ export const mySiteSettings = tenantQuery({
     /** Google's codes (`gbr`), the main one first: with none saved, the country of the place it's watched from. */
     countries: v.array(v.string()),
     countryLimit: v.number(),
+    keyTopics: v.number(),
     classifications: v.number(),
     pages: v.number(),
     /** The pages were counted up to the most read, so there may be more. */
@@ -278,6 +280,7 @@ export const mySiteSettings = tenantQuery({
       businessDescription: profile?.businessDescription ?? null,
       countries: saved.length > 0 ? saved : [mainConsoleCountry(hold)],
       countryLimit: limits.consoleCountriesPerSite,
+      keyTopics: (await keyTopicsOf(ctx, hold._id)).length,
       classifications: classifications.length,
       pages: pages.length,
       pagesCut: pages.length >= PAGES_READ,

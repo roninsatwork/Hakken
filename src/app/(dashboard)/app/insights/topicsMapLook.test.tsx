@@ -10,7 +10,7 @@ import { TopicsProvider } from "./_components/TopicsContext";
 import TopicsPage from "./[siteId]/topics/page";
 import GroupPage from "./[siteId]/topics/group/[groupKey]/page";
 import EveryTopicPage from "./[siteId]/topics/every/page";
-import { everyTopicHref, groupHref, groupSitePageHref, yourPagesHref } from "./_components/topicHrefs";
+import { groupSiteHref, everyTopicHref, groupHref, groupSitePageHref, yourPagesHref, yourPageHref } from "./_components/topicHrefs";
 
 /**
  * Topical Authority's Topics, a group's page and Every topic hold to the Topics canvas Anthony signed off on 6 December
@@ -43,7 +43,7 @@ const HOSTS = ["ronins.co.uk", "chilliapple.co.uk", "lightflows.co.uk"];
 
 /** A website's figures in a topic, in the build's order of websites. */
 const figures = (ranked: [number, number, number], page = "/apps/") => ranked.map((count, at) => ({
-  websiteId: `w${at}`, host: HOSTS[at], ranked: count, top10: Math.min(count, 2), best: count ? 3 : null, page: count ? page : null, pages: count ? 2 : 0, traffic: count * 10,
+  websiteId: `w${at}`, host: HOSTS[at], ranked: count, top10: count, top3: Math.min(count, 2), best: count ? 3 : null, page: count ? page : null, pages: count ? 2 : 0, traffic: count === 1 ? 0 : count * 10,
 }));
 const topic = (key: string, name: string, groupKey: string, volume: number, ranked: [number, number, number], missing: number, inBusiness = true) => ({
   key, name, groupKey, inBusiness, from: "PAGES" as const, keywords: 10, volume, sites: figures(ranked, `/${key}/`), missing, missingVolume: missing * 100,
@@ -114,13 +114,13 @@ describe("Topics, as drawn on 6 December 2026", () => {
 
     expect(screen.getByText("How fully ronins.co.uk and your tracked websites cover each topic on Google, sorted into groups.")).toBeInTheDocument();
     expect(screen.getByText("Last checked 27 November")).toBeInTheDocument();
-    // Each box opens the list it counts (8 December 2026): Every topic narrowed by the Show menu, your ranking pages.
-    expect(screen.getByRole("link", { name: /Topics you rank in/ })).toHaveAttribute("href", `${everyTopicHref(SITE)}?show=LEAD,BEHIND#topics`);
-    expect(screen.getByRole("link", { name: /Topics you cover best/ })).toHaveAttribute("href", `${everyTopicHref(SITE)}?show=LEAD#topics`);
+    // Each box opens the list it counts. The first two count the key topics, not the topics in them (10 December 2026).
+    expect(screen.getByRole("link", { name: /Key topics you rank in 2/ })).toHaveAttribute("href", "?groups=LEAD,BEHIND#groups");
+    expect(screen.getByRole("link", { name: /Key topics you cover best 0/ })).toHaveAttribute("href", "?groups=LEAD#groups");
     expect(screen.getByRole("link", { name: /Missing keywords/ })).toHaveAttribute("href", `${everyTopicHref(SITE)}#topics`);
     expect(screen.getByRole("link", { name: /Your pages that rank/ })).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=ranks#pages`);
-    // The tracked website ranking in the most topics, and the missing keywords' searches.
-    expect(screen.getByText("chilliapple.co.uk ranks in 5")).toBeInTheDocument();
+    // The tracked website ranking in the most key topics, and the missing keywords' searches.
+    expect(screen.getByRole("link", { name: /Key topics you rank in/ }).closest("[data-part=figure]")).toHaveTextContent("Two tracked websites rank in 2");
     expect(screen.getByText("Searched 2,800 times a month")).toBeInTheDocument();
 
     // The off-topic named is one of the website's own, not the canvas's sample.
@@ -141,6 +141,50 @@ describe("Topics, as drawn on 6 December 2026", () => {
     // A group's name opens its page, its arrow opens and closes it, and you in the middle open your pages.
     expect(within(map).getByRole("link", { name: "Websites" })).toHaveAttribute("href", groupHref(SITE, "websites"));
     expect(within(map).getByRole("link", { name: /ronins\.co\.uk/ })).toHaveAttribute("href", yourPagesHref(SITE));
+  });
+
+  it("narrows its list of groups to the key topics a box counts, with Other never one of them (10 December 2026)", async () => {
+    const other = { ...topic("odd-one", "Odd one", "other", 500, [9, 0, 0], 0) };
+    vi.mocked(useQuery).mockImplementation(answerQueries({ "topicScreens:topicsHome": { ...HOME, topics: [...HOME.topics, other], groups: [...HOME.groups, { key: "other", name: "Other", topics: 1, pages: [1, 0, 0] }] } }));
+    at("/app/insights/site_1/topics", "groups=BEHIND");
+    renderPage(<TopicsPage />);
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("link", { name: "Apps" })).toBeInTheDocument();
+    expect(within(table).queryByRole("link", { name: "Other" })).toBeNull();
+    expect(screen.getByRole("link", { name: /Key topics you rank in 2/ })).toBeInTheDocument();
+    cleanup();
+    at("/app/insights/site_1/topics", "groups=LEAD");
+    renderPage(<TopicsPage />);
+    expect(await screen.findByText("No group matches that.")).toBeInTheDocument();
+    cleanup();
+    at("/app/insights/site_1/topics");
+    renderPage(<TopicsPage />);
+    expect(within(await screen.findByRole("table")).getByRole("link", { name: "Other" })).toBeInTheDocument();
+  });
+
+  it("says on hover how many of each website's keywords are in Google's top 3, a group's added up (10 December 2026)", async () => {
+    at("/app/insights/site_1/topics");
+    const { container } = renderPage(<TopicsPage />);
+    await screen.findByText("Your topic map");
+    const map = container.querySelector('[data-map="mind"]') as HTMLElement;
+    // Under the group's name, its bar and share: pointing there opens the hover.
+    const bar = within(map).getByRole("link", { name: "Apps" }).parentElement?.nextElementSibling as HTMLElement;
+    fireEvent.mouseMove(bar, { clientX: 100, clientY: 100 });
+    const hover = screen.getByText("30 keywords, searched 357,650 times a month").parentElement as HTMLElement;
+    expect([...hover.querySelectorAll("[data-readout-head]")].map((head) => head.textContent)).toEqual(["Covers", "Keywords", "Top 3", "Est. traffic"]);
+    // ronins.co.uk: 13 of the 30 keywords, 2, 1 and 2 of them in the top 3 across its three topics, and 120 visits a month.
+    expect(hover.textContent).toContain("ronins.co.uk43%135120");
+
+    fireEvent.mouseLeave(bar);
+    const leaf = within(map).getByText("App development").parentElement as HTMLElement;
+    fireEvent.mouseMove(leaf, { clientX: 100, clientY: 100 });
+    const one = screen.getByText("10 keywords, searched 67,220 times a month").parentElement as HTMLElement;
+    expect([...one.querySelectorAll("[data-readout-head]")].map((head) => head.textContent)).toEqual(["Covers", "Keywords", "Top 3", "Est. traffic", "Pages"]);
+
+    // A website that ranks with an estimate too small to save never reads as no visits.
+    fireEvent.mouseLeave(leaf);
+    fireEvent.mouseMove(within(map).getByText("What web apps are").parentElement as HTMLElement, { clientX: 100, clientY: 100 });
+    expect((screen.getByText("10 keywords, searched 280,170 times a month").parentElement as HTMLElement).textContent).toContain("ronins.co.uk10%11<12");
   });
 
   it("swaps the mind map for the bubble map from the Map menu", async () => {
@@ -202,7 +246,7 @@ describe("A group's page, as drawn on 6 December 2026", () => {
 
     expect(screen.getByText("How fully you and your tracked websites cover the topics in Apps on Google.")).toBeInTheDocument();
     expect(screen.getByText("chilliapple.co.uk covers 47%")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute("href", "/app/insights/site_1/topics");
+    expect(screen.getByRole("link", { name: "Topics Compared" })).toHaveAttribute("href", "/app/insights/site_1/topics");
     const table = screen.getByRole("table");
     // A topic has no page of its own: its name is plain words, and only Apps' topics are listed.
     expect(within(table).getByText("App development")).toBeInTheDocument();
@@ -223,11 +267,68 @@ describe("A group's page, as drawn on 6 December 2026", () => {
     expect(said("Only the 20 tracked websites added first can be in your topics, so tomandco.co.uk is left out.")).toBe(true);
   });
 
+  it("shows the steps made from the pages themselves in place of the older advice, each page opening", async () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicsHome": HOME,
+      "topicScreens:groupAdvice": {
+        advice: { stand: "Where you stood.", steps: [] }, failed: null, faults: 0, running: false, again: false, advised: true, never: null,
+        stepsIn: null,
+        stand: ["You're ahead on \"web apps\", where /web-apps/ is number 3 and lightflows.co.uk is number 8."],
+        steps: [{ title: "On /web-apps/, share your prices", paragraphs: ["See chilliapple.co.uk/app-costs/ for an example. lightflows.co.uk ranks for 2."] }],
+      },
+    }));
+    at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
+    renderPage(<GroupPage />);
+    expect(await screen.findByRole("button", { name: "On /web-apps/, share your prices" })).toBeInTheDocument();
+    expect(within(document.querySelector('[data-part="step-list"]') as HTMLElement).getByRole("link", { name: "/web-apps/" })).toHaveAttribute("href", yourPageHref(SITE, "/web-apps/"));
+    expect(screen.getByRole("link", { name: "chilliapple.co.uk/app-costs/" })).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/app-costs/"));
+    expect(within(document.querySelector('[data-part="step-list"]') as HTMLElement).getByRole("link", { name: "lightflows.co.uk" })).toHaveAttribute("href", groupSiteHref(SITE, "apps", "lightflows.co.uk"));
+    expect(screen.queryByText("Where you stood.")).toBeNull();
+    // Where you stand comes first, above the steps, its pages and websites opening (10 December 2026).
+    const stand = document.querySelector('[data-part="stand"]') as HTMLElement;
+    expect(stand.textContent).toBe("You're ahead on \"web apps\", where /web-apps/ is number 3 and lightflows.co.uk is number 8.");
+    expect(within(stand).getByRole("link", { name: "/web-apps/" })).toHaveAttribute("href", yourPageHref(SITE, "/web-apps/"));
+    expect(within(stand).getByRole("link", { name: "lightflows.co.uk" })).toHaveAttribute("href", groupSiteHref(SITE, "apps", "lightflows.co.uk"));
+    expect(stand.compareDocumentPosition(document.querySelector('[data-part="step-list"]') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    cleanup();
+
+    // Topics shows what to do on every page, and a tracked website's page opens in the group it ranks in.
+    at("/app/insights/site_1/topics");
+    renderPage(<TopicsPage />);
+    expect(await screen.findByText("What to do")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "chilliapple.co.uk/app-costs/" })).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/app-costs/"));
+  });
+
+  it("points to the group whose step covers its page, in place of the older advice", async () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicsHome": HOME,
+      "topicScreens:groupAdvice": {
+        advice: { stand: "Where you stood.", steps: [] }, steps: [], stand: [], stepsIn: { key: "websites", name: "Websites" }, failed: null, faults: 0, running: false, again: false, advised: true, never: null,
+      },
+    }));
+    at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
+    renderPage(<GroupPage />);
+    expect(await screen.findByText("See What to do in Websites")).toBeInTheDocument();
+    expect(screen.getByText("One page on your website is for both Apps and Websites.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Websites" })).toHaveAttribute("href", `${groupHref(SITE, "websites")}#what-to-do`);
+    expect(screen.queryByText("Where you stood.")).toBeNull();
+  });
+
+  it("says it's being written again after the key topics change (10 December 2026)", async () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicsHome": HOME,
+      "topicScreens:groupAdvice": { advice: null, steps: [], stand: [], stepsIn: null, unsure: false, failed: null, faults: 0, running: false, again: true, advised: false, never: null },
+    }));
+    at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
+    renderPage(<GroupPage />);
+    expect(await screen.findByText("Your key topics have changed. What to do shows here once it's written.")).toBeInTheDocument();
+  });
+
   it("says when the group isn't in the newest topics", async () => {
     at("/app/insights/site_1/topics/group/gone", "", { siteId: SITE, groupKey: "gone" });
     renderPage(<GroupPage />);
     expect(await screen.findByText("Group not found")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Topics" })).toHaveAttribute("href", "/app/insights/site_1/topics");
+    expect(screen.getByRole("link", { name: "Topics Compared" })).toHaveAttribute("href", "/app/insights/site_1/topics");
   });
 });
 

@@ -166,6 +166,8 @@ export const yourTopicPage = tenantQuery({
       depth: v.union(v.number(), v.null()),
       linksIn: v.union(v.number(), v.null()),
     })),
+    /** It's one of the website's pages, though it may rank for nothing and be in no site audit: What to do names such pages. */
+    held: v.boolean(),
     /** True when the page ranks for too many keywords to read in one go, or the build is too big to search whole. */
     cut: v.optional(v.boolean()),
   })),
@@ -186,10 +188,13 @@ export const yourTopicPage = tenantQuery({
     for (const row of rows) counts.set(row.topicKey, (counts.get(row.topicKey) ?? 0) + 1);
     const mainKey = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
     const crawl = await ctx.db.query("siteCrawls").withIndex("by_site_day", (q) => q.eq("websiteId", site.website._id)).order("desc").first();
+    const bare = args.page.replace(/\/+$/, "") || "/";
+    const ways = [...new Set([args.page, bare, `${bare}/`])];
+    let held = false;
+    for (const way of ways) held ||= !!(await ctx.db.query("holdPages").withIndex("by_hold_page", (q) => q.eq("companyWebsiteId", args.siteId).eq("page", way)).first());
     let audit = null;
     if (crawl) {
-      const bare = args.page.replace(/\/+$/, "") || "/";
-      for (const way of [...new Set([args.page, bare, `${bare}/`])]) {
+      for (const way of ways) {
         const found = await ctx.db.query("siteCrawlPages").withIndex("by_site_page", (q) => q.eq("websiteId", site.website._id).eq("page", way)).filter((q) => q.eq(q.field("pullId"), crawl.pullId)).first();
         if (found) {
           audit = { day: crawl.day, words: found.words ?? null, depth: found.clickDepth ?? null, linksIn: found.inboundLinks ?? null };
@@ -205,6 +210,7 @@ export const yourTopicPage = tenantQuery({
       topics: [...counts.keys()].map((key) => ({ key, name: topics.get(key)?.name ?? key })),
       mainTopic: main ? { key: main.key, name: main.name } : null,
       audit,
+      held,
       ...(read.cut ? { cut: true } : {}),
     };
   },

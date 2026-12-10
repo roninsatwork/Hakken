@@ -8,7 +8,8 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { failureSummary } from "./roleRuns";
 import { SAVE_CHUNK } from "./topicMap";
 import { monthsBefore } from "./topicPages";
-import { notCheckedHosts } from "./utils/topicCounts";
+import { notCheckedHosts, WHOLE_WEBSITE } from "./utils/topicCounts";
+import { readKeywords, readOwnPages, type KeywordRow } from "./topicBuildReads";
 import { whereItLands } from "./utils/pageLanding";
 import { buildMonth } from "./utils/topicPages";
 import { brandWords, checkDaysOf, figuresFor, onePage, oneTopicPerSearch, placesOf, screenFigures, shownPage, type PageOf, type RankRow } from "./utils/topicMap";
@@ -16,7 +17,12 @@ import { mainWords, placeWords } from "./utils/topicWords";
 import { groupByRules, MOST_CHECKS, MOST_DOUBTS, namingKeyword, rankingPages, sortByRules, topicName, type Doubt, type RuleSort } from "./utils/topicRules";
 import { ruleOutcome, type DoubtOutcome } from "./utils/topicDoubts";
 import { judgeDoubts, judgeFits, prepareTopicJudge } from "./topicJudge";
-import { FIT_PAGES, FIT_SEARCHES } from "./utils/topicFit";
+import { FIT_PAGES, FIT_SEARCHES, mayAdvise } from "./utils/topicFit";
+import { barePage, NOTHING_OWN, ownForTopic, ownPageIndex, ownSells, type OwnPageIndex } from "./utils/topicOwnPages";
+import { groupBySections } from "./utils/topicSections";
+import { SORT_SEARCHES, type KeyTopic } from "./utils/keyTopics";
+import { findTopics } from "./keyTopicsRun";
+import { prepareKeySort, sortIntoKeyTopics, sortLine } from "./topicKeySort";
 import { searchesOnce } from "./utils/searchFamilies";
 import { bareHost, byWebsiteInTurn, inReadBatches } from "./utils/topicMapBatches";
 
@@ -88,20 +94,6 @@ async function landedPages(ctx: ActionCtx, sites: readonly Site[], ranks: readon
     }
   }
   return (site, page) => pathAt.get(`${bareHost(sites[site]?.host ?? "")}${onePage(page)}`) ?? onePage(page);
-}
-
-type KeywordRow = { keyword: string; topicKey?: string; leftOut?: "BRAND" | "UNRELATED"; volume: number; byAi?: boolean };
-
-async function readKeywords(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): Promise<KeywordRow[]> {
-  const rows: KeywordRow[] = [];
-  let cursor: string | null = null;
-  for (;;) {
-    const page: { rows: KeywordRow[]; cursor: string; done: boolean } = await ctx.runQuery(internal.topicMap.keywordPageInternal, { buildId, cursor });
-    rows.push(...page.rows);
-    if (page.done) break;
-    cursor = page.cursor;
-  }
-  return rows;
 }
 
 /** The run's log line and its failure, shared by every step. */
@@ -346,6 +338,44 @@ export const landStep = internalAction({
   },
 });
 
+/** The company's own pages with those that are gone left out: each range and service page is checked live first, so no topic is matched, grouped or sent to one that's gone. */
+async function livePages(ctx: ActionCtx, holdId: Id<"companyWebsites">, host: string): Promise<{ index: OwnPageIndex; gone: string[] }> {
+  const pages = await readOwnPages(ctx, holdId);
+  const gone = await gonePages(host, ownPageIndex(pages).pages.filter((each) => each.range).map((each) => each.page.page));
+  return { index: ownPageIndex(pages.filter((page) => !gone.has(page.page))), gone: [...gone] };
+}
+
+/** How long the website's own pages are checked for, well inside the step's ten minutes. One not reached counts as live. */
+const OWN_LIVE_MS = 2 * 60 * 1000;
+
+/** Pages that may send people on to another before it's taken for the whole website doing it, where they outnumber those that don't. */
+const MOVED_AT_ONCE = 5;
+
+/**
+ * Which of the website's own pages are gone, or send people on to another, at no cost but the time. One that can't be
+ * checked is kept: a website that turns the check away (403, 429) or is down for now says nothing about its page.
+ */
+async function gonePages(host: string, pages: readonly string[]): Promise<Set<string>> {
+  const started = Date.now();
+  const queue = [...pages];
+  const gone = new Set<string>();
+  const moved = new Set<string>();
+  let live = 0;
+  await Promise.all(Array.from({ length: LANDINGS_AT_ONCE }, async () => {
+    while (queue.length && Date.now() - started < OWN_LIVE_MS) {
+      const page = queue.shift() as string;
+      const landing = await whereItLands(`https://${host}${page}`);
+      if ("problem" in landing) continue;
+      if (landing.code === 404 || landing.code === 410) gone.add(page);
+      if (landing.code < 200 || landing.code >= 300) continue;
+      if (barePage(new URL(landing.landedUrl).pathname) !== barePage(page)) moved.add(page);
+      else live += 1;
+    }
+  }));
+  // Most pages sending people on is the website's doing, such as a holding page or one for visitors from abroad.
+  return moved.size > MOVED_AT_ONCE && moved.size > live ? gone : new Set([...gone, ...moved]);
+}
+
 /**
  * Ask Jev whether the business sells each topic (`utils/topicFit.ts`), put the topics into groups by the rules
  * (`utils/topicRules.groupByRules`) and save each website's figures in each topic. A topic nothing to do with the business
@@ -397,13 +427,23 @@ export const finishStep = internalAction({
       for (const rank of ranks) byKeyword.set(rank.keyword, [...(byKeyword.get(rank.keyword) ?? []), rank]);
       const figuresOf = new Map(topicKeys.map((key) => [key, figuresFor((members.get(key) as KeywordRow[]).map((row) => row.keyword), byKeyword, state.sites.length, pageOf)]));
       const inputs = await ctx.runQuery(internal.topicMap.buildInputsInternal, { companyWebsiteId: state.companyWebsiteId });
-      const judged = await judgeFits(ctx, { companyId: state.companyId, runId }, await prepareTopicJudge(ctx, { companyId: state.companyId, runId }), { address: state.sites[0]?.host ?? "", does: inputs?.business ?? "" }, topicKeys.map((key) => ({
+      const keyTopics = await keyTopicsFor(ctx, state.companyWebsiteId, runId, inputs?.keyTopics ?? [], line);
+      const sells = keyTopics.length ? ` It wants to be found for: ${keyTopics.map((topic) => (topic.covers ? `${topic.name} (${topic.covers})` : topic.name)).join("; ")}.` : "";
+      // What the website itself holds for each topic: the page it may have already, and what it plainly sells.
+      const { index, gone } = await livePages(ctx, state.companyWebsiteId, state.sites[0]?.host ?? "");
+      const ownOf = new Map(topicKeys.map((key) => [key, ownForTopic(index, members.get(key) as KeywordRow[])]));
+      const soldOf = new Map(topicKeys.map((key) => [key, ownSells(index, ownOf.get(key) ?? NOTHING_OWN, members.get(key) as KeywordRow[], figuresOf.get(key)?.[0])]));
+      const ownPage = topicKeys.filter((key) => ownOf.get(key)?.pages.some((page) => page.same)).length;
+      await line("Matched the website's own pages", `${index.pages.length} pages that sell something, ${index.ranges.size} of them for a range or a service. ${gone.length} more are gone or send people on to another page, so they're left out. ${ownPage} topics have a page of their own already, and the website shows it sells ${[...soldOf.values()].filter(Boolean).length} topics.`);
+      const judged = await judgeFits(ctx, { companyId: state.companyId, runId }, await prepareTopicJudge(ctx, { companyId: state.companyId, runId }), { address: state.sites[0]?.host ?? "", does: inputs?.business ? `${inputs.business}${sells}` : "" }, topicKeys.map((key) => ({
         key,
         name: named.get(key) ?? key,
         searches: [...(members.get(key) as KeywordRow[])].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, FIT_SEARCHES).map((row) => row.keyword),
         pages: (figuresOf.get(key) ?? []).map((figure, site) => ({ website: state.sites[site]?.host ?? "", page: figure.page, ranked: figure.ranked }))
           .filter((each): each is { website: string; page: string; ranked: number } => !!each.page && each.ranked > 0)
           .sort((a, b) => b.ranked - a.ranked).slice(0, FIT_PAGES).map(({ website, page }) => ({ website, page })),
+        own: ownOf.get(key) ?? NOTHING_OWN,
+        sold: soldOf.get(key) ?? false,
       })));
       const outside = new Set(topicKeys.filter((key) => judged.fits.get(key) === "OUTSIDE"));
       const fitCount = (fit: string) => [...judged.fits.values()].filter((each) => each === fit).length;
@@ -412,16 +452,35 @@ export const finishStep = internalAction({
         ? `Nothing was judged, as ${notAsked[judged.notAsked]}. Every topic counts, and What to do may name any of them.`
         : `${fitCount("SELLS")} topics are things the business sells, and only they get a step in What to do. ${fitCount("READS")} are things people read about and Jev wasn't sure of ${fitCount("UNSURE")}: they stay on the pages. ${outside.size} are nothing to do with the business and are left out${outside.size ? `: ${[...outside].slice(0, 20).map((key) => named.get(key) ?? key).join(", ")}${outside.size > 20 ? " and more" : ""}` : ""}.`, !!judged.notAsked);
 
-      // Groups, by the main word their topics share and the pages they rank on.
+      // Groups: the website's key topics, and what fits none is left out. Only where Jev can't sort them, or the website has
+      // none, is it as before: a shop's own sections, else the main word topics share and the pages they rank on.
+      const business = { address: state.sites[0]?.host ?? "", does: inputs?.business ?? "" };
+      const asker = keyTopics.length ? await prepareKeySort(ctx, { companyId: state.companyId, runId }) : null;
+      const sorted = asker && await sortIntoKeyTopics(ctx, { companyId: state.companyId, runId }, asker, business, keyTopics, topicKeys.map((key) => {
+        const [best] = (figuresOf.get(key) ?? []).map((figure, site) => ({ ...figure, host: state.sites[site]?.host ?? "" })).filter((each) => each.page).sort((a, b) => b.ranked - a.ranked);
+        return {
+          key, name: named.get(key) ?? key, outside: outside.has(key), volume: volumeOf(key), page: best ? `${best.host}${best.page}` : null,
+          searches: [...(members.get(key) as KeywordRow[])].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, SORT_SEARCHES).map((row) => row.keyword),
+        };
+      }));
+      if (sorted) {
+        outside.clear();
+        for (const key of sorted.none) outside.add(key);
+        await line("Sorted into the website's key topics", sortLine(sorted, named));
+      } else if (keyTopics.length) await line("Not sorted into the website's key topics", asker ? "Jev couldn't be reached, so the topics are grouped by the words they share." : "\"Which key topic is this?\" is switched off in Admin → Decisions, or no model answers it, so the topics are grouped by the words they share.", true);
+      const kept = topicKeys.filter((key) => !outside.has(key));
+      const sections = sorted ? null : groupBySections(kept.map((key) => ({ key, keywords: members.get(key) as KeywordRow[], own: ownOf.get(key) ?? NOTHING_OWN, page: figuresOf.get(key)?.[0]?.page ?? null })), index);
       const pages = new Map([...rankingPages(ranks, new Set(), pageOf)].map(([keyword, held]) => [keyword, [...held.keys()]]));
-      const grouped = groupByRules(topicKeys.filter((key) => !outside.has(key)).map((key) => ({ key, name: named.get(key) ?? key, keywords: (members.get(key) as KeywordRow[]).map((row) => ({ keyword: row.keyword, volume: row.volume })) })), pages);
+      const grouped = sorted?.groups ?? sections ?? groupByRules(kept.map((key) => ({ key, name: named.get(key) ?? key, keywords: (members.get(key) as KeywordRow[]).map((row) => ({ keyword: row.keyword, volume: row.volume })) })), pages);
       const groupOfTopic = new Map<string, string>();
       for (const group of grouped) for (const topic of group.topics) groupOfTopic.set(topic, group.key);
       const groups = grouped.map((group) => ({ key: group.key, name: group.name, topics: group.topics.length }));
       await ctx.runMutation(internal.topicMap.saveGroupsInternal, { buildId: args.buildId, groups });
 
       // Each topic's figures, for every website compared.
-      const extras = await saveScreenFigures(ctx, args.buildId, rows, byKeyword, state.sites.length, groupOfTopic, outside, pageOf);
+      // A topic left out keeps its places too, so a key topic added later can take it in (`topicKeySort.sortAgain`).
+      const counted = new Map(topicKeys.map((key) => [key, groupOfTopic.get(key) ?? ""]));
+      const extras = await saveScreenFigures(ctx, args.buildId, rows, byKeyword, state.sites.length, counted, outside, pageOf);
       const topicRows = topicKeys.map((key) => {
         const list = members.get(key) as KeywordRow[];
         const figures = figuresOf.get(key) ?? [];
@@ -433,6 +492,8 @@ export const finishStep = internalAction({
           groupKey: groupOfTopic.get(key) ?? "",
           inBusiness: !outside.has(key),
           ...(fit ? { fit } : {}),
+          // Saved only where What to do may name the topic, as every screen reads every topic.
+          ...(mayAdvise(fit ? { fit } : {}) && (extras.get(key)?.missing ?? 0) > 0 ? { own: ownOf.get(key) ?? NOTHING_OWN } : {}),
           from: list.filter((row) => row.byAi).length < list.length / 2 ? "PAGES" as const : "AI" as const,
           keywords: list.length,
           volume: volumeOf(key),
@@ -440,6 +501,13 @@ export const finishStep = internalAction({
         };
       });
       for (const batch of chunks(topicRows, 50)) await ctx.runMutation(internal.topicMap.finishTopicsInternal, { buildId: args.buildId, topics: batch });
+
+      // What each group's steps need and can't work out again: the part of a shop's website it is, and the pages that are gone.
+      if (sections) for (const { groupKey } of await ctx.runQuery(internal.topicAdvice.groupAdviceStateInternal, { buildId: args.buildId })) {
+        const section = sections.find((group) => group.key === groupKey)?.section;
+        if (section) await ctx.runMutation(internal.topicAdvice.saveGroupAdviceInternal, { buildId: args.buildId, groupKey, section });
+      }
+      await ctx.runMutation(internal.topicAdvice.saveGroupAdviceInternal, { buildId: args.buildId, groupKey: WHOLE_WEBSITE, gone: gone.slice(0, GONE_KEPT) });
 
       const counts = {
         keywords: rows.length, topics: topicRows.length, groups: groups.length,
@@ -461,6 +529,21 @@ export const finishStep = internalAction({
     }
   },
 });
+
+/** The website's key topics: its own, or, where it has none, read now from its own pages and saved, so nobody has to fill them in. */
+async function keyTopicsFor(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, runId: Id<"agentRuns">, held: readonly KeyTopic[], line: Line): Promise<readonly KeyTopic[]> {
+  if (held.length) return held;
+  try {
+    const found = await findTopics(ctx, companyWebsiteId, runId);
+    if (!found?.topics.length) throw appError("NOT_FOUND", found ? "Its pages don't show what it sells." : "The model's answer couldn't be read.");
+    await ctx.runMutation(internal.keyTopics.fillEmptyInternal, { companyWebsiteId, topics: found.topics });
+    await line("Read the website's key topics", `It had none, so they were read from ${found.pages} of its own pages: ${found.topics.map((topic) => topic.name).join(", ")}.`);
+    return found.topics;
+  } catch (error) {
+    await line("No key topics", `The website has none, and they couldn't be read from its pages: ${failureSummary(error)}`, true);
+    return [];
+  }
+}
 
 /**
  * What the Topics screens read beside each topic's figures (`utils/topicMap.screenFigures`): each keyword's places on
@@ -498,6 +581,8 @@ async function saveScreenFigures(ctx: ActionCtx, buildId: Id<"insightTopicBuilds
   return figures.topics;
 }
 
+/** Pages found gone that are saved, at most: a row's list holds 8,192. */
+const GONE_KEPT = 8_000;
 /** Keywords' places saved at once: each a lookup and a write. */
 const PLACES_A_SAVE = 200;
 

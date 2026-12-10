@@ -25,7 +25,7 @@ import { everyDaysOf } from "./seoRunEstimate";
 import { readSiteDataLimits } from "./companyDataLimits";
 import { everyRunReach, LIST_COUNT_DAYS, listLimitOf, listPagesFor, pagedListOf, pagedListParams, readListShape } from "./sitePagedLists";
 import { findFreshPull, heldByOwnCadence, wholeListDue } from "./seoHeldAnswers";
-import { asBoughtFor, boughtForCompetitor, COMPETITOR_KEYWORD_ROWS, competitorFirstPageOnly } from "./seoBuyingRules";
+import { asBoughtFor, boughtForCompetitor } from "./seoBuyingRules";
 import { collectedOnItsOwn, dueByCadence } from "./seoCollectionDue";
 import { countingReads } from "./utils/countingReads";
 import { isTrackedHold } from "./utils/websitePairing";
@@ -829,7 +829,7 @@ async function planPagedList(
     now: Date;
     /** How far apart this website's runs come, in days. */
     runDays: number;
-    /** The target is a competitor: its own cadence, and only its keyword list's top 1,000. */
+    /** The target is a competitor: its own cadence, and no everyday check. */
     competitor: boolean;
   },
 ): Promise<{ planned: number; reused: number }> {
@@ -861,18 +861,15 @@ async function planPagedList(
   // The whole list when it is due — a site never counted, or no whole list
   // at this company's limit inside the list's cadence — else the everyday
   // check's first pages alone.
-  // A competitor's keyword list is its top 1,000 — one page, once a month, no
-  // everyday pages (finish-off plan, items 6b and 6c). Its reach is none, so
-  // it never queues a second page (`queueListPages`) and never stands for an
-  // own website's whole list (`wholeListDue`).
-  const firstPageOnly = args.competitor && competitorFirstPageOnly(operation.id);
-  const everyday = firstPageOnly ? 0 : everyRunReach(list, limits);
-  const due = firstPageOnly || !list.everyRun || counted === null || await wholeListDue(ctx, operation, args.websiteId, place, limit, args.now, args.runDays);
-  const reach = firstPageOnly ? 0 : due ? limit : everyday;
+  // A tracked website's keyword list goes as far as the list of the website
+  // it's compared with (`resolveSiteDataLimits`), once a month, with no
+  // everyday pages (finish-off plan, item 6c): each page is held on its own
+  // monthly cadence below.
+  const everyday = args.competitor ? 0 : everyRunReach(list, limits);
+  const due = args.competitor || !list.everyRun || counted === null || await wholeListDue(ctx, operation, args.websiteId, place, limit, args.now, args.runDays);
+  const reach = due ? limit : everyday;
   const everydayEnds = listPagesFor(list, everyday, shape).reduce((end, page) => Math.max(end, page.offset + page.limit), 0);
-  const pages = firstPageOnly
-    ? [{ page: { offset: 0, limit: COMPETITOR_KEYWORD_ROWS }, eachRun: false }]
-    : listPagesFor(list, reach, shape).map((page) => ({ page, eachRun: everyday > 0 && page.offset < everydayEnds }));
+  const pages = listPagesFor(list, reach, shape).map((page) => ({ page, eachRun: everyday > 0 && page.offset < everydayEnds }));
 
   let planned = 0;
   let reused = 0;
@@ -884,10 +881,15 @@ async function planPagedList(
     // never served. A page bought every run holds an answer only while it is
     // fresh (`heldForDays`), as a call bought every run does, and one still on
     // its way is shared rather than bought twice.
-    const held = await heldByOwnCadence(ctx, operation, args.websiteId, args.now, JSON.stringify(params), { runDays: args.runDays, everyRunPage: eachRun && !due })
+    const found = await heldByOwnCadence(ctx, operation, args.websiteId, args.now, JSON.stringify(params), { runDays: args.runDays, everyRunPage: eachRun && !due })
       // Or a page not yet due by this company's schedule, as a single call's
       // answer is served (`findFreshPull`).
       ?? (await findFreshPull(ctx, { ...args, operationId: operation.id, taskArgsJson: JSON.stringify(params) }))?._id;
+    // A tracked website's page bought for a shorter list is bought again with
+    // the rest: a list is dated by its run, and pages past a gap in a day's
+    // list count for nothing (`listDayReach`).
+    const shorter = found && args.competitor && list.unit === "searches" && ((await ctx.db.get(found))?.listReach ?? reach) < reach;
+    const held = shorter ? undefined : found;
     if (held) {
       await writeLine(ctx, lineArgs, held, true);
       reused += 1;

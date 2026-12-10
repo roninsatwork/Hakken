@@ -322,8 +322,8 @@
     "widget": "Widget",
     "askPlatform": "Ask {platformName}",
     "insights": "Insights",
-    "reports": "Reports",
-    "topicalAuthority": "Topical Authority",
+    "reports": "SEO Reports",
+    "topicalAuthority": "Topics Compared",
     "hakkenTasks": "{platformName} tasks",
     "tasks": "Tasks",
     "calls": "Calls",
@@ -3278,6 +3278,7 @@
                 "editor": "The Editor's checks",
                 "structure": "How the site structure review is written",
                 "topical": "What it reads, how a topic is mapped and how its advice is written",
+                "topicSteps": "What to do for a key topic",
                 "seoReport": "How the summary is written and what it may say"
               }
             }
@@ -6206,12 +6207,12 @@
       "fields": {
         "keywordsPerSite": {
           "label": "Keywords kept per website",
-          "description": "The Google searches a website already shows up for, busiest first. Refreshed every week.",
-          "cost": "About $0.15 to $0.22 a week for every 1,000. A site with fewer costs less."
+          "description": "The most keywords saved for each website, the ones that bring the most visits first. They're updated once a month. A tracked website uses the limit of the website it's compared with.",
+          "cost": "About $0.15 to $0.22 a month for every 1,000. A site with fewer costs less."
         },
         "everydayKeywords": {
           "label": "Keywords re-checked every run",
-          "description": "Of the keywords kept, how many get a fresh Google position on every run. The rest wait for the weekly refresh.",
+          "description": "Of the keywords kept, how many get a fresh Google position on every run.",
           "cost": "About $0.15 to $0.22 for every 1,000, on every run."
         },
         "trackedPerSite": {
@@ -7238,6 +7239,7 @@
         "chatApps": "Per {per, plural, =1 {question} other {# questions}}",
         "autoClassify": "Per {per, plural, =1 {page} other {# pages}}",
         "autoSetup": "Per {per, plural, =1 {website} other {# websites}}",
+        "keyTopics": "Per {per, plural, =1 {reading} other {# readings}} of a website",
         "brandRadar": "Per {per, plural, =1 {reading} other {# readings}}. A reading is one website's month of Google's AI Overviews, yours or a tracked website's."
       },
       "was": "was {credits} · not saved",
@@ -10209,10 +10211,47 @@
           "no": "Adds or changes something"
         }
       },
+      "insightsTopicPage": {
+        "name": "Which page is for this topic?",
+        "description": "Looks at what people search for in a topic and picks the page of the business's website that fits best. It can also say the topic needs a new page.",
+        "rule": "When this check is off or the model isn't sure, a topic gets the page named after it. Without one, it can get a page that ranks for it and shares its words. Otherwise it gets no step in What to do.",
+        "answers": {
+          "new-page": "Needs a new page",
+          "not-sold": "The business doesn't sell this",
+          "other": "Can't tell"
+        }
+      },
+      "insightsKeyTopic": {
+        "name": "Which key topic is this?",
+        "description": "Looks at what people search for in a group of keywords and picks the key topic it belongs in. It can also say the group fits none of them.",
+        "rule": "When this check is off, a shop's keywords are grouped by the sections of its website. Other websites' keywords are grouped by the words they share. If the model can't be reached for a few keywords, they go in the key topic that shares their words. If none does, they're left out.",
+        "answers": {
+          "none-of-these": "Fits none of them",
+          "other": "Can't tell"
+        }
+      },
+      "insightsTopicSearch": {
+        "name": "Does this search belong on this page?",
+        "description": "Checks that each search fits the page before What to do names it. Searches for another company or something the page isn't for are left out.",
+        "rule": "When this check is off, What to do still leaves out searches for some other companies and brands. It can name searches that don't fit the page.",
+        "answers": {
+          "yes": "Belongs on the page",
+          "no": "Doesn't belong on the page"
+        }
+      },
+      "insightsPageCheck": {
+        "name": "Does this page have what it should?",
+        "description": "Reads a page and looks for one thing at a time, such as prices. What to do says a page is missing that thing only when a tracked website's page has it. It also checks that the page says the business offers what people search for.",
+        "rule": "When this check is off, no pages are read. What to do still names each page and its searches, but not what the page is missing.",
+        "answers": {
+          "yes": "The page has it",
+          "no": "The page doesn't have it"
+        }
+      },
       "insightsTopicFit": {
         "name": "Does this business sell this topic?",
-        "description": "Reads a topic's searches and the pages that rank for it. Only topics the business sells get a step in What to do.",
-        "rule": "When this check is off, every topic counts and any of them can get a step. When the model isn't sure, the topic stays but gets no step.",
+        "description": "Looks at a topic's searches, which pages rank for it and which of the business's own pages are closest to it. Only topics the business sells get a step in What to do.",
+        "rule": "When this check is off, every topic counts and any of them can get a step. When the model isn't sure, a topic gets a step only if the business has pages that sell it.",
         "answers": {
           "sells": "Sells it",
           "reads": "People read about it",
@@ -11999,7 +12038,7 @@
       "moveOfEvery": "{held} of the {total} searches marked “{move}” across everything this website ranks for are held.",
       "newToHeld": "A search can also be new here because it moved into the searches held.",
       "notInListThatDay": "Not in that day’s list",
-      "competitorTop": "For a tracked website, this list holds its top 1,000 searches, the ones bringing it most visits, refreshed once a month. Its totals are checked at every collection."
+      "competitorTop": "This list has the same limit as the list for the website you compare it with. Tracked websites are checked once a month."
     },
     "pages": {
       "title": "Pages",
@@ -12146,7 +12185,7 @@
       "rivals": {
         "title": "Tracked websites on this search",
         "thisWebsite": "This website",
-        "notRanking": "Not in the 1,000 searches that bring it the most visits",
+        "notRanking": "Not in its keyword list for these dates",
         "none": "No tracked websites are set up for this website yet.",
         "notOnPage": "Not in Google's top {count}",
         "website": "Website",
@@ -22432,6 +22471,7 @@
       "chatApps": "MCP",
       "autoClassify": "Auto Classify",
       "autoSetup": "Websites set up",
+      "keyTopics": "Key topics",
       "brandRadar": "Brand radar"
     },
     "prices": {
@@ -22450,6 +22490,7 @@
       "chatApps": "{credits} per {per, plural, =1 {question} other {# questions}}",
       "autoClassify": "{credits} per {per, plural, =1 {page} other {# pages}}",
       "autoSetup": "{credits} per {per, plural, =1 {website} other {# websites}}",
+      "keyTopics": "{credits} per {per, plural, =1 {reading} other {# readings}} of your website",
       "brandRadar": "{credits} per {per, plural, =1 {reading} other {# readings}}"
     },
     "units": {
@@ -22468,6 +22509,7 @@
       "chatApps": "{count, plural, =1 {# question} other {# questions}}",
       "autoClassify": "{count, plural, =1 {# page} other {# pages}}",
       "autoSetup": "{count, plural, =1 {# website} other {# websites}}",
+      "keyTopics": "{count, plural, =1 {# reading of your website} other {# readings of your website}}",
       "brandRadar": "{count, plural, =1 {# reading} other {# readings}}"
     },
     "about": {
@@ -22486,6 +22528,7 @@
       "chatApps": "Each question ChatGPT or Claude asked about your websites and got an answer to.",
       "autoClassify": "Each page someone on your team asked Auto Classify to sort. It skips pages a rule catches or someone set by hand. It skips pages it has looked at too. It looks at them again on the next press after you add, remove or rename a Classification, or change its type or description.",
       "autoSetup": "Each website someone on your team added in Settings. Its names, what the business does, tracked keywords and tracked AI searches are filled in from its pages and the web.",
+      "keyTopics": "Each time someone on your team had your website read for Key topics in Settings.",
       "brandRadar": "How often Google's AI Overviews name you and your tracked websites, read once a month."
     },
     "often": {
@@ -22690,7 +22733,7 @@
         "week": "This week",
         "month": "Your month",
         "strategy": "Strategy",
-        "reports": "Reports",
+        "reports": "SEO Reports",
         "findings": "Overview",
         "track": "Track record",
         "leagues": "All leagues",
@@ -22730,7 +22773,7 @@
         "SEO": "SEO Report"
       },
       "list": {
-        "title": "Reports",
+        "title": "SEO Reports",
         "description": "Every report written for {host}, newest first. Click one to open it.",
         "website": "Website",
         "search": "Search reports…",
@@ -22747,10 +22790,10 @@
       "when": "{day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} {month} {year} at {time}",
       "span": "{from} to {to}",
       "report": {
-        "back": "Reports",
+        "back": "SEO Reports",
         "writtenBy": "Written by Ask {platformName} on {when}",
         "notFoundTitle": "This report isn't here",
-        "notFound": "It may be for another company, not finished or replaced by a newer one. Every report for your websites is on Reports."
+        "notFound": "It may be for another company, not finished or replaced by a newer one. Every report for your websites is on SEO Reports."
       },
       "change": {
         "more": "▲ {change} more than {before}",
@@ -22937,7 +22980,9 @@
         "beforeHover": "How many assistants named you, of those asked at the {month} check",
         "changeHover": "Up or down since the {month} check",
         "of": "{named} of {asked}",
-        "noEarlierCheck": "No earlier check to compare with"
+        "noEarlierCheck": "No earlier check to compare with",
+        "thin": "The newest check had too few answers to compare.",
+        "thinBefore": "The {month} check had too few answers to compare."
       },
       "health": {
         "title": "Site health",
@@ -22953,7 +22998,10 @@
         "notIndexedNone": "Google showed no problems with the pages checked so far.",
         "noAudit": "No site audit yet",
         "chartTitle": "Site health, last 3 audits",
-        "chartHint": "The site audit's score out of 100, at each of the last 3 audits.",
+        "noScore": "The newest audit gave no score.",
+        "chartHint": "The site audit's score out of 100, for the newest audits that gave one.",
+        "chartHintLeftOut": "The site audit's score out of 100. Audits that read too few pages are left out.",
+        "chartEmpty": "No score to show for these audits.",
         "problemsChoice": "Problems",
         "notIndexedChoice": "Pages not indexed",
         "problemsTitle": "Problems found",
@@ -22970,6 +23018,8 @@
         "checked": "Last visited",
         "checkedHover": "When Google last visited the page",
         "noEarlierAudit": "No earlier audit to compare with",
+        "thin": "The newest audit {count, plural, =0 {couldn't read any pages} one {read only # page} other {read only # pages}}.",
+        "thinBefore": "The {month} audit read too few pages to compare.",
         "notIndexedNotChecked": "Not checked with Google yet."
       },
       "tracked": {
@@ -23019,13 +23069,15 @@
         "cut": "{count, plural, =1 {Only the {most} tracked websites added first can be in your topics, so {hosts} is left out.} other {Only the {most} tracked websites added first can be in your topics, so {hosts} are left out.}}"
       },
       "map": {
-        "title": "Topics",
+        "title": "Topics Compared",
         "description": "How fully {host} and your tracked websites cover each topic on Google, sorted into groups.",
         "lastChecked": "Last checked {day}",
+        "keyRankIn": "Key topics you rank in",
+        "keyCoverBest": "Key topics you cover best",
         "rankIn": "Topics you rank in",
         "rankInRival": "{tied, plural, =1 {ranks} other {rank}} in {value}",
         "coverBest": "Topics you cover best",
-        "coverBestRival": "{tied, plural, =1 {covers} other {cover}} {value} topics best",
+        "coverBestRival": "{tied, plural, =1 {covers} other {cover}} {value} best",
         "missing": "Missing keywords",
         "missingSearched": "Searched {volume} times a month",
         "yourPages": "Your pages that rank",
@@ -23054,6 +23106,8 @@
         "readoutNote": "{keywords, plural, =1 {# keyword} other {# keywords}}, searched {volume} times a month",
         "readoutCovers": "Covers",
         "readoutKeywords": "Keywords",
+        "readoutTop3": "Top 3",
+        "readoutTraffic": "Est. traffic",
         "readoutPages": "Pages",
         "everyGroup": "Every group",
         "groupsDescription": "The groups where you miss the most keywords come first. Click a group to see its topics.",
@@ -23079,7 +23133,7 @@
         "headMissing": "Missing",
         "headMissingHover": "Keywords a tracked website ranks for and you don't",
         "noLeader": "No website ranks for its keywords",
-        "back": "Topics",
+        "back": "Topics Compared",
         "groupDescription": "How fully you and your tracked websites cover the topics in {group} on Google.",
         "youCover": "You cover",
         "leaderCovers": "{host} covers {share}",
@@ -23182,6 +23236,7 @@
         "makePage": "Make a page for {topic}",
         "writingTitle": "Being written",
         "writing": "It shows here once this month's check is done.",
+        "writingAgain": "Your key topics have changed. What to do shows here once it's written.",
         "failedTitle": "Not written this month",
         "failed": "It couldn't be written for {group}. It's tried again at the next monthly check.",
         "comingTitle": "Not written yet",
@@ -23192,12 +23247,17 @@
         "notPicked": "What to do is written for the {count} groups where you miss the most searches. {group} wasn't one of them this month.",
         "otherTitle": "No What to do for Other",
         "other": "These topics don't share one subject. Look at What to do in your other groups.",
+        "unsureTitle": "No steps this month",
+        "unsure": "We didn't find a page on your website that clearly fits the searches you miss in {group}. We'll look again at the next monthly check.",
         "notSoldTitle": "Nothing to change here",
-        "notSold": "None of the topics you miss in {group} is clearly something you sell."
+        "notSold": "None of the topics you miss in {group} is clearly something you sell.",
+        "elsewhereTitle": "See What to do in {other}",
+        "elsewhere": "One page on your website is for both {group} and {other}.",
+        "elsewhereOpen": "Open {other}"
       },
       "detail": {
         "ofTotal": "{count} of {total}",
-        "topics": "Topics",
+        "topics": "Topics Compared",
         "empty": {
           "noBuildTitle": "No topics yet",
           "noBuild": "Your topics show here after your next monthly check.",
@@ -23988,6 +24048,7 @@
         "switch": "Choose a website",
         "website": "This website",
         "names": "Names and business",
+        "topics": "Key topics",
         "countries": "Countries",
         "collection": "Collection",
         "tracked": "What's tracked",
@@ -24090,6 +24151,83 @@
           "saveFailed": "The day didn't save. Try again.",
           "switchFailed": "That didn't switch. Try again."
         }
+      }
+    },
+    "topics": {
+      "title": "Key topics",
+      "description": "What you want people to find you for on Google.",
+      "loading": "Loading…",
+      "credits": "Uses {count, plural, =1 {# credit} other {# credits}}",
+      "fullTip": "You have {limit} topics, the most this website can have.",
+      "cameFrom": "These came from your website. Change any that aren't right.",
+      "tableTitle": "Your topics",
+      "search": "Find a topic…",
+      "empty": "No topics yet. Add them from your website or type your own.",
+      "none": "No topics yet.",
+      "noMatch": "No topic matches that search.",
+      "readFailed": "Your website couldn't be read. Try again.",
+      "columns": {
+        "topic": "Topic",
+        "covers": "Covers",
+        "coversFull": "What the topic covers",
+        "actions": "Change or remove"
+      },
+      "change": "Change {name}",
+      "remove": {
+        "label": "Remove {name}",
+        "title": "Remove this topic?",
+        "body": "{name} comes off your topics. Its keywords go into your other topics if they fit. The rest are left out of Topics Compared in Insights.",
+        "last": "{name} is your last topic. The next monthly check adds new ones from your website.",
+        "keep": "Keep it",
+        "confirm": "Remove the topic",
+        "failed": "The topic couldn't be removed. Try again."
+      },
+      "add": {
+        "title": "Add a topic",
+        "description": "Add something you want people to find you for.",
+        "save": "Add the topic",
+        "failed": "Nothing was added. Try again."
+      },
+      "fromWebsite": {
+        "title": "Add topics from your website",
+        "reading": "Reading your website…",
+        "found": "Found on your {sells, select, PRODUCT {product} other {service}} pages. Untick any you don't want.",
+        "nothing": "Nothing to add. Your topics cover everything on your {sells, select, PRODUCT {product} other {service}} pages.",
+        "noneFound": "No topics found on your website. Add your own.",
+        "tableTitle": "Topics found",
+        "tick": "Add",
+        "tickOne": "Add {name}",
+        "add": "{count, plural, =1 {Add # topic} other {Add # topics}}",
+        "again": "Try again"
+      },
+      "edit": {
+        "card": "The topic",
+        "name": "Name",
+        "nameHint": "One or two words your customers would use.",
+        "namePlaceholder": "Websites",
+        "covers": "What it covers",
+        "coversHint": "The services or products that go in this topic.",
+        "coversPlaceholder": "Web design, web development and online shops",
+        "nameFirst": "Type a name first",
+        "suggest": "Suggest what it covers",
+        "reading": "Reading your website…",
+        "putBack": "Put the old words back",
+        "nothing": "No page on your website seems to sell {name}. Type what it covers yourself.",
+        "save": "Save changes",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "failed": "The topic didn't save. Try again.",
+        "gone": "That topic isn't here any more. It may have been removed."
+      },
+      "join": {
+        "title": "Join another topic to this one",
+        "choose": "Choose a topic to make part of {name}.",
+        "becomes": "{other} becomes part of {name} and comes off your topics.",
+        "other": "The other topic",
+        "pick": "Choose a topic",
+        "confirm": "Join them",
+        "saveFirst": "Save your changes first",
+        "failed": "The topics weren't joined. Try again."
       }
     },
     "classification": {

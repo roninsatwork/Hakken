@@ -498,9 +498,9 @@ describe("a month from now, with the everyday check (2026-09-27)", () => {
 
 describe("a month from now, under the buying rules of 2026-10-05", () => {
   // Finish-off plan, item 15: no crawl for a competitor, only its link totals
-  // and linking websites, its keyword list's top 1,000 once a month, and every
+  // and linking websites, its keyword list once a month, and every
   // link list monthly — a forecast from a run bought before would overstate.
-  test("a run's report keeps what it bought for competitors, and of that its lists' first pages", async () => {
+  test("a run's report keeps what it bought for competitors", async () => {
     const t = harness();
     const s = await seed(t);
     const page = (offset: number) => JSON.stringify({ target: "x", limit: 1_000, offset });
@@ -514,17 +514,16 @@ describe("a month from now, under the buying rules of 2026-10-05", () => {
     const line = (operationId: string) => report!.byOperation.find((entry) => entry.operationId === operationId);
     expect(line("site_crawl")).toMatchObject({ costUsd: 3, trackedCostUsd: 1.5 });
     expect(line("domain_ranked_keywords_list")?.trackedCostUsd).toBeCloseTo(0.25, 8);
-    expect(line("domain_ranked_keywords_list")?.trackedFirstPageCostUsd).toBeCloseTo(0.13, 8);
   });
 
   test("prices the company's own websites in full, and its competitors only at what is still bought for them", () => {
     const priced = [
       { operationId: "site_crawl", costUsd: 3, trackedCostUsd: 1.5 },
-      { operationId: "backlinks_all", costUsd: 0.08, trackedCostUsd: 0.04, trackedFirstPageCostUsd: 0.04 },
-      { operationId: "referring_domains_list", costUsd: 0.1, trackedCostUsd: 0.05, trackedFirstPageCostUsd: 0.05 },
+      { operationId: "backlinks_all", costUsd: 0.08, trackedCostUsd: 0.04 },
+      { operationId: "referring_domains_list", costUsd: 0.1, trackedCostUsd: 0.05 },
       { operationId: "backlinks_summary", costUsd: 0.05, trackedCostUsd: 0.025 },
       { operationId: "domain_competitors", costUsd: 0.04, trackedCostUsd: 0.02 },
-      { operationId: "domain_ranked_keywords_list", costUsd: 0.52, everyRunCostUsd: 0.13, trackedCostUsd: 0.26, trackedFirstPageCostUsd: 0.13 },
+      { operationId: "domain_ranked_keywords_list", costUsd: 0.52, everyRunCostUsd: 0.13, trackedCostUsd: 0.26 },
     ].flatMap(boughtUnderTodaysRules);
     expect(priced).toEqual([
       { operationId: "site_crawl", costUsd: 1.5 },
@@ -533,12 +532,12 @@ describe("a month from now, under the buying rules of 2026-10-05", () => {
       { operationId: "backlinks_summary", costUsd: 0.05 },
       { operationId: "domain_competitors", costUsd: 0.02 },
       { operationId: "domain_ranked_keywords_list", costUsd: 0.26, everyRunCostUsd: 0.13 },
-      { operationId: "domain_ranked_keywords_list", costUsd: 0.13, ownDays: 30 },
+      { operationId: "domain_ranked_keywords_list", costUsd: 0.26, ownDays: 30 },
     ]);
     // Weekly: the totals every run; the keyword list's own pages weekly; the
-    // crawl, every link list, who competes and a competitor's top 1,000 every fourth week.
+    // crawl, every link list, who competes and a competitor's keyword list every fourth week.
     const weekly = estimateMonthly(priced, "weekly");
-    expect(weekly.perMonthUsd).toBeCloseTo(((0.05 + 0.26) * 30.44) / 7 + ((1.5 + 0.04 + 0.1 + 0.02 + 0.13) * 30.44) / 28, 6);
+    expect(weekly.perMonthUsd).toBeCloseTo(((0.05 + 0.26) * 30.44) / 7 + ((1.5 + 0.04 + 0.1 + 0.02 + 0.26) * 30.44) / 28, 6);
     // A report from before 2026-10-05 kept no split, and is priced whole.
     expect(boughtUnderTodaysRules({ operationId: "site_crawl", costUsd: 3 })).toEqual([{ operationId: "site_crawl", costUsd: 3 }]);
   });
@@ -561,7 +560,7 @@ describe("a month from now, under the buying rules of 2026-10-05", () => {
     expect(summary.estimate?.perMonthUsd).toBeCloseTo(estimateMonthly([
       { operationId: "site_crawl", costUsd: 1.5 },
       { operationId: "domain_ranked_keywords_list", costUsd: 0.13 },
-      { operationId: "domain_ranked_keywords_list", costUsd: 0.13, ownDays: 30 },
+      { operationId: "domain_ranked_keywords_list", costUsd: 0.26, ownDays: 30 },
     ], "weekly").perMonthUsd, 6);
   });
 

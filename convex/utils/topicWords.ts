@@ -14,7 +14,7 @@
  */
 
 /** Small words left out of every comparison. */
-const SMALL = new Set([
+export const SMALL_WORDS: ReadonlySet<string> = new Set([
   "a", "an", "the", "and", "&", "or", "of", "for", "in", "on", "to", "with", "by", "at", "from", "near", "me", "my", "your", "you", "i",
   "best", "top", "vs", "versus", "2023", "2024", "2025", "2026", "2027",
 ]);
@@ -92,7 +92,7 @@ export function placeWords(keywords: readonly string[], least = 3): Set<string> 
 
 /** A keyword's main words: stemmed, once each, sorted, with small, kind and place words left out. */
 export function mainWords(keyword: string, places: ReadonlySet<string>): string[] {
-  const stems = tokensOf(keyword).filter((token) => !SMALL.has(token) && !QUESTION.has(token)).map(wordOf);
+  const stems = tokensOf(keyword).filter((token) => !SMALL_WORDS.has(token) && !QUESTION.has(token)).map(wordOf);
   const main = stems.filter((word) => !KIND_WORDS.has(word) && !places.has(word));
   // "agency london" has no main word of its own: its kind word stands for it.
   return [...new Set(main.length ? main : stems)].sort();

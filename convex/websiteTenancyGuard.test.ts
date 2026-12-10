@@ -374,6 +374,13 @@ describe("a company's names and profile for a website are its own", () => {
     ).toEqual([]);
   });
 
+  test("its key topics and their readings are read only through a hold", () => {
+    const reads = /\.query\(\s*["'](keyTopics|keyTopicReads)["']\s*\)([\s\S]{0,200})/g;
+    const found = files.flatMap((file) => Array.from(readFileSync(join(CONVEX, file), "utf8").matchAll(reads))
+      .map((match) => `${match[1]} by ${/withIndex\(\s*["']([a-z_]+)["']/.exec(match[2])?.[1] ?? "(no index)"}`));
+    expect([...new Set(found)].sort(), "Read a website's key topics with keyTopicsOf in keyTopics.ts.").toEqual(["keyTopicReads by by_hold_kind", "keyTopics by by_hold"]);
+  });
+
   test("the shared website record carries none of them", () => {
     const websites = readFileSync(join(CONVEX, "schema.ts"), "utf8");
     const start = websites.indexOf("websites: defineTable({");

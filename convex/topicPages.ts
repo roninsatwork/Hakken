@@ -1,18 +1,62 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, internalQuery } from "./_generated/server";
-import { readBudget } from "./utils/topicPages";
+import { fitPageRead, readBudget } from "./utils/topicPages";
 
 /**
  * Pages read for Insights' topics (`topicMapSchema.ts`, `topicPageReads`): once a month each, shared between every
- * company whose topics need them. None is read since 9 December 2026, when the topic pages that used them went: what
- * was read is still cleared as it ages (`clearOldReads`), and where a page landed is still checked (`saveLandingsInternal`).
+ * company whose topics need them. They're the pages What to do's steps are about, and the tracked websites' pages beside them
+ * (`topicAdviceRun.ts`). Where a ranking page landed is checked apart, without reading it (`saveLandingsInternal`).
  */
 
 /** Addresses looked up at once. */
 const LOOKUP_MOST = 200;
 /** Pages read are kept two months, so this month's can be set beside last month's. */
 const READS_KEPT_MONTHS = 2;
+
+const readValidator = v.object({
+  url: v.string(), landedUrl: v.string(), host: v.string(), month: v.string(),
+  status: v.union(v.literal("READ"), v.literal("FAILED")),
+  why: v.optional(v.string()), title: v.optional(v.string()), words: v.number(),
+  headings: v.array(v.object({ level: v.number(), text: v.string() })),
+  links: v.array(v.object({ to: v.string(), words: v.string() })),
+  figures: v.number(), author: v.boolean(), dates: v.array(v.string()), updated: v.array(v.string()), faq: v.boolean(),
+  text: v.string(), cut: v.optional(v.boolean()),
+});
+
+/** A page read, or why it couldn't be: once a month, so a second save the same month replaces the first. Cut to fit one row. */
+export const savePageReadInternal = internalMutation({
+  args: { read: readValidator },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const held = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", args.read.url).eq("month", args.read.month)).first();
+    if (held) await ctx.db.delete(held._id);
+    await ctx.db.insert("topicPageReads", { ...fitPageRead(args.read), readAt: Date.now() });
+    return null;
+  },
+});
+
+/** This month's reads of these addresses, as many as one query may read: `checked` says how many it looked at, from the first. */
+export const pageReadsInternal = internalQuery({
+  args: { urls: v.array(v.string()), month: v.string() },
+  returns: v.object({
+    rows: v.array(v.object({ url: v.string(), landedUrl: v.string(), read: v.boolean(), words: v.number(), text: v.string(), cut: v.boolean() })),
+    checked: v.number(),
+  }),
+  handler: async (ctx, args) => {
+    const rows = [];
+    const budget = readBudget();
+    let checked = 0;
+    for (const url of args.urls.slice(0, LOOKUP_MOST)) {
+      if (budget.spent()) break;
+      const row = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+      budget.add(row);
+      checked += 1;
+      if (row) rows.push({ url, landedUrl: row.landedUrl, read: row.status === "READ", words: row.words, text: row.text, cut: row.cut ?? false });
+    }
+    return { rows, checked };
+  },
+});
 
 /** The month a number of months before another, "2026-12" to "2026-10". */
 export function monthsBefore(month: string, count: number): string {
@@ -73,15 +117,18 @@ export const clearOldLandings = internalMutation({
   },
 });
 
+/** A page read whole can be most of a row's 1 MB, and one change may read 16. */
+const READS_CLEARED = 10;
+
 /** Pages read more than two months back, cleared a part at a time after each month's reading. */
 export const clearOldReads = internalMutation({
   args: { month: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
     const before = monthsBefore(args.month, READS_KEPT_MONTHS);
-    const old = await ctx.db.query("topicPageReads").withIndex("by_month_read", (q) => q.lt("month", before)).take(100);
+    const old = await ctx.db.query("topicPageReads").withIndex("by_month_read", (q) => q.lt("month", before)).take(READS_CLEARED);
     for (const row of old) await ctx.db.delete(row._id);
-    if (old.length === 100) await ctx.scheduler.runAfter(0, internal.topicPages.clearOldReads, args);
+    if (old.length === READS_CLEARED) await ctx.scheduler.runAfter(0, internal.topicPages.clearOldReads, args);
     return null;
   },
 });

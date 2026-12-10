@@ -10,33 +10,24 @@ import { ask, type AskRun } from "./insightsAsk";
 import type { TeamMember } from "./insightsTeam";
 import { failureSummary } from "./roleRuns";
 import { briefFor } from "./utils/insightBriefs";
-import { factsByKey, type Fact } from "./utils/insightFacts";
 import { GROUND_RULES } from "./utils/insightTeam";
-import { WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, askedAgain, isBusy, type LineFault } from "./utils/topicalAuthority";
-import { MEND_FORMAT, betterLines, checkMend, mendPrompt } from "./utils/topicalAuthorityWords";
-import { GROUP_FORMAT, checkGroupAdvice, groupFacts, groupPrompt, mendGroupAdvice, type GroupAdvice, type GroupChecked, type GroupFacts, type GroupTopic } from "./utils/topicGroupAdvice";
+import { WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, isBusy } from "./utils/topicalAuthority";
+import { SAY_AGAIN_FORMAT, pageChecksFormat, readPageChecks, sayAgainPrompt, withSaid, type CheckedKind, type PageCheck } from "./utils/topicPageChecks";
 
 /**
- * The Topical Authority specialist's words (topical-authority-agent-2026-12-06.md), written the eye's way since 8
- * December 2026 (topical-authority-cheap-plan-2026-12-08.md): code finds the facts and builds each outline, and the
- * specialist writes only the words, from that short list and the global wiki's pages on topical authority. Every figure
- * is named by its key and checked. A line at fault is asked for again on its own, never the whole answer, unless the
- * answer's shape broke.
- *
- * Since 9 December 2026 it writes only What to do for each group of topics (`writeGroupAdvice`), with the monthly build
- * (`topicAdviceRun.ts`). The briefs for a topic's page went with the topic pages that day.
+ * What the Topical Authority specialist writes (topical-authority-agent-2026-12-06.md): since 10 December 2026, only the yes or
+ * no checks made on a page, from the global wiki's pages on topical authority. Jev answers them on the pages themselves, and code
+ * words each What to do from the answers (`topicAdviceRun.ts`). Until then it wrote each group's What to do itself, and asked a
+ * shop for pages it had.
  */
 
 /** How long it may think, and how much it may write: thinking was most of a structure review's cost (26 November). */
 const THINKING = "LOW";
-/** A group's What to do, in one answer. */
-const ADVICE_TOKENS = 16_000;
-/** Lines asked for again: a few lines, written short. */
-const MEND_TOKENS = 12_000;
-/** An answer whose shape broke is asked for again whole once; lines at fault are asked for again twice at most. */
-const WHOLE_AGAIN = 1;
-const MENDS = 2;
-/** An ask with less time than this left in its step isn't started: it waits for the next run. */
+const CHECKS_TOKENS = 16_000;
+/** The longest the checks may take, and their lines at fault asked for again. */
+const CHECKS_MS = 3.5 * 60 * 1000;
+const AGAIN_MS = 1.5 * 60 * 1000;
+/** An ask with less time than this left in its step isn't started: it waits for the next. */
 const LEAST_ASK_MS = 45 * 1000;
 
 export type Line = (heading: string, detail: string, failed?: boolean) => Promise<void>;
@@ -96,80 +87,35 @@ export async function writerOf(ctx: ActionCtx, member: TeamMember, companyId: Id
   return { ...member, requestedModelId: modelId };
 }
 
-/** How long each ask may take, and when the step must be done: a Convex action stops at ten minutes. */
-export type Timing = { firstMs: number; againMs: number; mendMs: number; deadline: number };
-
-/** An ask's time, or null when the step hasn't enough left for one. */
-function timeFor(timing: Timing, ms: number): number | null {
-  const left = Math.min(ms, timing.deadline - Date.now());
-  return left >= LEAST_ASK_MS ? left : null;
-}
-
-export type Written<T> = { value: T | null; faults: string[]; busy?: boolean; asks: number };
-
 /**
- * One group's What to do (`utils/topicGroupAdvice.ts`): the short list code found, and the wiki, asked once. An answer
- * missing a step is asked for again whole, once, without the wiki. Then only its lines at fault are asked for again,
- * each with its faults and the figures it may name, twice at most, and a line's new words are kept only where they
- * break fewer rules. Busy when the AI was too busy to give a first answer.
+ * The yes or no checks made on a page (`utils/topicPageChecks.ts`), written once from the wiki for shops or for businesses that
+ * sell their work. Advice that breaks a rule is asked for again on its own, once, and a check still at fault is left out. Null
+ * where too few hold; `busy` when the AI was too busy to answer, and `late` when the step hasn't the time left to ask.
  */
-export async function writeGroupAdvice(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, input: { facts: GroupFacts; picks: readonly GroupTopic[] }, line: Line, timing: Timing): Promise<Written<GroupAdvice>> {
-  const { facts, picks } = input;
-  const heldList = groupFacts(facts, picks);
-  const held = factsByKey(heldList);
-  const prompt = groupPrompt(facts, picks, heldList);
-  const check = (answer: unknown) => checkGroupAdvice(answer, facts, picks, held);
-  const what = `What to do in ${facts.group}`;
-  await line("What it's written from", `${heldList.length} figures and ${picks.length} topics in ${prompt.length} characters, with ${system.chars} characters from the global wiki.`);
-  let best: GroupChecked | null = null;
-  let asks = 0;
-  let why = "No answer came back.";
-  for (let attempt = 0; attempt <= WHOLE_AGAIN && (best === null || best.whole.length > 0); attempt += 1) {
-    const limitMs = timeFor(timing, attempt === 0 ? timing.firstMs : timing.againMs);
-    if (limitMs === null) break;
-    try {
-      asks += 1;
-      const answer = await ask(ctx, run, writer, attempt === 0 ? what : `${what}, try ${attempt + 1}`, attempt === 0 ? system(GROUP_FORMAT) : system.bare(GROUP_FORMAT), attempt === 0 ? prompt : askedAgain(prompt, best?.whole ?? [why]), limitMs, undefined, false, THINKING, ADVICE_TOKENS);
-      const checked = check(answer);
-      if (checked.advice && (!best?.advice || checked.whole.length < best.whole.length || (checked.whole.length === best.whole.length && checked.faults.length < best.faults.length))) best = checked;
-      else if (!best) best = checked;
-    } catch (error) {
-      why = failureSummary(error);
-      if (isBusy(error)) {
-        if (!best?.advice) return { value: null, faults: [why], busy: true, asks };
-        break;
+export async function writePageChecks(ctx: ActionCtx, run: AskRun, member: TeamMember, kind: CheckedKind, line: Line, deadline: number): Promise<{ checks: PageCheck[] | null; busy?: boolean; late?: boolean }> {
+  const left = (most: number) => { const ms = Math.min(most, deadline - Date.now()); return ms >= LEAST_ASK_MS ? ms : null; };
+  if (left(CHECKS_MS) === null) return { checks: null, late: true };
+  const what = `What to check on a page of ${kind === "SHOP" ? "a shop" : "a business that sells its work"}`;
+  try {
+    const system = await systemFor(ctx, member, line);
+    const writer = await writerOf(ctx, member, run.companyId, line);
+    const limitMs = left(CHECKS_MS);
+    if (limitMs === null) return { checks: null, late: true };
+    let answer = await ask(ctx, run, writer, what, system(pageChecksFormat(kind)), "Write the checks.", limitMs, undefined, false, THINKING, CHECKS_TOKENS);
+    let read = readPageChecks(answer, kind);
+    const againMs = left(AGAIN_MS);
+    if (read.lines.length && againMs !== null) {
+      try {
+        answer = withSaid(answer, await ask(ctx, run, writer, `${what}, lines at fault`, system.bare(SAY_AGAIN_FORMAT), sayAgainPrompt(read.lines), againMs, undefined, false, THINKING, CHECKS_TOKENS));
+        read = readPageChecks(answer, kind);
+      } catch (error) {
+        await line("Lines at fault not written again", failureSummary(error), true);
       }
     }
-  }
-  if (!best?.advice || !best.raw) return { value: null, faults: best?.faults.length ? best.faults : [why], asks };
-  let mended: GroupChecked = best;
-  for (let round = 0; round < MENDS && mended.raw && mended.lines.length > 0; round += 1) {
-    const raw = mended.raw;
-    const fixed = await mendLines(ctx, run, writer, system, `${what}, lines at fault${round ? `, try ${round + 1}` : ""}`, mended.lines, heldList, held, timing, line, (fixes) => check(mendGroupAdvice(raw, fixes)).lines);
-    asks += fixed.asked ? 1 : 0;
-    if (!fixed.kept.size) break;
-    mended = check(mendGroupAdvice(raw, fixed.kept));
-  }
-  return { value: mended.advice, faults: mended.faults, asks };
-}
-
-/**
- * The lines at fault asked for again on their own, with their faults and the figures they may name: the new words kept,
- * by where they go, only where they break fewer rules (`linesAfter` checks a try's lines in place).
- */
-async function mendLines(ctx: ActionCtx, run: AskRun, writer: TeamMember, system: System, what: string, lines: readonly LineFault[], given: readonly Fact[], held: ReadonlyMap<string, Fact>, timing: Timing, line: Line, linesAfter: (fixes: ReadonlyMap<string, string>) => LineFault[]): Promise<{ kept: Map<string, string>; asked: boolean }> {
-  const limitMs = timeFor(timing, timing.mendMs);
-  if (limitMs === null) return { kept: new Map(), asked: false };
-  const { prompt, ids } = mendPrompt(lines, given, held);
-  let fixes: Map<string, string>;
-  try {
-    const answer = await ask(ctx, run, writer, what, system.bare(MEND_FORMAT), prompt, limitMs, undefined, false, THINKING, MEND_TOKENS);
-    fixes = checkMend(answer, ids);
+    await line(what, `${read.checks?.length ?? 0} checks: ${(read.checks ?? []).map((check) => check.key).join(", ") || "too few held to use"}.${read.faults.length ? ` Left out: ${read.faults.slice(0, 10).join(" ")}` : ""}`, !read.checks);
+    return { checks: read.checks };
   } catch (error) {
-    await line("Lines at fault not written again", failureSummary(error), true);
-    return { kept: new Map(), asked: true };
+    await line("The checks couldn't be written", failureSummary(error), true);
+    return { checks: null, ...(isBusy(error) ? { busy: true } : {}) };
   }
-  const kept = betterLines(lines, linesAfter(fixes), fixes);
-  await line("Lines at fault written again", `${kept.size} of the ${ids.size} lines asked for again now break fewer rules, in ${prompt.length} characters.`, kept.size < ids.size);
-  return { kept, asked: true };
 }

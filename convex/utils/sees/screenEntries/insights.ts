@@ -42,6 +42,7 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
       "the four boxes: topics, topics it ranks in, topics it covers best and pages that rank",
       "the map: each topic group and how much of it the website covers against the best tracked website",
       "the topics it misses: the searches a month it has no page ranking for",
+      "What to do: the headings of the steps for every page (`whatToDo`), where there are any. Advice never goes against them",
     ],
     never: TOPICS_NEVER,
   },
@@ -56,7 +57,10 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
     writer: "INSIGHTS_TOPICAL_AUTHORITY",
     source: "market",
     about: "one group of topics on a website's topic map: each topic in it, its share of the keywords and who leads",
-    parts: ["the group's topics: its share of each one's keywords, the leader's share and the searches it misses"],
+    parts: [
+      "the group's topics: its share of each one's keywords, the leader's share and the searches it misses",
+      "What to do: the headings of the group's steps (`whatToDo`), where there are any. Advice never goes against them, such as asking for a new page where a step names one to change",
+    ],
     never: TOPICS_NEVER,
   },
 

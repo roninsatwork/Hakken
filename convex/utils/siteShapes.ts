@@ -425,10 +425,10 @@ export const runReportFields = {
     /** Of its cost, what was bought on every run as the everyday check, rather than on its own cadence. */
     everyRunCostUsd: v.optional(v.number()),
     /**
-     * Of its cost, what was bought for the company's competitors, and of that
-     * its lists' first pages: what the estimate prices under today's rules
-     * (finish-off plan, item 15). Absent from a report worked out before
-     * 2026-10-05.
+     * Of its cost, what was bought for the company's competitors: what the
+     * estimate prices under today's rules (finish-off plan, item 15). Absent
+     * from a report worked out before 2026-10-05. Their lists' first pages
+     * were kept apart until 2026-12-10, and older reports still hold it.
      */
     trackedCostUsd: v.optional(v.number()),
     trackedFirstPageCostUsd: v.optional(v.number()),

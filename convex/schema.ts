@@ -388,6 +388,8 @@ export default defineSchema({
     locationLabel: v.optional(v.string()),
     /** Where it trades, as Google's codes (`gbr`) in the order added: set on the Market page, kept ready in Search Console (search-console-plan.md §16). */
     searchConsoleCountries: v.optional(v.array(v.string())),
+    /** When its key topics last changed: the last change is the one that sorts its keywords again (`keyTopics.ts`). */
+    keyTopicsChangedAt: v.optional(v.number()),
     searchConsoleCountriesBy: v.optional(v.string()), // Auto Setup's choice, until a person changes it (auto-setup-plan.md).
     /**
      * Whether this company owns the site or is watching somebody else's.

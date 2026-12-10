@@ -4,7 +4,7 @@
  * (docs/plans/active/usage-credits-plan.md). Pure: no database.
  */
 
-export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "questionChecks" | "brandRadar" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps" | "autoClassify" | "autoSetup";
+export type CreditKind = "rankings" | "aiAnswers" | "aiQuestions" | "questionChecks" | "brandRadar" | "keywordResearch" | "siteAudit" | "backlinks" | "assistant" | "taskAlerts" | "taskReports" | "taskResearch" | "sees" | "chatApps" | "autoClassify" | "autoSetup" | "keyTopics";
 
 export type CreditPrice = { credits: number; per: number };
 
@@ -64,6 +64,10 @@ export const DEFAULT_CREDIT_PRICES: Record<CreditKind, CreditPrice> = {
   // 5 December 2026: "adding a website only fills that website"). Twenty credits a website, a placeholder until the
   // cost audit: a run reads up to 25 pages and asks the model a few times, which costs cents.
   autoSetup: { credits: 20, per: 1 },
+  // A press of Add topics from your website, or Suggest what it covers, on a website's Key topics in Settings (Anthony, 10
+  // December 2026): one answer from a list of its own pages. Two credits, as an Ask Hakken question, a placeholder until
+  // the cost audit.
+  keyTopics: { credits: 2, per: 1 },
 };
 
 /**
@@ -320,6 +324,7 @@ export function sectionOfWork(kind: CreditKind, screen?: string): CreditSection 
     // A website's Classifications are set in Settings, which is no section of the menu.
     case "autoClassify":
     case "autoSetup":
+    case "keyTopics":
       return null;
   }
 }

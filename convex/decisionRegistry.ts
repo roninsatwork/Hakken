@@ -1,6 +1,7 @@
 import type { DecisionAnswer, DecisionMode, DecisionStakes } from "./decisionService";
 import type { TypesafeAnswer, TypesafeQuestion } from "./typesafeProviderService";
 import { AUTO_CLASSIFY_DECISION, GROUP_LABELS } from "./utils/autoClassify";
+import { FITS_NONE } from "./utils/keyTopics";
 
 /**
  * Every Decision the platform can make, declared here and nowhere else.
@@ -36,6 +37,10 @@ export type DecisionDefinition = {
   defaultMode: DecisionMode;
   /** The question exactly as TypeSafe receives it. */
   question: TypesafeQuestion;
+  /** A pick-one asked with more answers than these, which each call brings (`DecisionRequest.options`): a website's pages. */
+  takesOptions?: boolean;
+  /** A yes or no whose question each call brings (`DecisionRequest.asks`): a check the specialist wrote from the wiki. */
+  takesQuestion?: boolean;
   /**
    * What acting on this answer means, in plain words for the audit trail
    * ("skipped the email as a newsletter"), or null when the answer changes
@@ -763,18 +768,101 @@ export const DECISIONS: readonly DecisionDefinition[] = [
       instructions: {
         task: "Decide whether this topic is something the business sells, something its buyers read about, or nothing to do with it.",
         context:
-          "`business` is the website the report is for, and `does` says what it sells. `topic.name` is made from the topic's most searched keyword, so its words can read oddly: judge by `topic.searches`, the searches people type into Google. `topic.pages` are the pages that rank for them, on the business's website or on other businesses like it.",
+          "`business` is the website the report is for, and `does` says what it sells. `topic.name` is made from the topic's most searched keyword, so its words can read oddly: judge by `topic.searches`, the searches people type into Google. `topic.pages` are the pages that rank for them, on the business's website or on other businesses like it. `topic.ownPages` are the pages of the business's own website closest to these searches, which may not rank, and `topic.ownProducts` is how many single products it sells that are the thing searched for.",
         guidance:
-          "Judge what the people typing these searches want. The pages help tell: an address such as /work/ or /case-study/ is a project done for a client, so a search that finds it is usually for that client by name and is outside. A list of another trade's best websites ranks for searches for that trade, such as architects, which are outside unless the searches ask for a website for that trade. A search to hire someone for a kind of work `does` names is sells, even where no page of the business ranks for it.",
+          "Judge what the people typing these searches want. The pages help tell: an address such as /work/ or /case-study/ is a project done for a client, so a search that finds it is usually for that client by name and is outside. A list of another trade's best websites ranks for searches for that trade, such as architects, which are outside unless the searches ask for a website for that trade. A search to hire someone for a kind of work `does` names is sells, even where no page of the business ranks for it. Where the business is a shop, a search that names a thing it sells, in any size, finish, make or short form such as \"hinges\", is sells: people type it to buy one. `does` is short, so what `topic.ownPages` and `topic.ownProducts` show it sells counts as much.",
       },
       criteria: {
-        sells: "Someone typing these searches may hire or pay a business like this one for that work: they look for a company, a service, a price or someone to do it, and `does` covers it.",
-        reads: "The searches are to learn about a subject close to what the business sells: a meaning, a guide, a comparison or a how-to. The person isn't looking to hire anyone.",
-        outside: "The searches are for another company, product or person by name, for a trade or a subject the business has nothing to do with, or for a job.",
+        sells: "Someone typing these searches may buy that thing from a business like this one, or hire or pay it for that work: they look for a product, a company, a service, a price or someone to do it, and the business sells it.",
+        reads: "The searches are to learn about a subject close to what the business sells: a meaning, a guide, a comparison, a repair or a how-to. The person isn't looking to buy or hire.",
+        outside: "The searches are for another company or person by name, for a kind of product, a trade or a subject the business has nothing to do with, or for a job.",
         other: "There is not enough here to tell.",
       },
     },
     describeAction: (answer) => (answer.kind === "pick-one" && answer.choice === "outside" ? "left a topic out of the report as nothing to do with the business" : null),
+  },
+  {
+    // Topical Authority's groups since 10 December 2026: the website's key topics, from Settings (`topicKeySort.ts`). Groups
+    // made from the words keywords share gave an agency Digital, Shopify and Other, and no Marketing.
+    key: "insights.key-topic",
+    name: "Which key topic is this?",
+    copyKey: "insightsKeyTopic",
+    usedIn: "seo",
+    // It puts a group of keywords under one heading of a monthly report. Nothing is sent, charged or refused on it.
+    stakes: "LOW",
+    defaultMode: "OFF",
+    takesOptions: true,
+    question: {
+      type: "choice",
+      instructions: {
+        task: "Pick which of the business's own topics these Google searches belong in.",
+        context: "`business.address` is the website and `business.does` says what it does. `keywords.searches` are searches people type that mean much the same thing, the most typed first. `keywords.page` is the page that ranks for the most of them, on the business's website or on another like it. Each answer is one of the business's topics, with what it covers.",
+        guidance:
+          "Judge by what the searches are about, not by words they happen to share. A search to hire or buy, a question, a guide, a tool, a make or a method all belong in the topic whose work or products they are about. Where two topics would do, pick the one for this exact thing over a wider one. The thing wanted decides it before what it's made of or made with: a brass door handle belongs with door handles, not with brass.",
+      },
+      criteria: {
+        [FITS_NONE]: "The searches are for another company, website or person by name, or about something that is part of none of these topics.",
+        other: "What the searches are about can't be told from their words or the page.",
+      },
+    },
+    describeAction: (answer) => (answer.kind === "pick-one" && answer.choice === FITS_NONE ? "left a group of keywords out of the report, as it fits none of the website's key topics" : null),
+  },
+  {
+    // What to do's pages (topical-authority-points-plan-2026-12-09.md, step 2): the writer asked a shop for pages it has.
+    key: "insights.topic-page",
+    name: "Which page is for this topic?",
+    copyKey: "insightsTopicPage",
+    usedIn: "seo",
+    // It picks the page a monthly report's advice names. Nothing is sent, charged or refused on it.
+    stakes: "LOW",
+    defaultMode: "OFF",
+    takesOptions: true,
+    question: {
+      type: "choice",
+      instructions: {
+        task: "Pick the page of the business's own website that people typing these searches into Google should land on.",
+        context: "`business.address` is the website and `business.does` says what it sells. `searches` are searches people type that mean much the same thing, the most typed first. Each answer that starts with / is a page of the website, with its title where known.",
+        guidance:
+          "Pick the page that sells the thing or the work searched for, whatever words it uses for it: a page may have another name for the same thing. Where no page is for exactly that, pick the page for the range or the service it is part of. Where two pages would do, pick the one for this thing and not for something wider. A page for another kind of thing is wrong even where it shares words, such as cupboard handles for door handles, or one finish or make for a search that names another.",
+      },
+      criteria: {
+        "new-page": "The business sells this thing or does this work, and none of the pages is for it or for the range or service it is part of.",
+        "not-sold": "The searches are for another company, shop or person by name, or for something this business doesn't sell or do.",
+        other: "There is not enough here to tell.",
+      },
+    },
+    describeAction: () => null,
+  },
+  {
+    key: "insights.topic-search",
+    name: "Does this search belong on this page?",
+    copyKey: "insightsTopicSearch",
+    usedIn: "seo",
+    stakes: "LOW",
+    defaultMode: "OFF",
+    question: {
+      type: "noul",
+      instructions: {
+        task: "Decide whether someone typing `search` into Google would find what they want on `page`.",
+        context: "`business.address` is a website and `business.does` says what it sells. `page` is one of its pages, by its address and its title where known. `search` is what someone typed.",
+        yes: "The page is for the thing or the work they want, or for the range or service it is part of.",
+        no: "They want another kind of thing, another finish or make than the page is for, or another company, shop or person by name.",
+      },
+    },
+    describeAction: (answer) => (answer.kind === "yes-no" && !answer.yes ? "left a search out of a What to do step" : null),
+  },
+  {
+    // What to do's checks on a whole page (`utils/topicPageChecks.ts`): what a tracked website's page has and the website's own
+    // plainly hasn't. In 294 answers marked by hand on 10 December 2026, nothing Jev called missing was there.
+    key: "insights.page-check",
+    name: "Does this page have what it should?",
+    copyKey: "insightsPageCheck",
+    usedIn: "seo",
+    stakes: "LOW",
+    defaultMode: "OFF",
+    takesQuestion: true,
+    question: { type: "noul", instructions: { question: "Does `text` have what a page like it should have?", guidance: "Each call brings its own check in place of this one." } },
+    describeAction: () => null,
   },
   // What Hakken sees (sees-findings-in-code-plan-2026-10-31.md, phases 2, 4 and 5; Anthony: "Ok let's make a plan
   // here, as you suggested and with jev"). Code finds; these are the common-sense calls in between. Each acts on

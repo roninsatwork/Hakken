@@ -55,6 +55,8 @@ describe("an Insights agent's brief", () => {
     const strategy = fixedRulesFor("INSIGHTS_HEAD_OF_STRATEGY").map((rule) => rule.text);
     expect(strategy).toEqual(expect.arrayContaining([GROUND_RULES, FINDINGS_FORMAT, STRATEGY_FORMAT]));
     for (const text of strategy) expect(text).not.toContain("Connect findings that share one cause");
+    // Both write a key topic's What to do: the specialist finds, the Head of Strategy words it.
+    for (const role of ["INSIGHTS_HEAD_OF_STRATEGY", "INSIGHTS_TOPICAL_AUTHORITY"] as const) expect(fixedRulesFor(role).map((rule) => rule.part)).toContain("topicSteps");
     expect(fixedRulesFor("INSIGHTS_EDITOR").map((rule) => rule.part)).toEqual(["editor"]);
     expect(fixedRulesFor("INSIGHTS_CONVERSION").map((rule) => rule.part)).toContain("review");
   });

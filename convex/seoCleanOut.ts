@@ -4,11 +4,9 @@ import { internalAction, internalMutation, internalQuery, type ActionCtx, type M
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { BACKLINK_LIST_OPERATION_ID } from "./dataForSeoLinkOperations";
-import { KEYWORD_LIST_OPERATION_ID } from "./dataForSeoKeywordListOperations";
 import { DISCOVERY_OPERATION_ID } from "./siteDiscovery";
 import { dropCopies } from "./siteListCopies";
 import { requestSiteRebuild } from "./siteRankings";
-import { sentOffset } from "./sitePagedLists";
 import { anyCompanyOwns } from "./utils/websitePairing";
 import { competitorOnlyWebsites } from "./websites";
 import { readLinkChanges } from "./siteLinkWeeks";
@@ -20,11 +18,11 @@ import { readLinkChanges } from "./siteLinkWeeks";
  * platform, not just those we added today").
  *
  * A competitor — a website no company holds as its own — keeps its link
- * totals, its linking websites, its keyword totals and its top 1,000
- * keywords (items 6 and 6b). Removed: its crawls, their pages and broken
+ * totals, its linking websites, its keyword totals and its keywords (items 6
+ * and 6b; those past its top 1,000 were cleared too until 2026-12-10, when it
+ * began to keep as many as the website it's compared with). Removed: its crawls, their pages and broken
  * links, and the crawl's figures on each day's summary; every other link list (every link, one per site, broken links,
- * gained and lost, link words, linking servers); its keywords past the top
- * 1,000; and "who competes with it". A website any company owns is never
+ * gained and lost, link words, linking servers); and "who competes with it". A website any company owns is never
  * touched, even where another company watches it as a competitor.
  *
  * What DataForSEO was paid is kept: the calls (`seoDataPulls`) are the cost
@@ -34,9 +32,6 @@ import { readLinkChanges } from "./siteLinkWeeks";
  * then `go: true`. A page of rows a step, in runs that hand on to the next
  * before an action's ten minutes. Safe to run again.
  */
-
-/** A competitor's keywords kept: the top 1,000 by estimated visits, as its list is now bought (item 6b). */
-export const COMPETITOR_KEYWORDS_KEPT = 1_000;
 
 /** The link lists a competitor no longer has: everything but the totals and the linking websites. */
 const DROPPED_LINK_OPERATIONS = [
@@ -67,8 +62,6 @@ const TASKS = [
   "linkDays",
   "linkCopy",
   "metrics",
-  "keywordPages",
-  "keywordRanks",
   "discovery",
 ] as const;
 type Task = (typeof TASKS)[number];
@@ -167,10 +160,6 @@ export const cleanStep = internalMutation({
       }
       case "metrics":
         return await metricsStep(ctx, site, args.go, args.cursor, args.mark);
-      case "keywordPages":
-        return await keywordPagesStep(ctx, site, args.go, args.cursor, args.mark);
-      case "keywordRanks":
-        return await keywordRanksStep(ctx, site, args.go, args.cursor, args.mark);
       case "discovery":
         return await discoveryStep(ctx, site, args.go, args.mark);
     }
@@ -194,60 +183,6 @@ async function metricsStep(ctx: MutationCtx, site: Id<"websites">, go: boolean, 
   // This operation done: the next from the start, until none is left.
   const next = mark.seen + 1;
   return { found: page.page.length, continueCursor: "", isDone: next >= operations.length, mark: { ...mark, seen: next } };
-}
-
-/**
- * The keyword list's pages past the top 1,000: each such page's positions,
- * search features and page figures. A page at a time; a page with more rows
- * than a step removes is come back to.
- */
-async function keywordPagesStep(ctx: MutationCtx, site: Id<"websites">, go: boolean, cursor: string | null, mark: Mark): Promise<Step> {
-  const page = await ctx.db
-    .query("seoDataPulls")
-    .withIndex("by_website_operation_submitted", (q) => q.eq("websiteId", site).eq("operationId", KEYWORD_LIST_OPERATION_ID))
-    .paginate({ cursor, numItems: 1 });
-  const pull = page.page[0];
-  if (!pull || sentOffset(pull.taskArgsJson) < COMPETITOR_KEYWORDS_KEPT) {
-    return { found: 0, continueCursor: page.continueCursor, isDone: page.isDone, mark };
-  }
-  const features = await ctx.db.query("siteKeywordFeatures").withIndex("by_pull", (q) => q.eq("pullId", pull._id)).take(ROWS_PER_STEP);
-  const figures = await ctx.db.query("seoWebsiteMetrics").withIndex("by_pull", (q) => q.eq("pullId", pull._id)).take(ROWS_PER_STEP);
-  const rows = [...features, ...figures];
-  if (!go) return { found: rows.length, continueCursor: page.continueCursor, isDone: page.isDone, mark };
-  for (const row of rows) await ctx.db.delete(row._id);
-  const more = features.length === ROWS_PER_STEP || figures.length === ROWS_PER_STEP;
-  // More of this page's rows left: the same page again; otherwise on.
-  return more
-    ? { found: rows.length, continueCursor: cursor ?? "", isDone: false, mark }
-    : { found: rows.length, continueCursor: page.continueCursor, isDone: page.isDone, mark };
-}
-
-/**
- * The keywords a competitor ranks for past its top 1,000 by estimated visits,
- * in each place: read most visits first, place by place, counting as it goes.
- * The places touched are rebuilt after.
- */
-async function keywordRanksStep(ctx: MutationCtx, site: Id<"websites">, go: boolean, cursor: string | null, mark: Mark): Promise<Step> {
-  const page = await ctx.db
-    .query("siteKeywordRanks")
-    .withIndex("by_site_traffic", (q) => q.eq("websiteId", site))
-    .order("desc")
-    .paginate({ cursor, numItems: ROWS_PER_STEP });
-  let { location, seen } = mark;
-  const locations = new Set(mark.locations);
-  let found = 0;
-  for (const row of page.page) {
-    if (row.locationCode !== location) {
-      location = row.locationCode;
-      seen = 0;
-    }
-    seen += 1;
-    if (seen <= COMPETITOR_KEYWORDS_KEPT) continue;
-    found += 1;
-    locations.add(row.locationCode);
-    if (go) await ctx.db.delete(row._id);
-  }
-  return { found, continueCursor: page.continueCursor, isDone: page.isDone, mark: { location, seen, locations: [...locations] } };
 }
 
 /** "Who competes with it", found for each company watching the competitor: one hold a step. */
@@ -289,8 +224,6 @@ const LABELS: Record<Task, string> = {
   linkDays: "links gained and lost, by day",
   linkCopy: "every link's screen copy",
   metrics: "daily figures of the dropped lists",
-  keywordPages: "keyword rows from pages past the top 1,000",
-  keywordRanks: "keywords past the top 1,000",
   discovery: "\"who competes with it\" rows",
 };
 

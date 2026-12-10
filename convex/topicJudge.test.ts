@@ -5,6 +5,7 @@ import type { ActionCtx } from "./_generated/server";
 import type { TypesafeAskResult } from "./typesafeProviderService";
 import { judgeDoubts, judgeFits, prepareTopicJudge } from "./topicJudge";
 import type { Doubt } from "./utils/topicRules";
+import { NOTHING_OWN } from "./utils/topicOwnPages";
 
 /**
  * Jev asked only about the keywords the rules can't place (topical-authority-cheap-plan-2026-12-08.md, "Sort by rules
@@ -91,9 +92,9 @@ describe("asking Jev about doubtful keywords", () => {
 describe("asking Jev whether the business sells each topic", () => {
   const KEY = "insights.topic-fit";
   const topics = [
-    { key: "boilers", name: "Boiler repair", searches: ["boiler repair"], pages: [{ website: "plumbs.example", page: "/boilers/" }] },
-    { key: "app-land", name: "App land", searches: ["app land"], pages: [{ website: "rival.example", page: "/work/land-app/" }] },
-    { key: "flaky", name: "Flaky", searches: ["flaky"], pages: [] },
+    { key: "boilers", name: "Boiler repair", searches: ["boiler repair"], pages: [{ website: "plumbs.example", page: "/boilers/" }], own: NOTHING_OWN, sold: false },
+    { key: "app-land", name: "App land", searches: ["app land"], pages: [{ website: "rival.example", page: "/work/land-app/" }], own: NOTHING_OWN, sold: false },
+    { key: "flaky", name: "Flaky", searches: ["flaky"], pages: [], own: NOTHING_OWN, sold: false },
   ];
   const answering = (choices: Record<string, string>) => vi.fn(async (request: { state: unknown }) => {
     const choice = choices[(request.state as { topic: { name: string } }).topic.name];
