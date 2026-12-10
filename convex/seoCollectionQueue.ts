@@ -761,9 +761,8 @@ export async function finishSeoCycle(
   // The website rebuilds asked for while it ran, waiting for its end: one each, now (dataforseo-cost-plan.md, B4).
   await ctx.scheduler.runAfter(0, internal.siteRankings.releaseHeldRebuilds, { cycleId });
   // A tracked site's first collection bought its figures alone, so own websites wait for their own day: sitemaps and
-  // Search Console sums (Anthony, 2026-10-05), and Topics sorted again for the month (`topicMap.afterCompanyCollection`). That
-  // was paused from 8 December 2026, when it cost $18.16 of AI a website, and switched on again on 10 December once rules, Jev and
-  // the agreed What to do had it at about $1.40 a map and 15 cents a key topic (Anthony: "Switch it on"; what-to-do-plan-2026-12-10.md).
+  // Search Console sums (Anthony, 2026-10-05), and Topics' monthly sort (`topicMap.afterCompanyCollection`): paused on 8 December
+  // 2026 at $18.16 a website, switched on again on 10 December at about $2.75 for Ronins (what-to-do-plan-2026-12-10.md).
   if (!(await ctx.db.get(cycleId))?.firstFor) {
     const after = [internal.sitemaps.readCycleSitemaps, internal.searchConsoleSettling.afterCompanyCollection, internal.topicMap.afterCompanyCollection];
     for (const next of after) await ctx.scheduler.runAfter(0, next, { cycleId });

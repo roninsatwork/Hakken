@@ -81,7 +81,7 @@ describe("Key topics", () => {
     render(as("ADMIN", <KeyTopicsPage />));
     fireEvent.click(await screen.findByRole("button", { name: "Remove Strategy" }));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("Strategy comes off your topics. Its keywords go into your other topics if they fit. The rest are left out of Topics Compared in Insights.")).toBeInTheDocument();
+    expect(within(dialog).getByText("Strategy comes off your topics. Its keywords go into your other topics if they fit. The rest are left out of Topics Compared.")).toBeInTheDocument();
     expect(calls.removeKeyTopic).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Remove the topic" }));
     await waitFor(() => expect(calls.removeKeyTopic).toHaveBeenCalledWith({ siteId: "site_1", topicId: "topic_6" }));

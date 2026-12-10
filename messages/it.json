@@ -24176,7 +24176,7 @@
       "remove": {
         "label": "Rimuovi {name}",
         "title": "Rimuovere questo argomento?",
-        "body": "{name} viene tolto dai tuoi argomenti. Le sue parole chiave passano agli altri argomenti, se sono adatte. Le altre restano fuori da Argomenti a confronto in Insights.",
+        "body": "{name} viene tolto dai tuoi argomenti. Le sue parole chiave passano agli altri argomenti, se sono adatte. Le altre restano fuori da Argomenti a confronto.",
         "last": "{name} è il tuo ultimo argomento. Il prossimo controllo mensile ne aggiunge di nuovi dal tuo sito.",
         "keep": "Tienilo",
         "confirm": "Rimuovi l'argomento",

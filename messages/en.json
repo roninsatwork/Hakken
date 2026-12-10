@@ -24176,7 +24176,7 @@
       "remove": {
         "label": "Remove {name}",
         "title": "Remove this topic?",
-        "body": "{name} comes off your topics. Its keywords go into your other topics if they fit. The rest are left out of Topics Compared in Insights.",
+        "body": "{name} comes off your topics. Its keywords go into your other topics if they fit. The rest are left out of Topics Compared.",
         "last": "{name} is your last topic. The next monthly check adds new ones from your website.",
         "keep": "Keep it",
         "confirm": "Remove the topic",
