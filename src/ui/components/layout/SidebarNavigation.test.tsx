@@ -493,6 +493,22 @@ describe("Insights' menu", () => {
     expect(topical.className).not.toContain(NAV_ACTIVE_TEXT);
   });
 
+  // Topical Maps second (Anthony, 10 December 2026: "make this the second menu option"), lit on any of its pages.
+  it("puts Topical Maps second, lit on a website's map", () => {
+    vi.mocked(usePathname).mockReturnValue("/app/insights/site_1/topical-maps/topic/mobile-apps");
+    render(<SidebarNavigation />);
+
+    const reports = screen.getByRole("link", { name: "Reports" });
+    const maps = screen.getByRole("link", { name: "topicalMaps" });
+    const topical = screen.getByRole("link", { name: "topicalAuthority" });
+    expect(maps).toHaveAttribute("href", "/app/insights/topical-maps");
+    expect(reports.compareDocumentPosition(maps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(maps.compareDocumentPosition(topical) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(maps.className).toContain(NAV_ACTIVE_TEXT);
+    expect(topical.className).not.toContain(NAV_ACTIVE_TEXT);
+    expect(reports.className).not.toContain(NAV_ACTIVE_TEXT);
+  });
+
   it("stays out of the menu while insights is switched off for the company", () => {
     useQueryMock.mockImplementation((ref: unknown) => {
       if (ref === "users:getMe") return { role: "USER", companyId: "company" };

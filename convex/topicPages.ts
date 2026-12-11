@@ -58,6 +58,44 @@ export const pageReadsInternal = internalQuery({
   },
 });
 
+/** Addresses a map looks up at once: a read row holds its page's words, up to 800KB, so a few dozen at a time. */
+export const MAP_READS_AT_ONCE = 40;
+
+/** Which of these addresses have a read saved this month, read or failed: a failed one isn't read again until next month. */
+export const readsHeldInternal = internalQuery({
+  args: { urls: v.array(v.string()), month: v.string() },
+  returns: v.array(v.string()),
+  handler: async (ctx, args) => {
+    const held: string[] = [];
+    for (const url of args.urls.slice(0, MAP_READS_AT_ONCE)) {
+      const row = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", args.month)).first();
+      if (row) held.push(url);
+    }
+    return held;
+  },
+});
+
+/**
+ * Each address's headings and the links in its words, from its newest read this month or last: what a topical map
+ * reads of a website's own pages (`siteAuditPageReads.ts`). Never the page's words.
+ */
+export const headingsAndLinksInternal = internalQuery({
+  args: { urls: v.array(v.string()), month: v.string() },
+  returns: v.array(v.object({ url: v.string(), landedUrl: v.string(), headings: v.array(v.object({ level: v.number(), text: v.string() })), links: v.array(v.object({ to: v.string(), words: v.string() })) })),
+  handler: async (ctx, args) => {
+    const rows = [];
+    for (const url of args.urls.slice(0, MAP_READS_AT_ONCE)) {
+      for (const month of [args.month, monthsBefore(args.month, 1)]) {
+        const row = await ctx.db.query("topicPageReads").withIndex("by_url_month", (q) => q.eq("url", url).eq("month", month)).first();
+        if (!row) continue;
+        if (row.status === "READ") rows.push({ url, landedUrl: row.landedUrl, headings: row.headings, links: row.links });
+        break;
+      }
+    }
+    return rows;
+  },
+});
+
 /** The month a number of months before another, "2026-12" to "2026-10". */
 export function monthsBefore(month: string, count: number): string {
   const [year, at] = month.split("-").map(Number) as [number, number];

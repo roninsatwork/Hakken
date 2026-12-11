@@ -9,6 +9,7 @@ import { holdProfileOf } from "./holdProfiles";
 import { foundTopicValidator, sellingKindValidator } from "./keyTopicsSchema";
 import { closeRoleRun } from "./roleRuns";
 import { requireMySite } from "./siteAccess";
+import { lastMapBuild, startMap } from "./topicalMaps";
 import { adminMutation, tenantQuery, type TenantMutationCtx, type TenantQueryCtx } from "./tenantFunctions";
 import { appError } from "./utils/appError";
 import { bothCover, COVERS_LENGTH, MOST_KEY_TOPICS, sameName, tidyCovers, tidyName, TOPIC_NAME_LENGTH } from "./utils/keyTopics";
@@ -377,6 +378,9 @@ export const sortIfSettled = internalMutation({
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold || hold.keyTopicsChangedAt !== args.changedAt) return null;
     await ctx.scheduler.runAfter(0, internal.topicKeySort.sortAgain, { companyWebsiteId: args.companyWebsiteId });
+    // A website with a topical map has it made again, asking only about the key topics added or changed
+    // (topical-maps-build-plan-2026-12-10.md, "How a map is made"). One with none waits for its monthly build.
+    if (await lastMapBuild(ctx, args.companyWebsiteId)) await startMap(ctx, args.companyWebsiteId, Date.now());
     return null;
   },
 });

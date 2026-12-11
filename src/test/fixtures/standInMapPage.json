@@ -1,0 +1,255 @@
+{
+ "host": "ronins.example",
+ "finishedAt": 1796104800000,
+ "month": "2026-12",
+ "topic": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "page": {
+  "key": "iphone-app-development",
+  "groupKey": "mobile-apps",
+  "parentKey": "mobile-apps",
+  "depth": 2,
+  "kind": "SELLS",
+  "name": "iPhone app development",
+  "status": "WRITE",
+  "volume": 1300,
+  "page": "/mobile-app-developers/",
+  "from": "HAKKEN",
+  "order": 1,
+  "searches": [
+   {
+    "search": "iphone app development",
+    "volume": 320
+   },
+   {
+    "search": "iphone app developers",
+    "volume": 260
+   },
+   {
+    "search": "ios app development company",
+    "volume": 210
+   },
+   {
+    "search": "ios app developers uk",
+    "volume": 140
+   },
+   {
+    "search": "ios app development london",
+    "volume": 110
+   },
+   {
+    "search": "iphone app development company",
+    "volume": 90
+   },
+   {
+    "search": "hire ios developer",
+    "volume": 70
+   },
+   {
+    "search": "swift app development",
+    "volume": 60
+   },
+   {
+    "search": "ios app agency",
+    "volume": 40
+   }
+  ],
+  "group": "Platforms",
+  "side": "SELLS",
+  "feeds": null,
+  "mainSearch": "iphone app development",
+  "month": "2027-06",
+  "shown": 0,
+  "place": null
+ },
+ "why": "People looking for someone to build an app often search for iPhone apps by name. Your Mobile apps page doesn't sell iPhone apps on their own.",
+ "searchConsole": true,
+ "searches": [
+  {
+   "search": "iphone app development",
+   "volume": 320,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "iphone app developers",
+   "volume": 260,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "ios app development company",
+   "volume": 210,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "ios app developers uk",
+   "volume": 140,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "ios app development london",
+   "volume": 110,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "iphone app development company",
+   "volume": 90,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "hire ios developer",
+   "volume": 70,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "swift app development",
+   "volume": 60,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "ios app agency",
+   "volume": 40,
+   "place": null,
+   "page": null
+  }
+ ],
+ "candidates": [
+  "/mobile-app-developers/",
+  "/app-developers-london/",
+  "/flutter-app-development/"
+ ],
+ "parent": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "under": [],
+ "setAt": null,
+ "brief": {
+  "who": "People ready to pay a team to build an iPhone app.",
+  "headings": [
+   "iPhone apps we build",
+   "How we build an iPhone app",
+   "What an iPhone app costs",
+   "iPhone first, or iPhone and Android",
+   "iPhone apps we've built",
+   "Questions people ask"
+  ],
+  "questions": [
+   "How much does it cost to make an iPhone app?",
+   "How long does it take to build an iOS app?",
+   "Do you need a Mac to make an iPhone app?"
+  ],
+  "words": [
+   "Swift",
+   "SwiftUI",
+   "App Store",
+   "TestFlight",
+   "iPad",
+   "Apple Watch"
+  ],
+  "proof": [
+   "An iPhone app you built, with what it did for the client.",
+   "Your prices, or the range most iPhone apps fall in."
+  ],
+  "change": [],
+  "writtenFor": "x"
+ },
+ "into": [
+  {
+   "from": "mobile-apps",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "MAIN"
+  },
+  {
+   "from": "how-much-does-an-iphone-app-cost",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "FEEDS"
+  },
+  {
+   "from": "how-to-get-an-app-on-the-app-store",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "FEEDS"
+  },
+  {
+   "from": "an-iphone-app-we-built",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "WORK"
+  },
+  {
+   "from": "native-or-cross-platform-apps",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "COMPARE"
+  },
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "COMPARE"
+  }
+ ],
+ "out": [
+  {
+   "from": "iphone-app-development",
+   "to": "mobile-apps",
+   "words": "mobile app developers",
+   "have": false,
+   "rule": "MAIN"
+  },
+  {
+   "from": "iphone-app-development",
+   "to": "how-much-does-an-iphone-app-cost",
+   "words": "how much does an iphone app cost",
+   "have": false,
+   "rule": "FEEDS"
+  },
+  {
+   "from": "iphone-app-development",
+   "to": "how-to-get-an-app-on-the-app-store",
+   "words": "how to get an app on the app store",
+   "have": false,
+   "rule": "FEEDS"
+  },
+  {
+   "from": "iphone-app-development",
+   "to": "an-iphone-app-we-built",
+   "words": "an iphone app we built",
+   "have": false,
+   "rule": "WORK"
+  },
+  {
+   "from": "iphone-app-development",
+   "to": "native-or-cross-platform-apps",
+   "words": "native or cross-platform apps",
+   "have": false,
+   "rule": "COMPARE"
+  },
+  {
+   "from": "iphone-app-development",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "COMPARE"
+  }
+ ],
+ "places": []
+}

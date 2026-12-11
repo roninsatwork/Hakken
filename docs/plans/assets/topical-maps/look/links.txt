@@ -1,0 +1,18 @@
+# Insights → Topical Maps → a key topic's links — the approved look (board "links" of docs/plans/assets/topical-maps/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Mobile apps
+  page-header: ‹the record's name›
+figures
+  figure: Links the map needs →
+  figure: You have →
+  figure: To add →
+chart-card: Links each page needs
+table: From | To | Link words | Status
+  table-bar: Every link on the map
+  table-controls
+    search: Find a page…
+    filter: Show
+  table-footer
+    select: Rows per page

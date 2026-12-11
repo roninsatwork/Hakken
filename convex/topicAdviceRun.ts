@@ -427,5 +427,7 @@ export async function finishBuild(ctx: ActionCtx, buildId: Id<"insightTopicBuild
   // On their own, so a fault in clearing up never fails a build that's done.
   await ctx.scheduler.runAfter(0, internal.topicPages.clearOldReads, { month: state.month });
   await ctx.scheduler.runAfter(0, internal.topicMap.clearOldBuilds, { companyWebsiteId: state.companyWebsiteId });
+  // The website's topical map is made again beside it, from this month's searches (topical-maps-build-plan-2026-12-10.md).
+  await ctx.scheduler.runAfter(0, internal.topicalMaps.startMapInternal, { companyWebsiteId: state.companyWebsiteId });
   return { ok: true, buildId };
 }

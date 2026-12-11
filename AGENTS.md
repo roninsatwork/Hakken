@@ -923,6 +923,12 @@ drifted from the app: "We cannot go through this with every agent").
   website, per day), never per run, and a run is judged alive by its last
   step, never its start (`convex/roleRuns.ts`). Never "fix" a stall with a
   retry the person sees. See `docs/plans/active/collection-progress-plan.md`.
+- **No hidden limits in Insights** (Anthony, 2026-12-11: "why these fuckign caps taht are hidden", "all the fuckign
+  time hidden"). A number that limits what's bought, read, given to an agent, kept or waited for is a named constant,
+  listed in its plan's "Every limit" section and put to him with a real example before it's built. A list at the end of
+  a long report doesn't count. `src/insights-limits-drift.test.ts` fails a limit in Insights code that no plan lists,
+  and a bare number in a `.take(…)` or `.slice(0, …)`. The 233 there the day it came in are frozen in
+  `scripts/insights-limits-allowlist.json`, which may shrink, never grow.
 - Preserve tenant isolation in Convex queries and mutations. Scope non-super-admin access by company.
 - A company's tracked Google searches and AI questions are its own
   (Anthony, 2026-09-25; `docs/plans/active/private-tracking-lists-plan.md`).

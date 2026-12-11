@@ -426,7 +426,7 @@ export function rowsReturnedIn(operationId: string, result: unknown): number | u
 
 /** The answer as it should be stored for this operation. */
 export function slimSeoResult(operationId: string, result: unknown): unknown {
-  if (operationId === "serp_google_organic" || operationId === "serp_google_top20") return fitSerpResult(result);
+  if (operationId === "serp_google_organic" || operationId === "serp_google_top20" || operationId === "serp_google_page_one") return fitSerpResult(result);
   if (operationId === "domain_ranked_keywords_list") return packRankedResult(result);
   const fields = LIST_FIELDS[operationId];
   if (fields) return packResult(result, fields);

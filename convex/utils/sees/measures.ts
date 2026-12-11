@@ -136,6 +136,25 @@ const COUNTS: Record<string, Measure> = {
   missingSearches: { words: "searches a month for keywords you miss", kind: "count" },
   keywordsRanked: { words: "keywords ranked for", kind: "count" },
   pageOneKeywords: { words: "keywords on Google's page one", kind: "count" },
+  // Topical Maps' own (own/insightsMaps.ts, 11 December 2026), in the Topical Maps screens' words.
+  mapPages: { words: "pages on the map", kind: "count" },
+  // A key topic's own map, beside the whole website's, and the pages under one page of it: the panel says "1 of the 5 pages
+  // on its map" and "8 of the 12 pages under this page", never "pages on the map" for either (Ronins' first press, 11
+  // December 2026).
+  topicMapPages: { words: "pages on its map", kind: "count" },
+  pagesUnder: { words: "pages under this page", kind: "count" },
+  pagesToWrite: { words: "pages to write", kind: "count" },
+  searchesToWrite: { words: "searches a month for pages to write", kind: "count" },
+  mapSearches: { words: "searches a month on the map", kind: "count" },
+  pageSearches: { words: "searches the page is for", kind: "count" },
+  // The full map's (topical-maps-full-map-plan-2026-12-11.md): a key topic's plan, its links, and a page's links.
+  pagesYouHave: { words: "pages you have", kind: "count" },
+  planPages: { words: "pages in your plan", kind: "count" },
+  planSearches: { words: "searches a month the plan reaches", kind: "count" },
+  mapLinks: { words: "links the map needs", kind: "count" },
+  linksToAdd: { words: "links to add", kind: "count" },
+  pageLinksIn: { words: "links to this page the map needs", kind: "count" },
+  pageLinksOut: { words: "links from this page the map needs", kind: "count" },
   // Bing Webmaster's own (own/bing.ts, ask-hakken-every-chart-page-plan-2026-11-03.md section 7): Bing set against Google,
   // its lists' churn, and its money pages. Last, and named for Bing alone, so no other table's main figure changes.
   searchClicks: { words: "clicks from Bing and Google", kind: "count" },

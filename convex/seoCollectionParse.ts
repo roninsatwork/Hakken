@@ -30,7 +30,7 @@ import {
   parseSeoResultFor,
   parseSerpPage,
 } from "./dataForSeoParsers";
-import { SEO_KEYWORD_CHECK_OPERATION, TOPIC_RESULTS_OPERATION } from "./dataForSeoRegistry";
+import { SEO_KEYWORD_CHECK_OPERATION, isInsightsResults } from "./dataForSeoRegistry";
 import { recordAnswer } from "./websiteTrackingStats";
 import { fileTopicPull } from "./topicResultsFiling";
 
@@ -229,9 +229,9 @@ async function fileSeoResult(ctx: ActionCtx, args: { pullId: Id<"seoDataPulls"> 
   }
 
   // A results page with an address Google hid is not filed: the earlier rankings stand (`refusedHiddenSerp`).
-  if ((pull.operationId === SEO_KEYWORD_CHECK_OPERATION || pull.operationId === TOPIC_RESULTS_OPERATION) && (await refusedHiddenSerp(ctx, args.pullId, pull.resultJson))) return null;
-  // A topic keyword's top 20, for Insights: the page only (`topicResultsFiling.ts`).
-  if (pull.operationId === TOPIC_RESULTS_OPERATION) return await fileTopicPull(ctx, args.pullId, pull);
+  if ((pull.operationId === SEO_KEYWORD_CHECK_OPERATION || isInsightsResults(pull.operationId)) && (await refusedHiddenSerp(ctx, args.pullId, pull.resultJson))) return null;
+  // A topic keyword's top 20, or a map search's first page, for Insights: the page only (`topicResultsFiling.ts`).
+  if (isInsightsResults(pull.operationId)) return await fileTopicPull(ctx, args.pullId, pull);
 
   // Discovery is about one website and returns many others, so it is filed
   // as suggestions against the company's hold rather than as metrics.

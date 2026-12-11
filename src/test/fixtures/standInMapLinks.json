@@ -1,0 +1,1206 @@
+[
+ {
+  "from": "iphone-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "iphone-app-development",
+  "words": "iphone app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "android-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "android-app-development",
+  "words": "android app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "flutter-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "flutter-app-development",
+  "words": "flutter app development",
+  "have": true,
+  "rule": "MAIN"
+ },
+ {
+  "from": "react-native-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "react-native-app-development",
+  "words": "react native app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "cross-platform-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "cross-platform-app-development",
+  "words": "cross-platform app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "progressive-web-apps",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "progressive-web-apps",
+  "words": "progressive web apps",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "ipad-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "ipad-app-development",
+  "words": "ipad app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "ecommerce-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "ecommerce-app-development",
+  "words": "ecommerce app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "healthcare-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "healthcare-app-development",
+  "words": "healthcare app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "fintech-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "fintech-app-development",
+  "words": "fintech app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "fitness-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "fitness-app-development",
+  "words": "fitness app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "booking-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "booking-app-development",
+  "words": "booking app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "education-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "education-app-development",
+  "words": "education app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "property-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "property-app-development",
+  "words": "property app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mvp-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "mvp-app-development",
+  "words": "mvp app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-developers-for-startups",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-developers-for-startups",
+  "words": "app developers for startups",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "enterprise-app-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "enterprise-app-development",
+  "words": "enterprise app development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-design",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-design",
+  "words": "app design",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-store-optimisation",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-store-optimisation",
+  "words": "app store optimisation",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-maintenance-and-support",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-maintenance-and-support",
+  "words": "app maintenance and support",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-testing",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-testing",
+  "words": "app testing",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-backend-development",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-backend-development",
+  "words": "app backend development",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-redesign",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-redesign",
+  "words": "app redesign",
+  "have": false,
+  "rule": "MAIN"
+ },
+ {
+  "from": "app-developers-london",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": true,
+  "rule": "MAIN"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "app-developers-london",
+  "words": "app developers london",
+  "have": true,
+  "rule": "MAIN"
+ },
+ {
+  "from": "how-much-does-an-app-cost",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "how-much-does-an-app-cost",
+  "words": "how much does an app cost",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-much-does-an-iphone-app-cost",
+  "to": "iphone-app-development",
+  "words": "iphone app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "iphone-app-development",
+  "to": "how-much-does-an-iphone-app-cost",
+  "words": "how much does an iphone app cost",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-free-apps-make-money",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "how-free-apps-make-money",
+  "words": "how free apps make money",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "what-it-costs-to-keep-an-app-running",
+  "to": "app-maintenance-and-support",
+  "words": "app maintenance and support",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "app-maintenance-and-support",
+  "to": "what-it-costs-to-keep-an-app-running",
+  "words": "what it costs to keep an app running",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-choose-an-app-developer",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "how-to-choose-an-app-developer",
+  "words": "how to choose an app developer",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "do-you-need-an-app-or-a-website",
+  "to": "progressive-web-apps",
+  "words": "progressive web apps",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "progressive-web-apps",
+  "to": "do-you-need-an-app-or-a-website",
+  "words": "do you need an app or a website",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-write-an-app-brief",
+  "to": "mvp-app-development",
+  "words": "mvp app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mvp-app-development",
+  "to": "how-to-write-an-app-brief",
+  "words": "how to write an app brief",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "questions-to-ask-an-app-developer",
+  "to": "app-developers-london",
+  "words": "app developers london",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "app-developers-london",
+  "to": "questions-to-ask-an-app-developer",
+  "words": "questions to ask an app developer",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "flutter-or-react-native",
+  "to": "flutter-app-development",
+  "words": "flutter app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "flutter-app-development",
+  "to": "flutter-or-react-native",
+  "words": "flutter or react native",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "web-app-or-mobile-app",
+  "to": "progressive-web-apps",
+  "words": "progressive web apps",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "progressive-web-apps",
+  "to": "web-app-or-mobile-app",
+  "words": "web app or mobile app",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "native-or-cross-platform-apps",
+  "to": "cross-platform-app-development",
+  "words": "cross-platform app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "cross-platform-app-development",
+  "to": "native-or-cross-platform-apps",
+  "words": "native or cross-platform apps",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "kotlin-or-java-for-android-apps",
+  "to": "android-app-development",
+  "words": "android app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "android-app-development",
+  "to": "kotlin-or-java-for-android-apps",
+  "words": "kotlin or java for android apps",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "what-is-an-mvp",
+  "to": "mvp-app-development",
+  "words": "mvp app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mvp-app-development",
+  "to": "what-is-an-mvp",
+  "words": "what is an mvp",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-make-an-app-step-by-step",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "how-to-make-an-app-step-by-step",
+  "words": "how to make an app step by step",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-long-it-takes-to-build-an-app",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "how-long-it-takes-to-build-an-app",
+  "words": "how long it takes to build an app",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-protect-an-app-idea",
+  "to": "app-developers-for-startups",
+  "words": "app developers for startups",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "app-developers-for-startups",
+  "to": "how-to-protect-an-app-idea",
+  "words": "how to protect an app idea",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-market-an-app",
+  "to": "app-store-optimisation",
+  "words": "app store optimisation",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "app-store-optimisation",
+  "to": "how-to-market-an-app",
+  "words": "how to market an app",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-get-an-app-on-the-app-store",
+  "to": "iphone-app-development",
+  "words": "iphone app development",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "iphone-app-development",
+  "to": "how-to-get-an-app-on-the-app-store",
+  "words": "how to get an app on the app store",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "how-to-get-your-first-app-users",
+  "to": "app-store-optimisation",
+  "words": "app store optimisation",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "app-store-optimisation",
+  "to": "how-to-get-your-first-app-users",
+  "words": "how to get your first app users",
+  "have": false,
+  "rule": "FEEDS"
+ },
+ {
+  "from": "a-fitness-app-we-built",
+  "to": "fitness-app-development",
+  "words": "fitness app development",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "fitness-app-development",
+  "to": "a-fitness-app-we-built",
+  "words": "a fitness app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "an-iphone-app-we-built",
+  "to": "iphone-app-development",
+  "words": "iphone app development",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "iphone-app-development",
+  "to": "an-iphone-app-we-built",
+  "words": "an iphone app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-healthcare-app-we-built",
+  "to": "healthcare-app-development",
+  "words": "healthcare app development",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "healthcare-app-development",
+  "to": "a-healthcare-app-we-built",
+  "words": "a healthcare app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-booking-app-we-built",
+  "to": "booking-app-development",
+  "words": "booking app development",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "booking-app-development",
+  "to": "a-booking-app-we-built",
+  "words": "a booking app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "how-much-does-an-app-cost",
+  "to": "how-much-does-an-iphone-app-cost",
+  "words": "how much does an iphone app cost",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-much-does-an-iphone-app-cost",
+  "to": "how-much-does-an-app-cost",
+  "words": "how much does an app cost",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-much-does-an-app-cost",
+  "to": "how-free-apps-make-money",
+  "words": "how free apps make money",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-free-apps-make-money",
+  "to": "how-much-does-an-app-cost",
+  "words": "how much does an app cost",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-much-does-an-app-cost",
+  "to": "what-it-costs-to-keep-an-app-running",
+  "words": "what it costs to keep an app running",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "what-it-costs-to-keep-an-app-running",
+  "to": "how-much-does-an-app-cost",
+  "words": "how much does an app cost",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-much-does-an-iphone-app-cost",
+  "to": "how-free-apps-make-money",
+  "words": "how free apps make money",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-free-apps-make-money",
+  "to": "how-much-does-an-iphone-app-cost",
+  "words": "how much does an iphone app cost",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-much-does-an-iphone-app-cost",
+  "to": "what-it-costs-to-keep-an-app-running",
+  "words": "what it costs to keep an app running",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "what-it-costs-to-keep-an-app-running",
+  "to": "how-much-does-an-iphone-app-cost",
+  "words": "how much does an iphone app cost",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-free-apps-make-money",
+  "to": "what-it-costs-to-keep-an-app-running",
+  "words": "what it costs to keep an app running",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "what-it-costs-to-keep-an-app-running",
+  "to": "how-free-apps-make-money",
+  "words": "how free apps make money",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-choose-an-app-developer",
+  "to": "do-you-need-an-app-or-a-website",
+  "words": "do you need an app or a website",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "do-you-need-an-app-or-a-website",
+  "to": "how-to-choose-an-app-developer",
+  "words": "how to choose an app developer",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-choose-an-app-developer",
+  "to": "how-to-write-an-app-brief",
+  "words": "how to write an app brief",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-write-an-app-brief",
+  "to": "how-to-choose-an-app-developer",
+  "words": "how to choose an app developer",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-choose-an-app-developer",
+  "to": "questions-to-ask-an-app-developer",
+  "words": "questions to ask an app developer",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "questions-to-ask-an-app-developer",
+  "to": "how-to-choose-an-app-developer",
+  "words": "how to choose an app developer",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "do-you-need-an-app-or-a-website",
+  "to": "how-to-write-an-app-brief",
+  "words": "how to write an app brief",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-write-an-app-brief",
+  "to": "do-you-need-an-app-or-a-website",
+  "words": "do you need an app or a website",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "do-you-need-an-app-or-a-website",
+  "to": "questions-to-ask-an-app-developer",
+  "words": "questions to ask an app developer",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "questions-to-ask-an-app-developer",
+  "to": "do-you-need-an-app-or-a-website",
+  "words": "do you need an app or a website",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-write-an-app-brief",
+  "to": "questions-to-ask-an-app-developer",
+  "words": "questions to ask an app developer",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "questions-to-ask-an-app-developer",
+  "to": "how-to-write-an-app-brief",
+  "words": "how to write an app brief",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "flutter-or-react-native",
+  "to": "web-app-or-mobile-app",
+  "words": "web app or mobile app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "web-app-or-mobile-app",
+  "to": "flutter-or-react-native",
+  "words": "flutter or react native",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "flutter-or-react-native",
+  "to": "native-or-cross-platform-apps",
+  "words": "native or cross-platform apps",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "native-or-cross-platform-apps",
+  "to": "flutter-or-react-native",
+  "words": "flutter or react native",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "flutter-or-react-native",
+  "to": "kotlin-or-java-for-android-apps",
+  "words": "kotlin or java for android apps",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "kotlin-or-java-for-android-apps",
+  "to": "flutter-or-react-native",
+  "words": "flutter or react native",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "web-app-or-mobile-app",
+  "to": "native-or-cross-platform-apps",
+  "words": "native or cross-platform apps",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "native-or-cross-platform-apps",
+  "to": "web-app-or-mobile-app",
+  "words": "web app or mobile app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "web-app-or-mobile-app",
+  "to": "kotlin-or-java-for-android-apps",
+  "words": "kotlin or java for android apps",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "kotlin-or-java-for-android-apps",
+  "to": "web-app-or-mobile-app",
+  "words": "web app or mobile app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "native-or-cross-platform-apps",
+  "to": "kotlin-or-java-for-android-apps",
+  "words": "kotlin or java for android apps",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "kotlin-or-java-for-android-apps",
+  "to": "native-or-cross-platform-apps",
+  "words": "native or cross-platform apps",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "what-is-an-mvp",
+  "to": "how-to-make-an-app-step-by-step",
+  "words": "how to make an app step by step",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-make-an-app-step-by-step",
+  "to": "what-is-an-mvp",
+  "words": "what is an mvp",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "what-is-an-mvp",
+  "to": "how-long-it-takes-to-build-an-app",
+  "words": "how long it takes to build an app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-long-it-takes-to-build-an-app",
+  "to": "what-is-an-mvp",
+  "words": "what is an mvp",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "what-is-an-mvp",
+  "to": "how-to-protect-an-app-idea",
+  "words": "how to protect an app idea",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-protect-an-app-idea",
+  "to": "what-is-an-mvp",
+  "words": "what is an mvp",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-make-an-app-step-by-step",
+  "to": "how-long-it-takes-to-build-an-app",
+  "words": "how long it takes to build an app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-long-it-takes-to-build-an-app",
+  "to": "how-to-make-an-app-step-by-step",
+  "words": "how to make an app step by step",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-make-an-app-step-by-step",
+  "to": "how-to-protect-an-app-idea",
+  "words": "how to protect an app idea",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-protect-an-app-idea",
+  "to": "how-to-make-an-app-step-by-step",
+  "words": "how to make an app step by step",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-long-it-takes-to-build-an-app",
+  "to": "how-to-protect-an-app-idea",
+  "words": "how to protect an app idea",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-protect-an-app-idea",
+  "to": "how-long-it-takes-to-build-an-app",
+  "words": "how long it takes to build an app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-market-an-app",
+  "to": "how-to-get-an-app-on-the-app-store",
+  "words": "how to get an app on the app store",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-get-an-app-on-the-app-store",
+  "to": "how-to-market-an-app",
+  "words": "how to market an app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-market-an-app",
+  "to": "how-to-get-your-first-app-users",
+  "words": "how to get your first app users",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-get-your-first-app-users",
+  "to": "how-to-market-an-app",
+  "words": "how to market an app",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-get-an-app-on-the-app-store",
+  "to": "how-to-get-your-first-app-users",
+  "words": "how to get your first app users",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "how-to-get-your-first-app-users",
+  "to": "how-to-get-an-app-on-the-app-store",
+  "words": "how to get an app on the app store",
+  "have": false,
+  "rule": "SIBLING"
+ },
+ {
+  "from": "a-fitness-app-we-built",
+  "to": "an-iphone-app-we-built",
+  "words": "an iphone app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "an-iphone-app-we-built",
+  "to": "a-fitness-app-we-built",
+  "words": "a fitness app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-fitness-app-we-built",
+  "to": "a-healthcare-app-we-built",
+  "words": "a healthcare app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-healthcare-app-we-built",
+  "to": "a-fitness-app-we-built",
+  "words": "a fitness app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-fitness-app-we-built",
+  "to": "a-booking-app-we-built",
+  "words": "a booking app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-booking-app-we-built",
+  "to": "a-fitness-app-we-built",
+  "words": "a fitness app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "an-iphone-app-we-built",
+  "to": "a-healthcare-app-we-built",
+  "words": "a healthcare app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-healthcare-app-we-built",
+  "to": "an-iphone-app-we-built",
+  "words": "an iphone app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "an-iphone-app-we-built",
+  "to": "a-booking-app-we-built",
+  "words": "a booking app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-booking-app-we-built",
+  "to": "an-iphone-app-we-built",
+  "words": "an iphone app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-healthcare-app-we-built",
+  "to": "a-booking-app-we-built",
+  "words": "a booking app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "a-booking-app-we-built",
+  "to": "a-healthcare-app-we-built",
+  "words": "a healthcare app we built",
+  "have": false,
+  "rule": "WORK"
+ },
+ {
+  "from": "flutter-or-react-native",
+  "to": "react-native-app-development",
+  "words": "react native app development",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "react-native-app-development",
+  "to": "flutter-or-react-native",
+  "words": "flutter or react native",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "native-or-cross-platform-apps",
+  "to": "iphone-app-development",
+  "words": "iphone app development",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "iphone-app-development",
+  "to": "native-or-cross-platform-apps",
+  "words": "native or cross-platform apps",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "native-or-cross-platform-apps",
+  "to": "android-app-development",
+  "words": "android app development",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "android-app-development",
+  "to": "native-or-cross-platform-apps",
+  "words": "native or cross-platform apps",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "web-app-or-mobile-app",
+  "to": "mobile-apps",
+  "words": "mobile app developers",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "mobile-apps",
+  "to": "web-app-or-mobile-app",
+  "words": "web app or mobile app",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "how-much-does-an-app-cost",
+  "to": "iphone-app-development",
+  "words": "iphone app development",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "iphone-app-development",
+  "to": "how-much-does-an-app-cost",
+  "words": "how much does an app cost",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "how-much-does-an-app-cost",
+  "to": "android-app-development",
+  "words": "android app development",
+  "have": false,
+  "rule": "COMPARE"
+ },
+ {
+  "from": "android-app-development",
+  "to": "how-much-does-an-app-cost",
+  "words": "how much does an app cost",
+  "have": false,
+  "rule": "COMPARE"
+ }
+]

@@ -11,8 +11,12 @@ const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
 const [kitBlob, bundleBlob] = process.argv.slice(2);
 const BOARDS = [
   { view: "main", file: "Main.dc.html", title: "Topical Maps · Ronins' nine key topics" },
-  { view: "topic", file: "Topic.dc.html", title: "A key topic's map · drawn for Mobile apps", open: true },
-  { view: "write", file: "Write.dc.html", title: "A page to write · drawn for iPhone app development" },
+  { view: "topic", file: "Topic.dc.html", title: "A key topic's full map · drawn for Mobile apps", open: true },
+  { view: "plan", file: "Plan.dc.html", title: "Your plan, month by month · drawn for Mobile apps" },
+  { view: "links", file: "Links.dc.html", title: "Every link on a map · drawn for Mobile apps" },
+  { view: "write", file: "Write.dc.html", title: "A page that sells, to write, with its brief · drawn for iPhone app development" },
+  { view: "guide", file: "Guide.dc.html", title: "A guide to write, with its brief · drawn for How much does an app cost" },
+  { view: "improve", file: "Improve.dc.html", title: "A page you have that needs work · drawn for App developers London" },
   { view: "have", file: "Have.dc.html", title: "A page you have, marked by you · drawn for Flutter app development" },
   { view: "pages", file: "Pages.dc.html", title: "Every page on your maps · opened from the boxes", open: true },
   { view: "search", file: "Search.dc.html", title: "A search on a map · drawn for iphone app developers" },

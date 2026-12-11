@@ -1,0 +1,23 @@
+# Insights → Topical Maps → a guide to write — the approved look (board "guide" of docs/plans/assets/topical-maps/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Mobile apps
+  page-header: ‹the record's name›
+figures
+  figure: Searches a month →
+  figure: Searches Google showed you for →
+  figure: It sends readers to →
+  figure: In your plan →
+chart-card: Links for this page
+settings-card: Why it's on your map
+settings-card: What the page needs
+settings-card: Is this right?
+  select: Your page for it
+  save
+table: Search | Searches | Your place
+  table-bar: The searches this page is for
+  table-controls
+    search: Find a search…
+  table-footer
+    select: Rows per page

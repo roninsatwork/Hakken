@@ -1,0 +1,22 @@
+# Insights → Topical Maps → a key topic — the approved look (board "topic" of docs/plans/assets/topical-maps/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Topical Maps
+  page-header: ‹the record's name›
+figures
+  figure: Searches you cover →
+  figure: You have →
+  figure: To write →
+  figure: Changed by you →
+chart-card: How much of Mobile apps you cover
+settings-card: What to do first
+chart-card: The map
+table: Page | Kind | Status | Searches | Your plan
+  table-bar: Every page on the map
+  table-controls
+    search: Find a page…
+    filter: Show
+    filter: Kind
+  table-footer
+    select: Rows per page

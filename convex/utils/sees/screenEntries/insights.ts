@@ -14,6 +14,17 @@ const TOPICS_NEVER = [
   "a figure the page doesn't show, or a topic that isn't on it",
   "writing the page for them: the eye says what's missing and where, and the client writes it",
 ] as const;
+const MAPS_NEVER = [
+  "money: what a page or a search is worth",
+  "visits, clicks or conversions: the map says which pages a topic needs and which the website has, not who came",
+  "a page that isn't on the map, or a figure the page doesn't show",
+  "writing the page for them: the eye says what's missing and why, and the client writes it",
+] as const;
+const MAPS_PARTS = [
+  "the four boxes: the share of the map's searches where Google shows the website on its first page, pages the website has with those that need work, pages to write and pages a person set",
+  "the map: the key topics, their groups and their pages, each opening the level under it, with the pages that sell on one side and the guides and case studies on the other",
+  "the pages to improve and to write that are searched most, the first in the plan, and the guides and case studies still to write",
+];
 export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   "insights.seoReport": {
     writer: "INSIGHTS_SEO_REPORT",
@@ -63,5 +74,62 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
     ],
     never: TOPICS_NEVER,
   },
-
+  // Topical Maps (topical-maps-build-plan-2026-12-10.md, step 7), written by the same specialist, from the website's map:
+  // the pages each key topic needs, which the website has and the searches a month for each.
+  "insights.topicalMaps": {
+    writer: "INSIGHTS_TOPICAL_AUTHORITY",
+    source: "market",
+    about: "a website's topical maps: the pages each of its key topics needs on the website, which it has and which it still has to write",
+    parts: MAPS_PARTS,
+    never: MAPS_NEVER,
+  },
+  "insights.mapPages": {
+    writer: "INSIGHTS_TOPICAL_AUTHORITY",
+    source: "market",
+    about: "every page on a website's topical maps in one list: each one's key topic, kind, whether the website has it and its searches a month",
+    parts: ["the list of pages: pages that sell, with their guides and case studies folded under them", ...MAPS_PARTS.slice(0, 1)],
+    never: MAPS_NEVER,
+  },
+  "insights.topicalMap": {
+    writer: "INSIGHTS_TOPICAL_AUTHORITY",
+    source: "market",
+    about: "one key topic's map: its main page, the pages that sell under it and the guides and case studies under those, with which the website has",
+    parts: MAPS_PARTS,
+    never: MAPS_NEVER,
+  },
+  "insights.mapPage": {
+    writer: "INSIGHTS_TOPICAL_AUTHORITY",
+    source: "market",
+    about: "one page on a key topic's map: whether the website has it, needs to improve it or needs to write it, why it's there, the searches it's for, its place on Google, its month in the plan, its links and what it needs",
+    parts: [
+      "the four boxes: searches a month, searches the website shows for or its place, its page or closest page or the page it sends readers to, and its month in the plan",
+      "for a page to improve, its place on Google month by month and what to change",
+      "the links it should get from the map's other pages and give to them, with the words for each and whether the website has it",
+      "why it's on the map, what a page to write needs, and whether a person set the page it has",
+      "the searches it's for: each one's searches a month and the website's average place on Google over the last 3 months",
+    ],
+    never: [...MAPS_NEVER, "a search that isn't in the page's list"],
+  },
+  "insights.mapPlan": {
+    writer: "INSIGHTS_TOPICAL_AUTHORITY",
+    source: "market",
+    about: "one key topic's plan: the order to write and improve the pages on its map, a month at a time, at the pages a month set for the whole website",
+    parts: [
+      "the four boxes: pages in the plan, the months it takes, its first month and the searches a month it reaches",
+      "the searches a month the pages each month reach, split into pages to improve and pages to write",
+      "every page in the plan with its month, whether it's to write or improve, its kind and its searches",
+    ],
+    never: [...MAPS_NEVER, "a date a page will reach Google's first page: the plan says when to write it, not when Google will show it"],
+  },
+  "insights.mapLinks": {
+    writer: "INSIGHTS_TOPICAL_AUTHORITY",
+    source: "market",
+    about: "one key topic's links: which pages on its map should link to which, the words each link should use and whether the website has the link",
+    parts: [
+      "the three boxes: links the map needs, links the website has and links to add, with those on pages still to write",
+      "the links each page needs from the map's other pages, the pages that need the most first",
+      "every link with the page it goes on, the page it goes to, its words and whether the website has it",
+    ],
+    never: [...MAPS_NEVER, "a link from another website: these are links between the website's own pages"],
+  },
 };

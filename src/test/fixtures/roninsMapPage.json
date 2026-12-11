@@ -1,0 +1,577 @@
+{
+ "candidates": [
+  "/mobile-app-developers/",
+  "/app-developers-london/",
+  "/ios-app-development/",
+  "/android-app-development/",
+  "/mobile-app-insights/development/"
+ ],
+ "finishedAt": 1796987426923,
+ "host": "ronins.example",
+ "page": {
+  "key": "mobile-app-development",
+  "groupKey": "mobile-apps",
+  "parentKey": null,
+  "depth": 1,
+  "kind": "SELLS",
+  "name": "Mobile app development",
+  "status": "HAVE",
+  "volume": 9970,
+  "page": "/mobile-app-developers/",
+  "from": "HAKKEN",
+  "order": 0,
+  "searches": [
+   {
+    "search": "mobile app",
+    "volume": 4400
+   },
+   {
+    "search": "app developer",
+    "volume": 1300
+   },
+   {
+    "search": "mobile app developers uk",
+    "volume": 720
+   },
+   {
+    "search": "app development company uk",
+    "volume": 590
+   },
+   {
+    "search": "mobile app development agency",
+    "volume": 480
+   },
+   {
+    "search": "app development firms",
+    "volume": 880
+   },
+   {
+    "search": "corporate app development",
+    "volume": 880
+   },
+   {
+    "search": "app making company",
+    "volume": 720
+   }
+  ],
+  "group": null,
+  "side": null,
+  "feeds": null,
+  "mainSearch": null,
+  "month": null,
+  "shown": 7,
+  "place": 17.9
+ },
+ "parent": null,
+ "searchConsole": true,
+ "searches": [
+  {
+   "page": null,
+   "place": null,
+   "search": "mobile app",
+   "volume": 4400
+  },
+  {
+   "page": "/mobile-app-developers/",
+   "place": 35.1,
+   "search": "app developer",
+   "volume": 1300
+  },
+  {
+   "page": "/mobile-app-developers/",
+   "place": 14.1,
+   "search": "mobile app developers uk",
+   "volume": 720
+  },
+  {
+   "page": "/web-application-development/",
+   "place": 20,
+   "search": "app development company uk",
+   "volume": 590
+  },
+  {
+   "page": "/mobile-app-developers/",
+   "place": 11.6,
+   "search": "mobile app development agency",
+   "volume": 480
+  },
+  {
+   "page": "/mobile-app-developers/",
+   "place": 1,
+   "search": "app development firms",
+   "volume": 880
+  },
+  {
+   "page": "/mobile-app-insights/development/",
+   "place": 17.1,
+   "search": "corporate app development",
+   "volume": 880
+  },
+  {
+   "page": "/mobile-app-developers/",
+   "place": 15.6,
+   "search": "app making company",
+   "volume": 720
+  }
+ ],
+ "setAt": null,
+ "topic": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "under": [
+  {
+   "key": "treasure-trails-app-platform-case-study",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Treasure Trails app platform case study",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/treasure-trails/",
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "how-to-hire-an-app-developer",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How to hire an app developer",
+   "status": "WRITE",
+   "volume": 1560,
+   "page": "/app-developers-london/",
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "hire app developer",
+     "volume": 390
+    },
+    {
+     "search": "app developer for hire",
+     "volume": 390
+    },
+    {
+     "search": "app developers for hire",
+     "volume": 390
+    },
+    {
+     "search": "app developer hire",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "choosing-mobile-app-tech",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Choosing mobile app tech",
+   "status": "WRITE",
+   "volume": 3200,
+   "page": "/mobile-app-insights/",
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "mobile technology",
+     "volume": 1600
+    },
+    {
+     "search": "mobile technologies",
+     "volume": 1600
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "how-apps-make-money",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How apps make money",
+   "status": "WRITE",
+   "volume": 1900,
+   "page": "/hub/what-makes-a-good-app",
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "earning money from app",
+     "volume": 1900
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "how-to-build-an-app",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How to build an app",
+   "status": "WRITE",
+   "volume": 4540,
+   "page": "/hub/how-to-build-a-mobile-app-requirements-document/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "how to create an app",
+     "volume": 1900
+    },
+    {
+     "search": "how to build an app",
+     "volume": 880
+    },
+    {
+     "search": "building an app",
+     "volume": 880
+    },
+    {
+     "search": "build.an app",
+     "volume": 880
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "app-developers-in-surrey",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "App developers in Surrey",
+   "status": "WRITE",
+   "volume": 980,
+   "page": "/app-developers-london/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "app developers surrey",
+     "volume": 10
+    },
+    {
+     "search": "app development company surrey",
+     "volume": 0
+    },
+    {
+     "search": "app developers guildford",
+     "volume": 10
+    },
+    {
+     "search": "app designers near me",
+     "volume": 480
+    },
+    {
+     "search": "application developer near me",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": null
+  },
+  {
+   "key": "app-developers-in-london",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "App developers in London",
+   "status": "HAVE",
+   "volume": 3840,
+   "page": "/app-developers-london/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "app developers london",
+     "volume": 480
+    },
+    {
+     "search": "london app developers",
+     "volume": 480
+    },
+    {
+     "search": "app development agency london",
+     "volume": 480
+    },
+    {
+     "search": "app companies london",
+     "volume": 480
+    },
+    {
+     "search": "app builders london",
+     "volume": 480
+    },
+    {
+     "search": "app dev london",
+     "volume": 480
+    },
+    {
+     "search": "app developers in london",
+     "volume": 480
+    },
+    {
+     "search": "london app developer",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": 17.0
+  },
+  {
+   "key": "web-and-mobile-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Web and mobile app development",
+   "status": "WRITE",
+   "volume": 2460,
+   "page": "/mobile-app-developers/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "web and application development",
+     "volume": 320
+    },
+    {
+     "search": "website app development",
+     "volume": 590
+    },
+    {
+     "search": "web application development",
+     "volume": 320
+    },
+    {
+     "search": "web app dev",
+     "volume": 320
+    },
+    {
+     "search": "app/website development",
+     "volume": 590
+    },
+    {
+     "search": "application web development",
+     "volume": 320
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": null
+  },
+  {
+   "key": "mobile-app-design",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Mobile app design",
+   "status": "WRITE",
+   "volume": 4910,
+   "page": "/mobile-app-developers/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "app design",
+     "volume": 720
+    },
+    {
+     "search": "apps design",
+     "volume": 880
+    },
+    {
+     "search": "applications design",
+     "volume": 880
+    },
+    {
+     "search": "design of application",
+     "volume": 880
+    },
+    {
+     "search": "app designer uk",
+     "volume": 590
+    },
+    {
+     "search": "app design london",
+     "volume": 480
+    },
+    {
+     "search": "app designer london",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": null
+  },
+  {
+   "key": "react-native-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "React Native app development",
+   "status": "HAVE",
+   "volume": 210,
+   "page": "/react-native-development/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "react native development",
+     "volume": 40
+    },
+    {
+     "search": "react native app developers uk",
+     "volume": 0
+    },
+    {
+     "search": "cross platform app development",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 8.6
+  },
+  {
+   "key": "android-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Android app development",
+   "status": "HAVE",
+   "volume": 350,
+   "page": "/android-app-development/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "android app development",
+     "volume": 320
+    },
+    {
+     "search": "android app developers uk",
+     "volume": 20
+    },
+    {
+     "search": "android app agency",
+     "volume": 10
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": 8.1
+  },
+  {
+   "key": "iphone-and-ios-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "iPhone and iOS app development",
+   "status": "HAVE",
+   "volume": 210,
+   "page": "/ios-app-development/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "ios app development",
+     "volume": 210
+    },
+    {
+     "search": "iphone app developers",
+     "volume": 0
+    },
+    {
+     "search": "ios app agency uk",
+     "volume": 0
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 16.9
+  }
+ ],
+ "why": "This is the main page for the whole mobile apps service. It shows what the team builds and links to every app page below.",
+ "month": "2026-12",
+ "brief": null,
+ "into": [],
+ "out": [],
+ "places": []
+}

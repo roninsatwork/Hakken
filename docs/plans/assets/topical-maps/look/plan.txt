@@ -1,0 +1,19 @@
+# Insights → Topical Maps → a key topic's plan — the approved look (board "plan" of docs/plans/assets/topical-maps/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Mobile apps
+  page-header: ‹the record's name›
+figures
+  figure: Pages in your plan →
+  figure: Months →
+  figure: First month →
+  figure: Searches in your plan →
+chart-card: Searches in your plan, month by month
+  filter: # pages a month
+table: Page | Month | Job | Kind | Searches
+  table-bar: Every page in your plan
+  table-controls
+    search: Find a page…
+  table-footer
+    select: Rows per page

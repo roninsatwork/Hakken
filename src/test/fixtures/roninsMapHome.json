@@ -1,0 +1,4558 @@
+{
+ "host": "ronins.example",
+ "build": {
+  "finishedAt": 1796987426923,
+  "month": "2026-12",
+  "full": false,
+  "cover": null,
+  "pace": 6
+ },
+ "making": null,
+ "stopped": null,
+ "topics": [
+  {
+   "covers": "AI consultancy, AI development, automation and chatbots",
+   "failed": null,
+   "key": "ai",
+   "name": "AI",
+   "cover": null
+  },
+  {
+   "covers": "Brand identity, logos and graphic design",
+   "failed": null,
+   "key": "branding",
+   "name": "Branding",
+   "cover": null
+  },
+  {
+   "covers": "Online shops, Shopify and WooCommerce",
+   "failed": null,
+   "key": "ecommerce",
+   "name": "Ecommerce",
+   "cover": null
+  },
+  {
+   "covers": "SEO, digital marketing and conversion rate",
+   "failed": null,
+   "key": "marketing",
+   "name": "Marketing",
+   "cover": null
+  },
+  {
+   "covers": "iPhone and Android apps",
+   "failed": null,
+   "key": "mobile-apps",
+   "name": "Mobile apps",
+   "cover": null
+  },
+  {
+   "covers": "Bespoke software, web apps, blockchain and support",
+   "failed": null,
+   "key": "software",
+   "name": "Software",
+   "cover": null
+  },
+  {
+   "covers": "Digital strategy, digital products and venture studio",
+   "failed": null,
+   "key": "strategy",
+   "name": "Strategy",
+   "cover": null
+  },
+  {
+   "covers": "UX design and UX consultancy",
+   "failed": null,
+   "key": "ux-design",
+   "name": "UX design",
+   "cover": null
+  },
+  {
+   "covers": "Web design, web development, WordPress and Webflow",
+   "failed": null,
+   "key": "web-design",
+   "name": "Web design",
+   "cover": null
+  }
+ ],
+ "pages": [
+  {
+   "key": "ai-agency",
+   "groupKey": "ai",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "AI agency",
+   "status": "HAVE",
+   "volume": 11080,
+   "page": "/ai-agency/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "ai agency",
+     "volume": 9900
+    },
+    {
+     "search": "ai services",
+     "volume": 1000
+    },
+    {
+     "search": "ai agency uk",
+     "volume": 90
+    },
+    {
+     "search": "ai agency near me",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 4,
+   "place": 8.3
+  },
+  {
+   "key": "ai-consultancy",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI consultancy",
+   "status": "HAVE",
+   "volume": 9350,
+   "page": "/ai-consultancy/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "ai consultant",
+     "volume": 2400
+    },
+    {
+     "search": "ai consultancy",
+     "volume": 1900
+    },
+    {
+     "search": "consulting ai",
+     "volume": 2400
+    },
+    {
+     "search": "artificial intelligence consultant",
+     "volume": 1900
+    },
+    {
+     "search": "artificial intelligence consulting firms",
+     "volume": 320
+    },
+    {
+     "search": "ai consulting companies",
+     "volume": 210
+    },
+    {
+     "search": "ai consultancy uk",
+     "volume": 110
+    },
+    {
+     "search": "ai consultant near me",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 8,
+   "place": 38.0
+  },
+  {
+   "key": "ai-strategy",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI strategy",
+   "status": "HAVE",
+   "volume": 370,
+   "page": "/ai-services/ai-strategy/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "ai strategy consultant",
+     "volume": 110
+    },
+    {
+     "search": "ai implementation consultant",
+     "volume": 90
+    },
+    {
+     "search": "ai framework",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "ai-software-development",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI software development",
+   "status": "HAVE",
+   "volume": 990,
+   "page": "/ai-software-development-company/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "artificial intelligence developers",
+     "volume": 480
+    },
+    {
+     "search": "artificial intelligence development company",
+     "volume": 320
+    },
+    {
+     "search": "ai development services",
+     "volume": 140
+    },
+    {
+     "search": "hire artificial intelligence developers",
+     "volume": 50
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 15.1
+  },
+  {
+   "key": "ai-automation-agency",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI automation agency",
+   "status": "WRITE",
+   "volume": 2380,
+   "page": "/ai-agency/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "ai automation agency",
+     "volume": 720
+    },
+    {
+     "search": "artificial intelligence automation agency",
+     "volume": 720
+    },
+    {
+     "search": "ai automation agencies",
+     "volume": 590
+    },
+    {
+     "search": "ai automation agency uk",
+     "volume": 210
+    },
+    {
+     "search": "ai automation agency london",
+     "volume": 70
+    },
+    {
+     "search": "ai agents company",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": null
+  },
+  {
+   "key": "ai-chatbots",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI chatbots",
+   "status": "HAVE",
+   "volume": 80,
+   "page": "/chatbot-agency/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "ai chatbot agency",
+     "volume": 70
+    },
+    {
+     "search": "ai chatbot developers",
+     "volume": 10
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 6.4
+  },
+  {
+   "key": "ai-agency-in-london",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI agency in London",
+   "status": "WRITE",
+   "volume": 1140,
+   "page": "/ai-agency/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "ai agency london",
+     "volume": 90
+    },
+    {
+     "search": "ai companies in london",
+     "volume": 320
+    },
+    {
+     "search": "london ai company",
+     "volume": 320
+    },
+    {
+     "search": "artificial intelligence companies in london",
+     "volume": 320
+    },
+    {
+     "search": "ai consultancy london",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 4,
+   "place": null
+  },
+  {
+   "key": "ai-marketing-and-seo",
+   "groupKey": "ai",
+   "parentKey": "ai-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "AI marketing and SEO",
+   "status": "WRITE",
+   "volume": 1090,
+   "page": "/ai-agency/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "ai seo agency",
+     "volume": 590
+    },
+    {
+     "search": "artificial intelligence marketing agency",
+     "volume": 390
+    },
+    {
+     "search": "marketing automation agency",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "what-is-chatgpt-and-how-it-works",
+   "groupKey": "ai",
+   "parentKey": "ai-consultancy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is ChatGPT and how it works",
+   "status": "WRITE",
+   "volume": 7750,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "what is chatgpt",
+     "volume": 6600
+    },
+    {
+     "search": "what does chatgpt do",
+     "volume": 390
+    },
+    {
+     "search": "what does chat gpt mean",
+     "volume": 480
+    },
+    {
+     "search": "what type of ai is chat gpt",
+     "volume": 110
+    },
+    {
+     "search": "what is gpt chat",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "ai-terms-explained",
+   "groupKey": "ai",
+   "parentKey": "ai-consultancy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "AI terms explained",
+   "status": "WRITE",
+   "volume": 180,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "artificial intelligence terminology",
+     "volume": 90
+    },
+    {
+     "search": "artificial intelligence terminologies",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "n8n-workflow-automation-examples",
+   "groupKey": "ai",
+   "parentKey": "ai-automation-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "n8n workflow automation examples",
+   "status": "WRITE",
+   "volume": 90,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "n8n example",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "supervised-vs-unsupervised-learning",
+   "groupKey": "ai",
+   "parentKey": "ai-software-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Supervised vs unsupervised learning",
+   "status": "WRITE",
+   "volume": 1440,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "supervised learning vs unsupervised learning",
+     "volume": 590
+    },
+    {
+     "search": "supervised vs unsupervised machine learning",
+     "volume": 590
+    },
+    {
+     "search": "difference between supervised and unsupervised learning",
+     "volume": 90
+    },
+    {
+     "search": "supervised and unsupervised learning",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "natural-language-processing-in-ai",
+   "groupKey": "ai",
+   "parentKey": "ai-chatbots",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Natural language processing in AI",
+   "status": "WRITE",
+   "volume": 1070,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 12,
+   "searches": [
+    {
+     "search": "natural language processing in ai",
+     "volume": 320
+    },
+    {
+     "search": "what is natural language processing in artificial intelligence",
+     "volume": 110
+    },
+    {
+     "search": "ai and natural language processing",
+     "volume": 320
+    },
+    {
+     "search": "natural language processing ai",
+     "volume": 320
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "python-for-ai-development",
+   "groupKey": "ai",
+   "parentKey": "ai-software-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Python for AI development",
+   "status": "WRITE",
+   "volume": 350,
+   "page": "/hub/is-web-development-dying/",
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [
+    {
+     "search": "python for ai",
+     "volume": 210
+    },
+    {
+     "search": "python ai",
+     "volume": 70
+    },
+    {
+     "search": "ai python",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "ai-in-fintech",
+   "groupKey": "ai",
+   "parentKey": "ai-strategy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "AI in fintech",
+   "status": "WRITE",
+   "volume": 110,
+   "page": "/hub/is-web-development-dying/",
+   "from": "HAKKEN",
+   "order": 14,
+   "searches": [
+    {
+     "search": "ai in fintech",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "conterra-ai-threat-intelligence",
+   "groupKey": "ai",
+   "parentKey": "ai-software-development",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Conterra AI threat intelligence",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/conterra/",
+   "from": "HAKKEN",
+   "order": 15,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "brand-design",
+   "groupKey": "branding",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Brand design",
+   "status": "HAVE",
+   "volume": 21540,
+   "page": "/brand-design-agency/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "branding",
+     "volume": 8100
+    },
+    {
+     "search": "brand designers",
+     "volume": 5400
+    },
+    {
+     "search": "branding designers",
+     "volume": 5400
+    },
+    {
+     "search": "brand development company uk",
+     "volume": 880
+    },
+    {
+     "search": "brand development services",
+     "volume": 590
+    },
+    {
+     "search": "branding company",
+     "volume": 390
+    },
+    {
+     "search": "branding service",
+     "volume": 390
+    },
+    {
+     "search": "branding companies",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": 45.2
+  },
+  {
+   "key": "logo-design",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Logo design",
+   "status": "HAVE",
+   "volume": 3610,
+   "page": "/logo-design-agency/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "logo design firms",
+     "volume": 2400
+    },
+    {
+     "search": "logo design companies uk",
+     "volume": 390
+    },
+    {
+     "search": "logo design company uk",
+     "volume": 260
+    },
+    {
+     "search": "logo designer uk",
+     "volume": 110
+    },
+    {
+     "search": "logo design companies london",
+     "volume": 170
+    },
+    {
+     "search": "logo design in london",
+     "volume": 170
+    },
+    {
+     "search": "london logo design",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": 20.1
+  },
+  {
+   "key": "graphic-design",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Graphic design",
+   "status": "HAVE",
+   "volume": 4080,
+   "page": "/graphic-design-agency/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "graphic design agency",
+     "volume": 880
+    },
+    {
+     "search": "graphic design agencies",
+     "volume": 880
+    },
+    {
+     "search": "graphic designing services",
+     "volume": 720
+    },
+    {
+     "search": "graphic design company",
+     "volume": 590
+    },
+    {
+     "search": "graphic design company london",
+     "volume": 480
+    },
+    {
+     "search": "london graphic designers",
+     "volume": 390
+    },
+    {
+     "search": "graphic design companies uk",
+     "volume": 140
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": 48.8
+  },
+  {
+   "key": "brand-strategy-and-positioning",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Brand strategy and positioning",
+   "status": "WRITE",
+   "volume": 1870,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "branding and positioning",
+     "volume": 590
+    },
+    {
+     "search": "branding of the company",
+     "volume": 320
+    },
+    {
+     "search": "branding for a company",
+     "volume": 320
+    },
+    {
+     "search": "brand of business",
+     "volume": 320
+    },
+    {
+     "search": "branding the business",
+     "volume": 320
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "visual-identity-design",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Visual identity design",
+   "status": "HAVE",
+   "volume": 640,
+   "page": "/brand-identity-agency/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "visual identity agency",
+     "volume": 70
+    },
+    {
+     "search": "branding design services",
+     "volume": 90
+    },
+    {
+     "search": "app brand",
+     "volume": 90
+    },
+    {
+     "search": "branding as a service",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 25.4
+  },
+  {
+   "key": "brand-audit-service",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Brand audit service",
+   "status": "WRITE",
+   "volume": 210,
+   "page": "/hub/brand-audit/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "brand audit",
+     "volume": 210
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": null
+  },
+  {
+   "key": "financial-branding",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Financial branding",
+   "status": "WRITE",
+   "volume": 70,
+   "page": "/brand-design-agency/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "financial branding services",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "kapferer-brand-identity-prism-guide",
+   "groupKey": "branding",
+   "parentKey": "brand-strategy-and-positioning",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Kapferer brand identity prism guide",
+   "status": "HAVE",
+   "volume": 3410,
+   "page": "/hub/kapferer-brand-identity-prism/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "brand identity prism kapferer",
+     "volume": 880
+    },
+    {
+     "search": "kapferer brand identity prism",
+     "volume": 880
+    },
+    {
+     "search": "kapferer's brand identity prism",
+     "volume": 880
+    },
+    {
+     "search": "brand identity prism",
+     "volume": 590
+    },
+    {
+     "search": "kapferer prism",
+     "volume": 110
+    },
+    {
+     "search": "brand identity prism template",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": 4.3
+  },
+  {
+   "key": "why-branding-matters-for-business",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Why branding matters for business",
+   "status": "HAVE",
+   "volume": 650,
+   "page": "/hub/why-is-branding-important/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "benefits of branding",
+     "volume": 110
+    },
+    {
+     "search": "branding benefits",
+     "volume": 110
+    },
+    {
+     "search": "branding advantages",
+     "volume": 140
+    },
+    {
+     "search": "why branding is important to a business",
+     "volume": 90
+    },
+    {
+     "search": "why is branding important for a business",
+     "volume": 90
+    },
+    {
+     "search": "business branding definition",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": 42.9
+  },
+  {
+   "key": "examples-of-great-business-branding",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Examples of great business branding",
+   "status": "WRITE",
+   "volume": 1790,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "branding examples",
+     "volume": 390
+    },
+    {
+     "search": "brands examples",
+     "volume": 390
+    },
+    {
+     "search": "best branding",
+     "volume": 480
+    },
+    {
+     "search": "examples of great branding",
+     "volume": 110
+    },
+    {
+     "search": "good examples of branding",
+     "volume": 110
+    },
+    {
+     "search": "corporate branding examples",
+     "volume": 50
+    },
+    {
+     "search": "brand ideas",
+     "volume": 260
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "what-is-a-brand-audit",
+   "groupKey": "branding",
+   "parentKey": "brand-audit-service",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is a brand audit",
+   "status": "HAVE",
+   "volume": 180,
+   "page": "/hub/brand-audit/",
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "what is a brand audit",
+     "volume": 90
+    },
+    {
+     "search": "what is brand audit",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 18.4
+  },
+  {
+   "key": "how-to-create-a-brand-bible",
+   "groupKey": "branding",
+   "parentKey": "visual-identity-design",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "How to create a brand bible",
+   "status": "HAVE",
+   "volume": 320,
+   "page": "/hub/brand-bible-guidelines/",
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "branding bible",
+     "volume": 320
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 3.4
+  },
+  {
+   "key": "globium-property-branding-case-study",
+   "groupKey": "branding",
+   "parentKey": "brand-design",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Globium property branding case study",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/globium/",
+   "from": "HAKKEN",
+   "order": 12,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "logo-design-client-showcase",
+   "groupKey": "branding",
+   "parentKey": "logo-design",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Logo design client showcase",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/logo-design-agency/",
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "graphic-design-client-showcase",
+   "groupKey": "branding",
+   "parentKey": "graphic-design",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Graphic design client showcase",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/graphic-design-agency/",
+   "from": "HAKKEN",
+   "order": 14,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "ecommerce-web-development",
+   "groupKey": "ecommerce",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Ecommerce web development",
+   "status": "HAVE",
+   "volume": 2090,
+   "page": "/ecommerce-web-development/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "ecommerce web development",
+     "volume": 390
+    },
+    {
+     "search": "ecommerce web design agency",
+     "volume": 170
+    },
+    {
+     "search": "ecommerce website design uk",
+     "volume": 170
+    },
+    {
+     "search": "website design and ecommerce",
+     "volume": 880
+    },
+    {
+     "search": "ecommerce agency uk",
+     "volume": 110
+    },
+    {
+     "search": "ecommerce website development company",
+     "volume": 110
+    },
+    {
+     "search": "ecommerce service",
+     "volume": 260
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 4,
+   "place": 44.5
+  },
+  {
+   "key": "shopify-development-agency",
+   "groupKey": "ecommerce",
+   "parentKey": "ecommerce-web-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Shopify development agency",
+   "status": "HAVE",
+   "volume": 2560,
+   "page": "/shopify-development-agency/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "shopify agency",
+     "volume": 480
+    },
+    {
+     "search": "shopify developers",
+     "volume": 880
+    },
+    {
+     "search": "shopify web design company",
+     "volume": 390
+    },
+    {
+     "search": "shopify development agency",
+     "volume": 170
+    },
+    {
+     "search": "shopify experts uk",
+     "volume": 320
+    },
+    {
+     "search": "shopify agency uk",
+     "volume": 210
+    },
+    {
+     "search": "shopify development service",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 4,
+   "place": 18.2
+  },
+  {
+   "key": "shopify-plus-development",
+   "groupKey": "ecommerce",
+   "parentKey": "ecommerce-web-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Shopify Plus development",
+   "status": "WRITE",
+   "volume": 1140,
+   "page": "/shopify-development-agency/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "shopify plus",
+     "volume": 590
+    },
+    {
+     "search": "shopify development agencies",
+     "volume": 170
+    },
+    {
+     "search": "shopify agencies uk",
+     "volume": 210
+    },
+    {
+     "search": "shopify development company",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": null
+  },
+  {
+   "key": "woocommerce-agency",
+   "groupKey": "ecommerce",
+   "parentKey": "ecommerce-web-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "WooCommerce agency",
+   "status": "HAVE",
+   "volume": 210,
+   "page": "/woocommerce-agency/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "woocommerce agency",
+     "volume": 210
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 31.1
+  },
+  {
+   "key": "ecommerce-web-design-london",
+   "groupKey": "ecommerce",
+   "parentKey": "ecommerce-web-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Ecommerce web design London",
+   "status": "WRITE",
+   "volume": 310,
+   "page": "/web-design-london/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "ecommerce web design london",
+     "volume": 140
+    },
+    {
+     "search": "ecommerce website design london",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "what-is-shopify-and-how-does-it-work",
+   "groupKey": "ecommerce",
+   "parentKey": "shopify-development-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is Shopify and how does it work",
+   "status": "WRITE",
+   "volume": 6050,
+   "page": "/ecommerce-web-development/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "what is shopify",
+     "volume": 4400
+    },
+    {
+     "search": "how does shopify work",
+     "volume": 880
+    },
+    {
+     "search": "what does shopify do",
+     "volume": 210
+    },
+    {
+     "search": "what is shopify uk",
+     "volume": 170
+    },
+    {
+     "search": "shopify online shopping",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "online-shop-client-case-study",
+   "groupKey": "ecommerce",
+   "parentKey": "ecommerce-web-development",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Online shop client case study",
+   "status": "WRITE",
+   "volume": null,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "shopify-store-client-case-study",
+   "groupKey": "ecommerce",
+   "parentKey": "shopify-development-agency",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Shopify store client case study",
+   "status": "WRITE",
+   "volume": null,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "woocommerce-store-client-case-study",
+   "groupKey": "ecommerce",
+   "parentKey": "woocommerce-agency",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "WooCommerce store client case study",
+   "status": "WRITE",
+   "volume": null,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "digital-marketing-agency",
+   "groupKey": "marketing",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Digital Marketing Agency",
+   "status": "HAVE",
+   "volume": 4520,
+   "page": "/digital-marketing-agency/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "digital marketing agency",
+     "volume": 4400
+    },
+    {
+     "search": "website marketing london",
+     "volume": 70
+    },
+    {
+     "search": "b2b digital agency",
+     "volume": 50
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 82.7
+  },
+  {
+   "key": "seo-agency",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "SEO Agency",
+   "status": "HAVE",
+   "volume": 180,
+   "page": "/seo-agency/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "seo agency services",
+     "volume": 110
+    },
+    {
+     "search": "seo services company london",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "seo-agency-surrey",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "SEO Agency Surrey",
+   "status": "WRITE",
+   "volume": 830,
+   "page": "/seo-agency/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "seo in surrey",
+     "volume": 140
+    },
+    {
+     "search": "seo company in surrey",
+     "volume": 90
+    },
+    {
+     "search": "seo service surrey",
+     "volume": 70
+    },
+    {
+     "search": "seo agency surrey",
+     "volume": 140
+    },
+    {
+     "search": "surrey seo agency",
+     "volume": 140
+    },
+    {
+     "search": "seo companies in surrey",
+     "volume": 90
+    },
+    {
+     "search": "seo services surrey",
+     "volume": 70
+    },
+    {
+     "search": "surrey seo company",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": null
+  },
+  {
+   "key": "ecommerce-seo-agency",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Ecommerce SEO Agency",
+   "status": "WRITE",
+   "volume": 90,
+   "page": "/seo-agency/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "ecommerce seo agency london",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "international-seo-agency",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "International SEO Agency",
+   "status": "WRITE",
+   "volume": 90,
+   "page": "/seo-agency/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "international seo agency london",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "conversion-rate-optimisation",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Conversion Rate Optimisation",
+   "status": "HAVE",
+   "volume": 1020,
+   "page": "/cro-agency/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "conversion optimisation agency london",
+     "volume": 210
+    },
+    {
+     "search": "conversion rate optimisation agency london",
+     "volume": 210
+    },
+    {
+     "search": "conversion rate optimisation agency uk",
+     "volume": 210
+    },
+    {
+     "search": "conversion rate optimisation services london",
+     "volume": 110
+    },
+    {
+     "search": "conversion rate optimization agency",
+     "volume": 90
+    },
+    {
+     "search": "conversion rate optimization consultant",
+     "volume": 90
+    },
+    {
+     "search": "boost conversion rate",
+     "volume": 50
+    },
+    {
+     "search": "conversion rate optimization companies",
+     "volume": 50
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 5,
+   "place": 10.9
+  },
+  {
+   "key": "ecommerce-conversion-rate-optimisation",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Ecommerce Conversion Rate Optimisation",
+   "status": "WRITE",
+   "volume": 70,
+   "page": "/cro-agency/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "ecommerce conversion rate optimisation agency",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": null
+  },
+  {
+   "key": "ppc-and-paid-search-agency",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "PPC and Paid Search Agency",
+   "status": "WRITE",
+   "volume": 50,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "ppc agency services",
+     "volume": 50
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "google-ad-grants-for-charities",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Google Ad Grants for Charities",
+   "status": "WRITE",
+   "volume": 1650,
+   "page": "/hub/google-ad-grants-for-nonprofits/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "google ad grant",
+     "volume": 720
+    },
+    {
+     "search": "google ad grants",
+     "volume": 590
+    },
+    {
+     "search": "google for nonprofits uk",
+     "volume": 110
+    },
+    {
+     "search": "google nonprofit uk",
+     "volume": 110
+    },
+    {
+     "search": "google ad grant for nonprofits",
+     "volume": 70
+    },
+    {
+     "search": "google ads for charities",
+     "volume": 50
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": null
+  },
+  {
+   "key": "marketing-agency-surrey",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Marketing Agency Surrey",
+   "status": "WRITE",
+   "volume": 710,
+   "page": "/digital-marketing-agency/",
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "marketing agencies surrey",
+     "volume": 320
+    },
+    {
+     "search": "digital marketing agency surrey",
+     "volume": 110
+    },
+    {
+     "search": "digital agency surrey",
+     "volume": 70
+    },
+    {
+     "search": "digital agencies in surrey",
+     "volume": 70
+    },
+    {
+     "search": "guildford marketing agency",
+     "volume": 70
+    },
+    {
+     "search": "marketing agencies guildford",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": null
+  },
+  {
+   "key": "digital-strategy-agency",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Digital Strategy Agency",
+   "status": "HAVE",
+   "volume": 140,
+   "page": "/digital-strategy-agency/",
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "digital strategy agency",
+     "volume": 140
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 22.3
+  },
+  {
+   "key": "how-to-improve-website-speed",
+   "groupKey": "marketing",
+   "parentKey": "seo-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "How to Improve Website Speed",
+   "status": "HAVE",
+   "volume": 810,
+   "page": "/hub/website-speed-optimisation/",
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "optimise website speed",
+     "volume": 140
+    },
+    {
+     "search": "site speed optimization",
+     "volume": 140
+    },
+    {
+     "search": "website speed optimization",
+     "volume": 140
+    },
+    {
+     "search": "improving website speed",
+     "volume": 90
+    },
+    {
+     "search": "increase website speed",
+     "volume": 90
+    },
+    {
+     "search": "how to improve website speed",
+     "volume": 70
+    },
+    {
+     "search": "how to increase site speed",
+     "volume": 70
+    },
+    {
+     "search": "website performance optimisation",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 8,
+   "place": 18.6
+  },
+  {
+   "key": "website-redesign-and-seo-guide",
+   "groupKey": "marketing",
+   "parentKey": "seo-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Website Redesign and SEO Guide",
+   "status": "WRITE",
+   "volume": 170,
+   "page": "/hub/will-a-website-redesign-affect-my-search-rankings/",
+   "from": "HAKKEN",
+   "order": 12,
+   "searches": [
+    {
+     "search": "website redesign and seo",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": null
+  },
+  {
+   "key": "how-to-pick-keywords-for-seo",
+   "groupKey": "marketing",
+   "parentKey": "seo-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "How to Pick Keywords for SEO",
+   "status": "WRITE",
+   "volume": 200,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [
+    {
+     "search": "how to pick keywords for seo",
+     "volume": 110
+    },
+    {
+     "search": "keywords for seo examples",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "hreflang-and-canonical-tags-guide",
+   "groupKey": "marketing",
+   "parentKey": "international-seo-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Hreflang and Canonical Tags Guide",
+   "status": "WRITE",
+   "volume": 110,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 14,
+   "searches": [
+    {
+     "search": "hreflang canonical",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "what-is-inbound-marketing",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "What Is Inbound Marketing",
+   "status": "WRITE",
+   "volume": 90,
+   "page": "/web-design-insights/digital-marketing/",
+   "from": "HAKKEN",
+   "order": 15,
+   "searches": [
+    {
+     "search": "inbound marketing defined",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "google-ad-grants-guide-for-charities",
+   "groupKey": "marketing",
+   "parentKey": "google-ad-grants-for-charities",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Google Ad Grants Guide for Charities",
+   "status": "HAVE",
+   "volume": 240,
+   "page": "/hub/google-ad-grants-for-nonprofits/",
+   "from": "HAKKEN",
+   "order": 16,
+   "searches": [
+    {
+     "search": "advertise on google for free",
+     "volume": 140
+    },
+    {
+     "search": "google ad grants nonprofits",
+     "volume": 50
+    },
+    {
+     "search": "google adwords nonprofit grant",
+     "volume": 50
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": 27.3
+  },
+  {
+   "key": "seo-case-study",
+   "groupKey": "marketing",
+   "parentKey": "seo-agency",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "SEO Case Study",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/case-study/",
+   "from": "HAKKEN",
+   "order": 17,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "conversion-rate-optimisation-case-study",
+   "groupKey": "marketing",
+   "parentKey": "conversion-rate-optimisation",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Conversion Rate Optimisation Case Study",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/cro-agency/",
+   "from": "HAKKEN",
+   "order": 18,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "digital-marketing-case-study",
+   "groupKey": "marketing",
+   "parentKey": "digital-marketing-agency",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Digital Marketing Case Study",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/web-design-insights/digital-marketing/",
+   "from": "HAKKEN",
+   "order": 19,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "mobile-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Mobile app development",
+   "status": "HAVE",
+   "volume": 9970,
+   "page": "/mobile-app-developers/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "mobile app",
+     "volume": 4400
+    },
+    {
+     "search": "app developer",
+     "volume": 1300
+    },
+    {
+     "search": "mobile app developers uk",
+     "volume": 720
+    },
+    {
+     "search": "app development company uk",
+     "volume": 590
+    },
+    {
+     "search": "mobile app development agency",
+     "volume": 480
+    },
+    {
+     "search": "app development firms",
+     "volume": 880
+    },
+    {
+     "search": "corporate app development",
+     "volume": 880
+    },
+    {
+     "search": "app making company",
+     "volume": 720
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": 17.9
+  },
+  {
+   "key": "iphone-and-ios-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "iPhone and iOS app development",
+   "status": "HAVE",
+   "volume": 210,
+   "page": "/ios-app-development/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "ios app development",
+     "volume": 210
+    },
+    {
+     "search": "iphone app developers",
+     "volume": 0
+    },
+    {
+     "search": "ios app agency uk",
+     "volume": 0
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 16.9
+  },
+  {
+   "key": "android-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Android app development",
+   "status": "HAVE",
+   "volume": 350,
+   "page": "/android-app-development/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "android app development",
+     "volume": 320
+    },
+    {
+     "search": "android app developers uk",
+     "volume": 20
+    },
+    {
+     "search": "android app agency",
+     "volume": 10
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": 8.1
+  },
+  {
+   "key": "react-native-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "React Native app development",
+   "status": "HAVE",
+   "volume": 210,
+   "page": "/react-native-development/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "react native development",
+     "volume": 40
+    },
+    {
+     "search": "react native app developers uk",
+     "volume": 0
+    },
+    {
+     "search": "cross platform app development",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 8.6
+  },
+  {
+   "key": "mobile-app-design",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Mobile app design",
+   "status": "WRITE",
+   "volume": 4910,
+   "page": "/mobile-app-developers/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "app design",
+     "volume": 720
+    },
+    {
+     "search": "apps design",
+     "volume": 880
+    },
+    {
+     "search": "applications design",
+     "volume": 880
+    },
+    {
+     "search": "design of application",
+     "volume": 880
+    },
+    {
+     "search": "app designer uk",
+     "volume": 590
+    },
+    {
+     "search": "app design london",
+     "volume": 480
+    },
+    {
+     "search": "app designer london",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": null
+  },
+  {
+   "key": "web-and-mobile-app-development",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Web and mobile app development",
+   "status": "WRITE",
+   "volume": 2460,
+   "page": "/mobile-app-developers/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "web and application development",
+     "volume": 320
+    },
+    {
+     "search": "website app development",
+     "volume": 590
+    },
+    {
+     "search": "web application development",
+     "volume": 320
+    },
+    {
+     "search": "web app dev",
+     "volume": 320
+    },
+    {
+     "search": "app/website development",
+     "volume": 590
+    },
+    {
+     "search": "application web development",
+     "volume": 320
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": null
+  },
+  {
+   "key": "app-developers-in-london",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "App developers in London",
+   "status": "HAVE",
+   "volume": 3840,
+   "page": "/app-developers-london/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "app developers london",
+     "volume": 480
+    },
+    {
+     "search": "london app developers",
+     "volume": 480
+    },
+    {
+     "search": "app development agency london",
+     "volume": 480
+    },
+    {
+     "search": "app companies london",
+     "volume": 480
+    },
+    {
+     "search": "app builders london",
+     "volume": 480
+    },
+    {
+     "search": "app dev london",
+     "volume": 480
+    },
+    {
+     "search": "app developers in london",
+     "volume": 480
+    },
+    {
+     "search": "london app developer",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": 17.0
+  },
+  {
+   "key": "app-developers-in-surrey",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "App developers in Surrey",
+   "status": "WRITE",
+   "volume": 980,
+   "page": "/app-developers-london/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "app developers surrey",
+     "volume": 10
+    },
+    {
+     "search": "app development company surrey",
+     "volume": 0
+    },
+    {
+     "search": "app developers guildford",
+     "volume": 10
+    },
+    {
+     "search": "app designers near me",
+     "volume": 480
+    },
+    {
+     "search": "application developer near me",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": null
+  },
+  {
+   "key": "how-to-build-an-app",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How to build an app",
+   "status": "WRITE",
+   "volume": 4540,
+   "page": "/hub/how-to-build-a-mobile-app-requirements-document/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "how to create an app",
+     "volume": 1900
+    },
+    {
+     "search": "how to build an app",
+     "volume": 880
+    },
+    {
+     "search": "building an app",
+     "volume": 880
+    },
+    {
+     "search": "build.an app",
+     "volume": 880
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "how-apps-make-money",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How apps make money",
+   "status": "WRITE",
+   "volume": 1900,
+   "page": "/hub/what-makes-a-good-app",
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "earning money from app",
+     "volume": 1900
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "choosing-mobile-app-tech",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Choosing mobile app tech",
+   "status": "WRITE",
+   "volume": 3200,
+   "page": "/mobile-app-insights/",
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "mobile technology",
+     "volume": 1600
+    },
+    {
+     "search": "mobile technologies",
+     "volume": 1600
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "how-to-hire-an-app-developer",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How to hire an app developer",
+   "status": "WRITE",
+   "volume": 1560,
+   "page": "/app-developers-london/",
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "hire app developer",
+     "volume": 390
+    },
+    {
+     "search": "app developer for hire",
+     "volume": 390
+    },
+    {
+     "search": "app developers for hire",
+     "volume": 390
+    },
+    {
+     "search": "app developer hire",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "catch-app-ux-and-ui-case-study",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-design",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Catch App UX and UI case study",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/catch-app/",
+   "from": "HAKKEN",
+   "order": 12,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "treasure-trails-app-platform-case-study",
+   "groupKey": "mobile-apps",
+   "parentKey": "mobile-app-development",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Treasure Trails app platform case study",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/treasure-trails/",
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "software-development",
+   "groupKey": "software",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Software development",
+   "status": "WRITE",
+   "volume": 4490,
+   "page": "/ai-software-development-company/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "software development",
+     "volume": 1300
+    },
+    {
+     "search": "software development agency",
+     "volume": 1000
+    },
+    {
+     "search": "software development company",
+     "volume": 1000
+    },
+    {
+     "search": "software development company uk",
+     "volume": 390
+    },
+    {
+     "search": "software agency",
+     "volume": 320
+    },
+    {
+     "search": "software services",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": null
+  },
+  {
+   "key": "bespoke-software-development",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Bespoke software development",
+   "status": "HAVE",
+   "volume": 1760,
+   "page": "/bespoke-software-development-company/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "custom software development",
+     "volume": 320
+    },
+    {
+     "search": "custom software development agency",
+     "volume": 390
+    },
+    {
+     "search": "custom software development services",
+     "volume": 260
+    },
+    {
+     "search": "developing bespoke software",
+     "volume": 260
+    },
+    {
+     "search": "customized software",
+     "volume": 140
+    },
+    {
+     "search": "custom software development firms",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 54.3
+  },
+  {
+   "key": "web-application-development",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Web application development",
+   "status": "HAVE",
+   "volume": 196350,
+   "page": "/web-application-development/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "web application",
+     "volume": 74000
+    },
+    {
+     "search": "web app",
+     "volume": 60500
+    },
+    {
+     "search": "website application",
+     "volume": 60500
+    },
+    {
+     "search": "develop web app",
+     "volume": 320
+    },
+    {
+     "search": "develop web application",
+     "volume": 320
+    },
+    {
+     "search": "developing web app",
+     "volume": 320
+    },
+    {
+     "search": "web apps",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": 60.0
+  },
+  {
+   "key": "saas-development",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "SaaS development",
+   "status": "WRITE",
+   "volume": 1780,
+   "page": "/ios-app-development/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "saas app",
+     "volume": 1300
+    },
+    {
+     "search": "saas product",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "blockchain-development",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Blockchain development",
+   "status": "HAVE",
+   "volume": 1280,
+   "page": "/blockchain-development-company/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "blockchain technology",
+     "volume": 1000
+    },
+    {
+     "search": "blockchain database",
+     "volume": 210
+    },
+    {
+     "search": "internet 3.0",
+     "volume": 70
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "software-consultancy",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Software consultancy",
+   "status": "WRITE",
+   "volume": 1060,
+   "page": "/ai-consultancy/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "software consultants",
+     "volume": 390
+    },
+    {
+     "search": "software consultant",
+     "volume": 390
+    },
+    {
+     "search": "software development consultancies",
+     "volume": 140
+    },
+    {
+     "search": "software development consultants",
+     "volume": 140
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "software-support-and-maintenance",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Software support and maintenance",
+   "status": "HAVE",
+   "volume": 480,
+   "page": "/software-support-and-maintenance/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "software servicing",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "software-development-london",
+   "groupKey": "software",
+   "parentKey": "software-development",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Software development London",
+   "status": "WRITE",
+   "volume": 1530,
+   "page": "/bespoke-software-development-company/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "software development agencies london",
+     "volume": 480
+    },
+    {
+     "search": "software development agency london",
+     "volume": 480
+    },
+    {
+     "search": "software development company london",
+     "volume": 480
+    },
+    {
+     "search": "custom software development in london",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "what-is-a-web-application",
+   "groupKey": "software",
+   "parentKey": "web-application-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is a web application",
+   "status": "HAVE",
+   "volume": 2950,
+   "page": "/hub/what-is-a-web-application/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "what is a web application",
+     "volume": 590
+    },
+    {
+     "search": "what is a web app",
+     "volume": 590
+    },
+    {
+     "search": "what are web applications",
+     "volume": 590
+    },
+    {
+     "search": "what is web based application",
+     "volume": 590
+    },
+    {
+     "search": "web app what is",
+     "volume": 590
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 5,
+   "place": 25.9
+  },
+  {
+   "key": "what-is-a-saas-product",
+   "groupKey": "software",
+   "parentKey": "saas-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is a SaaS product",
+   "status": "WRITE",
+   "volume": 260,
+   "page": "/mobile-app-insights/user-experience/",
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "what is a saas product",
+     "volume": 260
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "what-is-blockchain-technology",
+   "groupKey": "software",
+   "parentKey": "blockchain-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is blockchain technology",
+   "status": "WRITE",
+   "volume": 590,
+   "page": "/blockchain-development-company/",
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "what is blockchain technology",
+     "volume": 590
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "bespoke-vs-off-the-shelf-software",
+   "groupKey": "software",
+   "parentKey": "bespoke-software-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Bespoke vs off the shelf software",
+   "status": "WRITE",
+   "volume": 170,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "off the-shelf application software",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "software-development-methods",
+   "groupKey": "software",
+   "parentKey": "software-consultancy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Software development methods",
+   "status": "WRITE",
+   "volume": 1920,
+   "page": "/hub/what-is-a-product-development-strategy/",
+   "from": "HAKKEN",
+   "order": 12,
+   "searches": [
+    {
+     "search": "software development methodologies",
+     "volume": 480
+    },
+    {
+     "search": "development methodologies",
+     "volume": 480
+    },
+    {
+     "search": "methods software development",
+     "volume": 480
+    },
+    {
+     "search": "software development approach",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "agile-vs-waterfall",
+   "groupKey": "software",
+   "parentKey": "software-consultancy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Agile vs waterfall",
+   "status": "WRITE",
+   "volume": 2610,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [
+    {
+     "search": "waterfall vs agile",
+     "volume": 1000
+    },
+    {
+     "search": "waterfall versus agile",
+     "volume": 140
+    },
+    {
+     "search": "waterfall vs agile methodology",
+     "volume": 1000
+    },
+    {
+     "search": "agile development waterfall",
+     "volume": 260
+    },
+    {
+     "search": "waterfall and agile model",
+     "volume": 210
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "what-is-the-spiral-model",
+   "groupKey": "software",
+   "parentKey": "software-consultancy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is the spiral model",
+   "status": "WRITE",
+   "volume": 2880,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 14,
+   "searches": [
+    {
+     "search": "spiral model",
+     "volume": 720
+    },
+    {
+     "search": "spiral development",
+     "volume": 720
+    },
+    {
+     "search": "spiral methodology",
+     "volume": 720
+    },
+    {
+     "search": "spiral life cycle model",
+     "volume": 720
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "treasure-trails-web-platform",
+   "groupKey": "software",
+   "parentKey": "web-application-development",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Treasure Trails web platform",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/treasure-trails/",
+   "from": "HAKKEN",
+   "order": 15,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "conterra-threat-intelligence-platform",
+   "groupKey": "software",
+   "parentKey": "bespoke-software-development",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Conterra threat intelligence platform",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/conterra/",
+   "from": "HAKKEN",
+   "order": 16,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "digital-strategy-agency",
+   "groupKey": "strategy",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Digital strategy agency",
+   "status": "HAVE",
+   "volume": 4280,
+   "page": "/digital-strategy-agency/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "business transformation agency",
+     "volume": 2900
+    },
+    {
+     "search": "digital transformation consultancy",
+     "volume": 390
+    },
+    {
+     "search": "digital transformation consultant",
+     "volume": 390
+    },
+    {
+     "search": "digital consultant",
+     "volume": 320
+    },
+    {
+     "search": "digital transformation services",
+     "volume": 110
+    },
+    {
+     "search": "consulting business transformation",
+     "volume": 170
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "digital-product-agency",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Digital product agency",
+   "status": "HAVE",
+   "volume": 1460,
+   "page": "/digital-product-agency/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "digital product agency",
+     "volume": 1000
+    },
+    {
+     "search": "mvp product development",
+     "volume": 140
+    },
+    {
+     "search": "product development mvp",
+     "volume": 140
+    },
+    {
+     "search": "mvp design",
+     "volume": 70
+    },
+    {
+     "search": "mvp product",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 7.5
+  },
+  {
+   "key": "venture-studio",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Venture studio",
+   "status": "HAVE",
+   "volume": 11220,
+   "page": "/venture-studio/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "ventures studio",
+     "volume": 9900
+    },
+    {
+     "search": "venture studio london",
+     "volume": 590
+    },
+    {
+     "search": "ventures studios london",
+     "volume": 590
+    },
+    {
+     "search": "startup studio",
+     "volume": 140
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": 12.7
+  },
+  {
+   "key": "what-is-business-strategy",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "What is business strategy",
+   "status": "WRITE",
+   "volume": 90,
+   "page": "/mobile-app-insights/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "what is strategy in business",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "digital-planning-guide",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Digital planning guide",
+   "status": "HAVE",
+   "volume": 2600,
+   "page": "/the-digital-planning-process-a-step-by-step-guide/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "digital planning",
+     "volume": 1300
+    },
+    {
+     "search": "digital plans",
+     "volume": 1300
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 20.0
+  },
+  {
+   "key": "communication-plan-guide",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Communication plan guide",
+   "status": "HAVE",
+   "volume": 1110,
+   "page": "/hub/an-effective-communication-plan/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "communication plan",
+     "volume": 1000
+    },
+    {
+     "search": "what is communication planning",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 61.1
+  },
+  {
+   "key": "internal-and-external-stakeholders",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Internal and external stakeholders",
+   "status": "HAVE",
+   "volume": 3380,
+   "page": "/internal-external-stakeholders-identification/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "internal and external stakeholders",
+     "volume": 390
+    },
+    {
+     "search": "internal stakeholder",
+     "volume": 1000
+    },
+    {
+     "search": "external stakeholder",
+     "volume": 1000
+    },
+    {
+     "search": "stakeholder types",
+     "volume": 390
+    },
+    {
+     "search": "internal vs external stakeholders",
+     "volume": 110
+    },
+    {
+     "search": "examples of internal stakeholders",
+     "volume": 210
+    },
+    {
+     "search": "examples of external stakeholders",
+     "volume": 170
+    },
+    {
+     "search": "identifying stakeholders",
+     "volume": 110
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 8,
+   "place": 37.2
+  },
+  {
+   "key": "project-stakeholders-guide",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Project stakeholders guide",
+   "status": "WRITE",
+   "volume": 660,
+   "page": "/internal-external-stakeholders-identification/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "project stakeholders",
+     "volume": 170
+    },
+    {
+     "search": "stakeholders of a project",
+     "volume": 170
+    },
+    {
+     "search": "stakeholders in a project",
+     "volume": 140
+    },
+    {
+     "search": "what are project stakeholders",
+     "volume": 90
+    },
+    {
+     "search": "who are project stakeholders",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 5,
+   "place": null
+  },
+  {
+   "key": "what-is-an-mvp-in-business",
+   "groupKey": "strategy",
+   "parentKey": "digital-product-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is an MVP in business",
+   "status": "WRITE",
+   "volume": 18540,
+   "page": "/hub/headless-wordpress-for-business/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "mvp meaning",
+     "volume": 14800
+    },
+    {
+     "search": "what is mvp",
+     "volume": 1900
+    },
+    {
+     "search": "mvp business definition",
+     "volume": 720
+    },
+    {
+     "search": "mvp meaning in business",
+     "volume": 720
+    },
+    {
+     "search": "mvp full form",
+     "volume": 170
+    },
+    {
+     "search": "what does mvp stand for in business",
+     "volume": 140
+    },
+    {
+     "search": "what is an mvp in business",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "catch-app-product-design",
+   "groupKey": "strategy",
+   "parentKey": "digital-product-agency",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Catch App product design",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/catch-app/",
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "treasure-trails-platform",
+   "groupKey": "strategy",
+   "parentKey": "digital-product-agency",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Treasure Trails platform",
+   "status": "WRITE",
+   "volume": null,
+   "page": "/treasure-trails/",
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "conterra-platform-strategy",
+   "groupKey": "strategy",
+   "parentKey": "digital-strategy-agency",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Conterra platform strategy",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/conterra/",
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "ux-design-agency",
+   "groupKey": "ux-design",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "UX design agency",
+   "status": "HAVE",
+   "volume": 3350,
+   "page": "/ux-design-agency/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "ux design agency",
+     "volume": 480
+    },
+    {
+     "search": "user experience design agency",
+     "volume": 720
+    },
+    {
+     "search": "ux agency",
+     "volume": 720
+    },
+    {
+     "search": "ux design services",
+     "volume": 260
+    },
+    {
+     "search": "ux design company",
+     "volume": 140
+    },
+    {
+     "search": "ux design agency london",
+     "volume": 320
+    },
+    {
+     "search": "ux agency london",
+     "volume": 320
+    },
+    {
+     "search": "ux companies london",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 8,
+   "place": 17.4
+  },
+  {
+   "key": "ux-consultancy",
+   "groupKey": "ux-design",
+   "parentKey": "ux-design-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "UX consultancy",
+   "status": "HAVE",
+   "volume": 730,
+   "page": "/ux-consultancy/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "user experience consultancy",
+     "volume": 140
+    },
+    {
+     "search": "ux design consultant",
+     "volume": 140
+    },
+    {
+     "search": "user experience consultants",
+     "volume": 140
+    },
+    {
+     "search": "ux consulting",
+     "volume": 110
+    },
+    {
+     "search": "ux design consultants",
+     "volume": 110
+    },
+    {
+     "search": "consulting ux",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": 18.6
+  },
+  {
+   "key": "ui-design-agency",
+   "groupKey": "ux-design",
+   "parentKey": "ux-design-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "UI design agency",
+   "status": "WRITE",
+   "volume": 960,
+   "page": "/ux-design-agency/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "ui design agency",
+     "volume": 170
+    },
+    {
+     "search": "ui design companies",
+     "volume": 170
+    },
+    {
+     "search": "interface design agency",
+     "volume": 170
+    },
+    {
+     "search": "ui ux design agency",
+     "volume": 140
+    },
+    {
+     "search": "ui ux design services",
+     "volume": 170
+    },
+    {
+     "search": "ui web design",
+     "volume": 140
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": null
+  },
+  {
+   "key": "user-testing-services",
+   "groupKey": "ux-design",
+   "parentKey": "ux-design-agency",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "User testing services",
+   "status": "WRITE",
+   "volume": 7990,
+   "page": "/hub/how-to-conduct-effective-user-testing/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "user testing",
+     "volume": 6600
+    },
+    {
+     "search": "website testing",
+     "volume": 880
+    },
+    {
+     "search": "user testing for websites",
+     "volume": 210
+    },
+    {
+     "search": "website user testing",
+     "volume": 210
+    },
+    {
+     "search": "user testing app",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 5,
+   "place": null
+  },
+  {
+   "key": "what-does-a-ux-designer-do",
+   "groupKey": "ux-design",
+   "parentKey": "ux-design-agency",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "What does a UX designer do",
+   "status": "WRITE",
+   "volume": 90,
+   "page": "/mobile-app-insights/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "ux designer means",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "information-architecture-in-ux",
+   "groupKey": "ux-design",
+   "parentKey": "ux-consultancy",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Information architecture in UX",
+   "status": "WRITE",
+   "volume": 90,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "information architecture in ux",
+     "volume": 90
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "progressive-disclosure-in-ux",
+   "groupKey": "ux-design",
+   "parentKey": "ui-design-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Progressive disclosure in UX",
+   "status": "WRITE",
+   "volume": 390,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "progressive disclosure",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "how-to-run-website-user-testing",
+   "groupKey": "ux-design",
+   "parentKey": "user-testing-services",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "How to run website user testing",
+   "status": "HAVE",
+   "volume": 420,
+   "page": "/hub/how-to-conduct-effective-user-testing/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "user testing for websites",
+     "volume": 210
+    },
+    {
+     "search": "website user testing",
+     "volume": 210
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 23.0
+  },
+  {
+   "key": "catch-app-ux-and-ui-case-study",
+   "groupKey": "ux-design",
+   "parentKey": "ux-design-agency",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Catch App UX and UI case study",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/catch-app/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "web-design",
+   "groupKey": "web-design",
+   "parentKey": null,
+   "depth": 1,
+   "kind": "SELLS",
+   "name": "Web design",
+   "status": "WRITE",
+   "volume": 17510,
+   "page": "/web-design-london/",
+   "from": "HAKKEN",
+   "order": 0,
+   "searches": [
+    {
+     "search": "web design agency",
+     "volume": 3600
+    },
+    {
+     "search": "website design agency",
+     "volume": 3600
+    },
+    {
+     "search": "website design company",
+     "volume": 3600
+    },
+    {
+     "search": "web design company",
+     "volume": 90
+    },
+    {
+     "search": "web design company uk",
+     "volume": 1000
+    },
+    {
+     "search": "companies that design websites",
+     "volume": 3600
+    },
+    {
+     "search": "web design agencies in uk",
+     "volume": 720
+    },
+    {
+     "search": "website agency",
+     "volume": 1300
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 7,
+   "place": null
+  },
+  {
+   "key": "web-development",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Web development",
+   "status": "WRITE",
+   "volume": 6380,
+   "page": "/web-application-development/",
+   "from": "HAKKEN",
+   "order": 1,
+   "searches": [
+    {
+     "search": "web development company",
+     "volume": 880
+    },
+    {
+     "search": "website development agency",
+     "volume": 1600
+    },
+    {
+     "search": "website development services",
+     "volume": 590
+    },
+    {
+     "search": "web dev agency",
+     "volume": 720
+    },
+    {
+     "search": "website design and development",
+     "volume": 590
+    },
+    {
+     "search": "website developers uk",
+     "volume": 1000
+    },
+    {
+     "search": "uk web developer",
+     "volume": 1000
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": null
+  },
+  {
+   "key": "wordpress-agency",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "WordPress agency",
+   "status": "HAVE",
+   "volume": 650,
+   "page": "/wordpress-agency/",
+   "from": "HAKKEN",
+   "order": 2,
+   "searches": [
+    {
+     "search": "wordpress agency",
+     "volume": 260
+    },
+    {
+     "search": "wordpress web design",
+     "volume": 390
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 56.9
+  },
+  {
+   "key": "webflow-agency",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Webflow agency",
+   "status": "HAVE",
+   "volume": 230,
+   "page": "/webflow-agency/",
+   "from": "HAKKEN",
+   "order": 3,
+   "searches": [
+    {
+     "search": "webflow agency",
+     "volume": 210
+    },
+    {
+     "search": "webflow web design",
+     "volume": 20
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": 16.7
+  },
+  {
+   "key": "custom-web-design",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Custom web design",
+   "status": "HAVE",
+   "volume": 4390,
+   "page": "/custom-web-design-agency/",
+   "from": "HAKKEN",
+   "order": 4,
+   "searches": [
+    {
+     "search": "custom web design agency",
+     "volume": 90
+    },
+    {
+     "search": "website creation companies",
+     "volume": 2400
+    },
+    {
+     "search": "web page design companies",
+     "volume": 1900
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 27.3
+  },
+  {
+   "key": "responsive-web-design",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Responsive web design",
+   "status": "HAVE",
+   "volume": 1840,
+   "page": "/responsive-web-design-agency/",
+   "from": "HAKKEN",
+   "order": 5,
+   "searches": [
+    {
+     "search": "responsive web design",
+     "volume": 480
+    },
+    {
+     "search": "responsive website designing",
+     "volume": 480
+    },
+    {
+     "search": "rwd web design",
+     "volume": 880
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 3,
+   "place": 60.0
+  },
+  {
+   "key": "web-design-london",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Web design London",
+   "status": "HAVE",
+   "volume": 13600,
+   "page": "/web-design-london/",
+   "from": "HAKKEN",
+   "order": 6,
+   "searches": [
+    {
+     "search": "web design agency london",
+     "volume": 2400
+    },
+    {
+     "search": "london web design agency",
+     "volume": 2400
+    },
+    {
+     "search": "website design london",
+     "volume": 2400
+    },
+    {
+     "search": "web design company london",
+     "volume": 2400
+    },
+    {
+     "search": "web design in london uk",
+     "volume": 2400
+    },
+    {
+     "search": "web design companies london",
+     "volume": 1600
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 6,
+   "place": 24.2
+  },
+  {
+   "key": "web-design-surrey",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Web design Surrey",
+   "status": "HAVE",
+   "volume": 2000,
+   "page": "/web-design-surrey/",
+   "from": "HAKKEN",
+   "order": 7,
+   "searches": [
+    {
+     "search": "website design surrey",
+     "volume": 1000
+    },
+    {
+     "search": "website design in surrey",
+     "volume": 1000
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": 13.2
+  },
+  {
+   "key": "website-maintenance",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "SELLS",
+   "name": "Website maintenance",
+   "status": "WRITE",
+   "volume": 480,
+   "page": "/web-design-london/",
+   "from": "HAKKEN",
+   "order": 8,
+   "searches": [
+    {
+     "search": "maintenance web",
+     "volume": 480
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "how-to-choose-a-web-design-agency",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "How to choose a web design agency",
+   "status": "HAVE",
+   "volume": 8500,
+   "page": "/hub/how-to-choose-a-web-design-agency/",
+   "from": "HAKKEN",
+   "order": 9,
+   "searches": [
+    {
+     "search": "best web designing",
+     "volume": 1300
+    },
+    {
+     "search": "web design firms",
+     "volume": 3600
+    },
+    {
+     "search": "website design firms",
+     "volume": 3600
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 2,
+   "place": null
+  },
+  {
+   "key": "what-is-a-single-page-app",
+   "groupKey": "web-design",
+   "parentKey": "web-development",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "What is a single page app",
+   "status": "WRITE",
+   "volume": 1600,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 10,
+   "searches": [
+    {
+     "search": "single page app meaning",
+     "volume": 1600
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "guide-to-wordpress-plugins",
+   "groupKey": "web-design",
+   "parentKey": "wordpress-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Guide to WordPress plugins",
+   "status": "WRITE",
+   "volume": 1300,
+   "page": "/hub/my-top-20-wordpress-plugins/",
+   "from": "HAKKEN",
+   "order": 11,
+   "searches": [
+    {
+     "search": "wordpress plugins",
+     "volume": 1300
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": null
+  },
+  {
+   "key": "freelance-wordpress-developer-vs-agency",
+   "groupKey": "web-design",
+   "parentKey": "wordpress-agency",
+   "depth": 3,
+   "kind": "GUIDE",
+   "name": "Freelance WordPress developer vs agency",
+   "status": "WRITE",
+   "volume": 590,
+   "page": null,
+   "from": "HAKKEN",
+   "order": 12,
+   "searches": [
+    {
+     "search": "freelance wordpress developers",
+     "volume": 590
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "web-project-scope-guide",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "GUIDE",
+   "name": "Web project scope guide",
+   "status": "WRITE",
+   "volume": 1180,
+   "page": "/hub/what-is-bespoke-web-design/",
+   "from": "HAKKEN",
+   "order": 13,
+   "searches": [
+    {
+     "search": "web development & design",
+     "volume": 590
+    },
+    {
+     "search": "website design development",
+     "volume": 590
+    }
+   ],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 1,
+   "place": null
+  },
+  {
+   "key": "clearstone-energy-web-design",
+   "groupKey": "web-design",
+   "parentKey": "web-design",
+   "depth": 2,
+   "kind": "CASE_STUDY",
+   "name": "Clearstone Energy web design",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/clearstone-energy/",
+   "from": "HAKKEN",
+   "order": 14,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "two-chics-website",
+   "groupKey": "web-design",
+   "parentKey": "custom-web-design",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Two Chics website",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/two-chics/",
+   "from": "HAKKEN",
+   "order": 15,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "orbus-software-web-design",
+   "groupKey": "web-design",
+   "parentKey": "web-development",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Orbus Software web design",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/orbus-software/",
+   "from": "HAKKEN",
+   "order": 16,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  },
+  {
+   "key": "montreaux-homes-website",
+   "groupKey": "web-design",
+   "parentKey": "web-design-surrey",
+   "depth": 3,
+   "kind": "CASE_STUDY",
+   "name": "Montreaux Homes website",
+   "status": "HAVE",
+   "volume": null,
+   "page": "/case-study/montreaux-homes/",
+   "from": "HAKKEN",
+   "order": 17,
+   "searches": [],
+   "group": null,
+   "side": null,
+   "feeds": null,
+   "mainSearch": null,
+   "month": null,
+   "shown": 0,
+   "place": null
+  }
+ ],
+ "covers": []
+}

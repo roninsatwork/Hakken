@@ -31,6 +31,7 @@ import { mentionTables } from "./mentionSchema";
 import { adviceTables } from "./adviceSchema";
 import { insightsTables } from "./insightsSchema";
 import { topicMapTables } from "./topicMapSchema";
+import { topicalMapTables } from "./topicalMapsSchema";
 import { seoReportTables } from "./seoReportSchema";
 import { wikiTables } from "./wikiSchema";
 import { clarityTables } from "./claritySchema";
@@ -77,7 +78,7 @@ export default defineSchema({
   ...hakkenTaskTables,
   ...adviceTables,
   ...insightsTables,
-  ...topicMapTables,
+  ...topicMapTables, ...topicalMapTables,
   ...seoReportTables,
   ...clarityTables,
   ...telegramTables,

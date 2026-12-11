@@ -1,0 +1,223 @@
+{
+ "host": "ronins.example",
+ "finishedAt": 1796104800000,
+ "month": "2026-12",
+ "topic": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "page": {
+  "key": "how-much-does-an-app-cost",
+  "groupKey": "mobile-apps",
+  "parentKey": "mobile-apps",
+  "depth": 2,
+  "kind": "GUIDE",
+  "name": "How much does an app cost",
+  "status": "WRITE",
+  "volume": 1900,
+  "page": null,
+  "from": "HAKKEN",
+  "order": 25,
+  "searches": [
+   {
+    "search": "how much does an app cost",
+    "volume": 880
+   },
+   {
+    "search": "app development cost",
+    "volume": 390
+   },
+   {
+    "search": "cost to build an app uk",
+    "volume": 260
+   },
+   {
+    "search": "how much to make an app",
+    "volume": 210
+   },
+   {
+    "search": "app development cost calculator",
+    "volume": 90
+   },
+   {
+    "search": "mobile app cost",
+    "volume": 70
+   }
+  ],
+  "group": "Costs",
+  "side": "AROUND",
+  "feeds": "mobile-apps",
+  "mainSearch": "how much does an app cost",
+  "month": "2027-07",
+  "shown": 0,
+  "place": null
+ },
+ "why": "Most people work out a budget before they ask anyone to build an app. This is the most searched guide on the map, and its readers are close to buying.",
+ "searchConsole": true,
+ "searches": [
+  {
+   "search": "how much does an app cost",
+   "volume": 880,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "app development cost",
+   "volume": 390,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "cost to build an app uk",
+   "volume": 260,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "how much to make an app",
+   "volume": 210,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "app development cost calculator",
+   "volume": 90,
+   "place": null,
+   "page": null
+  },
+  {
+   "search": "mobile app cost",
+   "volume": 70,
+   "place": null,
+   "page": null
+  }
+ ],
+ "candidates": [
+  "/mobile-app-developers/",
+  "/app-developers-london/",
+  "/flutter-app-development/"
+ ],
+ "parent": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "under": [],
+ "setAt": null,
+ "brief": {
+  "who": "People working out what an app will cost before they ask for a price.",
+  "headings": [
+   "What an app costs, in short",
+   "What changes the price",
+   "An iPhone app, an Android app or both",
+   "What it costs to keep an app running",
+   "Ways to spend less",
+   "Ask us for a price"
+  ],
+  "questions": [
+   "How much does it cost to make an app in the UK?",
+   "Can you build an app for £5,000?",
+   "Why do apps cost so much to make?"
+  ],
+  "words": [
+   "fixed price",
+   "day rate",
+   "features",
+   "design",
+   "testing",
+   "upkeep",
+   "the App Store fee"
+  ],
+  "proof": [],
+  "change": [],
+  "writtenFor": "x"
+ },
+ "into": [
+  {
+   "from": "mobile-apps",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "FEEDS"
+  },
+  {
+   "from": "how-much-does-an-iphone-app-cost",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "SIBLING"
+  },
+  {
+   "from": "how-free-apps-make-money",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "SIBLING"
+  },
+  {
+   "from": "what-it-costs-to-keep-an-app-running",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "SIBLING"
+  },
+  {
+   "from": "iphone-app-development",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "COMPARE"
+  },
+  {
+   "from": "android-app-development",
+   "to": "how-much-does-an-app-cost",
+   "words": "how much does an app cost",
+   "have": false,
+   "rule": "COMPARE"
+  }
+ ],
+ "out": [
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "mobile-apps",
+   "words": "mobile app developers",
+   "have": false,
+   "rule": "FEEDS"
+  },
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "how-much-does-an-iphone-app-cost",
+   "words": "how much does an iphone app cost",
+   "have": false,
+   "rule": "SIBLING"
+  },
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "how-free-apps-make-money",
+   "words": "how free apps make money",
+   "have": false,
+   "rule": "SIBLING"
+  },
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "what-it-costs-to-keep-an-app-running",
+   "words": "what it costs to keep an app running",
+   "have": false,
+   "rule": "SIBLING"
+  },
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "iphone-app-development",
+   "words": "iphone app development",
+   "have": false,
+   "rule": "COMPARE"
+  },
+  {
+   "from": "how-much-does-an-app-cost",
+   "to": "android-app-development",
+   "words": "android app development",
+   "have": false,
+   "rule": "COMPARE"
+  }
+ ],
+ "places": []
+}

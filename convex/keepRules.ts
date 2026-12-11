@@ -414,6 +414,16 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   insightTopicAdvice: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
   insightGroupAdvice: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
   insightStepAnswers: cleared("13 months, with its build", "topicMap/clearOldBuilds"),
+  // Topical Maps (topical-maps-build-plan-2026-12-10.md): a website's last three maps, each new one clearing the older, and
+  // the person's word on a page, kept while the website is.
+  insightMapBuilds: cleared("the last 3 maps, by the next map", "topicalMaps/finishMapInternal"),
+  insightMapPages: cleared("the last 3 maps, with their map", "topicalMaps/finishMapInternal"),
+  insightMapChoices: RECORD,
+  insightMapLinks: cleared("the last 3 maps, with their map", "topicalMaps/finishMapInternal"),
+  insightMapLeftOut: cleared("the last 3 maps, with their map", "topicalMaps/finishMapInternal"),
+  insightMapPace: RECORD,
+  insightMapCovers: cleared("13 months a website", "topicalMapsFull/saveCoverInternal"),
+  insightMapPlaces: cleared("13 months a page", "topicalMapsFull/saveCoverInternal"),
   topicPageChecks: LATEST,
   // Each site structure review as made and approved (site-structure-review-plan-2026-11-26.md), kept the same way.
   structureReviews: forever("each site structure review, as made and approved"),

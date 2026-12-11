@@ -1,6 +1,7 @@
 import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
 import { topicsFindings } from "./insightsTopics";
+import { mapLinksFindings, mapPageFindings, mapPlanFindings, mapsFindings } from "./insightsMaps";
 import { fairHealth, fairNamedInAi } from "../../seoReportFair";
 import type { SeoReportBody } from "../../seoReportShape";
 
@@ -68,4 +69,11 @@ export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (da
   "insights.topics": { general: false, find: topicsFindings },
   "insights.everyTopic": { general: false, find: topicsFindings },
   "insights.topicGroup": { general: false, find: topicsFindings },
+  // Topical Maps (11 December 2026): its front page, Every page and a key topic's map read the same short figures, a page its own.
+  "insights.topicalMaps": { general: false, find: mapsFindings },
+  "insights.mapPages": { general: false, find: mapsFindings },
+  "insights.topicalMap": { general: false, find: mapsFindings },
+  "insights.mapPage": { general: false, find: mapPageFindings },
+  "insights.mapPlan": { general: false, find: mapPlanFindings },
+  "insights.mapLinks": { general: false, find: mapLinksFindings },
 };

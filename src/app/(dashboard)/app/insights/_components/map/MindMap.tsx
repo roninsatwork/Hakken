@@ -14,6 +14,7 @@ import { pct } from "../TopicCells";
 import { groupHref, yourPagesHref } from "../topicHrefs";
 import type { Topic, TopicsModel } from "../topicsModel";
 import { TopicReadout, partsOf } from "./TopicMapParts";
+import { GAP, ROW, curve, leafTop as placedLeafTop, placeSides, toggled } from "./mindLayout";
 
 /**
  * Way 1 of the topic map, the mind map (the Topics canvas's `MindMap`, signed off on 6 December 2026): you in the
@@ -24,10 +25,8 @@ import { TopicReadout, partsOf } from "./TopicMapParts";
  */
 
 
-const ROW = 30;
 const CENTRE_W = 132;
 const SUBJECT_W = 156;
-const GAP = 28;
 /** A closed group's room, so its box never touches the next. */
 const CLOSED_H = 90;
 /** How many of an open group's topics show before "more", in a group with none of the topics worth most. */
@@ -69,8 +68,8 @@ function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, k
     .filter((subject) => subject.topics.length > 0)
     .map((subject) => ({ ...subject, volume: subject.topics.reduce((sum, topic) => sum + topic.volume, 0) }))
     .sort((a, b) => b.volume - a.volume);
-  const sides: [Side, Side] = [{ subjects: [], height: 0 }, { subjects: [], height: 0 }];
-  for (const subject of subjects) {
+  // The side with less on it takes the next group, so the map stays even (`mindLayout.placeSides`, shared with Topical Maps).
+  const shown = subjects.map((subject) => {
     const isOpen = open.has(subject.key);
     // A group shows its topics among those worth most, or its first ten when it has none of them; the rest wait behind "more".
     const best = subject.topics.filter((topic) => top.has(topic.id));
@@ -79,30 +78,15 @@ function layoutMind(model: TopicsModel, open: Set<string>, whole: Set<string>, k
     const leaves: Leaf[] = !isOpen ? [] : cut
       ? [...first.map((topic) => ({ topic })), { more: subject.topics.length - first.length }]
       : subject.topics.map((topic) => ({ topic }));
-    const rows = Math.max(CLOSED_H / ROW, leaves.length);
-    // The side with less on it takes the next group, so the map stays even.
-    const side = sides[0].height <= sides[1].height ? sides[0] : sides[1];
-    side.subjects.push({ key: subject.key, name: subject.name, topics: subject.topics, leaves, open: isOpen, top: side.height, rows });
-    side.height += rows * ROW + (isOpen ? 14 : 0);
-  }
-  return sides;
+    return { key: subject.key, name: subject.name, topics: subject.topics, leaves, open: isOpen };
+  });
+  const [left, right] = placeSides(shown, (subject) => Math.max(CLOSED_H / ROW, subject.leaves.length), (subject) => (subject.open ? 14 : 0));
+  const heightOf = (side: Placed[]) => side.reduce((most, subject) => Math.max(most, subject.top + subject.rows * ROW + (subject.open ? 14 : 0)), 0);
+  return [{ subjects: left, height: heightOf(left) }, { subjects: right, height: heightOf(right) }];
 }
 
 /** The middle of a leaf's row, the leaves centred on their group. */
-const leafTop = (subject: Pick<Placed, "top" | "rows" | "leaves">, row: number) =>
-  subject.top + row * ROW + ROW / 2 + ((subject.rows - subject.leaves.length) * ROW) / 2;
-
-/** A curve from one point to another, leaving and arriving level. */
-const curve = (x1: number, y1: number, x2: number, y2: number) => {
-  const mid = (x1 + x2) / 2;
-  return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
-};
-
-const toggled = (now: Set<string>, key: string) => {
-  const next = new Set(now);
-  if (next.has(key)) next.delete(key); else next.add(key);
-  return next;
-};
+const leafTop = (subject: Pick<Placed, "top" | "rows" | "leaves">, row: number) => placedLeafTop(subject, subject.leaves.length, row);
 
 export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: string; keep: (topic: Topic) => boolean }) {
   const t = useTranslations("insights.topics.map");

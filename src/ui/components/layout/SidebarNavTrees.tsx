@@ -22,6 +22,8 @@ import { isLearnPath } from "./learnPaths";
 const INSIGHTS_REPORTS = /^\/app\/insights(\/?$|(\/[^/]+)?\/reports(\/|$))/;
 /** Topical Authority: its front and a website's topics. */
 const INSIGHTS_TOPICS = /^\/app\/insights(\/[^/]+)?\/topics(\/|$)/;
+/** Topical Maps, at `/app/insights/topical-maps` and each website's own (topical-maps-build-plan-2026-12-10.md). */
+const INSIGHTS_MAPS = /^\/app\/insights(\/[^/]+)?\/topical-maps(\/|$)/;
 
 export function AdminNavTree({
   activeItem,
@@ -336,6 +338,8 @@ export function UserNavTree({
     {/* Reports first (insights-seo-report-plan-2026-12-07.md, R9; Anthony, 7 December 2026: "Call this Reports - and
         make it the first option inside insights"). Insights' own address opens it. */}
     <SubNavItem label={t('reports')} href="/app/insights/reports" isActive={INSIGHTS_REPORTS.test(pathname)} onClick={() => setActiveItem('Insights')} />
+    {/* Topical Maps second (Anthony, 10 December 2026, on the Topical Maps canvas: "make this the second menu option"). */}
+    <SubNavItem label={t('topicalMaps')} href="/app/insights/topical-maps" isActive={INSIGHTS_MAPS.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('topicalAuthority')} href="/app/insights/topics" isActive={INSIGHTS_TOPICS.test(pathname)} onClick={() => setActiveItem('Insights')} />
   </NavItem>
   )}

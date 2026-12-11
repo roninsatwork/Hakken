@@ -287,6 +287,25 @@ export const SEO_OPERATIONS: readonly SeoOperation[] = [
     },
   },
   {
+    // Topical Maps (topical-maps-full-map-plan-2026-12-11.md, step 2): Google's first page for each search on a website's
+    // maps, its questions and related searches, once a month and shared. Ten deep in the standard queue, with no AI
+    // Overview and never following Google's redirect links: $0.0006 a search. It files the page only, as the top 20 does,
+    // never a website's place: a map reads where the website is on the page from the page itself.
+    id: "serp_google_page_one",
+    question: "What does Google show on its first page for a search on a website's topical map: its results, questions and related searches?",
+    family: "SERP",
+    mode: "QUEUED",
+    path: "/v3/serp/google/organic/task_post",
+    resultPath: "/v3/serp/google/organic/task_get/advanced/$id",
+    costBand: "low",
+    fixed: { depth: 10 },
+    params: {
+      keyword: { kind: "keyword", required: true, description: "The search, as the map holds it." },
+      location_code: { kind: "number", required: false, description: "Where to search from. Leave unset for the United Kingdom.", default: 2826 },
+      language_code: { kind: "keyword", required: false, description: "The language to search in. Leave unset for English.", default: "en" },
+    },
+  },
+  {
     // How hard each search is (0–100), for Keyword cannibalisation's most searched where the monthly
     // ranking collection holds none (`searchVolumes.askDifficultyFor`; insights-one-voice-plan.md).
     id: "keyword_difficulty",
@@ -691,6 +710,22 @@ export const SEO_KEYWORD_CHECK_OPERATION = "serp_google_organic";
 
 /** Google's top 20 for a keyword in one of Insights' topics: the page only, never a website's place. */
 export const TOPIC_RESULTS_OPERATION = "serp_google_top20";
+/** Google's first page for a search on a topical map, filed as the top 20 is (`topicResultsFiling.ts`). */
+export const MAP_RESULTS_OPERATION = "serp_google_page_one";
+/** Whether a purchase is a results page filed for Insights alone: the page, never a website's place. */
+export const isInsightsResults = (operationId: string) => operationId === TOPIC_RESULTS_OPERATION || operationId === MAP_RESULTS_OPERATION;
+
+/** What a map's search is sent: Google's first page, byte-identical between companies, so it's one purchase for everyone. */
+export function mapResultsParams(keyword: string, locationCode?: number): Record<string, string | number> {
+  const operation = findSeoOperation(MAP_RESULTS_OPERATION);
+  if (!operation) throw appError("NOT_CONFIGURED", `${MAP_RESULTS_OPERATION} is missing from the registry.`);
+  return {
+    keyword,
+    location_code: locationCode ?? (operation.params.location_code?.default as number),
+    language_code: operation.params.language_code?.default as string,
+    ...(operation.fixed as Record<string, string | number>),
+  };
+}
 
 /**
  * What a keyword check is sent: the search, and the place it is made from.

@@ -1,0 +1,326 @@
+# Topical Maps, the full map: build plan (11 December 2026)
+
+Written on 11 December 2026 on Anthony's "Write the plan". **Nothing in it is built, and nothing is bought.** It needs
+his go before any of it starts. About 57 man-days. Overall: the drawing is done, and 0% is built.
+
+This plan takes over from the build order in `topical-maps-build-plan-2026-12-10.md` for every part it changes. That plan
+stays as the record of the first, lighter map, which is built on dev.
+
+## Why
+
+Anthony read the first map on 11 December 2026: "are you suire this is what a topical map is - is seeems lightwight and
+basic and not suitable for the priduct wualuty vision", then "this needs to be a lot stronger im not happy". The first
+map lists about 11 to 14 pages a key topic, from pages the specialist suggests. A topical map as the practice makes it
+holds every page a topic needs, in two parts, with a brief for each page, the links between them and an order to do the
+work (Ahrefs at https://ahrefs.com/blog/seo-topical-map and the Reading room's Topical Authority articles).
+
+## What he's agreed
+
+- **The parts on the canvas** (https://claude.ai/artifact/Fw9J7fvwjrTFssLHtd3j8A, 10 boards, all wireframes, source in
+  `docs/plans/assets/topical-maps/main.tsx.txt`). Of the canvas, after his comments were made: "this is much better and
+  a lot more thorought". His comments, each made on the canvas:
+  - Ecommerce's list was too small: "why is this list so small - this is not how you createa a topical authority map".
+  - One line of hero boxes: "plaese select the best hro boxes for the page and keep on. on eline".
+  - Every level on the website's map: "i wamnd all lvel viewable on tis top map".
+  - Groups open like accordions: "these shopuld be clockable to see all 3 levels as acfrodains".
+- **Searches first** (Anthony: "Searches first"). A map starts from the searches around a key topic, not from pages the
+  specialist suggests.
+- **No tracked websites** (10 December 2026: "lets not use the competitors").
+- **Still standing from the first map:** the specialist learns from the Reading room's Topical Authority topic. A
+  person's word on a page wins over Hakken's. Insights stays inside Insights. New data comes from the section that owns
+  it ("if we need more data we strengthen the pillar it comes from", 7 December 2026).
+
+## The pages, as drawn
+
+Every page is under Insights → Topical Maps for one website. Each has the eye and Ask Hakken, four hero boxes or fewer
+on one line, and opens nothing outside Insights.
+
+| Board | Page | What's on it | Today |
+| --- | --- | --- | --- |
+| Main | Topical Maps | Boxes: Searches you cover, You have (96 of 371), To write, Changed by you. The website's map, every level opening. The key topics table. | Built, redone |
+| Topic | A key topic's map | Boxes. "How much you cover" by month. What to do first. The map, pages that sell on the left and guides on the right. Every page, with the guides that feed each one in a fold. | Built, redone |
+| Plan | Your plan, month by month | Boxes. Searches reached each month, stacked bars, with a pages-a-month choice (2, 4, 6 or 8). The plan's pages by month. | New |
+| Links | Every link on a map | Boxes. Links each page needs. Every link: from, to, link words and whether you have it, with a Show filter. | New |
+| Write | A page that sells, to write | Boxes. Why it's on your map. What the page needs: who it's for, headings, questions, words, proof. Its links. Is this right? Its searches. | New |
+| Guide | A guide to write | As Write, with where it sends readers in place of proof. | New |
+| Improve | A page you have that needs work | Boxes. Its place on Google by month. What to change. Its links. Is this right? Its searches. | New |
+| Have | A page you have | Boxes. Its links. Is this right? Its searches. | Built, redone |
+| Pages | Every page on your maps | Every page of every key topic, opened from the boxes. | Built, redone |
+| Search | A search on a map | Searches a month, your place, the page it's on. | Built |
+
+## How a map is made, searches first
+
+Monthly, after the website's topic build, as today. Once by hand when a key topic is added or changed. Every step hands
+on to the next and is watched, as `topicalMapsRun.ts` does today.
+
+1. **Seeds.** For each key topic, up to 15 searches to start from: its name, what it covers (`keyTopics.covers`) and
+   the website's own Search Console searches that name it. Code picks them, with no AI.
+   *Changed 11 December 2026, after the first measure* (Anthony: "yes use jev on topical maps", and "Topics Compared uses
+   competitors, topical maps does not"). The seeds now come first from the searches Jev sorted into the key topic on Topics
+   Compared that the website itself is found for: one from each small topic in turn, the biggest first. Those searches all
+   go into the pool too, before the bought ideas. A search only a tracked website is found for is never used. Search
+   Console's searches and the key topic's own words fill any room left, and start the map where Topics Compared hasn't
+   sorted the key topic yet. A map made the old way is made again, never carried on (`MAP_METHOD`).
+   *Changed again the same day* (Anthony: "Use both"). The first measure, from the key topic's own words, had the detail
+   he liked ("i lvoe the level of detail its eacegly what i wanted"): Flutter, cross-platform, sectors. The second, from
+   Jev's sort alone, found the Android page and the cost guide but lost that detail. So a key topic now starts from up to
+   15 searches of its own words and Search Console's, as the first did, then one from each of Jev's small topics in turn,
+   up to 30 in all. The specialist gets up to 500 searches, the website's own sorted ones first.
+2. **Ideas, bought by Visibility.** For each seed, Visibility's keyword ideas and questions
+   (`research_ideas_terms` and `research_ideas_questions` in `keywordResearchCalls.ts`, kept in `researchIdeas`). Each
+   comes with its searches a month. A seed bought in the last 90 days, for any company, isn't bought again. They come
+   from Google's own figures, never from tracked websites.
+3. **Clean, in code.** Leave out searches under the floor (10 a month, to agree), close spellings that share one Google
+   figure (the fault found on 8 December 2026), other companies' names and searches already on another key topic's map.
+   Each search left out keeps its reason.
+4. **Group, by the specialist.** The Topical Authority specialist groups the searches into pages. It names each page and
+   its kind (sells, guide or case study), its group (Platforms, Costs and the rest) and the page a guide sends readers to.
+   Every search is placed once or left out with a reason. Checked in code: every search accounted for, names under 60
+   characters, a guide only with searches and every group one of its key topic's.
+5. **Google's first page, bought by Visibility.** For every search on the map, once a month, in Visibility's monthly
+   collection (standard queue, kept in `siteSerpPages` with Google's questions and related searches). A search bought
+   that month for any company isn't bought again.
+6. **Check the groups.** Two searches on one page should share some of Google's top 10. A page whose searches share none
+   is sent back to the specialist once, to split or move. This is only a check: grouping by Google's shared results alone
+   made no sense for App development on 6 December 2026 (`topical-authority-plan-2026-12-06.md`).
+7. **Match the website's pages, as today.** Code ranks the website's pages and Jev decides (`candidatesFor`,
+   `oneClaimEach`, `sortOf`, `clientNamed`). A person's word wins (`insightMapChoices`).
+8. **Status.** You have this: the page is on Google's first page for its main search. To improve: you have the page,
+   and Google shows it past its first page for its main search or most of its searches. To write: no page.
+9. **Briefs, by the specialist.** For each page to write or improve: who it's for, the headings to use, Google's
+   questions to answer and the words to use, with proof to add or where it sends readers. A page to improve also gets what to
+   change, from its own headings (step 3 of the new data, below). A brief is kept until its searches or its page change.
+10. **Links, in code.** The rules drawn on the canvas:
+    - each page that sells links to the key topic's main page and back;
+    - a guide links to the page it sends readers to;
+    - guides in one group link to each other;
+    - a comparison links to both pages it compares;
+    - a case study links to the page for its work.
+
+    Link words come from the page linked to, its main search first, varied so no two links say the same. "You have it"
+    comes from the website's own pages read, menu left out, never from Site audit's count alone (it drops a link when
+    the menu links the same two pages).
+11. **The plan, in code.** Pages to improve come first, as they're nearest Google's first page. Then the rest go by
+    searches a month, with a page that sells counting half as much again as a guide. Six pages a month to start. A person
+    can choose 2, 4, 6 or 8, and that choice is kept for the website.
+12. **How much you cover.** Each month's map saves the share of its searches a month where Google shows the website on
+    its first page, from step 5. The chart shows all 12 months. Months before the first map say "not checked yet". The
+    canvas draws 12 months filled in: that's a stand-in, and the real chart fills a month at a time.
+
+## New data, from the sections that own it
+
+- **Visibility: ideas for every key topic.** Keyword research buys ideas today only when a person asks on its screen.
+  It gains a way to buy them for a key topic's seeds with nobody there, kept and shared as now.
+- **Visibility: Google's first page for every search on a map.** Today it's bought for tracked searches and for Topics'
+  searches (`serp_google_top20`). The map's searches join the same monthly buy, so Google's questions, related searches
+  and the website's place come with them.
+- **Site audit: each page's headings and the links in its words.** Site audit keeps counts only today (`siteCrawlPages`:
+  words, links in and out). Each month it reads each of the website's own pages, with the reader Topics uses
+  (`utils/topicPages.ts`, Firecrawl, menu left out). The reads go where Topics keeps them (`topicPageReads`, by address
+  and month), so a page is read once a month whoever needs it. Moving that table under Site audit's name is a tidy for
+  later, not part of this build.
+
+## What's saved
+
+- `insightMapBuilds` gains the new steps (SEEDS, IDEAS, GROUP, RESULTS, CHECK, MATCH, BRIEF, LINKS, COVER), its cover
+  figure and its spend by step.
+- `insightMapPages` gains its group, its side (sells or the guides around them), the page it sends readers to, the
+  third status (IMPROVE), its brief and its month in the plan. The three levels of the first map go.
+- `insightMapLinks` (new): the build, from, to, link words, whether the website has it and the rule that asked for it.
+- `insightMapLeftOut` (new): each search left out and why.
+- `insightMapPace` (new): the pages a month a person chose for a website, by whom and when.
+- Every read is through the company's hold, as `holdLists.ts` does. Keep rules: the last 3 maps a website, as now.
+  Removing a website or a hold removes its maps, links and choices (`purgeHoldMaps`).
+- The maps made on dev before this build are removed, and a new map is made once it's built.
+
+## The build, in order
+
+| # | What | Man-days |
+| --- | --- | --- |
+| 1 | Visibility: keyword ideas for a key topic, bought with nobody there, shared, 90 days | 2.5 |
+| 2 | Visibility: Google's first page for every search on a map, in the monthly buy | 2 |
+| 3 | Site audit: each page's headings and the links in its words, monthly | 4 |
+| 4 | Tables, keep rules and removal | 1.5 |
+| 5 | The map's new steps: seeds, ideas, clean, group and check | 5 |
+| 6 | The three statuses, with today's matching and a person's word | 1.5 |
+| 7 | Briefs and what to change on a page to improve | 4 |
+| 8 | The link plan | 2.5 |
+| 9 | The plan by month and the pages-a-month choice | 1.5 |
+| 10 | How much you cover, month by month | 1.5 |
+| 11 | Spend caps, the run log and the cost of each step | 1 |
+| 12 | Reads for the 10 pages, at real scale | 3 |
+| 13 | Kit: the map open at every level with sides that stay put, and the links chart on a page | 2 |
+| 14 | The 10 pages | 10.5 |
+| 15 | The eye and Ask Hakken on all 10 pages | 5 |
+| 16 | Words in English and Italian, reading age 12, a fresh reader | 1.5 |
+| 17 | Tests | 4 |
+| 18 | Checked through his menu at 1,330 and 3,200 wide, every chart pointed at | 1 |
+| 19 | Measured on one key topic, then Ronins' map, read page by page | 3 |
+| | **Total** | **57** |
+
+Step 14 by page: Main 1, a key topic 1.5, the plan 1.5, links 1.5, a page to write and a guide 2.5 and a page to
+improve 1.5. A page you have, every page and a search take 1 between them.
+
+Notes on the steps:
+
+- **Step 13.** `PageMindMap` is in the kit. It gains every level opening where it sits, with each branch keeping its
+  side. The links chart on a page (`LinkChart` on the canvas) is new to the kit and is named to Anthony before it's
+  built. The plan's bars use `SiteBarChart`, stacked.
+- **Step 15.** Each page gets its own findings (`pageOwnFindings`), tested on every period the date menu offers. The
+  Ask Hakken read is wired the same day. The search page keeps the Insights stand-in, as today.
+- **Step 17.** Backend:
+  - the build on saved data;
+  - every search placed or left out;
+  - the person's word kept;
+  - the plan's order;
+  - the link rules;
+  - reads through the hold;
+  - a stopped build carrying on.
+
+  The look of each page:
+  - links, hovers and the map opening and closing at every level;
+  - sides that don't move.
+
+  The drift tests: tables, chart hover and chart size.
+- **Step 19.** Nothing is bought for Ronins before one key topic is measured and its price and time are said to him.
+  Read every page and every brief on the map before calling it good, as on 11 December 2026, when four rounds of fixes
+  came from reading.
+
+## What it costs to run
+
+From purchases already saved on dev (`seoDataPulls`, read 11 December 2026). Nothing has been measured on a real key
+topic yet, so every figure here is an estimate until step 19.
+
+| Part | Price saved on dev | Ronins' first map | A month after |
+| --- | --- | --- | --- |
+| Keyword ideas and questions | about $0.012 to $0.014 a seed, each | about $3.50 | about $1.20 (every 90 days) |
+| Google's first page | $0.0006 a search | about $1.50 | about $1.50 |
+| The specialist's grouping | about $0.14 a key topic for the first map's pages, more for a bigger ask | about $3 | changed key topics only |
+| Jev's matching | about $0.00004 a page | under 1 cent | under 1 cent |
+| Briefs | Topics' briefs, $9.78 for 9 topics | about $10 to $15 | new or changed pages only |
+| Page reads | not yet measured | measured in step 3 | measured in step 3 |
+| **In all** | | **about $18 to $23, plus page reads** | **about $3 to $5, plus page reads** |
+
+The spend cap is $3 a map today (`MAP_MOST_USD`). A first map needs more. The cap he chooses goes in step 11.
+
+**Decided 11 December 2026.** A first map may spend $50 (Anthony: "$50 for the fist one"; `FIRST_MAP_MOST_USD`). I had set $25 and $8 myself without asking, and he said "i nver asekd for a cap hence asking". A month's map may spend $15 (Anthony: "$15"; `MONTH_MAP_MOST_USD`).
+
+**The time it takes.** Ronins' first map took 23 minutes, most of it waiting for Visibility's figures. Searches first
+adds the ideas, Google's results and the briefs, so a first map should take one to two hours. It runs by itself. The
+time is measured in step 19 and said to him with the price.
+
+**Measured, 11 December 2026: Mobile apps on ronins.co.uk** (step 19). One key topic costs about $1.60 and takes about 12
+minutes: keyword ideas $0.48, the specialist's grouping $0.32, the check against Google $0.21, briefs $0.51 and Google's
+first pages $0.05. Only 5 of the website's pages were read for it, so page reads are still unmeasured. Spent in all today:
+$1.79, with a first run stopped by hand after grouping. The map made 23 pages (16 that sell, 6 guides and a case study),
+22 briefs, 74 links and a plan from January to April 2027.
+
+Found by reading it, and fixed:
+- Searches in another word order with one Google figure ("android auto apps", "apps android auto") weren't merged.
+- The specialist was handed the most searched overall, so the key topic's name gave 290 of its 300 searches, phone users'
+  how-tos, and 233 agency searches were never seen. It now gets a fair share from each starting search in turn: 156 agency
+  searches instead of 10.
+- The key topic's main page lost /mobile-app-developers/ to "Custom mobile app developers". The address is now matched to
+  a page's main search as well as its name.
+- "mobile app developer near me", a starting search, was left out as a search for one company's website.
+- The specialist wasn't told the business's offices, so nothing kept city pages to places with an office. It's now given
+  them from Local's own Google profiles.
+
+Also found: there's no Android page, though Ronins has /android-app-development/, and no cost guide, though 8 briefs
+answer "How much does it cost to have an app made in the UK?". The starting searches came only from the key topic's
+name, what it covers and Search Console searches that hold its name, so neither was searched for. Fixed by starting
+from Jev's sort (step 1). Ronins is found for 184 of the 470 searches Jev sorted into Mobile apps, in 14 small topics,
+including 52 cost searches and an Android one. A second measure waits on his word.
+
+## Rules every part follows
+
+- Reading age 12, with no em dashes and no comma before the "and" that ends a list.
+- One table a page, and tables lean: the name and five columns at most.
+- Filters are tick lists. No view switches.
+- Every chart has a hover, and no chart stretches with the screen.
+- Nothing hidden: every name, row and box opens its detail.
+- No pills. Status is a line icon and words.
+- No tracked websites.
+- Respect Google's and DataForSEO's limits, and never retry a refusal in a loop.
+
+## Every limit in the map's code
+
+Anthony, 11 December 2026: "why these fuckign caps taht are hidden", then "all the fuckign time hidden". The rule since 13
+October 2026 is that a plan names every limit it adds, and this plan named none. Every number below was set by me on 10 or
+11 December without his say, apart from the two spend caps. Each is his to keep, change or take off.
+
+What changes what's on a map:
+
+| Limit | Value | Where | What it does |
+|---|---|---|---|
+| Starting searches | 30 a key topic, 15 of them from its own words and Search Console | `SEEDS_MOST`, `WORD_SEEDS_MOST` | **His, 11 December ("Use both").** Keyword ideas are bought for these only, about 3 cents each. At 15 from Jev's sort alone, Mobile apps' second measure lost Flutter, cross-platform and Sectors. |
+| Ideas a starting search | 100 | `IDEAS_A_SEED` | Visibility's keyword ideas taken for each, the most searched first. |
+| Searches to the specialist | 500 a key topic | `POOL_MOST` | **His, 11 December ("Use both").** The website's own sorted searches go first, then a fair share from each starting search. The rest are left out. At 300 it cut the second measure's detail. A key topic with more than 500 searches the website is found for would leave no room for new ones: not yet asked. |
+| Words in a starting search | 5 at most | `SEED_WORDS_MOST` | "how much does an app cost" can't start a map. |
+| Smallest search | 10 a month | `SEARCH_FLOOR` | Under it, a search is left out. |
+| Pages, groups | 120 pages, 8 groups a key topic | `FULL_PAGES_MOST`, `GROUPS_MOST` | The specialist is told no more. |
+| The website's pages shown | 60, the most clicked | `OWN_PAGES` | Pages that sell the specialist is told about. |
+| Pages read | 400 a map | `READS_MOST` | The website's pages read for links and words. |
+| Search Console searches | 400 | `CONSOLE_SEARCHES` | Read to match pages and find starting searches. |
+| Wait for Google | 1 hour | `RESULTS_MOST_WAIT_MS` | Then the map goes on, and searches with no first page miss Google's check. |
+| Ideas kept | 90 days | `IDEAS_FRESH_DAYS` | Then bought again. |
+| Plan's pace | 6 pages a month to start | `PACE_START` | Pages given a month in the plan. |
+| Links beside a page | 6 | `SIBLINGS_MOST` | Links to pages in the same group. |
+| Names | 60 characters, 40 for a group | `NAME_MOST`, `GROUP_NAME_MOST` | Longer names are sent back. |
+| The specialist's time | 5 minutes to group, 3 a brief | `GROUP_ASK_MS`, `BRIEF_ASK_MS` | Then it's asked again, and after the last try the key topic is left off. |
+| The specialist's answer | 24,000 tokens to group, 12,000 a brief | `GROUP_TOKENS`, `BRIEF_TOKENS` | Longer answers are cut off by the model. |
+| Restarts | 2 | `MOST_RESTARTS` | A stuck step begun again twice, then the map stops. |
+
+What's kept: 3 maps a website (`BUILDS_KEPT`), 2,400 pages a map (`MOST_MAP_PAGES`), 3,000 left-out searches a map
+(`LEFT_OUT_MOST`), 4,000 links shown on a key topic's chart (`MOST_TOPIC_LINKS`), 12 months on charts and 13 of cover
+(`CHART_MONTHS`, `COVER_MONTHS`).
+
+How much at once, which changes nothing on the map: `RESULTS_AT_ONCE`, `SAVED_AT_ONCE`, `BRIEF_ASKS_AT_ONCE`,
+`SORTED_A_PART`, `READ_STEP_MS`, `RESULTS_LOOK_MS`, `WATCH_MS`.
+
+His: $50 a first map, $15 a month (`FIRST_MAP_MOST_USD`, `MONTH_MAP_MOST_USD`).
+
+Found by the check (`src/insights-limits-drift.test.ts`) the same day, also set by me and not agreed. Twelve were bare numbers
+in the code until then, and now have names.
+
+| Limit | Value | Where | What it does |
+|---|---|---|---|
+| A brief's ask | 30 headings, 8 Google questions, 10 related searches | `HEADINGS_SHOWN`, `GOOGLE_QUESTIONS_SHOWN`, `RELATED_SHOWN` | What the specialist is given to write a brief from. |
+| A brief | 10 headings, 6 questions, 12 words, 5 proofs, 6 changes, 80 characters a heading | `HEADINGS_MOST`, `QUESTIONS_MOST`, `WORDS_MOST`, `PROOF_MOST`, `CHANGE_MOST`, `HEADING_MOST` | The rest of the specialist's brief is dropped. |
+| Pages a brief ask | 8 | `BRIEFS_AT_ONCE` | Briefs written in one ask. |
+| Google's results | the top 10 | `TOP_RESULTS` | Results read from each first page. |
+| Jev's matching | 15 Search Console searches a page; 1,500 pages and 40 searches each read | `CONSOLE_SHOWN`, `SC_PAGES`, `SC_SEARCHES_A_PAGE` | What Jev and the matching see of the website's pages. |
+| Examples sent back | 5 | `FAULT_EXAMPLES` | Searches named when the specialist left some off. |
+| Page keys | 80 characters | `KEY_LENGTH` | A page's key, made from its name. |
+| The first maps | $3 a map, 80 searches a key topic, 24 pages, 8 searches a page, 2 minutes and 6,000 tokens an ask, an hour for figures | `MAP_MOST_USD`, `TOPIC_SEARCHES`, `PAGES_MOST`, `SEARCHES_MOST`, `ASK_MS`, `MAP_TOKENS`, `VOLUMES_LOOK_MS`, `VOLUMES_MOST_WAIT_MS` | The map before searches first, still in the code. |
+| Topics Compared read | 100 groups, 400 keywords a small topic | `TOPIC_GROUPS_READ`, `KEYWORDS_A_TOPIC` | For the first maps' asks. |
+| The eye on a map | 8 findings, 50 searches and 3 pages at least | `MOST`, `SEARCHES_LEAST`, `PAGES_LEAST` | What the eye says about a map. |
+| A removed website | 50 maps, 10 plans, 2,000 covers, 8,000 places | `PURGE_BUILDS`, `PURGE_PACE`, `PURGE_COVERS`, `PURGE_PLACES` | Deleted with it. A website with more than about 600 map pages kept 13 months would leave some places behind. |
+| Old covers and places | 50 and 20 at a time | `OLD_COVERS_AT_ONCE`, `OLD_PLACES_AT_ONCE` | Deleted past the months kept, as a map is saved. |
+| A dropped map | 500 rows at a time, until none are left | `DROP_AT_ONCE` | Changes nothing. |
+| The run's log | 20,000 characters of what was sent | `SENT_KEPT_CHARS` | What's kept of each DataForSEO ask. |
+
+Not limits: prices (`FIRST_PAGE_USD`, `VOLUME_REQUEST_USD`), a day (`DAY_MS`), how a map's searches were chosen
+(`MAP_METHOD`), how much a page that sells and a case study count in cover (`SELLS_WEIGHT`, `CASE_WEIGHT`) and Hakken's
+reading age (`WHY_READING_AGE`).
+
+## Open questions
+
+Each is asked when its step starts, with a real example and reply words.
+
+1. **The spend cap for a map.** Today's cap is $3. Searches first needs about $18 to $23 for Ronins' first map and
+   about $3 to $5 a month after, with page reads still to measure.
+2. **The floor for a search.** A search under 10 a month is left out. A lower floor makes bigger maps and costs more.
+3. **Searches left out.** They're kept with their reasons. They aren't drawn on the canvas, so showing them would be a
+   new part to draw first.
+4. **How often ideas are bought again.** Every 90 days in this plan. Monthly costs about $3.50 a month.
+
+## Progress
+
+Overall: about 75%, 11 December 2026 (end of day). Steps 1 to 18 are built on dev, uncommitted, and tested, and every
+page was checked in his Chrome at 1,330 and 3,200 wide. They have only run on the old Ronins map, which has no
+briefs, links, months or Google checks, so most of what's new hasn't been seen on real figures. The mind map shows
+every level: each main page first in its first Sells group, each page's searches under it, and "Open every level".
+The spend caps are his: $50 a first map, $15 a month. Left: step 19, one key topic measured, then Ronins' whole map,
+read page by page, with the fixes that reading finds. Open questions 2 to 4 are built with the plan's choices (a floor
+of 10 a month, searches left out not shown, ideas every 90 days) and wait on his say.

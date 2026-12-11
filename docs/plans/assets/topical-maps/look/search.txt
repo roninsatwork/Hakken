@@ -1,0 +1,10 @@
+# Insights → Topical Maps → a search — the approved look (board "search" of docs/plans/assets/topical-maps/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: App developers London
+  page-header: ‹the record's name›
+figures
+  figure: Searches a month
+  figure: Your place
+  figure: The page it's for →

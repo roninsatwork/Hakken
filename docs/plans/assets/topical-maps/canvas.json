@@ -14,7 +14,7 @@
    "x": 0,
    "y": 0,
    "w": 1440,
-   "h": 1721,
+   "h": 2285,
    "title": "Topical Maps · Ronins' nine key topics",
    "is_interactive": true
   },
@@ -22,37 +22,69 @@
    "x": 1520,
    "y": 0,
    "w": 1440,
-   "h": 1727,
-   "title": "A key topic's map · drawn for Mobile apps",
+   "h": 4420,
+   "title": "A key topic's full map · drawn for Mobile apps",
    "is_interactive": true
   },
-  "Write.dc.html": {
+  "Plan.dc.html": {
    "x": 3040,
    "y": 0,
    "w": 1440,
-   "h": 1239,
-   "title": "A page to write · drawn for iPhone app development",
+   "h": 2312,
+   "title": "Your plan, month by month · drawn for Mobile apps",
+   "is_interactive": true
+  },
+  "Links.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 2263,
+   "title": "Every link on a map · drawn for Mobile apps",
+   "is_interactive": true
+  },
+  "Write.dc.html": {
+   "x": 0,
+   "y": 5222,
+   "w": 1440,
+   "h": 2456,
+   "title": "A page that sells, to write, with its brief · drawn for iPhone app development",
+   "is_interactive": true
+  },
+  "Guide.dc.html": {
+   "x": 1520,
+   "y": 5222,
+   "w": 1440,
+   "h": 2309,
+   "title": "A guide to write, with its brief · drawn for How much does an app cost",
+   "is_interactive": true
+  },
+  "Improve.dc.html": {
+   "x": 3040,
+   "y": 5222,
+   "w": 1440,
+   "h": 1795,
+   "title": "A page you have that needs work · drawn for App developers London",
    "is_interactive": true
   },
   "Have.dc.html": {
-   "x": 0,
-   "y": 2241,
+   "x": 4560,
+   "y": 5222,
    "w": 1440,
-   "h": 1151,
+   "h": 1392,
    "title": "A page you have, marked by you · drawn for Flutter app development",
    "is_interactive": true
   },
   "Pages.dc.html": {
-   "x": 1520,
-   "y": 2241,
+   "x": 0,
+   "y": 8404,
    "w": 1440,
-   "h": 1353,
+   "h": 2294,
    "title": "Every page on your maps · opened from the boxes",
    "is_interactive": true
   },
   "Search.dc.html": {
-   "x": 3040,
-   "y": 2241,
+   "x": 1520,
+   "y": 8404,
    "w": 1440,
    "h": 1000,
    "title": "A search on a map · drawn for iphone app developers",
@@ -62,7 +94,11 @@
  "order": [
   "Main.dc.html",
   "Topic.dc.html",
+  "Plan.dc.html",
+  "Links.dc.html",
   "Write.dc.html",
+  "Guide.dc.html",
+  "Improve.dc.html",
   "Have.dc.html",
   "Pages.dc.html",
   "Search.dc.html"
@@ -71,44 +107,65 @@
   "rowMaps": {
    "x": 0,
    "y": -300,
-   "text": "Your maps, one key topic and a page to write",
+   "text": "Your maps, one key topic, its plan and its links",
    "kind": "title1",
-   "maxW": 4400
+   "maxW": 6000
   },
   "rowMore": {
    "x": 0,
-   "y": 1941,
-   "text": "A page you have, every page and a search",
+   "y": 4922,
+   "text": "A page of each kind, with its brief",
    "kind": "title1",
-   "maxW": 4400
+   "maxW": 6000
+  },
+  "rowLast": {
+   "x": 0,
+   "y": 8104,
+   "text": "Every page, and a search",
+   "kind": "title1",
+   "maxW": 2960
   },
   "standIns": {
-   "x": 4640,
+   "x": 6160,
    "y": 0,
    "w": 560,
    "size": "m",
    "text": "This is a wireframe. Ronins' nine key topics are real. Every figure, page and address on the boards is made up, apart from /mobile-app-developers/ and /app-developers-london/."
   },
   "agreed": {
-   "x": 4640,
+   "x": 6160,
    "y": 520,
    "w": 560,
    "size": "m",
-   "text": "What we agreed. The specialist suggests the pages, and each shows its Google searches a month. A guide is only on a map when people search for it. Search Console decides if you have a page, and you can change it. No tracked websites."
+   "text": "What we agreed. A map starts from the searches. Visibility gathers every search around a key topic, and the specialist groups them into pages. Each page shows its Google searches a month. A guide is only on a map when people search for it. Search Console decides if you have a page, and you can change it. No tracked websites."
   },
-  "yourSay": {
-   "x": 4640,
-   "y": 2241,
-   "w": 560,
-   "size": "m",
-   "text": "To change what's decided, open the page. Pick your page, or It needs writing, then press Save. Your answer stays when the map is built again."
-  },
-  "map": {
-   "x": 4640,
+  "stronger": {
+   "x": 6160,
    "y": 1040,
    "w": 560,
    "size": "m",
-   "text": "The map is a new part, a mind map of pages. It's built like Topics' map. Press Play, then open and close a branch with its arrow. Click any page on it to open that page. Point at one to see its figures. A tick means you have it, and a warning sign means it's to write."
+   "text": "What's new on the map. On the left, the pages that sell. On the right, the guides and case studies that send people to them. Each page has a brief and the links it needs. A plan puts the work in order, a month at a time. A chart shows how much of the topic you cover."
+  },
+  "map": {
+   "x": 6160,
+   "y": 1640,
+   "w": 560,
+   "size": "m",
+   "text": "The map is a mind map of pages, built like Topics' map. Press Play, then open and close a key topic or a group with its arrow. Click any page on it to open that page. Point at one to see its figures. A tick means you have it. An i means it needs work, and a warning sign means it's to write."
+  },
+  "newData": {
+   "x": 6160,
+   "y": 2280,
+   "w": 560,
+   "size": "m",
+   "text": "Four parts need figures we don't collect yet. Every search around each key topic. The headings on each of your pages. Which of your pages links to which. And the questions people ask Google for each search. The rest comes from figures we collect today."
+  },
+  "yourSay": {
+   "x": 6160,
+   "y": 5222,
+   "w": 560,
+   "size": "m",
+   "text": "To change what's decided, open the page. Pick your page, or It needs writing, then press Save. Your answer stays when the map is built again."
   }
  },
  "designSystems": []

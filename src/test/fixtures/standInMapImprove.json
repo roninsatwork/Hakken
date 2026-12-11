@@ -1,0 +1,179 @@
+{
+ "host": "ronins.example",
+ "finishedAt": 1796104800000,
+ "month": "2026-12",
+ "topic": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "page": {
+  "key": "app-developers-london",
+  "groupKey": "mobile-apps",
+  "parentKey": "mobile-apps",
+  "depth": 2,
+  "kind": "SELLS",
+  "name": "App developers London",
+  "status": "IMPROVE",
+  "volume": 1600,
+  "page": "/app-developers-london/",
+  "from": "HAKKEN",
+  "order": 24,
+  "searches": [
+   {
+    "search": "app developers london",
+    "volume": 590
+   },
+   {
+    "search": "app development london",
+    "volume": 320
+   },
+   {
+    "search": "mobile app developers london",
+    "volume": 260
+   },
+   {
+    "search": "app development company london",
+    "volume": 210
+   },
+   {
+    "search": "ios developers london",
+    "volume": 90
+   },
+   {
+    "search": "android developers london",
+    "volume": 70
+   },
+   {
+    "search": "app agency london",
+    "volume": 60
+   }
+  ],
+  "group": "Where you are",
+  "side": "SELLS",
+  "feeds": null,
+  "mainSearch": "app developers london",
+  "month": "2027-01",
+  "shown": 7,
+  "place": 14
+ },
+ "why": "People who want an app built often look for a team nearby. London is where you are, and this page is close to Google's first page.",
+ "searchConsole": true,
+ "searches": [
+  {
+   "search": "app developers london",
+   "volume": 590,
+   "place": 9,
+   "page": "/app-developers-london/"
+  },
+  {
+   "search": "app development london",
+   "volume": 320,
+   "place": 14,
+   "page": "/app-developers-london/"
+  },
+  {
+   "search": "mobile app developers london",
+   "volume": 260,
+   "place": 12,
+   "page": "/app-developers-london/"
+  },
+  {
+   "search": "app development company london",
+   "volume": 210,
+   "place": 17,
+   "page": "/app-developers-london/"
+  },
+  {
+   "search": "ios developers london",
+   "volume": 90,
+   "place": 22,
+   "page": "/app-developers-london/"
+  },
+  {
+   "search": "android developers london",
+   "volume": 70,
+   "place": 31,
+   "page": "/app-developers-london/"
+  },
+  {
+   "search": "app agency london",
+   "volume": 60,
+   "place": 19,
+   "page": "/app-developers-london/"
+  }
+ ],
+ "candidates": [
+  "/mobile-app-developers/",
+  "/app-developers-london/",
+  "/flutter-app-development/"
+ ],
+ "parent": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "under": [],
+ "setAt": null,
+ "brief": {
+  "who": "London firms looking for a team to build an app.",
+  "headings": [],
+  "questions": [
+   "How much does an app cost in London?",
+   "How long does it take to build an app?",
+   "Do app developers meet clients in person?"
+  ],
+  "words": [],
+  "proof": [],
+  "change": [
+   "Add a part on what an app costs in London.",
+   "Show apps you've built for London firms.",
+   "Answer the questions people ask Google most."
+  ],
+  "writtenFor": "x"
+ },
+ "into": [
+  {
+   "from": "mobile-apps",
+   "to": "app-developers-london",
+   "words": "app developers london",
+   "have": true,
+   "rule": "MAIN"
+  },
+  {
+   "from": "questions-to-ask-an-app-developer",
+   "to": "app-developers-london",
+   "words": "app developers london",
+   "have": false,
+   "rule": "FEEDS"
+  }
+ ],
+ "out": [
+  {
+   "from": "app-developers-london",
+   "to": "mobile-apps",
+   "words": "mobile app developers",
+   "have": true,
+   "rule": "MAIN"
+  },
+  {
+   "from": "app-developers-london",
+   "to": "questions-to-ask-an-app-developer",
+   "words": "questions to ask an app developer",
+   "have": false,
+   "rule": "FEEDS"
+  }
+ ],
+ "places": [
+  {
+   "month": "2026-10",
+   "place": 13
+  },
+  {
+   "month": "2026-11",
+   "place": 14
+  },
+  {
+   "month": "2026-12",
+   "place": 14
+  }
+ ]
+}

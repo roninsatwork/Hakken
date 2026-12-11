@@ -1,0 +1,14 @@
+# Insights → Topical Maps → Every page — the approved look (board "pages" of docs/plans/assets/topical-maps/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Topical Maps
+  page-header: ‹the record's name›
+table: Page | Key topic | Kind | Status | Searches
+  table-bar: Every page
+  table-controls
+    search: Find a page…
+    filter: Show
+    filter: Kind
+  table-footer
+    select: Rows per page

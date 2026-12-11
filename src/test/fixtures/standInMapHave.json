@@ -1,0 +1,110 @@
+{
+ "host": "ronins.example",
+ "finishedAt": 1796104800000,
+ "month": "2026-12",
+ "topic": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "page": {
+  "key": "flutter-app-development",
+  "groupKey": "mobile-apps",
+  "parentKey": "mobile-apps",
+  "depth": 2,
+  "kind": "SELLS",
+  "name": "Flutter app development",
+  "status": "HAVE",
+  "volume": 320,
+  "page": "/flutter-app-development/",
+  "from": "PERSON",
+  "order": 3,
+  "searches": [
+   {
+    "search": "flutter app development",
+    "volume": 170
+   },
+   {
+    "search": "flutter developers uk",
+    "volume": 90
+   },
+   {
+    "search": "flutter agency",
+    "volume": 60
+   }
+  ],
+  "group": "Platforms",
+  "side": "SELLS",
+  "feeds": null,
+  "mainSearch": "flutter app development",
+  "month": null,
+  "shown": 3,
+  "place": 5
+ },
+ "why": "Some people want one app for iPhone and Android. Flutter is a way to build that, and they search for it by name.",
+ "searchConsole": true,
+ "searches": [
+  {
+   "search": "flutter app development",
+   "volume": 170,
+   "place": 4,
+   "page": "/flutter-app-development/"
+  },
+  {
+   "search": "flutter developers uk",
+   "volume": 90,
+   "place": 6,
+   "page": "/flutter-app-development/"
+  },
+  {
+   "search": "flutter agency",
+   "volume": 60,
+   "place": 9,
+   "page": "/flutter-app-development/"
+  }
+ ],
+ "candidates": [
+  "/mobile-app-developers/",
+  "/app-developers-london/",
+  "/flutter-app-development/"
+ ],
+ "parent": {
+  "key": "mobile-apps",
+  "name": "Mobile apps"
+ },
+ "under": [],
+ "setAt": 1796191200000,
+ "brief": null,
+ "into": [
+  {
+   "from": "mobile-apps",
+   "to": "flutter-app-development",
+   "words": "flutter app development",
+   "have": true,
+   "rule": "MAIN"
+  },
+  {
+   "from": "flutter-or-react-native",
+   "to": "flutter-app-development",
+   "words": "flutter app development",
+   "have": false,
+   "rule": "FEEDS"
+  }
+ ],
+ "out": [
+  {
+   "from": "flutter-app-development",
+   "to": "mobile-apps",
+   "words": "mobile app developers",
+   "have": false,
+   "rule": "MAIN"
+  },
+  {
+   "from": "flutter-app-development",
+   "to": "flutter-or-react-native",
+   "words": "flutter or react native",
+   "have": false,
+   "rule": "FEEDS"
+  }
+ ],
+ "places": []
+}

@@ -2,7 +2,8 @@
 
 Anthony, 10 December 2026, late: "can you also make the topical maps into a stored plan as i need to sleep soon".
 
-This is the plan to pick up from. **Nothing here is built, and nothing is spent.** The points agreed one at a time are in
+This is the plan to pick up from. **Built on dev on 11 December 2026, not committed or pushed: see "Built on 11 December
+2026" at the end.** As first written on 10 December, nothing here was built and nothing was spent. The points agreed one at a time are in
 [topical-map-2026-12-10.md](topical-map-2026-12-10.md), and this plan follows them. The drawing is the canvas "Topical Maps in
 Insights" (https://claude.ai/artifact/Fw9J7fvwjrTFssLHtd3j8A), and its sources and pictures are in
 `docs/plans/assets/topical-maps/`. It's a wireframe: only Ronins' nine key topics are real.
@@ -148,6 +149,49 @@ Not measured yet. To work out from saved runs, never from new paid runs:
   `src/test/fixtures/roninsTopicPlaces.json`.
 - **Ronins' map is made now** ("now"): once by hand as soon as the build is done and he has said yes to its price, not left for
   the monthly build on 2 January 2027. Build step 9 is that run.
+- **Yes to all four, and build it** (Anthony, 11 December 2026: "yse to all bhild it"), after the four were listed to him:
+  the canvas's parts are right; the price of a map, about $0.90 to $1.50 for Ronins' first; `PageMindMap` joins the kit,
+  built from Topics' `MindMap` and shared with it; and searches a month are bought for proposed pages we hold no figure for,
+  about $0.06 a month for Ronins, $0.12 at most. The price is still measured from saved runs before step 9, and said to him
+  with the time it takes. A measured price well over the range stops for his word.
+
+## The stronger map, 11 December 2026
+
+Anthony read the built map and said it was "lightwight and basic and not suitable for the priduct wualuty vision", then
+"this needs to be a lot stronger im not happy". A full map was drawn as a wireframe, 10 boards on canvas
+https://claude.ai/artifact/Fw9J7fvwjrTFssLHtd3j8A, with the source in `docs/plans/assets/topical-maps/main.tsx.txt`. His
+comments the same day:
+- Ecommerce's list was too small.
+- He asked for one line of hero boxes.
+- He wanted every level open on the website's map, with each group opening like an accordion.
+
+After those changes he said "this is much better and a lot more thorought". Nothing is built from it yet.
+
+**The build plan** is `topical-maps-full-map-plan-2026-12-11.md` (written 11 December 2026 on "Write the plan"). It takes
+over from the build order here for every part it changes.
+
+- **About 50 man-days, and about 57 with searches first:**
+  - 7 for new data in Site audit and Visibility;
+  - 17.5 for the map build;
+  - 12.5 for the 10 pages;
+  - 5 for the eye and Ask Hakken;
+  - 8 for words, tests and Ronins' first real map.
+- **Searches first** (Anthony: "Searches first"). A map starts from every search around a key topic, not from pages the
+  specialist suggests:
+  - Visibility's keyword ideas gather the searches (`research_ideas_terms` and `research_ideas_questions`, already in
+    `keywordResearchCalls.ts`). They come from Google's own data, never from tracked websites.
+  - The specialist groups the searches into pages, and every page lists the searches it's for.
+  - Grouping by Google's shared top 10 alone gave groups that made no sense for App development on 6 December 2026
+    (`topical-authority-plan-2026-12-06.md`, "What the gathered data found"). Google's shared results are a check on
+    the grouping, not the grouping.
+- **Prices from saved purchases on dev** (`seoDataPulls`, read 11 December 2026). Nothing new has been bought.
+  - Keyword ideas: about $0.012 to $0.014 a call, up to 100 searches with their searches a month.
+  - Questions: about $0.012 a call.
+  - Google's first page, standard queue: $0.0006 a search, Google's questions included. Two pages deep costs about
+    $0.0012.
+  - Measured on no real key topic yet. The estimate is about $1 for a key topic's searches and Google's results the
+    first time, and about $8 to $10 for Ronins' nine. The briefs are the main new cost, and they're priced separately.
+  - Both are measured on one key topic before Ronins' map is made, and said to him with the time it takes.
 
 ## Where things stand on 10 December 2026, end of day
 
@@ -156,3 +200,61 @@ Not measured yet. To work out from saved runs, never from new paid runs:
 - The monthly topic build is switched on again (`seoCollectionQueue.ts`, Anthony: "Switch it on"). Only Ronins' monthly collection
   is on, on the 2nd, so Ronins is the only website built on 2 January 2027.
 - Nothing from 10 December is committed, and nothing is pushed.
+
+## Built on 11 December 2026
+
+On Anthony's word "yse to all bhild it". Built on dev, not committed and not pushed.
+
+- **Backend.** `convex/topicalMapsSchema.ts` (`insightMapBuilds`, `insightMapPages`, `insightMapChoices`),
+  `convex/topicalMaps.ts` (saved reads and writes, the watch), `convex/topicalMapsRun.ts` (the steps: PROPOSE, MATCH,
+  VOLUMES), `convex/topicalMapScreens.ts` (`mapHome`, `mapPage`, `chooseMapPage`) and the pure rules in
+  `convex/utils/topicalMaps.ts`. A map starts at the end of the monthly topic build (`topicAdviceRun.finishBuild`) and when a
+  key topic changes once a map exists (`keyTopics.sortIfSettled`). Keep rules: the last 3 maps a website; a person's choices
+  kept for good. Removing a website or a hold removes its maps (`purgeHoldMaps`).
+- **Screens.** Insights → Topical Maps, second in the menu: the main page, a key topic's map, every page, a page and a
+  search, as drawn, with the eye on each. `FoldLines` and `PageMindMap` joined the kit (`docs/developer/screen-kit.md`).
+  The charts read the website from the map (`MapChartCard`), never Visibility's site read, so the pages open with Visibility
+  off, as Topics' do.
+- **Tests.** The map's rules, the build on saved data, the person's word kept and a website's maps removed
+  (`convex/topicalMaps.test.ts`, `convex/utils/topicalMaps.test.ts`); the eye on every period
+  (`convex/utils/sees/mapsFindingsPeriods.test.ts`); the five boards' look tests (`insights/mapsLook.test.tsx`, outlines in
+  `docs/plans/assets/topical-maps/look/`); `FoldLines.test.tsx`.
+
+Where the build differs from the plan above:
+
+- **Jev's answers are kept on the map's own rows**, not in `insightStepAnswers`. A month that hasn't changed still asks
+  nothing: the next build reuses the last finished map's answer for the same page and the same closest page.
+- **"Set by" is a choice in the Show list** ("Changed by you"), not a third tick list, as the board draws two.
+- **The search page's eye is the Insights stand-in**: a search has too little of its own for findings yet.
+- **The spend cap is $3 a map** (`MAP_MOST_USD`). Once a build has spent it, the key topics left aren't asked, and each
+  one's row says why.
+- **Searches a month.** A proposed search we hold no figure for is bought through Visibility's own collection, as Anthony
+  agreed ("yes" to the $0.06 a month), and the build waits up to an hour for it, looking every 10 minutes. Until it comes,
+  the page shows "None yet".
+
+### Ronins' map, and what reading it changed (11 December 2026)
+
+Ronins' first map was made on dev on 11 December 2026: 9 key topics and 130 pages. Reading every page found four faults in
+the matching and one in the Search Console read, each fixed and the map made again (four times in all). What changed:
+
+- **Search Console was read from the wrong list.** The map read the pairs of a page and a search, which aren't kept
+  (keep-less-history-plan.md, 5.1), so the first map said Google showed none of the website's pages. It now reads the
+  kept list of searches for the last 3 months, each with the page Google showed most for it (`top`), named from the
+  period's word lists (`searchConsolePagesInternal`). The second map found 121 of Ronins' pages. A build saves whether it
+  had Search Console's figures (`insightMapBuilds.searchConsole`), and the screens say so when it didn't.
+- **One page of the website for one page of a key topic's map** (`oneClaimEach`). /seo-agency/ had been "SEO Agency",
+  "SEO Agency Surrey" and more. A person's choice wins the page, then the page its address names best, then Jev's surest.
+- **The address comes before Search Console's searches** when choosing the closest page (`candidatesFor`). Jev was asked
+  whether /ai-services/ai-strategy/ was the "AI agency" page and never about /ai-agency/.
+- **The Page classification says a page's sort** (`sortOf`), and the address only where a page isn't classified. A page
+  that sells is never had by an article ("Brand audit service" isn't /hub/brand-audit/, nor "Mobile app development"
+  /mobile-app-insights/development/), and a case study never by an article. Ronins' guides at the top of the website,
+  such as /internal-external-stakeholders-identification/, are found.
+- **A case study is had at the page of the client it names** (`clientNamed`), as Jev read Ronins' own case studies as
+  about more or less than the map's. A list of case studies names no client.
+
+**What a map cost, measured on dev.** The specialist's proposals came to $1.23 for Ronins' nine key topics, about $0.14 each,
+inside the $0.90 to $1.50 Anthony agreed. Jev's 130 checks came to $0.003, and Visibility bought 217 searches a month for
+$0.06: $1.29 in all. It took 23 minutes, most of it waiting for Visibility's figures. A map made again with no key topic
+changed reuses the proposals and Jev's answers, asking Jev only about a closest page that changed: each remake cost under
+a tenth of a cent and took about 10 seconds.

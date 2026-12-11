@@ -3,7 +3,8 @@ import { MENU_FEATURES } from "./utils/coreModules";
 import { featureOffCheck } from "./utils/featureSwitchReads";
 import { discoveryPartOf } from "./discoveryParts";
 import { engineForOperationId } from "./seoAiEngines";
-import { SEO_KEYWORD_CHECK_OPERATION, TOPIC_RESULTS_OPERATION } from "./dataForSeoRegistry";
+import { MAP_RESULTS_OPERATION, SEO_KEYWORD_CHECK_OPERATION, TOPIC_RESULTS_OPERATION } from "./dataForSeoRegistry";
+import { insightsOn } from "./topicResults";
 import { AI_OVERVIEW_FAN_OUT_OPERATION } from "./dataForSeoAiOverviewOperations";
 import { RADAR_OPERATION } from "./dataForSeoRadarOperations";
 import { partIsOn } from "./collectionParts";
@@ -178,6 +179,8 @@ async function stillWanted(ctx: MutationCtx, pull: Doc<"seoDataPulls">): Promise
   for (const line of lines) companies.add(line.companyId);
   // A topic keyword's top 20 fed only the topic pages, which went on 9 December 2026: one still waiting is never bought.
   if (pull.operationId === TOPIC_RESULTS_OPERATION) return false;
+  // A map search's first page is wanted while the company that asked for it has Insights on (`mapResults.ts`).
+  if (pull.operationId === MAP_RESULTS_OPERATION) return pull.companyId ? await insightsOn(ctx, pull.companyId) : false;
   if (companies.size === 0) return true;
 
   // A company wants what its sections buy (features-switches-plan-2026-11-21.md, FS8; data-follows-features-2026-11-25.md):

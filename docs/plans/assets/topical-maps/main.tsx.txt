@@ -8,7 +8,7 @@
 import "./opening";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { Check, ChevronLeft, ChevronRight, Lightbulb, Map as MapIcon, Search as SearchIcon, TriangleAlert } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft, ChevronRight, Info, Lightbulb, Link2, Map as MapIcon, Search as SearchIcon, TriangleAlert } from "lucide-react";
 import { ToastProvider } from "@/src/context/ToastContext";
 import { UIProvider } from "@/src/context/UIContext";
 import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
@@ -38,6 +38,7 @@ import { HoverArea, useHoverReadout } from "@/src/app/(dashboard)/app/sites/_com
 import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 
 const noop = () => {};
@@ -52,46 +53,267 @@ const mono = (value: number | null, none = "–", hover?: string) =>
 const go = (board: string) => () => { window.location.href = board; };
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Stand-ins: Ronins' nine key topics, and Mobile apps' map.
+// Stand-ins. Anthony, 11 December 2026, on the map built from the 10 December points: "are you suire this is what a
+// topical map is - is seeems lightwight and basic and not suitable for the priduct wualuty vision", then "this needs to
+// be a lot stronger im not happy". A full topical map, as the practice has it: a core part (the pages that sell, from
+// what the key topic is made of: platforms, kinds of app, who it's for, the work around it, where you are) and an outer
+// part (the guides and case studies that send readers to them). Each page has a brief, its links in and out with their
+// words, a month in a plan, and a status of three: you have it and Google shows it well, you have it and it needs work,
+// or it needs writing. Ronins' nine key topics are his. Every figure, page and address but /mobile-app-developers/ and
+// /app-developers-london/ is a stand-in.
 
-type KeyTopic = { id: string; name: string; pages: number; have: number; searches: number };
-const KEY_TOPICS: KeyTopic[] = [
-  { id: "ai", name: "AI", pages: 12, have: 7, searches: 2900 },
-  { id: "branding", name: "Branding", pages: 10, have: 6, searches: 1600 },
-  { id: "ecommerce", name: "Ecommerce", pages: 13, have: 5, searches: 4100 },
-  { id: "marketing", name: "Marketing", pages: 9, have: 4, searches: 1300 },
-  { id: "mobile", name: "Mobile apps", pages: 11, have: 4, searches: 4680 },
-  { id: "software", name: "Software", pages: 10, have: 3, searches: 2200 },
-  { id: "strategy", name: "Strategy", pages: 8, have: 4, searches: 600 },
-  { id: "ux", name: "UX design", pages: 9, have: 4, searches: 900 },
-  { id: "web", name: "Web design", pages: 14, have: 6, searches: 5300 },
-];
+type KeyTopic = { id: string; name: string; cover: number; pages: number; have: number; improve: number; write: number; searches: number };
 
 type Kind = "SELLS" | "GUIDE" | "CASE";
 const KIND_WORDS: Record<Kind, string> = { SELLS: "Sells", GUIDE: "Guide", CASE: "Case study" };
-/** A page on the map. `depth` is how far it sits under the main page. `level` 1 is the key topic's main page, 2 a page that sells under it, 3 a guide or case study. */
-type MapPage = { id: string; name: string; level: 1 | 2 | 3; depth?: 0 | 1 | 2; kind: Kind; yours: string | null; searches: number | null; topic: string; changed?: boolean };
+type Status = "good" | "improve" | "write";
+const STATUS_WORDS: Record<Status, string> = { good: "You have this", improve: "To improve", write: "To write" };
+/** A page on a key topic's map. A core page sits in a `group` on the left of the map; a guide or case study sits in a
+ * group on the right and `feeds` the page it sends its readers to. `place` is where Google shows your page, on average. */
+type MapPage = { id: string; name: string; kind: Kind; status: Status; yours: string | null; searches: number | null; group: string; core: boolean; feeds?: string; topic: string; changed?: boolean };
+
+const CORE_GROUPS = ["Platforms", "Kinds of app", "Who it's for", "Around the app", "Where you are"];
+const OUTER_GROUPS = ["Costs", "Choosing", "Comparisons", "How it's done", "After launch", "Your work"];
+
+const sell = (id: string, name: string, group: string, searches: number | null, status: Status = "write", yours: string | null = null): MapPage =>
+  ({ id, name, kind: "SELLS", status, yours, searches, group, core: true, topic: "Mobile apps" });
+const feed = (id: string, name: string, group: string, feeds: string, searches: number | null, status: Status = "write", yours: string | null = null, kind: Kind = "GUIDE"): MapPage =>
+  ({ id, name, kind, status, yours, searches, group, core: false, feeds, topic: "Mobile apps" });
+
+const HUB: MapPage = { id: "hub", name: "Mobile apps", kind: "SELLS", status: "improve", yours: "/mobile-app-developers/", searches: 2400, group: "", core: true, topic: "Mobile apps" };
 const MOBILE: MapPage[] = [
-  { id: "m1", name: "Mobile apps", level: 1, depth: 0, kind: "SELLS", yours: "/mobile-app-developers/", searches: 2400 },
-  { id: "m8", name: "How much does an app cost", level: 3, depth: 1, kind: "GUIDE", yours: null, searches: 1900 },
-  { id: "m9", name: "How do free apps make money", level: 3, depth: 1, kind: "GUIDE", yours: null, searches: 210 },
-  { id: "m10", name: "A fitness app we built", level: 3, depth: 1, kind: "CASE", yours: "/our-work/fitness-app/", searches: null },
-  { id: "m2", name: "App developers London", level: 2, depth: 1, kind: "SELLS", yours: "/app-developers-london/", searches: 1600 },
-  { id: "m3", name: "iPhone app development", level: 2, depth: 1, kind: "SELLS", yours: null, searches: 1300 },
-  { id: "m4", name: "How much does an iPhone app cost", level: 3, depth: 2, kind: "GUIDE", yours: null, searches: 590 },
-  { id: "m11", name: "An iPhone app we built", level: 3, depth: 2, kind: "CASE", yours: null, searches: null },
-  { id: "m5", name: "Android app development", level: 2, depth: 1, kind: "SELLS", yours: null, searches: 880 },
-  { id: "m6", name: "App developers for startups", level: 2, depth: 1, kind: "SELLS", yours: null, searches: null },
-  { id: "m7", name: "Flutter app development", level: 2, depth: 1, kind: "SELLS", yours: "/flutter-app-development/", searches: 320, changed: true },
-].map((page) => ({ ...page, topic: "Mobile apps" }) as MapPage);
+  HUB,
+  sell("ios", "iPhone app development", "Platforms", 1300),
+  sell("android", "Android app development", "Platforms", 880),
+  { ...sell("flutter", "Flutter app development", "Platforms", 320, "good", "/flutter-app-development/"), changed: true },
+  sell("rn", "React Native app development", "Platforms", 390),
+  sell("cross", "Cross-platform app development", "Platforms", 260),
+  sell("pwa", "Progressive web apps", "Platforms", 210),
+  sell("ipad", "iPad app development", "Platforms", 90),
+  sell("shop", "Ecommerce app development", "Kinds of app", 480),
+  sell("health", "Healthcare app development", "Kinds of app", 320),
+  sell("fintech", "Fintech app development", "Kinds of app", 260),
+  sell("fitness", "Fitness app development", "Kinds of app", 170),
+  sell("booking", "Booking app development", "Kinds of app", 140),
+  sell("edu", "Education app development", "Kinds of app", 110),
+  sell("property", "Property app development", "Kinds of app", 70),
+  sell("mvp", "MVP app development", "Who it's for", 390),
+  sell("startups", "App developers for startups", "Who it's for", 210),
+  sell("enterprise", "Enterprise app development", "Who it's for", 170),
+  sell("design", "App design", "Around the app", 590),
+  sell("aso", "App store optimisation", "Around the app", 320),
+  sell("upkeep", "App maintenance and support", "Around the app", 260),
+  sell("testing", "App testing", "Around the app", 140),
+  sell("backend", "App backend development", "Around the app", 110),
+  sell("redesign", "App redesign", "Around the app", 90),
+  sell("london", "App developers London", "Where you are", 1600, "improve", "/app-developers-london/"),
+  feed("cost", "How much does an app cost", "Costs", "hub", 1900),
+  feed("iphoneCost", "How much does an iPhone app cost", "Costs", "ios", 590),
+  feed("freeApps", "How free apps make money", "Costs", "hub", 210),
+  feed("upkeepCost", "What it costs to keep an app running", "Costs", "upkeep", 170),
+  feed("choose", "How to choose an app developer", "Choosing", "hub", 260),
+  feed("appOrSite", "Do you need an app or a website", "Choosing", "pwa", 260),
+  feed("brief", "How to write an app brief", "Choosing", "mvp", 110),
+  feed("ask", "Questions to ask an app developer", "Choosing", "london", 90),
+  feed("flutterRn", "Flutter or React Native", "Comparisons", "flutter", 480),
+  feed("webMobile", "Web app or mobile app", "Comparisons", "pwa", 320),
+  feed("nativeCross", "Native or cross-platform apps", "Comparisons", "cross", 210),
+  feed("kotlin", "Kotlin or Java for Android apps", "Comparisons", "android", 90),
+  feed("whatMvp", "What is an MVP", "How it's done", "mvp", 880, "improve", "/blog/what-is-an-mvp/"),
+  feed("steps", "How to make an app step by step", "How it's done", "hub", 720),
+  feed("howLong", "How long it takes to build an app", "How it's done", "hub", 390),
+  feed("protect", "How to protect an app idea", "How it's done", "startups", 170),
+  feed("market", "How to market an app", "After launch", "aso", 390),
+  feed("appStore", "How to get an app on the App Store", "After launch", "ios", 320),
+  feed("firstUsers", "How to get your first app users", "After launch", "aso", 140),
+  feed("fitnessCase", "A fitness app we built", "Your work", "fitness", null, "good", "/our-work/fitness-app/", "CASE"),
+  feed("iphoneCase", "An iPhone app we built", "Your work", "ios", null, "write", null, "CASE"),
+  feed("healthCase", "A healthcare app we built", "Your work", "health", null, "write", null, "CASE"),
+  feed("bookingCase", "A booking app we built", "Your work", "booking", null, "write", null, "CASE"),
+];
+const byId = new Map(MOBILE.map((page) => [page.id, page]));
+
+/** Ecommerce's map, so the website's map can open every level of a second key topic: its groups and every page in them.
+ * Stand-ins all, as Mobile apps'. Each group's pages, the most searched first: [name, searches, status]. */
+type GroupPages = [string, boolean, [string, number | null, Status][]];
+const ECOMMERCE_GROUPS: GroupPages[] = [
+  ["Platforms", true, [["Shopify agency", 1000, "good"], ["Shopify Plus agency", 170, "write"], ["WooCommerce agency", 210, "good"], ["Magento agency", 320, "improve"], ["BigCommerce agency", 140, "write"], ["Headless ecommerce", 170, "write"], ["Shopify app development", 110, "write"], ["Webflow ecommerce", 70, "write"]]],
+  ["Services", true, [["Ecommerce web development", 1300, "improve"], ["Ecommerce web design", 880, "good"], ["Store migration", 260, "write"], ["Store redesign", 140, "write"], ["Ecommerce SEO", 720, "good"], ["Conversion rate optimisation for shops", 210, "write"], ["Ecommerce support", 170, "good"], ["Product feed management", 90, "write"], ["Ecommerce consultancy", 140, "write"]]],
+  ["Industries", true, [["Fashion ecommerce", 320, "good"], ["B2B ecommerce", 590, "improve"], ["Food and drink ecommerce", 140, "write"], ["Beauty ecommerce", 110, "write"], ["Homeware ecommerce", 90, "write"], ["Subscription box websites", 70, "write"], ["Sports ecommerce", 70, "write"]]],
+  ["Features", true, [["Shop subscriptions", 210, "write"], ["B2B trade portals", 260, "good"], ["Multi-currency shops", 90, "write"], ["Product configurators", 140, "write"], ["ERP integration", 170, "write"], ["Shop search and filters", 70, "write"]]],
+  ["Where you are", true, [["Ecommerce agency London", 880, "good"]]],
+  ["Costs", false, [["How much does a Shopify store cost", 1600, "write"], ["Ecommerce website cost", 720, "write"], ["Shopify Plus pricing", 480, "improve"], ["Ecommerce running costs", 140, "write"], ["Payment fees compared", 110, "write"]]],
+  ["Choosing", false, [["How to choose an ecommerce agency", 170, "write"], ["Questions to ask an ecommerce agency", 70, "write"], ["Shopify or a custom build", 140, "write"], ["When to move to Shopify Plus", 110, "good"], ["How to write an ecommerce brief", 50, "write"]]],
+  ["Comparisons", false, [["Shopify or WooCommerce", 1300, "improve"], ["Shopify or Magento", 390, "write"], ["Shopify or BigCommerce", 320, "write"], ["WooCommerce or Magento", 140, "write"], ["Headless or a theme", 90, "write"], ["Shopify Plus or Shopify", 260, "write"]]],
+  ["How it's done", false, [["How to move a store to Shopify", 480, "good"], ["How to launch an online shop", 590, "write"], ["How to keep SEO when you move platform", 260, "write"], ["How long an ecommerce build takes", 90, "write"], ["How to test a new store", 50, "write"]]],
+  ["Growing sales", false, [["How to lower basket drop-off", 320, "write"], ["How to get more repeat buyers", 210, "write"]]],
+  ["Your work", false, [["A fashion store we built", null, "good"], ["A B2B portal we built", null, "write"]]],
+];
+const ECOMMERCE: MapPage[] = ECOMMERCE_GROUPS.flatMap(([group, core, pages], at) => pages.map(([name, searches, status], row) => ({
+  id: `e${at}-${row}`, name, kind: core ? "SELLS" : group === "Your work" ? "CASE" : "GUIDE", status, yours: status === "write" ? null : `/${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}/`, searches, group, core, topic: "Ecommerce",
+}) as MapPage));
+
+/** Every other key topic's map, page by page, so every group on the website's map opens to its pages (Anthony,
+ * 11 December 2026: "these shopuld be clockable to see all 3 levels as acfrodains"). Names are stand-ins, as Mobile
+ * apps' are; each page's searches and status are set in turn below, as stand-ins too. */
+const TOPIC_PAGE_NAMES: Record<string, [string, boolean, string[]][]> = {
+  ai: [
+    ["Services", true, ["AI development company", "AI consultancy", "AI agent development", "Chatbot development", "AI integration", "Machine learning development", "AI strategy consulting", "Generative AI development", "AI automation agency"]],
+    ["Kinds of AI", true, ["AI chatbots for websites", "AI voice agents", "Custom GPT development", "AI search for websites", "Document AI", "AI recommendation engines", "Computer vision development"]],
+    ["Industries", true, ["AI for ecommerce", "AI for law firms", "AI for healthcare", "AI for finance", "AI for recruitment", "AI for education"]],
+    ["Around it", true, ["AI training for teams", "AI audits", "AI data preparation", "AI support and upkeep"]],
+    ["Where you are", true, ["AI agency London"]],
+    ["Costs", false, ["How much does an AI chatbot cost", "AI development cost", "The cost of running an AI agent", "AI consultancy rates"]],
+    ["Choosing", false, ["How to choose an AI agency", "Questions to ask an AI developer", "Build or buy AI tools", "When a business needs AI"]],
+    ["Comparisons", false, ["ChatGPT or Claude for business", "AI chatbot or live chat", "Custom AI or off-the-shelf", "RAG or fine-tuning"]],
+    ["How it's done", false, ["How to build an AI chatbot", "How to train AI on your own data", "How to bring AI into a business", "How to keep AI answers accurate", "How to measure AI results"]],
+    ["Your work", false, ["An AI agent we built", "A chatbot we built", "An AI search we built"]],
+  ],
+  branding: [
+    ["Services", true, ["Branding agency", "Brand identity design", "Logo design", "Rebranding", "Brand strategy", "Brand guidelines", "Naming agency", "Brand design for startups"]],
+    ["Brand work", true, ["Visual identity", "Tone of voice", "Brand messaging", "Packaging design", "Brand photography", "Motion branding"]],
+    ["Industries", true, ["Branding for tech companies", "Branding for restaurants", "Branding for charities", "Branding for property", "Branding for fashion"]],
+    ["Around it", true, ["Brand workshops", "Brand audits", "Brand roll-out"]],
+    ["Where you are", true, ["Branding agency London"]],
+    ["Costs", false, ["How much does a logo cost", "How much does branding cost", "Rebrand costs"]],
+    ["Choosing", false, ["How to choose a branding agency", "When to rebrand", "How to write a branding brief"]],
+    ["Comparisons", false, ["Logo or full brand identity", "Agency or freelance designer", "Brand refresh or rebrand"]],
+    ["How it's done", false, ["How to build a brand", "How to rebrand without losing customers", "How to write a tone of voice", "How to test a new logo"]],
+    ["Your work", false, ["A rebrand we did", "A brand we built for a startup"]],
+  ],
+  marketing: [
+    ["Channels", true, ["SEO agency", "PPC agency", "Social media agency", "Email marketing agency", "Content marketing agency", "LinkedIn advertising", "Google Ads management"]],
+    ["Services", true, ["Digital marketing agency", "Marketing strategy", "Conversion rate optimisation", "Marketing automation", "Analytics setup", "Local SEO"]],
+    ["Industries", true, ["Marketing for B2B", "Marketing for SaaS", "Marketing for law firms", "Marketing for ecommerce", "Marketing for healthcare"]],
+    ["Around it", true, ["Marketing audits", "Marketing reporting", "Marketing training"]],
+    ["Where you are", true, ["Digital marketing agency London"]],
+    ["Costs", false, ["How much does SEO cost", "How much does PPC cost", "Marketing agency costs"]],
+    ["Choosing", false, ["How to choose a marketing agency", "In-house or agency marketing", "Questions to ask an SEO agency"]],
+    ["Comparisons", false, ["SEO or PPC", "Google Ads or Facebook Ads", "Organic or paid social"]],
+    ["How it's done", false, ["How to plan a marketing budget", "How to measure marketing results", "How to rank on Google", "How to get more leads from your website"]],
+    ["Your work", false, ["A campaign we ran", "SEO results we got"]],
+  ],
+  software: [
+    ["Kinds of software", true, ["Custom software development", "Web app development", "SaaS development", "Enterprise software", "CRM development", "Booking systems", "Customer portals", "Internal tools"]],
+    ["Services", true, ["Software development company", "Software consultancy", "MVP development", "Legacy software modernisation", "API development", "Cloud migration", "Software testing"]],
+    ["Industries", true, ["Software for logistics", "Software for healthcare", "Software for finance", "Software for education", "Software for property"]],
+    ["Around it", true, ["Software support", "Discovery workshops", "Technical audits", "Dedicated developers"]],
+    ["Where you are", true, ["Software development company London"]],
+    ["Costs", false, ["How much does custom software cost", "MVP cost", "Software upkeep costs", "SaaS build costs"]],
+    ["Choosing", false, ["How to choose a software company", "Build or buy software", "Questions to ask a software developer", "Fixed price or time and materials"]],
+    ["Comparisons", false, ["Custom software or off-the-shelf", "Low-code or a custom build", "Agency or in-house developers"]],
+    ["How it's done", false, ["How to build an MVP", "How to write a software brief", "How to plan a software project", "How to move off old software"]],
+    ["Your work", false, ["A portal we built", "A SaaS product we built"]],
+  ],
+  strategy: [
+    ["Services", true, ["Digital strategy consultancy", "Digital transformation", "Product strategy", "Growth strategy", "Customer experience strategy", "Innovation consultancy"]],
+    ["Workshops", true, ["Strategy workshops", "Design sprints", "Customer journey mapping", "Product discovery"]],
+    ["Industries", true, ["Digital strategy for retail", "Digital strategy for charities", "Digital strategy for professional services"]],
+    ["Where you are", true, ["Digital strategy agency London"]],
+    ["Costs", false, ["Digital strategy costs", "Digital transformation costs"]],
+    ["Choosing", false, ["How to choose a digital consultancy", "When you need a digital strategy"]],
+    ["Comparisons", false, ["Strategy agency or management consultant", "Digital strategy or marketing strategy"]],
+    ["How it's done", false, ["How to write a digital strategy", "How to run a design sprint", "How to plan digital transformation"]],
+    ["Your work", false, ["A strategy we wrote", "A sprint we ran"]],
+  ],
+  ux: [
+    ["Services", true, ["UX design agency", "UX consultancy", "UI design", "Product design", "UX audits", "Website UX design", "App UX design"]],
+    ["Research", true, ["User research", "Usability testing", "User interviews", "Accessibility audits", "Card sorting"]],
+    ["Industries", true, ["UX for SaaS", "UX for ecommerce", "UX for fintech", "UX for healthcare"]],
+    ["Where you are", true, ["UX agency London"]],
+    ["Costs", false, ["How much does UX design cost", "Usability testing costs"]],
+    ["Choosing", false, ["How to choose a UX agency", "When to run user research", "How to write a UX brief"]],
+    ["Comparisons", false, ["UX or UI design", "Usability testing or user interviews", "Figma or Sketch"]],
+    ["How it's done", false, ["How to run usability testing", "How to build a design system", "How to make a website accessible", "How to write user personas"]],
+    ["Your work", false, ["A redesign we did", "Research we ran"]],
+  ],
+  web: [
+    ["Platforms", true, ["WordPress agency", "Webflow agency", "Shopify web design", "Headless CMS websites", "Drupal agency", "Craft CMS agency", "HubSpot websites"]],
+    ["Services", true, ["Web design agency", "Website development", "Website redesign", "Responsive web design", "Website support", "Website hosting", "Landing page design", "Website accessibility"]],
+    ["Industries", true, ["Websites for law firms", "Websites for charities", "Websites for schools", "Websites for construction", "Websites for healthcare", "Websites for property"]],
+    ["Kinds of website", true, ["Corporate websites", "Bespoke websites", "Membership websites", "Booking websites", "Startup websites", "Portfolio websites"]],
+    ["Where you are", true, ["Web design agency London"]],
+    ["Costs", false, ["How much does a website cost", "Website redesign cost", "WordPress website cost", "Website running costs"]],
+    ["Choosing", false, ["How to choose a web design agency", "Questions to ask a web designer", "How to write a website brief", "When to redesign your website"]],
+    ["Comparisons", false, ["WordPress or Webflow", "WordPress or Squarespace", "Agency or freelance web designer", "Template or bespoke website"]],
+    ["How it's done", false, ["How to plan a website", "How to move a website without losing SEO", "How long a website takes", "How to make a website load fast", "How to write website copy"]],
+    ["Your work", false, ["A website we built for a charity", "A website we built for a law firm"]],
+  ],
+};
+const TOPIC_NAMES: Record<string, string> = { ai: "AI", branding: "Branding", marketing: "Marketing", software: "Software", strategy: "Strategy", ux: "UX design", web: "Web design" };
+const TOPIC_COVER: Record<string, number> = { ai: 22, branding: 18, marketing: 15, software: 11, strategy: 20, ux: 17, web: 24 };
+const SEARCH_STEPS = [1600, 1300, 880, 720, 590, 480, 390, 320, 260, 210, 170, 140, 110, 90, 70, 50];
+const TOPIC_START: Record<string, number> = { ai: 1, branding: 2, marketing: 1, software: 1, strategy: 4, ux: 3, web: 0 };
+/** A topic's pages: about one in four you have, and one in three of those needs work; the page for where you are you have. */
+const pagesOfTopic = (id: string): MapPage[] => {
+  let at = -1;
+  return TOPIC_PAGE_NAMES[id].flatMap(([group, core, names], groupAt) => names.map((name, row) => {
+    at += 1;
+    const status: Status = group === "Where you are" ? "good" : at % 4 === 0 ? (at % 12 === 0 ? "improve" : "good") : "write";
+    const searches = group === "Your work" ? null : SEARCH_STEPS[Math.min(SEARCH_STEPS.length - 1, TOPIC_START[id] + groupAt + row)];
+    return { id: `${id}-${groupAt}-${row}`, name, kind: core ? "SELLS" : group === "Your work" ? "CASE" : "GUIDE", status, yours: status === "write" ? null : `/${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/-$/, "")}/`, searches, group, core, topic: TOPIC_NAMES[id] } as MapPage;
+  }));
+};
+const TOPIC_PAGES: Record<string, MapPage[]> = Object.fromEntries(Object.keys(TOPIC_PAGE_NAMES).map((id) => [id, pagesOfTopic(id)]));
+
 /** Other topics' pages, for the list of every page: a few stand-ins each. */
-const OTHERS: MapPage[] = [
-  { id: "a1", name: "AI consultancy", level: 1, kind: "SELLS", yours: "/ai-consultancy/", searches: 1900, topic: "AI" },
-  { id: "a2", name: "AI agents for business", level: 2, kind: "SELLS", yours: null, searches: 720, topic: "AI" },
-  { id: "e1", name: "Ecommerce web development", level: 1, kind: "SELLS", yours: "/ecommerce-web-development/", searches: 1300, topic: "Ecommerce" },
-  { id: "e2", name: "How does Shopify work", level: 3, kind: "GUIDE", yours: null, searches: 880, topic: "Ecommerce" },
-  { id: "w1", name: "Web design for law firms", level: 2, kind: "SELLS", yours: null, searches: 720, topic: "Web design" },
-] as MapPage[];
+const OTHERS: MapPage[] = [...ECOMMERCE, ...Object.values(TOPIC_PAGES).flat()];
+
+const totalOf = (list: MapPage[]) => list.reduce((sum, page) => sum + (page.searches ?? 0), 0);
+const countOf = (list: MapPage[], status: Status) => list.filter((page) => page.status === status).length;
+/** The share of a map's searches where Google shows you on its first page. Mobile apps: Flutter's, App developers
+ * London's best search and half of Mobile apps' own. */
+const MOBILE_COVER = Math.round(((320 + 590 + 1200) / totalOf(MOBILE)) * 100);
+const topicOf = (id: string, name: string, cover: number, list: MapPage[]): KeyTopic => ({ id, name, cover, pages: list.length, have: list.length - countOf(list, "write"), improve: countOf(list, "improve"), write: countOf(list, "write"), searches: totalOf(list) });
+const KEY_TOPICS: KeyTopic[] = [
+  topicOf("ai", "AI", TOPIC_COVER.ai, TOPIC_PAGES.ai),
+  topicOf("branding", "Branding", TOPIC_COVER.branding, TOPIC_PAGES.branding),
+  topicOf("ecommerce", "Ecommerce", 26, ECOMMERCE),
+  topicOf("marketing", "Marketing", TOPIC_COVER.marketing, TOPIC_PAGES.marketing),
+  topicOf("mobile", "Mobile apps", MOBILE_COVER, MOBILE),
+  ...["software", "strategy", "ux", "web"].map((id) => topicOf(id, TOPIC_NAMES[id], TOPIC_COVER[id], TOPIC_PAGES[id])),
+];
+
+// The plan: the order to do the work, a set number of pages a month. Pages to improve first, as they're nearest to
+// Google's first page; then the rest by searches a month, a page that sells counting half as much again as a guide,
+// and a case study as half the page it backs up.
+const MONTHS = ["January 2027", "February 2027", "March 2027", "April 2027", "May 2027", "June 2027", "July 2027", "August 2027", "September 2027", "October 2027", "November 2027", "December 2027", "January 2028", "February 2028", "March 2028", "April 2028", "May 2028", "June 2028", "July 2028", "August 2028", "September 2028", "October 2028", "November 2028", "December 2028"];
+const SHORT_MONTHS = MONTHS.map((month) => `${month.slice(0, 3)} ${month.slice(-4)}`);
+const weightOf = (page: MapPage): number =>
+  page.status === "improve" ? 1e9 + (page.searches ?? 0) : page.kind === "SELLS" ? (page.searches ?? 0) * 1.5 : page.kind === "CASE" ? ((page.feeds ? byId.get(page.feeds)?.searches : 0) ?? 0) * 0.5 : (page.searches ?? 0);
+function planOf(pace: number): Map<string, number> {
+  const order = MOBILE.filter((page) => page.status !== "good").sort((a, b) => weightOf(b) - weightOf(a));
+  return new Map(order.map((page, at) => [page.id, Math.floor(at / pace)]));
+}
+const PACE = 6;
+const PLAN = planOf(PACE);
+const monthOf = (page: MapPage) => PLAN.get(page.id) ?? null;
+
+// The links the map needs. Every page that sells links to Mobile apps and Mobile apps to it. Every guide and case
+// study links to the page it sends readers to, and that page back to it. Guides in the same group link to each other,
+// and a guide that compares two ways of building links to both. A link's words are the main search of the page it
+// goes to. The ones you have are the ones between pages you have.
+type MapLink = { id: string; from: MapPage; to: MapPage; words: string; have: boolean };
+const MAIN_SEARCH: Record<string, string> = { hub: "mobile app developers", ios: "iphone app development", london: "app developers london", flutter: "flutter app development", cost: "how much does an app cost", mvp: "mvp app development", whatMvp: "what is an mvp", fitness: "fitness app development", aso: "app store optimisation" };
+const wordsFor = (page: MapPage) => MAIN_SEARCH[page.id] ?? page.name.toLowerCase();
+const HAVE_LINKS = new Set(["hub>london", "london>hub", "hub>flutter"]);
+const COMPARES: [string, string][] = [["flutterRn", "rn"], ["nativeCross", "ios"], ["nativeCross", "android"], ["webMobile", "hub"], ["cost", "ios"], ["cost", "android"]];
+const pairs: [MapPage, MapPage][] = [];
+const seen = new Set<string>();
+const both = (a: MapPage, b: MapPage) => {
+  for (const [from, to] of [[a, b], [b, a]] as [MapPage, MapPage][]) {
+    const key = `${from.id}>${to.id}`;
+    if (from.id !== to.id && !seen.has(key)) { seen.add(key); pairs.push([from, to]); }
+  }
+};
+for (const page of MOBILE) if (page.id !== "hub") both(page, byId.get(page.feeds ?? "hub") ?? HUB);
+for (const group of OUTER_GROUPS) {
+  const guides = MOBILE.filter((page) => page.group === group);
+  guides.forEach((a, at) => guides.slice(at + 1).forEach((b) => both(a, b)));
+}
+for (const [a, b] of COMPARES) both(byId.get(a) as MapPage, byId.get(b) as MapPage);
+const LINKS: MapLink[] = pairs.map(([from, to]) => ({ id: `${from.id}>${to.id}`, from, to, words: wordsFor(to), have: HAVE_LINKS.has(`${from.id}>${to.id}`) }));
+const linksOf = (page: MapPage) => LINKS.filter((row) => row.from.id === page.id || row.to.id === page.id);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The frame: the app's menu with Insights open on its new Topical Maps item, and the top bar.
@@ -156,139 +378,216 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const Built = () => <StatusLabel tone="success">{`Built ${BUILT}`}</StatusLabel>;
-const Status = ({ page }: { page: MapPage }) =>
-  page.yours ? <StatusLabel tone="success">You have this</StatusLabel> : <StatusLabel tone="warning">To write</StatusLabel>;
+const StatusOf = ({ status }: { status: Status }) =>
+  <StatusLabel tone={status === "good" ? "success" : status === "improve" ? "info" : "warning"}>{STATUS_WORDS[status]}</StatusLabel>;
+/** Where a page on the map opens: one board for each kind of page. */
+const pageBoard = (page: MapPage) =>
+  page.status === "good" ? "Have.dc.html" : page.status === "improve" ? "Improve.dc.html" : page.kind === "SELLS" ? "Write.dc.html" : "Guide.dc.html";
+const Plain = ({ children }: { children: ReactNode }) => <p className="max-w-2xl text-[13px] text-secondary">{children}</p>;
+const Part = ({ title, children }: { title: string; children: ReactNode }) => (
+  <div className="flex flex-col gap-1.5">
+    <span className="text-[13px] font-medium text-foreground">{title}</span>
+    {children}
+  </div>
+);
+const Lines = ({ items, source }: { items: ReactNode[]; source?: boolean }) => (
+  <div className="flex flex-col gap-1" {...(source ? { "data-words": "source" } : {})}>
+    {items.map((item, at) => (
+      <div key={at} className="flex gap-2 text-[13px] text-secondary">
+        <span className="w-4 shrink-0 text-right font-mono text-[12px] text-muted">{at + 1}</span>
+        <span className="min-w-0">{item}</span>
+      </div>
+    ))}
+  </div>
+);
+const A = ({ href, children }: { href: string; children: ReactNode }) => <a href={href} className="text-foreground underline-offset-2 hover:underline">{children}</a>;
 
 // ---------------------------------------------------------------------------------------------------------------------
-// PageMindMap: Topics' mind map (MindMap.tsx, signed off 6 December 2026) with pages in place of topics (Anthony, 10
-// December 2026: "this needs to be an interactive and expandable mindmap with detail pages"). The same layout: the middle,
-// branches either side that open and close, their pages out from them, curves in the comparator grey. A page shows a tick
-// when you have it and a warning sign when it's to write, so the shape says it as well as the colour. Every box opens
-// its own page, and pointing at one shows its figures. New to the screen kit: named to Anthony.
+// PageMindMap: Topics' mind map (MindMap.tsx, signed off 6 December 2026) with pages in place of topics, as deep as the
+// map is (Anthony, 11 December 2026, on the website's map: "this map can get verty deep with uyopu open loads and i
+// wamnd all lvel viewable on tis top map"). Your website in the middle, then each key topic, its groups and their pages,
+// every level opening and closing where it stands; the map grows as deep as you open it. A page shows a tick when you
+// have it, an i when it needs work and a warning sign when it's to write, so the shape says it as well as the colour.
+// Every name opens its own page, and pointing at one shows its figures.
 
-type MapNode = { key: string; name: string; href: string; have: boolean | null; kind?: Kind; searches: number | null; pages?: number; haveCount?: number; children: MapNode[] };
-const ROW = 30;
-const CENTRE_W = 170;
-const BRANCH_W = 200;
-const GAP = 28;
-const CLOSED_H = 76;
-type Placed = { node: MapNode; open: boolean; top: number; rows: number };
-type Side = { branches: Placed[]; height: number };
+type MapNode = { key: string; name: string; href: string; status: Status | null; kind?: Kind; searches: number | null; month?: number | null; pages?: number; haveCount?: number; note?: string; side?: 0 | 1; children: MapNode[] };
+const CENTRE_W = 136;
+const GAP = 14;
+const LEAF_H = 26;
+const GAPS_Y = [14, 14, 8, 2, 2];
+const ownHeight = (node: MapNode, depth: number) => (node.children.length === 0 && depth > 1 ? LEAF_H : depth === 1 ? 52 : 44);
+type Laid = { node: MapNode; depth: number; top: number; height: number; middle: number; open: boolean; parent: Laid | null; side: 0 | 1 };
 
-function layout(branches: MapNode[], open: Set<string>): [Side, Side] {
-  const sides: [Side, Side] = [{ branches: [], height: 0 }, { branches: [], height: 0 }];
-  for (const node of branches) {
-    const isOpen = open.has(node.key) && node.children.length > 0;
-    const rows = Math.max(CLOSED_H / ROW, isOpen ? node.children.length : 0);
-    const side = sides[0].height <= sides[1].height ? sides[0] : sides[1];
-    side.branches.push({ node, open: isOpen, top: side.height, rows });
-    side.height += rows * ROW + 14;
-  }
-  return sides;
+function measure(node: MapNode, depth: number, open: Set<string>): number {
+  const own = ownHeight(node, depth);
+  if (!open.has(node.key) || node.children.length === 0) return own;
+  const gap = GAPS_Y[depth + 1] ?? 2;
+  const under = node.children.reduce((sum, child) => sum + measure(child, depth + 1, open), 0) + gap * (node.children.length - 1);
+  return Math.max(own, under);
 }
-const leafTop = (placed: Placed, row: number) => placed.top + row * ROW + ROW / 2 + ((placed.rows - placed.node.children.length) * ROW) / 2;
+function place(node: MapNode, depth: number, open: Set<string>, top: number, side: 0 | 1, parent: Laid | null, out: Laid[]) {
+  const height = measure(node, depth, open);
+  const isOpen = open.has(node.key) && node.children.length > 0;
+  const laid: Laid = { node, depth, top, height, middle: top + height / 2, open: isOpen, parent, side };
+  out.push(laid);
+  if (!isOpen) return;
+  const gap = GAPS_Y[depth + 1] ?? 2;
+  const heights = node.children.map((child) => measure(child, depth + 1, open));
+  let y = top + (height - (heights.reduce((sum, h) => sum + h, 0) + gap * (heights.length - 1))) / 2;
+  node.children.forEach((child, at) => { place(child, depth + 1, open, y, side, laid, out); y += heights[at] + gap; });
+}
+/** Which side each branch sits on, worked out once from how many pages it holds, so opening one never moves another. */
+function sidesOf(branches: MapNode[]): (0 | 1)[] {
+  const held: [number, number] = [0, 0];
+  return branches.map((node) => {
+    const side: 0 | 1 = node.side ?? (held[0] <= held[1] ? 0 : 1);
+    held[side] += node.pages ?? node.children.length + 1;
+    return side;
+  });
+}
+/** Every node on the map where it sits: each side filled from the top. */
+function layTree(branches: MapNode[], open: Set<string>): { laid: Laid[]; height: number } {
+  const used: [number, number] = [0, 0];
+  const laid: Laid[] = [];
+  const sides = sidesOf(branches);
+  branches.forEach((node, at) => {
+    const side = sides[at];
+    place(node, 1, open, used[side], side, null, laid);
+    used[side] += measure(node, 1, open) + GAPS_Y[1];
+  });
+  return { laid, height: Math.max(used[0], used[1]) };
+}
+const depthOf = (nodes: MapNode[]): number => (nodes.length ? 1 + Math.max(...nodes.map((node) => depthOf(node.children))) : 0);
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
   const mid = (x1 + x2) / 2;
   return `M${x1},${y1} C${mid},${y1} ${mid},${y2} ${x2},${y2}`;
 };
 const toggled = (now: Set<string>, key: string) => { const next = new Set(now); if (next.has(key)) next.delete(key); else next.add(key); return next; };
-const Mark = ({ have }: { have: boolean | null }) =>
-  have === null ? null : have ? <Check aria-label="You have this" className="h-3.5 w-3.5 shrink-0 text-success" /> : <TriangleAlert aria-label="To write" className="h-3.5 w-3.5 shrink-0 text-warning" />;
+const Mark = ({ status }: { status: Status | null }) =>
+  status === null ? null
+    : status === "good" ? <Check aria-label="You have this" className="h-3.5 w-3.5 shrink-0 text-success" />
+      : status === "improve" ? <Info aria-label="To improve" className="h-3.5 w-3.5 shrink-0 text-info" />
+        : <TriangleAlert aria-label="To write" className="h-3.5 w-3.5 shrink-0 text-warning" />;
+const pagesWord = (count: number) => `${count} ${count === 1 ? "page" : "pages"}`;
 
 function NodeReadout({ node }: { node: MapNode }) {
-  const write = node.pages !== undefined ? node.pages - (node.haveCount ?? 0) : null;
+  if (node.pages !== undefined) {
+    return (
+      <ChartReadoutTable
+        heading={node.name}
+        note={node.note ?? "A group of pages on the map."}
+        columns={[{ key: "pages", label: "Pages" }, { key: "have", label: "You have" }, { key: "write", label: "To write" }, { key: "searches", label: "Searches" }]}
+        rows={[{ key: node.key, name: node.name, cells: { pages: { text: fmt(node.pages) }, have: { text: fmt(node.haveCount ?? 0) }, write: { text: fmt(node.pages - (node.haveCount ?? 0)) }, searches: { text: fmt(node.searches ?? 0) } } }]}
+      />
+    );
+  }
   return (
     <ChartReadoutTable
       heading={node.name}
-      note={node.kind ? `${KIND_WORDS[node.kind]}. ${node.have ? "You have this." : "To write."}` : "A key topic's map."}
-      columns={node.pages !== undefined ? [{ key: "pages", label: "Pages" }, { key: "have", label: "You have" }, { key: "write", label: "To write" }, { key: "searches", label: "Searches" }] : [{ key: "searches", label: "Searches a month" }]}
-      rows={[{ key: node.key, name: node.name, cells: node.pages !== undefined
-        ? { pages: { text: fmt(node.pages) }, have: { text: fmt(node.haveCount ?? 0) }, write: { text: fmt(write ?? 0) }, searches: { text: fmt(node.searches ?? 0) } }
-        : { searches: node.searches === null ? { text: "None yet", quiet: true } : { text: fmt(node.searches) } } }]}
+      note={`${node.kind ? KIND_WORDS[node.kind] : ""}. ${node.status ? STATUS_WORDS[node.status] : ""}.`}
+      columns={[{ key: "searches", label: "Searches a month" }, { key: "month", label: "In your plan" }]}
+      rows={[{ key: node.key, name: node.name, cells: {
+        searches: node.searches === null ? { text: "None yet", quiet: true } : { text: fmt(node.searches) },
+        month: node.month === null || node.month === undefined ? { text: "Nothing to do", quiet: true } : { text: MONTHS[node.month] },
+      } }]}
     />
   );
 }
 
-function PageMindMap({ centre, branches, opening }: { centre: { name: string; href: string; host?: string; have?: boolean }; branches: MapNode[]; opening: string[] }) {
+function PageMindMap({ centre, branches, opening, heads }: { centre: { name: string; href: string; host?: string; status?: Status }; branches: MapNode[]; opening: string[]; heads?: [string, string] }) {
   const [watch, width] = useElementWidth();
   const [open, setOpen] = useState<Set<string>>(() => new Set(opening));
   const { hover, bind } = useHoverReadout<string>();
-  const sides = layout(branches, open);
-  const nodes = new Map<string, MapNode>();
-  for (const node of branches) { nodes.set(node.key, node); for (const child of node.children) nodes.set(child.key, child); }
-  const height = Math.max(sides[0].height, sides[1].height, 240);
+  const { laid, height: treeHeight } = layTree(branches, open);
+  const nodes = new Map(laid.map((entry) => [entry.node.key, entry.node]));
+  const top = heads ? 36 : 0;
+  const height = Math.max(treeHeight, 240) + top;
   const middle = width / 2;
-  const leafW = Math.max(180, (width - CENTRE_W - 2 * BRANCH_W - 4 * GAP) / 2);
-  const centreY = height / 2;
+  const levels = depthOf(branches);
+  const sideWidth = width / 2 - CENTRE_W / 2 - GAP;
+  // Each level but the last is a column of boxes wide enough for its names; the last level's rows take what's left.
+  const boxWidths = levels >= 3 ? [0, 124, 140] : [0, 180, 180];
+  const boxOf = (depth: number) => boxWidths[depth] ?? 140;
+  const columnStart = (depth: number) => Array.from({ length: depth - 1 }, (_, at) => boxOf(at + 1) + GAP).reduce((sum, w) => sum + w, 0);
+  const widthOf = (entry: Laid) => (entry.node.children.length === 0 && entry.depth > 1 ? Math.min(280, sideWidth - columnStart(entry.depth)) : boxOf(entry.depth));
+  const xOf = (entry: Laid) => {
+    const start = columnStart(entry.depth);
+    return entry.side === 1 ? middle + CENTRE_W / 2 + GAP + start : middle - CENTRE_W / 2 - GAP - start - widthOf(entry);
+  };
+  const centreY = top + treeHeight / 2;
   return (
     <div ref={watch} className="w-full" data-map="pages">
       {width > 0 ? (
         <HoverArea hover={hover} readout={(key) => { const node = nodes.get(key); return node ? <NodeReadout node={node} /> : null; }}>
           <div className="relative" style={{ height }}>
+            {heads ? (
+              <>
+                <span className="absolute text-[11px] font-mono uppercase tracking-[0.15em] text-muted" style={{ left: 0, top: 0 }}>{heads[0]}</span>
+                <span className="absolute text-right text-[11px] font-mono uppercase tracking-[0.15em] text-muted" style={{ right: 0, top: 0 }}>{heads[1]}</span>
+              </>
+            ) : null}
             <svg aria-hidden className="absolute inset-0" width={width} height={height}>
-              {sides.flatMap((side, at) => {
-                const left = at === 0;
-                const x = left ? middle - CENTRE_W / 2 - GAP - BRANCH_W : middle + CENTRE_W / 2 + GAP;
-                return side.branches.flatMap((placed) => {
-                  const y = placed.top + (placed.rows * ROW) / 2;
-                  const leaves = placed.open ? placed.node.children.map((child, row) => (
-                    <path key={child.key} d={curve(left ? x : x + BRANCH_W, y, left ? x - GAP : x + BRANCH_W + GAP, leafTop(placed, row))} fill="none" stroke={CHART_COMPARATOR_GREY} strokeWidth={1.25} />
-                  )) : [];
-                  return [<path key={placed.node.key} d={curve(left ? middle - CENTRE_W / 2 : middle + CENTRE_W / 2, centreY, left ? x + BRANCH_W : x, y)} fill="none" stroke={CHART_COMPARATOR_GREY} strokeWidth={1.5} />, ...leaves];
-                });
+              {laid.map((entry) => {
+                const right = entry.side === 1;
+                const x = xOf(entry);
+                const [fromX, fromY] = entry.parent
+                  ? [right ? xOf(entry.parent) + widthOf(entry.parent) : xOf(entry.parent), top + entry.parent.middle]
+                  : [right ? middle + CENTRE_W / 2 : middle - CENTRE_W / 2, centreY];
+                return <path key={entry.node.key} d={curve(fromX, fromY, right ? x : x + widthOf(entry), top + entry.middle)} fill="none" stroke={CHART_COMPARATOR_GREY} strokeWidth={entry.depth === 1 ? 1.5 : 1.25} />;
               })}
             </svg>
             <a href={centre.href} className="absolute flex items-center gap-2 rounded-[8px] bg-hover px-3 py-2 hover:bg-foreground/10" style={{ left: middle - CENTRE_W / 2, top: centreY - 20, width: CENTRE_W }}>
-              {centre.host ? <SiteMark host={centre.host} owned small /> : <Mark have={centre.have ?? null} />}
+              {centre.host ? <SiteMark host={centre.host} owned small /> : <Mark status={centre.status ?? null} />}
               <span className="truncate text-[13px] font-medium text-foreground">{centre.name}</span>
             </a>
-            {sides.map((side, at) => {
-              const left = at === 0;
-              const x = left ? middle - CENTRE_W / 2 - GAP - BRANCH_W : middle + CENTRE_W / 2 + GAP;
-              return side.branches.map((placed) => {
-                const node = placed.node;
-                const y = placed.top + (placed.rows * ROW) / 2;
-                const Chevron = placed.open === left ? ChevronRight : ChevronLeft;
-                const words = placed.open ? `Hide the pages under ${node.name}` : `Show the pages under ${node.name}`;
-                const toggle = node.children.length ? (
-                  <Button variant="icon" onClick={(event) => { event.stopPropagation(); setOpen(toggled(open, node.key)); }} aria-expanded={placed.open} aria-label={words} title={words} className="flex h-5 w-5 shrink-0 items-center justify-center p-0">
-                    <Chevron className="h-3.5 w-3.5" />
-                  </Button>
-                ) : null;
+            {laid.map((entry) => {
+              const { node, depth } = entry;
+              const right = entry.side === 1;
+              const x = xOf(entry);
+              const w = widthOf(entry);
+              const y = top + entry.middle;
+              if (node.children.length === 0 && depth > 1) {
                 return (
-                  <div key={node.key}>
-                    <div
-                      {...bind(node.key)}
-                      onClick={() => node.children.length && setOpen(toggled(open, node.key))}
-                      className={`absolute flex flex-col gap-1 rounded-[8px] bg-hover px-3 py-2 text-left hover:bg-foreground/10 ${node.children.length ? "cursor-pointer" : ""}`}
-                      style={{ left: x, top: y - 24, width: BRANCH_W }}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        {left ? toggle : null}
-                        <Mark have={node.have} />
-                        <a href={node.href} onClick={(event) => event.stopPropagation()} className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground hover:underline">{node.name}</a>
-                        {left ? null : toggle}
-                      </span>
-                      <span className="text-[11px] text-muted">
-                        {node.pages !== undefined ? `You have ${node.haveCount} of ${node.pages} pages` : `${node.kind ? KIND_WORDS[node.kind] : ""}${node.children.length ? `, ${node.children.length} under it` : ""}`}
-                      </span>
-                    </div>
-                    {placed.open ? node.children.map((child, row) => (
-                      <a
-                        key={child.key}
-                        href={child.href}
-                        {...bind(child.key)}
-                        className="absolute flex items-center gap-2 rounded-[6px] px-1.5 hover:bg-hover"
-                        style={{ left: left ? x - GAP - leafW : x + BRANCH_W + GAP, top: leafTop(placed, row) - 11, width: leafW, height: 22, flexDirection: left ? "row-reverse" : "row" }}
-                      >
-                        <Mark have={child.have} />
-                        <span className={`min-w-0 flex-1 truncate text-[13px] text-foreground ${left ? "text-right" : ""}`}>{child.name}</span>
-                        <span className="shrink-0 font-mono text-[12px] text-secondary">{child.searches === null ? "–" : fmt(child.searches)}</span>
-                      </a>
-                    )) : null}
-                  </div>
+                  <a
+                    key={node.key}
+                    href={node.href}
+                    {...bind(node.key)}
+                    className="absolute flex items-center gap-2 rounded-[6px] px-1.5 hover:bg-hover"
+                    style={{ left: x, top: y - 11, width: w, height: 22, flexDirection: right ? "row" : "row-reverse" }}
+                  >
+                    <Mark status={node.status} />
+                    <span className={`min-w-0 flex-1 truncate text-[12px] text-foreground ${right ? "" : "text-right"}`}>{node.name}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-secondary">{node.pages !== undefined ? pagesWord(node.pages) : node.searches === null ? "–" : fmt(node.searches)}</span>
+                  </a>
                 );
-              });
+              }
+              const Chevron = entry.open === right ? ChevronLeft : ChevronRight;
+              const words = entry.open ? `Hide what's in ${node.name}` : `Show what's in ${node.name}`;
+              const toggle = node.children.length ? (
+                <Button variant="icon" onClick={(event) => { event.stopPropagation(); setOpen(toggled(open, node.key)); }} aria-expanded={entry.open} aria-label={words} title={words} className="flex h-5 w-5 shrink-0 items-center justify-center p-0">
+                  <Chevron className="h-3.5 w-3.5" />
+                </Button>
+              ) : null;
+              const boxH = depth === 1 ? 52 : 44;
+              return (
+                <div
+                  key={node.key}
+                  {...bind(node.key)}
+                  onClick={() => node.children.length && setOpen(toggled(open, node.key))}
+                  className={`absolute flex flex-col justify-center gap-0.5 rounded-[8px] bg-hover px-2.5 text-left hover:bg-foreground/10 ${node.children.length ? "cursor-pointer" : ""}`}
+                  style={{ left: x, top: y - boxH / 2, width: w, height: boxH }}
+                >
+                  <span className="flex items-center gap-1.5">
+                    {right ? null : toggle}
+                    <Mark status={node.status} />
+                    <a href={node.href} onClick={(event) => event.stopPropagation()} className={`min-w-0 flex-1 truncate font-medium text-foreground hover:underline ${depth === 1 ? "text-[13px]" : "text-[12px]"}`}>{node.name}</a>
+                    {right ? toggle : null}
+                  </span>
+                  <span className="truncate text-[11px] text-muted">
+                    {node.pages !== undefined ? (w >= 160 ? `You have ${node.haveCount} of ${pagesWord(node.pages)}` : `You have ${node.haveCount} of ${node.pages}`) : `${node.kind ? KIND_WORDS[node.kind] : ""}${node.children.length ? `, ${node.children.length} under it` : ""}`}
+                  </span>
+                </div>
+              );
             })}
           </div>
         </HoverArea>
@@ -297,84 +596,72 @@ function PageMindMap({ centre, branches, opening }: { centre: { name: string; hr
   );
 }
 
-/** A page on a key topic's map as a box on the mind map, with the pages under it. */
-const nodeOf = (page: MapPage, under: MapPage[]): MapNode => ({
-  key: page.id, name: page.name, href: pageBoard(page), have: !!page.yours, kind: page.kind, searches: page.searches,
-  children: under.map((child) => ({ key: child.id, name: child.name, href: pageBoard(child), have: !!child.yours, kind: child.kind, searches: child.searches, children: [] })),
-});
-/** Mobile apps' map: the pages straight under the main page, each with those under it. */
+const leafOf = (page: MapPage): MapNode => ({ key: page.id, name: page.name, href: pageBoard(page), status: page.status, kind: page.kind, searches: page.searches, month: monthOf(page), children: [] });
+/** Mobile apps' map: its groups, the pages that sell on the left and the guides and case studies on the right. */
 function mobileBranches(): MapNode[] {
-  const out: MapNode[] = [];
-  MOBILE.forEach((page, at) => {
-    if (page.depth !== 1) return;
-    const under: MapPage[] = [];
-    for (const next of MOBILE.slice(at + 1)) { if ((next.depth ?? 0) <= 1) break; under.push(next); }
-    out.push(nodeOf(page, under));
+  return [...CORE_GROUPS.map((group) => [group, 0] as const), ...OUTER_GROUPS.map((group) => [group, 1] as const)].map(([group, side]) => {
+    const pages = MOBILE.filter((page) => page.group === group);
+    return {
+      key: group, name: group, href: "#pages", status: null, side, searches: totalOf(pages), pages: pages.length, haveCount: pages.filter((page) => page.yours).length,
+      children: pages.map(leafOf),
+    };
   });
-  return out;
 }
-/** Every key topic's selling pages, for the website's map. Mobile apps' are its own; the rest are stand-ins. */
-const SELLING: Record<string, [string, boolean, number | null][]> = {
-  ai: [["AI consultancy", true, 1900], ["AI agents for business", false, 720], ["AI development", true, 590], ["AI training for teams", false, 260]],
-  branding: [["Branding agency", true, 1300], ["Logo design", true, 880], ["Brand strategy", false, 320]],
-  ecommerce: [["Ecommerce web development", true, 1300], ["Shopify agency", true, 1000], ["WooCommerce agency", true, 210], ["Shopify Plus agency", false, 170]],
-  marketing: [["SEO agency", true, 2400], ["Conversion rate optimisation", false, 480], ["Digital marketing", true, 880]],
-  software: [["Bespoke software", true, 1300], ["Web app development", false, 720], ["Software support", false, 140]],
-  strategy: [["Digital strategy", true, 390], ["Venture studio", true, 90], ["Digital product development", false, 170]],
-  ux: [["UX design agency", true, 590], ["UX consultancy", false, 170], ["User testing", false, 260]],
-  web: [["Web design agency", true, 2900], ["Web development company", true, 1900], ["WordPress agency", true, 590], ["Webflow agency", false, 320], ["Web design for law firms", false, 720]],
-};
+/** The website's map: each key topic, its groups and every page in them, every level opening where it sits. */
 function websiteBranches(): MapNode[] {
-  return KEY_TOPICS.map((topic) => ({
-    key: topic.id, name: topic.name, href: "Topic.dc.html", have: null, searches: topic.searches, pages: topic.pages, haveCount: topic.have,
-    children: topic.id === "mobile"
-      ? MOBILE.filter((page) => page.depth === 1 && page.kind === "SELLS").map((page) => ({ key: `w-${page.id}`, name: page.name, href: pageBoard(page), have: !!page.yours, kind: page.kind, searches: page.searches, children: [] }))
-      : (SELLING[topic.id] ?? []).map(([name, have, searches], at) => ({ key: `${topic.id}-${at}`, name, href: have ? "Have.dc.html" : "Write.dc.html", have, kind: "SELLS" as Kind, searches, children: [] })),
-  }));
+  return KEY_TOPICS.map((topic) => {
+    const list = topic.id === "mobile" ? MOBILE : topic.id === "ecommerce" ? ECOMMERCE : TOPIC_PAGES[topic.id];
+    const names = topic.id === "mobile" ? [...CORE_GROUPS, ...OUTER_GROUPS] : [...new Set(list.map((page) => page.group))].filter(Boolean);
+    const groups: MapNode[] = names.map((name) => {
+      const pages = list.filter((page) => page.group === name);
+      return { key: `${topic.id}-${name}`, name, href: "Topic.dc.html", status: null, pages: pages.length, haveCount: pages.filter((page) => page.status !== "write").length, searches: totalOf(pages), children: pages.map(leafOf) };
+    });
+    return { key: topic.id, name: topic.name, href: "Topic.dc.html", status: null, searches: topic.searches, pages: topic.pages, haveCount: topic.have, note: "A key topic's map.", children: groups };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Topical Maps: one row for each key topic.
 
-const TOPIC_SORTS: SiteSortColumns<KeyTopic, "topic" | "pages" | "have" | "write" | "searches"> = {
+const TOPIC_SORTS: SiteSortColumns<KeyTopic, "topic" | "cover" | "pages" | "have" | "write" | "searches"> = {
   topic: { value: (row) => row.name, first: "asc" },
+  cover: { value: (row) => row.cover, first: "desc" },
   pages: { value: (row) => row.pages, first: "desc" },
   have: { value: (row) => row.have, first: "desc" },
-  write: { value: (row) => row.pages - row.have, first: "desc" },
+  write: { value: (row) => row.write, first: "desc" },
   searches: { value: (row) => row.searches, first: "desc" },
 };
+const sum = (rows: KeyTopic[], key: "pages" | "have" | "improve" | "write" | "searches") => rows.reduce((total, row) => total + row[key], 0);
 
 function MapsPage() {
   const [search, setSearch, term] = useSiteSearch();
   const matches = wordStartMatcher(term.toLowerCase());
   const { rows, tableSort } = useSiteSortedList(KEY_TOPICS.filter((row) => !matches || matches(row.name)), TOPIC_SORTS, { opening: "topic", name: (row) => row.name });
   const pages = useSitePager(rows);
-  const total = KEY_TOPICS.reduce((sum, row) => sum + row.pages, 0);
-  const have = KEY_TOPICS.reduce((sum, row) => sum + row.have, 0);
-  const searches = KEY_TOPICS.reduce((sum, row) => sum + row.searches, 0);
+  const cover = Math.round(KEY_TOPICS.reduce((total, row) => total + row.cover * row.searches, 0) / sum(KEY_TOPICS, "searches"));
   return (
     <Shell>
       <PageHeader
         icon={<MapIcon className="h-5 w-5 text-brand" />}
         title="Topical Maps"
-        description={`The pages each of your key topics needs on ${HOST}, and which you have.`}
+        description={`Every page each of your key topics needs on ${HOST}. The pages that sell, and the guides that send people to them.`}
         pills={<Built />}
         divider
       />
       <FigureRow columns={4}>
-        <Figure emphasis label="Pages on your maps" value={fmt(total)} href="Pages.dc.html" detail="Across your 9 key topics" />
-        <Figure label="You have" value={fmt(have)} href="Pages.dc.html?show=have" detail="Pages already on your website" />
-        <Figure label="To write" value={fmt(total - have)} href="Pages.dc.html?show=write" detail={`Searched ${fmt(searches)} times a month`} />
+        <Figure emphasis label="Searches you cover" value={`${cover}%`} href="Pages.dc.html" detail="Where Google shows you on its first page" />
+        <Figure label="You have" value={`${fmt(sum(KEY_TOPICS, "have"))} of ${fmt(sum(KEY_TOPICS, "pages"))}`} href="Pages.dc.html?show=have" detail={`${fmt(sum(KEY_TOPICS, "improve"))} of them need work`} />
+        <Figure label="To write" value={fmt(sum(KEY_TOPICS, "write"))} href="Pages.dc.html?show=write" detail="Pages your website hasn't got" />
         <Figure label="Changed by you" value="1" href="Have.dc.html" detail="Flutter app development" />
       </FigureRow>
       <SiteChartCard
         title="Your website's map"
-        hint="Your key topics round your website. Open one to see its pages that sell, or click its name to open its own map. Point at anything to see its figures."
+        hint="Your website, its key topics, their groups and every page in them. Open anything to see what's in it, as deep as you like. Click any name to open its page, and point at it to see its figures."
         exportName={`${HOST}-topical-map`}
         enoughData
         dated={false}
       >
-        <PageMindMap centre={{ name: HOST, href: "Pages.dc.html", host: HOST }} branches={websiteBranches()} opening={["mobile", "ecommerce"]} />
+        <PageMindMap centre={{ name: HOST, href: "Pages.dc.html", host: HOST }} branches={websiteBranches()} opening={["mobile", "mobile-Platforms", "mobile-Costs", "ecommerce", "ecommerce-Platforms"]} />
       </SiteChartCard>
       <DataTable
         rows={pages.pageRows}
@@ -387,10 +674,11 @@ function MapsPage() {
         sort={tableSort}
         columns={[
           { key: "topic", header: "Key topic", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href="Topic.dc.html" cut>{row.name}</RecordLinkCell> },
+          { key: "cover", header: head("You cover", "The share of the map's searches where Google shows you on its first page"), sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{row.cover}%</span> },
           { key: "pages", header: head("Pages", "Pages on the topic's map"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.pages) },
           { key: "have", header: head("You have", "Pages on the map your website has"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.have) },
-          { key: "write", header: head("To write", "Pages on the map your website hasn't got"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.pages - row.have) },
-          { key: "searches", header: head("Searches", "Searches a month for the pages to write"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.searches) },
+          { key: "write", header: head("To write", "Pages on the map your website hasn't got"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.write) },
+          { key: "searches", header: head("Searches", "Searches a month for every page on the map"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.searches) },
         ]}
       />
     </Shell>
@@ -398,40 +686,30 @@ function MapsPage() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// A key topic's map, and the list of every page: the same table. Anthony, 11 December 2026, on the Mobile apps board: "i
-// dont like the how the sub topics are presetned here - what can we do". Three ways were drawn, then "can we make the
-// third level an accordain", then "go with way 2". The table holds the main pages and the pages that sell, levels 1 and
-// 2, the most searched first. Each opens to show its guides and case studies, level 3, beneath it (DataTable's
-// rowDetail, as an AI answer opens under its row), lined up with the table's columns. A guide or case study with no
-// page over it in the list is a row of its own. A row stays while it, or a page under it, fits the search and the tick
-// lists. The lines inside a fold, lined up with the columns, are new to the screen kit: named to Anthony.
+// A key topic's map, and the list of every page: the same table, Way 2's folds (Anthony, 11 December 2026: "go with way
+// 2"). The rows are the pages that sell; each opens to show the guides and case studies that send readers to it.
 
-type PageKey = "page" | "kind" | "searches";
-type Listed = MapPage & { under: MapPage | null };
-const PAGE_SORTS: SiteSortColumns<Listed, PageKey> = {
+type PageKey = "page" | "kind" | "searches" | "plan";
+const PAGE_SORTS: SiteSortColumns<MapPage, PageKey> = {
   page: { value: (row) => row.name, first: "asc" },
   kind: { value: (row) => KIND_WORDS[row.kind], first: "asc" },
   searches: { value: (row) => row.searches, first: "desc" },
+  plan: { value: (row) => monthOf(row), first: "asc" },
 };
-/** Each page with the page it sits under on its key topic's map, from the map's order. */
-function listed(list: MapPage[]): Listed[] {
-  return list.map((row, at) => {
-    if (row.depth === undefined) return { ...row, under: null };
-    const above = list.slice(0, at).reverse().find((before) => (before.depth ?? 0) === (row.depth ?? 0) - 1);
-    return { ...row, under: above ?? null };
-  });
-}
 const mostSearched = (a: MapPage, b: MapPage) => (b.searches ?? -1) - (a.searches ?? -1);
+const planCell = (page: MapPage) => {
+  const month = monthOf(page);
+  return month === null ? <span className="text-[12px] text-muted" title="You have this page and Google shows it well">Nothing to do</span> : <RecordLinkCell href="Plan.dc.html">{SHORT_MONTHS[month]}</RecordLinkCell>;
+};
 
-// Each column's width across its cell's padding, so the lines in a fold sit under the table's own columns.
-const TOPIC_WIDTH = 130;
 const KIND_WIDTH = 120;
 const STATUS_WIDTH = 150;
 const SEARCHES_WIDTH = 124;
+const PLAN_WIDTH = 140;
+const TOPIC_WIDTH = 130;
 const PAD = 32;
 const Wide = ({ width, children, right }: { width: number; children: ReactNode; right?: boolean }) =>
   <div className={right ? "ml-auto text-right" : ""} style={{ width: width - PAD }}>{children}</div>;
-/** The guides and case studies under a page, opened beneath its row, each lined up with the table's columns. */
 function PagesUnder({ pages, everyTopic }: { pages: MapPage[]; everyTopic: boolean }) {
   return (
     <div className="flex flex-col">
@@ -440,41 +718,37 @@ function PagesUnder({ pages, everyTopic }: { pages: MapPage[]; everyTopic: boole
           <div className="min-w-0 flex-1"><RecordLinkCell href={pageBoard(page)} cut>{page.name}</RecordLinkCell></div>
           {everyTopic ? <div className="shrink-0 px-4" style={{ width: TOPIC_WIDTH }}><RecordLinkCell href="Topic.dc.html">{page.topic}</RecordLinkCell></div> : null}
           <div className="shrink-0 px-4" style={{ width: KIND_WIDTH }}><TagLabel>{KIND_WORDS[page.kind]}</TagLabel></div>
-          <div className="shrink-0 px-4" style={{ width: STATUS_WIDTH }}><Status page={page} /></div>
-          <div className="shrink-0 px-4 text-right" style={{ width: SEARCHES_WIDTH, marginRight: -16 }}>{mono(page.searches, "None yet", "No searches yet")}</div>
+          <div className="shrink-0 px-4" style={{ width: STATUS_WIDTH }}><StatusOf status={page.status} /></div>
+          <div className="shrink-0 px-4 text-right" style={{ width: SEARCHES_WIDTH }}>{mono(page.searches, "None yet", "No searches yet")}</div>
+          {everyTopic ? null : <div className="shrink-0 px-4" style={{ width: PLAN_WIDTH, marginRight: -16 }}>{planCell(page)}</div>}
         </div>
       ))}
     </div>
   );
 }
-const SHOW = [{ key: "have", label: "You have this" }, { key: "write", label: "To write" }];
+const SHOW = [{ key: "good", label: "You have this" }, { key: "improve", label: "To improve" }, { key: "write", label: "To write" }];
 const KINDS = (Object.keys(KIND_WORDS) as Kind[]).map((key) => ({ key, label: KIND_WORDS[key] }));
-/** Where a page on the map opens: the two drawn, one for a page to write and one for a page you have. */
-const pageBoard = (page: MapPage) => (page.yours ? "Have.dc.html" : "Write.dc.html");
 
-function PageTable({ list, title, everyTopic, opening = ["have", "write"] }: { list: MapPage[]; title: string; everyTopic: boolean; opening?: string[] }) {
+function PageTable({ list, title, everyTopic, opening = ["good", "improve", "write"] }: { list: MapPage[]; title: string; everyTopic: boolean; opening?: string[] }) {
   const [search, setSearch, term] = useSiteSearch();
   const [show, setShow] = useState<string[]>(opening);
   const [kinds, setKinds] = useState<string[]>(KINDS.map((kind) => kind.key));
   const matches = wordStartMatcher(term.toLowerCase());
-  const all = listed(list);
-  const fits = (row: MapPage) => (!matches || matches(row.name)) && show.includes(row.yours ? "have" : "write") && kinds.includes(row.kind);
-  const underOf = (row: Listed) =>
-    row.level === 3 ? [] : all.filter((page) => page.level === 3 && page.under?.id === row.id && fits(page)).sort(mostSearched);
-  const kept = all
-    .filter((row) => row.level <= 2 || !row.under)
+  const fits = (row: MapPage) => (!matches || matches(row.name)) && show.includes(row.status) && kinds.includes(row.kind);
+  const underOf = (row: MapPage) => (row.core ? list.filter((page) => !page.core && page.feeds === row.id && fits(page)).sort(mostSearched) : []);
+  const kept = list
+    .filter((row) => row.core || !row.feeds || !list.some((page) => page.id === row.feeds))
     .filter((row) => fits(row) || underOf(row).length > 0);
   const { rows, tableSort } = useSiteSortedList(kept, PAGE_SORTS, { opening: "searches", name: (row) => row.name });
   const pages = useSitePager(rows);
-  // The title counts every page, those in the folds too.
-  const counted = { ...pages.footer, totalCount: kept.length + kept.reduce((sum, row) => sum + underOf(row).length, 0) };
+  const counted = { ...pages.footer, totalCount: kept.length + kept.reduce((total, row) => total + underOf(row).length, 0) };
   return (
     <div id="pages">
       <DataTable
         rows={pages.pageRows}
         rowKey={(row) => row.id}
         onRowClick={(row) => go(pageBoard(row))()}
-        rowDetail={{ label: (row) => `The pages under ${row.name}`, content: (row) => { const under = underOf(row); return under.length ? <PagesUnder pages={under} everyTopic={everyTopic} /> : null; } }}
+        rowDetail={{ label: (row) => `The pages that send readers to ${row.name}`, content: (row) => { const under = underOf(row); return under.length ? <PagesUnder pages={under} everyTopic={everyTopic} /> : null; } }}
         search={{ value: search, onChange: setSearch, placeholder: "Find a page…" }}
         filters={
           <div className="flex flex-wrap items-center gap-3">
@@ -488,42 +762,75 @@ function PageTable({ list, title, everyTopic, opening = ["have", "write"] }: { l
         sort={tableSort}
         columns={[
           { key: "page", header: "Page", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href={pageBoard(row)} cut>{row.name}</RecordLinkCell> },
-          ...(everyTopic ? [{ key: "topic", header: head("Key topic", "The key topic whose map it's on"), className: NARROW, cell: (row: Listed) => <Wide width={TOPIC_WIDTH}><RecordLinkCell href="Topic.dc.html">{row.topic}</RecordLinkCell></Wide> }] : []),
+          ...(everyTopic ? [{ key: "topic", header: head("Key topic", "The key topic whose map it's on"), className: NARROW, cell: (row: MapPage) => <Wide width={TOPIC_WIDTH}><RecordLinkCell href="Topic.dc.html">{row.topic}</RecordLinkCell></Wide> }] : []),
           { key: "kind", header: head("Kind", "Sells, a guide or a case study"), sortable: true, className: NARROW, cell: (row) => <Wide width={KIND_WIDTH}><TagLabel>{KIND_WORDS[row.kind]}</TagLabel></Wide> },
-          { key: "status", header: head("Status", "Whether your website has the page"), className: NARROW, cell: (row) => <Wide width={STATUS_WIDTH}><Status page={row} /></Wide> },
+          { key: "status", header: head("Status", "Whether you have the page, and whether Google shows it well"), className: NARROW, cell: (row) => <Wide width={STATUS_WIDTH}><StatusOf status={row.status} /></Wide> },
           { key: "searches", header: head("Searches", "Searches a month on Google"), sortable: true, align: "right", className: NARROW, cell: (row) => <Wide width={SEARCHES_WIDTH} right>{mono(row.searches, "None yet", "No searches yet")}</Wide> },
+          ...(everyTopic ? [] : [{ key: "plan", header: head("Your plan", "The month your plan has this page in"), sortable: true, className: NARROW, cell: (row: MapPage) => <Wide width={PLAN_WIDTH}>{planCell(row)}</Wide> }]),
         ]}
       />
     </div>
   );
 }
 
+/** How much of the topic you cover, month by month: the share of its searches where Google shows you on its first page. */
+const COVER_MONTHS = ["Dec 2025", "Jan 2026", "Feb 2026", "Mar 2026", "Apr 2026", "May 2026", "Jun 2026", "Jul 2026", "Aug 2026", "Sep 2026", "Oct 2026", "Nov 2026"];
+const COVER_RISE = [0.62, 0.62, 0.7, 0.74, 0.74, 0.8, 0.82, 0.86, 0.82, 0.9, 0.96, 1];
+
 function TopicPage() {
-  const have = MOBILE.filter((page) => page.yours).length;
-  const searches = MOBILE.filter((page) => !page.yours).reduce((sum, page) => sum + (page.searches ?? 0), 0);
+  const have = MOBILE.length - countOf(MOBILE, "write");
+  const toWrite = MOBILE.filter((page) => page.status === "write");
   return (
     <Shell>
       <DetailHeader
         back={{ label: "Topical Maps", href: "Main.dc.html" }}
         icon={<MapIcon className="h-6 w-6 text-brand" />}
         title="Mobile apps"
-        description="It covers iPhone and Android apps. Here's every page it needs, and which you have."
+        description="Every page Mobile apps needs on your website. The pages that sell, and the guides that send people to them."
         pills={<Built />}
       />
       <FigureRow columns={4}>
-        <Figure emphasis label="Pages on the map" value={fmt(MOBILE.length)} href="#pages" detail="Pages that sell, guides and case studies" />
-        <Figure label="You have" value={fmt(have)} href="#pages" detail="Pages already on your website" />
-        <Figure label="To write" value={fmt(MOBILE.length - have)} href="#pages" detail={`Searched ${fmt(searches)} times a month`} />
+        <Figure emphasis label="Searches you cover" value={`${MOBILE_COVER}%`} href="#cover" detail="Where Google shows you on its first page" />
+        <Figure label="You have" value={`${fmt(have)} of ${fmt(MOBILE.length)}`} href="#pages" detail={`${countOf(MOBILE, "improve")} of them need work`} />
+        <Figure label="To write" value={fmt(toWrite.length)} href="#pages" detail={`Searched ${fmt(totalOf(toWrite))} times a month`} />
         <Figure label="Changed by you" value="1" href="Have.dc.html" detail="Flutter app development" />
       </FigureRow>
+      <div id="cover">
+        <SiteChartCard
+          title="How much of Mobile apps you cover"
+          hint="The share of this map's searches where Google shows you on its first page, month by month. Point at the line to see each month."
+          exportName={`${HOST}-mobile-apps-cover`}
+          enoughData
+          dated={false}
+        >
+          <SiteLineChart
+            keyless
+            data={COVER_MONTHS.map((label, at) => ({ label, own: Math.round(MOBILE_COVER * COVER_RISE[at]) }))}
+            series={[{ key: "own", name: HOST, colour: SITE_SERIES_COLOURS[0] }]}
+            formatValue={(value) => `${value}%`}
+            formatScale={(value) => `${value}%`}
+          />
+        </SiteChartCard>
+      </div>
+      <SettingsCard title="What to do first">
+        <Lines items={[
+          <><A href="Improve.dc.html">Add what App developers London is missing.</A> Google shows it on its second page for 6 of its 7 searches.</>,
+          <><A href="Write.dc.html">Write iPhone app development.</A> It&apos;s searched 1,300 times a month, and you have no page for it.</>,
+          <><A href="Guide.dc.html">Write How much does an app cost.</A> It&apos;s the most searched guide on the map, and it sends readers to Mobile apps.</>,
+        ]} />
+        <div className="flex flex-wrap gap-6 text-[13px]">
+          <A href="Plan.dc.html">See every month of your plan</A>
+          <A href="Links.dc.html">See every link the map needs</A>
+        </div>
+      </SettingsCard>
       <SiteChartCard
         title="The map"
-        hint="Mobile apps in the middle, then the pages under it. Open a page to see the guides and case studies under it. Click any page to open it."
+        hint="The pages that sell are on the left. The guides and case studies that send readers to them are on the right. Open a group to see its pages, and click any page to open it."
         exportName={`${HOST}-mobile-apps-map`}
         enoughData
         dated={false}
       >
-        <PageMindMap centre={{ name: "Mobile apps", href: "Have.dc.html", have: true }} branches={mobileBranches()} opening={["m3"]} />
+        <PageMindMap centre={{ name: "Mobile apps", href: "Improve.dc.html", status: "improve" }} branches={mobileBranches()} opening={["Platforms", "Costs"]} heads={["Pages that sell", "Guides and case studies"]} />
       </SiteChartCard>
       <PageTable list={MOBILE} title="Every page on the map" everyTopic={false} />
     </Shell>
@@ -532,34 +839,203 @@ function TopicPage() {
 
 function PagesPage() {
   const show = new URLSearchParams(window.location.search).get("show");
+  const opening = show === "have" ? ["good", "improve"] : show === "improve" ? ["improve"] : show === "write" ? ["write"] : ["good", "improve", "write"];
   return (
     <Shell>
       <DetailHeader
         back={{ label: "Topical Maps", href: "Main.dc.html" }}
         icon={<MapIcon className="h-6 w-6 text-brand" />}
         title="Every page on your maps"
-        description="The pages your key topics need, and which you have."
+        description="The pages your key topics need, which you have, and which need work."
         pills={<Built />}
       />
-      <PageTable list={[...MOBILE, ...OTHERS]} title="Every page" everyTopic opening={show === "have" ? ["have"] : show === "write" ? ["write"] : ["have", "write"]} />
+      <PageTable list={[...MOBILE, ...OTHERS]} title="Every page" everyTopic opening={opening} />
     </Shell>
   );
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// A page on a map: why it's there, the searches it's for, and the place to change what Hakken decided.
+// The plan: the order to do the work, a month at a time. How many pages a month is a choice, and the plan moves with it.
+
+type PlanRow = MapPage & { month: number };
+const PLAN_SORTS: SiteSortColumns<PlanRow, "page" | "month" | "kind" | "searches"> = {
+  page: { value: (row) => row.name, first: "asc" },
+  month: { value: (row) => row.month, first: "asc" },
+  kind: { value: (row) => KIND_WORDS[row.kind], first: "asc" },
+  searches: { value: (row) => row.searches, first: "desc" },
+};
+const PACES = [2, 4, 6, 8];
+
+function PlanPage() {
+  const [pace, setPace] = useState(PACE);
+  const plan = planOf(pace);
+  const list: PlanRow[] = MOBILE.filter((page) => plan.has(page.id)).map((page) => ({ ...page, month: plan.get(page.id) ?? 0 }));
+  const months = Math.max(...list.map((row) => row.month)) + 1;
+  const [search, setSearch, term] = useSiteSearch();
+  const matches = wordStartMatcher(term.toLowerCase());
+  const { rows, tableSort } = useSiteSortedList(list.filter((row) => !matches || matches(row.name)), PLAN_SORTS, { opening: "month", name: (row) => row.name });
+  const pages = useSitePager(rows);
+  const bars = Array.from({ length: months }, (_, month) => {
+    const done = list.filter((row) => row.month === month);
+    return { label: SHORT_MONTHS[month], WRITE: totalOf(done.filter((row) => row.status === "write")), IMPROVE: totalOf(done.filter((row) => row.status === "improve")) };
+  });
+  const first = list.filter((row) => row.month === 0);
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Mobile apps", href: "Topic.dc.html" }}
+        icon={<CalendarDays className="h-6 w-6 text-brand" />}
+        title="Your plan for Mobile apps"
+        description="The order to write and improve the pages on this map, a month at a time."
+        pills={<Built />}
+      />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Pages in your plan" value={fmt(list.length)} href="#plan" detail={`${countOf(list, "write")} to write and ${countOf(list, "improve")} to improve`} />
+        <Figure label="Months" value={fmt(months)} href="#plan" detail={`At ${pace} pages a month`} />
+        <Figure named label="First month" value={MONTHS[0]} href="#plan" detail={`${first.length} pages, searched ${fmt(totalOf(first))} times a month`} />
+        <Figure label="Searches it reaches" value={fmt(totalOf(list))} href="#plan" detail="A month, once every page is done" />
+      </FigureRow>
+      <SiteChartCard
+        title="Searches reached each month"
+        hint="The searches a month for the pages your plan does in each month. Choose how many pages a month you can do, and the plan moves. Point at a bar to see its figures."
+        exportName={`${HOST}-mobile-apps-plan`}
+        enoughData
+        dated={false}
+        controls={
+          <Select aria-label="Pages a month" value={String(pace)} onChange={(next) => setPace(Number(next))} className="max-w-xs">
+            {PACES.map((count) => <option key={count} value={String(count)}>{`${count} pages a month`}</option>)}
+          </Select>
+        }
+      >
+        <SiteBarChart
+          keyless
+          stacked
+          named
+          data={bars}
+          series={[
+            { key: "IMPROVE", name: "Pages to improve", colour: SITE_SERIES_COLOURS[1] },
+            { key: "WRITE", name: "Pages to write", colour: SITE_SERIES_COLOURS[0] },
+          ]}
+        />
+      </SiteChartCard>
+      <div id="plan">
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => go(pageBoard(row))()}
+          search={{ value: search, onChange: setSearch, placeholder: "Find a page…" }}
+          cardHeader={<TableBar footer={pages.footer} noun="pages" title="Every page in your plan" />}
+          empty={{ icon: <CalendarDays className="h-8 w-8 text-muted/30" />, label: "No page matches that search." }}
+          footer={pages.footer}
+          sort={tableSort}
+          columns={[
+            { key: "page", header: "Page", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href={pageBoard(row)} cut>{row.name}</RecordLinkCell> },
+            { key: "month", header: head("Month", "The month your plan does it"), sortable: true, className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{SHORT_MONTHS[row.month]}</span> },
+            { key: "job", header: head("Job", "Write a new page, or improve one you have"), className: NARROW, cell: (row) => <StatusOf status={row.status} /> },
+            { key: "kind", header: head("Kind", "Sells, a guide or a case study"), sortable: true, className: NARROW, cell: (row) => <TagLabel>{KIND_WORDS[row.kind]}</TagLabel> },
+            { key: "searches", header: head("Searches", "Searches a month on Google"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.searches, "None yet", "No searches yet") },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The links on the map: which page should link to which, with the words each link should use.
+
+const LINK_SORTS: SiteSortColumns<MapLink, "from" | "to" | "words"> = {
+  from: { value: (row) => row.from.name, first: "asc" },
+  to: { value: (row) => row.to.name, first: "asc" },
+  words: { value: (row) => row.words, first: "asc" },
+};
+const LINK_SHOW = [{ key: "have", label: "You have it" }, { key: "add", label: "To add" }];
+
+function LinksPage() {
+  const [search, setSearch, term] = useSiteSearch();
+  const [show, setShow] = useState<string[]>(["have", "add"]);
+  const matches = wordStartMatcher(term.toLowerCase());
+  const list = LINKS.filter((row) => (!matches || matches(row.from.name) || matches(row.to.name)) && show.includes(row.have ? "have" : "add"));
+  const { rows, tableSort } = useSiteSortedList(list, LINK_SORTS, { opening: "to", name: (row) => `${row.from.name} ${row.to.name}` });
+  const pages = useSitePager(rows);
+  const have = LINKS.filter((row) => row.have).length;
+  const into = MOBILE.map((page) => ({ page, links: LINKS.filter((row) => row.to.id === page.id) }))
+    .sort((a, b) => b.links.length - a.links.length || (b.page.searches ?? 0) - (a.page.searches ?? 0))
+    .slice(0, 12);
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Mobile apps", href: "Topic.dc.html" }}
+        icon={<Link2 className="h-6 w-6 text-brand" />}
+        title="Links on the Mobile apps map"
+        description="Which pages should link to which, and the words each link should use."
+        pills={<Built />}
+      />
+      <FigureRow columns={3}>
+        <Figure emphasis label="Links the map needs" value={fmt(LINKS.length)} href="#links" detail="Between the pages on this map" />
+        <Figure label="You have" value={fmt(have)} href="#links" detail="Between pages you already have" />
+        <Figure label="To add" value={fmt(LINKS.length - have)} href="#links" detail="Most of them on pages still to write" />
+      </FigureRow>
+      <SiteChartCard
+        title="Links each page needs"
+        hint="The links each page should get from the other pages on this map, for the 12 pages that need the most. Point at a bar to see its figures."
+        exportName={`${HOST}-mobile-apps-links`}
+        enoughData
+        dated={false}
+      >
+        <SiteBarChart
+          keyless
+          stacked
+          named
+          data={into.map(({ page, links }) => ({ label: page.name, HAVE: links.filter((row) => row.have).length, ADD: links.filter((row) => !row.have).length }))}
+          series={[
+            { key: "HAVE", name: "Links you have", colour: SITE_SERIES_COLOURS[1] },
+            { key: "ADD", name: "Links to add", colour: SITE_SERIES_COLOURS[0] },
+          ]}
+        />
+      </SiteChartCard>
+      <div id="links">
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          onRowClick={(row) => go(pageBoard(row.from))()}
+          search={{ value: search, onChange: setSearch, placeholder: "Find a page…" }}
+          filters={<TickSelect label="Show" choices={LINK_SHOW} ticked={show} onChange={setShow} everyWord="Every link" />}
+          cardHeader={<TableBar footer={pages.footer} noun="links" title="Every link on the map" />}
+          empty={{ icon: <Link2 className="h-8 w-8 text-muted/30" />, label: "No link matches that search." }}
+          footer={pages.footer}
+          sort={tableSort}
+          columns={[
+            { key: "from", header: head("From", "The page the link goes on"), sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href={pageBoard(row.from)} cut>{row.from.name}</RecordLinkCell> },
+            { key: "to", header: head("To", "The page the link goes to"), sortable: true, className: NARROW, cell: (row) => <RecordLinkCell href={pageBoard(row.to)}>{row.to.name}</RecordLinkCell> },
+            { key: "words", header: head("Link words", "The words to click"), sortable: true, className: NARROW, cell: (row) => <span className="text-[13px] text-secondary">{row.words}</span> },
+            { key: "status", header: head("Status", "Whether your website has the link"), className: NARROW, cell: (row) => row.have ? <StatusLabel tone="success">You have it</StatusLabel> : <StatusLabel tone="warning">To add</StatusLabel> },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A page on a map: its brief, its links, why it's there, the searches it's for, and the place to change what was decided.
 
 type Searched = { id: string; search: string; volume: number; place: number | null };
 const IPHONE: Searched[] = [
-  { id: "s1", search: "iphone app development", volume: 480, place: null },
-  { id: "s2", search: "iphone app developers", volume: 390, place: null },
-  { id: "s3", search: "ios app development company", volume: 260, place: null },
-  { id: "s4", search: "ios app developers uk", volume: 170, place: null },
-];
+  ["iphone app development", 320], ["iphone app developers", 260], ["ios app development company", 210], ["ios app developers uk", 140],
+  ["ios app development london", 110], ["iphone app development company", 90], ["hire ios developer", 70], ["swift app development", 60], ["ios app agency", 40],
+].map(([search, volume], at) => ({ id: `i${at}`, search: String(search), volume: Number(volume), place: null }));
+const COST: Searched[] = [
+  ["how much does an app cost", 880], ["app development cost", 390], ["cost to build an app uk", 260], ["how much to make an app", 210], ["app development cost calculator", 90], ["mobile app cost", 70],
+].map(([search, volume], at) => ({ id: `c${at}`, search: String(search), volume: Number(volume), place: null }));
+const LONDON: Searched[] = [
+  ["app developers london", 590, 9], ["app development london", 320, 14], ["mobile app developers london", 260, 12], ["app development company london", 210, 17],
+  ["ios developers london", 90, 22], ["android developers london", 70, 31], ["app agency london", 60, 19],
+].map(([search, volume, place], at) => ({ id: `l${at}`, search: String(search), volume: Number(volume), place: Number(place) }));
 const FLUTTER: Searched[] = [
-  { id: "f1", search: "flutter app development", volume: 170, place: 14 },
-  { id: "f2", search: "flutter developers uk", volume: 90, place: 22 },
-  { id: "f3", search: "flutter agency", volume: 60, place: 31 },
+  { id: "f1", search: "flutter app development", volume: 170, place: 4 },
+  { id: "f2", search: "flutter developers uk", volume: 90, place: 6 },
+  { id: "f3", search: "flutter agency", volume: 60, place: 9 },
 ];
 const SEARCH_SORTS: SiteSortColumns<Searched, "search" | "volume" | "place"> = {
   search: { value: (row) => row.search, first: "asc" },
@@ -586,26 +1062,26 @@ function Searches({ list, page }: { list: Searched[]; page: string | null }) {
         columns={[
           { key: "search", header: "Search", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href="Search.dc.html" cut>{row.search}</RecordLinkCell> },
           { key: "volume", header: head("Searches", "Searches a month on Google"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.volume) },
-          { key: "place", header: head("Your place", page ? `Where Search Console says Google shows ${page}` : "Where Google shows your website"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.place, "–", "Google doesn't show your website") },
+          { key: "place", header: head("Your place", page ? `Where Google shows ${page}, on average` : "Where Google shows your website"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.place, "–", "Google doesn't show your website") },
         ]}
       />
     </div>
   );
 }
 
-/** What Hakken decided, and the person's own say: a page they have, or that it needs writing. Kept when the map is built again. */
+/** What was decided, and the person's own say: a page they have, or that it needs writing. Kept when the map is built again. */
 function YourSay({ decided, page }: { decided: string; page: string | null }) {
   const [value, setValue] = useState(page ?? "none");
   const [saved, setSaved] = useState(false);
   return (
     <SettingsCard title="Is this right?">
-      <p className="max-w-2xl text-[13px] text-secondary">{decided}</p>
+      <Plain>{decided}</Plain>
       <div className="flex flex-wrap items-center gap-3">
         <Select aria-label="Your page for it" value={value} onChange={(next) => { setValue(next); setSaved(false); }} className="max-w-xs">
           <option value="none">It needs writing</option>
-          <option value="/mobile-app-developers/">We have it at /mobile-app-developers/</option>
-          <option value="/app-developers-london/">We have it at /app-developers-london/</option>
-          <option value="/flutter-app-development/">We have it at /flutter-app-development/</option>
+          <option value="/mobile-app-developers/">You have it at /mobile-app-developers/</option>
+          <option value="/app-developers-london/">You have it at /app-developers-london/</option>
+          <option value="/flutter-app-development/">You have it at /flutter-app-development/</option>
         </Select>
         <SaveAction isSaving={false} label="Save" savingLabel="Saving…" successLabel="Saved" showSuccess={saved} onClick={() => setSaved(true)} />
       </div>
@@ -613,7 +1089,89 @@ function YourSay({ decided, page }: { decided: string; page: string | null }) {
   );
 }
 
+/** The links a page should get and give, drawn as a chart: the pages that should link to it on the left, the page in the
+ * middle, the pages it should link to on the right. A line is solid in your colour when you have the link and grey
+ * when it's to add. Every box opens its page, and pointing at one shows the link's words. */
+type LinkEnd = { page: MapPage; words: string; have: boolean };
+const LINK_ROW = 40;
+function LinkChart({ page, ins, outs }: { page: MapPage; ins: LinkEnd[]; outs: LinkEnd[] }) {
+  const [watch, width] = useElementWidth();
+  const { hover, bind } = useHoverReadout<string>();
+  const rows = Math.max(ins.length, outs.length, 1);
+  const height = rows * LINK_ROW + 40;
+  const boxW = Math.min(280, (width - 220) / 2 - 40);
+  const middle = width / 2;
+  const top = (count: number, at: number) => 32 + ((rows - count) * LINK_ROW) / 2 + at * LINK_ROW + LINK_ROW / 2;
+  const centreY = 32 + (rows * LINK_ROW) / 2;
+  const ends = new Map<string, LinkEnd & { side: "in" | "out" }>();
+  ins.forEach((end) => ends.set(`in-${end.page.id}`, { ...end, side: "in" }));
+  outs.forEach((end) => ends.set(`out-${end.page.id}`, { ...end, side: "out" }));
+  const stroke = (have: boolean) => (have ? SITE_SERIES_COLOURS[1] : CHART_COMPARATOR_GREY);
+  return (
+    <div ref={watch} className="w-full" data-chart="links">
+      {width > 0 ? (
+        <HoverArea hover={hover} readout={(key) => {
+          const end = ends.get(key);
+          if (!end) return null;
+          const [from, to] = end.side === "in" ? [end.page.name, page.name] : [page.name, end.page.name];
+          return (
+            <ChartReadoutTable
+              heading={`${from} to ${to}`}
+              note={end.have ? "You have this link." : "This link is to add."}
+              columns={[{ key: "words", label: "Link words" }]}
+              rows={[{ key, name: from, cells: { words: { text: end.words } } }]}
+            />
+          );
+        }}>
+          <div className="relative" style={{ height }}>
+            <span className="absolute text-[11px] font-mono uppercase tracking-[0.15em] text-muted" style={{ left: 0, top: 0 }}>Links to it</span>
+            <span className="absolute text-right text-[11px] font-mono uppercase tracking-[0.15em] text-muted" style={{ right: 0, top: 0 }}>Links from it</span>
+            <svg aria-hidden className="absolute inset-0" width={width} height={height}>
+              {ins.map((end, at) => <path key={end.page.id} d={curve(boxW, top(ins.length, at), middle - 120, centreY)} fill="none" stroke={stroke(end.have)} strokeWidth={1.5} />)}
+              {outs.map((end, at) => <path key={end.page.id} d={curve(middle + 120, centreY, width - boxW, top(outs.length, at))} fill="none" stroke={stroke(end.have)} strokeWidth={1.5} />)}
+            </svg>
+            <div className="absolute flex items-center gap-2 rounded-[8px] bg-hover px-3 py-2" style={{ left: middle - 120, top: centreY - 18, width: 240 }}>
+              <Mark status={page.status} />
+              <span className="truncate text-[13px] font-medium text-foreground">{page.name}</span>
+            </div>
+            {[...ins.map((end, at) => ({ end, key: `in-${end.page.id}`, left: 0, y: top(ins.length, at) })), ...outs.map((end, at) => ({ end, key: `out-${end.page.id}`, left: width - boxW, y: top(outs.length, at) }))].map(({ end, key, left, y }) => (
+              <a key={key} href={pageBoard(end.page)} {...bind(key)} className="absolute flex items-center gap-2 rounded-[6px] bg-hover px-2.5 hover:bg-foreground/10" style={{ left, top: y - 14, width: boxW, height: 28 }}>
+                <Mark status={end.page.status} />
+                <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{end.page.name}</span>
+              </a>
+            ))}
+          </div>
+        </HoverArea>
+      ) : null}
+    </div>
+  );
+}
+/** The links a page on the map should get and give, from the map's own links. */
+function endsOf(page: MapPage): [LinkEnd[], LinkEnd[]] {
+  return [
+    LINKS.filter((row) => row.to.id === page.id).map((row) => ({ page: row.from, words: row.words, have: row.have })),
+    LINKS.filter((row) => row.from.id === page.id).map((row) => ({ page: row.to, words: row.words, have: row.have })),
+  ];
+}
+/** A page that sells gets a link from each guide and case study that sends readers to it: they're on the map too. */
+function LinksCard({ page }: { page: MapPage }) {
+  const [ins, outs] = endsOf(page);
+  return (
+    <SiteChartCard
+      title="Links for this page"
+      hint="The pages that should link to it, and the pages it should link to. Point at a page to see the words to link with."
+      exportName={`${HOST}-${page.id}-links`}
+      enoughData
+      dated={false}
+    >
+      <LinkChart page={page} ins={ins.slice(0, 8)} outs={outs.slice(0, 8)} />
+    </SiteChartCard>
+  );
+}
+
 function WritePage() {
+  const page = byId.get("ios") as MapPage;
+  const [ins, outs] = endsOf(page);
   return (
     <Shell>
       <DetailHeader
@@ -621,18 +1179,131 @@ function WritePage() {
         icon={<MapIcon className="h-6 w-6 text-brand" />}
         title="iPhone app development"
         description="A page that sells. It sits under Mobile apps."
-        pills={<StatusLabel tone="warning">To write</StatusLabel>}
+        pills={<StatusOf status="write" />}
       />
-      <FigureRow columns={3}>
-        <Figure emphasis label="Searches a month" value={fmt(1300)} href="#searches" detail="For the 4 searches it's for" />
-        <Figure label="Searches you show for" value="0" href="#searches" detail="Of its 4 searches" />
-        <Figure named label="Your closest page" value="/mobile-app-developers/" href="Have.dc.html" detail="Google doesn't show it for these" />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Searches a month" value={fmt(1300)} href="#searches" detail={`For the ${IPHONE.length} searches it's for`} />
+        <Figure label="Searches you show for" value={`0 of ${IPHONE.length}`} href="#searches" detail="Of the searches it's for" />
+        <Figure named label="Your closest page" value="/mobile-app-developers/" href="Improve.dc.html" detail="Google doesn't show it for these" />
+        <Figure named label="In your plan" value={MONTHS[monthOf(page) ?? 0]} href="Plan.dc.html" detail="With 5 other pages that month" />
       </FigureRow>
+      <LinksCard page={page} />
       <SettingsCard title="Why it's on your map">
-        <p className="max-w-2xl text-[13px] text-secondary">People looking for someone to build an app often search for iPhone apps by name. Your Mobile apps page doesn't sell iPhone apps on their own.</p>
+        <Plain>People looking for someone to build an app often search for iPhone apps by name. Your Mobile apps page doesn&apos;t sell iPhone apps on their own.</Plain>
       </SettingsCard>
+      <div id="brief">
+        <SettingsCard title="What the page needs">
+          <Part title="Who it's for"><Plain>People ready to pay a team to build an iPhone app.</Plain></Part>
+          <Part title="The headings to use">
+            <Lines items={["iPhone apps we build", "How we build an iPhone app", "What an iPhone app costs", "iPhone first, or iPhone and Android", "iPhone apps we've built", "Questions people ask"]} />
+          </Part>
+          <Part title="Questions to answer">
+            <Lines source items={["How much does it cost to make an iPhone app?", "How long does it take to build an iOS app?", "Do you need a Mac to make an iPhone app?"]} />
+          </Part>
+          <Part title="Words to use"><Plain>Swift, SwiftUI, App Store, TestFlight, iPad and Apple Watch.</Plain></Part>
+          <Part title="Proof to add">
+            <Lines items={[
+              <><A href="Guide.dc.html">An iPhone app we built</A>, with what it did for the client. It&apos;s on your map to write.</>,
+              "Your prices, or the range most iPhone apps fall in.",
+            ]} />
+          </Part>
+        </SettingsCard>
+      </div>
       <YourSay page={null} decided="Your closest page is /mobile-app-developers/. Google doesn't show it for any of these searches, so it's marked To write. Change it if you have a page for this." />
       <Searches list={IPHONE} page={null} />
+    </Shell>
+  );
+}
+
+function GuidePage() {
+  const page = byId.get("cost") as MapPage;
+  const [ins, outs] = endsOf(page);
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Mobile apps", href: "Topic.dc.html" }}
+        icon={<MapIcon className="h-6 w-6 text-brand" />}
+        title="How much does an app cost"
+        description="A guide. It sends its readers to Mobile apps."
+        pills={<StatusOf status="write" />}
+      />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Searches a month" value={fmt(1900)} href="#searches" detail={`For the ${COST.length} searches it's for`} />
+        <Figure label="Searches you show for" value={`0 of ${COST.length}`} href="#searches" detail="Of the searches it's for" />
+        <Figure named label="It sends readers to" value="Mobile apps" href="Improve.dc.html" detail="Your page that sells" />
+        <Figure named label="In your plan" value={MONTHS[monthOf(page) ?? 0]} href="Plan.dc.html" detail="With 5 other pages that month" />
+      </FigureRow>
+      <LinksCard page={page} />
+      <SettingsCard title="Why it's on your map">
+        <Plain>Most people work out a budget before they ask anyone to build an app. This is the most searched guide on the map, and its readers are close to buying.</Plain>
+      </SettingsCard>
+      <div id="brief">
+        <SettingsCard title="What the page needs">
+          <Part title="Who it's for"><Plain>People working out what an app will cost before they ask for a price.</Plain></Part>
+          <Part title="The headings to use">
+            <Lines items={["What an app costs, in short", "What changes the price", "An iPhone app, an Android app or both", "What it costs to keep an app running", "Ways to spend less", "Ask us for a price"]} />
+          </Part>
+          <Part title="Questions to answer">
+            <Lines source items={["How much does it cost to make an app in the UK?", "Can you build an app for £5,000?", "Why do apps cost so much to make?"]} />
+          </Part>
+          <Part title="Words to use"><Plain>Fixed price, day rate, features, design, testing, upkeep and the App Store fee.</Plain></Part>
+          <Part title="Where it sends readers">
+            <Lines items={[
+              <>Its last part links to <A href="Improve.dc.html">Mobile apps</A> with the words mobile app developers.</>,
+              <>When it talks about <A href="Write.dc.html">iPhone</A> or <A href="Write.dc.html">Android</A> apps, it links to your pages that sell them.</>,
+            ]} />
+          </Part>
+        </SettingsCard>
+      </div>
+      <YourSay page={null} decided="None of your pages show on Google for these searches, so it's marked To write. Change it if you have a page for this." />
+      <Searches list={COST} page={null} />
+    </Shell>
+  );
+}
+
+const PLACES = [21, 19, 18, 18, 16, 17, 15, 14, 15, 13, 14, 14];
+function ImprovePage() {
+  const page = byId.get("london") as MapPage;
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Mobile apps", href: "Topic.dc.html" }}
+        icon={<MapIcon className="h-6 w-6 text-brand" />}
+        title="App developers London"
+        description="A page that sells. It sits under Mobile apps."
+        pills={<StatusOf status="improve" />}
+      />
+      <FigureRow columns={4}>
+        <Figure emphasis label="Searches a month" value={fmt(1600)} href="#searches" detail={`For the ${LONDON.length} searches it's for`} />
+        <Figure label="Your place" value="14" href="#place" detail="Your average on Google in November" />
+        <Figure named label="Your page" value="/app-developers-london/" href="#searches" detail={`Google shows it for all ${LONDON.length} searches`} />
+        <Figure named label="In your plan" value={MONTHS[monthOf(page) ?? 0]} href="Plan.dc.html" detail="Pages to improve come first" />
+      </FigureRow>
+      <div id="place">
+        <SiteChartCard
+          title="Your place on Google"
+          hint="Where Google shows this page for its searches, on average, month by month. Higher is better. Point at the line to see each month."
+          exportName={`${HOST}-london-place`}
+          enoughData
+          dated={false}
+        >
+          <SiteLineChart
+            keyless
+            reversed
+            data={COVER_MONTHS.map((label, at) => ({ label, own: PLACES[at] }))}
+            series={[{ key: "own", name: "/app-developers-london/", colour: SITE_SERIES_COLOURS[0] }]}
+          />
+        </SiteChartCard>
+      </div>
+      <SettingsCard title="What to change">
+        <Lines items={[
+          <>Add the 3 parts it&apos;s missing. What an app costs in London, apps you&apos;ve built for London firms and the questions people ask.</>,
+          <><A href="Links.dc.html">Add its 2 missing links</A> once Questions to ask an app developer is written. That guide sends its readers here.</>,
+          <>Answer the 3 questions people ask Google most. How much an app costs in London, how long it takes and whether you meet in person.</>,
+        ]} />
+      </SettingsCard>
+      <YourSay page="/app-developers-london/" decided="Google shows /app-developers-london/ on its second page for 6 of its 7 searches, so it's marked To improve. Change it if another page is your page for this." />
+      <Searches list={LONDON} page="/app-developers-london/" />
     </Shell>
   );
 }
@@ -645,15 +1316,17 @@ function HavePage() {
         icon={<MapIcon className="h-6 w-6 text-brand" />}
         title="Flutter app development"
         description="A page that sells. It sits under Mobile apps."
-        pills={<StatusLabel tone="success">You have this</StatusLabel>}
+        pills={<StatusOf status="good" />}
       />
-      <FigureRow columns={3}>
+      <FigureRow columns={4}>
         <Figure emphasis label="Searches a month" value={fmt(320)} href="#searches" detail="For the 3 searches it's for" />
-        <Figure label="Searches you show for" value="3" href="#searches" detail="Of its 3 searches" />
+        <Figure label="Searches you show for" value="3 of 3" href="#searches" detail="Of the searches it's for" />
         <Figure named label="Your page" value="/flutter-app-development/" href="#searches" detail="You marked it yourself" />
+        <Figure label="Your place" value="5" href="#searches" detail="Your average on Google in November" />
       </FigureRow>
+      <LinksCard page={byId.get("flutter") as MapPage} />
       <SettingsCard title="Why it's on your map">
-        <p className="max-w-2xl text-[13px] text-secondary">Some people want one app for iPhone and Android. Flutter is a way to build that, and they search for it by name.</p>
+        <Plain>Some people want one app for iPhone and Android. Flutter is a way to build that, and they search for it by name.</Plain>
       </SettingsCard>
       <YourSay page="/flutter-app-development/" decided="You marked /flutter-app-development/ as your page for this. It stays that way when the map is built again." />
       <Searches list={FLUTTER} page="/flutter-app-development/" />
@@ -673,7 +1346,7 @@ function SearchPage() {
         pills={<Built />}
       />
       <FigureRow columns={3}>
-        <Figure emphasis label="Searches a month" value={fmt(390)} detail="On Google in the UK" />
+        <Figure emphasis label="Searches a month" value={fmt(260)} detail="On Google in the UK" />
         <Figure label="Your place" value="–" detail="Google doesn't show your website" />
         <Figure named label="On the map for" value="iPhone app development" href="Write.dc.html" detail="To write" />
       </FigureRow>
@@ -684,8 +1357,12 @@ function SearchPage() {
 const VIEWS: Record<string, () => ReactNode> = {
   main: () => <MapsPage />,
   topic: () => <TopicPage />,
+  plan: () => <PlanPage />,
+  links: () => <LinksPage />,
   pages: () => <PagesPage />,
   write: () => <WritePage />,
+  guide: () => <GuidePage />,
+  improve: () => <ImprovePage />,
   have: () => <HavePage />,
   search: () => <SearchPage />,
 };
