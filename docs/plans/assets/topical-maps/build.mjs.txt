@@ -1,8 +1,8 @@
 // Bundles the boards' source into one script for the browser, with the drawing kit's stand-ins for Next, Convex and the rest.
 import path from "node:path";
 import { createRequire } from "node:module";
-const { build } = createRequire("/Users/ants/Projects/Hakken/package.json")("esbuild");
-const ROOT = "/Users/ants/Projects/Hakken";
+const { build } = createRequire("/Users/ants/Projects/Kakken/package.json")("esbuild");
+const ROOT = "/Users/ants/Projects/Kakken";
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const STUBS = path.join(ROOT, "scripts/drawing-kit/stubs");
 const STUBBED = {

@@ -15,15 +15,15 @@
    "y": 0,
    "w": 1440,
    "h": 1721,
-   "title": "Topical Maps \u00b7 Ronins' nine key topics",
+   "title": "Topical Maps · Ronins' nine key topics",
    "is_interactive": true
   },
   "Topic.dc.html": {
    "x": 1520,
    "y": 0,
    "w": 1440,
-   "h": 1717,
-   "title": "A key topic's map \u00b7 drawn for Mobile apps",
+   "h": 1727,
+   "title": "A key topic's map · drawn for Mobile apps",
    "is_interactive": true
   },
   "Write.dc.html": {
@@ -31,7 +31,7 @@
    "y": 0,
    "w": 1440,
    "h": 1239,
-   "title": "A page to write \u00b7 drawn for iPhone app development",
+   "title": "A page to write · drawn for iPhone app development",
    "is_interactive": true
   },
   "Have.dc.html": {
@@ -39,15 +39,15 @@
    "y": 2241,
    "w": 1440,
    "h": 1151,
-   "title": "A page you have, marked by you \u00b7 drawn for Flutter app development",
+   "title": "A page you have, marked by you · drawn for Flutter app development",
    "is_interactive": true
   },
   "Pages.dc.html": {
    "x": 1520,
    "y": 2241,
    "w": 1440,
-   "h": 1343,
-   "title": "Every page on your maps \u00b7 opened from the boxes",
+   "h": 1353,
+   "title": "Every page on your maps · opened from the boxes",
    "is_interactive": true
   },
   "Search.dc.html": {
@@ -55,7 +55,7 @@
    "y": 2241,
    "w": 1440,
    "h": 1000,
-   "title": "A search on a map \u00b7 drawn for iphone app developers",
+   "title": "A search on a map · drawn for iphone app developers",
    "is_interactive": true
   }
  },

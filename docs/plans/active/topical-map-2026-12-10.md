@@ -32,6 +32,14 @@ Being agreed one point at a time. Nothing is built or spent. The build plan to p
 5. **What to do keeps both** ("A"). The Topics pages' What to do keeps comparing with tracked websites (stage 3 of
    what-to-do-plan-2026-12-10.md). The map is its own page with no competitors. The two may overlap.
 
+6. **The two extra guides go on the map** ("yes", 11 December 2026): "Do I need a website for my business?" under Web design
+   and "Off-the-shelf vs custom software" under Software.
+7. **Ronins' map is made now** ("now", 11 December 2026): once by hand as soon as it's built and its price has a yes, not left
+   for the monthly build on 2 January 2027.
+8. **A key topic's pages are listed with folds** ("go with way 2", 11 December 2026, after "can we make the third level an
+   accordain"). The list holds the main page and the pages that sell. Each opens to show its guides and case studies. The
+   list of every page works the same way. Details in the build plan.
+
 ## Still to agree
 
 - The wireframe's parts, on the canvas "Topical Maps in Insights" (https://claude.ai/artifact/Fw9J7fvwjrTFssLHtd3j8A), drawn

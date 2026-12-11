@@ -3,18 +3,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-const require = createRequire("/Users/ants/Projects/Hakken/package.json");
+const require = createRequire("/Users/ants/Projects/Kakken/package.json");
 const { chromium } = require("playwright");
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
-const KIT = "/Users/ants/Projects/Hakken/docs/design/drawing-kit/build/kit.css";
+const KIT = "/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css";
 const [kitBlob, bundleBlob] = process.argv.slice(2);
 const BOARDS = [
   { view: "main", file: "Main.dc.html", title: "Topical Maps · Ronins' nine key topics" },
-  { view: "topic", file: "Topic.dc.html", title: "A key topic's map · drawn for Mobile apps" },
+  { view: "topic", file: "Topic.dc.html", title: "A key topic's map · drawn for Mobile apps", open: true },
   { view: "write", file: "Write.dc.html", title: "A page to write · drawn for iPhone app development" },
   { view: "have", file: "Have.dc.html", title: "A page you have, marked by you · drawn for Flutter app development" },
-  { view: "pages", file: "Pages.dc.html", title: "Every page on your maps · opened from the boxes" },
+  { view: "pages", file: "Pages.dc.html", title: "Every page on your maps · opened from the boxes", open: true },
   { view: "search", file: "Search.dc.html", title: "A search on a map · drawn for iphone app developers" },
 ];
 const WIDTH = Number(process.env.BOARD_WIDTH ?? 1440);
@@ -48,6 +48,12 @@ for (const board of BOARDS.filter((entry) => !process.env.ONLY || process.env.ON
   await page.goto(`${ORIGIN}/`);
   await page.evaluate((view) => window.HakkenBoards.mount(document.getElementById("live"), view), board.view);
   await page.waitForTimeout(2500);
+  // Every row that opens is drawn open on the board (Anthony, 7 December 2026); in Play they start closed, as in the app.
+  if (board.open) {
+    for (const arrow of await page.$$('#pages button[aria-expanded="false"]')) await arrow.click();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(400);
+  }
   const height = board.height ?? await page.evaluate(() => Math.max(Math.ceil(document.getElementById("live").getBoundingClientRect().height), document.body.scrollHeight));
   const markup = await page.evaluate(() => {
     const live = document.getElementById("live");

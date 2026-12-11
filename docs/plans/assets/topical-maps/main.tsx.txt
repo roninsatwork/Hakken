@@ -398,38 +398,83 @@ function MapsPage() {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// A key topic's map, and the list of every page: the same table, a page to a row, indented under the page it sits under.
+// A key topic's map, and the list of every page: the same table. Anthony, 11 December 2026, on the Mobile apps board: "i
+// dont like the how the sub topics are presetned here - what can we do". Three ways were drawn, then "can we make the
+// third level an accordain", then "go with way 2". The table holds the main pages and the pages that sell, levels 1 and
+// 2, the most searched first. Each opens to show its guides and case studies, level 3, beneath it (DataTable's
+// rowDetail, as an AI answer opens under its row), lined up with the table's columns. A guide or case study with no
+// page over it in the list is a row of its own. A row stays while it, or a page under it, fits the search and the tick
+// lists. The lines inside a fold, lined up with the columns, are new to the screen kit: named to Anthony.
 
-type PageKey = "order" | "page" | "kind" | "searches";
-const PAGE_SORTS: SiteSortColumns<MapPage & { order: number }, PageKey> = {
-  order: { value: (row) => row.order, first: "asc" },
+type PageKey = "page" | "kind" | "searches";
+type Listed = MapPage & { under: MapPage | null };
+const PAGE_SORTS: SiteSortColumns<Listed, PageKey> = {
   page: { value: (row) => row.name, first: "asc" },
   kind: { value: (row) => KIND_WORDS[row.kind], first: "asc" },
   searches: { value: (row) => row.searches, first: "desc" },
 };
+/** Each page with the page it sits under on its key topic's map, from the map's order. */
+function listed(list: MapPage[]): Listed[] {
+  return list.map((row, at) => {
+    if (row.depth === undefined) return { ...row, under: null };
+    const above = list.slice(0, at).reverse().find((before) => (before.depth ?? 0) === (row.depth ?? 0) - 1);
+    return { ...row, under: above ?? null };
+  });
+}
+const mostSearched = (a: MapPage, b: MapPage) => (b.searches ?? -1) - (a.searches ?? -1);
+
+// Each column's width across its cell's padding, so the lines in a fold sit under the table's own columns.
+const TOPIC_WIDTH = 130;
+const KIND_WIDTH = 120;
+const STATUS_WIDTH = 150;
+const SEARCHES_WIDTH = 124;
+const PAD = 32;
+const Wide = ({ width, children, right }: { width: number; children: ReactNode; right?: boolean }) =>
+  <div className={right ? "ml-auto text-right" : ""} style={{ width: width - PAD }}>{children}</div>;
+/** The guides and case studies under a page, opened beneath its row, each lined up with the table's columns. */
+function PagesUnder({ pages, everyTopic }: { pages: MapPage[]; everyTopic: boolean }) {
+  return (
+    <div className="flex flex-col">
+      {pages.map((page) => (
+        <div key={page.id} className="flex items-center border-t border-border-dim/50 py-2.5 first:border-t-0">
+          <div className="min-w-0 flex-1"><RecordLinkCell href={pageBoard(page)} cut>{page.name}</RecordLinkCell></div>
+          {everyTopic ? <div className="shrink-0 px-4" style={{ width: TOPIC_WIDTH }}><RecordLinkCell href="Topic.dc.html">{page.topic}</RecordLinkCell></div> : null}
+          <div className="shrink-0 px-4" style={{ width: KIND_WIDTH }}><TagLabel>{KIND_WORDS[page.kind]}</TagLabel></div>
+          <div className="shrink-0 px-4" style={{ width: STATUS_WIDTH }}><Status page={page} /></div>
+          <div className="shrink-0 px-4 text-right" style={{ width: SEARCHES_WIDTH, marginRight: -16 }}>{mono(page.searches, "None yet", "No searches yet")}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
 const SHOW = [{ key: "have", label: "You have this" }, { key: "write", label: "To write" }];
 const KINDS = (Object.keys(KIND_WORDS) as Kind[]).map((key) => ({ key, label: KIND_WORDS[key] }));
 /** Where a page on the map opens: the two drawn, one for a page to write and one for a page you have. */
 const pageBoard = (page: MapPage) => (page.yours ? "Have.dc.html" : "Write.dc.html");
-const INDENT = ["", "pl-6", "pl-11"] as const;
 
 function PageTable({ list, title, everyTopic, opening = ["have", "write"] }: { list: MapPage[]; title: string; everyTopic: boolean; opening?: string[] }) {
   const [search, setSearch, term] = useSiteSearch();
   const [show, setShow] = useState<string[]>(opening);
   const [kinds, setKinds] = useState<string[]>(KINDS.map((kind) => kind.key));
   const matches = wordStartMatcher(term.toLowerCase());
-  const kept = list
-    .map((row, order) => ({ ...row, order }))
-    .filter((row) => (!matches || matches(row.name)) && show.includes(row.yours ? "have" : "write") && kinds.includes(row.kind));
-  const { rows, tableSort } = useSiteSortedList(kept, PAGE_SORTS, { opening: "order", name: (row) => row.name });
+  const all = listed(list);
+  const fits = (row: MapPage) => (!matches || matches(row.name)) && show.includes(row.yours ? "have" : "write") && kinds.includes(row.kind);
+  const underOf = (row: Listed) =>
+    row.level === 3 ? [] : all.filter((page) => page.level === 3 && page.under?.id === row.id && fits(page)).sort(mostSearched);
+  const kept = all
+    .filter((row) => row.level <= 2 || !row.under)
+    .filter((row) => fits(row) || underOf(row).length > 0);
+  const { rows, tableSort } = useSiteSortedList(kept, PAGE_SORTS, { opening: "searches", name: (row) => row.name });
   const pages = useSitePager(rows);
-  const tree = tableSort.key === "order";
+  // The title counts every page, those in the folds too.
+  const counted = { ...pages.footer, totalCount: kept.length + kept.reduce((sum, row) => sum + underOf(row).length, 0) };
   return (
     <div id="pages">
       <DataTable
         rows={pages.pageRows}
         rowKey={(row) => row.id}
         onRowClick={(row) => go(pageBoard(row))()}
+        rowDetail={{ label: (row) => `The pages under ${row.name}`, content: (row) => { const under = underOf(row); return under.length ? <PagesUnder pages={under} everyTopic={everyTopic} /> : null; } }}
         search={{ value: search, onChange: setSearch, placeholder: "Find a page…" }}
         filters={
           <div className="flex flex-wrap items-center gap-3">
@@ -437,16 +482,16 @@ function PageTable({ list, title, everyTopic, opening = ["have", "write"] }: { l
             <TickSelect label="Kind" choices={KINDS} ticked={kinds} onChange={setKinds} everyWord="Every kind" />
           </div>
         }
-        cardHeader={<TableBar footer={pages.footer} noun="pages" title={title} />}
+        cardHeader={<TableBar footer={counted} noun="pages" title={title} />}
         empty={{ icon: <MapIcon className="h-8 w-8 text-muted/30" />, label: "No page matches that search." }}
         footer={pages.footer}
         sort={tableSort}
         columns={[
-          { key: "page", header: "Page", sortable: true, className: NAME_COLUMN, cell: (row) => <div className={tree ? INDENT[row.depth ?? 0] : ""}><RecordLinkCell href={pageBoard(row)} cut>{row.name}</RecordLinkCell></div> },
-          ...(everyTopic ? [{ key: "topic", header: head("Key topic", "The key topic whose map it's on"), className: NARROW, cell: (row: MapPage) => <RecordLinkCell href="Topic.dc.html">{row.topic}</RecordLinkCell> }] : []),
-          { key: "kind", header: head("Kind", "Sells, a guide or a case study"), sortable: true, className: NARROW, cell: (row) => <TagLabel>{KIND_WORDS[row.kind]}</TagLabel> },
-          { key: "status", header: head("Status", "Whether your website has the page"), className: NARROW, cell: (row) => <Status page={row} /> },
-          { key: "searches", header: head("Searches", "Searches a month on Google"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.searches, "None yet", "No searches yet") },
+          { key: "page", header: "Page", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href={pageBoard(row)} cut>{row.name}</RecordLinkCell> },
+          ...(everyTopic ? [{ key: "topic", header: head("Key topic", "The key topic whose map it's on"), className: NARROW, cell: (row: Listed) => <Wide width={TOPIC_WIDTH}><RecordLinkCell href="Topic.dc.html">{row.topic}</RecordLinkCell></Wide> }] : []),
+          { key: "kind", header: head("Kind", "Sells, a guide or a case study"), sortable: true, className: NARROW, cell: (row) => <Wide width={KIND_WIDTH}><TagLabel>{KIND_WORDS[row.kind]}</TagLabel></Wide> },
+          { key: "status", header: head("Status", "Whether your website has the page"), className: NARROW, cell: (row) => <Wide width={STATUS_WIDTH}><Status page={row} /></Wide> },
+          { key: "searches", header: head("Searches", "Searches a month on Google"), sortable: true, align: "right", className: NARROW, cell: (row) => <Wide width={SEARCHES_WIDTH} right>{mono(row.searches, "None yet", "No searches yet")}</Wide> },
         ]}
       />
     </div>
