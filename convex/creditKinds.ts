@@ -46,7 +46,8 @@ export const DEFAULT_CREDIT_PRICES: Record<CreditKind, CreditPrice> = {
   // A press of the eye that writes a new bubble (ask-hakken-every-chart-plan-2026-10-31.md, §3; Anthony, 2026-10-30:
   // "each press of the eye needs to consume your credit allowance"): about $0.06 of real cost since code finds the
   // figures, two credits at $0.05 each. A press answered from the words saved that day writes nothing and costs nothing:
-  // they're kept until midnight, UK time, while the page's figures stay the same (`seesKeptUntilMidnight`).
+  // they're kept until midnight, UK time, while the page's figures stay the same (`seesKeptUntilMidnight`), and on Insights
+  // for as long as its figures stay the same (12 December 2026, `seesStillKept`).
   // Priced on 2026-11-03 (page-screen-redo-plan-2026-11-03.md, steps 6 and 7) once a press was made cheaper: four
   // presses on More Handles cost 2.3 to 11.1 cents, 7.8 on average (from 15 earlier in November, some at 50), which at
   // the 80% margin is 39 cents: eight credits at $0.05 each.

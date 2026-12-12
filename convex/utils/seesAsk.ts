@@ -28,6 +28,16 @@ import { isCalendarPeriod, periodBounds, ukDay } from "./calendarPeriods";
 export function seesKeptUntilMidnight(writtenAt: number, now: number): boolean {
   return ukDay(writtenAt) === ukDay(now);
 }
+
+/**
+ * Insights' figures change when a new month's topic check, map or report comes in, never in the night, so its eye's answer
+ * is kept past midnight, until the page's figures change (Anthony, 12 December 2026: "Keep figures until change please",
+ * "The eye press i mean"). Each press still compares the figures (`sameFigures`), so new figures write new words at once,
+ * and a super admin's Refresh writes again whenever it's pressed.
+ */
+export function seesStillKept(screen: string | undefined, writtenAt: number, now: number): boolean {
+  return (screen !== undefined && seesScreenFor(screen)?.section === "insights") || seesKeptUntilMidnight(writtenAt, now);
+}
 /** A write still going this long after it was asked is believed; past it, the next press asks again. */
 export const SEES_WRITING_MS = 10 * 60 * 1000;
 /** Sentences and steps a bubble holds at most (Anthony, 2026-10-30: "im happy for the advice to be twice as much as we show now"). */

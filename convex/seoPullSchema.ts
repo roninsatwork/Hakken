@@ -80,6 +80,13 @@ export const seoPullTables = {
     /** The collection cycle that planned this pull, when a cycle did. */
     cycleId: v.optional(v.id("seoCollectionCycles")),
     /**
+     * Bought to make a topical map or Topics Compared, part of the core software fee (Anthony, 12 December 2026: "The
+     * topical maps generation is part of the core software fee", "Topics compared is the same"). Its cost is the
+     * platform's and stays on the row; no company's credits are charged for it (`creditPullSettled`). In Insights only a
+     * press of the eye is charged.
+     */
+    coreFee: v.optional(v.literal(true)),
+    /**
      * The earliest a worker may send this.
      *
      * Set at enqueue as `cycleStart + (index x spacing)`, which is the whole

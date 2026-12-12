@@ -343,6 +343,8 @@ test("Visibility is asked for Google's first page it hasn't got, and the map goe
   expect((await made(t, buildId))?.status).toBe("RUNNING");
   const pulls = await t.run(async (ctx) => (await ctx.db.query("seoDataPulls").collect()).filter((pull) => pull.status === "PENDING"));
   expect(pulls.map((pull) => [pull.operationId, JSON.parse(pull.taskArgsJson).keyword, JSON.parse(pull.taskArgsJson).depth])).toEqual([["serp_google_page_one", "iphone apps", 10]]);
+  // Making a map is part of the core software fee (12 December 2026): what it buys is charged to no one's credits.
+  expect(pulls.every((pull) => pull.coreFee === true)).toBe(true);
   vi.advanceTimersByTime(61 * 60 * 1000);
   expect((await made(t, buildId))?.status).toBe("DONE");
 });

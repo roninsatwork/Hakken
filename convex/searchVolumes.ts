@@ -90,6 +90,8 @@ export async function askVolumesFor(ctx: MutationCtx, hold: Doc<"companyWebsites
     await ctx.db.insert("seoDataPulls", {
       operationId: operation.id, family: operation.family, mode: operation.mode, target: website.host, websiteId: hold.websiteId, companyId: hold.companyId,
       taskArgsJson: JSON.stringify(params), status: "PENDING", tag: idempotencyKey, idempotencyKey, dueAt: at, attempts: 0, costUsd: 0, sandbox: false, submittedAt: at,
+      // Only a topical map asks this way, and making a map is part of the core software fee: charged to no one's credits.
+      coreFee: true,
     });
   }
   // Queued, and sent now: a Collector sending takes it in; with none going, one starts.

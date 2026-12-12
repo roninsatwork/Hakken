@@ -8,7 +8,7 @@ import { requireMySite } from "./siteAccess";
 import { appError } from "./utils/appError";
 import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
 import { findingValidator } from "./utils/sees/findingValidator";
-import { MOST_SEES_FACTS, SEES_WRITING_MS, fromSeesKey, sameFigures, seesAskValidator, seesKeptUntilMidnight, seesKey } from "./utils/seesAsk";
+import { MOST_SEES_FACTS, SEES_WRITING_MS, fromSeesKey, sameFigures, seesAskValidator, seesKey, seesStillKept } from "./utils/seesAsk";
 import { weekOf } from "./insightsTeam";
 import { creditBalance, ensurePlanBatch, readCreditPrice } from "./creditLedger";
 import { creditsForUnits } from "./creditKinds";
@@ -45,9 +45,12 @@ const answerValidator = v.object({
 /** What a press says back: the key its answer is read by, and how that answer stands. */
 const pressedValidator = v.object({ key: v.string(), status: v.union(v.literal("RESEARCHING"), v.literal("WRITTEN"), v.literal("FAILED"), v.literal("NO_CREDITS")) });
 
-/** Whether a kept answer still stands: written today, UK time (`seesKeptUntilMidnight`), or being written within ten minutes. */
-export function stillStands(row: Pick<Doc<"seesAnswers">, "status" | "askedAt" | "writtenAt">, now: number): boolean {
-  if (row.status === "WRITTEN") return seesKeptUntilMidnight(row.writtenAt ?? row.askedAt, now);
+/**
+ * Whether a kept answer still stands: written today, UK time (`seesKeptUntilMidnight`), or on an Insights page at any time
+ * (`seesStillKept`), or being written within ten minutes. A press still writes afresh where the figures changed.
+ */
+export function stillStands(row: Pick<Doc<"seesAnswers">, "status" | "askedAt" | "writtenAt"> & { screen?: string }, now: number): boolean {
+  if (row.status === "WRITTEN") return seesStillKept(row.screen, row.writtenAt ?? row.askedAt, now);
   if (row.status === "RESEARCHING") return now - row.askedAt < SEES_WRITING_MS;
   return false;
 }
@@ -120,7 +123,8 @@ async function startPress(ctx: TenantMutationCtx, args: ObjectType<typeof seesAs
   const facts = (args.facts.length > 0 ? args.facts : pageFacts(args.screen, data, { ...(args.from ? { from: args.from } : {}), ...(args.to ? { to: args.to } : {}) }).facts.map(({ key: factKey, value, unit, label }) => ({ key: factKey, value, unit, label })))
     .slice(0, MOST_SEES_FACTS);
   const held = await ctx.db.query("seesAnswers").withIndex("by_hold_key_user", (q) => q.eq("companyWebsiteId", holdId).eq("key", key).eq("askedBy", ctx.userId)).first();
-  // Kept until midnight while nothing on the page changed (S3; Anthony: "dont cache if things change"): new figures, new words.
+  // Kept until midnight, or on Insights for as long, while nothing on the page changed (S3; Anthony: "dont cache if things
+  // change"): new figures, new words.
   if (held && stillStands(held, now) && (held.status === "RESEARCHING" || (!refresh && sameFigures(held.facts, facts)))) return { key, status: held.status };
   // The app's own screens, the Dashboard's `/app` (and its website menu's `/app?site=…`) among them.
   if (!/^\/app(?:[/?][^\s]{1,300})?$/.test(args.path)) throw appError("INVALID_INPUT", "The screen's address is not one of the app's.");
@@ -210,7 +214,7 @@ export const seesAnswer = tenantQuery({
     if (screen) await requireEyeSectionOn(ctx, screen.section);
     const row = await ctx.db.query("seesAnswers").withIndex("by_hold_key_user", (q) => q.eq("companyWebsiteId", site.hold._id).eq("key", args.key).eq("askedBy", ctx.userId)).first();
     if (!row) return null;
-    // An answer past its day reads as none: the next press writes afresh.
+    // An answer past its day reads as none, on Insights only one whose figures changed: the next press writes afresh.
     if (!stillStands(row, Date.now()) && row.status !== "FAILED") return null;
     return { status: row.status, says: row.says, steps: row.steps, role: row.role ?? null, writtenAt: row.writtenAt ?? null, ...(row.findings ? { findings: row.findings } : {}), ...(row.status === "RESEARCHING" && row.stages ? { stages: row.stages } : {}), ...(row.advice ? { advice: row.advice } : {}) };
   },

@@ -16,7 +16,8 @@ import { getErrorMessage } from "./utils/lang";
  *
  * The first use is drawing the Topics canvas on real figures, so each part hands its findings back to the caller and
  * saves nothing of its own yet: saving them for every company comes with the build. Every DataForSEO purchase is
- * written down against a Topical Authority run (`recordResearchCall`), so its cost shows like any other.
+ * written down against a Topical Authority run (`recordResearchCall`), so its cost shows like any other. It's part of
+ * the core software fee, as making a map is (Anthony, 12 December 2026: "Topics compared is the same"): no credits.
  */
 
 const ROLE = "INSIGHTS_TOPICAL_AUTHORITY";
@@ -74,6 +75,7 @@ async function buyOne(
     taskArgsJson: JSON.stringify(sent).slice(0, 20_000),
     costUsd,
     sandbox: credentials.sandbox,
+    coreFee: true,
     ...(error ? { error } : {}),
   });
   if (error) throw appError("UPSTREAM_FAILURE", error);
@@ -141,7 +143,7 @@ export const postResults = internalAction({
         const outcome = outcomes.get(task.tag);
         await ctx.runMutation(internal.keywordResearchRun.recordResearchCall, {
           runId: args.runId, companyId: args.companyId, lookupIds: [], operationId: "topic_google_results", family: "SERP", tag: task.tag,
-          taskArgsJson: JSON.stringify(task), costUsd: credentials.sandbox ? 0 : (outcome?.costUsd ?? 0), sandbox: credentials.sandbox,
+          taskArgsJson: JSON.stringify(task), costUsd: credentials.sandbox ? 0 : (outcome?.costUsd ?? 0), sandbox: credentials.sandbox, coreFee: true,
           ...(outcome?.error ? { error: outcome.error } : outcome ? {} : { error: "DataForSEO's reply didn't mention this task." }),
         });
         out.push({ keyword: task.keyword, taskId: outcome?.taskId ?? null, ...(outcome?.error ? { error: outcome.error } : {}) });

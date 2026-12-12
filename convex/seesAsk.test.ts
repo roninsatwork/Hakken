@@ -620,6 +620,13 @@ describe("how long an end user's answer is kept (eye-code-first-brief-plan-2026-
     // UK summer time: written at 11.30pm on 30 June (22:30 GMT), gone at half past midnight (23:30 GMT the same date).
     expect(stillStands(written("2026-06-30T22:30:00Z"), at("2026-06-30T23:30:00Z"))).toBe(false);
   });
+  test("on Insights a written answer stands past midnight, as its figures change only with a new month's check or map", () => {
+    // Anthony, 12 December 2026: "Keep figures until change please". Each press still compares the figures.
+    expect(stillStands({ ...written("2026-11-25T09:00:00Z"), screen: "insights.topicalMap" }, at("2026-12-20T09:00:00Z"))).toBe(true);
+    expect(stillStands({ ...written("2026-11-25T09:00:00Z"), screen: "insights.topics" }, at("2026-11-26T00:05:00Z"))).toBe(true);
+    // Every other section's figures come in each night, so its answers still go at midnight.
+    expect(stillStands({ ...written("2026-11-25T23:55:00Z"), screen: "searchConsole.keywords" }, at("2026-11-26T00:05:00Z"))).toBe(false);
+  });
   test("one still being written is believed for ten minutes, and a failed one never stands", () => {
     expect(stillStands({ status: "RESEARCHING", askedAt: 0 }, 9 * 60 * 1000)).toBe(true);
     expect(stillStands({ status: "RESEARCHING", askedAt: 0 }, 11 * 60 * 1000)).toBe(false);

@@ -280,6 +280,8 @@ export const recordResearchCall = internalMutation({
     costUsd: v.number(),
     sandbox: v.boolean(),
     error: v.optional(v.string()),
+    /** Bought for Insights' maps or topics, part of the core software fee: charged to no one's credits (`creditPullSettled`). */
+    coreFee: v.optional(v.literal(true)),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -302,6 +304,7 @@ export const recordResearchCall = internalMutation({
       // Filed as it was bought: nothing waits to be collected or filed later.
       filedAt: now,
       ...(args.error ? { error: args.error } : {}),
+      ...(args.coreFee ? { coreFee: true as const } : {}),
     });
     const row = await ctx.db.get(rowId);
     if (!row) return null;

@@ -108,6 +108,9 @@ describe("Topical Maps, as the Main board", () => {
     const { container } = renderPage(<MapsPage />);
     await screen.findByText("Your website's map");
     const map = container.querySelector('[data-map="pages"]') as HTMLElement;
+    // It starts with every box closed, only the key topics showing (12 December 2026): no page on it yet.
+    expect(within(map).queryAllByRole("button", { name: /^Hide what's in / })).toEqual([]);
+    expect(map.querySelector('a[href*="/page/"]')).toBeNull();
     const opener = within(map).getAllByRole("button", { name: /^Show what's in / })[0];
     fireEvent.click(opener);
     expect(opener).toHaveAttribute("aria-expanded", "true");
@@ -115,8 +118,10 @@ describe("Topical Maps, as the Main board", () => {
     const before = within(map).getAllByRole("link").length;
     fireEvent.click(hider);
     expect(within(map).getAllByRole("link").length).toBeLessThan(before);
-    const page = within(map).getAllByRole("link").find((link) => link.getAttribute("href")?.includes("/page/"));
-    expect(page).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Open every level" }));
+    // Found by its address, not by role: a role query over every name on the whole map is slow.
+    const page = map.querySelector<HTMLAnchorElement>('a[href*="/page/"]');
+    expect(page).not.toBeNull();
     fireEvent.mouseMove(page as HTMLElement, { clientX: 100, clientY: 100 });
     expect(await screen.findByText("In your plan")).toBeInTheDocument();
   });
@@ -142,7 +147,8 @@ describe("Topical Maps, as the Main board", () => {
     fireEvent.mouseMove(search, { clientX: 100, clientY: 100 });
     expect(await screen.findByText("One of the searches Mobile apps is for.")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Close every level" }));
-    expect(links()).toBeLessThan(before);
+    // Closed again, it's as it started: the website and its key topics.
+    expect(links()).toBe(before);
     // One page opens and closes its own searches where it sits.
     fireEvent.click(screen.getByRole("button", { name: "Open every level" }));
     fireEvent.click(screen.getByRole("button", { name: "Hide the searches for Mobile apps" }));

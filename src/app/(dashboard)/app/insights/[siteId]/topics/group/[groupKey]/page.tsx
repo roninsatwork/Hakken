@@ -27,8 +27,8 @@ import { useGroupLinked } from "../../../../_components/group/AdviceLinks";
 
 /**
  * A group's own page, between Topics and a topic (the Topics canvas's `GroupPage`, board "group", signed off on
- * 6 December 2026): its topics' figures added up, who covers its topics, What to do (9 December 2026), then its topics
- * in a lean table.
+ * 6 December 2026): its topics' figures added up, who covers its topics, then its topics in a lean table. What to do is
+ * the eye's, written when it's pressed (advice-in-ask-hakken-2026-12-12.md).
  */
 
 type By = "ranked" | "pages";

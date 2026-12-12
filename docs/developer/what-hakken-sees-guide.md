@@ -44,7 +44,9 @@ Console, Bing Webmaster, Clarity, Visibility and Insights
    — no model chooses — writes from the page's figures and the findings, covering
    the first four. The Editor's code checks every word and number; what fails
    goes back once, with why. Words stand until midnight, UK time, while the figures do (since 25 November 2026;
-   a day from the press from 7 November, three hours before that).
+   a day from the press from 7 November, three hours before that). On Insights they stand past midnight, until the
+   figures change, as its figures come only with a new month's check, map or report (12 December 2026, Anthony: "Keep
+   figures until change please"; `seesStillKept`).
    Insights' weekly boxes and Summary write nothing new. Live now writes from the supplied snapshot and shows its written time (4 November implementation).
 4. **Ask about this page** starts an Ask Hakken conversation told the page,
    its dates, its findings, its words and its figures.
@@ -248,6 +250,7 @@ that would fit any website) stand in, through the Decisions engine.
   back; code finds, and Jev's checks are cheap. About 5p on the flagship model
   (31 October 2026), charged as 2 credits to whoever pressed, once the words are
   written. Kept until midnight, UK time, while the figures stand, so a page pays once a day (since 25 November 2026).
+  On Insights it's kept until the page's figures change, however many days that is (since 12 December 2026).
 - At zero credits the eye writes nothing and says so, with the way to Billing.
 - "Hakken is researching…" shows meanwhile: 40 to 70 seconds on morehandles.co.uk.
 
@@ -255,7 +258,7 @@ that would fit any website) stand in, through the Decisions engine.
 
 The active header path is `HakkenSeesEye` → `SeesPanel`, built on `SidePanel`; `SeesBubble` remains a component but is not the current header presentation. `HakkenSees` publishes a page to `hakkenSeesStore`. `useSeesPart` adds independently queried tables and charts. `pageDataFor`, `pageFacts` and `pageFindings` constrain and key the supplied data; the registered screen entries choose writer, parts and forbidden subjects. Section fallback entries are not evidence of complete screen-specific rules. `SeesStandIn` publishes a chat context for an otherwise empty page, except excluded connection/unconnected states.
 
-`seesAsk.askSees` is a `tenantMutation` with `requireMySite`; `refreshSees` uses `superAdminMutation`. The hold/key index on `seesAnswers` scopes saved writing. `stillStands` accepts WRITTEN answers until midnight, UK time, on the day they were written (`seesKeptUntilMidnight`, since 25 November 2026) and RESEARCHING work for ten minutes. Reuse compares keyed facts with `sameFigures`; it does not compare every byte of arbitrary page data. An in-progress answer is reused even if figures changed while it was writing. Failed answers can restart on a later request. Expiry does not delete a row on a timer: `keepRules.ts` describes replacement in place on a subsequent press. Eval pages are retained separately, with hold/company indexes and bounded grading queries.
+`seesAsk.askSees` is a `tenantMutation` with `requireMySite`; `refreshSees` uses `superAdminMutation`. The hold/key index on `seesAnswers` scopes saved writing. `stillStands` accepts WRITTEN answers until midnight, UK time, on the day they were written (`seesKeptUntilMidnight`, since 25 November 2026), and on Insights' screens with no end (`seesStillKept`, since 12 December 2026) and RESEARCHING work for ten minutes. Reuse compares keyed facts with `sameFigures`; it does not compare every byte of arbitrary page data. An in-progress answer is reused even if figures changed while it was writing. Failed answers can restart on a later request. Expiry does not delete a row on a timer: `keepRules.ts` describes replacement in place on a subsequent press. Eval pages are retained separately, with hold/company indexes and bounded grading queries.
 
 The normal start checks the configured `sees` credit price after ensuring the month's plan batch. New successful writing calls `creditSeesPress` with an answer/asked-time run key and requester attribution. The starter price is eight credits, not a hardcoded price in the mutation. Charging uses the shared quiet credit hook, so a caught ledger failure is not proof that every completed piece was recorded. Forced super-admin refresh sets `notCharged`, bypasses the company's balance check, and retains internal run costs. It reuses active research rather than starting concurrent writing. No Stripe operation occurs in this path.
 

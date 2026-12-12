@@ -386,6 +386,47 @@ describe("batches", () => {
   });
 });
 
+test("what a topical map buys is part of the core software fee, so no credits are charged for it", async () => {
+  // Anthony, 12 December 2026: "The topical maps generation is part of the core software fee". Each of a map's Google
+  // searches was its own line, a credit each: 3,087 credits for $1.85 on Ronins' first map.
+  const t = convexTest(schema, modules);
+  await t.run(async (raw) => {
+    const ctx = asCtx(raw);
+    const acme = await seedCompany(ctx, "Acme");
+    const pull = await seedPull(ctx, { operationId: "serp_google_page_one", family: "SERP", taskArgs: { keyword: "shopify agency" }, companyId: acme });
+    await ctx.db.patch(pull._id, { coreFee: true });
+    await creditPullSettled(ctx, { ...pull, coreFee: true }, "SUBMITTED", 0.0006);
+    await creditPullSettled(ctx, { ...pull, coreFee: true }, "READY", 0.0006);
+    expect((await statement(ctx, acme)).filter((line) => line.entry === "charge")).toEqual([]);
+    // The same request without the mark is charged, as any other lone request is.
+    const other = await seedPull(ctx, { operationId: "serp_google_page_one", family: "SERP", taskArgs: { keyword: "shopify agency london" }, companyId: acme });
+    await creditPullSettled(ctx, other, "SUBMITTED", 0.0006);
+    expect((await statement(ctx, acme)).filter((line) => line.entry === "charge")).toHaveLength(1);
+  });
+});
+
+test("what Topics Compared buys is part of the core software fee too, so its Google pages charge no credits", async () => {
+  // Anthony, 12 December 2026: "Topics compared is the same". Its Google pages are bought live and written down with
+  // `recordResearchCall`; on 6 December each was its own line, a credit each.
+  const t = convexTest(schema, modules);
+  const { acme, runId } = await t.run(async (raw) => {
+    const ctx = asCtx(raw);
+    const acme = await seedCompany(ctx, "Acme");
+    const agentId = await ctx.db.insert("agents", { name: "Topics", modelId: "test-model", thinkingMode: false, isActive: true, temperature: 1, humanApprovalRequired: false, createdAt: Date.now(), updatedAt: Date.now() });
+    const runId = await ctx.db.insert("agentRuns", { agentId, triggerType: "MANUAL", objective: "Topics", status: "RUNNING", startedAt: Date.now(), updatedAt: Date.now() });
+    return { acme, runId };
+  });
+  const call = (keyword: string, coreFee: boolean) => t.mutation(internal.keywordResearchRun.recordResearchCall, {
+    runId, companyId: acme, lookupIds: [], operationId: "topic_google_results", family: "SERP", tag: `topic:${keyword}`,
+    taskArgsJson: JSON.stringify({ keyword }), costUsd: 0.0135, sandbox: false, ...(coreFee ? { coreFee: true as const } : {}),
+  });
+  await call("shopify agency", true);
+  expect(await t.run(async (ctx) => (await statement(asCtx(ctx), acme)).filter((line) => line.entry === "charge"))).toEqual([]);
+  // Without the mark, the same page is charged as any other lone request.
+  await call("shopify agency london", false);
+  expect(await t.run(async (ctx) => (await statement(asCtx(ctx), acme)).filter((line) => line.entry === "charge"))).toHaveLength(1);
+});
+
 describe("lookups and questions", () => {
   test("a lookup is charged by the keyword, and its calls add what they cost", async () => {
     const t = convexTest(schema, modules);

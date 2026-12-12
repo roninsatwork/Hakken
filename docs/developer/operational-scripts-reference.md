@@ -31,6 +31,7 @@ Each row is a package key and its actual configured command. Arguments after `--
 | Package command | Configured implementation |
 | --- | --- |
 | `npm run help` | `node scripts/list-platform-scripts.mjs` |
+| `npm run worktrees:preview` | `node scripts/clean-worktrees.mjs` |
 | `npm run dev` | `next dev` |
 | `npm run predev` | `npm run verify:env` |
 | `npm run build` | `next build` |

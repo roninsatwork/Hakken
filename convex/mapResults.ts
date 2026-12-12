@@ -47,6 +47,8 @@ export async function askMapResultsFor(ctx: MutationCtx, hold: Doc<"companyWebsi
     await ctx.db.insert("seoDataPulls", {
       operationId: operation.id, family: operation.family, mode: operation.mode, target: website.host, websiteId: hold.websiteId, companyId: hold.companyId,
       taskArgsJson: JSON.stringify(params), status: "PENDING", tag: idempotencyKey, idempotencyKey, dueAt: at, attempts: 0, costUsd: 0, sandbox: false, submittedAt: at,
+      // Making a map is part of the core software fee: charged to no one's credits.
+      coreFee: true,
     });
     asked += 1;
   }

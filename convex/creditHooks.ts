@@ -240,6 +240,8 @@ export async function creditPullSettled(
   costUsd: number,
 ): Promise<void> {
   await quietly("a settled request", async () => {
+    // Bought for a topical map or Topics Compared, part of the core software fee (12 December 2026): no credits.
+    if (row.coreFee) return;
     const now = Date.now();
     if (!row.cycleId) {
       // A question asked from Generative Search is charged by the question: its requests only add their cost, and one

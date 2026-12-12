@@ -265,3 +265,12 @@ Both by "Just remove them from the all the pages and wire into the eye": **Reply
    for nothing.
    - Reply **They stay** and both stay as they are.
    - Reply **Move them** and both come off the pages and the eye says them when it's pressed.
+
+## Kept until the figures change on Insights, 12 December 2026
+
+Anthony, asked whether the eye on Insights should keep its answer past midnight: "Keep figures until change please", "The
+eye press i mean". Insights' figures change only when a new month's topic check, map or report comes in, so on its pages
+the eye's answer is kept until the page's figures change, with no midnight (`seesStillKept`, `convex/utils/seesAsk.ts`).
+Each press still compares the figures, so new figures write new words at once, and a super admin's Refresh writes again.
+Every other section still keeps an answer until midnight, as its figures come in each night. What to do was already kept
+for the month.

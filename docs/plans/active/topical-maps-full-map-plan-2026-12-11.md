@@ -203,6 +203,18 @@ topic yet, so every figure here is an estimate until step 19.
 
 The spend cap is $3 a map today (`MAP_MOST_USD`). A first map needs more. The cap he chooses goes in step 11.
 
+**Decided 12 December 2026: making a map charges no credits.** Anthony: "The topical maps generation is part of the core
+software fee". What a map buys is marked `coreFee` (`askMapResultsFor`, `askVolumesFor`), and `creditPullSettled` charges
+no company for it; its cost stays on each request for the platform's own sums. Until then each of a map's Google searches
+was its own line on the statement under Visibility, a credit each: Ronins' first map was charged 3,087 credits for $1.85
+of searches. The map's keyword ideas, the specialist and Jev were never charged; the ideas are marked too, so they never
+can be. The eye on a map's page is still a press of the eye, charged as one.
+
+Then: "Topics compared is the same", and "The eye press is credits the map generation is not". Topics Compared's monthly
+check reads Visibility's saved searches and buys nothing, and its AI was never charged. The Google pages bought live to
+draw its canvas (`topicalAuthorityGather.ts`) were charged on 6 December, 649 credits to Ronins; they're marked
+`coreFee` now too. In Insights only a press of the eye is charged.
+
 **Decided 11 December 2026.** A first map may spend $50 (Anthony: "$50 for the fist one"; `FIRST_MAP_MOST_USD`). I had set $25 and $8 myself without asking, and he said "i nver asekd for a cap hence asking". A month's map may spend $15 (Anthony: "$15"; `MONTH_MAP_MOST_USD`).
 
 **The time it takes.** Ronins' first map took 23 minutes, most of it waiting for Visibility's figures. Searches first

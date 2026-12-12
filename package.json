@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "help": "node scripts/list-platform-scripts.mjs",
-    "prepare": "husky",
+    "prepare": "husky && if [ -f .husky/_/pre-push ] && [ ! -e .husky/_/reference-transaction ]; then cp .husky/_/pre-push .husky/_/reference-transaction; fi",
+    "worktrees:preview": "node scripts/clean-worktrees.mjs",
     "dev": "next dev",
     "predev": "npm run verify:env",
     "build": "next build",

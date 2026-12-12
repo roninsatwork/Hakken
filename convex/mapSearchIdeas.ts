@@ -72,6 +72,8 @@ async function buy(buyer: Buyer, call: ResearchCall, task: Record<string, unknow
   await buyer.ctx.runMutation(internal.keywordResearchRun.recordResearchCall, {
     runId: buyer.runId, companyId: buyer.companyId, lookupIds: [], operationId: call.id, family: call.family, tag,
     taskArgsJson: JSON.stringify(sent).slice(0, SENT_KEPT_CHARS), costUsd, sandbox: credentials.sandbox, ...(error ? { error } : {}),
+    // Making a map is part of the core software fee (12 December 2026): charged to no one's credits.
+    coreFee: true,
   });
   return error ? null : result;
 }

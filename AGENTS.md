@@ -116,6 +116,25 @@ restarted. Restart first, then run the checks.
 - Do not push after every small task. Batch related fixes, verify them, then push only when the user asks. Every push to `dev` runs the full check on this computer first (`.husky/pre-push`) and waits for it. See **What a push costs** below.
 - After merging or pushing to `main`, switch back to `dev` before continuing feature or cleanup work.
 
+## Clean up spare worktrees after a push
+
+After GitHub accepts an update to Hakken's `dev` branch, cleanup runs on this
+computer. Leave the pre-push checks in place. Git has no post-push hook, so
+`.husky/reference-transaction` checks the new `origin/dev` entry was made by
+a push. Husky's standard hooks omit this one. `npm run prepare` installs it
+with the same launcher as the pre-push hook.
+
+- Only remove registered checkouts directly under `.claude/worktrees/` whose
+  last commit is in the push. Keep every branch. Never force removal.
+- Keep open, locked, detached, recently used or unfinished checkouts. Allow
+  24 hours after checkout or Git activity. Keep local edits, untracked files
+  and ignored files such as `.env.local`. Only known generated files may go.
+- Lock a checkout with `git worktree lock <path>` if it must stay between
+  sessions. Unlock it when finished. The next eligible push will check again.
+- Run `npm run worktrees:preview` from the primary checkout to see what would
+  go. If the hook skips a folder, leave it for a later push or review it.
+  A cleanup error does not undo the push.
+
 ## Git in Codex Desktop
 
 - In Codex Desktop, prefer Apple system Git for network operations: `/usr/bin/git pull`, `/usr/bin/git fetch`, and `/usr/bin/git push`.

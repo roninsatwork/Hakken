@@ -15,7 +15,7 @@ import { useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
 import { TopicsSees } from "../../_components/TopicsSees";
 import { fmt, HeadingHint, NAME_COLUMN, NARROW } from "../../_components/TopicCells";
-import { PageMindMap, sidesOf, type MapKind, type MapNode } from "../../_components/map/PageMindMap";
+import { PageMindMap, type MapKind } from "../../_components/map/PageMindMap";
 import { useMaps } from "../../_components/maps/MapsContext";
 import { MapChartCard, MapLabels, MapsWebsitePicker, NoMapYet, figure, mapIcon } from "../../_components/maps/MapParts";
 import { mapsEyeData } from "../../_components/maps/mapsEye";
@@ -38,23 +38,10 @@ export default function TopicalMapsPage() {
 }
 
 /**
- * The boxes open to start: the most searched key topic on each side of the map, so both halves show pages (the two most
- * searched once sat on one side, 11 December 2026). The most searched opens its first group of pages that sell and of
- * guides; the other opens its first group.
+ * The map starts with every box closed, only the key topics round the website showing (Anthony, 12 December 2026: "can
+ * this map default to everything closed and just level one open"). Each opens where it sits, or all at once.
  */
-function openingOf(branches: readonly MapNode[]): string[] {
-  const sides = sidesOf(branches);
-  const bySearches = (a: MapNode, b: MapNode) => (b.searches ?? 0) - (a.searches ?? 0);
-  const top = ([0, 1] as const)
-    .flatMap((side) => branches.filter((_, at) => sides[at] === side).sort(bySearches).slice(0, 1))
-    .sort(bySearches);
-  return top.flatMap((topic, at) => {
-    const groups = at === 0
-      ? [topic.children.find((group) => group.side === 0), topic.children.find((group) => group.side === 1)]
-      : [topic.children[0]];
-    return [topic.key, ...groups.flatMap((group) => (group ? [group.key] : []))];
-  });
-}
+const OPEN_TO_START: readonly string[] = [];
 
 function MapsScreen({ model }: { model: MapsModel }) {
   const t = useTranslations("insights.topicalMaps");
@@ -77,7 +64,6 @@ function MapsScreen({ model }: { model: MapsModel }) {
   const changed = changedPages(model.pages);
   const cover = percentOf(model.cover);
   const branches = websiteBranches(model, siteId, (kind: MapKind) => t(`kinds.${kind}`));
-  const opening = openingOf(branches);
   const eyeData = useMemo(() => mapsEyeData(model), [model]);
   const links = [
     { label: t("pages.title"), href: mapPagesHref(siteId) },
@@ -101,7 +87,7 @@ function MapsScreen({ model }: { model: MapsModel }) {
         <Figure label={t("figures.changed")} value={fmt(changed.length)} href={changedHref(siteId, model.pages)} detail={changed.length === 1 ? changed[0].name : t("figures.changedDetail")} />
       </FigureRow>
       <MapChartCard title={t("map.websiteTitle")} hint={t("map.websiteHint")} exportName={`${model.host}-topical-map`} enoughData={branches.length > 0}>
-        <PageMindMap centre={{ name: model.host, href: mapPagesHref(siteId), host: model.host }} branches={branches} opening={opening} />
+        <PageMindMap centre={{ name: model.host, href: mapPagesHref(siteId), host: model.host }} branches={branches} opening={OPEN_TO_START} />
       </MapChartCard>
       <DataTable
         rows={pages.pageRows}
