@@ -16,6 +16,11 @@ const WORDS_MOST = 12;
 const PROOF_MOST = 5;
 const CHANGE_MOST = 6;
 const HEADING_MOST = 80;
+/**
+ * Web builders' words a shop owner doesn't use (12 December 2026: the first paid press told Ronins to "Shorten the long
+ * opening H2"). A line of who, proof or change with one is sent back. A heading may name SEO, as a page may sell it.
+ */
+const BUILDERS_WORDS = /\b(H[1-6]|CTAs?|SERPs?|schema( markup)?|alt text|anchor text|meta (title|description|tag)s?)\b/i;
 
 export type BriefPage = {
   key: string; name: string; kind: MapKind; status: "IMPROVE" | "WRITE"; group: string | null; feedsName: string | null;
@@ -37,6 +42,7 @@ export const BRIEF_FORMAT = [
   `- headings: 4 to ${HEADINGS_MOST} headings for the page, in order, each under ${HEADING_MOST} characters, in plain words.`,
   `- questions: up to ${QUESTIONS_MOST} of the page's Google questions it should answer, copied exactly as given. None where none are given.`,
   `- words: 5 to ${WORDS_MOST} searches and words the page should use, copied exactly from its searches and related searches.`,
+  "- Write who, proof and change in a shop owner's words: never H1, H2, CTA, schema, alt text or meta. Say heading, button and the like.",
   `- proof: for a page that sells, 2 to ${PROOF_MOST} kinds of proof to add, such as a named client's result or a review. Empty for a guide or a case study.`,
   `- change: for a page to improve, 2 to ${CHANGE_MOST} changes, from what its own headings miss. Empty for a page to write.`,
 ].join("\n");
@@ -96,6 +102,10 @@ export function checkBriefs(answer: unknown, pages: readonly BriefPage[]): { bri
     if (page.kind === "SELLS" && proof.length < 2) faults.push(`"${page.name}" sells, so it needs 2 to ${PROOF_MOST} kinds of proof.`);
     const change = page.status === "IMPROVE" ? strings(row.change, CHANGE_MOST) : [];
     if (page.status === "IMPROVE" && change.length < 2) faults.push(`"${page.name}" is to improve, so it needs 2 to ${CHANGE_MOST} changes.`);
+    for (const line of [who, ...proof, ...change]) {
+      const word = BUILDERS_WORDS.exec(line)?.[0];
+      if (word) faults.push(`"${page.name}" says "${word}" in "${line}". Say it in a shop owner's words, such as "heading" or "button".`);
+    }
     briefs.set(page.key, { who: who.replace(/\s*[—–]\s*/g, ", "), headings, questions, words, proof, change, writtenFor: writtenFor(page) });
   }
   for (const page of pages) if (!briefs.has(page.key)) faults.push(`"${page.name}" has no brief.`);

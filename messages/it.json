@@ -5711,6 +5711,7 @@
         "domain_competitors": "Chi compete con lui",
         "serp_google_organic": "Posizione per una ricerca",
         "serp_google_top20": "I primi 20 di Google per una ricerca di un tema",
+        "serp_google_page_one": "La prima pagina di Google per una ricerca di una mappa",
         "keyword_search_volume": "Frequenza di ricerca dei termini",
         "keyword_difficulty": "Quanto è difficile posizionarsi per le ricerche",
         "bulk_backlinks": "Conteggio link, più siti insieme",
@@ -10212,16 +10213,6 @@
           "no": "Aggiunge o cambia qualcosa"
         }
       },
-      "insightsTopicPage": {
-        "name": "Quale pagina è per questo argomento?",
-        "description": "Guarda cosa cercano le persone in un argomento e sceglie la pagina del sito dell'azienda più adatta. Può anche dire che l'argomento ha bisogno di una pagina nuova.",
-        "rule": "Quando questo controllo è spento o il modello non è sicuro, un argomento ha la pagina che porta il suo nome. Se non c'è, può avere una pagina che si posiziona per l'argomento e ne condivide le parole. Altrimenti non ha un passo in Cosa fare.",
-        "answers": {
-          "new-page": "Serve una pagina nuova",
-          "not-sold": "L'azienda non lo vende",
-          "other": "Non si capisce"
-        }
-      },
       "insightsKeyTopic": {
         "name": "Qual è l'argomento chiave?",
         "description": "Guarda cosa cercano le persone in un gruppo di parole chiave e sceglie l'argomento chiave a cui appartiene. Può anche dire che il gruppo non rientra in nessuno.",
@@ -10231,15 +10222,6 @@
           "other": "Non si capisce"
         }
       },
-      "insightsTopicSearch": {
-        "name": "Questa ricerca va bene per questa pagina?",
-        "description": "Controlla che ogni ricerca sia adatta alla pagina prima che Cosa fare la nomini. Le ricerche per un'altra azienda o per qualcosa che la pagina non tratta restano fuori.",
-        "rule": "Quando questo controllo è spento, Cosa fare lascia comunque fuori le ricerche di alcune altre aziende e marche. Può nominare ricerche non adatte alla pagina.",
-        "answers": {
-          "yes": "Adatta alla pagina",
-          "no": "Non adatta alla pagina"
-        }
-      },
       "insightsPageCheck": {
         "name": "Questa pagina ha quello che dovrebbe?",
         "description": "Legge una pagina e cerca una cosa alla volta, per esempio i prezzi. Cosa fare dice che a una pagina manca quella cosa solo quando la pagina di un sito seguito ce l'ha. Controlla anche che la pagina dica che l'azienda offre quello che le persone cercano.",
@@ -10247,6 +10229,15 @@
         "answers": {
           "yes": "La pagina ce l'ha",
           "no": "La pagina non ce l'ha"
+        }
+      },
+      "insightsMapSearch": {
+        "name": "Questa ricerca riguarda il lavoro dell'azienda?",
+        "description": "Controlla ogni ricerca prima che una mappa tematica la usi. Le ricerche per un'altra azienda, un'offerta di lavoro o uno strumento gratuito restano fuori dalla mappa.",
+        "rule": "Quando questo controllo è spento, la mappa lascia comunque fuori il nome dell'azienda e le ricerche troppo piccole. Le ricerche per altre marche possono restarci.",
+        "answers": {
+          "yes": "Riguarda il lavoro dell'azienda",
+          "no": "Non riguarda il lavoro dell'azienda"
         }
       },
       "insightsTopicFit": {
@@ -10727,6 +10718,22 @@
       "figures": "Cosa mostrano i numeri",
       "figuresNote": "Da questa pagina, ora",
       "means": "Cosa significa",
+      "advice": {
+        "whatToDo": "Cosa fare",
+        "needs": "Cosa serve alla pagina",
+        "change": "Cosa cambiare",
+        "changeNone": "Non ci sono modifiche scritte per questa pagina.",
+        "who": "Per chi è",
+        "headings": "I titoli da usare",
+        "questions": "Domande a cui rispondere",
+        "words": "Parole da usare",
+        "proof": "Prove da aggiungere",
+        "meaning": "Cosa significa per te",
+        "reply": "Una risposta da pubblicare",
+        "replyHint": "Scritta con il tuo tono per questa recensione. Copiala, cambia ciò che vuoi e pubblicala su Google.",
+        "copy": "Copia la risposta",
+        "copied": "Copiata"
+      },
       "meansNote": "Scritto dal team di {platformName}",
       "meansNoteAt": "Scritto dal team di {platformName} alle {time}",
       "ask": "Chiedi di questa pagina",
@@ -12669,7 +12676,6 @@
         "page": "Pagina",
         "link": "Link",
         "answer": "Risposta",
-        "changeTo": "Cambia in",
         "goesTo": "Porta a",
         "speed": "Velocità",
         "size": "Dimensione",
@@ -13231,64 +13237,64 @@
         "brokenTo": "Link rotto verso {to} (risposta {code})"
       },
       "explain": {
-        "is_broken": "Queste pagine non si aprono per le persone né per Google. Sistema ogni pagina, o fai puntare i link verso di essa a una pagina che funziona.",
-        "is_4xx_code": "Queste pagine rispondono che non si trovano. Riportale online, o reindirizzale alla pagina che le ha sostituite.",
-        "is_5xx_code": "Queste pagine rispondono con un errore del server. Chiedi a chi gestisce il sito di sistemare il server.",
-        "no_title": "Queste pagine non hanno un titolo, che Google mostra come link nei risultati. Dai a ogni pagina un titolo breve che dica di cosa parla.",
-        "canonical_to_broken": "Queste pagine dicono a Google che la loro versione principale è una pagina che non funziona. Fai puntare ognuna a una pagina che si apre.",
-        "https_to_http_links": "Queste pagine hanno link che iniziano con http, non https. Chi ne clicca uno può sentirsi dire che la pagina non è sicura. Cambia ogni link perché inizi con https.",
-        "is_http": "Queste pagine si aprono su http, non https, quindi i browser avvisano che non sono sicure. Sposta ogni pagina su https.",
-        "broken_links": "Queste pagine hanno link a pagine che non funzionano. Cambia ogni link verso una pagina che funziona, o toglilo.",
-        "broken_resources": "Queste pagine caricano immagini, script o stili che non funzionano. Sostituiscili o toglili.",
-        "redirect_loop": "Queste pagine reindirizzano in cerchio, quindi non si aprono mai. Fai puntare ogni reindirizzamento a una pagina che si apre.",
-        "duplicate_title": "Queste pagine hanno lo stesso titolo di un'altra, quindi Google non le distingue. Dai a ogni pagina un titolo suo.",
-        "duplicate_description": "Queste pagine hanno la stessa descrizione di un'altra. Dai a ogni pagina una descrizione sua.",
-        "duplicate_content": "Queste pagine dicono quasi lo stesso di un'altra, quindi Google può mostrarne una sola. Fai dire a ogni pagina qualcosa di suo, o uniscile.",
-        "duplicate_title_tag": "Queste pagine hanno più di un tag del titolo. Tieni un solo titolo per pagina.",
-        "duplicate_meta_tags": "Queste pagine hanno lo stesso meta tag due volte. Togli il secondo, che spesso viene dal tema del sito o da un plugin.",
-        "no_description": "Queste pagine non hanno una descrizione, che Google può mostrare sotto il link nei risultati. Scrivine una breve per ogni pagina.",
-        "no_h1_tag": "Queste pagine non hanno un titolo principale. Dai a ogni pagina un titolo principale che dica di cosa parla.",
-        "title_too_long": "Queste pagine hanno titoli più lunghi di quanto Google mostra, quindi la fine viene tagliata. Accorcia ogni titolo a circa 60 lettere.",
-        "title_too_short": "Queste pagine hanno titoli molto brevi che dicono poco. Scrivi un titolo più completo per ogni pagina.",
-        "large_page_size": "Queste pagine sono pesanti, quindi si aprono lentamente sui telefoni. Riduci le immagini e togli il codice che non usano.",
-        "size_greater_than_3mb": "Queste pagine superano i 3 MB, quindi si aprono lentamente. Riduci le immagini e togli il codice che non usano.",
-        "high_loading_time": "Queste pagine impiegano molto ad aprirsi. Riduci le immagini e togli gli script che non servono.",
-        "high_waiting_time": "Il server impiega molto a iniziare a inviare queste pagine. Chiedi a chi ospita il sito di renderlo più veloce.",
-        "redirect_chain": "Queste pagine reindirizzano a una pagina che reindirizza di nuovo. Fai puntare ogni reindirizzamento direttamente all'ultima pagina.",
-        "canonical_chain": "Queste pagine indicano una versione principale che ne indica un'altra. Fai puntare ognuna direttamente all'ultima pagina.",
-        "canonical_to_redirect": "Queste pagine indicano una versione principale che reindirizza. Fai puntare ognuna alla pagina su cui arriva.",
-        "recursive_canonical": "Queste pagine si indicano a vicenda come versione principale. Scegli una pagina principale e fai puntare le altre a quella.",
-        "has_links_to_redirects": "Queste pagine hanno link a pagine che reindirizzano. Cambia ogni link verso la pagina su cui arriva.",
-        "has_meta_refresh_redirect": "Queste pagine mandano avanti le persone con un aggiornamento dentro la pagina. Usa invece un reindirizzamento normale.",
-        "is_link_relation_conflict": "Queste pagine segnano lo stesso link sia come seguito sia come non seguito. Scegline uno per ogni link.",
-        "links_relation_conflict": "Queste pagine danno segnali misti su se Google debba seguire i loro link. Rendi ogni link seguito o non seguito.",
-        "has_render_blocking_resources": "Script o stili bloccano queste pagine prima che appaia qualcosa. Caricali dopo, o solo dove servono.",
-        "is_orphan_page": "Nessun'altra pagina del sito ha link a queste pagine, quindi persone e Google faticano a trovarle. Aggiungi un link da una pagina sullo stesso tema.",
-        "low_content_rate": "Queste pagine sono quasi solo codice, con poco testo. Il codice spesso viene dal tema del sito. Togli il codice che non usano, così si aprono più velocemente.",
-        "no_image_alt": "Queste pagine hanno immagini senza descrizione. Aggiungi una breve descrizione (alt) a ogni immagine, così Google e i lettori di schermo sanno cosa mostra.",
-        "non_indexable": "Il tuo sito dice a Google di non mostrare queste pagine, o di non visitarle. Controlla di volerle davvero fuori da Google. Se no, togli il loro tag noindex o la regola di robots.txt che le blocca.",
-        "no_doctype": "Queste pagine non dicono che tipo di pagina web sono. Aggiungi la riga del doctype in cima a ognuna.",
-        "no_encoding_meta_tag": "Queste pagine non dicono quali caratteri usano, quindi alcuni possono apparire sbagliati. Aggiungi un tag charset a ogni pagina.",
-        "no_content_encoding": "Queste pagine vengono inviate senza compressione, quindi si aprono più lentamente. Attiva la compressione sul server.",
-        "deprecated_html_tags": "Queste pagine usano vecchi tag HTML che i browser potrebbero smettere di mostrare. Sostituiscili con i tag di oggi.",
-        "frame": "Queste pagine mostrano un'altra pagina dentro un riquadro, come un lettore video. Per un lettore va bene. Altrimenti metti il testo nella pagina stessa.",
-        "flash": "Queste pagine usano Flash, che i browser non eseguono più. Sostituiscilo con un video o un'immagine.",
-        "lorem_ipsum": "Queste pagine hanno ancora testo segnaposto. Sostituiscilo con parole vere.",
-        "has_misspelling": "Queste pagine hanno errori di ortografia. Rileggi ogni pagina e correggili.",
-        "no_favicon": "Queste pagine non hanno la piccola icona per la scheda del browser. Aggiungi l'icona del sito.",
-        "no_image_title": "Queste pagine hanno immagini senza titolo. Puoi lasciarle così, perché Google legge invece la descrizione (alt) di ogni immagine.",
-        "low_character_count": "Queste pagine hanno pochissimo testo. Aggiungi parole che rispondano a ciò per cui le persone vengono sulla pagina.",
-        "low_readability_rate": "Queste pagine sono difficili da leggere. Usa frasi più brevi e parole più semplici.",
-        "irrelevant_title": "Queste pagine hanno titoli che non corrispondono a ciò che dice la pagina. Riscrivi ogni titolo perché corrisponda.",
-        "irrelevant_description": "Queste pagine hanno descrizioni che non corrispondono a ciò che dice la pagina. Riscrivile perché corrispondano.",
-        "irrelevant_meta_keywords": "Queste pagine hanno un tag keywords che non corrisponde alla pagina. Google ignora questo tag, quindi puoi toglierlo.",
-        "is_redirect": "Queste pagine mandano le persone a un'altra pagina. Va bene, ma fai puntare i tuoi link direttamente alla pagina su cui arrivano."
+        "is_broken": "Queste pagine non si aprono per le persone né per Google.",
+        "is_4xx_code": "Queste pagine rispondono con un errore, come pagina non trovata.",
+        "is_5xx_code": "Queste pagine rispondono con un errore del server.",
+        "no_title": "Queste pagine non hanno un titolo, che Google mostra come link nei risultati.",
+        "canonical_to_broken": "Queste pagine dicono a Google che la loro versione principale è una pagina che non funziona.",
+        "https_to_http_links": "Queste pagine hanno link che iniziano con http, non https. Chi ne clicca uno può sentirsi dire che la pagina non è sicura.",
+        "is_http": "Queste pagine si aprono su http, non https, quindi i browser avvisano che non sono sicure.",
+        "broken_links": "Queste pagine hanno link a pagine che non funzionano.",
+        "broken_resources": "Queste pagine caricano immagini, script o stili che non funzionano.",
+        "redirect_loop": "Queste pagine reindirizzano in cerchio, quindi non si aprono mai.",
+        "duplicate_title": "Queste pagine hanno lo stesso titolo di un'altra, quindi i loro link sembrano uguali nei risultati di Google.",
+        "duplicate_description": "Queste pagine hanno la stessa descrizione di un'altra.",
+        "duplicate_content": "Queste pagine dicono quasi lo stesso di un'altra, quindi Google può mostrarne una sola.",
+        "duplicate_title_tag": "Queste pagine hanno più di un tag del titolo.",
+        "duplicate_meta_tags": "Queste pagine hanno lo stesso meta tag due volte. Il secondo spesso viene dal tema del sito o da un plugin.",
+        "no_description": "Queste pagine non hanno una descrizione, che Google può mostrare sotto il link nei risultati.",
+        "no_h1_tag": "Queste pagine non hanno un titolo principale.",
+        "title_too_long": "Queste pagine hanno titoli più lunghi di quanto Google mostra, quindi la fine viene tagliata.",
+        "title_too_short": "Queste pagine hanno titoli molto brevi che dicono poco.",
+        "large_page_size": "Queste pagine superano 1 MB, quindi si aprono lentamente sui telefoni.",
+        "size_greater_than_3mb": "Queste pagine superano i 3 MB, quindi si aprono lentamente.",
+        "high_loading_time": "Queste pagine impiegano molto ad aprirsi.",
+        "high_waiting_time": "Il server impiega molto a iniziare a inviare queste pagine.",
+        "redirect_chain": "Queste pagine reindirizzano a una pagina che reindirizza di nuovo.",
+        "canonical_chain": "Queste pagine indicano una versione principale che ne indica un'altra.",
+        "canonical_to_redirect": "Queste pagine indicano una versione principale che reindirizza.",
+        "recursive_canonical": "Queste pagine si indicano a vicenda come versione principale.",
+        "has_links_to_redirects": "Queste pagine hanno link a pagine che reindirizzano.",
+        "has_meta_refresh_redirect": "Queste pagine mandano avanti le persone con un aggiornamento dentro la pagina.",
+        "is_link_relation_conflict": "Alcuni link a queste pagine dicono a Google di seguirli, altri di non farlo.",
+        "links_relation_conflict": "Queste pagine danno segnali misti su se Google debba seguire i loro link.",
+        "has_render_blocking_resources": "Script o stili bloccano queste pagine prima che appaia qualcosa.",
+        "is_orphan_page": "Nessun'altra pagina del sito ha link a queste pagine, quindi persone e Google faticano a trovarle.",
+        "low_content_rate": "Queste pagine sono quasi solo codice, con poco testo. Il codice spesso viene dal tema del sito.",
+        "no_image_alt": "Queste pagine hanno immagini senza descrizione (alt), così Google e i lettori di schermo non sanno cosa mostrano.",
+        "non_indexable": "Il tuo sito dice a Google di non mostrare queste pagine, o di non visitarle.",
+        "no_doctype": "Queste pagine non dicono che tipo di pagina web sono.",
+        "no_encoding_meta_tag": "Queste pagine non dicono quali caratteri usano, quindi alcuni possono apparire sbagliati.",
+        "no_content_encoding": "Queste pagine vengono inviate senza compressione, quindi si aprono più lentamente.",
+        "deprecated_html_tags": "Queste pagine usano vecchi tag HTML che i browser potrebbero smettere di mostrare.",
+        "frame": "Queste pagine mostrano un'altra pagina dentro un riquadro, come un lettore video.",
+        "flash": "Queste pagine usano Flash, che i browser non eseguono più.",
+        "lorem_ipsum": "Queste pagine hanno ancora testo segnaposto.",
+        "has_misspelling": "Queste pagine hanno errori di ortografia.",
+        "no_favicon": "Queste pagine non hanno la piccola icona per la scheda del browser.",
+        "no_image_title": "Queste pagine hanno immagini senza titolo. Google legge invece la descrizione (alt) di ogni immagine.",
+        "low_character_count": "Queste pagine hanno pochissimo testo.",
+        "low_readability_rate": "Queste pagine sono difficili da leggere.",
+        "irrelevant_title": "Queste pagine hanno titoli che non corrispondono a ciò che dice la pagina.",
+        "irrelevant_description": "Queste pagine hanno descrizioni che non corrispondono a ciò che dice la pagina.",
+        "irrelevant_meta_keywords": "Queste pagine hanno un tag keywords che non corrisponde alla pagina. Google ignora questo tag.",
+        "is_redirect": "Queste pagine mandano le persone a un'altra pagina."
       },
       "title": "Controllo del sito",
       "eye": {
         "errors": "Pagine con errori"
       },
-      "description": "I problemi che l'ultimo audit del sito ha trovato sul tuo sito, prima i più gravi. Apri un problema per vedere cosa significa e cosa fare.",
+      "description": "I problemi che l'ultimo audit del sito ha trovato sul tuo sito, prima i più gravi. Apri un problema per vedere cosa significa.",
       "score": "Salute del sito",
       "scoreScale": "su 100",
       "pages": "Pagine scansionate",
@@ -13572,21 +13578,20 @@
           "photos": "{count} · media dei concorrenti {average}",
           "readWithReviews": "Contate con le tue recensioni",
           "answeredOf": "{count} su {of} con risposta",
-          "answerMore": "Rispondi a più recensioni",
+          "someNotAnswered": "Meno di 8 su 10 con risposta",
           "notReadYet": "Non ancora letto",
           "good": "Bene",
           "sameAsTop": "Uguale alle prime 3 della mappa",
-          "claimIt": "Rivendicalo",
+          "notClaimed": "Non rivendicato",
           "topIs": "Le prime 3 della mappa sono {category}",
-          "addOne": "Aggiungilo",
-          "addMore": "Aggiungine altre",
-          "addPhone": "Aggiungi il telefono",
-          "addAddress": "Aggiungi l'indirizzo",
+          "missing": "Manca",
+          "noPhone": "Nessun telefono",
+          "noAddress": "Nessun indirizzo",
           "pointsElsewhere": "Rimanda a un altro sito",
-          "addWebsite": "Aggiungi il tuo sito",
-          "addHours": "Aggiungi gli orari",
-          "addPrices": "Aggiungi i prezzi",
-          "addServices": "Aggiungi i tuoi servizi",
+          "noWebsite": "Nessun sito",
+          "noHours": "Nessun orario",
+          "noPrices": "Nessun prezzo",
+          "noServices": "Nessun servizio",
           "fewerThanRivals": "Meno dei concorrenti",
           "days": {
             "0": "Lunedì",
@@ -13908,11 +13913,6 @@
         },
         "reviewTitle": "La recensione",
         "starsOnly": "Solo stelle, nessun testo",
-        "replyTitle": "Una risposta da pubblicare",
-        "replyHint": "Scritta con il tuo tono per questa recensione. Copiala, cambia ciò che vuoi e pubblicala su Google.",
-        "copy": "Copia la risposta",
-        "copied": "Copiata",
-        "noDraft": "Non c'è una risposta pronta per questa recensione.",
         "descriptionNamed": "Una recensione di {name} su Google."
       },
       "say": {
@@ -15278,6 +15278,9 @@
         "traffic": "Riceve circa {a} visite al mese da Google. Tu ne ricevi circa {b}.",
         "position": "Sulle parole chiave per cui vi posizionate entrambi, la sua posizione media è {a}.",
         "seeOrganic": "Guarda gli altri siti che si posizionano per le tue parole chiave."
+      },
+      "review": {
+        "none": "Questa recensione non è più sui tuoi profili."
       }
     },
     "citedPages": {
@@ -16127,7 +16130,7 @@
         },
         "pages": {
           "title": "Pagine più citate dall'AI",
-          "description": "Una pagina di un sito seguito citata spesso merita una risposta con una pagina tua.",
+          "description": "Le 5 pagine più citate. Possono essere su qualsiasi sito, anche il tuo.",
           "empty": "Nessuna pagina ancora citata.",
           "page": "Pagina",
           "whose": "Di chi",
@@ -16300,7 +16303,7 @@
         },
         "table": {
           "title": "Le domande per cui è citata",
-          "description": "Rispondi a queste con una tua pagina.",
+          "description": "Domande in cui l'AI Overview cita questa pagina, accanto a te o a un sito seguito.",
           "descriptionYours": "Le domande per cui un'AI Overview cita questa tua pagina.",
           "search": "Cerca domande…",
           "noMatch": "Nessuna domanda corrisponde."
@@ -20234,7 +20237,6 @@
         "found": "Cosa ha trovato",
         "why": "Perché conta",
         "affects": "Cosa cambia",
-        "fix": "Come si risolve",
         "events": {
           "title": "I tuoi eventi",
           "event": "Evento",
@@ -20275,7 +20277,6 @@
           "found": "Google non sa da dove arrivano {percent} visite su 100.",
           "passing": "Quasi ogni visita ha un canale noto.",
           "why": "Queste visite non sono in nessun canale, quindi i tuoi canali sembrano più piccoli.",
-          "fix": "I link nei tuoi annunci e nelle email vanno etichettati. Il codice di Google Analytics deve anche caricarsi prima che una pagina mandi le persone altrove.",
           "about": "Controlla che quasi ogni visita abbia un canale e una prima pagina.",
           "affects": "Canali, Funnel"
         },
@@ -20284,7 +20285,6 @@
           "found": "{kinds} dei tuoi {total} eventi non {kinds, plural, =1 {è accaduto} other {sono accaduti}} in {days, plural, =365 {12 mesi} other {# giorni}}.",
           "passing": "Ogni evento è accaduto di recente.",
           "why": "Se uno si è rotto, mancano le persone che dovrebbe contare. Se è vecchio, non importa.",
-          "fix": "Prova ognuno tu stesso, poi cercalo in Google Analytics. Se non compare, è rotto. Se non ti serve più, puoi smettere di contarlo.",
           "about": "Controlla che ogni evento accada ancora.",
           "affects": "Conversioni"
         },
@@ -20293,7 +20293,6 @@
           "found": "{kinds, plural, =1 {{names} conta come conversione, ma è solo un passo verso una vendita.} other {{names} contano come conversioni, ma sono solo passi verso una vendita.}}",
           "passing": "Nessun passo del negozio conta come conversione.",
           "why": "Le tue conversioni sembrano più alte di quanto siano, e anche il tasso di conversione.",
-          "fix": "{kinds, plural, =1 {Smetti di contarlo nella pagina Connessione. Puoi ancora sceglierlo in Passaggi su Prodotti.} other {Smetti di contarli nella pagina Connessione. Puoi ancora sceglierli in Passaggi su Prodotti.}}",
           "about": "Controlla che nessun passo del negozio, come aggiungere al carrello, conti come conversione.",
           "affects": "Conversioni"
         },
@@ -20302,7 +20301,6 @@
           "found": "{pairs, plural, =1 {{first} e {second} contano la stessa cosa, quindi ognuno conta due volte.} other {# coppie di eventi contano la stessa cosa, quindi ognuno conta due volte.}}",
           "passing": "Nessun evento è contato due volte.",
           "why": "I tuoi dati sembrano più alti di quanto siano.",
-          "fix": "Smetti di contarne uno nella pagina Connessione.",
           "about": "Controlla che due eventi non contino la stessa cosa.",
           "affects": "Conversioni"
         },
@@ -20311,7 +20309,6 @@
           "found": "{pages, plural, =1 {1 pagina è contata} other {{count} pagine sono contate}} troppe volte a ogni visita.",
           "passing": "Ogni pagina è contata una volta a visita.",
           "why": "Le visite sembrano più lunghe di quanto siano. Sembra anche che meno persone escano dopo una pagina.",
-          "fix": "È un'impostazione di Google Analytics. Vai su Amministrazione, Stream di dati, il tuo sito, poi Misurazione avanzata. In Visualizzazioni di pagina, togli la spunta a Modifiche della pagina in base agli eventi della cronologia del browser.",
           "about": "Controlla che ogni pagina sia contata una volta a visita.",
           "affects": "Pagine a visita, Usciti subito"
         },
@@ -20320,7 +20317,6 @@
           "found": "{kinds} dei tuoi {total} eventi non {kinds, plural, =1 {ha} other {hanno}} un valore. Nessuna pagina di Google Analytics mostra il valore, quindi qui non cambia nulla.",
           "passing": "Ogni evento ha un valore.",
           "why": "Non vedi il valore in nessuna pagina di Google Analytics, quindi qui non cambia nulla.",
-          "fix": "Niente da risolvere.",
           "about": "Controlla che ogni evento abbia un valore.",
           "affects": "Niente in queste pagine"
         },
@@ -20329,7 +20325,6 @@
           "found": "{visits, plural, =1 {1 visita è arrivata} other {{count} visite sono arrivate}} da altri siti. Non sono nei tuoi dati.",
           "passing": "Solo il tuo sito manda visite.",
           "why": "Queste visite compaiono solo nei report di Google Analytics, quindi i tuoi dati restano giusti.",
-          "fix": "Niente da risolvere.",
           "about": "Controlla che solo il tuo sito mandi visite.",
           "affects": "Niente che tu possa vedere"
         },
@@ -20338,7 +20333,6 @@
           "found": "Il {day} non è stata contata nessuna visita, dopo settimane regolari.",
           "passing": "Le visite sono state contate ogni giorno.",
           "why": "Se il codice di tracciamento sparisce dal sito, si ferma ogni dato. Quindi questo cerca un giorno senza visite.",
-          "fix": "Controlla che il codice di Google Analytics sia ancora su ogni pagina. Di solito la causa è un nuovo tema, un banner dei cookie o una modifica al tag manager.",
           "about": "Controlla che le visite siano contate ogni giorno.",
           "affects": "Ogni dato"
         },
@@ -20347,7 +20341,6 @@
           "found": "La settimana scorsa {measure} è calato del {share} rispetto alle 4 settimane prima.",
           "passing": "Nessuna settimana ha avuto un calo improvviso.",
           "why": "Un calo improvviso spesso vuol dire che il tracciamento si è rotto, non che le persone se ne sono andate.",
-          "fix": "Controlla che il codice di Google Analytics sia su ogni pagina e che i tuoi eventi funzionino. Se è tutto a posto, il calo è reale.",
           "about": "Controlla se ci sono cali improvvisi di visite o eventi.",
           "affects": "Ogni dato"
         },
@@ -20356,7 +20349,6 @@
           "found": "{visits, plural, =1 {1 visita è arrivata} other {{count} visite sono arrivate}} dal tuo stesso sito, come se fosse un altro.",
           "passing": "Il tuo sito non manda visitatori a se stesso.",
           "why": "Se il tuo sito manda le persone a se stesso, una visita può contare come due.",
-          "fix": "Aggiungi l'indirizzo all'elenco dei referral indesiderati in Google Analytics. Usa anche lo stesso codice su ogni indirizzo.",
           "about": "Controlla che il tuo sito non mandi visitatori a se stesso.",
           "affects": "Canali"
         },
@@ -20365,7 +20357,6 @@
           "found": "{names} ha preso il merito di {visits, plural, =1 {1 visita} other {{count} visite}} di clienti di ritorno dal pagamento.",
           "passing": "Le vendite restano al canale che ha portato il cliente.",
           "why": "Quando un cliente torna dal pagamento, la pagina di pagamento può prendere il merito della vendita.",
-          "fix": "Aggiungi le pagine di pagamento all'elenco dei referral indesiderati in Google Analytics.",
           "about": "Controlla che le pagine di pagamento non prendano il merito delle vendite.",
           "affects": "Canali, Acquisti"
         },
@@ -20374,7 +20365,6 @@
           "found": "Su {host} non si conta ancora nulla.",
           "passing": "Si contano {total} eventi.",
           "why": "Senza eventi non puoi vedere quali pagine portano vendite o richieste.",
-          "fix": "Scegli i tuoi eventi nella pagina Connessione.",
           "about": "Controlla che si conti qualcosa.",
           "affects": "Conversioni"
         },
@@ -20383,7 +20373,6 @@
           "found": "{names} è uguale a {others} ogni giorno, quindi probabilmente conta quello, non le richieste.",
           "passing": "Ogni evento conta ciò che dice il suo nome.",
           "why": "Se due eventi sono uguali ogni giorno, uno probabilmente conta la cosa sbagliata.",
-          "fix": "È costruito dall'evento sbagliato. Ricrealo dalla vera richiesta in Google Analytics, in Amministrazione, Eventi, Configurazioni personalizzate, Eventi personalizzati.",
           "about": "Controlla che ogni evento conti ciò che dice il suo nome.",
           "affects": "Conversioni"
         },
@@ -20392,7 +20381,6 @@
           "found": "{names} è accaduto {count} volte in 12 mesi, ma non {kinds, plural, =1 {è contato} other {sono contati}}.",
           "passing": "Ogni richiesta è contata.",
           "why": "Questo cerca ciò che sembra una richiesta, come un modulo inviato.",
-          "fix": "{kinds, plural, =1 {Sceglilo} other {Sceglili}} nella pagina Connessione. Cambiano anche i mesi passati.",
           "about": "Controlla che ogni richiesta sia contata.",
           "affects": "Conversioni"
         },
@@ -20401,7 +20389,6 @@
           "found": "{count} eventi negli ultimi 30 giorni sono accaduti su {first}, che non è contato.",
           "passing": "Nessun evento reale viene perso.",
           "why": "Un negozio o una pagina di prenotazione può stare su un proprio indirizzo. Questo controlla che quegli eventi siano contati.",
-          "fix": "Se fa parte del tuo sito, spuntalo in I tuoi indirizzi nella pagina Connessione. Altrimenti, toglici il codice di tracciamento.",
           "about": "Controlla che nessun evento accada su un indirizzo non contato.",
           "affects": "Conversioni"
         }
@@ -20714,122 +20701,10 @@
         "checkBrowser": "Invia il tuo modulo di contatto da {text} e controlla che arrivi."
       },
       "trackingHealth": {
-        "why": {
-          "NOTHING_COUNTED": "Senza conversioni, nessuna pagina o canale può essere pesato per ciò che porta.",
-          "NO_VALUE": "Il Valore è il modo in cui una pagina o un canale si pesa rispetto a un altro; una conversione senza valore lì non conta nulla.",
-          "TRACKING_STOPPED": "Quando il tag di tracciamento sparisce da un sito, ogni dato qui si ferma con lui.",
-          "SUDDEN_FALL": "Un calo così improvviso di solito è il tracciamento che si rompe, non visitatori veri che se ne vanno.",
-          "SELF_REFERRAL": "Un reindirizzamento o un secondo dominio spezza ogni visita in due, e la seconda metà perde da dove è arrivata.",
-          "PAYMENT_REFERRALS": "La pagina di pagamento si prende il merito della vendita, e il canale che ha davvero portato il cliente lo perde.",
-          "TOO_MUCH_UNKNOWN": "Le visite senza canale o pagina non si possono attribuire a nulla, quindi il resto sembra più piccolo di quanto è.",
-          "STRANGERS": "Un sito di prova o lo spam nella stessa proprietà gonfia i rapporti di Google Analytics e può nascondere cosa fanno i visitatori veri.",
-          "COUNTED_AGAIN": "Una pagina contata di nuovo ogni volta che qualcuno clicca un link del suo indice fa sembrare le visite più profonde di quanto siano, e nasconde quante persone se ne vanno dopo una pagina.",
-          "SOMETHING_ELSE": "Ogni conversione, e il suo valore, conta qualcosa che non è mai una richiesta, quindi pagine e canali vengono pesati sulla cosa sbagliata.",
-          "ENQUIRY_UNCOUNTED": "Le richieste non contate mancano da conversioni e valore, quindi le pagine e i canali che le hanno portate sembrano peggiori di quanto siano.",
-          "CONVERSIONS_ELSEWHERE": "Un negozio o una pagina di prenotazione su un indirizzo proprio è dove avvengono vendite e richieste: lasciate fuori, mancano da ogni dato, e le pagine che hanno portato i visitatori sembrano peggiori di quanto siano.",
-          "NEVER_HAPPENS": "Una conversione che non scatta mai nasconde ogni richiesta fatta in quel modo: chi ha chiamato, scritto o chattato manca da ogni dato."
-        },
-        "passing": {
-          "NOTHING_COUNTED": "Le conversioni vengono contate.",
-          "NO_VALUE": "Ogni conversione contata ha un valore.",
-          "TRACKING_STOPPED": "Le visite vengono registrate ogni giorno.",
-          "SUDDEN_FALL": "Nessuna settimana è calata di colpo rispetto alle quattro precedenti.",
-          "SELF_REFERRAL": "Il sito non manda visite a sé stesso.",
-          "PAYMENT_REFERRALS": "Nessuna pagina di pagamento appare come referral.",
-          "TOO_MUCH_UNKNOWN": "Quasi ogni visita ha un canale e una pagina di destinazione.",
-          "STRANGERS": "Nessun altro indirizzo manda visite a questa proprietà.",
-          "COUNTED_AGAIN": "Nessuna pagina è contata più di una volta a visita.",
-          "SOMETHING_ELSE": "Nessuna conversione coincide giorno per giorno con un altro tipo di evento.",
-          "ENQUIRY_UNCOUNTED": "Nessun evento che sembra una richiesta resta escluso dal conteggio.",
-          "CONVERSIONS_ELSEWHERE": "Nessuna conversione avviene su un indirizzo che non viene contato.",
-          "NEVER_HAPPENS": "Ogni conversione contata è avvenuta di recente."
-        },
-        "step": {
-          "NOTHING_COUNTED": {
-            "s1": "Spunta gli eventi che sono una conversione nella pagina Connessione."
-          },
-          "NO_VALUE": {
-            "s1": "Indica quanto {countC, plural, =1 {vale} other {valgono}} {event} nella pagina Connessione, oppure {countC, plural, =1 {dagli} other {dai loro}} un valore in Google Analytics."
-          },
-          "TRACKING_STOPPED": {
-            "s1": "Apri il sito e controlla che il tag di Google Analytics sia ancora su ogni pagina: di solito la causa è un nuovo tema, un banner dei cookie o una modifica al tag manager.",
-            "s2": "Apri il rapporto In tempo reale di Google Analytics mentre visiti il sito, e controlla che la tua visita arrivi."
-          },
-          "SUDDEN_FALL": {
-            "s1": "Controlla che il tag di tracciamento sia ancora su ogni pagina del sito.",
-            "s2": "Invia tu stesso il modulo di contatto e controlla che Conversioni lo conti. Se entrambi vanno bene, il calo è reale."
-          },
-          "SELF_REFERRAL": {
-            "s1": "In Google Analytics, apri Amministrazione, Stream di dati, il tuo sito, Configura le impostazioni del tag, poi Elenca i referral indesiderati, e aggiungi l'indirizzo del sito stesso.",
-            "s2": "Tieni lo stesso tag di tracciamento su ogni indirizzo che il sito usa."
-          },
-          "PAYMENT_REFERRALS": {
-            "s1": "In Google Analytics, apri Amministrazione, Stream di dati, il tuo sito, Configura le impostazioni del tag, poi Elenca i referral indesiderati, e aggiungi le pagine di pagamento.",
-            "s2": "Dopo una settimana, controlla che le pagine di pagamento siano sparite dal canale Referral."
-          },
-          "TOO_MUCH_UNKNOWN": {
-            "s1": "Controlla che ogni link di campagna porti i suoi parametri: utm_source, utm_medium e utm_campaign.",
-            "s2": "Fai caricare il tag di tracciamento prima di qualsiasi reindirizzamento, così ogni visita conserva la sua pagina di destinazione."
-          },
-          "STRANGERS": {
-            "s1": "Togli il tag di tracciamento dagli altri indirizzi che possiedi, o dai a ciascuno una proprietà Google Analytics sua. Gli indirizzi che non possiedi sono spam, e restano fuori da questi dati."
-          },
-          "COUNTED_AGAIN": {
-            "s1": "In Google Analytics, apri Amministrazione, Stream di dati, il tuo sito, Misurazione avanzata, Visualizzazioni di pagina, e togli la spunta da “Modifiche della pagina basate su eventi della cronologia del browser”.",
-            "s2": "Oppure fai sì che i link dell'indice del sito scorrano la pagina senza cambiarne l'indirizzo."
-          },
-          "SOMETHING_ELSE": {
-            "s1": "In Google Analytics, apri Amministrazione, Eventi, poi Configurazioni personalizzate ed Eventi personalizzati, e ricostruisci la conversione dalla richiesta vera.",
-            "s2": "Se la invia un tag manager, correggi l'attivatore su cui scatta, poi ricontrolla Conversioni dopo qualche giorno."
-          },
-          "ENQUIRY_UNCOUNTED": {
-            "s1": "Scegli {event} nella pagina Connessione: vengono poi contati dai dati di Google stessi, per tutto l'anno."
-          },
-          "CONVERSIONS_ELSEWHERE": {
-            "s1": "Se {text} fa parte del sito — un negozio, una pagina di prenotazione — spuntalo in Dove contano le conversioni nella pagina Connessione: le sue conversioni e vendite vengono contate per tutto l'anno.",
-            "s2": "Se non è tuo, togli il tag di monitoraggio, oppure dagli una proprietà Google Analytics tutta sua."
-          },
-          "NEVER_HAPPENS": {
-            "s1": "Apri il sito in una finestra privata e prova tu stesso ciascuno: {event}.",
-            "s2": "In Google Analytics, apri Rapporti, poi In tempo reale, e controlla che ciascuno arrivi.",
-            "s3": "Quello che non arriva ha un tag mancante o rotto: chiedi a chi ha costruito il sito di sistemarlo, poi ricontrolla Conversioni dopo qualche giorno."
-          }
-        },
-        "allPassing": "Tutti i {a} controlli passano: Google Analytics conta questo sito come si deve.",
-        "failing": "{count, plural, =1 {Uno} other {#}} dei {b} controlli {count, plural, =1 {va guardato} other {vanno guardati}}.",
-        "check": {
-          "TRACKING_STOPPED": "È passato un giorno senza visite dopo settimane regolari, quindi il tag di tracciamento potrebbe essere sparito dal sito.",
-          "NOTHING_COUNTED": "Niente conta come conversione, quindi nessuna pagina o canale si può pesare per ciò che porta.",
-          "TOO_MUCH_UNKNOWN": "Il {aRate} delle visite non si può attribuire a un canale o a una pagina di destinazione, quindi le loro conversioni non si possono accreditare a niente.",
-          "SUDDEN_FALL": {
-            "visits": "Le visite della scorsa settimana erano il {aRate} sotto le quattro settimane prima, il che di solito è il tracciamento che si rompe, non i visitatori che se ne vanno.",
-            "conversions": "Le conversioni della scorsa settimana erano il {aRate} sotto le quattro settimane prima, il che di solito è il tracciamento che si rompe, non i visitatori che se ne vanno."
-          },
-          "NO_VALUE": "{event} non {countC, plural, =1 {ha} other {hanno}} un valore, quindi le {countC, plural, =1 {sue} other {loro}} {b} conversioni non aggiungono niente al Valore.",
-          "PAYMENT_REFERRALS": "Le pagine di pagamento compaiono come referral, prendendosi il merito delle vendite.",
-          "SELF_REFERRAL": "Il sito compare come referral di se stesso, dividendo le visite in due.",
-          "STRANGERS": "{b} visite sono state registrate su altri indirizzi; sono escluse da questi dati.",
-          "COUNTED_AGAIN": "{countB, plural, =1 {Una pagina è contata} other {# pagine sono contate}} più di una volta a visita, quindi le pagine per visita e la frequenza di rimbalzo sembrano migliori di quanto siano.",
-          "SOMETHING_ELSE": "{event} coincidono in ciascuno degli ultimi {b} giorni in cui sono avvenuti, quindi una conversione conta qualcosa che non è mai una richiesta.",
-          "ENQUIRY_UNCOUNTED": "{event} {countC, plural, =1 {è avvenuto {b} volte in 12 mesi ma non è contato} other {avvengono spesso ma non sono contati}}, quindi quelle richieste mancano da ogni dato.",
-          "CONVERSIONS_ELSEWHERE": "{b} conversioni e vendite negli ultimi 30 giorni sono avvenute su {text}, che non viene contato.",
-          "NEVER_HAPPENS": "{event} non {countC, plural, =1 {è avvenuto} other {sono avvenuti}} nemmeno una volta {countB, plural, =365 {in 12 mesi} other {negli ultimi # giorni}}, quindi ogni richiesta fatta in quel modo è invisibile."
-        },
-        "fix": {
-          "TRACKING_STOPPED": "Controlla che il tag di tracciamento sia ancora su ogni pagina.",
-          "NOTHING_COUNTED": "Scegli cosa conta come conversione.",
-          "TOO_MUCH_UNKNOWN": "Fai caricare il tag di tracciamento prima di ogni reindirizzamento, così ogni visita mantiene la sua pagina di destinazione.",
-          "SUDDEN_FALL": "Invia tu stesso il modulo di contatto e controlla che Google Analytics lo conti.",
-          "NO_VALUE": "Indica quanto vale ciascuna conversione.",
-          "PAYMENT_REFERRALS": "Aggiungi le pagine di pagamento all'elenco dei referral indesiderati di Google Analytics.",
-          "SELF_REFERRAL": "Aggiungi l'indirizzo del sito stesso all'elenco dei referral indesiderati di Google Analytics.",
-          "STRANGERS": "Fai smettere gli altri indirizzi di inviare dati a Google Analytics: togli loro il tag, o dai loro una proprietà a sé.",
-          "COUNTED_AGAIN": "Fai smettere Google Analytics di contare di nuovo una pagina quando si cliccano i link del suo indice.",
-          "SOMETHING_ELSE": "Ricostruisci la conversione in Google Analytics sulla richiesta vera.",
-          "ENQUIRY_UNCOUNTED": "Conta come conversioni le richieste rimaste escluse.",
-          "CONVERSIONS_ELSEWHERE": "Conta le conversioni sul negozio o sulla pagina di prenotazione rimasti fuori.",
-          "NEVER_HAPPENS": "Prova tu stesso ogni modo di contattarti, in una finestra privata, e verifica che Google Analytics lo registri."
-        }
+        "none": "I controlli partono quando arrivano i primi dati."
+      },
+      "trackingHealthCheck": {
+        "none": "I controlli partono quando arrivano i primi dati."
       },
       "connection": {
         "collected": "{text} è collegato e raccolto ogni giorno.",
@@ -21584,8 +21459,7 @@
       "WINNING": "Già in vantaggio",
       "IMPROVE": "Migliora la tua pagina",
       "NEW_PAGE": "Vale una nuova pagina",
-      "TOO_HARD": "Troppo difficile per ora",
-      "NONE": "Non ancora valutata"
+      "TOO_HARD": "Troppo difficile per ora"
     },
     "columns": {
       "keyword": "Parola chiave",
@@ -21608,7 +21482,6 @@
       "visits": "Visite",
       "topKeyword": "Parola chiave principale",
       "yourPage": "La tua pagina",
-      "worthIt": "Ne vale la pena",
       "tracked": "Monitorata",
       "website": "Sito",
       "cpc": "CPC",
@@ -21830,9 +21703,8 @@
       "volumeDetail": "Tutte le parole chiave sommate",
       "newPageDetail": "Nessuna tua pagina si posiziona",
       "improveDetail": "La tua pagina è sotto la top 3",
+      "belowTop3": "Dal 4° al 100°",
       "search": "Trova una parola chiave…",
-      "worthIt": "Ne vale la pena",
-      "everyAnswer": "Ogni risposta",
       "trackedFilter": "Monitorate",
       "everyKeyword": "Ogni parola chiave",
       "trackedChoices": {
@@ -21841,7 +21713,6 @@
       },
       "positionHover": "Dove si trovava {host} su Google l'ultima volta che ogni parola chiave è stata cercata",
       "pageHover": "Quale delle tue pagine ha mostrato Google per questa parola chiave",
-      "worthItHover": "Cosa fare ora con questa parola chiave",
       "track": "Monitora {count} per {host}",
       "tickToTrack": "Spunta le parole chiave per monitorarle",
       "nowTracked": "{count, plural, =1 {1 ora monitorata} other {# ora monitorate}} per {host}",
@@ -21853,8 +21724,7 @@
       "trackedYes": "Monitorata",
       "empty": "Questa lista è vuota. Aggiungi parole chiave da una ricerca.",
       "noMatch": "Nessun risultato per questa ricerca.",
-      "note": "Ne vale la pena confronta {host} con i siti nella top 10 di Google.",
-      "noteNoWebsite": "Ne vale la pena e le posizioni richiedono un sito su cui misurare.",
+      "noteNoWebsite": "Le posizioni richiedono un sito su cui misurare.",
       "notFoundTitle": "Questa lista non è qui",
       "notFoundBody": "Il link potrebbe essere sbagliato, o la lista è stata eliminata. Le liste della tua azienda sono in Liste di ricerca.",
       "trackFailed": "Non è stato possibile monitorare le parole chiave — riprova",
@@ -21873,7 +21743,7 @@
       "namePlaceholder": "Web design – Londra",
       "measuredAgainst": "Misurata su",
       "noWebsite": "Nessun sito",
-      "measuredHint": "Posizioni e Ne vale la pena si calcolano per questo sito. Monitora copia una parola chiave tra le sue parole chiave monitorate.",
+      "measuredHint": "Le posizioni si calcolano per questo sito. Monitora copia una parola chiave tra le sue parole chiave monitorate.",
       "save": "Salva",
       "saving": "Salvataggio…",
       "failed": "Non è stato possibile salvare la lista. Riprova.",
@@ -22069,12 +21939,6 @@
         "youDont": "{text} non è tra i primi 100 di Google.",
         "youRank": "{text} è {count}º su Google.",
         "youRankLow": "{text} è {count}º su Google, oltre la prima pagina.",
-        "verdict": {
-          "WINNING": "La stai già vincendo: mantieni forte la pagina.",
-          "IMPROVE": "Una tua pagina è posizionata: migliorala.",
-          "NEW_PAGE": "Vale una pagina nuova tutta sua.",
-          "TOO_HARD": "I primi dieci sono troppo forti per entrarci, per ora."
-        },
         "top": "{text} è primo, con circa {a} visite al mese.",
         "seeIdeas": "Guarda le idee collegate.",
         "seeResults": "Guarda chi è nella prima pagina di Google."
@@ -22192,7 +22056,6 @@
         "KNOWLEDGE": "Conoscenza",
         "HELPFUL": "Contenuti utili"
       },
-      "meaning": "Cosa significa per te",
       "readOriginal": "Leggi l'originale",
       "readGoogle": "Leggi l'annuncio di Google",
       "askHakken": "Chiedi a {platformName}",
@@ -22435,6 +22298,7 @@
       "googleAnalytics_landingPage": "Una pagina di destinazione",
       "googleAnalytics_page": "Una pagina",
       "googleAnalytics_conversionPages": "Le pagine dietro una conversione",
+      "googleAnalytics_trackingHealthCheck": "Un controllo in Stato del tracciamento",
       "insights_thisWeek": "Questa settimana",
       "insights_yourMonth": "Il tuo mese",
       "insights_report": "Un report",
@@ -22465,7 +22329,8 @@
       "visibility_question": "Una domanda",
       "visibility_website": "Un sito citato dall’IA",
       "visibility_backlinksLink": "Un backlink",
-      "visibility_competitorsWebsite": "Un concorrente organico"
+      "visibility_competitorsWebsite": "Un concorrente organico",
+      "visibility_review": "Una recensione"
     },
     "month": {
       "label": "Mese",
@@ -23245,32 +23110,6 @@
         "headYourPageHover": "La tua pagina che si posiziona",
         "noYourPageRow": "Nessuna tua pagina si posiziona"
       },
-      "groupAdvice": {
-        "title": "Cosa fare",
-        "addTo": "Aggiungi a {page} per {topic}",
-        "addToRich": "Aggiungi a <page>{path}</page> per {topic}",
-        "makePage": "Crea una pagina per {topic}",
-        "writingTitle": "In scrittura",
-        "writing": "Appare qui quando il controllo di questo mese è finito.",
-        "writingAgain": "I tuoi argomenti chiave sono cambiati. Cosa fare appare qui quando è scritto.",
-        "failedTitle": "Non scritto questo mese",
-        "failed": "Non è stato possibile scriverlo per {group}. Si riprova al prossimo controllo mensile.",
-        "comingTitle": "Non ancora scritto",
-        "coming": "Viene scritto con il tuo prossimo controllo mensile.",
-        "noneTitle": "Niente da cambiare qui",
-        "none": "Ti posizioni per ogni parola chiave per cui si posizionano i siti seguiti in {group}.",
-        "notPickedTitle": "Non scelto questo mese",
-        "notPicked": "Cosa fare viene scritto per i {count} gruppi dove perdi più ricerche. {group} non era tra questi questo mese.",
-        "otherTitle": "Nessun Cosa fare per Altro",
-        "other": "Questi argomenti non hanno un tema in comune. Guarda Cosa fare negli altri gruppi.",
-        "unsureTitle": "Nessun passo questo mese",
-        "unsure": "Non abbiamo trovato una pagina del tuo sito che sia chiaramente adatta alle ricerche che ti mancano in {group}. Guarderemo di nuovo al prossimo controllo mensile.",
-        "notSoldTitle": "Niente da cambiare qui",
-        "notSold": "Nessuno degli argomenti che ti mancano in {group} è chiaramente qualcosa che vendi.",
-        "elsewhereTitle": "Vedi Cosa fare in {other}",
-        "elsewhere": "Una pagina del tuo sito è sia per {group} sia per {other}.",
-        "elsewhereOpen": "Apri {other}"
-      },
       "detail": {
         "ofTotal": "{count} su {total}",
         "topics": "Argomenti a confronto",
@@ -23312,11 +23151,6 @@
           "bestHover": "La posizione migliore che uno dei tuoi siti seguiti ha su Google per questa parola chiave",
           "who": "Chi",
           "whoHover": "Il sito seguito in quella posizione",
-          "todo": "Da fare",
-          "todoHover": "Aggiungila vuol dire che non ti posizioni. Alzala vuol dire che sei 4° o più giù. Tienila vuol dire che sei nei primi tre.",
-          "add": "Aggiungila",
-          "lift": "Alzala",
-          "keep": "Tienila",
           "theirPage": "Loro pagina",
           "theirPageHover": "La pagina del sito seguito in quella posizione",
           "noTracked": "Nessun sito seguito si posiziona"
@@ -23628,16 +23462,6 @@
         "noPlace": "Nessuna posizione in Search Console"
       },
       "todo": {
-        "title": "Cosa fare per primo",
-        "improve": "Migliora {name}.",
-        "improveNone": "Google non la mostra nella sua prima pagina per {search}.",
-        "improveAt": "Google non la mostra nella sua prima pagina per {search}. Dove Google la mostra, la sua posizione media è {place}.",
-        "write": "Scrivi {name}.",
-        "searched": "Viene cercata {searches} volte al mese, e non hai una pagina per questo.",
-        "sends": "Viene cercata {searches} volte al mese, e porta i lettori a {page}.",
-        "backs": "Sostiene {page} con un lavoro che hai fatto.",
-        "noPage": "Non hai una pagina per questo.",
-        "none": "Non c'è niente da scrivere o migliorare su questa mappa.",
         "seePlan": "Vedi ogni mese del tuo piano",
         "seeLinks": "Vedi ogni link che serve alla mappa"
       },
@@ -23698,19 +23522,6 @@
         "pageHintSome": "Questa pagina dovrebbe avere {into, plural, =1 {un link} other {# link}} verso di lei e {out, plural, =1 {uno} other {#}} da lei. Il grafico mostra fino a {count} pagine per lato, prima le più cercate. Passa sopra una pagina per vedere le parole del link.",
         "seeEvery": "Vedi ogni link sulla mappa.",
         "oldMap": "Questa mappa è stata fatta prima dei link, quindi non ne ha. La tua prossima mappa aggiunge i link che servono a ogni pagina."
-      },
-      "brief": {
-        "title": "Cosa serve alla pagina",
-        "who": "Per chi è",
-        "headings": "I titoli da usare",
-        "questions": "Domande a cui rispondere",
-        "words": "Parole da usare",
-        "proof": "Prove da aggiungere",
-        "sends": "Dove porta i lettori",
-        "linkTo": "Fai link a",
-        "withWords": "con le parole {words}.",
-        "changeTitle": "Cosa cambiare",
-        "changeNone": "Non ci sono modifiche scritte per questa pagina."
       }
     },
     "site": {

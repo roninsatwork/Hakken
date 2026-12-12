@@ -13,11 +13,13 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { formatLongDate } from "@/src/lib/dates";
 import { HEALTH_CHECKS_WITH_STEPS } from "@/convex/utils/sees/analytics";
+import { trackingCheckEyeData } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../../sites/_components/useSiteParam";
 import { formatNumber } from "../../../../sites/_components/siteFormat";
 import { AnalyticsGate } from "../../../_components/AnalyticsNotices";
-import { choosableHere, healthResult, useHealthWords, type HealthCheckRow } from "../../../_components/useHealthWords";
+import { AnalyticsSees } from "../../../_components/AnalyticsSees";
+import { choosableHere, healthForEye, healthResult, useHealthWords, useSteadyEye, type HealthCheckRow } from "../../../_components/useHealthWords";
 import { useEventName } from "../../../_components/useEventName";
 import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../../_components/useAnalytics";
 
@@ -31,9 +33,10 @@ const RESULT_TONE = { off: "warning", none: "neutral", good: "success" } as cons
 
 /**
  * A Tracking health check's own screen (overview-new-page-plan-2026-11-06.md,
- * step 15), opened from its table: what it found, why it matters, what it
- * affects and how it gets fixed, then what it names. Read from the checks the
- * weekly run keeps: nothing is asked of Google.
+ * step 15), opened from its table: what it found, why it matters and what it
+ * affects, then what it names. How it gets fixed came off on 12 December 2026:
+ * the eye says what to do when it's pressed (advice-in-ask-hakken-2026-12-12.md).
+ * Read from the checks the weekly run keeps: nothing is asked of Google.
  */
 export default function AnalyticsTrackingCheckPage() {
   const status = useAnalyticsStatus();
@@ -68,12 +71,12 @@ function CheckBody({ status }: { status: AnalyticsStatus }) {
       />
       {!health ? <Notice>{t("notYet")}</Notice> : !check || !said || !known ? <Notice>{t("screen.unknown")}</Notice> : (
         <>
+          <CheckSees check={check} status={status} />
           <CompactList
             rows={[
               { key: "found", label: t("screen.found"), words: said.found },
               { key: "why", label: t("screen.why"), words: said.why },
               { key: "affects", label: t("screen.affects"), words: said.affects },
-              ...(check.passing ? [] : [{ key: "fix", label: t("screen.fix"), words: said.fix }]),
             ]}
             rowKey={(row) => row.key}
             empty="–"
@@ -87,6 +90,30 @@ function CheckBody({ status }: { status: AnalyticsStatus }) {
       )}
     </div>
   );
+}
+
+/**
+ * The check's eye: what it found, why it matters and what it affects, the figures behind it and what it names, so a press
+ * says what to do about it (advice-in-ask-hakken-2026-12-12.md). "Do first" may lead back to Tracking health, to choosing
+ * the events counted, or to the pages the check affects.
+ */
+function CheckSees({ check, status }: { check: Check; status: AnalyticsStatus }) {
+  const t = useTranslations("googleAnalytics.health");
+  const tm = useTranslations("googleAnalytics.menu");
+  const siteId = useAnalyticsSiteId();
+  const hrefFor = useAnalyticsHref(siteId);
+  const words = useHealthWords(status);
+  const nameOf = useEventName();
+  const health = healthForEye(status);
+  const built = health ? trackingCheckEyeData(health, check, { ...words(check), result: t(`results.${healthResult(check)}`) }, nameOf) : undefined;
+  const links = [
+    { label: tm("trackingHealth"), href: hrefFor("tracking-health") },
+    { label: t("screen.events.choose"), href: hrefFor("connection", { change: "1" }) },
+    { label: tm("conversions"), href: hrefFor("conversions") },
+    { label: tm("channels"), href: hrefFor("channels") },
+  ];
+  const handed = useSteadyEye({ data: built, links });
+  return <AnalyticsSees screen="trackingHealthCheck" seen={null} keep={false} currency={status.connection?.currency ?? null} data={handed.data} links={handed.links} />;
 }
 
 /** What a failing check names: its events, with all of them a press away; its addresses with their figures; or its pages. */

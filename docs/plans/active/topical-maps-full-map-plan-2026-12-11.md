@@ -271,11 +271,12 @@ What changes what's on a map:
 | The specialist's answer | 24,000 tokens to group, 12,000 a brief | `GROUP_TOKENS`, `BRIEF_TOKENS` | Longer answers are cut off by the model. |
 | Restarts | 2 | `MOST_RESTARTS` | A stuck step begun again twice, then the map stops. |
 
-What's kept: 3 maps a website (`BUILDS_KEPT`), 2,400 pages a map (`MOST_MAP_PAGES`), 3,000 left-out searches a map
-(`LEFT_OUT_MOST`), 4,000 links shown on a key topic's chart (`MOST_TOPIC_LINKS`), 12 months on charts and 13 of cover
-(`CHART_MONTHS`, `COVER_MONTHS`).
+What's kept: 3 maps a website (`BUILDS_KEPT`), 3,000 left-out searches a key topic (`LEFT_OUT_MOST`), 12 months on
+charts and 13 of cover (`CHART_MONTHS`, `COVER_MONTHS`). A map's pages and links have no cap since 12 December 2026:
+`MOST_MAP_PAGES` (2,400) and `MOST_TOPIC_LINKS` (4,000) went when the reads were made to go a part at a time.
 
-How much at once, which changes nothing on the map: `RESULTS_AT_ONCE`, `SAVED_AT_ONCE`, `BRIEF_ASKS_AT_ONCE`,
+How much at once, which changes nothing on the map: `RESULTS_AT_ONCE`, `RESULTS_ASKED_AT_ONCE` (400 searches asked for
+Google's first page a piece, added 12 December 2026), `SAVED_AT_ONCE`,
 `SORTED_A_PART`, `READ_STEP_MS`, `RESULTS_LOOK_MS`, `WATCH_MS`.
 
 His: $50 a first map, $15 a month (`FIRST_MAP_MOST_USD`, `MONTH_MAP_MOST_USD`).
@@ -295,10 +296,11 @@ in the code until then, and now have names.
 | The first maps | $3 a map, 80 searches a key topic, 24 pages, 8 searches a page, 2 minutes and 6,000 tokens an ask, an hour for figures | `MAP_MOST_USD`, `TOPIC_SEARCHES`, `PAGES_MOST`, `SEARCHES_MOST`, `ASK_MS`, `MAP_TOKENS`, `VOLUMES_LOOK_MS`, `VOLUMES_MOST_WAIT_MS` | The map before searches first, still in the code. |
 | Topics Compared read | 100 groups, 400 keywords a small topic | `TOPIC_GROUPS_READ`, `KEYWORDS_A_TOPIC` | For the first maps' asks. |
 | The eye on a map | 8 findings, 50 searches and 3 pages at least | `MOST`, `SEARCHES_LEAST`, `PAGES_LEAST` | What the eye says about a map. |
-| A removed website | 50 maps, 10 plans, 2,000 covers, 8,000 places | `PURGE_BUILDS`, `PURGE_PACE`, `PURGE_COVERS`, `PURGE_PLACES` | Deleted with it. A website with more than about 600 map pages kept 13 months would leave some places behind. |
+| A removed website | 50 maps, 10 plans | `PURGE_BUILDS`, `PURGE_PACE` | Deleted with it. Its covers, places and choices all go, 500 at a time (since 12 December 2026; `PURGE_COVERS` and `PURGE_PLACES` left some behind). |
 | Old covers and places | 50 and 20 at a time | `OLD_COVERS_AT_ONCE`, `OLD_PLACES_AT_ONCE` | Deleted past the months kept, as a map is saved. |
 | A dropped map | 500 rows at a time, until none are left | `DROP_AT_ONCE` | Changes nothing. |
 | The run's log | 20,000 characters of what was sent | `SENT_KEPT_CHARS` | What's kept of each DataForSEO ask. |
+| Jev's check on searches | 6 minutes a step, then it hands on; 12 named in the log | `JEV_STEP_MS`, `LOG_EXAMPLES` | Added 12 December 2026. Every search is still asked: a key topic's step hands on to itself until all are. The log names the 12 most searched Jev left out. |
 
 Not limits: prices (`FIRST_PAGE_USD`, `VOLUME_REQUEST_USD`), a day (`DAY_MS`), how a map's searches were chosen
 (`MAP_METHOD`), how much a page that sells and a case study count in cover (`SELLS_WEIGHT`, `CASE_WEIGHT`) and Hakken's
@@ -324,3 +326,148 @@ every level: each main page first in its first Sells group, each page's searches
 The spend caps are his: $50 a first map, $15 a month. Left: step 19, one key topic measured, then Ronins' whole map,
 read page by page, with the fixes that reading finds. Open questions 2 to 4 are built with the plan's choices (a floor
 of 10 a month, searches left out not shown, ideas every 90 days) and wait on his say.
+
+### The cleaning, 12 December 2026
+
+Anthony asked whether the two ways of starting a map were merged ("we were supposed to be merging them to do both"). They
+are: `seedsFor` starts from the key topic's own words and Search Console's searches, then Jev's small topics, method 3. It
+has never finished a map. Its only run, for all nine of Ronins' key topics on 11 December, was stopped by hand after
+buying ideas for AI, Branding and Ecommerce ($2.75, build `h18svjkg…`).
+
+What it handed the specialist was weak. Read again from the saved ideas, with nothing bought:
+
+- AI: "gimi ai", "gmni ai" and "chaude ai" at 1,000,000 a month each, misspellings Google gives Gemini's and Claude's
+  figure. Also "ai checker", "janitor ai" and home automation.
+- Branding: "rayban branding", "oreo branding" and "smirnoff branding", graphic design jobs and free logo makers.
+- Ecommerce: "pound shops online", "charity online shops", "shopify stock" and "is shopify down".
+
+Most of it comes from the one word starting searches: "ai", "automation", "branding", "shopify" and "online shops".
+
+Fixed in code the same day (Anthony: "Yes, fix it"), tested on the saved ideas:
+
+- A letter typed alone changes nothing: "logo design d" and "design logo s" are "logo design" at 14,800.
+- A plural in "ies" is the word: "graphic design agencies london" is "graphic design agency london" at 320.
+- A seed or a search the website is found for keeps its own wording when another way of writing it shares its figure.
+
+That merges 73 more repeats across the three key topics and lets other searches into the 500. Tried and taken out: two
+words two letters apart counted as one spelling. It caught "gimi ai", but also made "dublin" "dubai", "ikea" "nike" and
+"ai agent" "ai agency".
+
+The rest is a judgement code can't make: whether someone searching it could want a page on the business's website.
+
+### Jev's check on each search, 12 December 2026
+
+Built the same day (Anthony: "Yes, build it"). Jev now checks a key topic's searches before the specialist gets its 500.
+It's asked "Is this search for the business's work?" (`insights.map-search`, in Admin → Decisions). The seeds and the
+searches the website is found for aren't asked about. A no leaves a search out, with Jev's reason. Where Jev isn't sure,
+its likeliest answer counts. Its key topic sort works the same way, as nobody is asked in the middle of a map. Where Jev
+can't be reached, a search is kept. With the check off, nothing is asked.
+
+Jev's answers are kept with the map (`insightMapFits`). The next map of the website asks only about new searches. A change
+to the key topic, the question's words or what the business does asks again. A step asks for 6 minutes, then hands on
+(`JEV_STEP_MS`). `topicalMapsFullRun:cleanAgainInternal` cleans a key topic again from the ideas already bought. It asks
+Jev and buys nothing. That's how the three below were tried.
+
+Tried on the map stopped on 11 December, from the searches already bought: 2,636 searches asked, $0.068.
+
+| Key topic | Asked | Left out by Jev | Not sure, left out | The 500 |
+|---|---|---|---|---|
+| AI | 1,276 | 350 | 209 | 115 changed. Out: "gimi ai", "gemini ai", "claude ai", "janitor ai", "liverpool ai", home automation, software testing. In: "what is ai automation", "ai consulting services", "ai chatbots for website". |
+| Branding | 915 | 251 | 136 | 158 changed. Out: "rayban branding", "oreo branding", graphic design jobs, courses, free logo makers. In: "how much does logo design cost", "brand audit", "graphic design agency". |
+| Ecommerce | 445 | 166 | 67 | 465 became 291, as its ideas ran out. Out: "pound shops online", "shopify share value", "is shopify down", flower and clothes shops. |
+
+Some weak ones are still in, as Jev said yes. AI keeps "copilot ai", "humanize ai" and "ai check". Branding keeps "how to
+design own logo". Some good ones went, as Jev leaned no. They include "graphic design agency manchester" (0.38) and
+"woocommerce agency birmingham" (0.48). Should an agency in another town be on Ronins' map? Anthony, 12 December 2026:
+"Leave them out". Jev's question stays as it is, and nothing was asked again.
+
+### No advice in the map, 12 December 2026
+
+Anthony: "we are NOT fuckgin doing this", then "this is on demand through teh eyey". The full map no longer writes a brief
+for any page. After reading the website's pages it goes straight to the links, the plan and the cover. A map stopped at
+the old brief step finishes without one. The eye will give a page's advice when it's pressed
+(`advice-in-ask-hakken-2026-12-12.md`). Old briefs on maps already made still show until that plan takes them off.
+
+What the full map of Ronins' nine key topics should cost now, from what Mobile apps' finished map spent:
+
+| Part | Mobile apps, 11 December | Ronins' nine now |
+|---|---|---|
+| Searches bought | $0.49 for 15 starting searches | Up to $4.80. AI, Branding, Ecommerce and Mobile apps are held, so 5 key topics of up to 30 each. |
+| The specialist making the map | $0.35 | About $4, for 500 searches a key topic |
+| Google's first pages | $0.12 | About $2 |
+| Jev | Under a cent | About 20 cents |
+| Advice | $0.36 | None |
+| In all | $1.31 | About $11 |
+
+### A cheaper model for the specialist, tried, 12 December 2026
+
+The specialist making the map uses Gemini 4 Neon. Gemini 4 Hydrogen costs about half as much. It was asked for Mobile apps'
+map from the same 300 searches Neon had on 11 December. Nothing was bought or saved to the map. The two tries cost 19
+cents in all.
+
+| | Neon, Low thinking | Hydrogen, Low | Hydrogen, Medium |
+|---|---|---|---|
+| Cost of the ask | $0.19 | $0.06 | $0.13 |
+| Pages | 14 | 16 | 18 |
+| Web app searches on the map | 0 | 34 | 0 |
+| Reasons too hard to read | 0 | 15 | 3 |
+| Pages that share no search with Google's top 10 | 11 | 13 | 11 |
+
+On Low, Hydrogen put a web apps page on the Mobile apps map. On Medium it split "How to build a mobile app" into five
+small guides of one or two searches each. With the asks sent back, it would save under $1 on Ronins' nine key topics.
+
+Anthony: "Keep Neon". The specialist stays on Gemini 4 Neon.
+
+### The first full map, 12 December 2026
+
+Anthony said "do it", and Ronins' map of all nine key topics was made from 09:44 to 11:40. It cost $9.65: $3.92 for the
+searches, $3.87 for the specialist's grouping and $1.85 for Google's first pages. It has 227 pages: 12 Ronins has, 57 to
+improve and 158 to write. The specialist's limit was raised to $12 for the run, and put back to $3 after it.
+
+Google's first page came for 2,575 of the 3,141 searches within the hour the map waits, so the map went on without the
+rest. The wait wrote nothing to the run log, and the hourly sweep closes a run silent for 20 minutes, so the run was
+closed at 11:36. The check after it then couldn't ask the specialist. On every key topic, some pages had searches that
+share none of Google's top 10. They stay as the specialist first grouped them. Asking again for all nine would cost about
+$5 to $7, and waits for Anthony's go.
+
+Fixed the same day: each step of a map, a wait included, now marks its run as moving (`stepInternal`,
+`convex/topicalMaps.ts`), so a wait can't read as a dead run.
+
+The map's reads of up to 2,400 pages (`MOST_MAP_PAGES`), 3,000 searches left out (`LEFT_OUT_MOST`) and 4,000 links
+(`MOST_TOPIC_LINKS`) put 20 reads over 1,000 rows, past the count `src/analytics-read-drift.test.ts` allows (115). They
+came in with the full map (8f9de13c). Anthony: "Go", the same day, to reading them in smaller parts. Each now reads a part
+at a time as the database hands rows on, keeping only the fields it uses (`eachRow`, `dropEach`, `convex/topicalMaps.ts`).
+A page found by its key reads that one row (`mapPageOf`), and a page's links read only its own. Deleting goes 500 at a
+time. Nothing is cut short and no limit was added: the page and link caps went. The count is 114.
+
+### The key topic's own words go to Jev too, 12 December 2026
+
+The first paid press on the eye found Ronins' Shopify development agency page counting 201,000 searches a month for
+"shopify", which came from Ecommerce's own words ("Online shops, Shopify and WooCommerce"). Those words skipped Jev's
+check. Anthony: "Check them". Now Jev is asked about a key topic's name and the parts of what it covers, as about any
+other search (`ownWords`, `convex/utils/topicalMapsFull.ts`). The searches the website is found for still stay whatever
+Jev says.
+
+Asked on Ecommerce's saved searches the same day, changing nothing, Jev said yes to all four: "ecommerce" 0.94, "online
+shops" 0.91, "shopify" 0.84 and "woocommerce" 0.82. Someone typing "shopify" may want to learn what it is, which the
+"What is Shopify and how does it work" guide answers. So "shopify" stayed on. Anthony: "I don't think shopify is a target phrase for us alone".
+
+### A single name in what a key topic covers is never a search on its map, 12 December 2026
+
+Asking Jev a stricter question went too far: tried on Ecommerce's 449 searches, it said no to "shopify" (0.07) and
+"woocommerce" (0.08), but also to 47 searches about them, such as "what is shopify" (4,400 a month) and "is woocommerce
+free". The question was put back as it was. Instead a rule in code: a single word among what a key topic covers, such as
+"Shopify" in "Online shops, Shopify and WooCommerce", starts the topic's searches but is left off its map, saying "It's a
+product's name on its own. People searching it want the product, not this business." (`bareNames`, `BARE_NAME`). The key topic's own name is never
+one. Searches about the name stay: tried on Ecommerce, "shopify" and "woocommerce" were left off, and "what is shopify",
+"shopify or woocommerce", "woocommerce agency" stayed.
+
+A key topic that hasn't changed is carried on to the next map without being made again, so the rule is applied to the
+carried pages too (`carriedTopicInternal`): the name comes off its page, is listed as left out, and the page's most searched
+search left becomes its main one, whose Google first page sets its status as usual. A page the rule would empty is made
+again. On Ronins' next map the Shopify development agency page loses "shopify" (201,000 a month) and WooCommerce
+development agency loses "woocommerce" (6,600). Today's map is unchanged: both were those pages' main searches, so their
+status came from them.
+
+Trying it cost a few cents of Jev's answers: the stricter question was asked of 449 searches, and with the old question
+back all 447 were asked again, as Jev's newest answer to each was the stricter one's.

@@ -3,7 +3,7 @@ import { isBusy, samePage } from "./topicalAuthority";
 
 /**
  * The Topical Authority specialist's shared checks. Its topic map, advice and briefs went with the topic pages on 9
- * December 2026; What to do for a group is tested in `topicGroupAdvice.test.ts`.
+ * December 2026; a key topic's What to do, written when the eye is pressed, is tested in `topicTeamAdvice.test.ts`.
  */
 
 describe("a page's address", () => {

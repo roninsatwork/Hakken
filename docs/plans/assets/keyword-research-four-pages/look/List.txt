@@ -9,15 +9,14 @@ notice (info)
 figures
   figure: Keywords
   figure: Search volume
-  figure: Worth a new page
-  figure: Improve your page
-table: Tick every keyword | Keyword | Volume | KD | Position | Page | Worth it
+  figure: Not in the top #
+  figure: #th to #th
+table: Tick every keyword | Keyword | Volume | KD | Position | Page
   table-bar
     primary-action: Tick keywords to track them
     download: Download CSV
   table-controls
     search: Find a keyword…
-    filter: Worth it
     filter: Tracked
   checkbox: Tick every keyword
   table-footer

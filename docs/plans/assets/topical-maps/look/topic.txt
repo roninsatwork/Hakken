@@ -10,7 +10,7 @@ figures
   figure: To write →
   figure: Changed by you →
 chart-card: How much of Mobile apps you cover
-settings-card: What to do first
+map-pages
 chart-card: The map
 table: Page | Kind | Status | Searches | Your plan
   table-bar: Every page on the map

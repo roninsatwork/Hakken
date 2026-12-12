@@ -131,6 +131,9 @@ describe('Provider Classification Drift', () => {
       'docs/plans/active/insights-seo-report-plan-2026-12-07.md',
       'src/test/fixtures/roninsSeoReport.json',
       'src/test/fixtures/seoReportStandIn.json',
+      // The full Topical Map's plan names real searches about AI assistants that were left out or kept, and records
+      // Anthony's choice of the model the specialist runs on (topical-maps-full-map-plan-2026-12-11.md).
+      'docs/plans/active/topical-maps-full-map-plan-2026-12-11.md',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);
@@ -338,6 +341,8 @@ describe('Provider Classification Drift', () => {
       'docs/product/ai-visibility-landscape-sept-2026.md',
       'src/app/(dashboard)/admin/ai/costs/_components/AICostCharts.test.tsx',
       'src/provider-classification-drift.test.ts',
+      // A topical map's searches, saved as they were bought: "custom gpt development" is a search, not a model.
+      'src/test/fixtures/standInMapHome.json',
     ]);
 
     const providerModelLiteral = /\b(?:gemini-[a-z0-9.-]+|text-embedding-\d(?:-[a-z]+)?|gpt-[a-z0-9.-]+|claude-[a-z0-9.-]+)\b/;

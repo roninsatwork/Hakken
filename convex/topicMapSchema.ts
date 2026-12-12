@@ -309,8 +309,9 @@ export const topicMapTables = {
 
   /**
    * What to do for one group of topics, such as Web design (Anthony, 9 December 2026: the groups are the main topics).
-   * Since 10 December 2026 the monthly build saves `steps`, worded by code from the pages themselves
-   * (`utils/topicStepWork.ts`). `advice` and what goes with it are from builds before that, when the specialist wrote it.
+   * Since 12 December 2026 `steps` are written only when someone presses the eye (`seesAdviceActions.ts`). From 10 December the
+   * monthly build saved them, worded by code from the pages themselves. `advice` and what goes with it are from builds before
+   * that, when the specialist wrote it.
    */
   insightGroupAdvice: defineTable({
     buildId: v.id("insightTopicBuilds"),
@@ -330,7 +331,7 @@ export const topicMapTables = {
     /** The group whose step covers this one's page, as a page is in one step on the whole website: its What to do is shown as there. */
     stepsIn: v.optional(v.string()),
     /**
-     * A key topic's What to do while the rest are still being written (`topicTeamAdvice.teamStep`): `forRun` is the writing it's
+     * A key topic's What to do while the rest were still being written, until 12 December 2026: `forRun` is the writing it's
      * part of, and `runId` its own run, kept so that trying again never pays for an answer twice. Shown once every topic is done.
      */
     draft: v.optional(v.object({ forRun: v.id("agentRuns"), runId: v.id("agentRuns"), tries: v.number(), steps: v.optional(v.array(writtenStepValidator)), stand: v.optional(v.array(v.string())), failed: v.optional(v.string()) })),
@@ -451,8 +452,7 @@ export const topicMapTables = {
     checks: v.array(pageCheckValidator),
     taught: v.string(),
     at: v.number(),
-  })
-    .index("by_kind", ["kind"]),
+  }),
 
   /** Each keyword's topic in one build, or why it's left out. */
   insightTopicKeywords: defineTable({

@@ -5,6 +5,7 @@ import { linksAndKeywords } from "./visibilityLinks";
 import { VISIBILITY_LOCAL_OWN } from "./visibilityLocal";
 import { VISIBILITY_MARKET_OWN } from "./visibilityMarket";
 import { VISIBILITY_RADAR_OWN } from "./visibilityRadar";
+import { reviewFindings } from "./visibilityReview";
 
 /**
  * Visibility's pages with rules of their own (ask-hakken-every-chart-page-plan-2026-11-03.md, section 10), by the eye's key
@@ -21,4 +22,6 @@ export const VISIBILITY_OWN: Readonly<Record<string, { general: boolean; find: (
   ...VISIBILITY_LOCAL_OWN,
   ...VISIBILITY_RADAR_OWN,
   ...VISIBILITY_BANDS_AND_PAGES_OWN,
+  // A review's own page, given its eye on 12 December 2026 to write the reply when pressed (advice-in-ask-hakken-2026-12-12.md).
+  "visibility.review": { general: false, find: reviewFindings },
 };

@@ -35,8 +35,9 @@ import { bareHost, byWebsiteInTurn, inReadBatches } from "./utils/topicMapBatche
  *
  * Steps, each handing on to the next, because a Convex action stops at ten minutes: `buildTopicMap` reads, sorts by
  * the rules and saves; `placeStep` asks Jev about the doubtful keywords, a few minutes a step; `landStep` checks where
- * the tracked websites' pages land; `finishStep` puts the topics into groups, saves their figures and hands on to each
- * group's What to do (`topicAdviceRun.ts`). `topicMap.watchBuild` begins again a step that stops without handing on.
+ * the tracked websites' pages land; `finishStep` puts the topics into groups, saves their figures and hands on to the
+ * last step, which finishes the build (`topicAdviceRun.ts`): What to do is written only when the eye is pressed.
+ * `topicMap.watchBuild` begins again a step that stops without handing on.
  * The steps that planned, read and measured each topic for its own page went with the topic pages on 9 December 2026.
  */
 
@@ -519,8 +520,8 @@ export const finishStep = internalAction({
       const summary = `${counts.topics} topics in ${counts.groups} groups from ${counts.keywords} keywords: ${counts.byPages} placed by the rules, ${counts.byAi} by Jev, ${counts.brand} brand searches and ${counts.unrelated} unrelated left out.`;
       await line("Topics saved", summary);
       await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId: args.buildId, counts });
-      // Each group's What to do comes next. A topic has no page of its own since 9 December 2026, so nothing is
-      // planned, read or measured for one.
+      // The last step finishes the build, writing no What to do: the eye writes it when it's pressed (12 December 2026).
+      // A topic has no page of its own since 9 December 2026, so nothing is planned, read or measured for one.
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: "ADVISE" });
       await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };
@@ -611,7 +612,7 @@ export const fillScreenFigures = internalAction({
 /**
  * A build woken at a step taken out on 9 December 2026 (Anthony: "remove the detail pages for the sub topics down"):
  * each measured topic's plan, page reads and five parts fed only a topic's own page, which went that day. It hands on
- * to each group's What to do, as `finishStep` now does, and buys nothing.
+ * to the last step, as `finishStep` now does, and buys nothing.
  */
 async function toAdvice(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">): Promise<Result> {
   const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId });

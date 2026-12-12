@@ -22,8 +22,11 @@ import { readRepoFile, relativePath, repoRoot, walkFiles } from "./test/driftUti
  * landing page's own screen (7) on 2026-10-14: every page opens the page's
  * own screen (landing-pages-flow-plan.md LF8). Connection (11) and Choose
  * what counts (14) lost theirs on 2026-10-31: connection pages carry no box
- * (Anthony; sees-every-page-plan-2026-10-31.md). Your websites (1), Tracking
- * health (10) and a check's own screen lost theirs on 2026-11-04 (`NO_BOX`).
+ * (Anthony; sees-every-page-plan-2026-10-31.md). Your websites (1) lost its
+ * box on 2026-11-04 (`NO_BOX`). Tracking health (10) and a check's own screen
+ * lost theirs the same day and have their eye again since 2026-12-12: the fixed
+ * "How it gets fixed" line came off, and the eye says what to do when pressed
+ * (advice-in-ask-hakken-2026-12-12.md).
  */
 const ANALYTICS = "src/app/(dashboard)/app/analytics";
 
@@ -42,17 +45,17 @@ const ANALYTICS_SCREENS = [
   `${ANALYTICS}/[siteId]/live/page.tsx`, // 14 · Live
   // 22 · Events is part of Conversions (ga-conversions-visitors-plan.md CV1): its old address forwards there.
   `${ANALYTICS}/[siteId]/conversions/page.tsx`, // 9 · Conversions, with every event, and 16 · Nothing counted yet
+  `${ANALYTICS}/[siteId]/tracking-health/page.tsx`, // 10 · Tracking health
+  `${ANALYTICS}/[siteId]/tracking-health/check/page.tsx`, // A tracking health check's own screen
   `${ANALYTICS}/_components/AnalyticsNotices.tsx`, // 12 · Not connected yet, on every page until connected
 ];
 
 /**
  * Screens that show no one website's own figures, and so carry no box (Anthony, 2026-11-03: "We dont need the eye on
- * non website data related pages", then "Agree"): the websites list, Tracking health and a check's own screen.
+ * non website data related pages", then "Agree"): the websites list.
  */
 const NO_BOX = [
   `${ANALYTICS}/page.tsx`, // 1 · Your websites
-  `${ANALYTICS}/[siteId]/tracking-health/page.tsx`, // 10 · Tracking health
-  `${ANALYTICS}/[siteId]/tracking-health/check/page.tsx`, // A tracking health check's own screen
 ];
 
 const seenWords = (messages: typeof en) => (messages.googleAnalytics as unknown as { seen?: Record<string, unknown> }).seen ?? {};

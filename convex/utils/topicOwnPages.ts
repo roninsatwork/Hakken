@@ -142,38 +142,6 @@ export function ownForTopic(index: OwnPageIndex, keywords: readonly { keyword: s
   return { pages: near.slice(0, NEAR_PAGES).map(({ page, same }) => ({ page: page.page, ...(page.title ? { title: page.title } : {}), same })), products: products.size, mayBeNew: !index.shop || products.size >= PRODUCTS_SELL };
 }
 
-/** Pages of the website the writer may choose from or link to in one group, at most: about 1,500 tokens of addresses. */
-export const GROUP_CHOICES = 80;
-
-/** Enough to put every page of the group's own section before one elsewhere that shares only a common word. */
-const SECTION_WEIGHS = 2;
-
-/**
- * The website's range and service pages for one group's What to do, the nearest its picked topics first. An agency has
- * fewer than 80, so it's all of them; a shop's are those sharing words with the topics, then the rest of `section`, the
- * part of the website the group is. Four near pages weren't enough: "branding company" shares no word with
- * "/brand-design-agency/", and "thumb turn lock" is sold at "/turn-release.html".
- */
-export function choicesFor(index: OwnPageIndex, topics: readonly (readonly { keyword: string; volume: number }[])[], section: string | null, most = GROUP_CHOICES): string[] {
-  const searches = topics.map((keywords) => {
-    const top = [...keywords].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, SEARCHES_COMPARED);
-    return top.map((row) => ({ words: pageWords(row.keyword), volume: Math.max(row.volume, 1) })).filter((row) => row.words.length > 0);
-  });
-  // A word on few of the website's range pages says more than one on most of them.
-  const held = new Map<string, number>();
-  const ranges = index.pages.filter((each) => each.range);
-  for (const each of ranges) for (const word of new Set(each.phrases.flat())) held.set(word, (held.get(word) ?? 0) + 1);
-  const tells = (word: string) => Math.log(1 + ranges.length / (held.get(word) ?? ranges.length));
-  return ranges.map(({ page, phrases }) => {
-    const words = new Set(phrases.flat());
-    const near = Math.max(0, ...searches.map((rows) => {
-      const total = rows.reduce((sum, row) => sum + row.volume, 0);
-      return total ? rows.reduce((sum, row) => sum + row.volume * row.words.filter((word) => words.has(word)).reduce((all, word) => all + tells(word), 0) / row.words.length, 0) / total : 0;
-    }));
-    return { page, score: near + (section !== null && barePage(page.page).split("/")[1] === section ? SECTION_WEIGHS : 0) };
-  }).sort((a, b) => b.score - a.score || b.page.clicks - a.page.clicks || a.page.page.localeCompare(b.page.page)).slice(0, most).map((each) => each.page.page);
-}
-
 /** A range page ranks for this many of a topic's keywords at least, and a quarter of them, to show the business sells it. */
 export const RANKED_SELLS = 3;
 

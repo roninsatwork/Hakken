@@ -448,7 +448,6 @@ describe("a company's Local links are read only through its own hold", () => {
     ["siteLocalListings.ts", new Set(["by_pull"])],
     ["localReviews.ts", new Set(["by_listing"])],
     ["reviewJudging.ts", new Set(["by_listing"])],
-    ["reviewReplies.ts", new Set(["by_listing"])],
   ]);
 
   test.each(PRIVATE)("%s names the hold it belongs to", (table) => {

@@ -104,9 +104,6 @@ export function standingsOf(row: KeyRow): Standing[] {
   return out.length ? out : ["rest"];
 }
 
-export type Todo = "add" | "lift" | "keep";
-export const todoOf = (row: KeyRow): Todo => (row.you === null ? "add" : row.you > 3 ? "lift" : "keep");
-export const TODO_TONE = { add: "warning", lift: "info", keep: "success" } as const;
 
 /** The value something has most often among some rows, and how often: the first met wins a tie. */
 export function mostOften<T>(rows: readonly T[], key: (row: T) => string | null): { value: string; count: number } | null {

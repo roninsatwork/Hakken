@@ -67,3 +67,9 @@ That later step is a large build of its own and needs the words on pages collect
   don't know yet. I want to build this in layers and I need to see the pages before we go much further." So the first
   layer uses only what Hakken has, and this waits until he has seen the pages drawn.
 - How a page's plan and its eye share one voice.
+
+## Advice only through the eye, 12 December 2026
+
+Anthony: "what to do should never exist on the page, its an ask hakken task only", then "Just remove them from the all
+the pages and wire into the eye". Insights still sets the strategy, but no page shows it. The eye writes it when it's
+pressed, and keeps it. See `advice-in-ask-hakken-2026-12-12.md`.

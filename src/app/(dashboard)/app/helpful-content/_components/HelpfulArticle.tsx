@@ -35,27 +35,20 @@ const LINK = "underline decoration-foreground/25 underline-offset-4 transition-c
  */
 const WHOLE_ARTICLE = `${ARTICLE_TEXT} [&_h1]:mb-3 [&_h1]:mt-8 [&_h1]:text-[19px] [&_h2]:mb-3 [&_h2]:mt-8 [&_h2]:text-[17px] [&_h3]:mb-2 [&_h3]:mt-6 [&_h3]:text-[15px] [&_p]:mb-4 [&_li]:text-foreground/90 [&_ol]:mb-4 [&_ul]:mb-4 [&_blockquote]:not-italic [&_blockquote]:text-foreground/80`;
 
-/** Hakken's summary and what it means for the reader. On the article's own page the summary is its TL;DR (Anthony, 2026-12-06). */
+/**
+ * Hakken's summary. On the article's own page the summary is its TL;DR (Anthony, 2026-12-06). What it means for the reader
+ * came off on 12 December 2026: the eye on the article's page writes it for their own website when it's pressed
+ * (advice-in-ask-hakken-2026-12-12.md, question 5).
+ */
 function HelpfulSummary({ article, tldr = false }: { article: Article; tldr?: boolean }) {
   const t = useTranslations("learn.helpful");
-  const tStory = useTranslations("news.story");
   const summary = <p className="text-[16.5px] leading-relaxed text-foreground/85">{article.summary}</p>;
-  return (
-    <>
-      {tldr ? (
-        <div data-part="tldr" className="flex flex-col gap-1.5">
-          <p className={LIST_HEADING}>{t("tldr")}</p>
-          {summary}
-        </div>
-      ) : summary}
-      {article.meaning ? (
-        <div className="flex flex-col gap-1.5">
-          <p className={LIST_HEADING}>{tStory("meaning")}</p>
-          <p className="text-[14px] leading-relaxed text-foreground/85">{article.meaning}</p>
-        </div>
-      ) : null}
-    </>
-  );
+  return tldr ? (
+    <div data-part="tldr" className="flex flex-col gap-1.5">
+      <p className={LIST_HEADING}>{t("tldr")}</p>
+      {summary}
+    </div>
+  ) : summary;
 }
 
 /** Its facts: published, length and reading time, the original's language and topic; with the credit first on its own page. */
@@ -106,8 +99,8 @@ export function AskAboutArticle({ article, className = "" }: { article: Article;
 /**
  * What a Helpful content article says, below its headline on a front page —
  * Helpful content's lead and News's (insights-helpful-content-plan.md, IH5,
- * IH8): Hakken's summary, what it means for the reader, its facts, the
- * original on its own site in a new tab, and Ask Hakken about it.
+ * IH8): Hakken's summary, its facts, the original on its own site in a new
+ * tab, and Ask Hakken about it.
  */
 export function HelpfulBody({ article }: { article: Article }) {
   return (
@@ -126,7 +119,7 @@ export function HelpfulBody({ article }: { article: Article }) {
  * An article on its own page (Anthony, 2026-12-06: "i want to show the proper
  * article so users can learn - we have a credit to the article and the
  * author"; docs/plans/active/helpful-content-whole-article-2026-12-06.md):
- * the TL;DR, what it means, the credit with the way to the original, then the
+ * the TL;DR, the credit with the way to the original, then the
  * article's text alone in Hakken's layout, under a rule so Hakken's words and
  * the author's never run together. The server sends it without pictures or
  * links (`readerArticleText`).

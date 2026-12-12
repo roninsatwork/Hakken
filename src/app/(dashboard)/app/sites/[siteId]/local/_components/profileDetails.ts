@@ -77,17 +77,18 @@ export function useDetailWords(): (row: DetailRow) => { detail: string; shows: s
     const check = (() => {
       if (row.verdict === "UNKNOWN") return t("notReadYet");
       if (row.verdict === "GOOD") return row.detail === "CATEGORY" && row.other ? t("sameAsTop") : t("good");
+      // What was found, never what to do: that's the eye's, when it's pressed (advice-in-ask-hakken-2026-12-12.md).
       switch (row.detail) {
-        case "CLAIMED": return t("claimIt");
-        case "CATEGORY": return row.text && row.other ? t("topIs", { category: row.other }) : t("addOne");
-        case "OTHER_CATEGORIES": return t("addMore");
-        case "ADDRESS": return row.text ? t("addPhone") : t("addAddress");
-        case "WEBSITE": return row.text ? t("pointsElsewhere") : t("addWebsite");
-        case "HOURS": return t("addHours");
-        case "SERVICES": return row.count ? t("addPrices") : t("addServices");
+        case "CLAIMED": return t("notClaimed");
+        case "CATEGORY": return row.text && row.other ? t("topIs", { category: row.other }) : t("missing");
+        case "OTHER_CATEGORIES": return t("missing");
+        case "ADDRESS": return row.text ? t("noPhone") : t("noAddress");
+        case "WEBSITE": return row.text ? t("pointsElsewhere") : t("noWebsite");
+        case "HOURS": return t("noHours");
+        case "SERVICES": return row.count ? t("noPrices") : t("noServices");
         case "PHOTOS": return t("fewerThanRivals");
-        case "REPLIES": return t("answerMore");
-        default: return t("addOne");
+        case "REPLIES": return t("someNotAnswered");
+        default: return t("missing");
       }
     })();
     return { detail, shows, check };

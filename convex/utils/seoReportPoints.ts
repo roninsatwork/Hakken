@@ -22,11 +22,9 @@ export type ReportPoint = {
   group: PointGroup;
   /** What the report shows, in whole plain sentences. Shown as it stands where the agent's own words fail the checks. */
   says: string;
-  /** What to do about it, where the report says where to work. */
-  next?: string;
   /** The page it is about, which the agent names as people say it. */
   page?: string;
-  /** Where Jev put it among those picked, 0 the highest: the summary's steps are the highest points' own. */
+  /** Where Jev put it among those picked, 0 the highest. */
   rank?: number;
 };
 
@@ -83,17 +81,10 @@ const sameSearch = (a: string, b: string) => {
 
 /** Audit problems whose own words an owner wouldn't follow, said for them: the problem first, then what to do. */
 const PLAINER: Record<string, string> = {
-  canonical_to_redirect: "These pages tell Google their main address is one that has moved. Change it to the address it moved to.",
-  canonical_to_broken: "These pages tell Google their main address is a page that doesn't work. Change it to a page that loads.",
-  canonical_chain: "These pages tell Google their main address is a page that names another one. Change it to the last page.",
-  recursive_canonical: "These pages name each other as the main one, so Google can't tell which to show. Choose one and point the others at it.",
-};
-
-/** What to do about pages Google left out, where the reason says: the audit's own words for the same fault. */
-const REASON_STEPS: Record<string, string> = {
-  notFound: "Bring back each page that has gone, or send people on to the page that replaced it.",
-  serverError: "Ask whoever runs the website to fix the pages that broke when Google asked for them.",
-  redirectError: "Point each link that goes round in a loop at a page that loads.",
+  canonical_to_redirect: "These pages tell Google their main address is one that has moved.",
+  canonical_to_broken: "These pages tell Google their main address is a page that doesn't work.",
+  canonical_chain: "These pages tell Google their main address is a page that names another one.",
+  recursive_canonical: "These pages name each other as the main one, so Google can't tell which to show.",
 };
 
 /** Google Analytics' own channel names in plain words. A channel not here, such as paid adverts, isn't the report's job. */
@@ -137,7 +128,7 @@ export function openingOf(body: SeoReportBody): string {
 /** Everything the report could say, the likeliest to matter first in each group. */
 export function reportPoints(body: SeoReportBody, rows: PointRows, updates: readonly PointUpdate[]): ReportPoint[] {
   const points: ReportPoint[] = [];
-  const add = (group: PointGroup, says: string, more: { next?: string; page?: string } = {}) => points.push({ id: `p${points.length + 1}`, group, says, ...more });
+  const add = (group: PointGroup, says: string, more: { page?: string } = {}) => points.push({ id: `p${points.length + 1}`, group, says, ...more });
 
   if (body.leads.conversions.before !== null) {
     rows.channels
@@ -153,7 +144,6 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
     const fell = row.clicks < row.before;
     add("pages", `Your ${tracked.has(row.page) ? "tracked " : ""}${name} got ${row.clicks ? count(row.clicks, "Google click", "Google clicks") : "no Google clicks"}, ${fell ? "down" : "up"} from ${n(row.before)} in the 30 days before.`, {
       page: row.page,
-      ...(fell ? { next: `Look at your ${name} to see why it lost clicks, then work on winning them back.` } : {}),
     });
   };
   const moves = [...new Map([...rows.pages, ...rows.trackedPages].map((row) => [row.page, row])).values()].filter((row) => Math.abs(row.clicks - row.before) >= PAGE_MOVE);
@@ -175,7 +165,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
   for (const row of rows.quickWins) if (chances.length < MOST_A_LIST && row.shown >= SHOWN_ENOUGH && !chances.some((held) => sameSearch(held.keyword, row.keyword))) chances.push(row);
   chances.forEach((row) => {
     const search = quoted(row.keyword);
-    add("searches", `Google showed you ${n(row.shown)} times for ${search}, at about number ${n(row.position)}. That brought ${row.clicks ? count(row.clicks, "click", "clicks") : "no clicks"}.`, { next: `Work on your page for ${search}, to move it towards Google's top three.` });
+    add("searches", `Google showed you ${n(row.shown)} times for ${search}, at about number ${n(row.position)}. That brought ${row.clicks ? count(row.clicks, "click", "clicks") : "no clicks"}.`);
   });
 
   for (const update of updates) {
@@ -197,7 +187,7 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
     const many = body.aiAnswers.questions;
     add("ai", `At the newest check, AI assistants named you for ${now === 0 ? "none" : now === many ? "all" : n(now)} of your ${n(many)} questions.${against}`);
     rows.questions.filter((row) => row.named === 0 && row.asked > 0).slice(0, MOST_A_LIST).forEach((row) => {
-      add("ai", `No AI assistant named you when asked ${quoted(row.question)}.`, { next: `Make sure a page on your website answers ${quoted(row.question)}.` });
+      add("ai", `No AI assistant named you when asked ${quoted(row.question)}.`);
     });
   }
 
@@ -225,16 +215,16 @@ export function reportPoints(body: SeoReportBody, rows: PointRows, updates: read
       add("audit", `Your website health score is ${n(score.now)} out of 100${against}.`);
     }
     rows.problems.filter((row) => row.pages > 1).sort((a, b) => a.severity - b.severity || b.pages - a.pages).slice(0, MOST_A_LIST).forEach((row) => {
-      const [first, ...rest] = (PLAINER[row.problem] ?? row.explain).split(/(?<=[.!?])\s+/);
+      const [first] = (PLAINER[row.problem] ?? row.explain).split(/(?<=[.!?])\s+/);
       // "These pages have no title." reads "The newest audit found that 4 pages have no title."
       const found = first.replace(/\bthese pages\b/i, `${n(row.pages)} pages`);
-      add("audit", `The newest audit found that ${found[0].toLowerCase()}${found.slice(1)}`, rest.length ? { next: rest.join(" ") } : {});
+      add("audit", `The newest audit found that ${found[0].toLowerCase()}${found.slice(1)}`);
     });
   }
   rows.reasons
     .flatMap((row) => { const reason = reasonOf(row.reason); return reason && (reason.kind === "error" || reason.kind === "notChosen") && row.pages >= PAGE_MOVE ? [{ ...row, key: reason.key, means: reason.means }] : []; })
     .sort((a, b) => b.pages - a.pages).slice(0, MOST_A_LIST)
-    .forEach((row) => add("audit", row.key === "notFound" ? `${n(row.pages)} pages have gone, so Google has left them out. People who click them see an error.` : `Google has left ${n(row.pages)} pages out of its results for one reason. ${row.means}`, REASON_STEPS[row.key] ? { next: REASON_STEPS[row.key] } : {}));
+    .forEach((row) => add("audit", row.key === "notFound" ? `${n(row.pages)} pages have gone, so Google has left them out. People who click them see an error.` : `Google has left ${n(row.pages)} pages out of its results for one reason. ${row.means}`));
 
   if (body.reading) {
     const broke = body.reading.broke.now;

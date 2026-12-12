@@ -38,13 +38,16 @@ export function researchStartSees(
   return seen(says, steps);
 }
 
-/** Keyword research → a lookup's Overview: how often it is searched and how hard, where the website stands, and the verdict. */
+/**
+ * Keyword research → a lookup's Overview: how often it is searched and how hard, where the website stands, and who is
+ * first. Never what to do about it: that is the eye's to say when pressed (advice-in-ask-hakken-2026-12-12.md).
+ */
 export function lookupSees(lookup: {
   lookupId: string;
   state: string;
   overview: { volume: number | null; difficulty: number | null } | null;
   topResult: { domain: string; visits: number | null } | null;
-  forWebsite: { host: string; position: number | null; notInTop100: boolean; verdict: string | null } | null;
+  forWebsite: { host: string; position: number | null; notInTop100: boolean } | null;
 }): Seen {
   if (!lookup.overview) return seen([{ code: lookup.state === "WAITING" ? "waiting" : "none" }]);
   const site = lookup.forWebsite;
@@ -53,7 +56,7 @@ export function lookupSees(lookup: {
     !site ? null
     : site.notInTop100 || site.position === null ? { code: "youDont", text: site.host }
     : { code: site.position <= PAGE_ONE ? "youRank" : "youRankLow", text: site.host, a: site.position },
-    site?.verdict ? { code: `verdict.${site.verdict}` } : lookup.topResult ? { code: "top", text: lookup.topResult.domain, a: lookup.topResult.visits ?? 0 } : null,
+    lookup.topResult ? { code: "top", text: lookup.topResult.domain, a: lookup.topResult.visits ?? 0 } : null,
   ];
   const steps: SeenStep[] = [
     { code: "seeIdeas", link: "keywordIdeas", to: lookupAt(lookup.lookupId, "/ideas?kind=terms") },

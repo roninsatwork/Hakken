@@ -110,6 +110,8 @@ describe("the outbox", () => {
     expect(sent[1].body.subject).toMatch(/^Questa settimana nella ricerca, da /);
     expect(sent[0].body.text).toContain("Google changes local results");
     expect(sent[0].body.text).toContain("A quiet week, with one change to local results.");
+    // A story's summary only: what it means is written for each reader's own website, by the eye (12 December 2026).
+    expect(sent[0].body.text).not.toContain("Check your Business Profile.");
     // The way to stop: a link in the email, and the headers bulk senders must carry.
     const token = await t.run(async (ctx) => (await ctx.db.query("readerPreferences").withIndex("by_user", (q) => q.eq("userId", anna)).first())!.unsubscribeToken);
     expect(sent[0].body.text).toContain(`/unsubscribe?token=${token}`);

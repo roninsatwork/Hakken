@@ -8,7 +8,6 @@ import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/Dat
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_COMPARATOR_GREY, CHART_ENGAGEMENT_RAMP } from "@/src/ui/components/charts/chartPalette";
 import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
@@ -17,8 +16,8 @@ import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSit
 import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { HeadingHint, NAME_COLUMN, NARROW, fmt, mono, plainName, quietDash } from "../TopicCells";
-import { BANDS, STANDINGS, TODO_TONE, bandOf, standingsOf, todoOf, type Band, type KeyRow, type Standing } from "./detailData";
+import { HeadingHint, NARROW, fmt, mono, plainName, quietDash } from "../TopicCells";
+import { BANDS, STANDINGS, bandOf, standingsOf, type Band, type KeyRow, type Standing } from "./detailData";
 
 /**
  * The parts Topical Authority's detail screens share, as the Topics canvas drew them (`main.tsx.txt`): the places
@@ -129,8 +128,6 @@ type TopicKeywordsProps = {
   title: string;
   links: KeywordLinks;
   filtered?: boolean;
-  /** The last column: what to do, or the page the tracked website in the best place ranks with. */
-  last?: "page" | "todo";
   id?: string;
 };
 
@@ -152,7 +149,7 @@ export function KeywordsScreen({ header, children, keywords }: { header: Compone
  * A topic's keywords, shared by its keywords pages and your page's. Where you stand on each: two of your
  * pages compete for it, a near miss, missing, or the rest you rank for. A keyword shows while any of its own is ticked.
  */
-function TopicKeywords({ list, title, links, filtered = true, last = "page", id }: TopicKeywordsProps) {
+function TopicKeywords({ list, title, links, filtered = true, id }: TopicKeywordsProps) {
   const t = useTranslations("insights.topics.detail.table");
   const present = STANDINGS.filter((standing) => list.some((row) => standingsOf(row).includes(standing)));
   const [shown, setShown] = useState<Standing[]>(present);
@@ -161,9 +158,8 @@ function TopicKeywords({ list, title, links, filtered = true, last = "page", id 
   const rows = list.filter((row) => (!filtered || standingsOf(row).some((standing) => shown.includes(standing))) && (!matches || matches(row.search)));
   const { rows: sorted, tableSort } = useSiteSortedList(rows, KEYWORD_SORTS, { opening: "volume", name: (row) => row.search });
   const pager = useSitePager(sorted);
-  const lastColumn: DataTableColumn<KeyRow> = last === "todo"
-    ? { key: "todo", header: head(t("todo"), t("todoHover")), className: NARROW, cell: (row) => { const todo = todoOf(row); return <StatusLabel tone={TODO_TONE[todo]}>{t(todo)}</StatusLabel>; } }
-    : { key: "page", header: head(t("theirPage"), t("theirPageHover")), className: "w-[26%] max-w-0", cell: (row) => { const href = links.leader(row); return row.leaderPage && href ? <PageLink href={href}>{row.leaderPage}</PageLink> : quietDash(t("noTracked")); } };
+  // The page the tracked website in the best place ranks with. Never what to do: that's the eye's (12 December 2026).
+  const lastColumn: DataTableColumn<KeyRow> = { key: "page", header: head(t("theirPage"), t("theirPageHover")), className: "w-[26%] max-w-0", cell: (row) => { const href = links.leader(row); return row.leaderPage && href ? <PageLink href={href}>{row.leaderPage}</PageLink> : quietDash(t("noTracked")); } };
   return (
     <div id={id}>
       <DataTable
@@ -178,7 +174,7 @@ function TopicKeywords({ list, title, links, filtered = true, last = "page", id 
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "keyword", header: head(t("keyword"), t("keywordHover")), sortable: true, className: last === "page" ? "w-[34%] max-w-0 min-w-[160px]" : NAME_COLUMN, cell: (row) => plainName(row.search) },
+          { key: "keyword", header: head(t("keyword"), t("keywordHover")), sortable: true, className: "w-[34%] max-w-0 min-w-[160px]", cell: (row) => plainName(row.search) },
           { key: "volume", header: head(t("volume"), t("volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
           { key: "you", header: head(t("you"), t("youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.you === null ? "–" : String(row.you), row.you === null) },
           { key: "best", header: head(t("best"), t("bestHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.leaderPosition === null ? "–" : String(row.leaderPosition), row.leaderPosition === null) },

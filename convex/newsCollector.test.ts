@@ -81,7 +81,7 @@ describe("the News Collector", () => {
     generate.mockReset().mockImplementation(async (args: { contents: Array<{ text: string }> }) => {
       const asked = JSON.parse(args.contents[0].text) as { title: string };
       return {
-        text: JSON.stringify({ title: asked.title, summary: `In short: ${asked.title}.`, meaning: "Check your rankings." }),
+        text: JSON.stringify({ title: asked.title, summary: `In short: ${asked.title}.` }),
         inputTokens: 1_000,
         outputTokens: 200,
       };
@@ -109,11 +109,13 @@ describe("the News Collector", () => {
     expect(finished?.finalOutput).toMatch(/^Added 2 items to News and spent \$/);
     const saved = (await items(t)).sort((one, other) => other.publishedAt - one.publishedAt);
     expect(saved.map((item) => [item.titleEn, item.summaryEn, item.meaningEn, item.url, item.kind, item.sourceName])).toEqual([
-      ["Post newest-post", "In short: Post newest-post.", "Check your rankings.", "https://blog.example/news/newest-post", "WEBSITE", "The Blog"],
-      ["Post older-post", "In short: Post older-post.", "Check your rankings.", "https://blog.example/news/older-post", "WEBSITE", "The Blog"],
+      ["Post newest-post", "In short: Post newest-post.", "", "https://blog.example/news/newest-post", "WEBSITE", "The Blog"],
+      ["Post older-post", "In short: Post older-post.", "", "https://blog.example/news/older-post", "WEBSITE", "The Blog"],
     ]);
-    // The agent's own instructions lead what the model is told.
+    // The agent's own instructions lead what the model is told. It writes no "What it means": the eye writes that for each
+    // reader's own website when it's pressed (advice-in-ask-hakken-2026-12-12.md, question 5).
     expect(generate.mock.calls[0][0].systemInstruction).toMatch(/^Summarise plainly\./);
+    expect(generate.mock.calls[0][0].systemInstruction).not.toMatch(/"meaning"/);
     const read = await t.run(async (ctx) => await ctx.db.get(sourceId));
     expect(read).toMatchObject({ lastCheckedAt: aboutMs(Date.now()), lastItemAt: aboutMs(Date.now()), found: 2 });
     // Each item is filed under the person and their channel, whose counts follow.

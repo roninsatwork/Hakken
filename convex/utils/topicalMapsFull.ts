@@ -19,6 +19,12 @@ export const WORD_SEEDS_MOST = 15;
 export const SEARCH_FLOOR = 10;
 /** Searches a key topic's specialist is handed at most (Anthony, 11 December 2026, "Use both": 500, up from 300). */
 export const POOL_MOST = 500;
+/**
+ * Searches asked of Visibility for Google's first page in one step, a piece at a time. Each takes up to six reads, and a
+ * step may make 4,096: Ronins' nine key topics put about 3,000 on one map, and asking them in one step stopped it
+ * (12 December 2026). Changes nothing on the map.
+ */
+export const RESULTS_ASKED_AT_ONCE = 400;
 /** Pages a key topic's full map holds at most, and groups. */
 export const FULL_PAGES_MOST = 120;
 export const GROUPS_MOST = 8;
@@ -40,7 +46,7 @@ export type Idea = { search: string; volume: number | null; intent?: string | nu
 /** A search Jev sorted into the key topic on Topics Compared that the website itself is found for, with its small topic. */
 export type SortedSearch = { search: string; volume: number; small: string };
 
-/** The business's own name in its searches: the first part of its address, "ronins" for ronins.co.uk. */
+/** The business's own name in its searches: the first part of its address, "acme" for acme.co.uk. */
 export const brandOf = (host: string) => host.toLowerCase().replace(/^www\./, "").split(".")[0] ?? "";
 
 /** The parts of what a key topic covers, as seeds: "iPhone and Android apps" is "iphone apps" and "android apps". */
@@ -55,6 +61,28 @@ export function coverParts(covers: string): string[] {
     return `${part.endsWith("s") && part.length > 3 ? part.slice(0, -1) : part} ${head}`;
   });
 }
+
+/**
+ * The key topic's own words: its name and the parts of what it covers. Jev checks them like any other search (Anthony, 12
+ * December 2026: "Check them"), as "Online shops, Shopify and WooCommerce" put "shopify", 201,000 a month of people looking
+ * for Shopify itself, on Ronins' Shopify agency page.
+ */
+export function ownWords(topic: { name: string; covers: string }, brand: string): string[] {
+  return [...new Set([topic.name, ...coverParts(topic.covers)].map(tidySearch).filter((word) => word && !(brand && word.includes(brand))))];
+}
+
+/**
+ * A single name in what a key topic covers, such as "shopify" in "Online shops, Shopify and WooCommerce": where its searches
+ * start, never a search on the map (Anthony, 12 December 2026: "I don't think shopify is a target phrase for us alone").
+ * People typing a name on its own want the thing itself. Searches about it, such as "what is shopify", stay.
+ */
+export function bareNames(topic: { name: string; covers: string }): string[] {
+  const name = tidySearch(topic.name);
+  return [...new Set(coverParts(topic.covers).map(tidySearch).filter((part) => part && !part.includes(" ") && part !== name))];
+}
+
+/** Why a single name in what a key topic covers is left off its map. */
+export const BARE_NAME = "It's a product's name on its own. People searching it want the product, not this business.";
 
 /**
  * Up to 30 searches a key topic starts from (plan step 1). First, up to 15 from its own words: its name, the parts of what it
@@ -106,10 +134,17 @@ const SMALL_WORDS = new Set(["a", "an", "the", "to", "of", "in", "on", "for", "h
  * "auto android apps" each held 8,100 on Mobile apps' first measure (11 December 2026).
  */
 const squashed = (search: string) => {
-  const words = search.split(/[^a-z0-9]+/).filter(Boolean).map((word) => (word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word));
+  // "agencies" is "agency": "graphic design agencies london" and "graphic design agency london" both hold 320 (12 December 2026).
+  const one = (word: string) => (word.length > 4 && word.endsWith("ies") ? `${word.slice(0, -3)}y` : word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word);
+  // A letter on its own says nothing: "logo design d" and "design logo s" are "logo design", all at 14,800 on Branding's ideas.
+  // Only a letter typed alone: "h&m brand audit" is about H&M.
+  const words = search.split(/\s+/).filter((word) => !/^[a-z]$/.test(word)).join(" ").split(/[^a-z0-9]+/).filter(Boolean).map(one);
   const kept = words.filter((word) => !SMALL_WORDS.has(word));
   return [...new Set(kept.length ? kept : words)].sort().join(" ");
 };
+
+/** Why a search Jev said no to is left out. */
+export const JEV_NO = "Jev says people searching it want something this business doesn't sell.";
 
 /**
  * A key topic's ideas cleaned in code (plan step 3), each search left out keeping its reason: the business's own name, a
@@ -124,7 +159,7 @@ const squashed = (search: string) => {
  */
 export function cleanIdeas(
   ideas: readonly Idea[],
-  opts: { seeds: readonly string[]; floor: number; brand: string; taken: ReadonlyMap<string, string>; most: number; first?: readonly string[] },
+  opts: { seeds: readonly string[]; floor: number; brand: string; taken: ReadonlyMap<string, string>; most: number; first?: readonly string[]; own?: readonly string[]; bare?: readonly string[]; unfit?: ReadonlySet<string> },
 ): { pool: PoolSearch[]; leftOut: LeftOut[] } {
   const best = new Map<string, Idea>();
   const seedsOf = new Map<string, Set<string>>();
@@ -138,17 +173,23 @@ export function cleanIdeas(
   }
   const seeds = new Set(opts.seeds.map(tidySearch));
   const first = new Set((opts.first ?? []).map(tidySearch));
+  const own = new Set((opts.own ?? []).map(tidySearch));
+  const bare = new Set((opts.bare ?? []).map(tidySearch));
   const leftOut: LeftOut[] = [];
   const out = (idea: Idea, why: string) => leftOut.push({ search: idea.search, ...(idea.volume !== null ? { volume: idea.volume } : {}), why });
   const kept: Idea[] = [];
   const written = new Map<string, Idea>();
   // The most searched first; of two with one figure, the one written plainly (no hyphens), then the shorter.
   const marks = (search: string) => search.replace(/[a-z0-9 ]/g, "").length;
-  const ordered = [...best.values()].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1) || marks(a.search) - marks(b.search) || a.search.length - b.search.length || a.search.localeCompare(b.search));
+  // A seed or a search the website is found for keeps its own wording: "graphic design agencies", a seed, was left out as
+  // "agency graphic design" written another way (12 December 2026).
+  const ours = (search: string) => (seeds.has(search) || first.has(search) ? 1 : 0);
+  const ordered = [...best.values()].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1) || ours(b.search) - ours(a.search) || marks(a.search) - marks(b.search) || a.search.length - b.search.length || a.search.localeCompare(b.search));
   for (const idea of ordered) {
     const other = opts.taken.get(idea.search);
     if (other) { out(idea, `It's on the map for ${other}.`); continue; }
     if (opts.brand && idea.search.includes(opts.brand)) { out(idea, "It searches for this business by name."); continue; }
+    if (bare.has(idea.search)) { out(idea, BARE_NAME); continue; }
     // The seeds stay whatever Visibility calls them: "mobile app developer near me", 480 a month, was called a search for one
     // company's website on Mobile apps' first full map (11 December 2026).
     if (!seeds.has(idea.search)) {
@@ -162,6 +203,9 @@ export function cleanIdeas(
     const same = written.get(key);
     if (same && idea.volume !== null) { out(idea, `It's "${same.search}" written another way, with the same Google figure.`); continue; }
     if (!same) written.set(key, idea);
+    // Jev's no, asked of every search left but those the website is found for and the seeds taken from them
+    // (`searchesToCheck`). The key topic's own words are asked too.
+    if (opts.unfit?.has(idea.search) && !first.has(idea.search) && (!seeds.has(idea.search) || own.has(idea.search))) { out(idea, JEV_NO); continue; }
     kept.push(idea);
   }
   // The searches the website is found for, sorted into this key topic by Jev, go in first, the most searched first.
@@ -190,6 +234,17 @@ export function cleanIdeas(
     out(idea, first.has(idea.search) ? `This key topic's ${opts.most} were filled by searches the website is found for.` : `This key topic's ${opts.most} were filled, a share from each search it started from.`);
   }
   return { pool: kept.filter((idea) => chosen.has(idea)).map((idea) => ({ search: idea.search, volume: idea.volume })), leftOut };
+}
+
+/**
+ * The searches Jev is asked about before the specialist gets a key topic's: every one the code keeps but those the website is
+ * found for and the seeds taken from them, which stay whatever it says (Anthony, 12 December 2026: "Yes, build it"). The key
+ * topic's own words are asked too ("Check them", the same day).
+ */
+export function searchesToCheck(ideas: readonly Idea[], opts: Parameters<typeof cleanIdeas>[1]): string[] {
+  const own = new Set((opts.own ?? []).map(tidySearch));
+  const kept = new Set([...opts.seeds.map(tidySearch).filter((seed) => !own.has(seed)), ...(opts.first ?? []).map(tidySearch)]);
+  return cleanIdeas(ideas, { ...opts, most: Number.POSITIVE_INFINITY, unfit: new Set() }).pool.map((row) => row.search).filter((search) => !kept.has(search));
 }
 
 export type FullPage = {

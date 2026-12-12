@@ -446,7 +446,8 @@ export const deleteArticle = superAdminMutation({
 /**
  * A Helpful content article on a reader's list in Reading room (IH5–IH7): its
  * details and Hakken's summary in their language. Never its words: a list of
- * them would be megabytes. Its own page reads them (`getForReader`).
+ * them would be megabytes. Its own page reads them (`getForReader`). Never "What it means for you": the eye writes that for the
+ * reader's own website when it's pressed on the article's page (advice-in-ask-hakken-2026-12-12.md, question 5).
  */
 export const readerValidator = v.object({
   _id: v.id("libraryArticles"),
@@ -461,7 +462,6 @@ export const readerValidator = v.object({
   /** When it was added to Helpful content: what the lists go by. */
   addedAt: v.number(),
   summary: v.string(),
-  meaning: optionalText,
 });
 
 /** Shown to readers: published, with a summary written (IH2) — as stored on it (IH21). */
@@ -484,7 +484,6 @@ export async function readerRow(ctx: QueryCtx, article: Doc<"libraryArticles">, 
     words: article.words,
     addedAt: article.createdAt,
     summary: words.summary,
-    meaning: words.meaning ?? null,
   };
 }
 
@@ -662,17 +661,16 @@ export const saveKeptTextInternal = internalMutation({
   },
 });
 
-/** Keeps what the writer wrote, unless the admin wrote a summary meanwhile; asks for its translation. */
+/** Keeps the summary the writer wrote, unless the admin wrote one meanwhile; asks for its translation. */
 export const saveReaderWordsInternal = internalMutation({
-  args: { articleId: v.id("libraryArticles"), summaryEn: v.string(), meaningEn: v.string() },
+  args: { articleId: v.id("libraryArticles"), summaryEn: v.string() },
   returns: v.boolean(),
   handler: async (ctx, args) => {
     const article = await ctx.db.get(args.articleId);
     if (!article || article.summaryEn?.trim()) return false;
     const summaryEn = args.summaryEn.trim().slice(0, LIBRARY_MAX_SUMMARY_LENGTH);
-    const meaningEn = args.meaningEn.trim().slice(0, LIBRARY_MAX_MEANING_LENGTH);
     if (!summaryEn) return false;
-    await ctx.db.patch(args.articleId, { summaryEn, ...(meaningEn ? { meaningEn } : {}), shown: article.status === "IN_KNOWLEDGE", updatedAt: Date.now() });
+    await ctx.db.patch(args.articleId, { summaryEn, shown: article.status === "IN_KNOWLEDGE", updatedAt: Date.now() });
     await requestTranslation(ctx, "libraryArticles", args.articleId);
     await refreshInsightsCounts(ctx);
     return true;

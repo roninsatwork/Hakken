@@ -1,0 +1,111 @@
+{
+  "written": "By hand, 12 December 2026, for Tracking health's eye: each website's checks in the shape the weekly run keeps them on a Google Analytics connection (googleAnalyticsHealth.ts, checksOf), with its events, the visits and events on each of its addresses in the last 30 days, and what each check that isn't all good found, in the page's English words. bitOut is shaped on a real agency website before 13 October 2026 (a conversion copying link clicks, an enquiry not counted, two ways to get in touch that never happen) with a staging site, spam and a shop on its own address added. allGood passes every check. stopped had a day with no visits, and a sudden drop with it.",
+  "websites": {
+    "bitOut": {
+      "events": [
+        { "eventName": "generate_lead", "counted": true, "lastThirtyDays": 12 },
+        { "eventName": "form_submission", "counted": true, "lastThirtyDays": 7 },
+        { "eventName": "click_email", "counted": true, "lastThirtyDays": 3 },
+        { "eventName": "live_chat_event", "counted": true, "lastThirtyDays": 0 },
+        { "eventName": "phone_number_click", "counted": true, "lastThirtyDays": 0 },
+        { "eventName": "contact", "counted": false, "lastThirtyDays": 3 },
+        { "eventName": "click", "counted": false, "lastThirtyDays": 40 },
+        { "eventName": "scroll", "counted": false, "lastThirtyDays": 900 }
+      ],
+      "hostVisits": [
+        { "host": "www.acme-shop.test", "visits": 1380 },
+        { "host": "shop.acme-shop.test", "visits": 220 },
+        { "host": "staging.acme-shop.test", "visits": 61 },
+        { "host": "spam.example", "visits": 14 }
+      ],
+      "hostConversions": [
+        { "host": "www.acme-shop.test", "conversions": 22 },
+        { "host": "shop.acme-shop.test", "conversions": 24 }
+      ],
+      "checks": [
+        { "check": "NOTHING_COUNTED", "passing": true },
+        { "check": "NO_VALUE", "passing": false, "names": ["click_email"], "count": 3 },
+        { "check": "TRACKING_STOPPED", "passing": true, "names": ["2026-12-09"] },
+        { "check": "SUDDEN_FALL", "passing": false, "names": ["conversions"], "share": 0.46 },
+        { "check": "SELF_REFERRAL", "passing": true, "names": [], "count": 0 },
+        { "check": "PAYMENT_REFERRALS", "passing": true, "names": [], "count": 0 },
+        { "check": "TOO_MUCH_UNKNOWN", "passing": false, "share": 0.12, "count": 168 },
+        { "check": "STRANGERS", "passing": false, "names": ["shop.acme-shop.test", "staging.acme-shop.test", "spam.example"], "count": 295 },
+        { "check": "COUNTED_AGAIN", "passing": false, "names": ["/services/", "/about/"], "count": 2 },
+        { "check": "SOMETHING_ELSE", "passing": false, "names": ["form_submission"], "others": ["click"], "count": 7 },
+        { "check": "ENQUIRY_UNCOUNTED", "passing": false, "names": ["contact"], "count": 179 },
+        { "check": "NEVER_HAPPENS", "passing": false, "names": ["live_chat_event", "phone_number_click"], "count": 90 },
+        { "check": "CONVERSIONS_ELSEWHERE", "passing": false, "names": ["shop.acme-shop.test"], "count": 24 },
+        { "check": "COUNTED_TWICE", "passing": true, "names": [], "others": [] },
+        { "check": "STEP_COUNTED", "passing": true, "names": [] }
+      ],
+      "found": {
+        "NO_VALUE": "1 of your 5 events has no value. No Google Analytics page shows value, so this changes nothing here.",
+        "SUDDEN_FALL": "Last week's conversions fell by 46%, compared with the 4 weeks before.",
+        "TOO_MUCH_UNKNOWN": "Google doesn't know where 12 in 100 visits came from.",
+        "STRANGERS": "295 visits came from other websites. They aren't in your figures.",
+        "COUNTED_AGAIN": "2 pages are counted too many times on each visit.",
+        "SOMETHING_ELSE": "Form sent matches Clicked a link to another website every day, so it's probably counting that, not enquiries.",
+        "ENQUIRY_UNCOUNTED": "Contact happened 179 times in 12 months, but isn't counted.",
+        "NEVER_HAPPENS": "2 of your 5 events haven't happened in 90 days.",
+        "CONVERSIONS_ELSEWHERE": "24 events in the last 30 days happened on shop.acme-shop.test, which isn't counted."
+      }
+    },
+    "allGood": {
+      "events": [
+        { "eventName": "generate_lead", "counted": true, "lastThirtyDays": 31 },
+        { "eventName": "click_tel", "counted": true, "lastThirtyDays": 12 },
+        { "eventName": "click_email", "counted": true, "lastThirtyDays": 4 }
+      ],
+      "hostVisits": [{ "host": "www.good-site.test", "visits": 1200 }],
+      "hostConversions": [{ "host": "www.good-site.test", "conversions": 47 }],
+      "checks": [
+        { "check": "NOTHING_COUNTED", "passing": true },
+        { "check": "NO_VALUE", "passing": true, "names": [], "count": 0 },
+        { "check": "TRACKING_STOPPED", "passing": true, "names": ["2026-12-09"] },
+        { "check": "SUDDEN_FALL", "passing": true, "names": [] },
+        { "check": "SELF_REFERRAL", "passing": true, "names": [], "count": 0 },
+        { "check": "PAYMENT_REFERRALS", "passing": true, "names": [], "count": 0 },
+        { "check": "TOO_MUCH_UNKNOWN", "passing": true, "share": 0.01, "count": 12 },
+        { "check": "STRANGERS", "passing": true, "names": [], "count": 0 },
+        { "check": "COUNTED_AGAIN", "passing": true, "names": [], "count": 0 },
+        { "check": "SOMETHING_ELSE", "passing": true, "names": [], "others": [] },
+        { "check": "ENQUIRY_UNCOUNTED", "passing": true, "names": [] },
+        { "check": "NEVER_HAPPENS", "passing": true, "names": [], "count": 90 },
+        { "check": "CONVERSIONS_ELSEWHERE", "passing": true, "names": [], "count": 0 },
+        { "check": "COUNTED_TWICE", "passing": true, "names": [], "others": [] },
+        { "check": "STEP_COUNTED", "passing": true, "names": [] }
+      ],
+      "found": {}
+    },
+    "stopped": {
+      "events": [
+        { "eventName": "generate_lead", "counted": true, "lastThirtyDays": 9 },
+        { "eventName": "click_tel", "counted": true, "lastThirtyDays": 5 }
+      ],
+      "hostVisits": [{ "host": "www.stopped-site.test", "visits": 2000 }],
+      "hostConversions": [{ "host": "www.stopped-site.test", "conversions": 14 }],
+      "checks": [
+        { "check": "NOTHING_COUNTED", "passing": true },
+        { "check": "NO_VALUE", "passing": true, "names": [], "count": 0 },
+        { "check": "TRACKING_STOPPED", "passing": false, "names": ["2026-12-09"] },
+        { "check": "SUDDEN_FALL", "passing": false, "names": ["visits"], "share": 0.52 },
+        { "check": "SELF_REFERRAL", "passing": true, "names": [], "count": 0 },
+        { "check": "PAYMENT_REFERRALS", "passing": true, "names": [], "count": 0 },
+        { "check": "TOO_MUCH_UNKNOWN", "passing": true, "share": 0.02, "count": 40 },
+        { "check": "STRANGERS", "passing": true, "names": [], "count": 0 },
+        { "check": "COUNTED_AGAIN", "passing": true, "names": [], "count": 0 },
+        { "check": "SOMETHING_ELSE", "passing": true, "names": [], "others": [] },
+        { "check": "ENQUIRY_UNCOUNTED", "passing": true, "names": [] },
+        { "check": "NEVER_HAPPENS", "passing": true, "names": [], "count": 90 },
+        { "check": "CONVERSIONS_ELSEWHERE", "passing": true, "names": [], "count": 0 },
+        { "check": "COUNTED_TWICE", "passing": true, "names": [], "others": [] },
+        { "check": "STEP_COUNTED", "passing": true, "names": [] }
+      ],
+      "found": {
+        "TRACKING_STOPPED": "No visits were counted on 9 December, after weeks of steady ones.",
+        "SUDDEN_FALL": "Last week's visits fell by 52%, compared with the 4 weeks before."
+      }
+    }
+  }
+}

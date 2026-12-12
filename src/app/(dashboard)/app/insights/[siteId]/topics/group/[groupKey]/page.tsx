@@ -23,7 +23,7 @@ import { CheckedOn, NoTopics, RivalLine, showStands, useShown } from "../../../.
 import { openingKey } from "../../../../_components/openingKey";
 import { TopicsSees, useTopicsLinks } from "../../../../_components/TopicsSees";
 import { topicsEyeData } from "../../../../_components/topicsEye";
-import { GroupAdvice, useStepTitles } from "../../../../_components/group/GroupAdvice";
+import { useGroupLinked } from "../../../../_components/group/AdviceLinks";
 
 /**
  * A group's own page, between Topics and a topic (the Topics canvas's `GroupPage`, board "group", signed off on
@@ -114,9 +114,9 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
   const pages = (site: string) => group.sites[site]?.pages ?? 0;
   const top = group.leader;
   const rivals = model.tracked.length > 0;
-  const eyeLinks = useTopicsLinks(siteId, group.topics, null, `${groupHref(siteId, group.id)}#what-to-do`);
-  const steps = useStepTitles(siteId as Id<"companyWebsites">, group.id);
-  const eyeData = useMemo(() => ({ group: group.name, ...steps, ...topicsEyeData(model, group.topics, null, Object.fromEntries(model.sites.map((site) => [site, group.sites[site]?.pages ?? 0]))) }), [model, group, steps]);
+  const eyeLinks = useTopicsLinks(siteId, group.topics, null, true);
+  const linked = useGroupLinked(siteId as Id<"companyWebsites">, group, host);
+  const eyeData = useMemo(() => ({ group: group.name, ...topicsEyeData(model, group.topics, null, Object.fromEntries(model.sites.map((site) => [site, group.sites[site]?.pages ?? 0]))) }), [model, group]);
   const topics = useTopicTable({
     model,
     siteId,
@@ -128,7 +128,8 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
   });
   return (
     <div className="flex flex-col gap-6 pb-8">
-      <TopicsSees screen="insights.topicGroup" siteId={siteId} data={eyeData} links={eyeLinks} />
+      {/* The key topic's What to do is written by the eye when it's pressed (advice-in-ask-hakken-2026-12-12.md). */}
+      <TopicsSees screen="insights.topicGroup" siteId={siteId} data={eyeData} links={eyeLinks} linked={linked} />
       <DetailHeader
         back={{ label: t("back"), href: topicsHref(siteId) }}
         icon={<Network className="h-6 w-6 text-brand" />}
@@ -143,11 +144,6 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
         <Figure label={t("yourPages")} value={fmt(pages(host))} href={`${groupSiteHref(siteId, group.id, host)}#its`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
       </FigureRow>
       <CoverBars model={model} group={group} siteId={siteId} />
-      {/* What to do sits under the chart and over the topics (the canvas's GroupAdvice, 9 December 2026). The eye's
-          steps open it by this anchor. */}
-      <div id="what-to-do">
-        <GroupAdvice siteId={siteId as Id<"companyWebsites">} group={group} own={host} />
-      </div>
       <div id="topics">
         <DataTable {...topics} footer={topics.footer} />
       </div>

@@ -7,15 +7,12 @@ import { internalAction, type ActionCtx } from "./_generated/server";
 import { ask, modelFor } from "./insightsAsk";
 import type { TeamMember } from "./insightsTeam";
 import { failureSummary } from "./roleRuns";
-import { buildTools, finishBuild } from "./topicAdviceRun";
+import { finishRunning } from "./topicAdviceRun";
 import { readOwnPages } from "./topicBuildReads";
-import { writtenStepValidator } from "./topicMapSchema";
 import { askTexts, prepareStepJudge, stepJudgeOn } from "./topicStepJudge";
 import { systemFor, writerOf, type Line } from "./topicalAuthorityRun";
 import { appError } from "./utils/appError";
-import { BUSY_WAIT_MS, BUSY_WAITS } from "./utils/topicalAuthority";
 import { briefItems, CHOOSE_FORMAT, choosePrompt, LIKELY_YES, questionCheck, questionText, readChoices, toWrite, websiteItems, type BriefItem } from "./utils/topicBrief";
-import { WHOLE_WEBSITE } from "./utils/topicCounts";
 import { candidatesFrom, findingsFrom, type Findings, type Question } from "./utils/topicFindings";
 import { bareHost, inReadBatches } from "./utils/topicMapBatches";
 import { ownPageIndex } from "./utils/topicOwnPages";
@@ -25,8 +22,8 @@ import { kindOfPage, mainHeading, STAND, TEAM_FIXED, TEAM_TASK, checkStand, chec
  * One key topic's What to do, written by Ask Hakken with the Topical Authority specialist (stage 3 of
  * `docs/plans/active/what-to-do-plan-2026-12-10.md`). Code finds the short list from saved figures (`utils/topicFindings.ts`) and
  * Jev answers what can't be counted, each answer kept for the build. The specialist chooses up to three steps from that list with
- * the wiki, and the Head of Strategy writes them up. No page is read and no home page is compared. `teamStep` writes a build's
- * topics one at a time, and they're shown together once all are done. `writeTopic` writes one by hand and saves nothing the app shows.
+ * the wiki, and the Head of Strategy writes them up. No page is read and no home page is compared. It's written only when someone
+ * presses the eye (`seesAdviceActions.ts`), never in advance (advice-in-ask-hakken-2026-12-12.md).
  */
 
 const THINKING = "LOW";
@@ -125,7 +122,7 @@ async function shortList(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, args
 }
 
 /** The most one key topic's What to do may cost. Choosing from a short list is far less than reading pages was (15 to 36 cents a topic). */
-const TOPIC_MOST_USD = 0.45;
+export const TOPIC_MOST_USD = 0.45;
 
 type Written = { ok: boolean; why?: string; runId?: Id<"agentRuns">; stand: string[]; steps: { title: string; paragraphs: string[] }[]; left: string[] };
 
@@ -150,7 +147,7 @@ async function writeUp(ask: (what: string, job: string, prompt: string) => Promi
 }
 
 /** One key topic's What to do. `runId` carries on a run that stopped, whose answers are kept; `last` is whether a fault now ends it. */
-async function writeKeyTopic(ctx: ActionCtx, args: { buildId: Id<"insightTopicBuilds">; groupKey: string; mostUsd: number; runId?: Id<"agentRuns">; last: boolean }): Promise<Written> {
+export async function writeKeyTopic(ctx: ActionCtx, args: { buildId: Id<"insightTopicBuilds">; groupKey: string; mostUsd: number; runId?: Id<"agentRuns">; last: boolean }): Promise<Written> {
     const { buildId } = args;
     const specialist: TeamMember | null = await ctx.runQuery(internal.topicalAuthority.specialistInternal, {});
     const lead: TeamMember | null = await ctx.runQuery(internal.seoReports.summaryWriter, {});
@@ -215,7 +212,7 @@ async function writeKeyTopic(ctx: ActionCtx, args: { buildId: Id<"insightTopicBu
  * The main Topics page's What to do, once every key topic has its own: the three weakest things sold, each with its topic's first
  * step, and what's strong. Its facts are code's. Jev has answered every topic's questions by now, so nothing is asked again.
  */
-async function writeWebsite(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, runId: Id<"agentRuns">, companyId: Id<"companies">, firstSteps: ReadonlyMap<string, string>, line: Line): Promise<{ title: string; paragraphs: string[] }[]> {
+export async function writeWebsite(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, runId: Id<"agentRuns">, companyId: Id<"companies">, firstSteps: ReadonlyMap<string, string>, line: Line): Promise<{ title: string; paragraphs: string[] }[]> {
   const lead: TeamMember | null = await ctx.runQuery(internal.seoReports.summaryWriter, {});
   const inputs = await ctx.runQuery(internal.topicAdvice.stepInputsInternal, { buildId });
   const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId });
@@ -238,57 +235,16 @@ async function writeWebsite(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, r
   return [...steps, ...(stand.length ? [{ title: "Where you're strong", paragraphs: stand }] : [])];
 }
 
-export const writeTopic = internalAction({
-  args: { buildId: v.id("insightTopicBuilds"), groupKey: v.string(), mostUsd: v.number() },
-  returns: v.object({ ok: v.boolean(), why: v.optional(v.string()), runId: v.optional(v.id("agentRuns")), stand: v.array(v.string()), steps: v.array(writtenStepValidator), left: v.array(v.string()) }),
-  handler: async (ctx, args): Promise<Written> => await writeKeyTopic(ctx, { ...args, last: true }),
-});
-
 /**
- * A build's next key topic written, handing on to itself until each has its steps, then all of them shown at once: at the end of
- * the monthly build, or when its key topics have changed (`topicAdvice.adviseAgain`), where only those changed are written. One
- * that fails is tried again after a wait, from the answers it already has. Failed three times, its page says so and the rest go on:
- * one topic never costs a month's report.
+ * A build that was writing its key topics' What to do when the eye took it over (12 December 2026) finishes without it: What to
+ * do is written only when the eye is pressed (advice-in-ask-hakken-2026-12-12.md). It keeps its name, as such a build is woken by
+ * it (`topicMap.watchBuild`).
  */
 export const teamStep = internalAction({
   args: { buildId: v.id("insightTopicBuilds") },
   returns: v.object({ ok: v.boolean(), why: v.optional(v.string()) }),
   handler: async (ctx, { buildId }): Promise<{ ok: boolean; why?: string }> => {
-    const state = await ctx.runQuery(internal.topicMap.buildStateInternal, { buildId });
-    const again = state?.status === "DONE";
-    const runId = again ? state.advising : state?.status === "RUNNING" ? state.runId : null;
-    if (!state || !runId) return { ok: false, why: "The build isn't running." };
-    const { line, fail } = buildTools(ctx, buildId, runId, state.companyId, again);
-    const stopped = async (why: string) => { await fail(why); return { ok: false, why }; };
-    try {
-      const topics = await ctx.runQuery(internal.topicAdvice.teamTopicsInternal, { buildId, runId });
-      const next = topics.find((topic) => !topic.steps && !topic.failed);
-      if (!next) {
-        const failed = topics.filter((topic) => !topic.steps);
-        // None could be written: what's shown now stays.
-        if (again && failed.length === topics.length) return await stopped(failed[0]?.failed ?? "The website has no key topics.");
-        const firstSteps = new Map(topics.flatMap((topic) => (topic.steps?.[0] ? [[topic.groupKey, topic.steps[0].title] as const] : [])));
-        const website = await writeWebsite(ctx, buildId, runId, state.companyId, firstSteps, line).catch(async (error: unknown) => { await line("Main page", failureSummary(error), true); return []; });
-        const saves = [{ groupKey: WHOLE_WEBSITE, steps: website }, ...topics.map(({ groupKey, steps, stand, standing, failed: why }) => (steps ? { groupKey, steps, stand, standing } : { groupKey, failed: why ?? "It wasn't written." }))];
-        if (again) return { ok: await ctx.runMutation(internal.topicAdvice.finishAdviceInternal, { buildId, runId, status: "SUCCESS", summary: `What to do written for ${topics.length - failed.length} of ${topics.length} key topics.`, saves }) };
-        for (const save of saves) await ctx.runMutation(internal.topicAdvice.saveGroupAdviceInternal, { buildId, ...save });
-        await finishBuild(ctx, buildId, { companyId: state.companyId, companyWebsiteId: state.companyWebsiteId, month: state.month, runId }, topics.map(({ groupKey, steps }) => ({ groupKey, steps: steps ?? [] })), line);
-        return { ok: true };
-      }
-      // The watch was set by the step before, so one cut off again and again is stopped (`topicMap.watchBuild`), never begun for ever.
-      const tries = next.tries + 1;
-      const last = tries >= BUSY_WAITS;
-      const written = await writeKeyTopic(ctx, { buildId, groupKey: next.groupKey, mostUsd: TOPIC_MOST_USD, last, ...(next.topicRunId ? { runId: next.topicRunId } : {}) });
-      // No run was begun where an agent is off, which trying again doesn't mend.
-      const over = !written.ok && (last || !written.runId);
-      await ctx.runMutation(internal.topicAdvice.saveDraftInternal, { buildId, groupKey: next.groupKey, forRun: runId, runId: written.runId ?? runId, tries, ...(written.ok ? { steps: written.steps, stand: written.stand } : over ? { failed: written.why ?? "It wasn't written." } : {}) });
-      await line(next.name, written.ok ? `${written.steps.length} steps written.` : `Try ${tries} of ${BUSY_WAITS} stopped. ${written.why}`, !written.ok);
-      const waitMs = written.ok || over ? 0 : BUSY_WAIT_MS;
-      await ctx.runMutation(internal.topicMap.stepInternal, { buildId, stage: "ADVISE", ...(waitMs ? { waitMs } : {}) });
-      await ctx.scheduler.runAfter(waitMs, internal.topicTeamAdvice.teamStep, { buildId });
-      return { ok: true };
-    } catch (error) {
-      return await stopped(failureSummary(error));
-    }
+    const { ok, why } = await finishRunning(ctx, buildId);
+    return { ok, ...(why ? { why } : {}) };
   },
 });

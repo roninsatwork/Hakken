@@ -208,6 +208,8 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   xConnections: RECORD,
   googleUpdates: RECORD,
   newsItems: forever("the News feed, which people page back through"),
+  // Written only when someone presses the eye on a story's page, one a website and story (advice-in-ask-hakken-2026-12-12.md).
+  readingMeanings: forever("what a story means for a website, written when the eye was pressed, so the next press reads it free"),
   weeklyDigestIssues: forever("one a week, each the issue that was sent"),
   readerPreferences: RECORD,
   emailSuppressions: RECORD,
@@ -421,6 +423,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   insightMapChoices: RECORD,
   insightMapLinks: cleared("the last 3 maps, with their map", "topicalMaps/finishMapInternal"),
   insightMapLeftOut: cleared("the last 3 maps, with their map", "topicalMaps/finishMapInternal"),
+  insightMapFits: cleared("the last 3 maps, with their map", "topicalMaps/finishMapInternal"),
   insightMapPace: RECORD,
   insightMapCovers: cleared("13 months a website", "topicalMapsFull/saveCoverInternal"),
   insightMapPlaces: cleared("13 months a page", "topicalMapsFull/saveCoverInternal"),

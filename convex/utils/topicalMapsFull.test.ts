@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { checkBriefs, writtenFor, type BriefPage } from "./topicalMapsBrief";
 import {
-  bareAddress, brandOf, checkGrouping, cleanIdeas, groupPrompt, coverOf, coverParts, linksFor, nextMonth, planOf, seedsFor, statusOf, unsharedSearches, type LinkPage,
+  BARE_NAME, JEV_NO, bareAddress, bareNames, brandOf, checkGrouping, cleanIdeas, groupPrompt, coverOf, coverParts, linksFor, nextMonth, ownWords, planOf, searchesToCheck, seedsFor, statusOf, unsharedSearches, type LinkPage,
 } from "./topicalMapsFull";
 
 /** The full map's rules with no database: seeds, cleaning, the specialist's grouping, statuses, links, the plan and the cover. */
@@ -93,6 +93,85 @@ describe("cleaning a key topic's ideas", () => {
     const why = new Map(leftOut.map((row) => [row.search, row.why]));
     expect(why.get("apps android auto")).toBe('It\'s "android auto apps" written another way, with the same Google figure.');
     expect(why.get("how do you hide apps on iphone")).toBe('It\'s "how to hide apps on iphone" written another way, with the same Google figure.');
+  });
+
+  // The stopped map of 12 December 2026, Branding's ideas: "logo design d" and "design logo s" held "logo design"'s 14,800,
+  // and "graphic design agencies london" "graphic design agency london"'s 320.
+  test("a letter typed alone and a plural ending in ies change nothing, with one Google figure", () => {
+    const { pool, leftOut } = clean([
+      { search: "logo design", volume: 14_800 },
+      { search: "logo design d", volume: 14_800 },
+      { search: "design logo s", volume: 14_800 },
+      { search: "graphic design agencies london", volume: 320 },
+      { search: "graphic design agency london", volume: 320 },
+      { search: "h&m brand audit", volume: 10 },
+      { search: "brand audit", volume: 10 },
+    ]);
+    const why = new Map(leftOut.map((row) => [row.search, row.why]));
+    expect(why.get("logo design d")).toBe('It\'s "logo design" written another way, with the same Google figure.');
+    expect(why.get("design logo s")).toBe('It\'s "logo design" written another way, with the same Google figure.');
+    expect(why.get("graphic design agencies london")).toBe('It\'s "graphic design agency london" written another way, with the same Google figure.');
+    // "h&m" is about H&M, not two letters on their own.
+    expect(pool.map((row) => row.search)).toEqual(expect.arrayContaining(["h&m brand audit", "brand audit"]));
+  });
+
+  // The stopped map of 12 December 2026: "gimi ai" at 1,000,000 and "rayban branding" were in the specialist's 500.
+  test("a search Jev says no to is left out, but never a seed or a search the website is found for", () => {
+    const opts = { seeds: ["ai"], floor: 10, brand: "ronins", taken: new Map<string, string>(), most: 300, first: ["ai agency london"] };
+    const ideas = [
+      { search: "ai", volume: 300_000 },
+      { search: "gimi ai", volume: 1_000_000, seed: "ai" },
+      { search: "ai agency london", volume: 90 },
+      { search: "ai automation agency", volume: 590, seed: "ai" },
+      { search: "tiny ai search", volume: 5, seed: "ai" },
+    ];
+    // Jev is asked only about what the code keeps that isn't a seed or found for already.
+    expect(searchesToCheck(ideas, opts)).toEqual(["gimi ai", "ai automation agency"]);
+    const { pool, leftOut } = cleanIdeas(ideas, { ...opts, unfit: new Set(["gimi ai", "ai", "ai agency london"]) });
+    expect(pool.map((row) => row.search)).toEqual(["ai", "ai automation agency", "ai agency london"]);
+    expect(leftOut.find((row) => row.search === "gimi ai")).toEqual({ search: "gimi ai", volume: 1_000_000, why: JEV_NO });
+  });
+
+  test("the key topic's own words are asked of Jev too, and a no leaves one off while the searches found from it stay", () => {
+    const topic = { name: "Ecommerce", covers: "Online shops, Shopify and WooCommerce" };
+    expect(ownWords(topic, "ronins")).toEqual(["ecommerce", "online shops", "shopify", "woocommerce"]);
+    const opts = { seeds: ["shopify", "shopify agency london"], floor: 10, brand: "ronins", taken: new Map<string, string>(), most: 300, first: ["shopify agency london"], own: ownWords(topic, "ronins") };
+    const ideas = [
+      { search: "shopify", volume: 201_000 },
+      { search: "shopify agency london", volume: 140 },
+      { search: "shopify development agency", volume: 390, seed: "shopify" },
+    ];
+    // "shopify agency london" is a seed the website is found for, so it stays whatever Jev says.
+    expect(searchesToCheck(ideas, opts)).toEqual(["shopify", "shopify development agency"]);
+    const { pool, leftOut } = cleanIdeas(ideas, { ...opts, unfit: new Set(["shopify", "shopify agency london"]) });
+    expect(pool.map((row) => row.search)).toEqual(["shopify development agency", "shopify agency london"]);
+    expect(leftOut).toEqual([{ search: "shopify", volume: 201_000, why: JEV_NO }]);
+  });
+
+  test("a single name in what a key topic covers starts its searches but isn't one, and searches about it stay", () => {
+    expect(bareNames({ name: "Ecommerce", covers: "Online shops, Shopify and WooCommerce" })).toEqual(["shopify", "woocommerce"]);
+    expect(bareNames({ name: "Mobile apps", covers: "iPhone and Android apps" })).toEqual([]);
+    const opts = { seeds: ["shopify"], floor: 10, brand: "ronins", taken: new Map<string, string>(), most: 300, bare: ["shopify"] };
+    const ideas = [
+      { search: "shopify", volume: 201_000 },
+      { search: "what is shopify", volume: 4_400, seed: "shopify" },
+      { search: "shopify or woocommerce", volume: 720, seed: "shopify" },
+    ];
+    expect(searchesToCheck(ideas, opts)).toEqual(["what is shopify", "shopify or woocommerce"]);
+    const { pool, leftOut } = cleanIdeas(ideas, opts);
+    expect(pool.map((row) => row.search)).toEqual(["what is shopify", "shopify or woocommerce"]);
+    expect(leftOut).toEqual([{ search: "shopify", volume: 201_000, why: BARE_NAME }]);
+  });
+
+  test("a seed or a search the website is found for keeps its own wording", () => {
+    const { pool, leftOut } = cleanIdeas([
+      { search: "agency graphic design", volume: 880 },
+      { search: "graphic design agencies", volume: 880 },
+      { search: "london design agency", volume: 90 },
+      { search: "design agency london", volume: 90 },
+    ], { seeds: ["graphic design agencies"], floor: 10, brand: "ronins", taken: new Map(), most: 300, first: ["design agency london"] });
+    expect(pool.map((row) => row.search)).toEqual(["graphic design agencies", "design agency london"]);
+    expect(leftOut.map((row) => row.search)).toEqual(["agency graphic design", "london design agency"]);
   });
 
   // The same measure: the key topic's name gave phone users' searches far more searched than every agency search, and the
@@ -311,6 +390,15 @@ describe("briefs", () => {
     expect(brief.questions).toEqual(["What does a Shopify agency do?"]);
     expect(brief.words).toEqual(["shopify agency", "shopify experts", "shopify partners uk", "shopify developers"]);
     expect(brief.writtenFor).toBe(writtenFor(PAGE));
+  });
+
+  test("a builder's word in a change, a proof or who is sent back, as a heading may name SEO", () => {
+    const { faults } = checkBriefs({ briefs: [{
+      name: "Shopify agency", who: "Shop owners who want help to sell more online.", headings: ["SEO for Shopify", "Our work", "Prices", "Ask us"],
+      words: ["shopify agency", "shopify experts", "shopify partners uk", "shopify developers"], proof: ["A named client's sales", "Reviews"],
+      change: ["Shorten the long opening H2 into a plain heading", "Add a client's result"],
+    }] }, [PAGE]);
+    expect(faults).toEqual(['"Shopify agency" says "H2" in "Shorten the long opening H2 into a plain heading". Say it in a shop owner\'s words, such as "heading" or "button".']);
   });
 
   test("a missing brief, too few headings, no proof and no change are faults", () => {

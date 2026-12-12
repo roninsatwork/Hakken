@@ -37,7 +37,7 @@ const day = (date: string) => Date.parse(`${date}T12:00:00Z`);
 
 const helpful = (id: string, title: string, publication: string, date: string, topic = "RANKINGS") => ({
   _id: id, url: `https://${publication.toLowerCase().replace(/\s+/g, "")}.test/${id}`, title, publication, author: null, publishedOn: "2026-10-03",
-  language: "en", topic, words: 4090, addedAt: day(date), summary: `${title}, summed up.`, meaning: "What it means for you.",
+  language: "en", topic, words: 4090, addedAt: day(date), summary: `${title}, summed up.`,
 });
 const HELPFUL = [
   helpful("helpful_1", "Quality at Google", "Nacho Mascort", "2026-10-05"),

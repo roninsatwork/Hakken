@@ -47,12 +47,12 @@ const WEBSITES = [
 const STORIES: Record<string, unknown> = {
   item_1: {
     _id: "item_1", kind: "GOOGLE_UPDATE", sourceName: "Google", title: "November 2026 core update",
-    summary: "Released the November 2026 core update.", meaning: "", url: "https://status.search.google.com/",
+    summary: "Released the November 2026 core update.", url: "https://status.search.google.com/",
     publishedAt: Date.UTC(2026, 10, 10, 18), update: { startedOn: "2026-11-10", finishedOn: null, expectedDays: 14, comingIn: null },
   },
   item_2: {
     _id: "item_2", kind: "GOOGLE_UPDATE", sourceName: "Google", title: "December 2026 core update",
-    summary: "Preannounced the December 2026 core update.", meaning: "", url: "https://status.search.google.com/",
+    summary: "Preannounced the December 2026 core update.", url: "https://status.search.google.com/",
     publishedAt: Date.UTC(2026, 10, 24, 20), update: { startedOn: "2026-11-24", finishedOn: null, expectedDays: 14, comingIn: "2026-12" },
   },
 };

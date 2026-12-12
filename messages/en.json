@@ -5711,6 +5711,7 @@
         "domain_competitors": "Who competes with it",
         "serp_google_organic": "Where it ranks for one search",
         "serp_google_top20": "Google's top 20 for a topic's search",
+        "serp_google_page_one": "Google's first page for a search on a topical map",
         "keyword_search_volume": "How often terms are searched",
         "keyword_difficulty": "How hard searches are to rank for",
         "bulk_backlinks": "Link counts, many sites at once",
@@ -10212,16 +10213,6 @@
           "no": "Adds or changes something"
         }
       },
-      "insightsTopicPage": {
-        "name": "Which page is for this topic?",
-        "description": "Looks at what people search for in a topic and picks the page of the business's website that fits best. It can also say the topic needs a new page.",
-        "rule": "When this check is off or the model isn't sure, a topic gets the page named after it. Without one, it can get a page that ranks for it and shares its words. Otherwise it gets no step in What to do.",
-        "answers": {
-          "new-page": "Needs a new page",
-          "not-sold": "The business doesn't sell this",
-          "other": "Can't tell"
-        }
-      },
       "insightsKeyTopic": {
         "name": "Which key topic is this?",
         "description": "Looks at what people search for in a group of keywords and picks the key topic it belongs in. It can also say the group fits none of them.",
@@ -10231,15 +10222,6 @@
           "other": "Can't tell"
         }
       },
-      "insightsTopicSearch": {
-        "name": "Does this search belong on this page?",
-        "description": "Checks that each search fits the page before What to do names it. Searches for another company or something the page isn't for are left out.",
-        "rule": "When this check is off, What to do still leaves out searches for some other companies and brands. It can name searches that don't fit the page.",
-        "answers": {
-          "yes": "Belongs on the page",
-          "no": "Doesn't belong on the page"
-        }
-      },
       "insightsPageCheck": {
         "name": "Does this page have what it should?",
         "description": "Reads a page and looks for one thing at a time, such as prices. What to do says a page is missing that thing only when a tracked website's page has it. It also checks that the page says the business offers what people search for.",
@@ -10247,6 +10229,15 @@
         "answers": {
           "yes": "The page has it",
           "no": "The page doesn't have it"
+        }
+      },
+      "insightsMapSearch": {
+        "name": "Is this search for the business's work?",
+        "description": "Checks each search before a topical map uses it. Searches for another company, a job or a free tool are left off the map.",
+        "rule": "When this check is off, the map still leaves out the business's own name and searches too small to count. Searches for other brands can stay on it.",
+        "answers": {
+          "yes": "For the business's work",
+          "no": "Not for the business's work"
         }
       },
       "insightsTopicFit": {
@@ -10727,6 +10718,22 @@
       "figures": "What the figures show",
       "figuresNote": "From this page, just now",
       "means": "What it means",
+      "advice": {
+        "whatToDo": "What to do",
+        "needs": "What the page needs",
+        "change": "What to change",
+        "changeNone": "No changes are written for this page.",
+        "who": "Who it's for",
+        "headings": "The headings to use",
+        "questions": "Questions to answer",
+        "words": "Words to use",
+        "proof": "Proof to add",
+        "meaning": "What it means for you",
+        "reply": "A reply you can post",
+        "replyHint": "Written in your voice for this review. Copy it, change what you like and post it on Google.",
+        "copy": "Copy reply",
+        "copied": "Copied"
+      },
       "meansNote": "Written by the {platformName} team",
       "meansNoteAt": "Written by the {platformName} team at {time}",
       "ask": "Ask about this page",
@@ -12669,7 +12676,6 @@
         "page": "Page",
         "link": "Link",
         "answer": "Answer",
-        "changeTo": "Change to",
         "goesTo": "Goes to",
         "speed": "Page speed",
         "size": "Page size",
@@ -13231,64 +13237,64 @@
         "brokenTo": "Broken link to {to} (answered {code})"
       },
       "explain": {
-        "is_broken": "These pages don't load for people or Google. Fix each page, or point the links to it at a page that works.",
-        "is_4xx_code": "These pages answer that they can't be found. Bring each one back, or redirect it to the page that replaced it.",
-        "is_5xx_code": "These pages answer with an error from the server. Ask whoever runs the website to fix the server.",
-        "no_title": "These pages have no title, which Google shows as the link in its results. Give each page a short title that says what it's about.",
-        "canonical_to_broken": "These pages tell Google their main version is a page that doesn't work. Point each one at a page that loads.",
-        "https_to_http_links": "These pages have links that start with http, not https. People who click one may be told the page isn't secure. Change each link to start with https.",
-        "is_http": "These pages open on http, not https, so browsers tell people they aren't secure. Move each page to https.",
-        "broken_links": "These pages link to pages that don't work. Change each link to a page that does, or take it out.",
-        "broken_resources": "These pages load images, scripts or styles that don't work. Replace or remove each one.",
-        "redirect_loop": "These pages redirect in a circle, so they never open. Point each redirect at a page that loads.",
-        "duplicate_title": "These pages share their title with another page, so Google can't tell them apart. Give each page a title of its own.",
-        "duplicate_description": "These pages share their description with another page. Give each page a description of its own.",
-        "duplicate_content": "These pages say nearly the same as another page, so Google may show only one of them. Make each page say something of its own, or join them.",
-        "duplicate_title_tag": "These pages have more than one title tag. Keep one title on each page.",
-        "duplicate_meta_tags": "These pages have the same meta tag twice. Remove the second one, which often comes from the website's theme or a plugin.",
-        "no_description": "These pages have no description, which Google can show under the link in its results. Write a short one for each page.",
-        "no_h1_tag": "These pages have no main heading. Give each page a main heading that says what it's about.",
-        "title_too_long": "These pages have titles longer than Google shows, so the end is cut off. Shorten each title to about 60 letters.",
-        "title_too_short": "These pages have very short titles that say little about them. Write a fuller title for each page.",
-        "large_page_size": "These pages are large, so they load slowly on phones. Make their images smaller and remove code they don't use.",
-        "size_greater_than_3mb": "These pages are over 3 MB, so they load slowly. Make their images smaller and remove code they don't use.",
-        "high_loading_time": "These pages take a long time to load. Make their images smaller and cut scripts they don't need.",
-        "high_waiting_time": "The server takes a long time to start sending these pages. Ask whoever hosts the website to speed it up.",
-        "redirect_chain": "These pages redirect to a page that redirects again. Point each redirect straight at the last page.",
-        "canonical_chain": "These pages name a main version that names another. Point each one straight at the last page.",
-        "canonical_to_redirect": "These pages name a main version that redirects. Point each one at the page it lands on.",
-        "recursive_canonical": "These pages name each other as the main version. Choose one main page and point the others at it.",
-        "has_links_to_redirects": "These pages link to pages that redirect. Change each link to the page it lands on.",
-        "has_meta_refresh_redirect": "These pages send people on with a refresh inside the page. Use a normal redirect instead.",
-        "is_link_relation_conflict": "These pages mark the same link as both followed and not followed. Choose one for each link.",
-        "links_relation_conflict": "These pages give mixed signals about whether Google should follow their links. Make each link either followed or not followed.",
-        "has_render_blocking_resources": "Scripts or styles hold these pages up before anything shows. Load them later, or only where they're needed.",
-        "is_orphan_page": "No other page on the website links to these pages, so people and Google struggle to find them. Link to each one from a page about the same thing.",
-        "low_content_rate": "These pages are mostly code with little text. The code often comes from the website's theme. Remove code they don't use, so they load faster.",
-        "no_image_alt": "These pages have images with no description. Add a short description (alt) to each image, so Google and screen readers know what it shows.",
-        "non_indexable": "Your website tells Google not to show these pages, or not to visit them. Check you want each one left out of Google. If not, remove its noindex tag or the robots.txt rule that blocks it.",
-        "no_doctype": "These pages don't say what kind of web page they are. Add the doctype line at the top of each one.",
-        "no_encoding_meta_tag": "These pages don't say which letters they use, so some can show wrongly. Add a charset tag to each page.",
-        "no_content_encoding": "These pages are sent without being compressed, so they load slower. Turn on compression on the server.",
-        "deprecated_html_tags": "These pages use old HTML tags that browsers may stop showing. Replace them with today's tags.",
-        "frame": "These pages show another page inside a frame, such as a video player. That's fine for a player. Otherwise put the words on the page itself.",
-        "flash": "These pages use Flash, which browsers no longer run. Replace it with a video or a picture.",
-        "lorem_ipsum": "These pages still have placeholder text. Replace it with real words.",
-        "has_misspelling": "These pages have spelling mistakes. Read each page and correct them.",
-        "no_favicon": "These pages have no small icon for the browser tab. Add the website's icon.",
-        "no_image_title": "These pages have images with no title. You can leave them, as Google reads each image's description (alt) instead.",
-        "low_character_count": "These pages have very little text. Add words that answer what people come to the page for.",
-        "low_readability_rate": "These pages are hard to read. Use shorter sentences and plainer words.",
-        "irrelevant_title": "These pages have titles that don't match what the page says. Rewrite each title to match its page.",
-        "irrelevant_description": "These pages have descriptions that don't match what the page says. Rewrite each one to match its page.",
-        "irrelevant_meta_keywords": "These pages have a keywords tag that doesn't match the page. Google ignores this tag, so you can take it off.",
-        "is_redirect": "These pages send people on to another page. That's fine, but point your links straight at the page they land on."
+        "is_broken": "These pages don't load for people or Google.",
+        "is_4xx_code": "These pages answer with an error, such as not found.",
+        "is_5xx_code": "These pages answer with an error from the server.",
+        "no_title": "These pages have no title, which Google shows as the link in its results.",
+        "canonical_to_broken": "These pages tell Google their main version is a page that doesn't work.",
+        "https_to_http_links": "These pages have links that start with http, not https. People who click one may be told the page isn't secure.",
+        "is_http": "These pages open on http, not https, so browsers tell people they aren't secure.",
+        "broken_links": "These pages link to pages that don't work.",
+        "broken_resources": "These pages load images, scripts or styles that don't work.",
+        "redirect_loop": "These pages redirect in a circle, so they never open.",
+        "duplicate_title": "These pages share their title with another page, so their links look the same in Google's results.",
+        "duplicate_description": "These pages share their description with another page.",
+        "duplicate_content": "These pages say nearly the same as another page, so Google may show only one of them.",
+        "duplicate_title_tag": "These pages have more than one title tag.",
+        "duplicate_meta_tags": "These pages have the same meta tag twice. The second often comes from the website's theme or a plugin.",
+        "no_description": "These pages have no description, which Google can show under the link in its results.",
+        "no_h1_tag": "These pages have no main heading.",
+        "title_too_long": "These pages have titles longer than Google shows, so the end is cut off.",
+        "title_too_short": "These pages have very short titles that say little about them.",
+        "large_page_size": "These pages are over 1 MB, so they load slowly on phones.",
+        "size_greater_than_3mb": "These pages are over 3 MB, so they load slowly.",
+        "high_loading_time": "These pages take a long time to load.",
+        "high_waiting_time": "The server takes a long time to start sending these pages.",
+        "redirect_chain": "These pages redirect to a page that redirects again.",
+        "canonical_chain": "These pages name a main version that names another.",
+        "canonical_to_redirect": "These pages name a main version that redirects.",
+        "recursive_canonical": "These pages name each other as the main version.",
+        "has_links_to_redirects": "These pages link to pages that redirect.",
+        "has_meta_refresh_redirect": "These pages send people on with a refresh inside the page.",
+        "is_link_relation_conflict": "Some links to these pages tell Google to follow them, and others tell it not to.",
+        "links_relation_conflict": "These pages give mixed signals about whether Google should follow their links.",
+        "has_render_blocking_resources": "Scripts or styles hold these pages up before anything shows.",
+        "is_orphan_page": "No other page on the website links to these pages, so people and Google struggle to find them.",
+        "low_content_rate": "These pages are mostly code with little text. The code often comes from the website's theme.",
+        "no_image_alt": "These pages have images with no description, so Google and screen readers can't tell what they show.",
+        "non_indexable": "Your website tells Google not to show these pages, or not to visit them.",
+        "no_doctype": "These pages don't say what kind of web page they are.",
+        "no_encoding_meta_tag": "These pages don't say which letters they use, so some can show wrongly.",
+        "no_content_encoding": "These pages are sent without being compressed, so they load slower.",
+        "deprecated_html_tags": "These pages use old HTML tags that browsers may stop showing.",
+        "frame": "These pages show another page inside a frame, such as a video player.",
+        "flash": "These pages use Flash, which browsers no longer run.",
+        "lorem_ipsum": "These pages still have placeholder text.",
+        "has_misspelling": "These pages have spelling mistakes.",
+        "no_favicon": "These pages have no small icon for the browser tab.",
+        "no_image_title": "These pages have images with no title. Google reads each image's description (alt) instead.",
+        "low_character_count": "These pages have very little text.",
+        "low_readability_rate": "These pages are hard to read.",
+        "irrelevant_title": "These pages have titles that don't match what the page says.",
+        "irrelevant_description": "These pages have descriptions that don't match what the page says.",
+        "irrelevant_meta_keywords": "These pages have a keywords tag that doesn't match the page. Google ignores this tag.",
+        "is_redirect": "These pages send people on to another page."
       },
       "title": "Site audit",
       "eye": {
         "errors": "Pages with errors"
       },
-      "description": "The problems the newest site audit found on your website, worst first. Open a problem to see what it means and what to do.",
+      "description": "The problems the newest site audit found on your website, worst first. Open a problem to see what it means.",
       "score": "Site health",
       "scoreScale": "of 100",
       "pages": "Crawled pages",
@@ -13572,21 +13578,20 @@
           "photos": "{count} · rivals average {average}",
           "readWithReviews": "Counted with your reviews",
           "answeredOf": "{count} of {of} answered",
-          "answerMore": "Answer more of them",
+          "someNotAnswered": "Under 8 in 10 answered",
           "notReadYet": "Not read yet",
           "good": "Good",
           "sameAsTop": "Same as the top 3 on the map",
-          "claimIt": "Claim it",
+          "notClaimed": "Not claimed",
           "topIs": "The top 3 on the map are {category}",
-          "addOne": "Add one",
-          "addMore": "Add more",
-          "addPhone": "Add the phone",
-          "addAddress": "Add the address",
+          "missing": "Missing",
+          "noPhone": "No phone",
+          "noAddress": "No address",
           "pointsElsewhere": "Points to another website",
-          "addWebsite": "Add your website",
-          "addHours": "Add your hours",
-          "addPrices": "Add prices",
-          "addServices": "Add your services",
+          "noWebsite": "No website",
+          "noHours": "No hours",
+          "noPrices": "No prices",
+          "noServices": "No services",
           "fewerThanRivals": "Fewer than rivals",
           "days": {
             "0": "Monday",
@@ -13908,11 +13913,6 @@
         },
         "reviewTitle": "The review",
         "starsOnly": "Stars only, no words",
-        "replyTitle": "A reply you can post",
-        "replyHint": "Written in your voice for this review. Copy it, change what you like and post it on Google.",
-        "copy": "Copy reply",
-        "copied": "Copied",
-        "noDraft": "No reply is ready for this review.",
         "descriptionNamed": "A review of {name} on Google."
       },
       "say": {
@@ -15278,6 +15278,9 @@
         "traffic": "It gets about {a} visits a month from Google. You get about {b}.",
         "position": "On the keywords you both rank for, its average position is {a}.",
         "seeOrganic": "See the other websites that rank for your keywords."
+      },
+      "review": {
+        "none": "This review isn't on your profiles any more."
       }
     },
     "citedPages": {
@@ -16127,7 +16130,7 @@
         },
         "pages": {
           "title": "Pages AI cites most",
-          "description": "A tracked website's page cited again and again is worth answering with a page of your own.",
+          "description": "The 5 pages cited most. They can be on any website, yours too.",
           "empty": "No page cited yet.",
           "page": "Page",
           "whose": "Whose",
@@ -16300,7 +16303,7 @@
         },
         "table": {
           "title": "The questions it's cited for",
-          "description": "Answer these on a page of yours.",
+          "description": "Questions where the AI Overview cites this page, beside you or a tracked website.",
           "descriptionYours": "The questions an AI Overview cites this page of yours for.",
           "search": "Search questions…",
           "noMatch": "No question matches that."
@@ -20234,7 +20237,6 @@
         "found": "What it found",
         "why": "Why it matters",
         "affects": "What it affects",
-        "fix": "How it gets fixed",
         "events": {
           "title": "Your events",
           "event": "Event",
@@ -20275,7 +20277,6 @@
           "found": "Google doesn't know where {percent} in 100 visits came from.",
           "passing": "Nearly every visit has a known channel.",
           "why": "These visits aren't in any channel, so your channels look smaller than they are.",
-          "fix": "The links in your ads and emails need to be tagged. The Google Analytics code also has to load before a page sends people somewhere else.",
           "about": "Checks that nearly every visit has a channel and a first page.",
           "affects": "Channels, Funnel"
         },
@@ -20284,7 +20285,6 @@
           "found": "{kinds} of your {total} events {kinds, plural, =1 {hasn't} other {haven't}} happened in {days, plural, =365 {12 months} other {# days}}.",
           "passing": "Every event has happened recently.",
           "why": "If one has broken, you're missing the people it should count. If it's an old one, it doesn't matter.",
-          "fix": "Try each one yourself, then look for it in Google Analytics. If it doesn't show up, it's broken. If you don't need it any more, you can stop counting it.",
           "about": "Checks that each event still happens.",
           "affects": "Conversions"
         },
@@ -20293,7 +20293,6 @@
           "found": "{kinds, plural, =1 {{names} counts as a conversion, but it's only a step on the way to a sale.} other {{names} count as conversions, but they're only steps on the way to a sale.}}",
           "passing": "No shop step counts as a conversion.",
           "why": "Your conversions look higher than they really are, and your conversion rate too.",
-          "fix": "{kinds, plural, =1 {Stop counting it on the Connection page. You can still pick it under Steps on Products.} other {Stop counting them on the Connection page. You can still pick them under Steps on Products.}}",
           "about": "Checks that no shop step, like adding to a basket, counts as a conversion.",
           "affects": "Conversions"
         },
@@ -20302,7 +20301,6 @@
           "found": "{pairs, plural, =1 {{first} and {second} count the same thing, so each one counts twice.} other {# pairs of your events count the same thing, so each one counts twice.}}",
           "passing": "No event is counted twice.",
           "why": "Your figures look higher than they really are.",
-          "fix": "Stop counting one of them on the Connection page.",
           "about": "Checks that no two events count the same thing.",
           "affects": "Conversions"
         },
@@ -20311,7 +20309,6 @@
           "found": "{pages, plural, =1 {1 page is} other {{count} pages are}} counted too many times on each visit.",
           "passing": "Each page is counted once a visit.",
           "why": "Visits look longer than they really are. It also looks like fewer people leave after one page.",
-          "fix": "This is a setting in Google Analytics. Go to Admin, Data streams, your website, then Enhanced measurement. Under Page views, untick Page changes based on browser history events.",
           "about": "Checks that each page is counted once a visit.",
           "affects": "Pages a visit, Left straight away"
         },
@@ -20320,7 +20317,6 @@
           "found": "{kinds} of your {total} events {kinds, plural, =1 {has} other {have}} no value. No Google Analytics page shows value, so this changes nothing here.",
           "passing": "Every event has a value.",
           "why": "You can't see value on any Google Analytics page, so nothing changes here.",
-          "fix": "Nothing to fix.",
           "about": "Checks that each event has a value.",
           "affects": "Nothing on these pages"
         },
@@ -20329,7 +20325,6 @@
           "found": "{visits, plural, =1 {1 visit} other {{count} visits}} came from other websites. They aren't in your figures.",
           "passing": "Only your website is sending visits.",
           "why": "These visits only show in Google Analytics' own reports, so your figures are still right.",
-          "fix": "Nothing to fix.",
           "about": "Checks that only your website sends visits.",
           "affects": "Nothing you can see"
         },
@@ -20338,7 +20333,6 @@
           "found": "No visits were counted on {day}, after weeks of steady ones.",
           "passing": "Visits were counted every day.",
           "why": "If the tracking code comes off your website, every figure stops. So this looks for a day with no visits.",
-          "fix": "Check the Google Analytics code is still on every page. A new theme, a cookie banner or a tag manager change is the usual cause.",
           "about": "Checks that visits are counted every day.",
           "affects": "Every figure"
         },
@@ -20347,7 +20341,6 @@
           "found": "Last week's {measure} fell by {share}, compared with the 4 weeks before.",
           "passing": "No week had a sudden drop.",
           "why": "A sudden drop often means the tracking broke, not that people left.",
-          "fix": "Check the Google Analytics code is on every page and your events still work. If both are fine, the drop is real.",
           "about": "Checks for a sudden drop in visits or events.",
           "affects": "Every figure"
         },
@@ -20356,7 +20349,6 @@
           "found": "{visits, plural, =1 {1 visit} other {{count} visits}} came from your own website, as if it were another one.",
           "passing": "Your website isn't sending visitors to itself.",
           "why": "If your website sends people to itself, one visit can count as two.",
-          "fix": "Add the address to the list of unwanted referrals in Google Analytics. Use the same code on every address too.",
           "about": "Checks that your website isn't sending visitors to itself.",
           "affects": "Channels"
         },
@@ -20365,7 +20357,6 @@
           "found": "{names} got the credit for {visits, plural, =1 {1 visit} other {{count} visits}} from shoppers coming back from paying.",
           "passing": "Sales stay with the channel that brought the shopper.",
           "why": "When a shopper comes back from paying, the payment page can get the credit for the sale.",
-          "fix": "Add the payment pages to the list of unwanted referrals in Google Analytics.",
           "about": "Checks that payment pages don't get the credit for sales.",
           "affects": "Channels, Bought"
         },
@@ -20374,7 +20365,6 @@
           "found": "Nothing is being counted on {host} yet.",
           "passing": "{total} events are being counted.",
           "why": "Without events, you can't see which pages bring sales or enquiries.",
-          "fix": "Choose your events on the Connection page.",
           "about": "Checks that something is being counted.",
           "affects": "Conversions"
         },
@@ -20383,7 +20373,6 @@
           "found": "{names} matches {others} every day, so it's probably counting that, not enquiries.",
           "passing": "Each event counts what its name says.",
           "why": "If two events match every day, one is probably counting the wrong thing.",
-          "fix": "It's built from the wrong event. Build it again from the real enquiry in Google Analytics, under Admin, Events, Custom configurations, Customised events.",
           "about": "Checks that each event counts what its name says.",
           "affects": "Conversions"
         },
@@ -20392,7 +20381,6 @@
           "found": "{names} happened {count} times in 12 months, but {kinds, plural, =1 {isn't} other {aren't}} counted.",
           "passing": "Every enquiry is being counted.",
           "why": "This looks for things that look like an enquiry, such as a form being sent.",
-          "fix": "Choose {kinds, plural, =1 {it} other {them}} on the Connection page. Your past months change too.",
           "about": "Checks that every enquiry is counted.",
           "affects": "Conversions"
         },
@@ -20401,7 +20389,6 @@
           "found": "{count} events in the last 30 days happened on {first}, which isn't counted.",
           "passing": "No real events are being missed.",
           "why": "A shop or booking page can sit on its own address. This checks those events are counted.",
-          "fix": "If it's part of your website, tick it under Your addresses on the Connection page. If not, take the tracking code off it.",
           "about": "Checks that no events happen on an address that isn't counted.",
           "affects": "Conversions"
         }
@@ -20714,122 +20701,10 @@
         "checkBrowser": "Send your contact form on {text} and check it arrives."
       },
       "trackingHealth": {
-        "why": {
-          "NOTHING_COUNTED": "Without conversions, no page or channel can be weighed by what it brings in.",
-          "NO_VALUE": "Value is how one page or channel is weighed against another; a conversion with no value counts for nothing there.",
-          "TRACKING_STOPPED": "When the tracking tag comes off a website, every figure here stops with it.",
-          "SUDDEN_FALL": "A fall this sudden is usually tracking breaking, not real visitors leaving.",
-          "SELF_REFERRAL": "A redirect or a second domain breaks each visit in two, and the second half loses where it came from.",
-          "PAYMENT_REFERRALS": "The payment page takes the credit for the sale, and the channel that really brought the shopper loses it.",
-          "TOO_MUCH_UNKNOWN": "Visits with no channel or page can't be credited to anything, so the rest look smaller than they are.",
-          "STRANGERS": "A staging site or spam in the same property swells Google Analytics' own reports and can hide what real visitors do.",
-          "COUNTED_AGAIN": "A page counted again each time someone clicks one of its contents links makes visits look deeper than they are, and hides how many people leave after one page.",
-          "SOMETHING_ELSE": "Every conversion, and its value, is counting something that is never an enquiry, so pages and channels are weighed by the wrong thing.",
-          "ENQUIRY_UNCOUNTED": "Enquiries left uncounted are missing from conversions and value, so the pages and channels that brought them look worse than they are.",
-          "CONVERSIONS_ELSEWHERE": "A shop or a booking page on an address of its own is where sales and enquiries happen: left out, they're missing from every figure, and the pages that sent the visitors look worse than they are.",
-          "NEVER_HAPPENS": "A conversion that never fires hides every enquiry made that way: the people who called, emailed or chatted are missing from every figure."
-        },
-        "passing": {
-          "NOTHING_COUNTED": "Conversions are being counted.",
-          "NO_VALUE": "Every conversion counted has a value.",
-          "TRACKING_STOPPED": "Visits are being recorded every day.",
-          "SUDDEN_FALL": "No week fell sharply against the four weeks before.",
-          "SELF_REFERRAL": "The website doesn't send visits to itself.",
-          "PAYMENT_REFERRALS": "No payment page shows as a referral.",
-          "TOO_MUCH_UNKNOWN": "Nearly every visit has a channel and a landing page.",
-          "STRANGERS": "No other address sends visits to this property.",
-          "COUNTED_AGAIN": "No page is counted more than once a visit.",
-          "SOMETHING_ELSE": "No conversion matches another kind of event day for day.",
-          "ENQUIRY_UNCOUNTED": "No event that reads as an enquiry goes uncounted.",
-          "CONVERSIONS_ELSEWHERE": "No conversion happens on an address that isn't counted.",
-          "NEVER_HAPPENS": "Every conversion counted has happened recently."
-        },
-        "step": {
-          "NOTHING_COUNTED": {
-            "s1": "Tick the events that are a conversion on the Connection page."
-          },
-          "NO_VALUE": {
-            "s1": "Say what {event} {countC, plural, =1 {is} other {are}} worth on the Connection page, or give {countC, plural, =1 {it} other {them}} a value in Google Analytics."
-          },
-          "TRACKING_STOPPED": {
-            "s1": "Open the website and check the Google Analytics tag is still on every page: a new theme, a cookie banner or a tag manager change is the usual cause.",
-            "s2": "Open Google Analytics' Realtime report while you visit the website, and check your visit arrives."
-          },
-          "SUDDEN_FALL": {
-            "s1": "Check the tracking tag is still on every page of the website.",
-            "s2": "Send your contact form yourself and check Conversions counts it. If both are fine, the fall is real."
-          },
-          "SELF_REFERRAL": {
-            "s1": "In Google Analytics, open Admin, Data streams, your website, Configure tag settings, then List unwanted referrals, and add the website's own address.",
-            "s2": "Keep the same tracking tag on every address the website uses."
-          },
-          "PAYMENT_REFERRALS": {
-            "s1": "In Google Analytics, open Admin, Data streams, your website, Configure tag settings, then List unwanted referrals, and add the payment pages.",
-            "s2": "A week later, check the payment pages have gone from the Referral channel."
-          },
-          "TOO_MUCH_UNKNOWN": {
-            "s1": "Check every campaign link carries its tags: utm_source, utm_medium and utm_campaign.",
-            "s2": "Make the tracking tag load before anything redirects, so every visit keeps its landing page."
-          },
-          "STRANGERS": {
-            "s1": "Take the tracking tag off the other addresses you own, or give each a Google Analytics property of its own. Addresses you don't own are spam, and stay out of these figures."
-          },
-          "COUNTED_AGAIN": {
-            "s1": "In Google Analytics, open Admin, Data streams, your website, Enhanced measurement, Page views, and untick “Page changes based on browser history events”.",
-            "s2": "Or have the website's contents links move down the page without changing its address."
-          },
-          "SOMETHING_ELSE": {
-            "s1": "In Google Analytics, open Admin, Events, then Custom configurations and Customised events, and rebuild the conversion from the real enquiry.",
-            "s2": "If a tag manager sends it, fix the trigger it fires on, then check Conversions a few days later."
-          },
-          "ENQUIRY_UNCOUNTED": {
-            "s1": "Choose {event} on the Connection page: they are then counted from Google's own figures, for the whole year."
-          },
-          "CONVERSIONS_ELSEWHERE": {
-            "s1": "If {text} is part of the website — a shop, a booking page — tick it under Where conversions count on the Connection page: its conversions and sales are then counted for the whole year.",
-            "s2": "If it isn't yours, take the tracking tag off it, or give it a Google Analytics property of its own."
-          },
-          "NEVER_HAPPENS": {
-            "s1": "Open the website in a private window and try each one yourself: {event}.",
-            "s2": "In Google Analytics, open Reports, then Realtime, and check each one arrives.",
-            "s3": "Any that doesn't arrive has a missing or broken tag: ask whoever built the website to fix it, then check Conversions a few days later."
-          }
-        },
-        "allPassing": "All {a} checks pass: Google Analytics is counting this website properly.",
-        "failing": "{count, plural, =1 {One} other {#}} of the {b} checks {count, plural, =1 {needs} other {need}} a look.",
-        "check": {
-          "TRACKING_STOPPED": "A day went by with no visits after weeks of steady ones, so the tracking tag may have come off the website.",
-          "NOTHING_COUNTED": "Nothing counts as a conversion, so no page or channel can be weighed by what it brings in.",
-          "TOO_MUCH_UNKNOWN": "{aRate} of visits can't be put to a channel or a landing page, so their conversions can't be credited to anything.",
-          "SUDDEN_FALL": {
-            "visits": "Last week's visits were {aRate} under the four weeks before, which is usually tracking breaking rather than visitors leaving.",
-            "conversions": "Last week's conversions were {aRate} under the four weeks before, which is usually tracking breaking rather than visitors leaving."
-          },
-          "NO_VALUE": "{event} {countC, plural, =1 {has} other {have}} no value, so {countC, plural, =1 {its} other {their}} {b} conversions add nothing to Value.",
-          "PAYMENT_REFERRALS": "Payment pages show up as referrals, taking the credit for sales.",
-          "SELF_REFERRAL": "The website shows up as its own referral, splitting visits in two.",
-          "STRANGERS": "{b} visits were recorded on other addresses; they're left out of these figures.",
-          "COUNTED_AGAIN": "{countB, plural, =1 {One page is} other {# pages are}} counted more than once a visit, so pages a visit and bounce rate read better than they are.",
-          "SOMETHING_ELSE": "{event} match on each of the last {b} days they happened, so a conversion is counting something that's never an enquiry.",
-          "ENQUIRY_UNCOUNTED": "{event} {countC, plural, =1 {happened {b} times in 12 months but isn't counted} other {happen often but aren't counted}}, so those enquiries are missing from every figure.",
-          "CONVERSIONS_ELSEWHERE": "{b} conversions and sales in the last 30 days happened on {text}, which isn't counted.",
-          "NEVER_HAPPENS": "{event} {countC, plural, =1 {hasn't} other {haven't}} happened once in {countB, plural, =365 {12 months} other {the last # days}}, so any enquiry made that way is invisible."
-        },
-        "fix": {
-          "TRACKING_STOPPED": "Check the tracking tag is still on every page.",
-          "NOTHING_COUNTED": "Choose what counts as a conversion.",
-          "TOO_MUCH_UNKNOWN": "Make the tracking tag load before anything redirects, so every visit keeps its landing page.",
-          "SUDDEN_FALL": "Send your contact form yourself and check Google Analytics counts it.",
-          "NO_VALUE": "Say what each conversion is worth.",
-          "PAYMENT_REFERRALS": "Add the payment pages to Google Analytics' list of unwanted referrals.",
-          "SELF_REFERRAL": "Add the website's own address to Google Analytics' list of unwanted referrals.",
-          "STRANGERS": "Stop the other addresses sending to Google Analytics: take the tag off them, or give them a property of their own.",
-          "COUNTED_AGAIN": "Stop Google Analytics counting a page again when its contents links are clicked.",
-          "SOMETHING_ELSE": "Rebuild the conversion in Google Analytics from the real enquiry.",
-          "ENQUIRY_UNCOUNTED": "Count the enquiries that are left out as conversions.",
-          "CONVERSIONS_ELSEWHERE": "Count the conversions on the shop or booking page that's left out.",
-          "NEVER_HAPPENS": "Try each way to enquire yourself, in a private window, and check Google Analytics records it."
-        }
+        "none": "The checks run once your first figures are in."
+      },
+      "trackingHealthCheck": {
+        "none": "The checks run once your first figures are in."
       },
       "connection": {
         "collected": "{text} is connected and collected every day.",
@@ -21584,8 +21459,7 @@
       "WINNING": "Already winning",
       "IMPROVE": "Improve your page",
       "NEW_PAGE": "Worth a new page",
-      "TOO_HARD": "Too hard for now",
-      "NONE": "Not judged yet"
+      "TOO_HARD": "Too hard for now"
     },
     "columns": {
       "keyword": "Keyword",
@@ -21608,7 +21482,6 @@
       "visits": "Visits",
       "topKeyword": "Top keyword",
       "yourPage": "Your page",
-      "worthIt": "Worth it",
       "tracked": "Tracked",
       "website": "Website",
       "cpc": "CPC",
@@ -21830,9 +21703,8 @@
       "volumeDetail": "Every keyword added up",
       "newPageDetail": "No page of yours ranks",
       "improveDetail": "Your page ranks below the top 3",
+      "belowTop3": "4th to 100th",
       "search": "Find a keyword…",
-      "worthIt": "Worth it",
-      "everyAnswer": "Every answer",
       "trackedFilter": "Tracked",
       "everyKeyword": "Every keyword",
       "trackedChoices": {
@@ -21841,7 +21713,6 @@
       },
       "positionHover": "Where {host} was in Google the last time each keyword was looked up",
       "pageHover": "Which of your pages Google showed for this keyword",
-      "worthItHover": "What to do next for this keyword",
       "track": "Track {count} for {host}",
       "tickToTrack": "Tick keywords to track them",
       "nowTracked": "{count, plural, =1 {1 now tracked} other {# now tracked}} for {host}",
@@ -21853,8 +21724,7 @@
       "trackedYes": "Tracked",
       "empty": "This list is empty. Add keywords to it from a lookup.",
       "noMatch": "Nothing matches that search.",
-      "note": "Worth it compares {host} with the websites in Google's top ten.",
-      "noteNoWebsite": "Worth it and positions need a website to measure against.",
+      "noteNoWebsite": "Positions need a website to measure against.",
       "notFoundTitle": "That list isn't here",
       "notFoundBody": "The link may be wrong, or the list was deleted. Your company's lists are on Research lists.",
       "trackFailed": "The keywords could not be tracked — try again",
@@ -21873,7 +21743,7 @@
       "namePlaceholder": "Web design – London",
       "measuredAgainst": "Measured against",
       "noWebsite": "No website",
-      "measuredHint": "Positions and Worth it are worked out for this website. Track copies a keyword to its tracked keywords.",
+      "measuredHint": "Positions are worked out for this website. Track copies a keyword to its tracked keywords.",
       "save": "Save",
       "saving": "Saving…",
       "failed": "The list couldn't be saved. Try again.",
@@ -22069,12 +21939,6 @@
         "youDont": "{text} is not in Google's top 100 for it.",
         "youRank": "{text} is {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on Google for it.",
         "youRankLow": "{text} is {count, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} on Google for it, past page one.",
-        "verdict": {
-          "WINNING": "You are already winning it: keep the page strong.",
-          "IMPROVE": "A page of yours ranks for it: improve that page.",
-          "NEW_PAGE": "It is worth a new page of its own.",
-          "TOO_HARD": "The top ten is too strong to join for now."
-        },
         "top": "{text} is first, with about {a} visits a month.",
         "seeIdeas": "See the ideas around it.",
         "seeResults": "See who ranks on Google's first page."
@@ -22192,7 +22056,6 @@
         "KNOWLEDGE": "Knowledge",
         "HELPFUL": "Helpful content"
       },
-      "meaning": "What it means for you",
       "readOriginal": "Read the original",
       "readGoogle": "Read Google's post",
       "askHakken": "Ask {platformName} about this",
@@ -22435,6 +22298,7 @@
       "googleAnalytics_landingPage": "A landing page",
       "googleAnalytics_page": "A page",
       "googleAnalytics_conversionPages": "Pages behind a conversion",
+      "googleAnalytics_trackingHealthCheck": "A check in Tracking health",
       "insights_thisWeek": "This week",
       "insights_yourMonth": "Your month",
       "insights_report": "A report",
@@ -22465,7 +22329,8 @@
       "visibility_question": "A question",
       "visibility_website": "A website AI cites",
       "visibility_backlinksLink": "A backlink",
-      "visibility_competitorsWebsite": "An organic competitor"
+      "visibility_competitorsWebsite": "An organic competitor",
+      "visibility_review": "A review"
     },
     "month": {
       "label": "Month",
@@ -23245,32 +23110,6 @@
         "headYourPageHover": "Your page that ranks for it",
         "noYourPageRow": "None of your pages ranks for it"
       },
-      "groupAdvice": {
-        "title": "What to do",
-        "addTo": "Add to {page} for {topic}",
-        "addToRich": "Add to <page>{path}</page> for {topic}",
-        "makePage": "Make a page for {topic}",
-        "writingTitle": "Being written",
-        "writing": "It shows here once this month's check is done.",
-        "writingAgain": "Your key topics have changed. What to do shows here once it's written.",
-        "failedTitle": "Not written this month",
-        "failed": "It couldn't be written for {group}. It's tried again at the next monthly check.",
-        "comingTitle": "Not written yet",
-        "coming": "It's written with your next monthly check.",
-        "noneTitle": "Nothing to change here",
-        "none": "You rank for every keyword your tracked websites rank for in {group}.",
-        "notPickedTitle": "Not picked this month",
-        "notPicked": "What to do is written for the {count} groups where you miss the most searches. {group} wasn't one of them this month.",
-        "otherTitle": "No What to do for Other",
-        "other": "These topics don't share one subject. Look at What to do in your other groups.",
-        "unsureTitle": "No steps this month",
-        "unsure": "We didn't find a page on your website that clearly fits the searches you miss in {group}. We'll look again at the next monthly check.",
-        "notSoldTitle": "Nothing to change here",
-        "notSold": "None of the topics you miss in {group} is clearly something you sell.",
-        "elsewhereTitle": "See What to do in {other}",
-        "elsewhere": "One page on your website is for both {group} and {other}.",
-        "elsewhereOpen": "Open {other}"
-      },
       "detail": {
         "ofTotal": "{count} of {total}",
         "topics": "Topics Compared",
@@ -23312,11 +23151,6 @@
           "bestHover": "The best place any of your tracked websites has on Google for this keyword",
           "who": "Who",
           "whoHover": "The tracked website in that place",
-          "todo": "To do",
-          "todoHover": "Add it means you don't rank for it. Lift it means you rank 4th or below. Keep it means you're in the top three.",
-          "add": "Add it",
-          "lift": "Lift it",
-          "keep": "Keep it",
           "theirPage": "Their page",
           "theirPageHover": "The tracked website's page in that place",
           "noTracked": "No tracked website ranks for it"
@@ -23628,16 +23462,6 @@
         "noPlace": "No place in Search Console"
       },
       "todo": {
-        "title": "What to do first",
-        "improve": "Improve {name}.",
-        "improveNone": "Google doesn't show it on its first page for {search}.",
-        "improveAt": "Google doesn't show it on its first page for {search}. Where Google does show it, its average place is {place}.",
-        "write": "Write {name}.",
-        "searched": "It's searched {searches} times a month, and you have no page for it.",
-        "sends": "It's searched {searches} times a month, and it sends readers to {page}.",
-        "backs": "It backs up {page} with work you've done.",
-        "noPage": "You have no page for it.",
-        "none": "There's nothing to write or improve on this map.",
         "seePlan": "See every month of your plan",
         "seeLinks": "See every link the map needs"
       },
@@ -23698,19 +23522,6 @@
         "pageHintSome": "This page should have {into, plural, =1 {one link} other {# links}} to it and {out, plural, =1 {one} other {#}} from it. The chart shows up to {count} pages on each side, the most searched first. Point at a page to see the words to link with.",
         "seeEvery": "See every link on the map.",
         "oldMap": "This map was made before links, so it has none. Your next map adds the links each page needs."
-      },
-      "brief": {
-        "title": "What the page needs",
-        "who": "Who it's for",
-        "headings": "The headings to use",
-        "questions": "Questions to answer",
-        "words": "Words to use",
-        "proof": "Proof to add",
-        "sends": "Where it sends readers",
-        "linkTo": "Link to",
-        "withWords": "with the words {words}.",
-        "changeTitle": "What to change",
-        "changeNone": "No changes are written for this page."
       }
     },
     "site": {

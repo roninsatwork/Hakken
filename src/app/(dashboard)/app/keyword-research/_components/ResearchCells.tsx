@@ -4,16 +4,15 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { PageSection } from "../../_components/PageSection";
-import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { PositionCell } from "../../sites/_components/SiteCells";
 import { formatNumber } from "../../sites/_components/siteFormat";
-import { COUNTRY_KEYS, VERDICT_TONES, isIntent, type Verdict } from "./researchWords";
+import { COUNTRY_KEYS, isIntent } from "./researchWords";
 import type { ResearchProblem } from "@/convex/utils/researchProblems";
 
 /**
- * The cells Keyword research's tables share, so a difficulty, an intent, a
- * position and a verdict read the same on every one of its screens
+ * The cells Keyword research's tables share, so a difficulty, an intent and a
+ * position read the same on every one of its screens
  * (docs/plans/active/keyword-research-plan.md, boards 1, 2 and 7). Built on
  * the kit's labels and Sites' own cells.
  */
@@ -40,13 +39,6 @@ export function IntentWord({ intent }: { intent: string | null }) {
  */
 export function ResearchPositionCell({ position }: { position: number | null }) {
   return position === null ? <NoFigure /> : <PositionCell position={position} />;
-}
-
-/** One of the four answers, or "Not judged yet" where the figures it needs are missing. */
-export function VerdictLabel({ verdict, size }: { verdict: Verdict | null; size?: "sm" | "md" }) {
-  const t = useTranslations("keywordResearch.verdicts");
-  if (!verdict) return <StatusLabel tone="neutral" size={size}>{t("NONE")}</StatusLabel>;
-  return <StatusLabel tone={VERDICT_TONES[verdict]} size={size}>{t(verdict)}</StatusLabel>;
 }
 
 /**

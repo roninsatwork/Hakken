@@ -253,7 +253,7 @@ export const summaryStep = internalAction({
       // The agent writes up only those. What it can't get right after the last try is shown in the points' own sentences.
       const run: AskRun = { runId: args.runId, companyId: report.companyId, host };
       const system = [SEO_REPORT_TASK, SEO_REPORT_FIXED].join("\n\n");
-      const prompt = summaryPrompt(host, items, picked);
+      const prompt = summaryPrompt(host, items);
       let best: CheckedSummary = checkSummary({ paragraphs: [] }, items);
       for (let attempt = 0; attempt <= AGAIN && best.faults.length > 0; attempt += 1) {
         try {

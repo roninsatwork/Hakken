@@ -20,7 +20,6 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { RecordLinkCell } from "../../../../../../../sites/_components/SiteCells";
-import { andList } from "../../../../../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../../../../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../../../../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../../../../sites/_components/useSiteSort";
@@ -29,7 +28,7 @@ import { fmt, HeadingHint, NAME_COLUMN, NARROW } from "../../../../../../_compon
 import { LinkChart, type LinkEnd } from "../../../../../../_components/map/LinkChart";
 import { useMaps } from "../../../../../../_components/maps/MapsContext";
 import { MapChartCard, MapStatus, dayOf, figure, longMonth, mapIcon, nothingHoverOf } from "../../../../../../_components/maps/MapParts";
-import { LineLink, Lines, MonthsLine, Part, Plain } from "../../../../../../_components/maps/MapWords";
+import { LineLink, MonthsLine, Plain } from "../../../../../../_components/maps/MapWords";
 import { pageEyeData } from "../../../../../../_components/maps/mapsEye";
 import { mapLinksHref, mapPageHref, mapPlanHref, mapSearchHref, mapTopicHref, mapsHref } from "../../../../../../_components/maps/mapHrefs";
 import type { MapPageRow, MapsModel } from "../../../../../../_components/maps/mapsModel";
@@ -37,9 +36,9 @@ import type { MapPageRow, MapsModel } from "../../../../../../_components/maps/m
 /**
  * A page on a map (the canvas's Write, Guide, Improve and Have boards, agreed 11 December 2026). Every page has four figure
  * boxes, the person's say on "Is this right?" and the searches it's for with your place on Google for each. A page to write
- * adds its links, why it's on the map and its brief: proof to add for a page that sells, where it sends readers for a guide.
- * A page to improve adds its place on Google by month, what to change and its links. A page you have adds its links and why
- * it's on the map.
+ * adds its links and why it's on the map. A page to improve adds its place on Google by month and its links. A page you have
+ * adds its links and why it's on the map. What a page needs, or what to change on it, is written by the eye when it's
+ * pressed, never shown here (advice-in-ask-hakken-2026-12-12.md).
  */
 
 export type MapPageRead = NonNullable<FunctionReturnType<typeof api.topicalMapScreens.mapPage>>;
@@ -89,6 +88,7 @@ function PageScreen({ read, model, siteId }: { read: MapPageRead; model: MapsMod
   ];
   return (
     <div className="flex flex-col gap-6 pb-8">
+      {/* What the page needs, or what to change on it, is written by the eye when it's pressed (12 December 2026). */}
       <TopicsSees screen="insights.mapPage" siteId={siteId} data={eyeData} links={links} />
       <DetailHeader
         back={{ label: topic.name, href: mapTopicHref(siteId, topic.key) }}
@@ -105,7 +105,6 @@ function PageScreen({ read, model, siteId }: { read: MapPageRead; model: MapsMod
               <MonthsLine month={read.month} held={read.places.map((each) => ({ month: each.month, value: each.place }))} name={page.page ?? page.name} reversed checked={model.covers.filter((each) => each.groupKey === "").map((each) => each.month)} />
             </MapChartCard>
           </div>
-          <ToChange read={read} />
           <LinksCard read={read} siteId={siteId} pageOf={pageOf} />
         </>
       ) : (
@@ -114,7 +113,6 @@ function PageScreen({ read, model, siteId }: { read: MapPageRead; model: MapsMod
           <SettingsCard title={t("page.whyTitle")}>
             <Plain>{read.why}</Plain>
           </SettingsCard>
-          {page.status === "WRITE" && read.brief ? <Brief read={read} siteId={siteId} pageOf={pageOf} /> : null}
         </>
       )}
       <YourSay read={read} siteId={siteId} />
@@ -195,43 +193,6 @@ function LinksCard({ read, siteId, pageOf }: { read: MapPageRead; siteId: string
     >
       <LinkChart page={{ name: read.page.name, status: read.page.status }} into={into.slice(0, LINKS_A_SIDE)} out={out.slice(0, LINKS_A_SIDE)} />
     </MapChartCard>
-  );
-}
-
-/** What a page to write needs: who it's for, its headings, Google's questions, the words to use, and its proof or where it sends readers. */
-function Brief({ read, siteId, pageOf }: { read: MapPageRead; siteId: string; pageOf: ReadonlyMap<string, MapPageRow> }) {
-  const t = useTranslations("insights.topicalMaps.brief");
-  const brief = read.brief;
-  if (!brief) return null;
-  const sends = read.out.filter((link) => link.rule !== "SIBLING").flatMap((link) => {
-    const to = pageOf.get(link.to);
-    return to ? [<>{t("linkTo")} <LineLink href={mapPageHref(siteId, read.topic.key, to.key)}>{to.name}</LineLink> {t("withWords", { words: link.words })}</>] : [];
-  });
-  return (
-    <div id="brief">
-      <SettingsCard title={t("title")}>
-        {brief.who ? <Part title={t("who")}><Plain>{brief.who}</Plain></Part> : null}
-        {brief.headings.length ? <Part title={t("headings")}><Lines items={brief.headings} /></Part> : null}
-        {brief.questions.length ? <Part title={t("questions")}><Lines source items={brief.questions} /></Part> : null}
-        {brief.words.length ? <Part title={t("words")}><Plain>{andList(brief.words)}</Plain></Part> : null}
-        {read.page.kind === "SELLS"
-          ? (brief.proof.length ? <Part title={t("proof")}><Lines items={brief.proof} /></Part> : null)
-          : (sends.length ? <Part title={t("sends")}><Lines items={sends} /></Part> : null)}
-      </SettingsCard>
-    </div>
-  );
-}
-
-/** What to change on a page to improve: what its headings miss, and Google's questions it should answer. */
-function ToChange({ read }: { read: MapPageRead }) {
-  const t = useTranslations("insights.topicalMaps.brief");
-  const brief = read.brief;
-  if (!brief) return null;
-  return (
-    <SettingsCard title={t("changeTitle")}>
-      {brief.change.length ? <Lines items={brief.change} /> : <Plain>{t("changeNone")}</Plain>}
-      {brief.questions.length ? <Part title={t("questions")}><Lines source items={brief.questions} /></Part> : null}
-    </SettingsCard>
   );
 }
 

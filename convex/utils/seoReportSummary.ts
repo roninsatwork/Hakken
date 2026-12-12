@@ -16,7 +16,6 @@ import { MOST_READING_AGE, readingAge, writingFaults } from "./writingRules";
  */
 export const SUMMARY_READING_AGE = 12;
 const MOST_PARAGRAPH_CHARS = 420;
-const MOST_STEPS = 3;
 
 /** The summary's job, as the Head of Strategy is told it when it writes for Ask Hakken. */
 export const SEO_REPORT_TASK = [
@@ -27,7 +26,7 @@ export const SEO_REPORT_TASK = [
 /** What the Head of Strategy's Instructions page shows as always added for the summary, read-only. */
 export const SEO_REPORT_FIXED = [
   "Answer in JSON only: {\"paragraphs\": [{\"from\": [\"opening\"], \"text\": \"…\"}]}. \"from\" lists the ids a paragraph is written from.",
-  "Use every id once and only once. Start with \"opening\". Then write up the points, one or two that belong together in each paragraph. End with one paragraph from all the \"next\" ids.",
+  "Use every id once and only once. Start with \"opening\". Then write up the points, one or two that belong together in each paragraph.",
   "Say only what a paragraph's own points say. Add no reason, no link between two points, no advice and no opinion of your own. Two things in the same days are not cause and effect.",
   "Keep every number exactly as it is given, with what it counts and what it is set against. Keep a search or a question in quotes, word for word.",
   "Say \"the 30 days before\" in the opening only. After that, \"down from 513\" is enough. \"The check before\" and \"the audit before\" are other times, so keep those.",
@@ -37,32 +36,23 @@ export const SEO_REPORT_FIXED = [
   CONVERSIONS_RULE,
 ].join("\n");
 
-/** One thing the summary must say: the opening, a point or a step, by the id the writer names it by. */
+/** One thing the summary must say: the opening or a point, by the id the writer names it by. */
 export type SummaryItem = { id: string; says: string; page?: string };
 
 /**
- * The points whose steps end the summary: the highest of each kind, then the highest left. By score alone, kordatackle.com's
- * three all said to look at a page, and left out two faults with a clear fix (9 December 2026).
+ * What the summary says, in order: the opening, then the points picked. It ends with no steps: what to do is written by the
+ * eye when it's pressed, never in the report (Anthony, 12 December 2026; advice-in-ask-hakken-2026-12-12.md).
  */
-function stepPoints(points: readonly ReportPoint[]): ReportPoint[] {
-  const ranked = points.filter((point) => point.next).sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
-  const first = ranked.filter((point, at) => ranked.findIndex((other) => other.group === point.group) === at);
-  return [...first, ...ranked.filter((point) => !first.includes(point))].slice(0, MOST_STEPS);
-}
-
-/** What the summary says, in order: the opening, the points picked, then what to do next (`stepPoints`). */
 export function summaryItems(opening: string, points: readonly ReportPoint[]): SummaryItem[] {
   return [
     { id: "opening", says: opening },
     ...points.map((point) => ({ id: point.id, says: point.says, ...(point.page ? { page: point.page } : {}) })),
-    ...stepPoints(points).map((point, at) => ({ id: `next${at + 1}`, says: point.next!, ...(point.page ? { page: point.page } : {}) })),
   ];
 }
 
-/** What the writer is sent. A step for an audit problem only makes sense beside the problem, so it comes with it. */
-export function summaryPrompt(host: string, items: readonly SummaryItem[], points: readonly ReportPoint[]): string {
-  const about = (item: SummaryItem) => (item.id.startsWith("next") ? points.find((point) => point.next === item.says)?.says : undefined);
-  return JSON.stringify({ website: host, writeUp: items.map((item) => ({ id: item.id, says: item.says, ...(about(item) ? { thisIsAbout: about(item) } : {}) })) }, null, 1);
+/** What the writer is sent. */
+export function summaryPrompt(host: string, items: readonly SummaryItem[]): string {
+  return JSON.stringify({ website: host, writeUp: items.map((item) => ({ id: item.id, says: item.says })) }, null, 1);
 }
 
 const sentencesOf = (text: string) => text.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter(Boolean);
@@ -148,16 +138,14 @@ export function checkSummary(answer: unknown, items: readonly SummaryItem[]): Ch
 
 /**
  * The summary as it is shown: each paragraph that passed (or is a little over 12), and the points' own sentences for one
- * that didn't or was never written. In the points' order, the steps last.
+ * that didn't or was never written. In the points' order.
  */
 export function shownSummary(checked: CheckedSummary, items: readonly SummaryItem[]): { paragraphs: string[]; stoodIn: string[] } {
   const own = (held: readonly SummaryItem[]) => held.map((item) => item.says).join(" ");
   const at = (item: SummaryItem) => items.findIndex((one) => one.id === item.id);
-  const steps = checked.missing.filter((item) => item.id.startsWith("next"));
   const blocks = [
     ...checked.paragraphs.map((paragraph) => ({ at: at(paragraph.from[0]), text: paragraph.faults.length && !paragraph.soft ? null : paragraph.text, from: paragraph.from })),
-    ...checked.missing.filter((item) => !item.id.startsWith("next")).map((item) => ({ at: at(item), text: null, from: [item] })),
-    ...(steps.length ? [{ at: at(steps[0]), text: null, from: steps }] : []),
+    ...checked.missing.map((item) => ({ at: at(item), text: null, from: [item] })),
   ].sort((a, b) => a.at - b.at);
   return { paragraphs: blocks.map((block) => block.text ?? own(block.from)), stoodIn: blocks.flatMap((block) => (block.text === null ? block.from.map((item) => item.id) : [])) };
 }

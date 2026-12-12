@@ -4,6 +4,7 @@ import { ANALYTICS_READ } from "./agentTools";
 import { fillFacts, namedFacts, type Fact } from "./insightFacts";
 import { typedNumbers } from "./insightEditor";
 import { CONVERSIONS_RULE, keyedFaults, plainWordFaults, SCALE_RULE, YOUR_ONE_RULE } from "./answerRules";
+import { pathRecord } from "./sees/advice";
 import { seesScreenFor, sourceOfSection } from "./sees/screens";
 import { beforeOf } from "../searchConsoleDays";
 import { isCalendarPeriod, periodBounds, ukDay } from "./calendarPeriods";
@@ -92,7 +93,7 @@ export const seesAskValidator = {
  */
 // "site": the client Dashboard's website menu (dashboard-way-1-plan-2026-11-21.md), so every website's figures added up and one
 // website's keep apart, though both are filed under the first website.
-const RECORD_FIELDS = ["key", "event", "by", "question", "site"] as const;
+const RECORD_FIELDS = ["key", "event", "by", "question", "site", "review"] as const;
 
 /**
  * The record a screen's address names, as `field=value` pairs (`key=~fu`), or "" for a screen about no one record
@@ -100,13 +101,14 @@ const RECORD_FIELDS = ["key", "event", "by", "question", "site"] as const;
  * wrote over page A's words).
  */
 export function seesRecord(path: string): string {
+  // A record named in the path, as Topics Compared's key topics and Topical Maps' pages are (12 December 2026).
+  const inPath = pathRecord(path);
   const at = path.indexOf("?");
-  if (at < 0) return "";
-  const query = new URLSearchParams(path.slice(at + 1));
-  return RECORD_FIELDS.flatMap((field) => {
+  const query = new URLSearchParams(at < 0 ? "" : path.slice(at + 1));
+  return [inPath, ...RECORD_FIELDS.flatMap((field) => {
     const value = query.get(field);
     return value ? [`${field}=${value}`] : [];
-  }).join("&").replace(/\|/g, "").slice(0, 200);
+  })].filter(Boolean).join("&").replace(/\|/g, "").slice(0, 200);
 }
 
 /** A screen's address as the eye hands it on: its path, and of its query only the record it is about (`seesRecord`). */

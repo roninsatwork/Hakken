@@ -2,16 +2,17 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { askMapResultsFor } from "./mapResults";
+import { appError } from "./utils/appError";
 import { SEARCHES_PER_VOLUME_REQUEST, askVolumesFor, searchVolumeOf } from "./searchVolumes";
 import { wholeBook } from "./searchConsolePeriodBooks";
 import { readPeriod } from "./searchConsolePeriodReads";
 import { normaliseKeyword } from "./seoJudgments";
 import { businessOf } from "./topicMap";
-import { lastMapBuild, mapPagesOf, MOST_MAP_PAGES, sortedTopicsOf } from "./topicalMaps";
+import { dropEach, eachRow, lastMapBuild, mapPagesOf, sortedTopicsOf } from "./topicalMaps";
 import { mapBriefValidator, mapKindValidator, mapSideValidator, mapStageValidator, mapStatusValidator, mapTopicValidator } from "./topicalMapsSchema";
 import { sameName } from "./utils/keyTopics";
 import { tokenPlace } from "./utils/searchConsoleTerms";
-import { MAP_METHOD, PACE_START, placeOf } from "./utils/topicalMapsFull";
+import { BARE_NAME, MAP_METHOD, PACE_START, RESULTS_ASKED_AT_ONCE, bareNames, placeOf } from "./utils/topicalMapsFull";
 
 /**
  * The full map's saved reads and writes (topical-maps-full-map-plan-2026-12-11.md, steps 4 to 12). The steps themselves, and
@@ -134,8 +135,8 @@ export const buildSearchesInternal = internalQuery({
 });
 
 async function dropRows(ctx: { db: MutationCtx["db"] }, table: "insightMapLeftOut" | "insightMapLinks", buildId: Id<"insightMapBuilds">, groupKey: string, keep?: (row: Doc<"insightMapLeftOut">) => boolean) {
-  const rows = await ctx.db.query(table).withIndex("by_build_group", (q) => q.eq("buildId", buildId).eq("groupKey", groupKey)).take(LEFT_OUT_MOST);
-  for (const row of rows) if (!(keep && table === "insightMapLeftOut" && keep(row as Doc<"insightMapLeftOut">))) await ctx.db.delete(row._id);
+  await dropEach(ctx, ctx.db.query(table).withIndex("by_build_group", (q) => q.eq("buildId", buildId).eq("groupKey", groupKey)),
+    (row) => !!keep && table === "insightMapLeftOut" && keep(row as Doc<"insightMapLeftOut">));
 }
 
 function patchTopic(build: Doc<"insightMapBuilds">, key: string, change: Partial<Doc<"insightMapBuilds">["topics"][number]>) {
@@ -154,6 +155,47 @@ export const saveIdeasInternal = internalMutation({
       await ctx.db.insert("insightMapLeftOut", { buildId: build._id, companyWebsiteId: build.companyWebsiteId, groupKey: args.key, search: row.search, ...(row.volume !== undefined ? { volume: row.volume } : {}), why: row.why, step: "CLEAN" });
     }
     await ctx.db.patch(build._id, { topics: patchTopic(build, args.key, { seeds: args.seeds, ideas: true, searchesFound: args.found, pool: args.pool }) });
+    return null;
+  },
+});
+
+/**
+ * Jev's newest word on each search for a key topic of this website, from this map or one kept before it, where the key topic
+ * took in the same then. `begun`: this map has asked Jev about the key topic already, so its ideas were bought.
+ */
+export const fitsInternal = internalQuery({
+  args: { buildId: v.id("insightMapBuilds"), key: v.string(), covers: v.string(), asked: v.string(), searches: v.array(v.string()) },
+  returns: v.object({ begun: v.boolean(), answers: v.array(v.object({ search: v.string(), fits: v.union(v.boolean(), v.null()), likely: v.union(v.number(), v.null()) })) }),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return { begun: false, answers: [] };
+    const begun = !!(await ctx.db.query("insightMapFits").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)).first());
+    const answers = [];
+    for (const search of args.searches) {
+      const row = await ctx.db.query("insightMapFits")
+        .withIndex("by_hold_group_search", (q) => q.eq("companyWebsiteId", build.companyWebsiteId).eq("groupKey", args.key).eq("search", search))
+        .order("desc")
+        .first();
+      if (row && row.covers === args.covers.trim() && row.asked === args.asked) answers.push({ search, fits: row.fits ?? null, likely: row.likely ?? null });
+    }
+    return { begun, answers };
+  },
+});
+
+/** Jev's word on searches for a key topic, kept with the map, whether it's still running or was stopped. */
+export const saveFitsInternal = internalMutation({
+  args: { buildId: v.id("insightMapBuilds"), key: v.string(), covers: v.string(), asked: v.string(), answers: v.array(v.object({ search: v.string(), fits: v.union(v.boolean(), v.null()), likely: v.union(v.number(), v.null()) })) },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const build = await ctx.db.get(args.buildId);
+    if (!build) return null;
+    const at = Date.now();
+    for (const each of args.answers) {
+      await ctx.db.insert("insightMapFits", {
+        buildId: build._id, companyWebsiteId: build.companyWebsiteId, groupKey: args.key, covers: args.covers.trim(), asked: args.asked, search: each.search,
+        ...(each.fits !== null ? { fits: each.fits } : {}), ...(each.likely !== null ? { likely: each.likely } : {}), at,
+      });
+    }
     return null;
   },
 });
@@ -189,18 +231,31 @@ export const carriedTopicInternal = internalQuery({
     const before = last?.full ? last.topics.find((each) => each.key === topic.key) : undefined;
     // A map whose searches were chosen another way is made again: the first measure of Mobile apps started from its name alone.
     if (!last || (last.method ?? 1) !== MAP_METHOD || !before || !before.done || before.failed || !sameName(before.name, topic.name) || before.covers.trim() !== topic.covers.trim()) return { business, carried: null };
-    const rows = await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", topic.key)).take(MOST_MAP_PAGES);
-    if (!rows.length) return { business, carried: null };
-    const leftOut = await ctx.db.query("insightMapLeftOut").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", topic.key)).take(LEFT_OUT_MOST);
+    const held = await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", topic.key)), (row) => row);
+    // A single name in what it covers comes off a carried page too ("I don't think shopify is a target phrase for us alone",
+    // 12 December 2026), and the page's most searched search left becomes its main one. A page it would empty is made again.
+    const bare = new Set(bareNames(topic));
+    const rows = held.map((row) => {
+      const searches = row.searches.filter((each) => !bare.has(each.search));
+      const mainSearch = row.mainSearch && bare.has(row.mainSearch) ? ([...searches].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1))[0]?.search ?? null) : (row.mainSearch ?? null);
+      return { ...row, searches, mainSearch };
+    });
+    if (!rows.length || rows.some((row, at) => !row.searches.length && held[at]?.searches.length)) return { business, carried: null };
+    const leftOut = await eachRow(ctx.db.query("insightMapLeftOut").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", topic.key)),
+      (row) => ({ search: row.search, ...(row.volume !== undefined ? { volume: row.volume } : {}), why: row.why, step: row.step }));
+    const taken = held.flatMap((row) => row.searches.filter((each) => bare.has(each.search)));
     return {
       business,
       carried: {
         pages: rows.map((row) => ({
           key: row.key, name: row.name, kind: row.kind, group: row.group ?? null, side: row.side ?? (row.kind === "SELLS" ? "SELLS" : "AROUND"), feeds: row.feeds ?? null,
-          parentKey: row.parentKey ?? null, depth: row.depth, searches: row.searches.map((each) => each.search), mainSearch: row.mainSearch ?? null, why: row.why, order: row.order,
+          parentKey: row.parentKey ?? null, depth: row.depth, searches: row.searches.map((each) => each.search), mainSearch: row.mainSearch, why: row.why, order: row.order,
         })),
         volumes: rows.flatMap((row) => row.searches.map((each) => ({ search: each.search, volume: each.volume ?? null }))),
-        leftOut: leftOut.map((row) => ({ search: row.search, ...(row.volume !== undefined ? { volume: row.volume } : {}), why: row.why, step: row.step })),
+        leftOut: [
+          ...taken.map((each) => ({ search: each.search, ...(each.volume !== undefined ? { volume: each.volume } : {}), why: BARE_NAME, step: "CLEAN" as const })),
+          ...leftOut,
+        ],
       },
     };
   },
@@ -223,7 +278,7 @@ export const saveGroupingInternal = internalMutation({
   handler: async (ctx, args) => {
     const build = await ctx.db.get(args.buildId);
     if (!build || build.status !== "RUNNING") return null;
-    for (const held of await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)).take(MOST_MAP_PAGES)) await ctx.db.delete(held._id);
+    await dropEach(ctx, ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)));
     await dropRows(ctx, "insightMapLeftOut", build._id, args.key, args.carried ? undefined : (row) => row.step === "CLEAN");
     const volume = new Map(args.volumes.map((row) => [row.search, row.volume]));
     for (const page of args.pages) {
@@ -263,16 +318,19 @@ export const finishGroupingInternal = internalMutation({
     const build = await ctx.db.get(args.buildId);
     const topic = build?.topics.find((each) => each.key === args.key);
     if (!build || !topic || build.status !== "RUNNING") return 0;
-    const pages = await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)).take(MOST_MAP_PAGES);
-    const placed = new Set(pages.flatMap((page) => page.searches.map((each) => each.search)));
-    for (const row of await ctx.db.query("insightMapLeftOut").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)).take(LEFT_OUT_MOST)) placed.add(row.search);
+    const placed = new Set<string>();
+    let searchesPlaced = 0;
+    for await (const page of ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key))) {
+      searchesPlaced += page.searches.length;
+      for (const each of page.searches) placed.add(each.search);
+    }
+    for await (const row of ctx.db.query("insightMapLeftOut").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key))) placed.add(row.search);
     let unplaced = 0;
     for (const each of topic.pool ?? []) {
       if (placed.has(each.search)) continue;
       unplaced += 1;
       await ctx.db.insert("insightMapLeftOut", { buildId: build._id, companyWebsiteId: build.companyWebsiteId, groupKey: args.key, search: each.search, ...(each.volume !== null ? { volume: each.volume } : {}), why: "It fits no page of this key topic.", step: "GROUP" });
     }
-    const searchesPlaced = pages.reduce((sum, page) => sum + page.searches.length, 0);
     await ctx.db.patch(build._id, { topics: patchTopic(build, args.key, { grouped: true, done: true, pool: undefined, groupFaults: undefined, searchesPlaced }) });
     return unplaced;
   },
@@ -292,8 +350,8 @@ export const topicPagesInternal = internalQuery({
     leftOut: v.array(v.object({ search: v.string(), volume: v.optional(v.number()), why: v.string(), step: v.union(v.literal("CLEAN"), v.literal("GROUP")) })),
   }),
   handler: async (ctx, args) => {
-    const rows = await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", args.buildId).eq("groupKey", args.key)).take(MOST_MAP_PAGES);
-    const leftOut = await ctx.db.query("insightMapLeftOut").withIndex("by_build_group", (q) => q.eq("buildId", args.buildId).eq("groupKey", args.key)).take(LEFT_OUT_MOST);
+    const rows = await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", args.buildId).eq("groupKey", args.key)), (row) => row);
+    const leftOut = await eachRow(ctx.db.query("insightMapLeftOut").withIndex("by_build_group", (q) => q.eq("buildId", args.buildId).eq("groupKey", args.key)), (row) => row);
     return {
       pages: rows.map((row) => ({
         id: row._id, key: row.key, name: row.name, kind: row.kind, group: row.group ?? null, side: row.side ?? (row.kind === "SELLS" ? "SELLS" : "AROUND"), feeds: row.feeds ?? null,
@@ -339,26 +397,36 @@ export const askedCostUsd = (results: number, volumes: number) =>
   Math.round((results * FIRST_PAGE_USD + Math.ceil(volumes / SEARCHES_PER_VOLUME_REQUEST) * VOLUME_REQUEST_USD) * 10_000) / 10_000;
 
 export const askResultsInternal = internalMutation({
-  args: { buildId: v.id("insightMapBuilds") },
-  returns: v.object({ results: v.number(), volumes: v.number(), searches: v.number(), askedUsd: v.number() }),
+  args: { buildId: v.id("insightMapBuilds"), searches: v.array(v.string()), unknown: v.array(v.string()), last: v.boolean() },
+  returns: v.object({ results: v.number(), volumes: v.number(), askedUsd: v.number() }),
   handler: async (ctx, args) => {
+    // A piece at a time: the whole map in one step went over the reads a step may make (12 December 2026).
+    if (args.searches.length > RESULTS_ASKED_AT_ONCE) throw appError("CONFLICT", `At most ${RESULTS_ASKED_AT_ONCE} searches are asked for at once.`);
     const build = await ctx.db.get(args.buildId);
     const hold = build ? await ctx.db.get(build.companyWebsiteId) : null;
-    if (!build || !hold) return { results: 0, volumes: 0, searches: 0, askedUsd: 0 };
-    const searches = new Set<string>();
-    const missing = new Set<string>();
-    for (const page of await mapPagesOf(ctx, build._id)) {
-      for (const each of page.searches) {
-        searches.add(each.search);
-        if (each.volume === undefined && (await heldVolume(ctx, build.websiteId, build.locationCode, each.search)) === undefined) missing.add(each.search);
-      }
-    }
+    if (!build || !hold) return { results: 0, volumes: 0, askedUsd: 0 };
+    const missing: string[] = [];
+    for (const search of args.unknown) if ((await heldVolume(ctx, build.websiteId, build.locationCode, search)) === undefined) missing.push(search);
     const now = Date.now();
-    const results = await askMapResultsFor(ctx, hold, [...searches], now);
-    const volumes = missing.size ? await askVolumesFor(ctx, hold, [...missing], now) : 0;
+    const results = await askMapResultsFor(ctx, hold, args.searches, now);
+    const volumes = missing.length ? await askVolumesFor(ctx, hold, missing, now) : 0;
     const askedUsd = askedCostUsd(results, volumes);
-    await ctx.db.patch(build._id, { resultsAsked: results, resultsAskedAt: now, volumesAsked: volumes, volumesAskedAt: now, askedUsd: (build.askedUsd ?? 0) + askedUsd });
-    return { results, volumes, searches: searches.size, askedUsd };
+    await ctx.db.patch(build._id, {
+      resultsAsked: (build.resultsAsked ?? 0) + results, volumesAsked: (build.volumesAsked ?? 0) + volumes, askedUsd: (build.askedUsd ?? 0) + askedUsd,
+      ...(args.last ? { resultsAskedAt: now, volumesAskedAt: now } : {}),
+    });
+    return { results, volumes, askedUsd };
+  },
+});
+
+/** Every search on the build once, and whether each already has its figure on the map. */
+export const mapSearchesKnownInternal = internalQuery({
+  args: { buildId: v.id("insightMapBuilds") },
+  returns: v.array(v.object({ search: v.string(), known: v.boolean() })),
+  handler: async (ctx, args) => {
+    const known = new Map<string, boolean>();
+    for (const page of await mapPagesOf(ctx, args.buildId)) for (const each of page.searches) known.set(each.search, (known.get(each.search) ?? true) && each.volume !== undefined);
+    return [...known].map(([search, has]) => ({ search, known: has }));
   },
 });
 
@@ -408,8 +476,7 @@ export const lastBriefsInternal = internalQuery({
     if (!build) return [];
     const last = await lastMapBuild(ctx, build.companyWebsiteId);
     if (!last?.full) return [];
-    const rows = await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", args.key)).take(MOST_MAP_PAGES);
-    return rows.flatMap((row) => (row.brief ? [{ key: row.key, brief: row.brief }] : []));
+    return await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", args.key)), (row) => (row.brief ? { key: row.key, brief: row.brief } : null));
   },
 });
 

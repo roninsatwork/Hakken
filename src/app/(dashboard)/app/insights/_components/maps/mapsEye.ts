@@ -114,7 +114,10 @@ export function linksEyeData(model: MapsModel, groupKey: string, links: readonly
 
 type MapPageRead = NonNullable<FunctionReturnType<typeof api.topicalMapScreens.mapPage>>;
 
-/** A page of the map: its status, its searches and your place for each, its plan month, the pages under it, its links and its brief. */
+/**
+ * A page of the map: its status, its searches and your place for each, its plan month, the pages under it and its links. Its
+ * brief isn't here: the eye writes what a page needs when it's pressed (advice-in-ask-hakken-2026-12-12.md).
+ */
 export function pageEyeData(read: MapPageRead, model: MapsModel) {
   const nameOf = new Map(model.pages.filter((row) => row.groupKey === read.topic.key).map((row) => [row.key, row.name]));
   return {
@@ -145,7 +148,6 @@ export function pageEyeData(read: MapPageRead, model: MapsModel) {
       ...read.into.filter((link) => !link.have).map((link) => ({ from: nameOf.get(link.from) ?? link.from, to: read.page.name, words: link.words })),
       ...read.out.filter((link) => !link.have).map((link) => ({ from: read.page.name, to: nameOf.get(link.to) ?? link.to, words: link.words })),
     ].slice(0, MOST_ROWS),
-    brief: read.brief ? { who: read.brief.who, headings: read.brief.headings, change: read.brief.change, questions: read.brief.questions.slice(0, 5) } : null,
     searchesList: [...read.searches].sort((a, b) => (b.volume ?? -1) - (a.volume ?? -1)).slice(0, MOST_ROWS)
       .map((each) => ({ name: each.search, searches: each.volume, place: each.place })),
   };

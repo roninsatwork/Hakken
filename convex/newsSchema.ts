@@ -208,4 +208,18 @@ export const newsTables = {
     .index("by_topic_name", ["topic", "nameKey"])
     .index("by_kind_topic_name", ["kind", "topic", "nameKey"])
     .searchIndex("search_name", { searchField: "name", filterFields: ["kind", "topic"] }),
+
+  /**
+   * What a News story or a Helpful content article means for one website, written by the eye when someone pressed it on the
+   * story's page, and never before (advice-in-ask-hakken-2026-12-12.md, question 5; Anthony, 12 December 2026: "News in the
+   * eye"). Kept for the website, so the next press, by anyone in the company, reads it free. `writtenFor` is the story's
+   * words it was written from: once they change, the next press writes it again.
+   */
+  readingMeanings: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    storyId: v.union(v.id("newsItems"), v.id("libraryArticles")),
+    paragraphs: v.array(v.string()),
+    writtenFor: v.string(),
+    at: v.number(),
+  }).index("by_story_hold", ["storyId", "companyWebsiteId"]),
 };

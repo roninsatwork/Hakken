@@ -9,5 +9,3 @@ figures
   figure: Waiting for a reply
   figure: Topic
 section: The review
-section: A reply you can post
-notice (info)

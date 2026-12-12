@@ -61,8 +61,9 @@ Three things to hold onto:
   `docs/plans/active/insights-vision-2026-12-06.md` before any Insights work.
   - **Advice and strategy lead.** The other sections report; Insights finds
     what they don't show, sets the strategy and takes the client on a journey.
-    Every page says what should change, where, and against which tracked
-    website.
+    Every page's eye says what should change, where, and against which
+    tracked website, when it's pressed. The page itself shows no advice
+    (2026-12-12, below).
   - **Hakken's own data first**: every section's saved figures and Reading
     room. More data, and agents, when the strategy needs them. How it's got
     was settled on 2026-12-07: "if we need more data we strengthen the pillar
@@ -929,6 +930,15 @@ drifted from the app: "We cannot go through this with every agent").
   a long report doesn't count. `src/insights-limits-drift.test.ts` fails a limit in Insights code that no plan lists,
   and a bare number in a `.take(…)` or `.slice(0, …)`. The 233 there the day it came in are frozen in
   `scripts/insights-limits-allowlist.json`, which may shrink, never grow.
+- **Advice only through the eye** (Anthony, 2026-12-12: "what to do should never exist on the page, its an ask hakken
+  task only", "so we dont pay upfront for it its always on demand and cached", "no advice on screens on the user
+  frontend only through the eye", then "Just remove them from all the pages and wire into the eye"). No screen in the
+  client's app shows advice: no What to do, What to do first, What the page needs, What to change, next steps, fix
+  lines, suggested replies or "what it means for you", whether AI writes it or code words it. Advice is written only
+  when someone presses the eye on that page, and the answer is saved, so pressing again is free while it's kept. No
+  build, run or schedule writes advice in advance. Figures, tables, charts and lists of what was found stay on the
+  page. `src/advice-on-screens-drift.test.ts` fails a screen that shows advice and a run that writes it. The plan is
+  `docs/plans/active/advice-in-ask-hakken-2026-12-12.md`.
 - Preserve tenant isolation in Convex queries and mutations. Scope non-super-admin access by company.
 - A company's tracked Google searches and AI questions are its own
   (Anthony, 2026-09-25; `docs/plans/active/private-tracking-lists-plan.md`).

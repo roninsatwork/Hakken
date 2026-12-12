@@ -113,7 +113,8 @@ const weeklyNewsDigest: Template = async (ctx, row, brand) => {
       lede: intro.trim() || words.plainWords,
       cards: items.map((item) => ({
         title: item.title,
-        body: item.meaning ? `${item.summary} ${item.meaning}` : item.summary,
+        // Its summary only: what a story means is written for a reader's own website when they press the eye on its page.
+        body: item.summary,
         meta: `${item.sourceName} · ${date(item.publishedAt)}`,
         link: { label: words.readOriginal, url: item.url },
       })),

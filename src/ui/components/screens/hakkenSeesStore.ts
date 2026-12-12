@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import type { HakkenSeesStep, SeesAsk, SeesPage } from "./HakkenSees";
 
 /**
@@ -22,7 +22,11 @@ import type { HakkenSeesStep, SeesAsk, SeesPage } from "./HakkenSees";
  * eye is pressed (sees-conversion-specialist-plan-2026-10-30.md S4); a page
  * without one shows the rule's words alone.
  */
-export type SeesBox = { screen: string; says: string[]; steps: HakkenSeesStep[]; advice: string; ask?: SeesAsk; name?: (eventName: string) => string; page?: SeesPage };
+export type SeesBox = {
+  screen: string; says: string[]; steps: HakkenSeesStep[]; advice: string; ask?: SeesAsk; name?: (eventName: string) => string; page?: SeesPage;
+  /** Opens the pages the eye's advice names, where the page knows them (advice-in-ask-hakken-2026-12-12.md). */
+  linked?: (text: string) => ReactNode;
+};
 
 const PREFIX = "hakken.sees.read.";
 let current: SeesBox | null = null;

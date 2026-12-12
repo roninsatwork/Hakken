@@ -45,6 +45,9 @@ vi.mock("@/src/ui/components/layout/Header", () => ({ default: () => null }));
 
 const PLAN = "google-analytics";
 
+/** The lines of what code found in the page's figures, as the eye's panel shows them. */
+const findingsInPanel = () => [...document.querySelectorAll("[data-part='sees-finding']")].map((line) => (line.textContent ?? "").trim());
+
 function answer(queries: Record<string, unknown>) {
   vi.mocked(useQuery).mockImplementation(answerQueries(queries));
   vi.mocked(useMutation).mockImplementation((() => vi.fn()) as never);
@@ -448,11 +451,14 @@ describe("Google Analytics' approved looks", () => {
     answer({ "googleAnalyticsConnect:googleAnalyticsStatus": STATUS });
     const { container } = render(<AnalyticsTrackingHealthPage />);
     await screen.findByText("Events with no value");
+    // The eye is back since 12 December 2026, to say what to do about a check when pressed (advice-in-ask-hakken-2026-12-12.md).
+    await openHakkenSees();
+    await waitFor(() => expect(findingsInPanel()).toContain("Visits from other websites: 61 of the 2,461 visits."));
     // Option 1 of its canvas, "The checklist" (ga-tracking-health-plan.md TH1, chosen 2026-10-15).
     await expectApprovedLook(container, "ga-tracking-health", "Checklist", "Google Analytics → Tracking health");
   });
 
-  it("9 · a tracking health check's own screen: what it found, why it matters, how it gets fixed, and the events it names", async () => {
+  it("9 · a tracking health check's own screen: what it found, why it matters and the events it names, with what to do left to the eye", async () => {
     at("/app/analytics/site_1/tracking-health/check", "key=NEVER_HAPPENS");
     answer({
       "googleAnalyticsConnect:googleAnalyticsStatus": statusWith({
@@ -460,10 +466,13 @@ describe("Google Analytics' approved looks", () => {
       }),
     });
     const { container } = render(<AnalyticsTrackingCheckPage />);
-    // No eye since 2026-11-04 (Anthony, 2026-11-03: "We dont need the eye on non website data related pages").
     await screen.findByText("Why it matters");
-    screen.getByText("How it gets fixed");
-    screen.getByText(/^Try each one yourself, then look for it in Google Analytics\./);
+    // No fixed "How it gets fixed" line since 12 December 2026: the eye says what to do when pressed (advice-in-ask-hakken-2026-12-12.md).
+    expect(screen.queryByText("How it gets fixed")).toBeNull();
+    expect(screen.queryByText(/^Try each one yourself, then look for it in Google Analytics\./)).toBeNull();
+    await openHakkenSees();
+    // What the figures show, before any press: two of the three events counted (`own/googleAnalyticsTrackingHealth.ts`).
+    await waitFor(() => expect(findingsInPanel()).toContain("Events that never happen: 2 of the 3 events."));
     await expectApprovedLook(container, "ga-tracking-health", "Check", "Google Analytics → a tracking health check");
   });
 

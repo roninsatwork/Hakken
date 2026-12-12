@@ -1,27 +1,10 @@
 import { formatDate } from "@/src/lib/dates";
-import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 /**
  * How Keyword research says its figures in words, one way on every screen
- * (docs/plans/active/keyword-research-plan.md): a difficulty's word, a
- * verdict's tone and order, and the intents DataForSEO judges a search by.
+ * (docs/plans/active/keyword-research-plan.md): a difficulty's word and the
+ * intents DataForSEO judges a search by.
  */
-
-/** "For acme-agency.test": one of four answers, worked out on the server (`verdictOf`). */
-export type Verdict = "WINNING" | "IMPROVE" | "NEW_PAGE" | "TOO_HARD";
-
-/** Each answer's tone, as drawn: Already winning, Improve your page, Worth a new page, Too hard for now. */
-export const VERDICT_TONES: Record<Verdict, StatusTone> = {
-  WINNING: "success",
-  IMPROVE: "warning",
-  NEW_PAGE: "info",
-  TOO_HARD: "neutral",
-};
-
-/** The answers best first: the order Worth it sorts by, and its filter lists. */
-export const VERDICTS: readonly Verdict[] = ["WINNING", "IMPROVE", "NEW_PAGE", "TOO_HARD"];
-
-export const verdictRank = (verdict: Verdict | null): number | null => (verdict ? VERDICTS.indexOf(verdict) + 1 : null);
 
 export type DifficultyWord = "veryEasy" | "easy" | "medium" | "hard" | "veryHard";
 

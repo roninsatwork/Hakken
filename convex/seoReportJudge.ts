@@ -36,7 +36,7 @@ export async function scorePoints(ctx: ActionCtx, run: ReportJudgeRun, prepared:
       const result = (await runDecisions(ctx, {
         companyId: run.companyId,
         subject: { kind: "reportPoint", id: `${run.runId}:${point.id}` },
-        state: { business: { website: report.host, does: report.does }, month: report.month, point: { says: point.says, ...(point.next ? { next: point.next } : {}) } },
+        state: { business: { website: report.host, does: report.does }, month: report.month, point: { says: point.says } },
         requests: [{ key: POINT_KEY, fallback: () => ({ kind: "score" as const, score: 0 }) }],
         links: { agentRunId: run.runId },
         prepared,

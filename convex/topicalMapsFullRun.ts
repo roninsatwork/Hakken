@@ -1,13 +1,17 @@
 "use node";
 
+import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type { ActionCtx } from "./_generated/server";
+import { internalAction, type ActionCtx } from "./_generated/server";
 import { ask } from "./insightsAsk";
 import type { TeamMember } from "./insightsTeam";
 import { monthFirstDay } from "./mapResults";
 import { ideasForSeeds } from "./mapSearchIdeas";
 import { failureSummary } from "./roleRuns";
+import { MAP_SEARCH_QUESTION, askMapSearches, jevSaysYes, prepareStepJudge, stepJudgeOn } from "./topicStepJudge";
+import { getDecision } from "./decisionRegistry";
+import { createHash } from "node:crypto";
 import { readWebsitePages } from "./siteAuditPageReads";
 import { readOwnPages } from "./topicBuildReads";
 import { MAP_READS_AT_ONCE } from "./topicPages";
@@ -16,9 +20,8 @@ import { matchRows } from "./topicalMapsRun";
 import { appError } from "./utils/appError";
 import { BUSY_WAIT_MS, BUSY_WAITS } from "./utils/topicalAuthority";
 import { kindOfPage } from "./utils/topicTeamAdvice";
-import { BRIEF_FORMAT, BRIEFS_AT_ONCE, briefPrompt, checkBriefs, writtenFor, type Brief, type BriefPage } from "./utils/topicalMapsBrief";
 import {
-  GROUP_FORMAT, POOL_MOST, SEARCH_FLOOR, bareAddress, barePath, brandOf, checkGrouping, cleanIdeas, coverOf, groupPrompt, linksFor, mapLines, planOf, seedsFor, type SortedSearch,
+  GROUP_FORMAT, JEV_NO, POOL_MOST, RESULTS_ASKED_AT_ONCE, SEARCH_FLOOR, bareAddress, barePath, brandOf, checkGrouping, cleanIdeas, coverOf, groupPrompt, linksFor, mapLines, bareNames, ownWords, planOf, searchesToCheck, seedsFor, type SortedSearch,
   plannedPages, statusOf, unsharedFaults, unsharedSearches, type LinkPage, type PoolSearch,
 } from "./utils/topicalMapsFull";
 
@@ -32,7 +35,8 @@ import {
  * Google's first page for every search, and the figures it hasn't got, then waited for. CHECK, a key topic a step: a page whose
  * searches share none of Google's top 10 sent back once. MATCH: the website's pages set against the map, as the first map
  * does, then each page you have told from one to improve. READS: the website's pages on the map read for their headings and
- * links. BRIEF: a brief for each page to write or improve. FINISH: the links, the plan by month and how much it covers.
+ * links. FINISH: the links, the plan by month and how much it covers. No brief or other advice is written: it comes only
+ * when someone presses the eye (Anthony, 12 December 2026). BRIEF is kept as a stage only so a map stopped there finishes.
  */
 
 type Stage = "IDEAS" | "GROUP" | "RESULTS" | "CHECK" | "MATCH" | "READS" | "BRIEF" | "FINISH";
@@ -50,16 +54,8 @@ const capOf = (state: State) => (state.firstMap ? FIRST_MAP_MOST_USD : MONTH_MAP
 
 const GROUP_ASK_MS = 5 * 60 * 1000;
 const GROUP_TOKENS = 24_000;
-const BRIEF_ASK_MS = 3 * 60 * 1000;
-const BRIEF_TOKENS = 12_000;
-/** Brief asks sent at once in a step, of `BRIEFS_AT_ONCE` pages each. */
-const BRIEF_ASKS_AT_ONCE = 3;
 /** The website's pages that sell handed to the specialist, the most clicked first. */
 const OWN_PAGES = 60;
-/** What a brief's ask is given at most: the website's page's headings, and Google's questions and related searches. */
-const HEADINGS_SHOWN = 30;
-const GOOGLE_QUESTIONS_SHOWN = 8;
-const RELATED_SHOWN = 10;
 /** How long Visibility's answers are waited for, a look at a time, before the map goes on without the rest. */
 const RESULTS_LOOK_MS = 5 * 60 * 1000;
 const RESULTS_MOST_WAIT_MS = 60 * 60 * 1000;
@@ -69,7 +65,7 @@ const READ_STEP_MS = 6 * 60 * 1000;
 const READS_MOST = 400;
 /** Searches looked up a query at a time: a results page is a few kilobytes. */
 const RESULTS_AT_ONCE = 150;
-/** Rows saved a mutation at a time. */
+/** Rows saved a mutation at a time, and Jev's answers read and asked for a query at a time. */
 const SAVED_AT_ONCE = 200;
 
 async function fullState(ctx: ActionCtx, buildId: Id<"insightMapBuilds">) {
@@ -146,7 +142,92 @@ async function tried(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, topic: Sta
   return await handOn(ctx, buildId, stage, last ? 0 : BUSY_WAIT_MS);
 }
 
+/** How long a step asks Jev about a key topic's searches before handing on, as an action stops at ten minutes. */
+const JEV_STEP_MS = 6 * 60 * 1000;
+/** Searches Jev left out that are named in the run's log, the most searched first. */
+const LOG_EXAMPLES = 12;
+
+type TopicOf = State["topics"][number];
+/** `unsure`: of those left out, the ones Jev wasn't sure of. */
+type Checked = { unfit: Set<string>; asked: number; held: number; unsure: number; unreached: number; left: number; off: boolean };
+
+/** A key topic's ideas as the map has them: its seeds, the searches the website is found for, and what was bought or held. */
+async function ideasOf(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, topic: TopicOf, heldOnly: boolean, before?: ReadonlySet<string>) {
+  const brand = brandOf(state.host);
+  const consoleSearches = await ctx.runQuery(internal.topicalMapsFull.consoleSearchesInternal, { companyWebsiteId: state.companyWebsiteId });
+  const sorted = await sortedOf(ctx, state, topic.name);
+  const seeds = seedsFor(topic, consoleSearches, brand, sorted);
+  const bought = await ideasForSeeds(ctx, { runId: state.runId, companyId: state.companyId, seeds, locationCode: state.locationCode, now: Date.now(), heldOnly });
+  if (bought.failed.length === seeds.length) throw appError("UPSTREAM_FAILURE", `Visibility couldn't buy ideas for any of ${topic.name}'s ${seeds.length} searches.`);
+  // `before`: only the key topics mapped before this one count, as when it was first cleaned.
+  const taken = new Map((await ctx.runQuery(internal.topicalMapsFull.buildSearchesInternal, { buildId }))
+    .filter((row) => row.topic !== topic.name && (!before || before.has(row.topic)))
+    .map((row) => [row.search, row.topic]));
+  const ideas = [
+    ...sorted.map((row) => ({ search: row.search, volume: row.volume })),
+    ...bought.ideas.flatMap((each) => each.rows.map((row) => ({ search: row.keyword, volume: row.volume, intent: row.intent, seed: each.seed }))),
+  ];
+  return { sorted, seeds, bought, ideas, opts: { seeds, floor: SEARCH_FLOOR, brand, taken, most: POOL_MOST, first: sorted.map((row) => row.search), own: ownWords(topic, brand), bare: bareNames(topic) } };
+}
+
+/**
+ * Jev's word on each search the code keeps for a key topic (Anthony, 12 December 2026: "Yes, build it"), asked until `until`
+ * and kept as it comes, so a later step or map asks only what's new. `left` is what's still to ask when the time ran out.
+ * Where Jev isn't sure, or can't be reached, a search is kept; with the check off, none is asked.
+ */
+async function checkSearches(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, topic: TopicOf, does: string, toCheck: readonly string[], until: number): Promise<Checked> {
+  const asked = askedOf(does);
+  // Jev's answer, and whether it was sure: where it wasn't, its likeliest answer counts, as no person is asked mid-map.
+  const known = new Map<string, { fits: boolean | null; likely: number | null }>();
+  for (let at = 0; at < toCheck.length; at += SAVED_AT_ONCE) {
+    const part = await ctx.runQuery(internal.topicalMapsFull.fitsInternal, { buildId, key: topic.key, covers: topic.covers, asked, searches: toCheck.slice(at, at + SAVED_AT_ONCE) });
+    for (const each of part.answers) known.set(each.search, each);
+  }
+  const held = known.size;
+  const run = { runId: state.runId, companyId: state.companyId };
+  const prepared = await prepareStepJudge(ctx, run);
+  const off = !stepJudgeOn(prepared).maps;
+  const skipped = new Set<string>();
+  let askedNow = 0;
+  const due = toCheck.filter((search) => !known.has(search));
+  for (let at = 0; !off && at < due.length && Date.now() < until; at += SAVED_AT_ONCE) {
+    const part = due.slice(at, at + SAVED_AT_ONCE);
+    const said = await askMapSearches(ctx, run, prepared, part.map((search) => ({ search, business: { address: state.host, does }, topic: { name: topic.name, covers: topic.covers } })));
+    const answered = said.filter((each) => each.fits !== undefined);
+    // None answered: Jev can't be reached, and asking hundreds more would only wait on it. The rest are kept.
+    if (!answered.length) { for (const search of due.slice(at)) skipped.add(search); break; }
+    await ctx.runMutation(internal.topicalMapsFull.saveFitsInternal, { buildId, key: topic.key, covers: topic.covers, asked, answers: answered.map((each) => ({ search: each.search, fits: each.fits ?? null, likely: each.likely })) });
+    for (const each of answered) known.set(each.search, { fits: each.fits ?? null, likely: each.likely });
+    for (const each of said) if (each.fits === undefined) skipped.add(each.search);
+    askedNow += answered.length;
+  }
+  const left = off ? 0 : due.filter((search) => !known.has(search) && !skipped.has(search)).length;
+  const no = (each: { fits: boolean | null; likely: number | null }) => (each.likely !== null ? !jevSaysYes(each.likely) : each.fits === false);
+  const noes = [...known].filter(([, each]) => no(each));
+  return {
+    unfit: new Set(noes.map(([search]) => search)),
+    asked: askedNow, held, unsure: noes.filter(([, each]) => each.fits === null).length, unreached: left ? 0 : skipped.size, left, off,
+  };
+}
+
+/** The question's words as the registry has them and what the business does, made short, kept with each answer. */
+const askedOf = (does: string) => createHash("sha256").update(JSON.stringify([getDecision(MAP_SEARCH_QUESTION)?.question ?? null, does.trim()])).digest("hex");
+
+/** What Jev did to a key topic's searches, for the run's log. */
+function jevLine(checked: Checked, leftOut: readonly { search: string; volume?: number; why: string }[], toCheck: number): string {
+  if (checked.off) return "Jev's check on searches is off in Admin → Decisions, so code alone cleaned them.";
+  const noes = leftOut.filter((row) => row.why === JEV_NO).sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0));
+  const named = noes.slice(0, LOG_EXAMPLES).map((row) => row.search).join(", ");
+  return [
+    `Jev was asked about ${toCheck} searches${checked.held ? `, ${checked.held} of them answered by an earlier step or map` : ""}.`,
+    `${noes.length} aren't for the business's work and were left out${named ? `, such as ${named}` : ""}.`,
+    checked.unsure ? `Jev wasn't sure of ${checked.unsure} of those, and its likeliest answer counted.` : "",
+    checked.unreached ? `It couldn't be reached for ${checked.unreached}, which were kept.` : "",
+  ].filter(Boolean).join(" ");
+}
+
 async function ideasStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, line: Line, stop: Stop): Promise<null> {
+  const started = Date.now();
   const next = state.topics.find((topic) => !topic.ideas && !topic.failed);
   if (!next) return await handOn(ctx, buildId, "GROUP");
   const held = await ctx.runQuery(internal.topicalMapsFull.carriedTopicInternal, { buildId, key: next.key });
@@ -155,34 +236,71 @@ async function ideasStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state:
     await line(next.name, `Carried on from the last map, as the key topic hasn't changed: ${held.carried.pages.length} pages. Nothing was bought or asked.`);
     return await handOn(ctx, buildId, "IDEAS");
   }
-  if (overCap(state)) return await stop(`${capWords(state)}, so ${next.name}'s searches weren't bought.`);
+  // A step after the first goes on asking Jev about what the first bought, and buys nothing.
+  const { begun } = await ctx.runQuery(internal.topicalMapsFull.fitsInternal, { buildId, key: next.key, covers: next.covers, asked: askedOf(held.business), searches: [] });
+  if (!begun && overCap(state)) return await stop(`${capWords(state)}, so ${next.name}'s searches weren't bought.`);
   try {
-    const brand = brandOf(state.host);
-    const consoleSearches = await ctx.runQuery(internal.topicalMapsFull.consoleSearchesInternal, { companyWebsiteId: state.companyWebsiteId });
-    const sorted = await sortedOf(ctx, state, next.name);
-    const seeds = seedsFor(next, consoleSearches, brand, sorted);
-    const bought = await ideasForSeeds(ctx, { runId: state.runId, companyId: state.companyId, seeds, locationCode: state.locationCode, now: Date.now() });
-    if (bought.failed.length === seeds.length) throw appError("UPSTREAM_FAILURE", `Visibility couldn't buy ideas for any of ${next.name}'s ${seeds.length} searches.`);
-    const taken = new Map((await ctx.runQuery(internal.topicalMapsFull.buildSearchesInternal, { buildId })).filter((row) => row.topic !== next.name).map((row) => [row.search, row.topic]));
-    const ideas = [
-      ...sorted.map((row) => ({ search: row.search, volume: row.volume })),
-      ...bought.ideas.flatMap((each) => each.rows.map((row) => ({ search: row.keyword, volume: row.volume, intent: row.intent, seed: each.seed }))),
-    ];
-    const { pool, leftOut } = cleanIdeas(ideas, { seeds, floor: SEARCH_FLOOR, brand, taken, most: POOL_MOST, first: sorted.map((row) => row.search) });
+    const { sorted, seeds, bought, ideas, opts } = await ideasOf(ctx, buildId, state, next, begun);
+    if (!begun) {
+      await line(`${next.name}: searches`, [
+        sorted.length
+          ? `${sorted.length} searches ${state.host} is found for, sorted into ${next.name} by Jev on Topics Compared, in ${new Set(sorted.map((row) => row.small)).size} small topics.`
+          : `Topics Compared has no sort for ${next.name} yet, so it started from its own words.`,
+        `Started from ${seeds.length}: ${seeds.join(", ")}.`,
+        `${bought.bought} bought from Visibility, ${seeds.length - bought.bought - bought.failed.length} held from the last 90 days${bought.failed.length ? `, ${bought.failed.length} failed (${bought.failed.join(", ")})` : ""}.`,
+        `${ideas.length} ideas.`,
+      ].join("\n"));
+    }
+    const toCheck = searchesToCheck(ideas, opts);
+    const checked = await checkSearches(ctx, buildId, state, next, held.business, toCheck, started + JEV_STEP_MS);
+    if (checked.left) {
+      await line(`${next.name}: Jev`, `Jev has answered for ${toCheck.length - checked.left} of ${toCheck.length} searches. It carries on.`);
+      return await handOn(ctx, buildId, "IDEAS");
+    }
+    const { pool, leftOut } = cleanIdeas(ideas, { ...opts, unfit: checked.unfit });
     await ctx.runMutation(internal.topicalMapsFull.saveIdeasInternal, { buildId, key: next.key, seeds, found: ideas.length, pool, leftOut });
-    await line(`${next.name}: searches`, [
-      sorted.length
-        ? `${sorted.length} searches ${state.host} is found for, sorted into ${next.name} by Jev on Topics Compared, in ${new Set(sorted.map((row) => row.small)).size} small topics.`
-        : `Topics Compared has no sort for ${next.name} yet, so it started from its own words.`,
-      `Started from ${seeds.length}: ${seeds.join(", ")}.`,
-      `${bought.bought} bought from Visibility, ${seeds.length - bought.bought} held from the last 90 days${bought.failed.length ? `, ${bought.failed.length} failed (${bought.failed.join(", ")})` : ""}.`,
-      `${ideas.length} ideas: ${pool.length} kept for the specialist, ${leftOut.length} left out.`,
-    ].join("\n"));
+    await line(`${next.name}: Jev`, `${jevLine(checked, leftOut, toCheck.length)}\n${ideas.length} ideas: ${pool.length} kept for the specialist, ${leftOut.length} left out.`);
     return await handOn(ctx, buildId, "IDEAS");
   } catch (error) {
     return await tried(ctx, buildId, next, "IDEAS", error, line);
   }
 }
+
+/**
+ * A key topic's searches cleaned again from the ideas a map already bought, with Jev's check, and nothing bought (Anthony,
+ * 12 December 2026: "Yes, build it", first tried on the map stopped on 11 December). Jev's answers are kept for the next map;
+ * the map's own searches don't change. It asks until its time is up: run it again to go on.
+ */
+type CleanedAgain = Omit<Checked, "unfit"> & {
+  ideas: number; toCheck: number; saved: string[]; pool: string[]; jevNo: { search: string; volume?: number }[]; line: string;
+};
+
+export const cleanAgainInternal = internalAction({
+  args: { buildId: v.id("insightMapBuilds"), key: v.string() },
+  returns: v.object({
+    ideas: v.number(), toCheck: v.number(), asked: v.number(), held: v.number(), unsure: v.number(), unreached: v.number(), left: v.number(), off: v.boolean(),
+    saved: v.array(v.string()), pool: v.array(v.string()), jevNo: v.array(v.object({ search: v.string(), volume: v.optional(v.number()) })), line: v.string(),
+  }),
+  handler: async (ctx, args): Promise<CleanedAgain> => {
+    const started = Date.now();
+    const state = await fullState(ctx, args.buildId);
+    const at = state?.topics.findIndex((topic) => topic.key === args.key) ?? -1;
+    const topic = state?.topics[at];
+    if (!state || !topic) throw appError("NOT_FOUND", "That map or key topic isn't there.");
+    const { business } = await ctx.runQuery(internal.topicalMapsFull.carriedTopicInternal, { buildId: args.buildId, key: topic.key });
+    const { ideas, opts } = await ideasOf(ctx, args.buildId, state, topic, true, new Set(state.topics.slice(0, at).map((each) => each.name)));
+    const toCheck = searchesToCheck(ideas, opts);
+    const checked = await checkSearches(ctx, args.buildId, state, topic, business, toCheck, started + JEV_STEP_MS);
+    const { pool, leftOut } = cleanIdeas(ideas, { ...opts, unfit: checked.unfit });
+    const { unfit: _unfit, ...counts } = checked;
+    return {
+      ideas: ideas.length, toCheck: toCheck.length, ...counts,
+      saved: (topic.pool ?? []).map((row) => row.search), pool: pool.map((row) => row.search),
+      jevNo: leftOut.filter((row) => row.why === JEV_NO).map((row) => ({ search: row.search, ...(row.volume !== undefined ? { volume: row.volume } : {}) })),
+      line: checked.left ? `${checked.left} still to ask.` : jevLine(checked, leftOut, toCheck.length),
+    };
+  },
+});
 
 async function groupStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, line: Line, stop: Stop): Promise<null> {
   const next = state.topics.find((topic) => topic.ideas && !topic.grouped && !topic.failed);
@@ -240,9 +358,20 @@ async function groupStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state:
 
 async function resultsStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, line: Line): Promise<null> {
   if (state.resultsAskedAt === null) {
-    const asked = await ctx.runMutation(internal.topicalMapsFull.askResultsInternal, { buildId });
+    // A piece at a time, so a big map's step stays under the reads it may make (12 December 2026).
+    const rows = await ctx.runQuery(internal.topicalMapsFull.mapSearchesKnownInternal, { buildId });
+    const asked = { results: 0, volumes: 0, askedUsd: 0 };
+    let at = 0;
+    do {
+      const piece = rows.slice(at, at + RESULTS_ASKED_AT_ONCE);
+      at += RESULTS_ASKED_AT_ONCE;
+      const got = await ctx.runMutation(internal.topicalMapsFull.askResultsInternal, { buildId, searches: piece.map((row) => row.search), unknown: piece.filter((row) => !row.known).map((row) => row.search), last: at >= rows.length });
+      asked.results += got.results;
+      asked.volumes += got.volumes;
+      asked.askedUsd += got.askedUsd;
+    } while (at < rows.length);
     await line("Google's first page", [
-      `${asked.searches} searches on the map.`,
+      `${rows.length} searches on the map.`,
       asked.results ? `Visibility was asked for Google's first page for ${asked.results}, at $0.0006 each.` : "Google's first page is held this month for every one, so nothing was bought.",
       asked.volumes ? `${asked.volumes} searches had no figure, so Visibility was asked for them too.` : "",
       asked.askedUsd ? `Visibility buys them on its own run for about $${asked.askedUsd.toFixed(2)}, counted against the map's cap.` : "",
@@ -329,84 +458,9 @@ async function readsStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state:
   await ctx.runMutation(internal.topicalMapsFull.savePagesReadInternal, { buildId, read, unread: urls.length - read });
   const stopped = outcome.stopped === "NO_KEY" ? " The page reader has no key, so the rest weren't read." : outcome.stopped === "BUSY" ? " The page reader turned the rest away." : "";
   await line("Your pages read", `${read} of your ${urls.length} pages on the map read for their headings and links.${stopped}`, read < urls.length);
-  return await handOn(ctx, buildId, "BRIEF");
-}
-
-async function briefStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, line: Line): Promise<null> {
-  const next = state.topics.find((topic) => topic.done && !topic.briefed && !topic.failed);
-  if (!next) return await handOn(ctx, buildId, "FINISH");
-  const now = await ctx.runQuery(internal.topicalMapsFull.topicPagesInternal, { buildId, key: next.key });
-  const due = now.pages.filter((page) => page.status !== "HAVE" && !(page.brief && page.brief.writtenFor === writtenFor(page)));
-  // A brief from the last map is kept where its searches and its page haven't changed.
-  const last = new Map((await ctx.runQuery(internal.topicalMapsFull.lastBriefsInternal, { buildId, key: next.key })).map((row) => [row.key, row.brief]));
-  const kept = due.flatMap((page) => {
-    const brief = last.get(page.key);
-    return brief && brief.writtenFor === writtenFor(page) ? [{ id: page.id, brief }] : [];
-  });
-  if (kept.length) await ctx.runMutation(internal.topicalMapsFull.saveBriefsInternal, { buildId, briefs: kept });
-  const keptIds = new Set(kept.map((each) => each.id));
-  const open = due.filter((page) => !keptIds.has(page.id));
-  if (!open.length || overCap(state)) {
-    await ctx.runMutation(internal.topicalMapsFull.topicCheckedInternal, { buildId, key: next.key, briefed: true });
-    await line(`${next.name}: briefs`, open.length ? `${capWords(state)}, so ${open.length} pages have no brief.` : `Every page to write or improve has its brief.${kept.length ? ` ${kept.length} kept from the last map.` : ""}`, open.length > 0);
-    return await handOn(ctx, buildId, "BRIEF");
-  }
-  const batch = open.slice(0, BRIEFS_AT_ONCE * BRIEF_ASKS_AT_ONCE);
-  const firstPages = await firstPagesOf(ctx, state, batch.flatMap((page) => page.searches.map((each) => each.search)));
-  const improving = batch.filter((page) => page.status === "IMPROVE" && page.page);
-  const headingsOf = new Map<string, string[]>();
-  for (let at = 0; at < improving.length; at += MAP_READS_AT_ONCE) {
-    for (const read of await ctx.runQuery(internal.topicPages.headingsAndLinksInternal, { urls: improving.slice(at, at + MAP_READS_AT_ONCE).map((page) => addressOf(state, page.page!)), month: state.month })) {
-      headingsOf.set(read.url, read.headings.slice(0, HEADINGS_SHOWN).map((heading) => `H${heading.level} ${heading.text}`));
-    }
-  }
-  const nameOf = new Map(now.pages.map((page) => [page.key, page.name]));
-  const asked: BriefPage[] = batch.map((page) => {
-    const pagesOf = page.searches.flatMap((each) => firstPages.get(each.search) ?? []);
-    return {
-      key: page.key, name: page.name, kind: page.kind, status: page.status === "IMPROVE" ? "IMPROVE" : "WRITE", group: page.group, feedsName: page.feeds ? (nameOf.get(page.feeds) ?? null) : null,
-      searches: page.searches, questions: [...new Set(pagesOf.flatMap((each) => each.questions))].slice(0, GOOGLE_QUESTIONS_SHOWN), related: [...new Set(pagesOf.flatMap((each) => each.related))].slice(0, RELATED_SHOWN),
-      page: page.page, headings: page.page ? (headingsOf.get(addressOf(state, page.page)) ?? []) : [],
-    };
-  });
-  const specialist = await specialistOf(ctx);
-  const run = { runId: state.runId, companyId: state.companyId, host: state.host };
-  const { business } = await ctx.runQuery(internal.topicalMapsFull.carriedTopicInternal, { buildId, key: next.key });
-  const who = business ? `${state.host}. ${business}` : state.host;
-  const system = await systemFor(ctx, specialist, line);
-  const parts: BriefPage[][] = [];
-  for (let at = 0; at < asked.length; at += BRIEFS_AT_ONCE) parts.push(asked.slice(at, at + BRIEFS_AT_ONCE));
-  const written = new Map<string, Brief>();
-  const faulted: string[] = [];
-  await Promise.all(parts.map(async (part, at) => {
-    try {
-      const first = checkBriefs(await ask(ctx, run, specialist, `briefs for ${next.name}, part ${at + 1}`, system(BRIEF_FORMAT), briefPrompt(who, next.name, part), BRIEF_ASK_MS, undefined, false, "LOW", BRIEF_TOKENS), part);
-      let best = first;
-      if (first.faults.length) {
-        const again = checkBriefs(await ask(ctx, run, specialist, `briefs for ${next.name}, part ${at + 1}, mended`, system.bare(BRIEF_FORMAT), briefPrompt(who, next.name, part, first.faults), BRIEF_ASK_MS, undefined, false, "LOW", BRIEF_TOKENS), part);
-        if (again.faults.length <= first.faults.length) best = { briefs: new Map([...first.briefs, ...again.briefs]), faults: again.faults };
-      }
-      for (const [key, brief] of best.briefs) written.set(key, brief);
-      faulted.push(...best.faults);
-    } catch (error) {
-      faulted.push(`Part ${at + 1} couldn't be written. ${failureSummary(error)}`);
-    }
-  }));
-  const idOf = new Map(batch.map((page) => [page.key, page.id]));
-  const briefs = [...written].flatMap(([key, brief]) => (idOf.has(key) ? [{ id: idOf.get(key)!, brief }] : []));
-  if (briefs.length) await ctx.runMutation(internal.topicalMapsFull.saveBriefsInternal, { buildId, briefs });
-  await line(`${next.name}: briefs`, `${briefs.length} of ${batch.length} written. ${open.length - batch.length} still to write.${faulted.length ? `\nStill at fault: ${faulted.join(" ")}` : ""}`, faulted.length > 0);
-  // A batch that wrote nothing counts as a try, so a specialist that never answers can't hold the map up for ever.
-  if (!briefs.length) {
-    const tries = next.tries + 1;
-    if (tries >= BUSY_WAITS) {
-      await ctx.runMutation(internal.topicalMapsFull.topicCheckedInternal, { buildId, key: next.key, briefed: true });
-      return await handOn(ctx, buildId, "BRIEF");
-    }
-    await ctx.runMutation(internal.topicalMapsFull.topicTriedInternal, { buildId, key: next.key, tries });
-    return await handOn(ctx, buildId, "BRIEF", BUSY_WAIT_MS);
-  }
-  return await handOn(ctx, buildId, "BRIEF");
+  // No brief is written: advice comes only when someone presses the eye (Anthony, 12 December 2026: "this is on demand
+  // through the eye", advice-in-ask-hakken-2026-12-12.md).
+  return await handOn(ctx, buildId, "FINISH");
 }
 
 async function finishStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state: State, line: Line): Promise<null> {
@@ -483,7 +537,8 @@ export async function fullStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, 
     case "CHECK": return await checkStep(ctx, buildId, state, line);
     case "MATCH": return await matchFullStep(ctx, buildId, state, line);
     case "READS": return await readsStep(ctx, buildId, state, line);
-    case "BRIEF": return await briefStep(ctx, buildId, state, line);
+    // A map stopped at the old brief step goes on to finish, writing none.
+    case "BRIEF": return await handOn(ctx, buildId, "FINISH");
     case "FINISH": return await finishStep(ctx, buildId, state, line);
     default: return await stop(`The step ${state.stage} isn't one of the full map's.`);
   }

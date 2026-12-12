@@ -198,9 +198,7 @@ export const fileReviews = internalMutation({
     if (own && merged.some((review) => review.text && review.topics === undefined)) {
       await ctx.scheduler.runAfter(0, internal.reviewJudging.readNewReviews, { listingId: listing._id });
     }
-    if (own && merged.some((review) => review.text && !review.replyDay)) {
-      await ctx.scheduler.runAfter(0, internal.reviewReplyActions.draftReplies, { listingId: listing._id });
-    }
+    // No reply is drafted as reviews are filed: the eye writes one when it's pressed on the review (12 December 2026).
     return null;
   },
 });

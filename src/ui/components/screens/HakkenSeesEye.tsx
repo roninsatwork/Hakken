@@ -151,7 +151,7 @@ export function HakkenSeesEye() {
       count={box.steps.length}
       onClick={toggleSees}
       bubbleId={`${id}-bubble`}
-      bubble={<SeesPanel id={`${id}-bubble`} open={open} onClose={closeSees} says={says} steps={steps} researching={researching} {...(answer?.stages ? { stages: answer.stages } : {})} {...(refresh ? { onRefresh: refresh } : {})} noCredits={noCredits} written={Boolean(team)} {...(team && LIVE.test(page?.screen ?? box.screen) ? { writtenAt: team.writtenAt } : {})} {...(box.name ? { name: box.name } : {})} {...(findings ? { findings } : {})} chat={<SeesChatLog chat={chat} />} foot={<SeesChatFoot chat={chat} />} onAskAbout={(words) => chat.setDraft(words)} />}
+      bubble={<SeesPanel id={`${id}-bubble`} open={open} onClose={closeSees} says={says} steps={steps} researching={researching} {...(answer?.stages ? { stages: answer.stages } : {})} {...(refresh ? { onRefresh: refresh } : {})} noCredits={noCredits} written={Boolean(team)} {...(team && LIVE.test(page?.screen ?? box.screen) ? { writtenAt: team.writtenAt } : {})} {...(box.name ? { name: box.name } : {})} {...(team?.advice ? { advice: team.advice } : {})} {...(box.linked ? { linked: box.linked } : {})} {...(findings ? { findings } : {})} chat={<SeesChatLog chat={chat} />} foot={<SeesChatFoot chat={chat} />} onAskAbout={(words) => chat.setDraft(words)} />}
     />
   );
 }

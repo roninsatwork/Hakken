@@ -15,6 +15,8 @@ import { creditsForUnits } from "./creditKinds";
 import { pageDataFor, pageFacts } from "./utils/sees/pageData";
 import { SEES_SECTION_FEATURE, seesScreenFor, type SeesSection } from "./utils/sees/screens";
 import { seesStageRowValidator, seesStageValidator, withStage } from "./utils/sees/stages";
+import { adviceTargetOf, seesAdviceValidator, type AdviceTarget } from "./utils/sees/advice";
+import { adviceDueOf } from "./seesAdvice";
 
 /**
  * What Hakken sees, asked of the Insights team when the eye is pressed
@@ -36,6 +38,8 @@ const answerValidator = v.object({
   findings: v.optional(v.array(findingValidator)),
   /** What the press has done so far, the last line being what it is doing now: only while it is writing. */
   stages: v.optional(v.array(seesStageRowValidator)),
+  /** Advice written when the eye was pressed, shown in place of the usual words (advice-in-ask-hakken-2026-12-12.md). */
+  advice: v.optional(seesAdviceValidator),
 });
 
 /** What a press says back: the key its answer is read by, and how that answer stands. */
@@ -105,6 +109,12 @@ async function startPress(ctx: TenantMutationCtx, args: ObjectType<typeof seesAs
   // The eye is shared by every section, so it checks the section it was pressed on, as that section's screens do.
   await requireEyeSectionOn(ctx, screen.section);
   if (!screen.writes) throw appError("INVALID_INPUT", "That page's words are the team's own: pressing writes nothing new.");
+  // A key topic, the whole website or a page to write or improve: the eye writes its advice (12 December 2026).
+  const target = adviceTargetOf(args.screen, args.path);
+  if (target) {
+    const pressed = await startAdvicePress(ctx, { holdId, companyId: site.hold.companyId, key, now, refresh, target, path: args.path, about: screen.about });
+    if (pressed) return pressed;
+  }
   const data = args.data !== undefined ? pageDataFor(args.data, args.screen) : undefined;
   // The page's own facts, or its figures keyed as the writer will name them.
   const facts = (args.facts.length > 0 ? args.facts : pageFacts(args.screen, data, { ...(args.from ? { from: args.from } : {}), ...(args.to ? { to: args.to } : {}) }).facts.map(({ key: factKey, value, unit, label }) => ({ key: factKey, value, unit, label })))
@@ -128,7 +138,7 @@ async function startPress(ctx: TenantMutationCtx, args: ObjectType<typeof seesAs
   const uncharged = refresh ? { notCharged: true } : {};
   const answerId: Id<"seesAnswers"> = held
     // A new press clears the last one's findings too: its answer shows its own, never the press before's.
-    ? (await ctx.db.patch(held._id, { status: "RESEARCHING", says: [], steps: [], role: undefined, runId: undefined, askedAt: now, writtenAt: undefined, failedWhy: undefined, findings: undefined, week: weekOf(now), pageData: undefined, notCharged: undefined, ...kept, ...uncharged }), held._id)
+    ? (await ctx.db.patch(held._id, { status: "RESEARCHING", says: [], steps: [], role: undefined, runId: undefined, askedAt: now, writtenAt: undefined, failedWhy: undefined, findings: undefined, week: weekOf(now), pageData: undefined, notCharged: undefined, advice: undefined, ...kept, ...uncharged }), held._id)
     : await ctx.db.insert("seesAnswers", { companyId, companyWebsiteId: holdId, key, screen: args.screen, status: "RESEARCHING", says: [], steps: [], askedAt: now, week: weekOf(now), ...kept, ...uncharged });
   const runId = await ctx.db.insert("agentRuns", {
     agentId: lead._id,
@@ -162,6 +172,33 @@ async function startPress(ctx: TenantMutationCtx, args: ObjectType<typeof seesAs
   return { key, status: "RESEARCHING" as const };
 }
 
+/**
+ * A press where the eye writes advice: what's kept for the website shown at once, and free, or written now and charged
+ * once (advice-in-ask-hakken-2026-12-12.md). Null where this page has none to write, such as a page you have or a website
+ * with no key topics: the eye gives its usual answer there.
+ */
+async function startAdvicePress(ctx: TenantMutationCtx, at: { holdId: Id<"companyWebsites">; companyId: Id<"companies">; key: string; now: number; refresh: boolean; target: AdviceTarget; path: string; about: string }) {
+  const due = await adviceDueOf(ctx, at.holdId, at.target);
+  if (!due) return null;
+  const held = await ctx.db.query("seesAnswers").withIndex("by_hold_key_user", (q) => q.eq("companyWebsiteId", at.holdId).eq("key", at.key).eq("askedBy", ctx.userId)).first();
+  const base = { path: at.path, about: at.about, askedBy: ctx.userId, askedAt: at.now, week: weekOf(at.now), failedWhy: undefined, findings: undefined, pageData: undefined, says: [], steps: [] };
+  // Kept for the website: shown to whoever presses, and charged to no one.
+  if (due.advice && !at.refresh) {
+    const shown = { ...base, status: "WRITTEN" as const, advice: due.advice, writtenAt: at.now, notCharged: true, stages: undefined, runId: undefined };
+    if (held) await ctx.db.patch(held._id, shown);
+    else await ctx.db.insert("seesAnswers", { companyId: at.companyId, companyWebsiteId: at.holdId, key: at.key, screen: at.key.split(/[?|]/)[0] ?? "", ...shown });
+    return { key: at.key, status: "WRITTEN" as const };
+  }
+  if (held?.status === "RESEARCHING" && stillStands(held, at.now)) return { key: at.key, status: "RESEARCHING" as const };
+  if (!at.refresh && !(await seesCreditsLeft(ctx, at.companyId))) return { key: at.key, status: "NO_CREDITS" as const };
+  const writing = { ...base, status: "RESEARCHING" as const, advice: undefined, writtenAt: undefined, stages: [{ stage: "reading" as const }], notCharged: at.refresh ? true : undefined, runId: undefined };
+  const answerId: Id<"seesAnswers"> = held
+    ? (await ctx.db.patch(held._id, writing), held._id)
+    : await ctx.db.insert("seesAnswers", { companyId: at.companyId, companyWebsiteId: at.holdId, key: at.key, screen: at.key.split(/[?|]/)[0] ?? "", ...writing });
+  await ctx.scheduler.runAfter(0, internal.seesAdviceActions.writeAdviceAnswer, { answerId, holdId: at.holdId, companyId: at.companyId, target: at.target });
+  return { key: at.key, status: "RESEARCHING" as const };
+}
+
 /** The bubble's answer for a page, as it stands: null until the eye has asked. */
 export const seesAnswer = tenantQuery({
   args: { siteId: v.id("companyWebsites"), key: v.string() },
@@ -175,7 +212,7 @@ export const seesAnswer = tenantQuery({
     if (!row) return null;
     // An answer past its day reads as none: the next press writes afresh.
     if (!stillStands(row, Date.now()) && row.status !== "FAILED") return null;
-    return { status: row.status, says: row.says, steps: row.steps, role: row.role ?? null, writtenAt: row.writtenAt ?? null, ...(row.findings ? { findings: row.findings } : {}), ...(row.status === "RESEARCHING" && row.stages ? { stages: row.stages } : {}) };
+    return { status: row.status, says: row.says, steps: row.steps, role: row.role ?? null, writtenAt: row.writtenAt ?? null, ...(row.findings ? { findings: row.findings } : {}), ...(row.status === "RESEARCHING" && row.stages ? { stages: row.stages } : {}), ...(row.advice ? { advice: row.advice } : {}) };
   },
 });
 
@@ -204,6 +241,11 @@ export const saveSeesAnswer = internalMutation({
     role: v.optional(v.string()),
     failedWhy: v.optional(v.string()),
     findings: v.optional(v.array(findingValidator)),
+    /** Advice the eye wrote, in place of words (advice-in-ask-hakken-2026-12-12.md), and the run that wrote it. */
+    advice: v.optional(seesAdviceValidator),
+    runId: v.optional(v.id("agentRuns")),
+    /** Shown from what another press wrote: charged to no one. */
+    free: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -214,13 +256,16 @@ export const saveSeesAnswer = internalMutation({
       says: args.says,
       steps: args.steps,
       ...(args.role ? { role: args.role } : {}),
+      ...(args.advice ? { advice: args.advice } : {}),
+      ...(args.runId ? { runId: args.runId } : {}),
+      ...(args.free ? { notCharged: true } : {}),
       // Written words keep the findings they were written from, none included: never an earlier press's.
       ...(args.status === "WRITTEN" ? { findings: args.findings } : args.findings ? { findings: args.findings } : {}),
       ...(args.status === "WRITTEN" ? { writtenAt: Date.now(), failedWhy: undefined } : { failedWhy: args.failedWhy ?? "The team gave no answer." }),
     });
     // New words written: the press is charged, once, with what the run cost us. A failed one, or one answered from the
     // day kept, costs nothing (ask-hakken-every-chart-plan-2026-10-31.md, §3).
-    if (args.status === "WRITTEN" && !row.notCharged) await creditSeesPress(ctx, row);
+    if (args.status === "WRITTEN" && !row.notCharged && !args.free) await creditSeesPress(ctx, row);
     return null;
   },
 });

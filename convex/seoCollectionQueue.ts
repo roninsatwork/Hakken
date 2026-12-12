@@ -10,13 +10,7 @@ import { RADAR_OPERATION } from "./dataForSeoRadarOperations";
 import { partIsOn } from "./collectionParts";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
-import {
-  SEO_BATCH_SIZE,
-  SEO_LIVE_AT_ONCE,
-  SEO_MAX_ATTEMPTS,
-  SEO_MOVES_DELAY_MS,
-  seoBackoffMs,
-} from "./seoCollectionPolicy";
+import { SEO_BATCH_SIZE, SEO_LIVE_AT_ONCE, SEO_MAX_ATTEMPTS, SEO_MOVES_DELAY_MS, seoBackoffMs } from "./seoCollectionPolicy";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requestRunReport, scheduleLateRunReports } from "./seoRunReports";
 import { recordOperationCost } from "./websiteTrackingStats";

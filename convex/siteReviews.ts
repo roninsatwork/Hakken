@@ -301,19 +301,17 @@ export const reviewRecord = moduleQuery({
     /** Your average stars on that listing, and how many reviews it holds. */
     average: v.union(v.number(), v.null()),
     reviews: v.number(),
-    /** The reply drafted in your voice for a review still waiting (`reviewReplyDrafts`). */
-    draft: v.union(v.string(), v.null()),
     profileUrl: v.union(v.string(), v.null()),
   }),
   handler: async (ctx, args) => {
     const site = await requireMySite(ctx, args.siteId);
-    const missing = { found: false, office: null, review: null, average: null, reviews: 0, draft: null, profileUrl: null };
+    const missing = { found: false, office: null, review: null, average: null, reviews: 0, profileUrl: null };
     const [listingKey, ...rest] = args.review.split(":");
     const reviewId = rest.join(":");
     const listingId = ctx.db.normalizeId("listings", listingKey);
     if (!listingId || !reviewId) return missing;
     // Only the company's own listings: a review is read through the hold it belongs to, never by its id alone.
-    const { listings, setup } = await ownListings(ctx, site, undefined);
+    const { listings } = await ownListings(ctx, site, undefined);
     const listing = listings.find((entry) => entry._id === listingId);
     if (!listing) return missing;
     const reviews = await readReviews(ctx, listing._id);
@@ -321,9 +319,6 @@ export const reviewRecord = moduleQuery({
     if (!review) return missing;
     const praisedIn = new Map<string, number>();
     for (const one of reviews) for (const mark of marksOf(one.topics)) if (mark.praise) praisedIn.set(mark.topic, (praisedIn.get(mark.topic) ?? 0) + 1);
-    const draft = setup.hold
-      ? await ctx.db.query("reviewReplyDrafts").withIndex("by_hold", (q) => q.eq("companyWebsiteId", setup.hold!._id)).filter((q) => q.and(q.eq(q.field("listingId"), listing._id), q.eq(q.field("reviewId"), review.id))).first()
-      : null;
     return {
       found: true,
       office: { listingId: listing._id, name: listing.name, town: listing.town ?? null, source: listing.source },
@@ -334,7 +329,6 @@ export const reviewRecord = moduleQuery({
       },
       average: listing.rating ?? (reviews.length > 0 ? reviews.reduce((sum, one) => sum + one.stars, 0) / reviews.length : null),
       reviews: reviews.length,
-      draft: !review.replyDay ? draft?.text ?? null : null,
       profileUrl: listing.source === "GOOGLE" ? listingAddress(listing) : null,
     };
   },

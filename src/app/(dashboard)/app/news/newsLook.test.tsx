@@ -33,12 +33,12 @@ const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
 
 const LEAD = {
   _id: "item_update", kind: "GOOGLE_UPDATE", sourceName: "Google Search Central", title: "September 2026 spam update",
-  summary: "Google is rolling out a spam update.", meaning: "Wait for it to finish before changing pages.",
+  summary: "Google is rolling out a spam update.",
   url: "https://status.search.google.test/2", publishedAt: at("2026-09-24"),
   update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
 };
 const story = (id: string, title: string, day: string, kind: string) => ({
-  _id: id, kind, sourceName: "Search news", title, summary: `${title}, in short.`, meaning: "", url: `https://news.test/${id}`, publishedAt: at(day), update: null,
+  _id: id, kind, sourceName: "Search news", title, summary: `${title}, in short.`, url: `https://news.test/${id}`, publishedAt: at(day), update: null,
 });
 const FEED = [
   LEAD,

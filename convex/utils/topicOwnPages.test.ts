@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { choicesFor, ownForTopic, ownPageIndex, ownSells, type OwnPage } from "./topicOwnPages";
+import { ownForTopic, ownPageIndex, ownSells, type OwnPage } from "./topicOwnPages";
 
 /** The pages a website already has for a topic, whether or not they rank: a shop's ranges and products, an agency's services. */
 
@@ -67,14 +67,5 @@ describe("what the website shows the business sells", () => {
 
   test("never where most of its searches are questions", () => {
     expect(sells(searched(["how to fix oak chairs", 900], ["oak chairs", 400]))).toBe(false);
-  });
-});
-
-describe("the pages the writer chooses from", () => {
-  test("an agency's are all of its services, and a shop's start with those nearest and the group's own section", () => {
-    expect(choicesFor(AGENCY, [searched(["branding company", 500])], null).sort()).toEqual(["/brand-design-agency/", "/web-support/"]);
-    const lighting = choicesFor(SHOP, [searched(["lamps", 500])], "lighting");
-    expect(lighting.slice(0, 3).every((each) => each.startsWith("/lighting"))).toBe(true);
-    expect(lighting).not.toContain("/glass-vase.html");
   });
 });

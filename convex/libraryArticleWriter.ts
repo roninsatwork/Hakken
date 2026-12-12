@@ -7,13 +7,14 @@ import { internalAction } from "./_generated/server";
 import { generateTextWithResolvedModel } from "./aiProviderRegistry";
 import { superAdminAction } from "./tenantFunctions";
 import { parseTranslation } from "./utils/contentTranslator";
-import { countWords, keptArticleLines, LIBRARY_MAX_MEANING_LENGTH, LIBRARY_MAX_SUMMARY_LENGTH, numberedLines } from "./utils/libraryPage";
+import { countWords, keptArticleLines, LIBRARY_MAX_SUMMARY_LENGTH, numberedLines } from "./utils/libraryPage";
 
 /**
  * What readers see of a Helpful content article (docs/plans/active/insights-
- * helpful-content-plan.md, IH2): Hakken's own summary — its TL;DR — and what
- * it means for someone who runs a website, written by a model from the
- * article's words, never a copy of them. The admin's editor asks for it once
+ * helpful-content-plan.md, IH2): Hakken's own summary, its TL;DR, written by a
+ * model from the article's words, never a copy of them. What it means for the
+ * reader is written for their own website when they press the eye on the
+ * article's page, never here (advice-in-ask-hakken-2026-12-12.md, question 5). The admin's editor asks for it once
  * a page is read, and again on Write again; nothing is stored here, the admin
  * saves it. And, since readers see the whole article (helpful-content-whole-
  * article-2026-12-06.md), which lines of a page Firecrawl read are the
@@ -31,14 +32,13 @@ const COLLECTOR_ROLE = "NEWS_COLLECTOR";
 const WRITER_INSTRUCTIONS = [
   "You write for the readers of an SEO and AI search platform for people who run websites.",
   "You are given an article from another website: its title, its publication and its words.",
-  `Write, in your own words and plain English: "summary" — two or three sentences on what the article says, at most ${LIBRARY_MAX_SUMMARY_LENGTH} characters;`,
-  `and "meaning" — one or two sentences on what it means for someone who runs a website, what to do or watch, at most ${LIBRARY_MAX_MEANING_LENGTH} characters, or "" when there is nothing for them.`,
+  `Write, in your own words and plain English, "summary": two or three sentences on what the article says, at most ${LIBRARY_MAX_SUMMARY_LENGTH} characters.`,
   "Never copy or quote the article's sentences: it is someone else's writing, shown in full below yours.",
-  'Reply with only a JSON object with the two string keys "summary" and "meaning", and nothing else.',
+  'Reply with only a JSON object with the one string key "summary", and nothing else.',
 ].join(" ");
 
 const writtenValidator = v.union(
-  v.object({ status: v.literal("written"), summary: v.string(), meaning: v.string() }),
+  v.object({ status: v.literal("written"), summary: v.string() }),
   /** No words to write from, or the model gave nothing usable. */
   v.object({ status: v.literal("failed"), why: v.union(v.literal("no_words"), v.literal("model")) }),
 );
@@ -71,10 +71,10 @@ async function write(ctx: ActionCtx, article: { title: string; publication: stri
   if (!body) return { status: "failed", why: "no_words" };
   const prompt = JSON.stringify({ title: article.title, publication: article.publication, words: body.slice(0, WORDS_READ) });
   const reply = await askWriterModel(ctx, WRITER_INSTRUCTIONS, prompt, `Writing what readers see of "${article.title.slice(0, 80)}" (Helpful content)`);
-  const written = parseTranslation(reply, ["summary", "meaning"]);
+  const written = parseTranslation(reply, ["summary"]);
   const summary = written?.summary.trim().slice(0, LIBRARY_MAX_SUMMARY_LENGTH) ?? "";
   if (!summary) return { status: "failed", why: "model" };
-  return { status: "written", summary, meaning: (written?.meaning ?? "").trim().slice(0, LIBRARY_MAX_MEANING_LENGTH) };
+  return { status: "written", summary };
 }
 
 const KEEP_INSTRUCTIONS = [
@@ -168,7 +168,7 @@ export const writeMissingInternal = internalAction({
     for (const article of missing) {
       const result = await write(ctx, article);
       if (result.status === "written"
-        && (await ctx.runMutation(internal.libraryArticles.saveReaderWordsInternal, { articleId: article.articleId, summaryEn: result.summary, meaningEn: result.meaning }))) {
+        && (await ctx.runMutation(internal.libraryArticles.saveReaderWordsInternal, { articleId: article.articleId, summaryEn: result.summary }))) {
         written += 1;
       } else {
         failed += 1;

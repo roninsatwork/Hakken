@@ -72,7 +72,7 @@ describe("Admin Knowledge from a link", () => {
     update.mockReset().mockResolvedValue(null);
     remove.mockReset().mockResolvedValue(null);
     readPage.mockReset().mockResolvedValue(READ);
-    write.mockReset().mockResolvedValue({ status: "written", summary: "How Google's AI features choose websites.", meaning: "Be indexable and quotable." });
+    write.mockReset().mockResolvedValue({ status: "written", summary: "How Google's AI features choose websites." });
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "libraryArticles:listAdminPublications": ["Advanced Web Ranking", "Google Search Central"],
       "libraryArticles:getArticle": { ...ROW, body: "# Organic CTR study\n\nWords.", translations: { done: 1, total: 1 }, teaching: null },
@@ -118,7 +118,7 @@ describe("Admin Knowledge from a link", () => {
       body: READ.body,
       readAt: 5,
       summaryEn: "How Google's AI features choose websites.",
-      meaningEn: "Be indexable and quotable.",
+      meaningEn: "",
       teachesAgents: false,
     }));
     await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/content/knowledge"));

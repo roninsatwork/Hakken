@@ -4,7 +4,6 @@ import { useState, useMemo } from "react";
 import { Network } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Id } from "@/convex/_generated/dataModel";
-import { WHOLE_WEBSITE } from "@/convex/utils/topicCounts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
@@ -16,7 +15,7 @@ import { fmt } from "../../_components/TopicCells";
 import { everyTopicHref, groupHref, yourPagesHref } from "../../_components/topicHrefs";
 import { coversBest, keyTopicsOf, type TopicsModel } from "../../_components/topicsModel";
 import { BubbleMap, DRAWN, type BubbleSize } from "../../_components/map/BubbleMap";
-import { useStepTitles, WebsiteAdvice } from "../../_components/group/GroupAdvice";
+import { useWebsiteLinked } from "../../_components/group/AdviceLinks";
 import { MindMap } from "../../_components/map/MindMap";
 import { useTopicTable } from "../../_components/map/TopicTable";
 import { CheckedOn, NoTopics, RivalLine, TopicsWebsitePicker, shownGroups, useOffTopics, useShown, useShownGroups } from "../../_components/map/TopicMapParts";
@@ -82,8 +81,8 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
   const listed = useShownGroups(model);
   const shown = model.topics.filter(keep).length;
   const eyeLinks = useTopicsLinks(siteId, model.topics, model.groups);
-  const steps = useStepTitles(siteId, WHOLE_WEBSITE);
-  const eyeData = useMemo(() => ({ ...topicsEyeData(model, model.topics, model.groups, model.pageCounts.all), ...steps }), [model, steps]);
+  const linked = useWebsiteLinked(siteId, model);
+  const eyeData = useMemo(() => topicsEyeData(model, model.topics, model.groups, model.pageCounts.all), [model]);
   const mapWords: Record<MapKind, string> = { mind: t("mindMap"), molecule: t("bubbleMap") };
   const sizeWords: Record<BubbleSize, string> = { volume: t("sizeVolume"), searches: t("sizeKeywords") };
   const groups = useTopicTable({
@@ -98,7 +97,8 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
   });
   return (
     <div className="flex flex-col gap-6 pb-8">
-      <TopicsSees screen="insights.topics" siteId={siteId} data={eyeData} links={eyeLinks} />
+      {/* What to do for the whole website is written by the eye when it's pressed (advice-in-ask-hakken-2026-12-12.md). */}
+      <TopicsSees screen="insights.topics" siteId={siteId} data={eyeData} links={eyeLinks} linked={linked} />
       <PageHeader
         icon={<Network className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -136,7 +136,6 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
             : <BubbleMap model={model} siteId={siteId} keep={keep} size={size} />}
         </div>
       </TopicChartCard>
-      <WebsiteAdvice siteId={siteId} model={model} />
       <div id="groups">
         <DataTable {...groups} footer={groups.footer} />
       </div>

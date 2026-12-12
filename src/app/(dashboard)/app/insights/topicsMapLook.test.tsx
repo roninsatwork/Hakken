@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { cleanup, fireEvent, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import { openHakkenSees } from "@/src/test/openHakkenSees";
 import type { Id } from "@/convex/_generated/dataModel";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
@@ -101,6 +102,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.mocked(useMutation).mockImplementation((() => vi.fn()) as never);
+  document.querySelector("[data-eye-bar]")?.remove();
   wide?.mockRestore();
   vi.useRealTimers();
 });
@@ -267,61 +270,58 @@ describe("A group's page, as drawn on 6 December 2026", () => {
     expect(said("Only the 20 tracked websites added first can be in your topics, so tomandco.co.uk is left out.")).toBe(true);
   });
 
-  it("shows the steps made from the pages themselves in place of the older advice, each page opening", async () => {
-    vi.mocked(useQuery).mockImplementation(answerQueries({
-      "topicScreens:topicsHome": HOME,
-      "topicScreens:groupAdvice": {
-        advice: { stand: "Where you stood.", steps: [] }, failed: null, faults: 0, running: false, again: false, advised: true, never: null,
-        stepsIn: null,
+  it("shows no What to do on the page: the eye writes it when pressed, each page it names opening (12 December 2026)", async () => {
+    const written = {
+      status: "WRITTEN", says: [], steps: [], role: "INSIGHTS_TOPICAL_AUTHORITY", writtenAt: 1,
+      advice: {
+        kind: "STEPS",
         stand: ["You're ahead on \"web apps\", where /web-apps/ is number 3 and lightflows.co.uk is number 8."],
         steps: [{ title: "On /web-apps/, share your prices", paragraphs: ["See chilliapple.co.uk/app-costs/ for an example. lightflows.co.uk ranks for 2."] }],
       },
-    }));
+    };
+    vi.mocked(useQuery).mockImplementation(answerQueries({ "topicScreens:topicsHome": HOME, "seesAsk:seesAnswer": written }));
+    vi.mocked(useMutation).mockImplementation((() => vi.fn(async () => ({ key: "k", status: "WRITTEN" }))) as never);
     at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
     renderPage(<GroupPage />);
-    expect(await screen.findByRole("button", { name: "On /web-apps/, share your prices" })).toBeInTheDocument();
-    expect(within(document.querySelector('[data-part="step-list"]') as HTMLElement).getByRole("link", { name: "/web-apps/" })).toHaveAttribute("href", yourPageHref(SITE, "/web-apps/"));
-    expect(screen.getByRole("link", { name: "chilliapple.co.uk/app-costs/" })).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/app-costs/"));
-    expect(within(document.querySelector('[data-part="step-list"]') as HTMLElement).getByRole("link", { name: "lightflows.co.uk" })).toHaveAttribute("href", groupSiteHref(SITE, "apps", "lightflows.co.uk"));
-    expect(screen.queryByText("Where you stood.")).toBeNull();
+    await screen.findByText("Who covers these topics");
+    // Nothing on the page itself tells the client what to do.
+    expect(screen.queryByText("What to do")).toBeNull();
+    expect(document.querySelector('[data-part="step-list"]')).toBeNull();
+    await openHakkenSees();
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-part="sees-advice"]');
+      if (!found) throw new Error("No advice in the eye's panel yet.");
+      return found;
+    });
+    expect(within(document.querySelector('[data-part="sees-panel"]') as HTMLElement).getByText("What to do")).toBeInTheDocument();
+    const steps = within(panel).getByRole("list");
+    expect(within(steps).getByRole("link", { name: "/web-apps/" })).toHaveAttribute("href", yourPageHref(SITE, "/web-apps/"));
+    expect(within(panel).getByRole("link", { name: "chilliapple.co.uk/app-costs/" })).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/app-costs/"));
+    expect(within(steps).getByRole("link", { name: "lightflows.co.uk" })).toHaveAttribute("href", groupSiteHref(SITE, "apps", "lightflows.co.uk"));
     // Where you stand comes first, above the steps, its pages and websites opening (10 December 2026).
-    const stand = document.querySelector('[data-part="stand"]') as HTMLElement;
+    const stand = panel.querySelector('[data-part="stand"]') as HTMLElement;
     expect(stand.textContent).toBe("You're ahead on \"web apps\", where /web-apps/ is number 3 and lightflows.co.uk is number 8.");
     expect(within(stand).getByRole("link", { name: "/web-apps/" })).toHaveAttribute("href", yourPageHref(SITE, "/web-apps/"));
-    expect(within(stand).getByRole("link", { name: "lightflows.co.uk" })).toHaveAttribute("href", groupSiteHref(SITE, "apps", "lightflows.co.uk"));
-    expect(stand.compareDocumentPosition(document.querySelector('[data-part="step-list"]') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    cleanup();
+    expect(stand.compareDocumentPosition(panel.querySelector('[data-part="step-list"]') as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 
-    // Topics shows what to do on every page, and a tracked website's page opens in the group it ranks in.
+  it("shows no What to do for the whole website on Topics: a tracked website's page in the eye's advice opens in the group it ranks in", async () => {
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "topicScreens:topicsHome": HOME,
+      "seesAsk:seesAnswer": { status: "WRITTEN", says: [], steps: [], role: "INSIGHTS_TOPICAL_AUTHORITY", writtenAt: 1, advice: { kind: "STEPS", stand: [], steps: [{ title: "Share your prices", paragraphs: ["See chilliapple.co.uk/app-costs/ for an example."] }] } },
+    }));
+    vi.mocked(useMutation).mockImplementation((() => vi.fn(async () => ({ key: "k", status: "WRITTEN" }))) as never);
     at("/app/insights/site_1/topics");
     renderPage(<TopicsPage />);
-    expect(await screen.findByText("What to do")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "chilliapple.co.uk/app-costs/" })).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/app-costs/"));
-  });
-
-  it("points to the group whose step covers its page, in place of the older advice", async () => {
-    vi.mocked(useQuery).mockImplementation(answerQueries({
-      "topicScreens:topicsHome": HOME,
-      "topicScreens:groupAdvice": {
-        advice: { stand: "Where you stood.", steps: [] }, steps: [], stand: [], stepsIn: { key: "websites", name: "Websites" }, failed: null, faults: 0, running: false, again: false, advised: true, never: null,
-      },
-    }));
-    at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
-    renderPage(<GroupPage />);
-    expect(await screen.findByText("See What to do in Websites")).toBeInTheDocument();
-    expect(screen.getByText("One page on your website is for both Apps and Websites.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open Websites" })).toHaveAttribute("href", `${groupHref(SITE, "websites")}#what-to-do`);
-    expect(screen.queryByText("Where you stood.")).toBeNull();
-  });
-
-  it("says it's being written again after the key topics change (10 December 2026)", async () => {
-    vi.mocked(useQuery).mockImplementation(answerQueries({
-      "topicScreens:topicsHome": HOME,
-      "topicScreens:groupAdvice": { advice: null, steps: [], stand: [], stepsIn: null, unsure: false, failed: null, faults: 0, running: false, again: true, advised: false, never: null },
-    }));
-    at("/app/insights/site_1/topics/group/apps", "", { siteId: SITE, groupKey: "apps" });
-    renderPage(<GroupPage />);
-    expect(await screen.findByText("Your key topics have changed. What to do shows here once it's written.")).toBeInTheDocument();
+    await screen.findByText("Your topic map");
+    expect(screen.queryByText("What to do")).toBeNull();
+    await openHakkenSees();
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-part="sees-advice"]');
+      if (!found) throw new Error("No advice in the eye's panel yet.");
+      return found;
+    });
+    expect(within(panel).getByRole("link", { name: "chilliapple.co.uk/app-costs/" })).toHaveAttribute("href", groupSitePageHref(SITE, "apps", "chilliapple.co.uk", "/app-costs/"));
   });
 
   it("says when the group isn't in the newest topics", async () => {

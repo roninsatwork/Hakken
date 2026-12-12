@@ -17,8 +17,9 @@ vi.mock("./aiProviderRegistry", async (importOriginal) => ({
 /**
  * Learn and the News front page (docs/plans/active/knowledge-news-and-digest-
  * plan.md, revised again 2026-10-01, R4–R10): which story leads, a Google
- * update's rollout and meaning, a story on its own page, the side menu's
- * numbers, and Knowledge's topics.
+ * update's rollout, a story on its own page, the side menu's numbers, and
+ * Knowledge's topics. What a story means is the eye's since 12 December 2026
+ * (advice-in-ask-hakken-2026-12-12.md).
  */
 
 function harness() {
@@ -187,7 +188,7 @@ describe("the News front page", () => {
     expect(await member.query(api.news.getFrontPage, { language: "en", today: TODAY })).toEqual({ lead: null, weekCount: 0 });
   });
 
-  test("a story opens on its own page, with its rollout and meaning, until it is taken down", async () => {
+  test("a story opens on its own page, with its rollout and never the meaning an admin wrote, until it is taken down", async () => {
     const t = harness();
     const { superAdmin, member } = await people(t);
     const updateId = await superAdmin.mutation(api.googleUpdates.createGoogleUpdate, {
@@ -199,9 +200,10 @@ describe("the News front page", () => {
 
     expect(await member.query(api.news.getNewsItem, { itemId: item._id, language: "en" })).toMatchObject({
       title: UPDATE.titleEn,
-      meaning: "Wait for it to finish before changing pages.",
       update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 10 },
     });
+    // What it means is the eye's to write, for the reader's own website (advice-in-ask-hakken-2026-12-12.md, question 5).
+    expect(await member.query(api.news.getNewsItem, { itemId: item._id, language: "en" })).not.toHaveProperty("meaning");
 
     await superAdmin.mutation(api.googleUpdates.deleteGoogleUpdate, { updateId });
     expect(await member.query(api.news.getNewsItem, { itemId: item._id, language: "en" })).toBeNull();

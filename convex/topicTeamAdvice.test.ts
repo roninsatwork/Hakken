@@ -1,4 +1,5 @@
 import { convexTest } from "convex-test";
+import { makeFunctionReference } from "convex/server";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -6,14 +7,28 @@ import schema from "./schema";
 import { ask } from "./insightsAsk";
 import { askTexts, prepareStepJudge } from "./topicStepJudge";
 import { systemFor } from "./topicalAuthorityRun";
+import type { writeKeyTopic } from "./topicTeamAdvice";
 import { fetchPage } from "./webScrapeActions";
-import { finishDueNow } from "../src/test/finishScheduled";
 
 /**
- * A key topic's What to do by Ask Hakken, from the short list code finds (stage 3 of what-to-do-plan-2026-12-10.md). The AI, Jev
- * and the page reader are stubbed: nothing here is paid for.
+ * A key topic's What to do by Ask Hakken, from the short list code finds (stage 3 of what-to-do-plan-2026-12-10.md), as the eye
+ * writes it when it's pressed (advice-in-ask-hakken-2026-12-12.md). The AI, Jev and the page reader are stubbed: nothing here is
+ * paid for.
  */
 vi.mock("./insightsAsk", async (importOriginal) => ({ ...(await importOriginal<typeof import("./insightsAsk")>()), ask: vi.fn() }));
+// Nothing in the app writes a key topic but the eye, so the test calls the writer through an action of its own, with its own spend limit.
+vi.mock("./topicTeamAdvice", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./topicTeamAdvice")>();
+  const { internalAction } = await import("./_generated/server");
+  const { v } = await import("convex/values");
+  return {
+    ...actual,
+    writeForTest: internalAction({
+      args: { buildId: v.id("insightTopicBuilds"), groupKey: v.string(), mostUsd: v.number() },
+      handler: async (ctx, args) => await actual.writeKeyTopic(ctx, { ...args, last: true }),
+    }),
+  };
+});
 vi.mock("./webScrapeActions", async (importOriginal) => ({ ...(await importOriginal<typeof import("./webScrapeActions")>()), fetchPage: vi.fn() }));
 vi.mock("./topicStepJudge", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicStepJudge")>()), prepareStepJudge: vi.fn(), askTexts: vi.fn() }));
 vi.mock("./topicalAuthorityRun", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicalAuthorityRun")>()), systemFor: vi.fn() }));
@@ -59,7 +74,8 @@ async function seeded(t: ReturnType<typeof harness>): Promise<Id<"insightTopicBu
     return buildId;
   });
 }
-const write = (t: ReturnType<typeof harness>, buildId: Id<"insightTopicBuilds">, mostUsd = 0.35) => t.action(internal.topicTeamAdvice.writeTopic, { buildId, groupKey: "ecommerce", mostUsd });
+const writeForTest = makeFunctionReference<"action", { buildId: Id<"insightTopicBuilds">; groupKey: string; mostUsd: number }, Awaited<ReturnType<typeof writeKeyTopic>>>("topicTeamAdvice:writeForTest");
+const write = (t: ReturnType<typeof harness>, buildId: Id<"insightTopicBuilds">, mostUsd = 0.35) => t.action(writeForTest, { buildId, groupKey: "ecommerce", mostUsd });
 const roles = () => asked.mock.calls.map(([, , member, what, told, prompt]) => ({ role: member?.role, what, told, prompt }));
 
 test("the specialist chooses from the short list with the wiki, and Ask Hakken writes it up, reading no page", async () => {
@@ -112,67 +128,26 @@ test("never sends an ask that could cost more than it may spend", async () => {
   expect(asked).not.toHaveBeenCalled();
 });
 
-describe("a build's key topics, written one after another", () => {
+describe("a build that was writing its key topics' What to do", () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
-  /** Two key topics of a finished build, and What to do begun again for them. */
-  async function begun(t: ReturnType<typeof harness>) {
+  test("finishes without it, as the eye writes it when it's pressed", async () => {
+    const t = harness();
     const buildId = await seeded(t);
-    await t.run(async (ctx) => {
-      const build = (await ctx.db.get(buildId))!;
-      await ctx.db.insert("insightTopicGroups", { buildId, key: "branding", name: "Branding", topics: 1 });
-      await ctx.db.insert("keyTopics", { companyId: build.companyId, companyWebsiteId: build.companyWebsiteId, name: "Branding", covers: "Logos", from: "PERSON", updatedAt: Date.now() });
-    });
-    return buildId;
-  }
-  const again = (t: ReturnType<typeof harness>, buildId: Id<"insightTopicBuilds">) => t.mutation(internal.topicAdvice.adviseAgainInternal, { buildId });
-  const rows = (t: ReturnType<typeof harness>) => t.run(async (ctx) => await ctx.db.query("insightGroupAdvice").collect());
-
-  test("are shown together once each is written, with the main page's, and only one that changed is written again", async () => {
-    const t = harness();
-    const buildId = await begun(t);
-    expect(await again(t, buildId)).not.toBeNull();
-    await finishDueNow(t);
-    const first = await rows(t);
-    expect(first.find((row) => row.groupKey === "ecommerce")?.steps).toEqual([expect.objectContaining({ title: "Write a guide to how Shopify works" })]);
-    // Where you stand is saved with the steps, to show above them (10 December 2026).
-    expect(first.find((row) => row.groupKey === "ecommerce")?.stand).toEqual(WORDS.stand);
-    expect(first.find((row) => row.groupKey === "*")?.steps).toEqual([expect.objectContaining({ title: "Start with Shopify" })]);
-    expect(first.every((row) => !row.draft)).toBe(true);
-    expect((await t.run(async (ctx) => await ctx.db.get(buildId)))?.advising).toBeUndefined();
-
-    asked.mockClear();
-    await t.run(async (ctx) => {
-      const branding = (await ctx.db.query("keyTopics").collect()).find((topic) => topic.name === "Branding")!;
-      await ctx.db.patch(branding._id, { covers: "Logos and names" });
-    });
-    await again(t, buildId);
-    await finishDueNow(t);
-    expect(asked.mock.calls.every(([, , , what]) => !what.includes("Ecommerce"))).toBe(true);
-  });
-
-  test("one that fails every time says so on its page, and the month's report still finishes with the rest", async () => {
-    const t = harness();
-    const buildId = await begun(t);
     const runId = await t.run(async (ctx) => {
       const agent = (await ctx.db.query("agents").collect())[0];
       const run = await ctx.db.insert("agentRuns", { agentId: agent._id, triggerType: "EVENT", objective: "Topics", title: "Topics", status: "RUNNING", startedAt: Date.now(), updatedAt: Date.now() });
-      await ctx.db.patch(buildId, { status: "RUNNING", runId: run });
+      await ctx.db.patch(buildId, { status: "RUNNING", runId: run, stage: "ADVISE" });
       return run;
     });
-    texts.mockRejectedValue(new Error("busy"));
-    await t.run(async (ctx) => { await ctx.db.insert("insightStepAnswers", { buildId, kind: "FINDING", key: "never-asked", yes: [{ key: "yes", value: 1 }] }); });
-    asked.mockImplementation(async (_ctx, _run, _member, what) => {
-      if (what.includes("Ecommerce")) throw new Error("busy");
-      return answers(what);
-    });
-    for (let step = 0; step < 5; step += 1) await t.action(internal.topicTeamAdvice.teamStep, { buildId });
-    const saved = await rows(t);
-    expect(saved.find((row) => row.groupKey === "ecommerce")).toMatchObject({ failed: expect.stringContaining("busy") });
-    expect(saved.every((row) => !row.draft)).toBe(true);
-    const [build, run] = await t.run(async (ctx) => [await ctx.db.get(buildId), await ctx.db.get(runId)] as const);
+    expect(await t.action(internal.topicTeamAdvice.teamStep, { buildId })).toEqual({ ok: true });
+    const [build, run, advice] = await t.run(async (ctx) => [await ctx.db.get(buildId), await ctx.db.get(runId), await ctx.db.query("insightGroupAdvice").collect()] as const);
     expect([build?.status, run?.status]).toEqual(["DONE", "SUCCESS"]);
+    expect(advice).toEqual([]);
+    for (const mock of [asked, texts, fetched]) expect(mock).not.toHaveBeenCalled();
+    // Done, so a step woken late has nothing to do.
+    expect(await t.action(internal.topicTeamAdvice.teamStep, { buildId })).toEqual({ ok: false, why: "The build isn't running." });
   });
 });
 

@@ -6,22 +6,21 @@ import { useTranslations } from "next-intl";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { TopicsSees } from "../../../../_components/TopicsSees";
 import { fmt } from "../../../../_components/TopicCells";
 import { PageMindMap, type MapKind } from "../../../../_components/map/PageMindMap";
 import { useMaps } from "../../../../_components/maps/MapsContext";
 import { MapChartCard, MapLabels, PageTable, mapIcon } from "../../../../_components/maps/MapParts";
-import { LineLink, Lines, MonthsLine } from "../../../../_components/maps/MapWords";
+import { LineLink, MonthsLine } from "../../../../_components/maps/MapWords";
 import { topicEyeData } from "../../../../_components/maps/mapsEye";
 import { mapLinksHref, mapPageHref, mapPlanHref, mapsHref } from "../../../../_components/maps/mapHrefs";
 import {
-  changedHref, changedPages, firstToDo, mainPageOf, percentOf, searchesOf, toImprove, toWrite, topicBranches, youHave, type MapPageRow, type MapsModel,
+  changedHref, changedPages, firstToDo, mainPageOf, percentOf, searchesOf, toImprove, toWrite, topicBranches, youHave, type MapsModel,
 } from "../../../../_components/maps/mapsModel";
 
 /**
  * A key topic's map (the canvas's Topic board, agreed 11 December 2026): four figure boxes, how much of it you cover month by
- * month, what to do first, its map with the pages that sell on the left and the guides and case studies on the right, then
+ * month, links to its plan and its links, its map with the pages that sell on the left and the guides and case studies on the right, then
  * every page on it, each page that sells opening the guides and case studies that send readers to it.
  */
 export default function MapTopicPage() {
@@ -31,6 +30,7 @@ export default function MapTopicPage() {
   return <TopicScreen model={model} groupKey={groupKey} />;
 }
 
+/** The pages first in the plan the eye links to. */
 const FIRST_STEPS = 3;
 
 function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: string }) {
@@ -58,7 +58,6 @@ function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: s
   const groupOn = (side: 0 | 1) => branches.find((branch) => branch.side === side);
   const opening = [groupOn(0)?.key, groupOn(1)?.key, main ? `${groupKey}/${main.key}` : undefined].flatMap((key) => (key ? [key] : []));
   const first = firstToDo(rows, FIRST_STEPS);
-  const nameOf = new Map(rows.map((row) => [row.key, row.name]));
   const covers = model.covers.filter((each) => each.groupKey === groupKey).map((each) => ({ month: each.month, value: Math.round(each.share * 100) }));
   const links = [
     ...(main ? [{ label: main.name, href: mapPageHref(siteId, groupKey, main.key) }] : []),
@@ -66,18 +65,6 @@ function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: s
     { label: t("links.title", { name: topic.name }), href: mapLinksHref(siteId, groupKey) },
     ...first.map((row) => ({ label: row.name, href: mapPageHref(siteId, groupKey, row.key) })),
   ];
-  const step = (row: MapPageRow) => {
-    const href = mapPageHref(siteId, groupKey, row.key);
-    const fed = row.feeds ? nameOf.get(row.feeds) : undefined;
-    if (row.status === "IMPROVE") {
-      return <><LineLink href={href}>{t("todo.improve", { name: row.name })}</LineLink> {row.place === null ? t("todo.improveNone", { search: row.mainSearch ?? row.name }) : t("todo.improveAt", { search: row.mainSearch ?? row.name, place: fmt(row.place) })}</>;
-    }
-    const why = row.kind === "CASE_STUDY" && fed ? t("todo.backs", { page: fed })
-      : row.volume === null ? t("todo.noPage")
-        : row.kind === "GUIDE" && fed ? t("todo.sends", { searches: fmt(row.volume), page: fed })
-          : t("todo.searched", { searches: fmt(row.volume) });
-    return <><LineLink href={href}>{t("todo.write", { name: row.name })}</LineLink> {why}</>;
-  };
   return (
     <div className="flex flex-col gap-6 pb-8">
       {eyeData ? <TopicsSees screen="insights.topicalMap" siteId={siteId} data={eyeData} links={links} /> : null}
@@ -100,13 +87,12 @@ function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: s
           <MonthsLine month={model.month} held={covers} name={model.host} percent />
         </MapChartCard>
       </div>
-      <SettingsCard title={t("todo.title")}>
-        {first.length ? <Lines items={first.map(step)} /> : <p className="text-[13px] text-secondary">{t("todo.none")}</p>}
-        <div className="flex flex-wrap gap-6 text-[13px]">
-          <LineLink href={mapPlanHref(siteId, groupKey)}>{t("todo.seePlan")}</LineLink>
-          <LineLink href={mapLinksHref(siteId, groupKey)}>{t("todo.seeLinks")}</LineLink>
-        </div>
-      </SettingsCard>
+      {/* What to do first is written by the eye when it's pressed, never shown here (advice-in-ask-hakken-2026-12-12.md).
+          The plan and the links still open from here. */}
+      <div className="flex flex-wrap gap-6 text-[13px]" data-part="map-pages">
+        <LineLink href={mapPlanHref(siteId, groupKey)}>{t("todo.seePlan")}</LineLink>
+        <LineLink href={mapLinksHref(siteId, groupKey)}>{t("todo.seeLinks")}</LineLink>
+      </div>
       {main ? (
         <MapChartCard title={t("map.topicTitle")} hint={t("map.topicHintOneSide")} exportName={`${model.host}-${groupKey}-map`} enoughData={branches.length > 0}>
           <PageMindMap

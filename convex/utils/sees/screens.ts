@@ -8,6 +8,7 @@ import { GENERATIVE_SEARCH_SCREENS } from "./screenEntries/generativeSearch";
 import { GOOGLE_ANALYTICS_SCREENS } from "./screenEntries/googleAnalytics";
 import { INSIGHTS_SCREENS } from "./screenEntries/insights";
 import { KEYWORD_RESEARCH_SCREENS } from "./screenEntries/keywordResearch";
+import { READING_ROOM_SCREENS } from "./screenEntries/readingRoom";
 import { SEARCH_CONSOLE_SCREENS } from "./screenEntries/searchConsole";
 import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
 
@@ -21,7 +22,7 @@ import { VISIBILITY_SCREENS } from "./screenEntries/visibility";
  * the eye with a few lines here and its own figures handed over, never new code. No database here.
  */
 
-export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "dashboard", "insights"] as const;
+export const SEES_SECTIONS = ["googleAnalytics", "searchConsole", "bing", "clarity", "visibility", "generativeSearch", "dashboard", "insights", "readingRoom"] as const;
 export type SeesSection = (typeof SEES_SECTIONS)[number];
 
 /**
@@ -40,6 +41,8 @@ export const SEES_SECTION_FEATURE: Record<SeesSection, MenuFeature | null> = {
   dashboard: null,
   // The SEO Report (insights-seo-report-plan-2026-12-07.md): Insights' pages answer to Insights' switch.
   insights: MENU_FEATURES.insights,
+  // The Reading room has no switch: it's on for everyone, and its eye with it (advice-in-ask-hakken-2026-12-12.md, question 5).
+  readingRoom: null,
 };
 
 export type SeesScreen = {
@@ -73,6 +76,8 @@ const SECTION: Record<SeesSection, { writer: InsightsRole; source: FactSource; n
   generativeSearch: { writer: "INSIGHTS_AI_VISIBILITY", source: "market", name: "Generative Search" },
   dashboard: { writer: "INSIGHTS_ANALYST", source: "analytics", name: "Dashboard" },
   insights: { writer: "INSIGHTS_SEO_REPORT", source: "searchConsole", name: "Insights" },
+  // A story holds no website's figures: its eye writes what the story means for the website (`screenEntries/readingRoom.ts`).
+  readingRoom: { writer: "INSIGHTS_HEAD_OF_STRATEGY", source: "market", name: "Reading room" },
 };
 
 /**
@@ -91,6 +96,7 @@ export const SEES_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about
   ...GENERATIVE_SEARCH_SCREENS,
   ...DASHBOARD_SCREENS,
   ...INSIGHTS_SCREENS,
+  ...READING_ROOM_SCREENS,
 };
 
 /**

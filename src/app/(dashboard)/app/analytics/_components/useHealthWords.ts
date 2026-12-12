@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { useTranslations } from "next-intl";
+import type { HealthCheckForEye, HealthForEye } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import { formatDay } from "../../sites/_components/siteFormat";
 import { formatPercent } from "./analyticsFormat";
@@ -10,14 +12,12 @@ import type { AnalyticsStatus } from "./useAnalytics";
 export type HealthCheckRow = NonNullable<NonNullable<AnalyticsStatus["connection"]>["health"]>["checks"][number];
 type Check = HealthCheckRow;
 
-/** What a check's result means for the reader: some figures are off, it found something that changes none, or all's well. */
-export type HealthResult = "off" | "none" | "good";
+// What a check's result means for the reader, kept beside the eye's figures so the page and its eye read it the same way.
+export { healthResult, type HealthResult } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
 /** The kinds of figure a check is about, one box each on Tracking health. */
 export const HEALTH_AREAS = ["visits", "came", "events", "pages"] as const;
 export type HealthArea = (typeof HEALTH_AREAS)[number];
 
-/** Checks that found something real but change no figure a client reads: other websites are left out, and no page shows value. */
-const NO_EFFECT = new Set(["STRANGERS", "NO_VALUE"]);
 const AREAS: Record<string, HealthArea> = {
   TRACKING_STOPPED: "visits", SUDDEN_FALL: "visits", STRANGERS: "visits",
   TOO_MUCH_UNKNOWN: "came", SELF_REFERRAL: "came", PAYMENT_REFERRALS: "came",
@@ -25,11 +25,6 @@ const AREAS: Record<string, HealthArea> = {
   STEP_COUNTED: "events",
   COUNTED_AGAIN: "pages",
 };
-
-export function healthResult(check: Pick<Check, "check" | "passing">): HealthResult {
-  if (check.passing) return "good";
-  return NO_EFFECT.has(check.check) ? "none" : "off";
-}
 
 export function healthArea(check: string): HealthArea {
   return AREAS[check] ?? "events";
@@ -50,10 +45,12 @@ export function choosableHere(check: Check, status: AnalyticsStatus): boolean {
 
 /**
  * A Tracking health check in words: its name, which reads properly beside any
- * result; what it found; why it matters; how it gets fixed; what it checks; and
- * what it affects. Reading age 14, as the screens redone with Anthony read.
+ * result; what it found; why it matters; what it checks; and what it affects.
+ * Reading age 14, as the screens redone with Anthony read. How to fix it is no
+ * longer on the page: the eye says what to do when pressed
+ * (advice-in-ask-hakken-2026-12-12.md).
  */
-export function useHealthWords(status: AnalyticsStatus): (check: Check) => { name: string; found: string; why: string; fix: string; about: string; affects: string } {
+export function useHealthWords(status: AnalyticsStatus): (check: HealthCheckForEye) => { name: string; found: string; why: string; about: string; affects: string } {
   const t = useTranslations("googleAnalytics.health.checks");
   const nameOf = useEventName();
   const total = (status.connection?.events ?? []).filter((event) => event.counted).length;
@@ -86,9 +83,25 @@ export function useHealthWords(status: AnalyticsStatus): (check: Check) => { nam
       name: t(`${check.check}.name`),
       found: t(`${check.check}.${check.passing ? "passing" : "found"}`, values),
       why: t(`${check.check}.why`),
-      fix: t(`${check.check}.fix`, values),
       about: t(`${check.check}.about`),
       affects: t(`${check.check}.affects`),
     };
   };
+}
+
+/** What the connection keeps beside its checks, as Tracking health's eye reads it (`eyeData/googleAnalyticsTrackingHealth.ts`). */
+export function healthForEye(status: AnalyticsStatus): HealthForEye | null {
+  const connection = status.connection;
+  if (!connection?.health) return null;
+  return { checks: connection.health.checks, events: connection.events ?? null, hostVisits: connection.hostVisits ?? null, hostConversions: connection.hostConversions ?? null };
+}
+
+/**
+ * What Tracking health's pages hand their eye, kept the same object while it holds the same. It's rebuilt each draw, as
+ * the words' functions are new each draw, and the eye takes a new object as new figures.
+ */
+export function useSteadyEye<T>(handed: T): T {
+  const held = JSON.stringify(handed);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- kept by what it holds, not by the object, which is new each draw.
+  return useMemo(() => handed, [held]);
 }

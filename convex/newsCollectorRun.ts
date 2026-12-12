@@ -133,9 +133,12 @@ async function withWords(ctx: ActionCtx, entry: FeedEntry): Promise<FeedEntry | 
   return { ...entry, title: scraped.title, text: scraped.content.slice(0, ENTRY_TEXT_LIMIT) };
 }
 
+/**
+ * Its title and summary only. What a story means for a business is written for each company's own website when someone
+ * presses the eye on the story's page, never here (advice-in-ask-hakken-2026-12-12.md, question 5).
+ */
 const SUMMARY_FORMAT =
-  "Reply with only a JSON object with three string keys: \"title\", the item's title in plain English; \"summary\", "
-  + "your summary; and \"meaning\", what it means for a business owner, or \"\" when there is nothing for them to do or watch.";
+  "Reply with only a JSON object with two string keys: \"title\", the item's title in plain English; and \"summary\", your summary.";
 
 const OUT_OF_TIME = "its time ran out; the rest are read next run";
 
@@ -178,7 +181,7 @@ async function summariseAndSave(
       systemInstruction: `${run.instructions}\n\n${SUMMARY_FORMAT}`,
       contents: [{ type: "text", text: prompt }],
     });
-    const written = parseTranslation(response.text ?? "", ["title", "summary", "meaning"]);
+    const written = parseTranslation(response.text ?? "", ["title", "summary"]);
     const cost = await ctx.runMutation(internal.roleRuns.recordRunModelCall, {
       runId,
       actionContext: `Summarising "${(entry.title || entry.text).slice(0, 80)}" from ${sourceName}`,
@@ -198,7 +201,8 @@ async function summariseAndSave(
         sourceName,
         titleEn: (written.title.trim() || entry.title || entry.text.slice(0, 80)).slice(0, 300),
         summaryEn: written.summary.trim(),
-        meaningEn: written.meaning.trim(),
+        // The field stays for the stories collected before 12 December 2026, whose words were written with one.
+        meaningEn: "",
         url: entry.url,
         publishedAt: entry.publishedAt ?? Date.now(),
         externalKey: entry.key,

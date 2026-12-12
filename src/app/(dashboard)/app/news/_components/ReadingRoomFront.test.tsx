@@ -19,11 +19,11 @@ vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () =>
 const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
 const LEAD = {
   _id: "item_update", kind: "GOOGLE_UPDATE", sourceName: "Google", title: "November 2026 core update", summary: "Google is rolling out a core update.",
-  meaning: "", url: "https://status.search.google.com/1", publishedAt: at("2026-11-10"), update: { startedOn: "2026-11-10", finishedOn: null, expectedDays: 14, comingIn: null },
+  url: "https://status.search.google.com/1", publishedAt: at("2026-11-10"), update: { startedOn: "2026-11-10", finishedOn: null, expectedDays: 14, comingIn: null },
 };
-const older = (id: string, title: string, day: string) => ({ _id: id, kind: "GOOGLE_UPDATE", sourceName: "Google", title, summary: `${title}.`, meaning: "", url: `https://x/${id}`, publishedAt: at(day), update: null });
+const older = (id: string, title: string, day: string) => ({ _id: id, kind: "GOOGLE_UPDATE", sourceName: "Google", title, summary: `${title}.`, url: `https://x/${id}`, publishedAt: at(day), update: null });
 const FEED = [LEAD, older("u1", "September 2026 spam update", "2026-09-24"), older("u2", "August 2026 spam update", "2026-08-18"), older("u3", "June 2026 spam update", "2026-06-24"), older("u4", "May 2026 core update", "2026-05-21")];
-const HELPFUL = { _id: "h1", url: "https://x/h1", title: "Is Google Issuing More Manual Action Penalties?", publication: "Search Engine Roundtable", author: null, publishedOn: "2026-10-08", language: "en", topic: "RANKINGS", words: 900, addedAt: at("2026-10-20"), summary: "More penalties from Google's own reviewers.", meaning: null };
+const HELPFUL = { _id: "h1", url: "https://x/h1", title: "Is Google Issuing More Manual Action Penalties?", publication: "Search Engine Roundtable", author: null, publishedOn: "2026-10-08", language: "en", topic: "RANKINGS", words: 900, addedAt: at("2026-10-20"), summary: "More penalties from Google's own reviewers." };
 const ARTICLE = { _id: "k1", title: "How is traffic worked out?", excerpt: "Traffic is a guess.", words: 400, topic: "TRAFFIC", publishedAt: at("2026-10-01"), updatedAt: at("2026-10-01") };
 
 beforeEach(() => {

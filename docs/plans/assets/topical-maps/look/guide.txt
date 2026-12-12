@@ -11,7 +11,6 @@ figures
   figure: In your plan →
 chart-card: Links for this page
 settings-card: Why it's on your map
-settings-card: What the page needs
 settings-card: Is this right?
   select: Your page for it
   save

@@ -41,6 +41,8 @@ function open(list: Partial<typeof LIST> | null = {}) {
 
 const bodyRows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
 const rowOf = (keyword: string) => bodyRows().find((row) => row.textContent?.includes(keyword)) as HTMLElement;
+/** A figure box by its label: its whole text, label, figure and line. */
+const figureText = (label: string) => screen.getByText(label).closest("[data-part='figure']")?.textContent;
 const keywordsShown = () => bodyRows().map((row) => (row.textContent?.includes("surrey") ? "surrey" : row.textContent?.includes("near me") ? "near me" : "agency"));
 
 /** Unticks one choice of a tick list in the table's box. */
@@ -50,8 +52,9 @@ function untick(list: string, choice: string) {
 }
 
 /**
- * A list's own page (board List of keyword-research-four-pages-plan-2026-12-03.md, opened from Research lists): decide,
- * then track the keywords worth it. The list and the tracked keywords never sync.
+ * A list's own page (board List of keyword-research-four-pages-plan-2026-12-03.md, opened from Research lists): its
+ * keywords' figures, then track the ones ticked. No advice on it (advice-in-ask-hakken-2026-12-12.md). The list and the
+ * tracked keywords never sync.
  */
 describe("a research list", () => {
   beforeEach(() => {
@@ -78,10 +81,12 @@ describe("a research list", () => {
     expect(screen.getByText("keywordResearch.list.notice acme-agency.test")).toBeInTheDocument();
     expect(screen.getByText("keywordResearch.list.keywordsDetail 1")).toBeInTheDocument();
     expect(screen.getByText("6,710")).toBeInTheDocument();
+    // Facts from each row's position: one keyword with no page in the top 100, one whose page is below the top 3.
+    expect(figureText("keywordResearch.past.figures.notInTop100")).toBe("keywordResearch.past.figures.notInTop1001keywordResearch.list.newPageDetail");
+    expect(figureText("keywordResearch.list.belowTop3")).toBe("keywordResearch.list.belowTop31keywordResearch.list.improveDetail");
 
     expect(keywordsShown()).toEqual(["agency", "near me", "surrey"]);
     const rows = bodyRows();
-    expect(rows[0]).toHaveTextContent("keywordResearch.verdicts.IMPROVE");
     expect(rows[0]).toHaveTextContent("/custom-web-design-agency/");
     expect(rows[1]).toHaveTextContent("keywordResearch.list.noPage");
     // Not in the top 100 is a dash, never words (Anthony, 3 December 2026).
@@ -92,7 +97,13 @@ describe("a research list", () => {
     expect(rows[0]).not.toHaveTextContent("keywordResearch.list.trackedYes");
     // A keyword looked up opens its lookup.
     expect(within(rows[0]).getByRole("link", { name: "web design agency" })).toHaveAttribute("href", "/app/keyword-research/lookup_1");
-    expect(screen.getByText("keywordResearch.list.note acme-agency.test")).toBeInTheDocument();
+  });
+
+  it("shows no advice: no Worth it column, filter, box or download column", () => {
+    open();
+
+    // Advice is the eye's, when pressed (AGENTS.md, "Advice only through the eye").
+    expect(document.body.textContent).not.toMatch(/keywordResearch\.verdicts|worthIt|Worth it|Worth a new page|Improve your page/);
   });
 
   it("tracks the keywords ticked that aren't tracked yet, for the list's website, and says so", async () => {
@@ -133,14 +144,11 @@ describe("a research list", () => {
     expect(screen.getByText("keywordResearch.list.takenOff 1")).toBeInTheDocument();
   });
 
-  it("narrows with the Worth it and Tracked tick lists", () => {
+  it("narrows with the Tracked tick list", () => {
     open();
 
     untick("keywordResearch.list.trackedFilter", "keywordResearch.list.trackedChoices.tracked");
     expect(keywordsShown()).toEqual(["agency", "near me"]);
-
-    untick("keywordResearch.list.worthIt", "keywordResearch.verdicts.NEW_PAGE");
-    expect(keywordsShown()).toEqual(["agency"]);
   });
 
   it("opens Rename on its own page, and asks before deleting the list", async () => {
@@ -163,8 +171,9 @@ describe("a research list", () => {
 
     expect(screen.getByText("keywordResearch.list.noticeNoWebsite")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "keywordResearch.list.tickToTrack" })).not.toBeInTheDocument();
-    // With no website there is no answer to narrow by, but keywords can still come off the list.
-    expect(screen.queryByRole("button", { name: /^keywordResearch\.list\.worthIt/ })).not.toBeInTheDocument();
+    expect(screen.getByText("keywordResearch.list.noteNoWebsite")).toBeInTheDocument();
+    // With no website there is no position to count, but keywords can still come off the list.
+    expect(figureText("keywordResearch.list.belowTop3")).toBe("keywordResearch.list.belowTop3–keywordResearch.list.improveDetail");
     expect(screen.getByRole("checkbox", { name: "keywordResearch.list.tickAll" })).toBeInTheDocument();
   });
 

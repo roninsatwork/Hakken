@@ -1,9 +1,10 @@
-import { cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { cleanup, renderWithProviders as render, screen, waitFor } from "@/src/test/renderWithProviders";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAction, useMutation, useQuery } from "convex/react";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
+import { openHakkenSees } from "@/src/test/openHakkenSees";
 import ReviewsPage from "./page";
 import ReviewPage from "./review/page";
 import CompetitorReviewsPage from "./rivals/page";
@@ -28,6 +29,8 @@ vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLi
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
 
 const PLAN = "reviews-redo";
+/** The lines of what code found in the page's figures, as the eye's panel shows them. */
+const findingsInPanel = () => [...document.querySelectorAll("[data-part='sees-finding']")].map((line) => (line.textContent ?? "").trim());
 const SITE = { host: "ronins.co.uk", placeLabel: "United Kingdom", counts: {} };
 const OFFICES = [{ listingId: "office_1", name: "Ronins", town: "Guildford" }, { listingId: "office_2", name: "Ronins Group", town: "London" }];
 const MONTHS = ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"];
@@ -62,7 +65,6 @@ const REVIEW = {
   },
   average: 4.9,
   reviews: 15,
-  draft: "Hi Jake, thank you so much for the kind words and the recommendation!",
   profileUrl: "https://www.google.com/maps?cid=123",
 };
 
@@ -131,7 +133,14 @@ describe("Visibility → Reviews' approved looks", () => {
     at("/app/sites/site_1/reviews/review", "review=office_1:r2");
     answer({ "siteReviews:reviewRecord": REVIEW });
     const { container } = render(<ReviewPage />);
-    await screen.findByText("Hi Jake, thank you so much for the kind words and the recommendation!");
+    await screen.findByText("Jake Liddell");
+    // The reply is written only when the eye is pressed, and shown in its panel (12 December 2026).
+    expect(screen.queryByText("A reply you can post")).not.toBeInTheDocument();
+    expect(screen.queryByText("Copy reply")).not.toBeInTheDocument();
+    // Its eye, since 12 December 2026: what its boxes show, never the reviewer's name or words (eyeData/visibilityReview.ts).
+    await openHakkenSees();
+    await waitFor(() => expect(findingsInPanel()).toEqual(["Praise for team: 12 of the 15 reviews.", "This review: 5 star rating. Your average: 4.9."]));
+    expect(findingsInPanel().join(" ")).not.toMatch(/Jake|Liddell|pleasure/);
     await expectApprovedLook(container, PLAN, "ReviewNew", "Visibility → Reviews → a review's own page");
   });
 

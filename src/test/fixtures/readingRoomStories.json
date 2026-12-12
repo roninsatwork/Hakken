@@ -1,0 +1,13 @@
+{
+  "about": "Reading room stories and Helpful content articles written by hand, 12 December 2026, in the shape news.getNewsItem and libraryArticles.getForReader return them, for the eye on their pages (advice-in-ask-hakken-2026-12-12.md, question 5).",
+  "stories": {
+    "rollingOut": { "_id": "item_rolling", "kind": "GOOGLE_UPDATE", "sourceName": "Google", "title": "December 2026 spam update", "summary": "Google is rolling out a spam update.", "url": "https://status.search.google.com/1", "publishedAt": 1796860800000, "update": { "startedOn": "2026-12-10", "finishedOn": null, "expectedDays": 14, "comingIn": null } },
+    "finished": { "_id": "item_finished", "kind": "GOOGLE_UPDATE", "sourceName": "Google", "title": "November 2026 core update", "summary": "Released the November 2026 core update.", "url": "https://status.search.google.com/2", "publishedAt": 1794787200000, "update": { "startedOn": "2026-11-10", "finishedOn": "2026-11-27", "expectedDays": 14, "comingIn": null } },
+    "announced": { "_id": "item_announced", "kind": "GOOGLE_UPDATE", "sourceName": "Google", "title": "January 2027 core update", "summary": "Google says a core update is coming in January.", "url": "https://status.search.google.com/3", "publishedAt": 1797292800000, "update": { "startedOn": "2026-12-12", "finishedOn": null, "expectedDays": 14, "comingIn": "2027-01" } },
+    "video": { "_id": "item_video", "kind": "YOUTUBE", "sourceName": "Search news", "title": "Why AI Overviews quote first lines", "summary": "AI Overviews quote the first lines of a page more than the rest.", "url": "https://video.test/1", "publishedAt": 1796688000000, "update": null }
+  },
+  "articles": {
+    "full": { "_id": "helpful_1", "url": "https://blog.test/links", "title": "Link building for SEO", "publication": "The Blog", "author": "Sam Writer", "publishedOn": "2026-10-03", "language": "en", "topic": "BACKLINKS", "words": 4090, "addedAt": 1791374400000, "summary": "How sites earn links.", "body": "Words." },
+    "bare": { "_id": "helpful_2", "url": "https://other.test/quality", "title": "Quality at Google", "publication": "Other", "author": null, "publishedOn": null, "language": null, "topic": null, "words": 900, "addedAt": 1791460800000, "summary": "What Google means by quality.", "body": "" }
+  }
+}

@@ -58,7 +58,9 @@ describe("News", () => {
 
     const updateId = await superAdmin.mutation(api.googleUpdates.createGoogleUpdate, UPDATE);
     const english = await member.query(api.news.listNewsItems, { paginationOpts: firstPage, language: "en" });
-    expect(english.page).toEqual([expect.objectContaining({ kind: "GOOGLE_UPDATE", sourceName: "Google", title: UPDATE.titleEn, summary: UPDATE.descriptionEn, meaning: "" })]);
+    expect(english.page).toEqual([expect.objectContaining({ kind: "GOOGLE_UPDATE", sourceName: "Google", title: UPDATE.titleEn, summary: UPDATE.descriptionEn })]);
+    // Never what it means: the eye writes that for the reader's own website (advice-in-ask-hakken-2026-12-12.md).
+    expect(Object.keys(english.page[0])).not.toContain("meaning");
 
     await finishScheduled(t);
     const italian = await member.query(api.news.listNewsItems, { paginationOpts: firstPage, language: "it" });

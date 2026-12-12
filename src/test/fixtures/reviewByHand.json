@@ -1,0 +1,68 @@
+{
+  "written": "By hand, 12 December 2026, for a review's own page's eye (Visibility → Reviews → a review): each review as siteReviews.reviewRecord answers for it, read on 12 December 2026. waitingWithWords is shaped on Ronins' Guildford profile (15 reviews, 4.9 stars, a Local Guide's five-star review from January 2024 with no reply). The rest are in the shape of More Handles' Leeds profile (90 reviews, 4.3 stars): a two-star complaint waiting three weeks, a four-star review replied to on a known day, a five-star review with stars only replied to on a day Google doesn't give, a five-star review with stars only and no reply, and a first review on a profile with no average yet. Reviewers' names and words are made up.",
+  "today": "2026-12-12",
+  "reviews": {
+    "waitingWithWords": {
+      "found": true,
+      "office": { "listingId": "office_1", "name": "Ronins", "town": "Guildford", "source": "GOOGLE" },
+      "review": {
+        "id": "r2", "day": "2024-01-18", "stars": 5,
+        "text": "I've known the team for just over a year, and working with them has always been a pleasure.",
+        "name": "Jake Liddell", "guide": true, "replyDay": null, "replyRough": false,
+        "topics": [{ "topic": "team", "praise": true, "praisedIn": 12 }, { "topic": "skills", "praise": true, "praisedIn": 9 }]
+      },
+      "average": 4.9, "reviews": 15, "profileUrl": "https://www.google.com/maps?cid=123"
+    },
+    "lowWaiting": {
+      "found": true,
+      "office": { "listingId": "office_2", "name": "More Handles", "town": "Leeds", "source": "GOOGLE" },
+      "review": {
+        "id": "r9", "day": "2026-11-21", "stars": 2,
+        "text": "The handles were lovely but delivery took three weeks and nobody answered the phone.",
+        "name": "Sam Hartley", "guide": false, "replyDay": null, "replyRough": false,
+        "topics": [{ "topic": "delivery", "praise": false, "praisedIn": 22 }, { "topic": "phone", "praise": false, "praisedIn": 0 }]
+      },
+      "average": 4.3, "reviews": 90, "profileUrl": "https://www.google.com/maps?cid=456"
+    },
+    "repliedOnADay": {
+      "found": true,
+      "office": { "listingId": "office_2", "name": "More Handles", "town": "Leeds", "source": "GOOGLE" },
+      "review": {
+        "id": "r7", "day": "2026-10-01", "stars": 4,
+        "text": "Good choice of door handles and the fitting guide helped.",
+        "name": "Priya Shah", "guide": false, "replyDay": "2026-10-03", "replyRough": false,
+        "topics": [{ "topic": "fitting", "praise": true, "praisedIn": 30 }]
+      },
+      "average": 4.3, "reviews": 90, "profileUrl": "https://www.google.com/maps?cid=456"
+    },
+    "starsOnlyRepliedRoughly": {
+      "found": true,
+      "office": { "listingId": "office_2", "name": "More Handles", "town": "Leeds", "source": "GOOGLE" },
+      "review": {
+        "id": "r3", "day": "2023-09-06", "stars": 5, "text": null,
+        "name": "Gerardo Serrador", "guide": false, "replyDay": "2023-10-09", "replyRough": true, "topics": []
+      },
+      "average": 4.3, "reviews": 90, "profileUrl": "https://www.google.com/maps?cid=456"
+    },
+    "starsOnlyWaiting": {
+      "found": true,
+      "office": { "listingId": "office_2", "name": "More Handles", "town": "Leeds", "source": "GOOGLE" },
+      "review": {
+        "id": "r1", "day": "2026-12-05", "stars": 5, "text": "  ",
+        "name": "Garry Davenport", "guide": true, "replyDay": null, "replyRough": false, "topics": []
+      },
+      "average": 4.3, "reviews": 90, "profileUrl": "https://www.google.com/maps?cid=456"
+    },
+    "firstReview": {
+      "found": true,
+      "office": { "listingId": "office_3", "name": "More Handles", "town": null, "source": "TRUSTPILOT" },
+      "review": {
+        "id": "t1", "day": "2026-12-10", "stars": 4,
+        "text": "Quick to answer my questions.",
+        "name": "Alex Moore", "guide": false, "replyDay": null, "replyRough": false,
+        "topics": [{ "topic": "service", "praise": true, "praisedIn": 1 }]
+      },
+      "average": null, "reviews": 1, "profileUrl": null
+    }
+  }
+}

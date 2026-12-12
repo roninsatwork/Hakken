@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc, Id } from "./_generated/dataModel";
+import { markRunMoving } from "./agentRunStepWriter";
+import type { Doc, Id, TableNames } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { keyTopicsOf } from "./keyTopics";
 import { wholeBook } from "./searchConsolePeriodBooks";
@@ -32,8 +33,6 @@ export const MAP_MOST_USD = 3;
 /** A step that hasn't moved in this long is begun again, twice at most; then the build stops and says why. */
 export const WATCH_MS = 15 * 60 * 1000;
 const MOST_RESTARTS = 2;
-/** A website's map pages at most: 30 key topics of about 80 pages, the full map's (topical-maps-full-map-plan-2026-12-11.md). */
-export const MOST_MAP_PAGES = 2_400;
 /** Searches a month a key topic's ask is handed from its topic build, the most searched first. */
 const TOPIC_SEARCHES = 80;
 /** Search Console's pages read for the matching, the most shown first, and each one's searches. */
@@ -47,11 +46,9 @@ const TOPIC_GROUPS_READ = 100;
 const KEYWORDS_A_TOPIC = 400;
 /** Rows deleted at a time when a map is dropped, until none are left. */
 const DROP_AT_ONCE = 500;
-/** What's deleted when a website is removed: its maps, plans, covers and places at most. */
+/** What's deleted when a website is removed: its maps and plans at most. Its covers, places and choices all go. */
 const PURGE_BUILDS = 50;
 const PURGE_PACE = 10;
-const PURGE_COVERS = 2_000;
-const PURGE_PLACES = 8_000;
 
 const monthOf = (at: number) => new Date(at).toISOString().slice(0, 7);
 
@@ -68,9 +65,43 @@ export async function newestMapBuild(ctx: Reader, holdId: HoldId): Promise<Doc<"
   return await ctx.db.query("insightMapBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", holdId)).order("desc").first();
 }
 
+/**
+ * Every row a query finds, read a part at a time as the database hands them on, each kept as `keep` makes it (null leaves it
+ * out). The map's lists were read whole, up to 2,000 to 8,000 rows in one go, which cut a big website's lists short (12
+ * December 2026, Anthony: "Go"). Nothing is cut short now, and a read that needs a few fields of each row keeps only those.
+ */
+export async function eachRow<Row, Kept>(rows: AsyncIterable<Row>, keep: (row: Row) => Kept | null): Promise<Kept[]> {
+  const kept: Kept[] = [];
+  for await (const row of rows) {
+    const one = keep(row);
+    if (one !== null) kept.push(one);
+  }
+  return kept;
+}
+
+/** Every row a query finds deleted, a part at a time, but those `spare` keeps. */
+export async function dropEach<Row extends { _id: Id<TableNames> }>(ctx: { db: MutationCtx["db"] }, rows: AsyncIterable<Row>, spare?: (row: Row) => boolean): Promise<void> {
+  for await (const row of rows) if (!spare?.(row)) await ctx.db.delete(row._id);
+}
+
+/** Every row of a website's table deleted, DROP_AT_ONCE at a time until none are left. */
+async function dropAll(ctx: { db: MutationCtx["db"] }, read: () => { take: (most: number) => Promise<{ _id: Id<TableNames> }[]> }): Promise<void> {
+  for (;;) {
+    const rows = await read().take(DROP_AT_ONCE);
+    for (const row of rows) await ctx.db.delete(row._id);
+    if (rows.length < DROP_AT_ONCE) return;
+  }
+}
+
 /** A build's pages, every key topic's, in each topic's own order. */
 export async function mapPagesOf(ctx: Reader, buildId: Id<"insightMapBuilds">): Promise<Doc<"insightMapPages">[]> {
-  return await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", buildId)).take(MOST_MAP_PAGES);
+  return await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", buildId)), (row) => row);
+}
+
+/** One page of a build's map, by its key topic and its key: a key is one of a kind in its key topic. */
+export async function mapPageOf(ctx: Reader, buildId: Id<"insightMapBuilds">, groupKey: string, key: string): Promise<Doc<"insightMapPages"> | null> {
+  for await (const row of ctx.db.query("insightMapPages").withIndex("by_build_key", (q) => q.eq("buildId", buildId).eq("key", key))) if (row.groupKey === groupKey) return row;
+  return null;
 }
 
 /**
@@ -131,6 +162,11 @@ export const stepInternal = internalMutation({
       else spend.push({ stage: build.stage, usd });
     }
     await ctx.db.patch(build._id, { stage: args.stage, stepAt, restarts: 0, ...(args.stage !== build.stage ? { spend } : {}) });
+    // Each step marks the run as moving, a wait for Google's first pages included. That wait writes no line for up to an
+    // hour, and the hourly sweep closes a run silent for twenty minutes: on 12 December 2026 it closed the full map's run
+    // in that wait, so the check after it couldn't ask the specialist.
+    const run = await ctx.db.get(build.runId);
+    if (run?.status === "RUNNING") await markRunMoving(ctx, run, Date.now(), 0);
     await ctx.scheduler.runAfter((args.waitMs ?? 0) + WATCH_MS, internal.topicalMaps.watchMap, { buildId: build._id, stepAt });
     return null;
   },
@@ -202,8 +238,8 @@ export const proposeInputsInternal = internalQuery({
     const before = last?.topics.find((each) => each.key === topic.key);
     const same = before && before.done && !before.failed && sameName(before.name, topic.name) && before.covers.trim() === topic.covers.trim();
     const carried = last && same
-      ? (await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", topic.key)).take(MOST_MAP_PAGES))
-          .map((row) => ({ key: row.key, name: row.name, kind: row.kind, parentKey: row.parentKey ?? null, depth: row.depth, searches: row.searches.map((each) => each.search), why: row.why, order: row.order }))
+      ? await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id).eq("groupKey", topic.key)),
+          (row) => ({ key: row.key, name: row.name, kind: row.kind, parentKey: row.parentKey ?? null, depth: row.depth, searches: row.searches.map((each) => each.search), why: row.why, order: row.order }))
       : null;
     return { business: await businessOf(ctx, build.companyWebsiteId), searches: carried ? [] : await topicSearches(ctx, build.companyWebsiteId, topic.name), carried: carried?.length ? carried : null };
   },
@@ -244,7 +280,7 @@ export const saveProposalInternal = internalMutation({
   handler: async (ctx, args) => {
     const build = await ctx.db.get(args.buildId);
     if (!build || build.status !== "RUNNING") return null;
-    for (const held of await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)).take(MOST_MAP_PAGES)) await ctx.db.delete(held._id);
+    await dropEach(ctx, ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.key)));
     for (const page of args.pages ?? []) {
       await ctx.db.insert("insightMapPages", {
         buildId: build._id, companyWebsiteId: build.companyWebsiteId, groupKey: args.key, key: page.key, ...(page.parentKey ? { parentKey: page.parentKey } : {}),
@@ -279,11 +315,14 @@ export const matchInputsInternal = internalQuery({
   handler: async (ctx, args) => {
     const build = await ctx.db.get(args.buildId);
     if (!build) return { pages: [], choices: [], answered: [] };
-    const pages = (await mapPagesOf(ctx, build._id)).map((row) => ({ id: row._id, groupKey: row.groupKey, key: row.key, name: row.name, kind: row.kind, depth: row.depth, searches: row.searches.map((each) => each.search), why: row.why, ...(row.mainSearch ? { mainSearch: row.mainSearch } : {}) }));
-    const choices = (await ctx.db.query("insightMapChoices").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", build.companyWebsiteId)).take(MOST_MAP_PAGES))
-      .map((row) => ({ pageKey: row.pageKey, page: row.page ?? null }));
+    const pages = await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id)),
+      (row) => ({ id: row._id, groupKey: row.groupKey, key: row.key, name: row.name, kind: row.kind, depth: row.depth, searches: row.searches.map((each) => each.search), why: row.why, ...(row.mainSearch ? { mainSearch: row.mainSearch } : {}) }));
+    const choices = await eachRow(ctx.db.query("insightMapChoices").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", build.companyWebsiteId)), (row) => ({ pageKey: row.pageKey, page: row.page ?? null }));
     const last = await lastMapBuild(ctx, build.companyWebsiteId);
-    const answered = last ? (await mapPagesOf(ctx, last._id)).flatMap((row) => (row.sure !== undefined && row.from === "HAKKEN" && row.page ? [{ key: `${row.groupKey}/${row.key}`, page: row.page, sure: row.sure }] : [])) : [];
+    const answered = last
+      ? await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", last._id)),
+          (row) => (row.sure !== undefined && row.from === "HAKKEN" && row.page ? { key: `${row.groupKey}/${row.key}`, page: row.page, sure: row.sure } : null))
+      : [];
     return { pages, choices, answered };
   },
 });
@@ -457,22 +496,17 @@ export const finishMapInternal = internalMutation({
 
 /** A build's links and searches left out, its pages and the build itself. */
 async function dropBuild(ctx: { db: MutationCtx["db"] }, buildId: Id<"insightMapBuilds">) {
-  for (const table of ["insightMapLinks", "insightMapLeftOut"] as const) {
-    for (;;) {
-      const rows = await ctx.db.query(table).withIndex("by_build_group", (q) => q.eq("buildId", buildId)).take(DROP_AT_ONCE);
-      for (const row of rows) await ctx.db.delete(row._id);
-      if (rows.length < DROP_AT_ONCE) break;
-    }
+  for (const table of ["insightMapLinks", "insightMapLeftOut", "insightMapFits", "insightMapPages"] as const) {
+    await dropAll(ctx, () => ctx.db.query(table).withIndex("by_build_group", (q) => q.eq("buildId", buildId)));
   }
-  for (const row of await mapPagesOf(ctx, buildId)) await ctx.db.delete(row._id);
   await ctx.db.delete(buildId);
 }
 
 /** A removed website's maps and the person's words on them go with it. */
 export async function purgeHoldMaps(ctx: { db: MutationCtx["db"] }, holdId: HoldId): Promise<void> {
   for (const build of await ctx.db.query("insightMapBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", holdId)).take(PURGE_BUILDS)) await dropBuild(ctx, build._id);
-  for (const row of await ctx.db.query("insightMapChoices").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId)).take(MOST_MAP_PAGES)) await ctx.db.delete(row._id);
+  await dropAll(ctx, () => ctx.db.query("insightMapChoices").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId)));
   for (const row of await ctx.db.query("insightMapPace").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).take(PURGE_PACE)) await ctx.db.delete(row._id);
-  for (const row of await ctx.db.query("insightMapCovers").withIndex("by_hold_group_month", (q) => q.eq("companyWebsiteId", holdId)).take(PURGE_COVERS)) await ctx.db.delete(row._id);
-  for (const row of await ctx.db.query("insightMapPlaces").withIndex("by_hold_page_month", (q) => q.eq("companyWebsiteId", holdId)).take(PURGE_PLACES)) await ctx.db.delete(row._id);
+  await dropAll(ctx, () => ctx.db.query("insightMapCovers").withIndex("by_hold_group_month", (q) => q.eq("companyWebsiteId", holdId)));
+  await dropAll(ctx, () => ctx.db.query("insightMapPlaces").withIndex("by_hold_page_month", (q) => q.eq("companyWebsiteId", holdId)));
 }

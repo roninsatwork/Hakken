@@ -1,5 +1,5 @@
 import { act, cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
 
@@ -182,6 +182,8 @@ describe("Keyword research's approved looks", () => {
     at("/app/keyword-research/lists/list_1", { listId: "list_1" });
     const { container } = render(<ResearchListPage />);
     await screen.findByText("web design agency near me");
+    // No advice on the page, in English as a reader sees it (AGENTS.md, "Advice only through the eye").
+    expect(container).not.toHaveTextContent(/Worth it|Worth a new page|Improve your page/);
     await expectApprovedLook(container, FOUR_PAGES, "List", "Visibility → Keyword research → a research list");
   });
 });

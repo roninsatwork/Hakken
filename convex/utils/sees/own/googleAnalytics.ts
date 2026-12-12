@@ -10,6 +10,7 @@ import { campaignsFindings } from "./googleAnalyticsCampaigns";
 import { overviewFindings } from "./googleAnalyticsOverview";
 import { channelsFindings } from "./googleAnalyticsChannels";
 import { servicesFindings } from "./googleAnalyticsServices";
+import { trackingCheckFindings, trackingHealthFindings } from "./googleAnalyticsTrackingHealth";
 
 /** Google Analytics' pages with rules of their own (ask-hakken-every-chart-page-plan-2026-11-03.md, section 5). */
 
@@ -698,4 +699,7 @@ export const GOOGLE_ANALYTICS_OWN: Readonly<Record<string, { general: boolean; f
   "googleAnalytics.allPages": { general: false, find: fewEach(allPagesFindings) },
   "googleAnalytics.page": { general: false, find: fewEach(pageFindingsOwn) },
   "googleAnalytics.conversionPages": { general: false, find: fewEach(conversionPagesFindings) },
+  // Tracking health and a check's own page (advice-in-ask-hakken-2026-12-12.md): the figures behind what each check found.
+  "googleAnalytics.trackingHealth": { general: false, find: trackingHealthFindings },
+  "googleAnalytics.trackingHealthCheck": { general: false, find: trackingCheckFindings },
 };

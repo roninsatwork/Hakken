@@ -1,6 +1,7 @@
-import { fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePaginatedQuery, useQuery } from "convex/react";
+import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
+import { openHakkenSees } from "@/src/test/openHakkenSees";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import HelpfulContentPage from "./page";
@@ -26,7 +27,7 @@ vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () =>
 const day = (date: string) => Date.parse(`${date}T12:00:00Z`);
 const helpful = (id: string, title: string, publication: string, date: string, topic: string | null = "RANKINGS") => ({
   _id: id, url: `https://${publication.toLowerCase().replace(/\s+/g, "")}.test/${id}`, title, publication, author: null, publishedOn: "2026-10-03",
-  language: "en", topic, words: 4090, addedAt: day(date), summary: `${title}, summed up.`, meaning: id === "helpful_1" ? "Expect to wait for the next core update." : null,
+  language: "en", topic, words: 4090, addedAt: day(date), summary: `${title}, summed up.`,
 });
 const FEED = [
   helpful("helpful_1", "Quality at Google", "Nacho Mascort", "2026-10-05"),
@@ -55,9 +56,10 @@ const PAGE = {
  * Helpful content in Reading room (docs/plans/active/insights-helpful-content-
  * plan.md, IH5–IH7): the best of what others have written, for every
  * signed-in user, set out as News's front page and read from the server a
- * page at a time. A list shows Hakken's summary and what it means; an
- * article's own page the whole article under its credit
- * (helpful-content-whole-article-2026-12-06.md).
+ * page at a time. A list shows Hakken's summary; an article's own page the
+ * whole article under its credit (helpful-content-whole-article-2026-12-06.md).
+ * What it means for the reader came off on 12 December 2026: the eye on the
+ * article's page writes it for their own website (advice-in-ask-hakken-2026-12-12.md).
  */
 describe("Helpful content", () => {
   beforeEach(() => {
@@ -82,14 +84,15 @@ describe("Helpful content", () => {
     vi.useRealTimers();
   });
 
-  it("leads with the newest article — its summary, what it means, the original in a new tab — beside where they come from", () => {
+  it("leads with the newest article — its summary and the original in a new tab — beside where they come from", () => {
     render(<HelpfulContentPage />);
 
     expect(screen.getByText("learn.helpful.weekCount")).toBeInTheDocument();
     const lead = screen.getByRole("region", { name: "learn.helpful.leadLabel" });
     expect(within(within(lead).getByRole("heading", { level: 2 })).getByRole("link", { name: "Quality at Google" })).toHaveAttribute("href", "/app/helpful-content/helpful_1");
     expect(within(lead).getByText("Quality at Google, summed up.")).toBeInTheDocument();
-    expect(within(lead).getByText("Expect to wait for the next core update.")).toBeInTheDocument();
+    // No "What it means for you" on the page: the eye writes it for the reader's own website (12 December 2026).
+    expect(lead.textContent).not.toMatch(/meaning/i);
     const original = within(lead).getByRole("link", { name: /learn\.helpful\.readOn/ });
     expect(original).toHaveAttribute("href", FEED[0].url);
     expect(original).toHaveAttribute("target", "_blank");
@@ -142,7 +145,7 @@ describe("Helpful content", () => {
     expect(screen.getByText("learn.helpful.emptyTitle")).toBeInTheDocument();
   });
 
-  it("opens an article on its own page: the TL;DR, what it means, the credit, then the whole article, with more on its topic", () => {
+  it("opens an article on its own page: the TL;DR, the credit, then the whole article, with more on its topic", () => {
     nav.pathname = "/app/helpful-content/helpful_1";
     const { container, unmount } = render(<HelpfulArticlePage />);
 
@@ -150,7 +153,7 @@ describe("Helpful content", () => {
     const tldr = container.querySelector('[data-part="tldr"]') as HTMLElement;
     expect(within(tldr).getByText("learn.helpful.tldr")).toBeInTheDocument();
     expect(within(tldr).getByText("Quality at Google, summed up.")).toBeInTheDocument();
-    expect(screen.getByText("Expect to wait for the next core update.")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/meaning/i);
     // The credit: who wrote it, its facts and the original in a new tab.
     const credit = container.querySelector('[data-part="credit"]') as HTMLElement;
     expect(within(credit).getByText("learn.helpful.writtenBy")).toBeInTheDocument();
@@ -171,5 +174,30 @@ describe("Helpful content", () => {
     vi.mocked(useQuery).mockImplementation(answerQueries({ "libraryArticles:getForReader": null, "learnMenu:getLearnMenuCounts": COUNTS }));
     render(<HelpfulArticlePage />);
     expect(screen.getAllByText("learn.helpful.notFoundTitle").length).toBeGreaterThan(0);
+  });
+
+  it("has an eye that writes what the article means for the company's own website when pressed (12 December 2026)", async () => {
+    nav.pathname = "/app/helpful-content/helpful_1";
+    const pressed = vi.fn(async () => ({ key: "k", status: "WRITTEN" }));
+    vi.mocked(useMutation).mockImplementation((() => pressed) as never);
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "learnMenu:getLearnMenuCounts": COUNTS,
+      "topics:listTopics": TOPICS,
+      "libraryArticles:getForReader": PAGE,
+      "libraryArticles:listMoreForReaders": [],
+      "sites:listPickerHolds": [{ siteId: "site_rival", host: "rival.test", relationship: "TRACKED" }, { siteId: "site_1", host: "ours.test", relationship: "OWNED" }],
+      "seesAsk:seesAnswer": { status: "WRITTEN", says: [], steps: [], role: "INSIGHTS_HEAD_OF_STRATEGY", writtenAt: 1, advice: { kind: "MEANING", paragraphs: ["Your guides already answer the questions people ask.", "Keep them up to date."] } },
+    }));
+    render(<HelpfulArticlePage />);
+    await openHakkenSees();
+    const advice = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-part="sees-advice"]');
+      if (!found) throw new Error("No advice in the eye's panel yet.");
+      return found;
+    });
+    expect([...advice.querySelectorAll("p")].map((line) => line.textContent)).toEqual(["Your guides already answer the questions people ask.", "Keep them up to date."]);
+    expect(within(document.querySelector('[data-part="sees-panel"]') as HTMLElement).getByText("ui.hakkenSees.advice.meaning")).toBeInTheDocument();
+    // Asked for the company's own website, on the article's own record.
+    expect(pressed).toHaveBeenCalledWith(expect.objectContaining({ siteId: "site_1", screen: "readingRoom.article", path: "/app/helpful-content/helpful_1" }));
   });
 });

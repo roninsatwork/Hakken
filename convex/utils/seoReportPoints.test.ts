@@ -60,7 +60,7 @@ const rows = (over: Partial<PointRows> = {}): PointRows => ({
   channels: [{ part: "channels", channel: "Organic Search", conversions: 22, before: 40, visits: 900 }, { part: "channels", channel: "Paid Search", conversions: 90, before: 10, visits: 900 }, { part: "channels", channel: "Email", conversions: 4, before: 1, visits: 20 }],
   questions: [{ part: "questions", question: "Who sells door handles?", named: 0, asked: 10, namedBefore: 0, askedBefore: 10 }],
   readPages: [],
-  problems: [{ problem: "broken_links", pages: 4, explain: "These pages link to pages that don't work. Change each link to a page that does, or take it out.", severity: 0 }, { problem: "no_title", pages: 1, explain: "These pages have no title.", severity: 0 }],
+  problems: [{ problem: "broken_links", pages: 4, explain: "These pages link to pages that don't work.", severity: 0 }, { problem: "no_title", pages: 1, explain: "These pages have no title.", severity: 0 }],
   reasons: [{ reason: "Alternate page with proper canonical tag", pages: 2000 }, { reason: "Crawled - currently not indexed", pages: 36 }],
   ...over,
 });
@@ -89,7 +89,7 @@ describe("the points", () => {
     expect(says).toContain("Google showed you 900 times for \"door handles\", at about number 9. That brought no clicks.");
     expect(says).toContain("Google started its November 2026 core update on 10 November, and it is still going. A core update changes how Google picks the pages it shows.");
     for (const point of points) {
-      for (const words of [point.says, ...(point.next ? [point.next] : [])]) {
+      for (const words of [point.says]) {
         expect(summaryAge(words, point.page ? [point.page] : []) ?? 0, words).toBeLessThanOrEqual(12);
         expect(writingFaults(words).filter((fault) => fault.rule !== "reading-age"), words).toEqual([]);
       }
@@ -132,7 +132,9 @@ describe("the points", () => {
     expect(said(gathered())).toContain("Google has left 36 pages out");
     expect(said(gathered())).not.toContain("2,000");
     const gone = reportPoints(gathered(), rows({ reasons: [{ reason: "Not found (404)", pages: 71 }] }), []).find((point) => point.says.includes("71 pages"));
-    expect(gone?.next).toContain("Bring back each page");
+    // What to do about them is the eye's, never the report's (12 December 2026).
+    expect(gone?.says).toBe("71 pages have gone, so Google has left them out. People who click them see an error.");
+    expect(gone && "next" in gone).toBe(false);
   });
 
   it("sets AI assistants against the check before only when as many were asked", () => {

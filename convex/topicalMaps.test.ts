@@ -1,30 +1,31 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { internal } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { ask } from "./insightsAsk";
-import { askTexts, prepareStepJudge } from "./topicStepJudge";
+import { askMapSearches, askTexts, prepareStepJudge } from "./topicStepJudge";
 import { systemFor } from "./topicalAuthorityRun";
 import { purgeHoldMaps } from "./topicalMaps";
 import { askedCostUsd } from "./topicalMapsFull";
+import { BARE_NAME, JEV_NO, RESULTS_ASKED_AT_ONCE } from "./utils/topicalMapsFull";
 import { useFixedDay } from "../src/test/realTime";
 
 /**
  * A website's full topical map made, searches first (topical-maps-full-map-plan-2026-12-11.md): Visibility's ideas for each
  * key topic's seeds, cleaned, grouped by the specialist and held to Google's first page, the website's pages set against the
- * map by Jev, then briefs, links, the plan by month and how much it covers. The AI and Jev are stubbed, and every idea and
+ * map by Jev, then links, the plan by month and how much it covers, with no advice. The AI and Jev are stubbed, and every idea and
  * results page is saved beforehand, so nothing here is paid for.
  */
 vi.mock("./insightsAsk", async (importOriginal) => ({ ...(await importOriginal<typeof import("./insightsAsk")>()), ask: vi.fn() }));
-vi.mock("./topicStepJudge", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicStepJudge")>()), prepareStepJudge: vi.fn(), askTexts: vi.fn() }));
+vi.mock("./topicStepJudge", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicStepJudge")>()), prepareStepJudge: vi.fn(), askTexts: vi.fn(), askMapSearches: vi.fn() }));
 vi.mock("./topicalAuthorityRun", async (importOriginal) => ({ ...(await importOriginal<typeof import("./topicalAuthorityRun")>()), systemFor: vi.fn() }));
 const insights = vi.hoisted(() => ({ on: true }));
 vi.mock("./topicResults", async (original) => ({ ...(await original<typeof import("./topicResults")>()), insightsOn: async () => insights.on }));
 
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
-const [asked, texts, prepared, system] = [vi.mocked(ask), vi.mocked(askTexts), vi.mocked(prepareStepJudge), vi.mocked(systemFor)];
+const [asked, texts, prepared, system, mapSearches] = [vi.mocked(ask), vi.mocked(askTexts), vi.mocked(prepareStepJudge), vi.mocked(systemFor), vi.mocked(askMapSearches)];
 const WHY = "People search for this by name. It helps them find you.";
 const page = (name: string, kind: string, group: string | null, searches: string[], feeds: string | null = null) => ({ name, kind, group, feeds, searches, why: WHY });
 const GROUPED = {
@@ -79,7 +80,7 @@ const FIRST_PAGES: Record<string, { urls: string[]; questions?: string[]; relate
 beforeEach(() => {
   useFixedDay("2026-12-11");
   insights.on = true;
-  for (const mock of [asked, texts, prepared, system]) mock.mockReset();
+  for (const mock of [asked, texts, prepared, system, mapSearches]) mock.mockReset();
   system.mockResolvedValue(Object.assign((format: string) => `WIKI ${format}`, { bare: (format: string) => format, chars: 4 }));
   prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT" }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev", source: "default" } as never } as never);
   asked.mockImplementation(async (_ctx, _run, _member, what) => answerFor(what));
@@ -141,7 +142,7 @@ async function made(t: Harness, buildId: Id<"insightMapBuilds">) {
 const pagesOf = (t: Harness, buildId: Id<"insightMapBuilds">) => t.run(async (ctx) => await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", buildId)).collect());
 const byKey = async (t: Harness, buildId: Id<"insightMapBuilds">) => Object.fromEntries((await pagesOf(t, buildId)).map((row) => [row.key, row]));
 
-test("a map made searches first: ideas cleaned, grouped, held to Google, matched, briefed, linked, planned and covered", async () => {
+test("a map made searches first: ideas cleaned, grouped, held to Google, matched, linked, planned and covered, with no advice", async () => {
   const t = harness();
   const { holdId } = await seeded(t);
   const buildId = (await start(t, holdId))!;
@@ -161,9 +162,11 @@ test("a map made searches first: ideas cleaned, grouped, held to Google, matched
   const rows = await byKey(t, buildId);
   expect(rows["mobile-apps"]).toMatchObject({ status: "HAVE", page: "/mobile-app-developers/", side: "SELLS", mainSearch: "mobile app developers", volume: 2700 });
   // You have the Android page, but Google doesn't show it on its first page for its main search.
-  expect(rows["android-app-development"]).toMatchObject({ status: "IMPROVE", page: "/android-app-development/", group: "Platforms", brief: { change: ["Add prices", "Add a client's result"] } });
-  expect(rows["how-much-does-an-app-cost"]).toMatchObject({ status: "WRITE", side: "AROUND", feeds: "mobile-apps", brief: { questions: ["How much does it cost to make an app?"] } });
-  expect(rows["mobile-apps"]?.brief).toBeUndefined();
+  expect(rows["android-app-development"]).toMatchObject({ status: "IMPROVE", page: "/android-app-development/", group: "Platforms" });
+  expect(rows["how-much-does-an-app-cost"]).toMatchObject({ status: "WRITE", side: "AROUND", feeds: "mobile-apps" });
+  // No advice is written in advance: it comes only when someone presses the eye (Anthony, 12 December 2026).
+  expect(Object.values(rows).filter((row) => row.brief)).toEqual([]);
+  expect(asked.mock.calls.filter((call) => String(call[3]).startsWith("briefs"))).toEqual([]);
   // The plan: the page to improve first, then the rest, all the month after the map at 6 a month.
   expect(["android-app-development", "iphone-app-development", "how-much-does-an-app-cost", "an-app-we-built"].map((key) => rows[key]?.month)).toEqual(["2027-01", "2027-01", "2027-01", "2027-01"]);
   expect(rows["mobile-apps"]?.month).toBeUndefined();
@@ -227,6 +230,46 @@ test("a map starts from the key topic's own words, then Jev's sort, with only th
   expect(everywhere).not.toContain("react native developers");
 });
 
+// The stopped map of 12 December 2026: keyword ideas for "ai" brought "gimi ai" at 1,000,000 a month and "is shopify down".
+test("Jev's no leaves a search out before the specialist gets them, its likeliest answer counts, and its answers are kept", async () => {
+  const t = harness();
+  const { holdId } = await seeded(t);
+  await t.run(async (ctx) => {
+    const row = (await ctx.db.query("researchIdeas").collect()).find((each) => each.keyword === "mobile apps" && each.kind === "TERMS")!;
+    await ctx.db.patch(row._id, { rows: [...row.rows, { keyword: "free app maker", volume: 8_100, difficulty: null, intent: null, cpc: null }, { keyword: "is app store down", volume: 2_900, difficulty: null, intent: null, cpc: null }] });
+  });
+  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT", "insights.map-search": "ACT" }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev", source: "default" } as never } as never);
+  // Sure of "free app maker", not sure of "is app store down", and couldn't be reached for "iphone app developers".
+  const said: Record<string, { fits: boolean | null | undefined; likely: number | null }> = {
+    "free app maker": { fits: false, likely: 0.1 }, "is app store down": { fits: null, likely: 0.4 }, "iphone app developers": { fits: undefined, likely: null },
+  };
+  mapSearches.mockImplementation(async (_ctx, _run, _prepared, asks) => asks.map(({ search }) => ({ search, ...(said[search] ?? { fits: true, likely: 0.9 }) })));
+  const build = await made(t, (await start(t, holdId))!);
+  expect(build).toMatchObject({ status: "DONE" });
+  // The key topic's own words are asked about too. A search under the floor or with the business's name isn't.
+  const askedAbout = mapSearches.mock.calls.flatMap((call) => call[3].map((each) => each.search)).sort();
+  expect(askedAbout).toEqual(["android app development", "android apps", "free app maker", "how much does an app cost", "iphone app developers", "iphone app development", "iphone apps", "is app store down", "mobile apps"]);
+  expect(mapSearches.mock.calls[0]?.[3][0]).toMatchObject({ business: { address: "ours.example" }, topic: { name: "Mobile apps", covers: "iPhone and Android apps" } });
+  const leftOut = Object.fromEntries((await t.run(async (ctx) => await ctx.db.query("insightMapLeftOut").collect())).map((row) => [row.search, row.why]));
+  expect(leftOut["free app maker"]).toBe(JEV_NO);
+  expect(leftOut["is app store down"]).toBe(JEV_NO);
+  expect(leftOut["iphone app developers"]).toBeUndefined();
+  // What Jev answered is kept, so a later map asks only what's new; what it couldn't be reached for isn't.
+  const kept = await t.run(async (ctx) => await ctx.db.query("insightMapFits").collect());
+  expect(kept.map((row) => row.search).sort()).toEqual(["android app development", "android apps", "free app maker", "how much does an app cost", "iphone app development", "iphone apps", "is app store down", "mobile apps"]);
+  expect(kept.find((row) => row.search === "is app store down")).toMatchObject({ likely: 0.4, covers: "iPhone and Android apps" });
+  expect(kept.find((row) => row.search === "is app store down")?.fits).toBeUndefined();
+});
+
+test("with Jev's check on searches off, the code alone cleans them and nothing is asked", async () => {
+  const t = harness();
+  const { holdId } = await seeded(t);
+  const build = await made(t, (await start(t, holdId))!);
+  expect(build).toMatchObject({ status: "DONE" });
+  expect(mapSearches).not.toHaveBeenCalled();
+  expect(await t.run(async (ctx) => (await ctx.db.query("insightMapFits").collect()).length)).toBe(0);
+});
+
 test("a key topic on a map whose searches were chosen another way is made again, not carried on", async () => {
   const t = harness();
   const { holdId } = await seeded(t);
@@ -239,7 +282,7 @@ test("a key topic on a map whose searches were chosen another way is made again,
   expect(asked).toHaveBeenCalled();
 });
 
-test("a key topic that hasn't changed is carried on with its briefs, and Jev's answers kept, so the next map asks nothing", async () => {
+test("a key topic that hasn't changed is carried on, and Jev's answers kept, so the next map asks nothing", async () => {
   const t = harness();
   const { holdId } = await seeded(t);
   await made(t, (await start(t, holdId))!);
@@ -251,7 +294,30 @@ test("a key topic that hasn't changed is carried on with its briefs, and Jev's a
   expect(texts).not.toHaveBeenCalled();
   const rows = await byKey(t, again);
   expect(rows["mobile-apps"]).toMatchObject({ status: "HAVE", sure: 0.9 });
-  expect(rows["iphone-app-development"]?.brief?.words).toEqual(["iphone app development", "iphone app developers", "iphone apps"]);
+  expect(rows["iphone-app-development"]?.searches.map((each) => each.search)).toEqual(["iphone app development", "iphone app developers", "iphone apps"]);
+});
+
+test("a single name in what a key topic covers comes off a carried page, and the page's most searched left leads it", async () => {
+  const t = harness();
+  const { holdId } = await seeded(t);
+  const first = (await start(t, holdId))!;
+  await made(t, first);
+  // The key topic took in Flutter too when the last map was made: "flutter" is a single name in it.
+  const covers = "iPhone and Android apps, Flutter";
+  await t.run(async (ctx) => {
+    for (const row of await ctx.db.query("keyTopics").collect()) await ctx.db.patch(row._id, { covers });
+    const build = (await ctx.db.get(first))!;
+    await ctx.db.patch(first, { topics: build.topics.map((each) => ({ ...each, covers })) });
+    const row = (await ctx.db.query("insightMapPages").collect()).find((each) => each.buildId === first && each.key === "iphone-app-development")!;
+    await ctx.db.patch(row._id, { searches: [{ search: "flutter", volume: 90_000 }, ...row.searches], mainSearch: "flutter" });
+  });
+  const again = (await start(t, holdId))!;
+  expect(await made(t, again)).toMatchObject({ status: "DONE", topics: [{ carried: true }] });
+  const page = (await byKey(t, again))["iphone-app-development"];
+  expect(page?.searches.map((each) => each.search)).not.toContain("flutter");
+  expect(page?.mainSearch).toBe("iphone app development");
+  const leftOut = await t.run(async (ctx) => (await ctx.db.query("insightMapLeftOut").collect()).filter((row) => row.buildId === again && row.search === "flutter"));
+  expect(leftOut).toMatchObject([{ why: BARE_NAME, volume: 90_000 }]);
 });
 
 test("a person's word wins over Jev's, and is kept for the next map", async () => {
@@ -323,6 +389,17 @@ test("a map with a key topic the last full map didn't make gets a first map's ca
   expect(await firstOf(whole)).toBe(true);
 });
 
+test("each step marks the run as moving, so a long wait for Google's first pages never reads as a dead run", async () => {
+  const t = harness();
+  const { "iphone apps": _left, ...firstPages } = FIRST_PAGES;
+  const { holdId } = await seeded(t, firstPages);
+  const buildId = (await start(t, holdId))!;
+  const build = (await made(t, buildId))!;
+  await t.run(async (ctx) => { await ctx.db.patch(build.runId, { updatedAt: 0 }); });
+  await t.mutation(internal.topicalMaps.stepInternal, { buildId, stage: build.stage, waitMs: 5 * 60 * 1000 });
+  expect((await t.run(async (ctx) => await ctx.db.get(build.runId)))!.updatedAt).toBeGreaterThan(Date.now() - 60_000);
+});
+
 test("a step that stops moving is begun again twice, then the build stops, saying why", async () => {
   const t = harness();
   const { holdId } = await seeded(t);
@@ -332,6 +409,33 @@ test("a step that stops moving is begun again twice, then the build stops, sayin
     await t.mutation(internal.topicalMaps.watchMap, { buildId, stepAt });
   }
   expect(await t.run(async (ctx) => await ctx.db.get(buildId))).toMatchObject({ status: "FAILED", why: expect.stringContaining("begun again twice") });
+});
+
+test("a page of the map reads its own row, the page over it, the pages under it and only its own links", async () => {
+  const t = harness();
+  const { companyId, holdId } = await seeded(t);
+  const buildId = (await start(t, holdId))!;
+  await made(t, buildId);
+  const userId = await t.run(async (ctx) => await ctx.db.insert("users", { name: "Admin", email: "admin@ours.example", role: "ADMIN", companyId, createdAt: Date.now() }));
+  const admin = t.withIdentity({ subject: userId });
+  const rows = await pagesOf(t, buildId);
+  const links = await t.run(async (ctx) => await ctx.db.query("insightMapLinks").collect());
+  const main = rows.find((row) => row.key === "mobile-apps")!;
+  const child = rows.find((row) => row.parentKey === main.key)!;
+  const read = (await admin.query(api.topicalMapScreens.mapPage, { siteId: holdId, groupKey: main.groupKey, key: main.key }))!;
+  expect(read.page.key).toBe(main.key);
+  expect(read.parent).toBeNull();
+  expect(read.under.length).toBeGreaterThan(0);
+  expect(read.into.length + read.out.length).toBeGreaterThan(0);
+  expect(read.under.map((each) => each.key).sort()).toEqual(rows.filter((row) => row.parentKey === main.key).map((row) => row.key).sort());
+  expect(read.into.length + read.out.length).toBe(links.filter((link) => link.to === main.key || link.from === main.key).length);
+  expect(read.into.every((link) => link.to === main.key) && read.out.every((link) => link.from === main.key)).toBe(true);
+  expect((await admin.query(api.topicalMapScreens.mapPage, { siteId: holdId, groupKey: child.groupKey, key: child.key }))?.parent).toEqual({ key: main.key, name: main.name });
+  expect(await admin.query(api.topicalMapScreens.mapPage, { siteId: holdId, groupKey: "no-such-topic", key: main.key })).toBeNull();
+  expect(await admin.query(api.topicalMapScreens.mapLinks, { siteId: holdId, groupKey: main.groupKey })).toHaveLength(links.length);
+  // A person's word on a page is found by its key alone.
+  await admin.mutation(api.topicalMapScreens.chooseMapPage, { siteId: holdId, groupKey: child.groupKey, key: child.key, page: null });
+  expect((await byKey(t, buildId))[child.key]).toMatchObject({ from: "PERSON", status: "WRITE" });
 });
 
 test("a removed website's maps, links, searches left out, choices, cover and places go with it", async () => {
@@ -349,4 +453,18 @@ test("the map's spend counts what it asks Visibility to buy, at Visibility's pri
   expect(askedCostUsd(0, 1)).toBe(0.06);
   expect(askedCostUsd(10, 1_001)).toBe(0.126);
   expect(askedCostUsd(0, 0)).toBe(0);
+});
+
+test("Google's first page is asked for a piece at a time, so a big map's step stays under the reads it may make", async () => {
+  // Ronins' nine key topics put about 3,000 searches on one map, and asking them all in one step stopped it (12 December 2026).
+  const t = harness();
+  const { holdId } = await seeded(t);
+  const buildId = (await start(t, holdId))!;
+  const searches = Array.from({ length: RESULTS_ASKED_AT_ONCE + 1 }, (_, at) => `search ${at}`);
+  await expect(t.mutation(internal.topicalMapsFull.askResultsInternal, { buildId, searches, unknown: [], last: true })).rejects.toThrow(`At most ${RESULTS_ASKED_AT_ONCE}`);
+  const piece = await t.mutation(internal.topicalMapsFull.askResultsInternal, { buildId, searches: searches.slice(0, RESULTS_ASKED_AT_ONCE), unknown: [], last: false });
+  expect(piece.results).toBe(RESULTS_ASKED_AT_ONCE);
+  const build = await t.run(async (ctx) => await ctx.db.get(buildId));
+  expect(build).toMatchObject({ resultsAsked: RESULTS_ASKED_AT_ONCE });
+  expect(build?.resultsAskedAt).toBeUndefined();
 });

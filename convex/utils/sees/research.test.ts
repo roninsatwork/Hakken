@@ -27,22 +27,21 @@ describe("Keyword research", () => {
 describe("A lookup's overview", () => {
   const base = { lookupId: "l1", state: "READY", overview: { volume: 1300, difficulty: 42 }, topResult: { domain: "clutch.co", visits: 800 } };
 
-  test("searched and how hard, where the website stands, and the verdict", () => {
-    const box = lookupSees({ ...base, forWebsite: { host: "ronins.co.uk", position: 14, notInTop100: false, verdict: "IMPROVE" } });
+  test("searched and how hard, where the website stands, and who is first, never what to do", () => {
+    const box = lookupSees({ ...base, forWebsite: { host: "ronins.co.uk", position: 14, notInTop100: false } });
     expect(box).toEqual({
-      says: [{ code: "volume", a: 1300, b: 42 }, { code: "youRankLow", text: "ronins.co.uk", a: 14 }, { code: "verdict.IMPROVE" }],
+      says: [{ code: "volume", a: 1300, b: 42 }, { code: "youRankLow", text: "ronins.co.uk", a: 14 }, { code: "top", text: "clutch.co", a: 800 }],
       steps: [
         { code: "seeIdeas", link: "keywordIdeas", to: { url: "/app/keyword-research/l1/ideas?kind=terms" } },
         { code: "seeResults", link: "googleResults", to: { url: "/app/keyword-research/l1/results" } },
       ],
     });
     words("overview", box);
-    for (const verdict of ["WINNING", "NEW_PAGE", "TOO_HARD"]) words("overview", { says: [{ code: `verdict.${verdict}` }], steps: [] });
   });
 
   test("on page one, not in the top 100, no website, and not read yet", () => {
-    expect(lookupSees({ ...base, forWebsite: { host: "r", position: 3, notInTop100: false, verdict: null } }).says.slice(1)).toEqual([{ code: "youRank", text: "r", a: 3 }, { code: "top", text: "clutch.co", a: 800 }]);
-    const out = lookupSees({ ...base, forWebsite: { host: "r", position: null, notInTop100: true, verdict: null } });
+    expect(lookupSees({ ...base, forWebsite: { host: "r", position: 3, notInTop100: false } }).says.slice(1)).toEqual([{ code: "youRank", text: "r", a: 3 }, { code: "top", text: "clutch.co", a: 800 }]);
+    const out = lookupSees({ ...base, forWebsite: { host: "r", position: null, notInTop100: true } });
     expect(out.says[1]).toEqual({ code: "youDont", text: "r" });
     words("overview", out);
     expect(lookupSees({ ...base, forWebsite: null }).says).toEqual([{ code: "volume", a: 1300, b: 42 }, { code: "top", text: "clutch.co", a: 800 }]);

@@ -606,8 +606,8 @@ export function inCheckOrder<T extends { check: string }>(checks: readonly T[]):
 }
 
 /**
- * The checks a check's own screen knows. Its box went on 2026-11-04 with every Tracking health eye (Anthony,
- * 2026-11-03: "We dont need the eye on non website data related pages"); the screen still names each check it knows.
+ * The checks a check's own screen knows. Its box of fixed sentences went on 2026-11-04; since 12 December 2026 its eye
+ * works out what to do when pressed (`eyeData/googleAnalyticsTrackingHealth.ts`, advice-in-ask-hakken-2026-12-12.md).
  */
 export const HEALTH_CHECKS_WITH_STEPS: readonly string[] = [...CHECK_ORDER];
 

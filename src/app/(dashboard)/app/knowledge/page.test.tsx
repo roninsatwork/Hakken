@@ -44,7 +44,7 @@ const COUNTS = {
 };
 const HELPFUL = {
   _id: "helpful_1", url: "https://developers.google.com/search/docs/fundamentals/how-search-works", title: "How Google Search works", publication: "Google Search Central",
-  author: null, publishedOn: null, language: "en", topic: "TRAFFIC", words: 1200, addedAt: day("2026-09-25"), summary: "Crawling, indexing and serving.", meaning: null,
+  author: null, publishedOn: null, language: "en", topic: "TRAFFIC", words: 1200, addedAt: day("2026-09-25"), summary: "Crawling, indexing and serving.",
 };
 const loadMore = vi.fn();
 

@@ -54,12 +54,17 @@ const STILL_TO_DO_MOST = 7;
 
 /**
  * Pages that show no one website's own figures, and so carry no eye (Anthony, 2026-11-03: "We dont need the eye on non
- * website data related pages", then "Agree"): the websites lists, settings and health, drafts, the reports list, Clarity's
- * recordings. None may come back into the eye's screen list.
+ * website data related pages", then "Agree"): the websites lists, settings, drafts, the reports list, Clarity's
+ * recordings. None may come back into the eye's screen list. Tracking health left the list on 12 December 2026: its eye
+ * says what to do about a check, now the fixed line is off the page (advice-in-ask-hakken-2026-12-12.md).
+ *
+ * The Reading room's two pages, a News story's and a Helpful content article's, carry an eye since 12 December 2026
+ * ("readingRoom.story", "readingRoom.article"), though they hold no website's figures: "What it means for you" came off them,
+ * and the eye writes it for the company's own website when pressed (Anthony: "News in the eye"; the same plan, question 5).
  */
 const NO_EYE = [
   "googleAnalytics.websites", "searchConsole.websites", "bing.websites", "clarity.websites", "visibility.websites",
-  "googleAnalytics.trackingHealth", "insights.sources", "visibility.draft", "insights.reports", "clarity.recordings",
+  "insights.sources", "visibility.draft", "insights.reports", "clarity.recordings",
 ];
 
 /** The tests of every period: each test under `convex/utils/sees/` that reads saved figures. */

@@ -10,6 +10,8 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { cn } from "@/src/ui/lib/utils";
 import type { HakkenSeesStep } from "./HakkenSees";
 import { SeesProgress, SeesWords } from "./SeesWriting";
+import { adviceTitleKey, SeesAdvice } from "./SeesAdvice";
+import type { SeesAdvice as Advice } from "@/convex/utils/sees/advice";
 import { Button } from "./Button";
 import { SidePanel } from "./SidePanel";
 import { MEASURES } from "@/convex/utils/sees/measures";
@@ -25,7 +27,7 @@ type Finding = FunctionReturnType<typeof api.seesFindings.seesFindings>[number];
  * teleprompter, or the page's own rule's words at once (`SeesWriting.tsx`); and, below them, asking about the page
  * (`chat`, given by the eye). It replaces the speech bubble.
  */
-export function SeesPanel({ open, onClose, says, steps, researching, stages = [], onRefresh, noCredits = false, written = true, writtenAt, name, findings: given, chat, foot, onAskAbout, id }: {
+export function SeesPanel({ open, onClose, says, steps, researching, stages = [], onRefresh, noCredits = false, written = true, writtenAt, name, findings: given, chat, foot, onAskAbout, id, advice, linked }: {
   open: boolean;
   onClose: () => void;
   says: string[];
@@ -56,6 +58,10 @@ export function SeesPanel({ open, onClose, says, steps, researching, stages = []
   /** A finding clicked: what to ask about it. */
   onAskAbout?: (words: string) => void;
   id?: string;
+  /** Advice the eye wrote when pressed, shown in place of the words (advice-in-ask-hakken-2026-12-12.md). */
+  advice?: Advice;
+  /** Opens the pages the advice names. */
+  linked?: (text: string) => ReactNode;
 }) {
   const t = useTranslations("ui.hakkenSees");
   const locale = useLocale();
@@ -93,7 +99,7 @@ export function SeesPanel({ open, onClose, says, steps, researching, stages = []
           </section>
         ) : null}
         <section data-part="sees-means" className="flex flex-col gap-3">
-          <SectionHead title={t("means")} note={researching || !written ? undefined : time ? t("meansNoteAt", { platformName, time }) : t("meansNote", { platformName })} />
+          <SectionHead title={advice && !researching ? t(`advice.${adviceTitleKey(advice)}`) : t("means")} note={researching || !written ? undefined : time ? t("meansNoteAt", { platformName, time }) : t("meansNote", { platformName })} />
           {noCredits ? (
             <p data-part="sees-no-credits" className="text-[13px] leading-[1.6] text-secondary">
               {t.rich("noCredits", { platformName, billing: (chunks) => <Link href="/app/settings/billing" className="text-foreground underline underline-offset-2 hover:text-brand">{chunks}</Link> })}
@@ -102,6 +108,8 @@ export function SeesPanel({ open, onClose, says, steps, researching, stages = []
           <div aria-live="polite" className="flex flex-col gap-3">
             {researching ? (
               <SeesProgress stages={stages} />
+            ) : advice ? (
+              <SeesAdvice advice={advice} {...(linked ? { linked } : {})} />
             ) : (
               <SeesWords key={shownWords} says={says} steps={steps} reveal={written && revealed !== shownWords} onRevealed={() => setRevealed(shownWords)} />
             )}

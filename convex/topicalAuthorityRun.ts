@@ -6,29 +6,18 @@ import type { ActionCtx } from "./_generated/server";
 import { buildUntrustedKnowledgeContext } from "./aiPromptAssembly";
 import { readPlatformWiki } from "./assistantKnowledge";
 import { SEES_MODEL_USE_CASE } from "./aiModelService";
-import { ask, type AskRun } from "./insightsAsk";
 import type { TeamMember } from "./insightsTeam";
 import { failureSummary } from "./roleRuns";
 import { briefFor } from "./utils/insightBriefs";
 import { GROUND_RULES } from "./utils/insightTeam";
-import { WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION, isBusy } from "./utils/topicalAuthority";
-import { SAY_AGAIN_FORMAT, pageChecksFormat, readPageChecks, sayAgainPrompt, withSaid, type CheckedKind, type PageCheck } from "./utils/topicPageChecks";
+import { WIKI_KNOWLEDGE_CHARS, WIKI_KNOWLEDGE_QUESTION } from "./utils/topicalAuthority";
 
 /**
- * What the Topical Authority specialist writes (topical-authority-agent-2026-12-06.md): since 10 December 2026, only the yes or
- * no checks made on a page, from the global wiki's pages on topical authority. Jev answers them on the pages themselves, and code
- * words each What to do from the answers (`topicAdviceRun.ts`). Until then it wrote each group's What to do itself, and asked a
- * shop for pages it had.
+ * The Topical Authority specialist's system prompt and writer (topical-authority-agent-2026-12-06.md), for the advice the eye
+ * writes when it's pressed (`seesAdviceActions.ts`, `topicTeamAdvice.ts`) and the topical map. From 10 to 12 December 2026 it
+ * also wrote the yes or no checks the monthly build's What to do read pages with, until What to do stopped being written in
+ * advance (advice-in-ask-hakken-2026-12-12.md). Before that it wrote each group's What to do itself.
  */
-
-/** How long it may think, and how much it may write: thinking was most of a structure review's cost (26 November). */
-const THINKING = "LOW";
-const CHECKS_TOKENS = 16_000;
-/** The longest the checks may take, and their lines at fault asked for again. */
-const CHECKS_MS = 3.5 * 60 * 1000;
-const AGAIN_MS = 1.5 * 60 * 1000;
-/** An ask with less time than this left in its step isn't started: it waits for the next. */
-const LEAST_ASK_MS = 45 * 1000;
 
 export type Line = (heading: string, detail: string, failed?: boolean) => Promise<void>;
 
@@ -85,37 +74,4 @@ export async function writerOf(ctx: ActionCtx, member: TeamMember, companyId: Id
   if (!modelId) return member;
   await line("The writer's model", `Written with ${modelId}, the model set for the eye's words.`);
   return { ...member, requestedModelId: modelId };
-}
-
-/**
- * The yes or no checks made on a page (`utils/topicPageChecks.ts`), written once from the wiki for shops or for businesses that
- * sell their work. Advice that breaks a rule is asked for again on its own, once, and a check still at fault is left out. Null
- * where too few hold; `busy` when the AI was too busy to answer, and `late` when the step hasn't the time left to ask.
- */
-export async function writePageChecks(ctx: ActionCtx, run: AskRun, member: TeamMember, kind: CheckedKind, line: Line, deadline: number): Promise<{ checks: PageCheck[] | null; busy?: boolean; late?: boolean }> {
-  const left = (most: number) => { const ms = Math.min(most, deadline - Date.now()); return ms >= LEAST_ASK_MS ? ms : null; };
-  if (left(CHECKS_MS) === null) return { checks: null, late: true };
-  const what = `What to check on a page of ${kind === "SHOP" ? "a shop" : "a business that sells its work"}`;
-  try {
-    const system = await systemFor(ctx, member, line);
-    const writer = await writerOf(ctx, member, run.companyId, line);
-    const limitMs = left(CHECKS_MS);
-    if (limitMs === null) return { checks: null, late: true };
-    let answer = await ask(ctx, run, writer, what, system(pageChecksFormat(kind)), "Write the checks.", limitMs, undefined, false, THINKING, CHECKS_TOKENS);
-    let read = readPageChecks(answer, kind);
-    const againMs = left(AGAIN_MS);
-    if (read.lines.length && againMs !== null) {
-      try {
-        answer = withSaid(answer, await ask(ctx, run, writer, `${what}, lines at fault`, system.bare(SAY_AGAIN_FORMAT), sayAgainPrompt(read.lines), againMs, undefined, false, THINKING, CHECKS_TOKENS));
-        read = readPageChecks(answer, kind);
-      } catch (error) {
-        await line("Lines at fault not written again", failureSummary(error), true);
-      }
-    }
-    await line(what, `${read.checks?.length ?? 0} checks: ${(read.checks ?? []).map((check) => check.key).join(", ") || "too few held to use"}.${read.faults.length ? ` Left out: ${read.faults.slice(0, 10).join(" ")}` : ""}`, !read.checks);
-    return { checks: read.checks };
-  } catch (error) {
-    await line("The checks couldn't be written", failureSummary(error), true);
-    return { checks: null, ...(isBusy(error) ? { busy: true } : {}) };
-  }
 }

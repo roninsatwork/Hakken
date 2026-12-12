@@ -3,8 +3,8 @@ import type { ReportPoint } from "./seoReportPoints";
 import { checkSummary, shownSummary, summaryAge, summaryItems, summaryPrompt } from "./seoReportSummary";
 
 const points: ReportPoint[] = [
-  { id: "p1", group: "pages", says: "Your page /web-design-london/ got 29 Google clicks, down from 1,050 in the 30 days before.", next: "Look at your page /web-design-london/ to see why it lost clicks, then work on winning them back.", page: "/web-design-london/" },
-  { id: "p2", group: "searches", says: "Google showed you 900 times for \"ai agency\", at about number 9. That brought no clicks.", next: "Work on your page for \"ai agency\", to move it towards Google's top three." },
+  { id: "p1", group: "pages", says: "Your page /web-design-london/ got 29 Google clicks, down from 1,050 in the 30 days before.", page: "/web-design-london/" },
+  { id: "p2", group: "searches", says: "Google showed you 900 times for \"ai agency\", at about number 9. That brought no clicks." },
 ];
 const opening = "From 9 November to 8 December, you had fewer Google clicks than in the 30 days before.";
 const items = summaryItems(opening, points);
@@ -12,22 +12,16 @@ const good = [
   { from: ["opening"], text: "From 9 November to 8 December, you had fewer Google clicks than in the 30 days before." },
   { from: ["p1"], text: "Your London web design page got 29 Google clicks. That is down from 1,050 in the 30 days before." },
   { from: ["p2"], text: "Google showed you 900 times for \"ai agency\", at about number 9, but it brought no clicks." },
-  { from: ["next1", "next2"], text: "Look at your London web design page to see why it lost clicks. Then work on your page for \"ai agency\"." },
 ];
 const faultsOf = (at: number, text: string) => checkSummary({ paragraphs: good.map((one, index) => (index === at ? { ...one, text } : one)) }, items).faults.join(" ");
 
 describe("what the writer is given", () => {
-  it("is the opening, the points and their steps, each by an id, and nothing else of the report", () => {
-    expect(items.map((item) => item.id)).toEqual(["opening", "p1", "p2", "next1", "next2"]);
-    const sent = JSON.parse(summaryPrompt("example.co.uk", items, points)) as { writeUp: Array<{ id: string; thisIsAbout?: string }> };
+  it("is the opening and the points, each by an id, with no steps and nothing else of the report (12 December 2026)", () => {
+    expect(items.map((item) => item.id)).toEqual(["opening", "p1", "p2"]);
+    const sent = JSON.parse(summaryPrompt("example.co.uk", items)) as { writeUp: Array<{ id: string }> };
     expect(Object.keys(sent)).toEqual(["website", "writeUp"]);
-    expect(sent.writeUp.at(-1)?.thisIsAbout).toBe(points[1].says);
+    expect(sent.writeUp.map((item) => item.id)).toEqual(["opening", "p1", "p2"]);
   });
-});
-
-it("takes the steps from the highest of each kind first, then the highest left", () => {
-  const ranked = (["pages", "pages", "pages", "audit"] as const).map((group, at): ReportPoint => ({ id: `p${at}`, group, says: `Point ${at}.`, next: `Step ${at}.`, rank: [2, 0, 1, 3][at] }));
-  expect(summaryItems(opening, ranked).filter((item) => item.id.startsWith("next")).map((item) => item.says)).toEqual(["Step 1.", "Step 3.", "Step 2."]);
 });
 
 describe("holding the summary to its points", () => {
@@ -56,19 +50,19 @@ describe("holding the summary to its points", () => {
   it("shows the points' own sentences for a paragraph that fails or was never written, in their place", () => {
     const checked = checkSummary({ paragraphs: [good[0], { from: ["p1"], text: "Your page had 5 clicks." }, good[2]] }, items);
     const shown = shownSummary(checked, items);
-    expect(shown.stoodIn).toEqual(["p1", "next1", "next2"]);
-    expect(shown.paragraphs).toEqual([good[0].text, points[0].says, good[2].text, `${points[0].next} ${points[1].next}`]);
+    expect(shown.stoodIn).toEqual(["p1"]);
+    expect(shown.paragraphs).toEqual([good[0].text, points[0].says, good[2].text]);
   });
 
   it("is every point's own sentences when nothing usable came back", () => {
     for (const answer of [null, "words", { paragraphs: [] }, { paragraphs: [{ from: ["p9"], text: "Made up." }] }]) {
-      expect(shownSummary(checkSummary(answer, items), items).paragraphs).toEqual([opening, points[0].says, points[1].says, `${points[0].next} ${points[1].next}`]);
+      expect(shownSummary(checkSummary(answer, items), items).paragraphs).toEqual([opening, points[0].says, points[1].says]);
     }
   });
 
   it("uses a point once, however often it is named", () => {
     const checked = checkSummary({ paragraphs: [...good, good[1]] }, items);
-    expect(checked.paragraphs).toHaveLength(4);
+    expect(checked.paragraphs).toHaveLength(3);
     expect(checked.faults.join(" ")).toContain("The paragraph from p1 was left out");
   });
 

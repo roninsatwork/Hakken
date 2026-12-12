@@ -4,8 +4,8 @@ import { firstPageHeld } from "./mapResults";
 import { requireMySite } from "./siteAccess";
 import { adminMutation, tenantQuery, type TenantMutationCtx, type TenantQueryCtx } from "./tenantFunctions";
 import { insightsOn } from "./topicResults";
-import { lastMapBuild, mapPagesOf, MOST_MAP_PAGES, newestMapBuild } from "./topicalMaps";
-import { mapBriefValidator, mapKindValidator, mapSideValidator, mapStageValidator, mapStatusValidator } from "./topicalMapsSchema";
+import { eachRow, lastMapBuild, mapPageOf, mapPagesOf, newestMapBuild } from "./topicalMaps";
+import { mapKindValidator, mapSideValidator, mapStageValidator, mapStatusValidator } from "./topicalMapsSchema";
 import { appError } from "./utils/appError";
 import { PACES, PACE_START, placeOf, planOf, plannedPages, statusOf } from "./utils/topicalMapsFull";
 import { isTrackedHold } from "./utils/websitePairing";
@@ -19,8 +19,6 @@ import { isTrackedHold } from "./utils/websitePairing";
 type HoldId = Id<"companyWebsites">;
 /** Months the charts of how much you cover and a page's place show. */
 const CHART_MONTHS = 12;
-/** Links a key topic's map can have: every page that sells to its main page and back, and each guide's few. */
-const MOST_TOPIC_LINKS = 4_000;
 
 async function ownMap(ctx: TenantQueryCtx | TenantMutationCtx, siteId: HoldId) {
   const site = await requireMySite(ctx, siteId);
@@ -125,12 +123,15 @@ export const mapLinks = tenantQuery({
     const { hold } = await ownMap(ctx, args.siteId);
     const build = await lastMapBuild(ctx, hold._id);
     if (!build) return [];
-    const rows = await ctx.db.query("insightMapLinks").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).take(MOST_TOPIC_LINKS);
-    return rows.map((row) => ({ from: row.from, to: row.to, words: row.words, have: row.have, rule: row.rule }));
+    return await eachRow(ctx.db.query("insightMapLinks").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)),
+      (row) => ({ from: row.from, to: row.to, words: row.words, have: row.have, rule: row.rule }));
   },
 });
 
-/** A page of the map whole: why it's there, its brief, its searches with your place, its links and the pages under it. */
+/**
+ * A page of the map whole: why it's there, its searches with your place, its links and the pages under it. What it needs is
+ * written by the eye when pressed, never shown here (advice-in-ask-hakken-2026-12-12.md).
+ */
 export const mapPage = tenantQuery({
   args: { siteId: v.id("companyWebsites"), groupKey: v.string(), key: v.string() },
   returns: v.union(v.null(), v.object({
@@ -149,7 +150,6 @@ export const mapPage = tenantQuery({
     /** When a person set it, where they did. */
     setAt: v.union(v.null(), v.number()),
     /** What the page needs, for a page to write or improve. */
-    brief: v.union(v.null(), mapBriefValidator),
     /** The links it should get (`into`) and give (`out`), by the other page's key. */
     into: v.array(linkValidator),
     out: v.array(linkValidator),
@@ -161,16 +161,17 @@ export const mapPage = tenantQuery({
     const build = await lastMapBuild(ctx, hold._id);
     if (!build) return null;
     const topic = build.topics.find((each) => each.key === args.groupKey);
-    const group = await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).take(MOST_MAP_PAGES);
-    const row = group.find((each) => each.key === args.key);
+    const row = await mapPageOf(ctx, build._id, args.groupKey, args.key);
     if (!topic || !row) return null;
-    const parent = row.parentKey ? group.find((each) => each.key === row.parentKey) : undefined;
+    const parent = row.parentKey ? await mapPageOf(ctx, build._id, args.groupKey, row.parentKey) : null;
+    const under = await eachRow(ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)),
+      (each) => (each.parentKey === row.key ? listed(each) : null));
     const pageKey = `${row.groupKey}/${row.key}`;
     const choice = row.from === "PERSON"
       ? await ctx.db.query("insightMapChoices").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", hold._id).eq("pageKey", pageKey)).first()
       : null;
-    const links = (await ctx.db.query("insightMapLinks").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).take(MOST_TOPIC_LINKS))
-      .map((link) => ({ from: link.from, to: link.to, words: link.words, have: link.have, rule: link.rule }));
+    const links = await eachRow(ctx.db.query("insightMapLinks").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)),
+      (link) => (link.from === row.key || link.to === row.key ? { from: link.from, to: link.to, words: link.words, have: link.have, rule: link.rule } : null));
     const places = await ctx.db.query("insightMapPlaces").withIndex("by_hold_page_month", (q) => q.eq("companyWebsiteId", hold._id).eq("pageKey", pageKey).gte("month", monthBack(build.month, CHART_MONTHS - 1)).lte("month", build.month)).take(CHART_MONTHS);
     return {
       host,
@@ -183,9 +184,8 @@ export const mapPage = tenantQuery({
       searches: row.searches.map((each) => ({ search: each.search, volume: each.volume ?? null, place: each.place ?? null, page: each.page ?? null })),
       candidates: row.candidates,
       parent: parent ? { key: parent.key, name: parent.name } : null,
-      under: group.filter((each) => each.parentKey === row.key).map(listed),
+      under,
       setAt: choice?.at ?? null,
-      brief: row.brief ?? null,
       into: links.filter((link) => link.to === row.key),
       out: links.filter((link) => link.from === row.key),
       places: places.map((each) => ({ month: each.month, place: each.place })),
@@ -217,8 +217,7 @@ export const chooseMapPage = adminMutation({
     const { hold, host } = await ownMap(ctx, args.siteId);
     if (!ctx.userId) throw appError("UNAUTHENTICATED", "Sign in to change the map.");
     const build = await lastMapBuild(ctx, hold._id);
-    const group = build ? await ctx.db.query("insightMapPages").withIndex("by_build_group", (q) => q.eq("buildId", build._id).eq("groupKey", args.groupKey)).take(MOST_MAP_PAGES) : [];
-    const row = group.find((each) => each.key === args.key);
+    const row = build ? await mapPageOf(ctx, build._id, args.groupKey, args.key) : null;
     if (!build || !row) throw appError("NOT_FOUND", "That page isn't on your map.");
     if (args.page !== null && !row.candidates.includes(args.page)) throw appError("INVALID_INPUT", "Choose one of the pages offered.");
     const pageKey = `${row.groupKey}/${row.key}`;

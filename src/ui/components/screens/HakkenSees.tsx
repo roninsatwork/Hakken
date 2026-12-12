@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { FunctionArgs } from "convex/server";
@@ -63,7 +63,7 @@ export type SeesPage = {
  * numbers is not new again; without it, the sentences themselves are the
  * advice.
  */
-export function HakkenSees({ says, steps, advice, ask, name, page }: { says: string[]; steps: HakkenSeesStep[]; advice?: string; ask?: SeesAsk; name?: (eventName: string) => string; page?: SeesPage }) {
+export function HakkenSees({ says, steps, advice, ask, name, page, linked }: { says: string[]; steps: HakkenSeesStep[]; advice?: string; ask?: SeesAsk; name?: (eventName: string) => string; page?: SeesPage; linked?: (text: string) => ReactNode }) {
   const screen = usePathname() ?? "";
   const held = advice ?? says.join(" ");
   // Published once per change of words, not per render: the arrays are new each time. The page's figures by the
@@ -72,7 +72,7 @@ export function HakkenSees({ says, steps, advice, ask, name, page }: { says: str
   const data = useSteadyData(page?.data);
   // New words or figures replace the box in place, so an open panel stays open; only leaving the screen clears it.
   useEffect(() => {
-    publishSees({ screen, says, steps, advice: held, ...(ask ? { ask } : {}), ...(name ? { name } : {}), ...(page ? { page: { ...page, data } } : {}) });
+    publishSees({ screen, says, steps, advice: held, ...(ask ? { ask } : {}), ...(name ? { name } : {}), ...(linked ? { linked } : {}), ...(page ? { page: { ...page, data } } : {}) });
   }, [screen, words, held, data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => publishSees(null, screen), [screen]);
   return null;

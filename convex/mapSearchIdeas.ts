@@ -82,7 +82,7 @@ async function buy(buyer: Buyer, call: ResearchCall, task: Record<string, unknow
  */
 export async function ideasForSeeds(
   ctx: ActionCtx,
-  args: { runId: Id<"agentRuns">; companyId: Id<"companies">; seeds: readonly string[]; locationCode: number; now: number },
+  args: { runId: Id<"agentRuns">; companyId: Id<"companies">; seeds: readonly string[]; locationCode: number; now: number; heldOnly?: boolean },
 ): Promise<{ ideas: SeedIdeas[]; bought: number; failed: string[] }> {
   // DataForSEO's sign-in is read only where something is to buy: ideas held from the last 90 days need none.
   let sandbox = false;
@@ -96,6 +96,8 @@ export async function ideasForSeeds(
     seeds, locationCode: args.locationCode, since: args.now - IDEAS_FRESH_DAYS * DAY_MS, sandbox,
   });
   if (!due.length) return { ideas: held, bought: 0, failed: [] };
+  // Only what's held: a map that's asking Jev about what it bought, or its searches cleaned again, never buys.
+  if (args.heldOnly) return { ideas: held, bought: 0, failed: due };
   const credentials = readDataForSeoCredentials();
   const buyer: Buyer = { ctx, runId: args.runId, companyId: args.companyId, calls: 0 };
   const ideas: SeedIdeas[] = [...held];

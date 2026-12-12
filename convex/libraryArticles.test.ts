@@ -387,9 +387,10 @@ describe("Helpful content for readers", () => {
       publishedOn: "2026-09-18",
       topic: "AI_ANSWERS",
       summary: "How Google's AI features choose and link the pages they draw on.",
-      meaning: "Be crawlable and keep your structured data true.",
     })]);
     expect(Object.keys(listed[0])).not.toContain("body");
+    // What an admin wrote it means stays theirs: readers get it from the eye, for their own website (12 December 2026).
+    expect(Object.keys(listed[0])).not.toContain("meaning");
     expect((await member.query(api.libraryArticles.listForReaders, { language: "en", topic: "TRAFFIC", paginationOpts: { numItems: 50, cursor: null } })).page).toEqual([]);
     expect(await member.query(api.libraryArticles.getForReader, { articleId: shownId, language: "en" })).toMatchObject({ summary: expect.any(String), body: BODY });
     // Only the article's text: a picture goes and a link is its words; the stored copy keeps both.
@@ -448,8 +449,8 @@ describe("Helpful content for readers", () => {
     expect(await t.query(internal.libraryArticles.missingReaderWordsInternal, { limit: 5 })).toEqual([
       expect.objectContaining({ articleId, title: ARTICLE.title, body: BODY }),
     ]);
-    expect(await t.mutation(internal.libraryArticles.saveReaderWordsInternal, { articleId, summaryEn: " Written by Hakken. ", meaningEn: "" })).toBe(true);
-    expect(await t.mutation(internal.libraryArticles.saveReaderWordsInternal, { articleId, summaryEn: "A second go.", meaningEn: "" })).toBe(false);
+    expect(await t.mutation(internal.libraryArticles.saveReaderWordsInternal, { articleId, summaryEn: " Written by Hakken. " })).toBe(true);
+    expect(await t.mutation(internal.libraryArticles.saveReaderWordsInternal, { articleId, summaryEn: "A second go." })).toBe(false);
     expect((await superAdmin.query(api.libraryArticles.getArticle, { articleId }))?.summaryEn).toBe("Written by Hakken.");
   });
 
@@ -460,11 +461,13 @@ describe("Helpful content for readers", () => {
     const collectorId = await t.run(async (ctx) => await ctx.db.insert("agents", {
       name: "News Collector", modelId: "model-test", modelSelectionMode: "inherit", thinkingMode: false, isActive: true, systemKey: "NEWS_COLLECTOR", createdAt: 1, updatedAt: 1,
     }));
-    generate.mockReset().mockResolvedValue({ text: JSON.stringify({ summary: " How AI features pick pages. ", meaning: "Stay crawlable." }), inputTokens: 900, outputTokens: 60 });
+    generate.mockReset().mockResolvedValue({ text: JSON.stringify({ summary: " How AI features pick pages. " }), inputTokens: 900, outputTokens: 60 });
 
     expect(await superAdmin.action(api.libraryArticleWriter.writeForReaders, { title: ARTICLE.title, publication: ARTICLE.publication, body: BODY }))
-      .toEqual({ status: "written", summary: "How AI features pick pages.", meaning: "Stay crawlable." });
+      .toEqual({ status: "written", summary: "How AI features pick pages." });
     expect(generate.mock.calls[0][0].systemInstruction).toContain("Never copy or quote");
+    // The summary only: what it means is written for each reader's own website when they press the eye (12 December 2026).
+    expect(generate.mock.calls[0][0].systemInstruction).not.toMatch(/"meaning"/);
     expect(JSON.parse(generate.mock.calls[0][0].contents[0].text)).toMatchObject({ title: ARTICLE.title, words: BODY });
     const costs = await t.run(async (ctx) => ctx.db.query("agentTransactions").collect());
     expect(costs).toEqual([expect.objectContaining({ agentId: collectorId, inputTokens: 900, outputTokens: 60 })]);

@@ -156,7 +156,8 @@ export function LibraryArticleEditor({ articleId }: { articleId?: Id<"libraryArt
       return;
     }
     setWritten(outcome.data);
-    if (outcome.data.status === "written") editor.update({ summaryEn: outcome.data.summary, meaningEn: outcome.data.meaning });
+    // The summary only: what it means is written for each reader's own website by the eye (advice-in-ask-hakken-2026-12-12.md).
+    if (outcome.data.status === "written") editor.update({ summaryEn: outcome.data.summary });
   };
 
   const read = async () => {

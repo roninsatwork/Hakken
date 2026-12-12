@@ -189,6 +189,24 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: [...MARKET_MONEY, "the people who wrote reviews: never name or quote a reviewer", "the date menu: this page shows the last 12 months", LOCAL_NOT_RIVAL],
   },
+  // A review's own page has its eye since 12 December 2026: its reply came off the page, and a press on a review still
+  // waiting, with words, writes it in the business's voice (advice-in-ask-hakken-2026-12-12.md; `seesAdvice.ts`).
+  "visibility.review": {
+    writer: "INSIGHTS_LOCAL",
+    about: "Reviews › a review's own page: one review of the business, on its Google profile or another review site, shown in full. Its stars beside the profile's average, whether it has a reply or how many days it has waited for one, and the topic it praises with how many of the profile's reviews praise it. It shows this one review, so it has no date menu",
+    parts: [
+      "the title: who wrote it, whether it has a reply yet, and whether the reviewer is a Local Guide, with a link to open it on Google",
+      "the three boxes: its stars beside your average; how long it has waited for a reply, or the day it was replied to; and the topic it praises, with how many of your reviews praise it",
+      "the review: its words in full, or that it gave stars only",
+    ],
+    never: [
+      ...MARKET_MONEY,
+      "the people who wrote reviews: never name or quote a reviewer",
+      "the date menu: this page shows one review",
+      "a reply written out: on a review still waiting, with words, a press writes the reply to copy, and nothing else writes one",
+      LOCAL_NOT_RIVAL,
+    ],
+  },
   "visibility.reviewsSay": {
     writer: "INSIGHTS_LOCAL",
     about: "Reviews › Review sentiment: the topics the business's reviews praise and complain about, as its AI read them, beside how often its competitors' reviews mention each, as Google counts them",

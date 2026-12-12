@@ -159,14 +159,15 @@ describe("Topical Maps, as the Main board", () => {
 });
 
 describe("A key topic's map, as the Topic board", () => {
-  it("reads as the board: its cover month by month, what to do first, its two-sided map and every page", async () => {
+  it("reads as the board: its cover month by month, its plan and links, its two-sided map and every page, with no What to do first", async () => {
     at(`/app/insights/site_1/topical-maps/topic/${TOPIC}`, "", { siteId: SITE, groupKey: TOPIC });
     const { container } = renderPage(<MapTopicPage />);
-    await screen.findByText("What to do first");
+    await screen.findByText("See every month of your plan");
     await expectApprovedLook(container, PLAN, "topic", "Insights → Topical Maps → a key topic");
     expect(screen.getByText("Every page Mobile apps needs on your website. The pages that sell, and the guides and case studies that send readers to them.")).toBeInTheDocument();
-    // Pages to improve come first, each step opening its page; the plan and the links open their own pages.
-    expect(screen.getByRole("link", { name: "Improve Mobile apps." })).toHaveAttribute("href", mapPageHref(SITE, TOPIC, TOPIC));
+    // What to do first is the eye's, when it's pressed (12 December 2026). The plan and the links open their own pages.
+    expect(screen.queryByText("What to do first")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Improve Mobile apps." })).toBeNull();
     expect(screen.getByRole("link", { name: "See every month of your plan" })).toHaveAttribute("href", mapPlanHref(SITE, TOPIC));
     expect(screen.getByRole("link", { name: "See every link the map needs" })).toHaveAttribute("href", mapLinksHref(SITE, TOPIC));
     // The map's sides are named: pages that sell on the left, guides and case studies on the right.
@@ -271,7 +272,7 @@ describe("Every page on your map, as the Pages board", () => {
 });
 
 describe("A page on a map, as the Write, Guide, Improve, Have and Search boards", () => {
-  it("a page that sells, to write: its links, why it's there, what it needs and its searches, and saves the page a person says they have", async () => {
+  it("a page that sells, to write: its links, why it's there and its searches, with no brief, and saves the page a person says they have", async () => {
     const choose = vi.fn(async () => null);
     vi.mocked(useMutation).mockReturnValue(choose as never);
     atPage("iphone-app-development");
@@ -280,7 +281,9 @@ describe("A page on a map, as the Write, Guide, Improve, Have and Search boards"
     await expectApprovedLook(container, PLAN, "write", "Insights → Topical Maps → a page to write");
     expect(screen.getByText("A page that sells. It sits under Mobile apps.")).toBeInTheDocument();
     expect(screen.getByText(PAGE.why)).toBeInTheDocument();
-    expect(screen.getByText("Proof to add")).toBeInTheDocument();
+    // What the page needs is the eye's, when it's pressed (12 December 2026).
+    expect(screen.queryByText("What the page needs")).toBeNull();
+    expect(screen.queryByText("Proof to add")).toBeNull();
     expect(screen.getByRole("link", { name: /^In your plan →.*June 2027/ })).toHaveAttribute("href", mapPlanHref(SITE, TOPIC));
     expect(screen.getByRole("link", { name: "See every link on the map." })).toHaveAttribute("href", mapLinksHref(SITE, TOPIC));
     const table = screen.getByRole("table");
@@ -299,18 +302,17 @@ describe("A page on a map, as the Write, Guide, Improve, Have and Search boards"
     await expectApprovedLook(container, PLAN, "guide", "Insights → Topical Maps → a guide to write");
     expect(screen.getByText("A guide. It sends its readers to Mobile apps.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /^It sends readers to →.*Mobile apps/ })).toHaveAttribute("href", mapPageHref(SITE, TOPIC, TOPIC));
-    expect(screen.getByText("Where it sends readers")).toBeInTheDocument();
-    expect(screen.queryByText("Proof to add")).toBeNull();
+    expect(screen.queryByText("What the page needs")).toBeNull();
   });
 
-  it("a page to improve shows its place month by month and what to change", async () => {
+  it("a page to improve shows its place month by month, with What to change left to the eye", async () => {
     answer(HOME, IMPROVE);
     atPage("app-developers-london");
     const { container } = renderPage(<MapPagePage />);
     await screen.findByText("Your place on Google");
     await expectApprovedLook(container, PLAN, "improve", "Insights → Topical Maps → a page to improve");
-    expect(screen.getByText("What to change")).toBeInTheDocument();
-    expect(screen.getByText("Add a part on what an app costs in London.")).toBeInTheDocument();
+    expect(screen.queryByText("What to change")).toBeNull();
+    expect(screen.queryByText("Add a part on what an app costs in London.")).toBeNull();
     expect(screen.getByText(/If \/app-developers-london\/ isn.t your page for this, choose the right one and save/)).toBeInTheDocument();
     expect(screen.queryByText("Why it's on your map")).toBeNull();
   });

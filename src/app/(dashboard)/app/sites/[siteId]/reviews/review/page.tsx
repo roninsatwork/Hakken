@@ -1,25 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { MessageSquareText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { ukDay } from "@/convex/utils/calendarPeriods";
-import { Button } from "@/src/ui/components/screens/Button";
+import { daysBetween, reviewEyeData } from "@/convex/utils/sees/eyeData/visibilityReview";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { PageSection } from "../../../../_components/PageSection";
+import { SiteSees } from "../../../_components/SiteSees";
 import { VisitLink } from "../../../_components/VisitLink";
 import { formatDay } from "../../../_components/siteFormat";
-import { useRecordBack, useRecordKey } from "../../../_components/siteRecordLinks";
+import { useRecordBack, useRecordKey, useSiteListHref } from "../../../_components/siteRecordLinks";
 import { useSiteId } from "../../../_components/useSite";
 import { ratingText, useOfficeName } from "../../local/_components/LocalParts";
 
-const DAY_MS = 86_400_000;
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** How long a review has waited, as a person would say it: days, then months, then years ("Almost 3 years"). */
@@ -33,9 +32,10 @@ function waitWords(days: number, wait: (key: string, values?: Record<string, num
 
 /**
  * Visibility → Reviews → a review's own page (docs/plans/active/reviews-redo-plan-2026-12-01.md): one of your reviews in
- * full, its stars beside your average, how long it has waited for a reply, the topic it praises, and the reply drafted in
- * your voice to copy and post on Google (`reviewReplyDrafts`), moved here from What customers say. It has no eye: it holds
- * one review and no chart (Anthony, 1 December 2026, the plan's question 4: "ok").
+ * full, its stars beside your average, how long it has waited for a reply and the topic it praises. The reply in your
+ * voice is written only when the eye is pressed on a review still waiting, and shown in its panel to copy
+ * (advice-in-ask-hakken-2026-12-12.md; Anthony, 12 December 2026: "Reply in the eye"). The eye is handed the page's
+ * figures, never the reviewer's name or words (`eyeData/visibilityReview.ts`).
  */
 export default function ReviewPage() {
   const t = useTranslations("sites.reviews.record");
@@ -47,7 +47,17 @@ export default function ReviewPage() {
   const back = useRecordBack("review");
   const asked = useRecordKey("review");
   const data = useQuery(api.siteReviews.reviewRecord, asked ? { siteId, review: asked } : "skip");
-  const [copied, setCopied] = useState(false);
+  const today = ukDay();
+  const site = data?.office ? tr(`sources.${data.office.source}`) : "";
+  const eye = useMemo(() => reviewEyeData(data, today, site), [data, today, site]);
+  const listHref = useSiteListHref(siteId);
+  const tm = useTranslations("sites.menu.pages");
+  // Where the eye's "Do first" may lead: back to every review, what they say, and your competitors' reviews.
+  const links = useMemo(() => [
+    { label: tm("reviewsYours"), href: listHref("reviews") },
+    { label: tm("reviewsSay"), href: listHref("reviews/say") },
+    { label: tm("reviewsRivals"), href: listHref("reviews/rivals") },
+  ], [tm, listHref]);
   const icon = <MessageSquareText className="h-6 w-6 text-brand" />;
 
   if (!asked) return <DetailHeader back={back} icon={icon} title={t("missingTitle")} description={t("missingBody")} />;
@@ -55,7 +65,7 @@ export default function ReviewPage() {
   if (!data.found || !data.review || !data.office) return <DetailHeader back={back} icon={icon} title={t("missingTitle")} description={t("notFound")} />;
 
   const { review, office } = data;
-  const waitedDays = Math.max(0, Math.round((Date.parse(ukDay()) - Date.parse(review.day)) / DAY_MS));
+  const waitedDays = daysBetween(review.day, today);
   const praised = review.topics.filter((topic) => topic.praise).sort((left, right) => right.praisedIn - left.praisedIn)[0] ?? null;
   const description = office.source !== "GOOGLE"
     ? t("descriptionElsewhere", { site: tr(`sources.${office.source}`) })
@@ -78,6 +88,7 @@ export default function ReviewPage() {
         )}
         action={data.profileUrl ? <VisitLink icon href={data.profileUrl}>{t("openOnGoogle")}</VisitLink> : undefined}
       />
+      <SiteSees screen="review" seen={null} data={eye} links={links} />
 
       <FigureRow columns={praised ? 3 : 2}>
         <Figure label={t("figures.stars")} value={review.stars} detail={data.average === null ? undefined : <span className="text-secondary">{t("figures.starsDetail", { average: ratingText(data.average) })}</span>} />
@@ -95,29 +106,6 @@ export default function ReviewPage() {
           : <p className="text-[13px] text-muted">{t("starsOnly")}</p>}
       </PageSection>
 
-      {!review.replyDay ? (
-        <PageSection tight title={t("replyTitle")} description={data.draft ? t("replyHint") : undefined}>
-          {data.draft ? (
-            <Notice
-              action={(
-                <Button
-                  variant="quiet"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(data.draft!);
-                    setCopied(true);
-                  }}
-                >
-                  {copied ? t("copied") : t("copy")}
-                </Button>
-              )}
-            >
-              {data.draft}
-            </Notice>
-          ) : (
-            <p className="text-[12px] text-secondary">{t("noDraft")}</p>
-          )}
-        </PageSection>
-      ) : null}
     </div>
   );
 }

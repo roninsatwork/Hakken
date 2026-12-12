@@ -162,3 +162,8 @@ Anthony read it and said "Put it on" (10 December 2026). Built the same day:
 - `topicScreens.groupAdvice` returns it, and What to do on a key topic's page shows it above the steps, its pages and websites opening (`GroupAdvice.tsx`, `data-part="stand"`).
 - Run `kn798jeq…`'s words were saved on Ronins' Ecommerce page, in place of the six steps written before (kept in `docs/plans/assets/ecommerce-steps-before-stage4.json`). No new run was paid for.
 - The other eight key topics show their old steps, with no stand, until the next build writes them (2 January 2027, once the monthly update is on).
+
+## Moved into the eye, 12 December 2026
+
+What to do no longer shows on Topics Compared, and no run writes it in advance. The eye writes it when it's pressed on a
+key topic or the whole website, and keeps it until the next month's figures (`advice-in-ask-hakken-2026-12-12.md`).

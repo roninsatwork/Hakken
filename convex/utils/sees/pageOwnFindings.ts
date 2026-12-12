@@ -7,6 +7,7 @@ import { GOOGLE_ANALYTICS_OWN } from "./own/googleAnalytics";
 import { INSIGHTS_OWN } from "./own/insights";
 import { KEYWORD_RESEARCH_OWN } from "./own/keywordResearch";
 import { SEARCH_CONSOLE_OWN } from "./own/searchConsole";
+import { READING_ROOM_OWN } from "./own/readingRoom";
 import type { OwnFound, Row } from "./own/shared";
 import { VISIBILITY_OWN } from "./own/visibility";
 
@@ -32,4 +33,5 @@ export const OWN_FINDINGS: Readonly<Record<string, { general: boolean; find: (da
   ...BRAND_RADAR_OWN,
   ...KEYWORD_RESEARCH_OWN,
   ...INSIGHTS_OWN,
+  ...READING_ROOM_OWN,
 };

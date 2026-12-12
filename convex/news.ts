@@ -44,8 +44,6 @@ const itemValidator = v.object({
   sourceName: v.string(),
   title: v.string(),
   summary: v.string(),
-  /** "What this means for you"; empty when none was written. */
-  meaning: v.string(),
   url: v.string(),
   publishedAt: v.number(),
   /** A Google update's rollout, for its line; null for any other item. */
@@ -71,20 +69,25 @@ const adminItemValidator = v.object({
   leadUntil: v.union(v.number(), v.null()),
 });
 
-/** An item in the reader's language: on the News page, and in the Weekly News Digest (`outboxTemplates.ts`). */
+/**
+ * An item in the reader's language: on the News page, and in the Weekly News Digest (`outboxTemplates.ts`). Never "What it
+ * means for you": the eye writes that for the reader's own website when it's pressed on the story's page
+ * (advice-in-ask-hakken-2026-12-12.md, question 5).
+ */
 export async function readerItem(ctx: QueryCtx, row: Doc<"newsItems">, language: string) {
-  let words = { title: row.titleEn, summary: row.summaryEn, meaning: row.meaningEn };
+  let words = { title: row.titleEn, summary: row.summaryEn };
   let facts: ReturnType<typeof updateFacts> | null = null;
   if (row.googleUpdateId) {
     const update = await ctx.db.get(row.googleUpdateId);
     if (update) {
-      const { title, description, meaning } = await updateInLanguage(ctx, update, language);
-      words = { title, summary: description, meaning };
+      const { title, description } = await updateInLanguage(ctx, update, language);
+      words = { title, summary: description };
       facts = updateFacts(update);
     }
   } else {
-    const translated = await readerFields(ctx, "newsItems", row._id, words, language);
-    words = { title: translated.title, summary: translated.summary, meaning: translated.meaning };
+    // Read with the words the Translator keeps for it, its old "meaning" among them, so each translation still matches.
+    const translated = await readerFields(ctx, "newsItems", row._id, { ...words, meaning: row.meaningEn }, language);
+    words = { title: translated.title, summary: translated.summary };
   }
   return { _id: row._id, kind: row.kind, sourceName: row.sourceName, ...words, url: row.url, publishedAt: row.publishedAt, update: facts };
 }

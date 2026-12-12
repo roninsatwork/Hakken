@@ -15,7 +15,7 @@ import { readRepoFile, relativePath, repoRoot, walkFiles } from './test/driftUti
 
 const ALLOWLIST = 'scripts/insights-limits-allowlist.json';
 /** Entries the frozen list held the day it came in. Lower it when entries come off; never raise it. */
-const FROZEN_MOST = 233;
+const FROZEN_MOST = 183;
 
 /** Insights' code: Topical Maps, Topics Compared, key topics, the SEO Report, the Insights team and the eye's findings. */
 const INSIGHTS_CODE = [

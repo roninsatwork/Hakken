@@ -1,5 +1,6 @@
 import { defineTable } from "convex/server";
 import { findingValidator } from "./utils/sees/findingValidator";
+import { seesAdviceValidator } from "./utils/sees/advice";
 import { seesStageRowValidator } from "./utils/sees/stages";
 import { v } from "convex/values";
 import { factValidator } from "./utils/insightFacts";
@@ -439,6 +440,11 @@ export const insightsTables = {
      * kept so the page can join the eval set (sees-every-page-plan-2026-10-31.md, phase 1).
      */
     pageData: v.optional(v.any()),
+    /**
+     * Advice the eye wrote when pressed, on a key topic, the whole website or a page to write or improve
+     * (advice-in-ask-hakken-2026-12-12.md). Shown in the panel in place of the usual words.
+     */
+    advice: v.optional(seesAdviceValidator),
   })
     .index("by_hold_key_user", ["companyWebsiteId", "key", "askedBy"]),
 

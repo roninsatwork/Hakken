@@ -197,7 +197,7 @@ describe("a canvas publish", () => {
 describe("the end of a turn", () => {
   test("new screen lines need a fresh read first, and Anthony is told once if the turn ends without one", async () => {
     const { run, home } = setUp();
-    saveSession(home, "s1", { ...loadSession(home, "s1"), keys: ["keywordResearch.verdicts.NONE", "searchConsole.lowCtr.title", "gone.key"] });
+    saveSession(home, "s1", { ...loadSession(home, "s1"), keys: ["keywordResearch.description", "searchConsole.lowCtr.title", "gone.key"] });
     const stop = (active) => run({ hook_event_name: "Stop", stop_hook_active: active });
 
     const blocked = await stop(false);
@@ -228,8 +228,8 @@ describe("the end of a turn", () => {
 
   test("a line the reader read is let through", async () => {
     const { run, home } = setUp();
-    const words = JSON.parse(readFileSync(path.join(ROOT, "messages/en.json"), "utf8")).keywordResearch.verdicts.NONE;
-    saveSession(home, "s1", { ...loadSession(home, "s1"), keys: ["keywordResearch.verdicts.NONE"] });
+    const words = JSON.parse(readFileSync(path.join(ROOT, "messages/en.json"), "utf8")).keywordResearch.description;
+    saveSession(home, "s1", { ...loadSession(home, "s1"), keys: ["keywordResearch.description"] });
     saveReads({ lines: { [fingerprint(words)]: { faults: [], at: "2026-11-21" } } }, home);
     expect(await run({ hook_event_name: "Stop", stop_hook_active: false })).toBeNull();
   });

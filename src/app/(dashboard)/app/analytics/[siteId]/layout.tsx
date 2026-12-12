@@ -127,7 +127,7 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
             <AnalyticsMenu siteId={siteId} />
           </aside>
           <section className="flex min-w-0 flex-col gap-3">
-            <SeesStandIn section="googleAnalytics" siteId={siteId} off={state === "NOT_CONNECTED" || page === "trackingHealth"} />
+            <SeesStandIn section="googleAnalytics" siteId={siteId} off={state === "NOT_CONNECTED"} />
             <PeriodDays siteId={siteId} newestDay={connection?.newestDay ?? null}>{children}</PeriodDays>
           </section>
         </div>
@@ -136,7 +136,10 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
   );
 }
 
-/** The pages about the connection itself. They read none of the top menus, and Tracking health has no eye (Anthony, 2026-11-03). */
+/**
+ * The pages about the connection itself. They read none of the top menus. Tracking health has its eye again since
+ * 12 December 2026, to say what to do about a check (advice-in-ask-hakken-2026-12-12.md); Connection still has none.
+ */
 const SETTINGS_PAGES: ReadonlySet<AnalyticsPageId> = new Set(["trackingHealth", "connection"]);
 
 /** The pages that keep days of their own rather than the menu's: the live minutes, tracking health's checks, the connection. */

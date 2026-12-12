@@ -1,6 +1,17 @@
 import type { SeesScreen } from "../screens";
 import { CONVERSIONS_AS_TIMES, NO_MONEY } from "./never";
 
+/**
+ * What Tracking health and a check's own page never talk about: money, the website's figures moving as news, a check with no
+ * effect as figures being wrong, and the tracking as sound past what the weekly checks found.
+ */
+const TRACKING_HEALTH_NEVER = [
+  ...NO_MONEY,
+  "the website's visits or conversions going up or down as news: these pages say whether the figures are counted properly, not how the website did. A sudden drop is said as a sign the tracking may have broken",
+  "a check that's No effect as figures being wrong: visits from other websites are left out of them, and no page shows value",
+  "a check as fixed, or the tracking as sound, past what the checks found: they run once a week",
+];
+
 /** Google Analytics' pages in the eye's screen list (`screens.ts`), by key. */
 export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   // Google Analytics.
@@ -222,6 +233,26 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "asking the reader to sort or group pages: that is done for them",
     ],
   },
-  // The websites list and Tracking health carry no eye (Anthony, 2026-11-03: "We dont need the eye on non website data
-  // related pages"), so neither has an entry here.,
+  // Tracking health and a check's own page have an eye again since 12 December 2026: the fixed "How it gets fixed" line came off
+  // a check's page, and the eye says what to do when pressed (advice-in-ask-hakken-2026-12-12.md). Their figures are built by
+  // `eyeData/googleAnalyticsTrackingHealth.ts`. The websites list still carries none (Anthony, 2026-11-03: "We dont need the
+  // eye on non website data related pages").
+  "googleAnalytics.trackingHealth": {
+    about: "Tracking health: the weekly checks on whether Google Analytics counts this website properly. Each check's result is Not right, when some figures are out; No effect, when it found something that changes no figure the reader sees, as visits from other websites are left out and no page shows value; or All good. The checks run once a week on the figures already saved: nothing here is asked of Google, and nothing is for the dates chosen",
+    parts: [
+      "a line on how things stand: a day with no visits first, as it stops every figure, else how many checks are not right",
+      "the four boxes, one for each kind of figure, each saying how far it can be trusted: visits (counted every day, stopped or dropped), where visitors came from (how many in 100 visits Google knows), events (how many of those counted have happened) and pages (each counted once a visit, or too often). Pressing a box narrows the table to its checks",
+      "the table: every check with its result, what it found and what it affects, those not right first. Each check opens its own page",
+    ],
+    never: TRACKING_HEALTH_NEVER,
+  },
+  "googleAnalytics.trackingHealthCheck": {
+    about: "one Tracking health check's own page: what the weekly check found, why it matters and what it affects, then what it names. Its result is Not right, when some figures are out; No effect, when it changes no figure the reader sees; or All good. The check runs once a week on the figures already saved: nothing here is asked of Google",
+    parts: [
+      "the title: the check's name, what it checks and when it last ran, with its result",
+      "what it found, why it matters and what it affects",
+      "what it names, when it isn't all good: its events, each with the times it happened in the last 30 days; its addresses, with their visits or events in the last 30 days where the check counts them; or the few pages Google counts most often in one visit. On a check about events, a button to choose which events count, for whoever can change the connection",
+    ],
+    never: TRACKING_HEALTH_NEVER,
+  },
 };

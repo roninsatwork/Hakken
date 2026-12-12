@@ -39,7 +39,7 @@ function at(pathname: string, search: string, queries: Record<string, unknown>) 
 describe("the site audit redo", () => {
   afterEach(() => cleanup());
 
-  it("a problem's page gives each insecure link a row, with the address to use instead", async () => {
+  it("a problem's page gives each insecure link a row, and says what the problem is but not what to do (12 December 2026)", async () => {
     at("/app/sites/site_1/audit/problem", "check=https_to_http_links", {
       "siteCrawlDetail:crawlProblemPages": {
         rows: [
@@ -53,9 +53,11 @@ describe("the site audit redo", () => {
     await screen.findByText("http://web.dev/");
     const table = screen.getByRole("columnheader", { name: /^Link/ }).closest("table") as HTMLElement;
     expect(within(table).getAllByRole("row").slice(1)).toHaveLength(3);
-    expect(screen.getByText("https://web.dev/")).toBeInTheDocument();
-    // What it means and what to do, in the problem's own words, and no Answered column.
-    expect(screen.getByText(/^These pages have links that start with http, not https/)).toBeInTheDocument();
+    // The address to change each to is the eye's advice, when it's pressed, never a column here.
+    expect(screen.queryByText("https://web.dev/")).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: "Change to" })).not.toBeInTheDocument();
+    // What it means, in the problem's own words, with nothing to do, and no Answered column.
+    expect(screen.getByText("These pages have links that start with http, not https. People who click one may be told the page isn't secure.")).toBeInTheDocument();
     expect(screen.queryByText("Answered")).not.toBeInTheDocument();
   });
 

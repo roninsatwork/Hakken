@@ -10,7 +10,6 @@ figures
   figure: Your page →
   figure: In your plan →
 chart-card: Your place on Google
-settings-card: What to change
 chart-card: Links for this page
 settings-card: Is this right?
   select: Your page for it

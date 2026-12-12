@@ -53,7 +53,6 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
       "the four boxes: topics, topics it ranks in, topics it covers best and pages that rank",
       "the map: each topic group and how much of it the website covers against the best tracked website",
       "the topics it misses: the searches a month it has no page ranking for",
-      "What to do: the headings of the steps for every page (`whatToDo`), where there are any. Advice never goes against them",
     ],
     never: TOPICS_NEVER,
   },
@@ -70,7 +69,6 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
     about: "one group of topics on a website's topic map: each topic in it, its share of the keywords and who leads",
     parts: [
       "the group's topics: its share of each one's keywords, the leader's share and the searches it misses",
-      "What to do: the headings of the group's steps (`whatToDo`), where there are any. Advice never goes against them, such as asking for a new page where a step names one to change",
     ],
     never: TOPICS_NEVER,
   },
@@ -100,12 +98,12 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
   "insights.mapPage": {
     writer: "INSIGHTS_TOPICAL_AUTHORITY",
     source: "market",
-    about: "one page on a key topic's map: whether the website has it, needs to improve it or needs to write it, why it's there, the searches it's for, its place on Google, its month in the plan, its links and what it needs",
+    about: "one page on a key topic's map: whether the website has it, needs to improve it or needs to write it, why it's there, the searches it's for, its place on Google, its month in the plan and its links",
     parts: [
       "the four boxes: searches a month, searches the website shows for or its place, its page or closest page or the page it sends readers to, and its month in the plan",
-      "for a page to improve, its place on Google month by month and what to change",
+      "for a page to improve, its place on Google month by month",
       "the links it should get from the map's other pages and give to them, with the words for each and whether the website has it",
-      "why it's on the map, what a page to write needs, and whether a person set the page it has",
+      "why it's on the map, and whether a person set the page it has",
       "the searches it's for: each one's searches a month and the website's average place on Google over the last 3 months",
     ],
     never: [...MAPS_NEVER, "a search that isn't in the page's list"],

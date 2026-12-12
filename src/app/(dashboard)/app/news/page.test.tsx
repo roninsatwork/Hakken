@@ -1,6 +1,7 @@
-import { fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePaginatedQuery, useQuery } from "convex/react";
+import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
+import { openHakkenSees } from "@/src/test/openHakkenSees";
 
 import { answerQueries } from "@/src/test/siteViewFixtures";
 import NewsPage from "./page";
@@ -26,12 +27,12 @@ const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
 
 const LEAD = {
   _id: "item_update", kind: "GOOGLE_UPDATE", sourceName: "Google", title: "September 2026 spam update",
-  summary: "Google is rolling out a spam update.", meaning: "Wait for it to finish before changing pages.",
+  summary: "Google is rolling out a spam update.",
   url: "https://status.search.google.com/2", publishedAt: at("2026-09-24"),
   update: { startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
 };
 const plain = (id: string, title: string, day: string, kind = "WEBSITE") => ({
-  _id: id, kind, sourceName: "Search Engine Land", title, summary: `${title}, in short.`, meaning: "", url: `https://example.com/${id}`, publishedAt: at(day), update: null,
+  _id: id, kind, sourceName: "Search Engine Land", title, summary: `${title}, in short.`, url: `https://example.com/${id}`, publishedAt: at(day), update: null,
 });
 const FEED = [
   LEAD,
@@ -43,7 +44,7 @@ const FEED = [
 const ARTICLE = { _id: "article_1", title: "How is traffic worked out?", excerpt: "Traffic is an estimate.", words: 400, topic: "TRAFFIC", publishedAt: at("2026-09-30"), updatedAt: at("2026-09-30") };
 const HELPFUL = {
   _id: "helpful_1", url: "https://ahrefs.com/blog/link-building/", title: "Link building for SEO", publication: "Ahrefs", author: null, publishedOn: null,
-  language: "en", topic: "BACKLINKS", words: 3000, addedAt: at("2026-09-27"), summary: "How sites earn links.", meaning: null,
+  language: "en", topic: "BACKLINKS", words: 3000, addedAt: at("2026-09-27"), summary: "How sites earn links.",
 };
 const UPDATES = [
   { _id: "update_1", title: "September 2026 spam update", itemId: "item_update", startedOn: "2026-09-24", finishedOn: null, expectedDays: 14, comingIn: null },
@@ -85,7 +86,7 @@ describe("News", () => {
     vi.useRealTimers();
   });
 
-  it("leads with one story, its rollout and what it means, beside the last Google updates", () => {
+  it("leads with one story and its rollout, beside the last Google updates", () => {
     render(<NewsPage />);
 
     const lead = screen.getByRole("region", { name: "news.front.leadLabel" });
@@ -93,7 +94,8 @@ describe("News", () => {
     expect(within(headline).getByRole("link", { name: "September 2026 spam update" })).toHaveAttribute("href", "/app/news/item_update");
     expect(within(lead).getByText("Google is rolling out a spam update.")).toBeInTheDocument();
     expect(within(lead).getByText("news.rollout.rollingOut")).toBeInTheDocument();
-    expect(within(lead).getByText("Wait for it to finish before changing pages.")).toBeInTheDocument();
+    // No "What it means for you": the eye on the story's page writes it for the reader's own website (12 December 2026).
+    expect(lead.textContent).not.toMatch(/meaning/i);
     expect(within(lead).getByRole("link", { name: /news\.story\.readGoogle/ })).toHaveAttribute("href", LEAD.url);
     expect(within(lead).getByRole("link", { name: "news.story.askHakken" }).getAttribute("href")).toMatch(/^\/app\/assistant\?ask=/);
 
@@ -149,7 +151,7 @@ describe("News", () => {
   // One lead story, pinned from News, Knowledge or Helpful content (insights-helpful-content-plan.md, IH11).
   it("leads with a pinned Knowledge or Helpful content article as it leads its own page, and does not list it again", () => {
     vi.mocked(useQuery).mockImplementation(answerQueries({
-      "news:getFrontPage": { lead: { source: "HELPFUL", article: { ...HELPFUL, meaning: "Earn links worth having." } }, weekCount: 24 },
+      "news:getFrontPage": { lead: { source: "HELPFUL", article: HELPFUL }, weekCount: 24 },
       "googleUpdates:listLatestGoogleUpdates": UPDATES,
       "knowledgeArticles:listPublishedSince": [ARTICLE],
       "libraryArticles:listForReadersSince": [HELPFUL],
@@ -159,7 +161,7 @@ describe("News", () => {
 
     const lead = screen.getByRole("region", { name: "news.front.leadLabel" });
     expect(within(within(lead).getByRole("heading", { level: 2 })).getByRole("link", { name: "Link building for SEO" })).toHaveAttribute("href", "/app/helpful-content/helpful_1");
-    expect(within(lead).getByText("Earn links worth having.")).toBeInTheDocument();
+    expect(within(lead).getByText("How sites earn links.")).toBeInTheDocument();
     expect(within(lead).getByRole("link", { name: /learn\.helpful\.readOn/ })).toHaveAttribute("href", HELPFUL.url);
     expect(screen.getAllByRole("link", { name: "Link building for SEO" })).toHaveLength(1);
     unmount();
@@ -221,12 +223,35 @@ describe("News", () => {
     const { unmount } = render(<NewsStoryPage />);
 
     expect(screen.getByRole("heading", { level: 1, name: /September 2026 spam update/ })).toBeInTheDocument();
-    expect(screen.getByText("Wait for it to finish before changing pages.")).toBeInTheDocument();
+    expect(screen.getByText("Google is rolling out a spam update.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/meaning/i);
     expect(screen.getByRole("link", { name: /news\.story\.back/ })).toHaveAttribute("href", "/app/news");
     unmount();
 
     vi.mocked(useQuery).mockImplementation(answerQueries({ "news:getNewsItem": null, "learnMenu:getLearnMenuCounts": COUNTS }));
     render(<NewsStoryPage />);
     expect(screen.getAllByText("news.story.notFoundTitle").length).toBeGreaterThan(0);
+  });
+
+  it("has an eye on a story's page that writes what it means for the company's own website when pressed (12 December 2026)", async () => {
+    nav.pathname = "/app/news/item_update";
+    const pressed = vi.fn(async () => ({ key: "k", status: "WRITTEN" }));
+    vi.mocked(useMutation).mockImplementation((() => pressed) as never);
+    vi.mocked(useQuery).mockImplementation(answerQueries({
+      "learnMenu:getLearnMenuCounts": COUNTS,
+      "news:getNewsItem": LEAD,
+      "sites:listPickerHolds": [{ siteId: "site_1", host: "ours.test", relationship: "OWNED" }],
+      "seesAsk:seesAnswer": { status: "WRITTEN", says: [], steps: [], role: "INSIGHTS_HEAD_OF_STRATEGY", writtenAt: 1, advice: { kind: "MEANING", paragraphs: ["Leave your pages as they are until it ends."] } },
+    }));
+    render(<NewsStoryPage />);
+    await openHakkenSees();
+    const advice = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-part="sees-advice"]');
+      if (!found) throw new Error("No advice in the eye's panel yet.");
+      return found;
+    });
+    expect(advice.textContent).toBe("Leave your pages as they are until it ends.");
+    expect(within(document.querySelector('[data-part="sees-panel"]') as HTMLElement).getByText("ui.hakkenSees.advice.meaning")).toBeInTheDocument();
+    expect(pressed).toHaveBeenCalledWith(expect.objectContaining({ siteId: "site_1", screen: "readingRoom.story", path: "/app/news/item_update" }));
   });
 });

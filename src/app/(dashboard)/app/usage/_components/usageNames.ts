@@ -63,6 +63,7 @@ export const OWN_SCREEN_NAMES: readonly string[] = [
   "clarity.page", "bing.keyword", "bing.page", "dashboard.home",
   "googleAnalytics.event", "googleAnalytics.channelsPage", "googleAnalytics.channelPage", "googleAnalytics.channel",
   "googleAnalytics.landing", "googleAnalytics.landingPage", "googleAnalytics.page", "googleAnalytics.conversionPages",
+  "googleAnalytics.trackingHealthCheck",
   "insights.thisWeek", "insights.yourMonth", "insights.report", "insights.finding", "insights.enquiriesSource",
   "insights.cannibalisationGroup", "insights.leaderboards", "insights.leaderboard", "insights.pageReview",
   "insights.trackRecord", "insights.findingsSection", "insights.strategyService",
@@ -70,7 +71,7 @@ export const OWN_SCREEN_NAMES: readonly string[] = [
   "visibility.keywords", "visibility.keywordRecord", "visibility.keywordsBandsMoved",
   "visibility.pageRecord", "visibility.competitors", "visibility.competitorsRival", "visibility.competitorsWebsite", "visibility.aiShare",
   "visibility.reviews", "visibility.audit", "visibility.backlinksDomain", "visibility.backlinksLink",
-  "visibility.business", "visibility.question", "visibility.website",
+  "visibility.business", "visibility.question", "visibility.website", "visibility.review",
 ];
 
 /**

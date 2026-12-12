@@ -213,6 +213,28 @@ export const topicalMapTables = {
   })
     .index("by_build_group", ["buildId", "groupKey"]),
 
+  /**
+   * Jev's word on each search a key topic's map might take: is it for the business's work in that key topic? Asked before the
+   * specialist is given its searches, and read again by a later map of the same website, so a search is asked about once
+   * while its map is kept. `covers` is what the key topic took in when asked: a change to it asks again.
+   */
+  insightMapFits: defineTable({
+    buildId: v.id("insightMapBuilds"),
+    companyWebsiteId: v.id("companyWebsites"),
+    groupKey: v.string(),
+    covers: v.string(),
+    /** The question's words and what the business does, as asked, made short: a change to either asks again. */
+    asked: v.string(),
+    search: v.string(),
+    /** False where Jev was sure enough it isn't, true where it is, absent where it wasn't sure and the search was kept. */
+    fits: v.optional(v.boolean()),
+    /** How likely a yes was, 0 to 1. */
+    likely: v.optional(v.number()),
+    at: v.number(),
+  })
+    .index("by_build_group", ["buildId", "groupKey"])
+    .index("by_hold_group_search", ["companyWebsiteId", "groupKey", "search"]),
+
   /** The pages a month a person chose for a website's plan: 2, 4, 6 or 8. Kept for every later map. */
   insightMapPace: defineTable({
     companyId: v.id("companies"),

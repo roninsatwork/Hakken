@@ -146,9 +146,8 @@ export default function SiteAuditProblemPage() {
     ? [
       pageColumn,
       { key: "link", header: t("columns.link"), sortable: true, className: CUT_COLUMN.second, cell: (row) => words(row.link ?? "–") },
-      check === "broken_links"
-        ? { key: "answer", header: t("columns.answer"), cell: (row) => words(row.link ? answer(row.linkCode) : "–", false) }
-        : { key: "changeTo", header: t("columns.changeTo"), className: "max-w-0", cell: (row) => <span className="block truncate font-mono text-[12px] text-foreground" title={row.link?.replace(/^http:/i, "https:")}>{row.link ? row.link.replace(/^http:/i, "https:") : "–"}</span> },
+      // The address to change an insecure link to is advice, written by the eye when it's pressed (12 December 2026).
+      ...(check === "broken_links" ? [{ key: "answer", header: t("columns.answer"), cell: (row: Row) => words(row.link ? answer(row.linkCode) : "–", false) }] : []),
     ]
     : [
       pageColumn,

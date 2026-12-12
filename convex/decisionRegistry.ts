@@ -808,50 +808,6 @@ export const DECISIONS: readonly DecisionDefinition[] = [
     describeAction: (answer) => (answer.kind === "pick-one" && answer.choice === FITS_NONE ? "left a group of keywords out of the report, as it fits none of the website's key topics" : null),
   },
   {
-    // What to do's pages (topical-authority-points-plan-2026-12-09.md, step 2): the writer asked a shop for pages it has.
-    key: "insights.topic-page",
-    name: "Which page is for this topic?",
-    copyKey: "insightsTopicPage",
-    usedIn: "seo",
-    // It picks the page a monthly report's advice names. Nothing is sent, charged or refused on it.
-    stakes: "LOW",
-    defaultMode: "OFF",
-    takesOptions: true,
-    question: {
-      type: "choice",
-      instructions: {
-        task: "Pick the page of the business's own website that people typing these searches into Google should land on.",
-        context: "`business.address` is the website and `business.does` says what it sells. `searches` are searches people type that mean much the same thing, the most typed first. Each answer that starts with / is a page of the website, with its title where known.",
-        guidance:
-          "Pick the page that sells the thing or the work searched for, whatever words it uses for it: a page may have another name for the same thing. Where no page is for exactly that, pick the page for the range or the service it is part of. Where two pages would do, pick the one for this thing and not for something wider. A page for another kind of thing is wrong even where it shares words, such as cupboard handles for door handles, or one finish or make for a search that names another.",
-      },
-      criteria: {
-        "new-page": "The business sells this thing or does this work, and none of the pages is for it or for the range or service it is part of.",
-        "not-sold": "The searches are for another company, shop or person by name, or for something this business doesn't sell or do.",
-        other: "There is not enough here to tell.",
-      },
-    },
-    describeAction: () => null,
-  },
-  {
-    key: "insights.topic-search",
-    name: "Does this search belong on this page?",
-    copyKey: "insightsTopicSearch",
-    usedIn: "seo",
-    stakes: "LOW",
-    defaultMode: "OFF",
-    question: {
-      type: "noul",
-      instructions: {
-        task: "Decide whether someone typing `search` into Google would find what they want on `page`.",
-        context: "`business.address` is a website and `business.does` says what it sells. `page` is one of its pages, by its address and its title where known. `search` is what someone typed.",
-        yes: "The page is for the thing or the work they want, or for the range or service it is part of.",
-        no: "They want another kind of thing, another finish or make than the page is for, or another company, shop or person by name.",
-      },
-    },
-    describeAction: (answer) => (answer.kind === "yes-no" && !answer.yes ? "left a search out of a What to do step" : null),
-  },
-  {
     // What to do's checks on a whole page (`utils/topicPageChecks.ts`): what a tracked website's page has and the website's own
     // plainly hasn't. In 294 answers marked by hand on 10 December 2026, nothing Jev called missing was there.
     key: "insights.page-check",
@@ -863,6 +819,28 @@ export const DECISIONS: readonly DecisionDefinition[] = [
     takesQuestion: true,
     question: { type: "noul", instructions: { question: "Does `text` have what a page like it should have?", guidance: "Each call brings its own check in place of this one." } },
     describeAction: () => null,
+  },
+  {
+    // A full topical map's searches (topical-maps-full-map-plan-2026-12-11.md, "The cleaning"; Anthony, 12 December 2026:
+    // "Yes, build it"). Keyword ideas for "ai" and "branding" brought "gimi ai", "rayban branding", "shopify stock" and
+    // "graphic design jobs london", which no code rule can tell from a buyer's search. A no leaves the search off the map.
+    key: "insights.map-search",
+    name: "Is this search for the business's work?",
+    copyKey: "insightsMapSearch",
+    usedIn: "seo",
+    // It leaves a search out of what the specialist maps. Nothing is sent, charged or refused on it.
+    stakes: "LOW",
+    defaultMode: "OFF",
+    question: {
+      type: "noul",
+      instructions: {
+        task: "Decide whether someone typing `search` into Google could want a page on `business.address` about `topic`.",
+        context: "`business.address` is a website and `business.does` says what it does. `topic.name` is one of the things it sells, and `topic.covers` says what that takes in. `search` is what someone typed.",
+        yes: "They want the work or the thing the business sells under `topic`, or to learn about it, compare it or price it, so a page that sells it or a guide to it would help them.",
+        no: "They want another company, product, shop or person by name, spelt right or not, a job, a free tool to do it themselves, a share price, whether a website is down, or something the business doesn't sell.",
+      },
+    },
+    describeAction: (answer) => (answer.kind === "yes-no" && !answer.yes ? "left a search off a topical map" : null),
   },
   // What Hakken sees (sees-findings-in-code-plan-2026-10-31.md, phases 2, 4 and 5; Anthony: "Ok let's make a plan
   // here, as you suggested and with jev"). Code finds; these are the common-sense calls in between. Each acts on

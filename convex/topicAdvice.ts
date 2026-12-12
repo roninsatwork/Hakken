@@ -1,27 +1,24 @@
-import { v, type Infer } from "convex/values";
+import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internal } from "./_generated/api";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { calculateModelCostUsd } from "./aiCostService";
 import { holdProfileOf } from "./holdProfiles";
-import { KNOWLEDGE_LIST_MAX } from "./knowledgeList";
-import { beginStep, TOPICS_ROLE } from "./topicMap";
-import { pageCheckValidator, pageSaidValidator, stepAnswerKindValidator, topicFitValidator, topicOwnValidator, writtenStepValidator } from "./topicMapSchema";
-import { closeRoleRun } from "./roleRuns";
+import { TOPICS_ROLE } from "./topicMap";
+import { topicFitValidator, topicOwnValidator, writtenStepValidator } from "./topicMapSchema";
 import { buildTopics } from "./topicReads";
 import { insightsOn } from "./topicResults";
 import { appError } from "./utils/appError";
 import { addressOf } from "./utils/pageAddresses";
-import { missedSearches, type GroupFacts } from "./utils/topicGroupAdvice";
+import type { GroupFacts } from "./utils/topicGroupAdvice";
 import { keyTopicsOf } from "./keyTopics";
 import { GROUPS_ADVISED, OTHER_GROUP, WHOLE_WEBSITE } from "./utils/topicCounts";
 import { bareHost } from "./utils/topicMapBatches";
-import { readBudget } from "./utils/topicPages";
 import { stepTopics } from "./utils/topicSteps";
 
 /**
- * Reads and saves for each group's What to do (`topicAdviceRun.ts`), after the build has sorted its topics
- * (`topicMapRun.ts`). A topic's brief went with its page on 9 December 2026.
+ * Reads and saves for a key topic's What to do, written by Ask Hakken only when someone presses the eye (`topicTeamAdvice.ts`,
+ * `seesAdviceActions.ts`; advice-in-ask-hakken-2026-12-12.md), and the groups the monthly build saves a part of a shop's website
+ * for (`topicMapRun.ts`). A topic's brief went with its page on 9 December 2026.
  */
 
 /** A group's topics in the business, as its What to do reads them: your website's figures first. */
@@ -57,7 +54,7 @@ const groupFactsValidator = v.object({
   })),
 });
 
-/** The website's own row among its groups' What to do: what most pages lack, the pages gone and the waits so far. */
+/** The website's own row among its groups' What to do: the whole website's steps, and the pages found gone. */
 const wholeRow = async (ctx: Pick<QueryCtx, "db">, buildId: Id<"insightTopicBuilds">) =>
   await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", buildId).eq("groupKey", WHOLE_WEBSITE)).first();
 
@@ -88,13 +85,13 @@ export const groupAdviceStateInternal = internalQuery({
 });
 
 /**
- * What the steps need beside the topics: what the business does, the pages found gone and the waits so far, with each website's
+ * What the steps need beside the topics: what the business does and the pages found gone, with each website's
  * name as its page is judged ("Ronins, digital growth agency") and how its addresses start, as Google last showed one.
  */
 export const stepInputsInternal = internalQuery({
   args: { buildId: v.id("insightTopicBuilds") },
   returns: v.union(v.null(), v.object({
-    does: v.string(), gone: v.array(v.string()), waits: v.number(),
+    does: v.string(), gone: v.array(v.string()),
     sites: v.array(v.object({ websiteId: v.id("websites"), host: v.string(), name: v.string(), origin: v.string() })),
   })),
   handler: async (ctx, args) => {
@@ -119,122 +116,7 @@ export const stepInputsInternal = internalQuery({
     }
     const whole = await wholeRow(ctx, args.buildId);
     const does = [profile?.businessDescription, profile?.sector ? `Sector: ${profile.sector}.` : "", profile?.marketLabel ? `Sells to: ${profile.marketLabel}.` : ""].filter(Boolean).join(" ");
-    return { does, gone: whole?.gone ?? [], waits: whole?.waits ?? 0, sites };
-  },
-});
-
-/** Keywords one query reads before the topics left wait for the next. A topic holds hundreds, and only one past this is read in part. */
-const MISSED_A_QUERY = 12_000;
-
-/** For each topic, the most searched keywords a tracked website ranks for and the company's own doesn't: as many as one query may read. */
-export const missedSearchesInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), topicKeys: v.array(v.string()) },
-  returns: v.object({ rows: v.array(v.object({ topicKey: v.string(), searches: v.array(v.string()) })), checked: v.number() }),
-  handler: async (ctx, args) => {
-    const rows: { topicKey: string; searches: string[] }[] = [];
-    const budget = readBudget();
-    let read = 0;
-    for (const topicKey of args.topicKeys) {
-      const held: Doc<"insightTopicKeywords">[] = [];
-      let whole = true;
-      for await (const row of ctx.db.query("insightTopicKeywords").withIndex("by_build_topic", (q) => q.eq("buildId", args.buildId).eq("topicKey", topicKey))) {
-        if (budget.spent() || read >= MISSED_A_QUERY) { whole = false; break; }
-        held.push(row);
-        budget.add(row);
-        read += 1;
-      }
-      // Cut short, it's read again from its start by the next query, unless it was the only one here.
-      if (!whole && rows.length) break;
-      rows.push({ topicKey, searches: missedSearches(held) });
-    }
-    return { rows, checked: rows.length };
-  },
-});
-
-const answerValidator = v.object({ kind: stepAnswerKindValidator, key: v.string(), said: v.optional(pageSaidValidator), yes: v.optional(v.array(v.object({ key: v.string(), value: v.number() }))) });
-export type StepAnswer = Infer<typeof answerValidator>;
-const ANSWERS_A_PAGE = 1_000;
-
-/** Jev's answers so far for a build's What to do, a page at a time. */
-export const stepAnswersInternal = internalQuery({
-  args: { buildId: v.id("insightTopicBuilds"), cursor: v.union(v.null(), v.string()) },
-  returns: v.object({ rows: v.array(answerValidator), cursor: v.string(), done: v.boolean() }),
-  handler: async (ctx, args) => {
-    const page = await ctx.db.query("insightStepAnswers").withIndex("by_build", (q) => q.eq("buildId", args.buildId)).paginate({ cursor: args.cursor, numItems: ANSWERS_A_PAGE });
-    return { rows: page.page.map(({ kind, key, said, yes }) => ({ kind, key, ...(said ? { said } : {}), ...(yes ? { yes } : {}) })), cursor: page.continueCursor, done: page.isDone };
-  },
-});
-
-export const saveStepAnswersInternal = internalMutation({
-  args: { buildId: v.id("insightTopicBuilds"), answers: v.array(answerValidator) },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    for (const answer of args.answers) {
-      const held = await ctx.db.query("insightStepAnswers").withIndex("by_build", (q) => q.eq("buildId", args.buildId).eq("kind", answer.kind).eq("key", answer.key)).first();
-      if (!held) await ctx.db.insert("insightStepAnswers", { buildId: args.buildId, ...answer });
-    }
-    return null;
-  },
-});
-
-/** Links to one page read, at most: past it the websites counted are those among the strongest. */
-const PAGE_LINKS_READ = 500;
-/** Links one query reads before the pages left wait for the next. */
-const LINKS_A_QUERY = 10_000;
-
-/**
- * How many other websites link to each page now, from Visibility's links: one lost or broken isn't counted. Null for every page
- * where no links have been collected for the website, as that isn't the same as none. As many pages as one query may read.
- */
-export const linksToPagesInternal = internalQuery({
-  args: { websiteId: v.id("websites"), pages: v.array(v.string()) },
-  returns: v.object({ rows: v.array(v.object({ page: v.string(), links: v.union(v.number(), v.null()) })), checked: v.number() }),
-  handler: async (ctx, args) => {
-    const budget = readBudget();
-    let read = 0;
-    const any = await ctx.db.query("siteBacklinks").withIndex("by_site_pass_rank", (q) => q.eq("websiteId", args.websiteId)).first();
-    const rows = [];
-    for (const page of args.pages) {
-      if (budget.spent() || read > LINKS_A_QUERY) break;
-      const from = new Set<string>();
-      const bare = page.replace(/\/+$/, "");
-      if (any) for (const pageTo of new Set([bare || "/", `${bare}/`])) for (const pass of ["ALL", "ONE_PER_DOMAIN"] as const) {
-        const links = await ctx.db.query("siteBacklinks").withIndex("by_site_pass_page_rank", (q) => q.eq("websiteId", args.websiteId).eq("pass", pass).eq("pageTo", pageTo)).order("desc").take(PAGE_LINKS_READ);
-        budget.add(links);
-        read += links.length;
-        for (const row of links) if (row.status !== "LOST" && !row.isBroken) from.add(row.domainFrom);
-      }
-      rows.push({ page, links: any ? from.size : null });
-    }
-    return { rows, checked: rows.length };
-  },
-});
-
-const checkedKindValidator = v.union(v.literal("SHOP"), v.literal("SERVICE"));
-
-/**
- * The checks made on a page, as last written, and whether the articles that teach the agents have changed since: `taught` names
- * the ones published now, with how long each is.
- */
-export const pageChecksInternal = internalQuery({
-  args: { kind: checkedKindValidator },
-  returns: v.object({ checks: v.union(v.null(), v.array(pageCheckValidator)), taught: v.string(), changed: v.boolean() }),
-  handler: async (ctx, args) => {
-    const articles = await ctx.db.query("knowledgeList").withIndex("by_teaches_agents", (q) => q.eq("teachesAgents", true)).take(KNOWLEDGE_LIST_MAX);
-    const taught = articles.filter((row) => row.status === "PUBLISHED").map((row) => `${row.knowledgeArticleId ?? row.libraryArticleId}:${row.words}`).sort().join(" ");
-    const held = await ctx.db.query("topicPageChecks").withIndex("by_kind", (q) => q.eq("kind", args.kind)).first();
-    return { checks: held?.checks ?? null, taught, changed: held?.taught !== taught };
-  },
-});
-
-export const savePageChecksInternal = internalMutation({
-  args: { kind: checkedKindValidator, checks: v.array(pageCheckValidator), taught: v.string() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const held = await ctx.db.query("topicPageChecks").withIndex("by_kind", (q) => q.eq("kind", args.kind)).first();
-    if (held) await ctx.db.patch(held._id, { checks: args.checks, taught: args.taught, at: Date.now() });
-    else await ctx.db.insert("topicPageChecks", { ...args, at: Date.now() });
-    return null;
+    return { does, gone: whole?.gone ?? [], sites };
   },
 });
 
@@ -265,7 +147,7 @@ export const saveGroupAdviceInternal = internalMutation({
 });
 
 /** What a key topic's What to do was written from. While it's the same, a change to another topic never has it written, or paid for, again. */
-const standingOf = (topic: { name: string; covers: string }) => `team:${topic.name.trim()}|${topic.covers.trim()}`;
+export const standingOf = (topic: { name: string; covers: string }) => `team:${topic.name.trim()}|${topic.covers.trim()}`;
 
 /**
  * The build's groups that are the website's key topics, which Ask Hakken writes What to do for, each with its steps where they're
@@ -364,45 +246,9 @@ export const spentBeforeInternal = internalQuery({
   },
 });
 
-/** Answers one website's What to do holds at most: 600 topics, their searches and every page read (`TOPICS_ASKED`). */
-const ANSWERS_CLEARED = 8_000;
-
 /**
- * What to do written again for a finished build whose groups have changed, in a run of its own: the same steps as the monthly
- * build's (`topicAdviceRun.adviseStep`), from the same saved figures. Which page each topic is for, and which searches belong on
- * it, don't turn on the group, so those answers are kept. What a page has is asked again, as the page or the checks may have
- * changed, and so is anything given up on. `fromSaved` keeps those too, to word the steps again after a change to the rules here
- * without paying for an answer twice. Null where Insights is off for the company or the specialist is.
- */
-export async function adviseAgain(ctx: MutationCtx, buildId: Id<"insightTopicBuilds">, fromSaved = false): Promise<Id<"agentRuns"> | null> {
-  const build = await ctx.db.get(buildId);
-  if (!build || build.status !== "DONE" || !(await insightsOn(ctx, build.companyId))) return null;
-  const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", TOPICS_ROLE)).first();
-  if (!agent || agent.isActive === false) return null;
-  if (build.advising) await closeRoleRun(ctx, { runId: build.advising, status: "SUCCESS", summary: "The topics were sorted again before this was done, so it's written for the new ones instead." });
-  if (!fromSaved) for (const answer of await ctx.db.query("insightStepAnswers").withIndex("by_build", (q) => q.eq("buildId", buildId)).take(ANSWERS_CLEARED)) {
-    if (answer.kind === "TEXT" || (!answer.said && !answer.yes)) await ctx.db.delete(answer._id);
-  }
-  // A part of a shop's website was the old group's, and the waits were the last writing's.
-  for (const row of await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", buildId)).take(GROUPS_ADVISED * 10)) {
-    if (row.section !== undefined || row.waits !== undefined) await ctx.db.patch(row._id, { section: undefined, waits: undefined });
-  }
-  const host = build.sites[0]?.host ?? "the website";
-  const now = Date.now();
-  const runId = await ctx.db.insert("agentRuns", {
-    agentId: agent._id, triggerType: "EVENT", objective: `Write What to do for ${host}'s topics as they're sorted now.`, title: `What to do again: ${host}`,
-    status: "RUNNING", companyId: build.companyId, startedAt: now, updatedAt: now,
-  });
-  await ctx.db.patch(buildId, { advising: runId });
-  await beginStep(ctx, buildId, "ADVISE");
-  await ctx.scheduler.runAfter(0, internal.topicAdviceRun.adviseStep, { buildId });
-  return runId;
-}
-
-/**
- * After a change to the key topics, the What to do of those that didn't change stays on its page. The rest wait for the next
- * monthly check: writing them again by itself is paid for, and it's paused until it follows the agreed brief (Anthony, 10 December
- * 2026; what-to-do-plan-2026-12-10.md, stage 2). `adviseAgain` is what it called.
+ * After a change to the key topics, the What to do of those that didn't change stays on its page. The rest are written when
+ * someone next presses the eye (advice-in-ask-hakken-2026-12-12.md): nothing writes them by itself.
  */
 export async function keepAdvice(ctx: MutationCtx, build: Doc<"insightTopicBuilds">): Promise<void> {
   const keyTopics = new Map((await keyTopicsOf(ctx, build.companyWebsiteId)).map((each) => [each.name.toLowerCase(), each]));
@@ -412,39 +258,6 @@ export async function keepAdvice(ctx: MutationCtx, build: Doc<"insightTopicBuild
     if (topic && held?.steps && held.standing === standingOf(topic)) await ctx.db.patch(held._id, { at: Date.now() });
   }
 }
-
-/** The same by hand: for a build sorted before What to do was written with each sort, or to word its steps again. */
-export const adviseAgainInternal = internalMutation({
-  args: { buildId: v.id("insightTopicBuilds"), fromSaved: v.optional(v.boolean()) },
-  returns: v.union(v.null(), v.id("agentRuns")),
-  handler: async (ctx, args) => await adviseAgain(ctx, args.buildId, args.fromSaved),
-});
-
-/**
- * The end of What to do written again: every group's saved at once, in place of what its row held for the groups before. False,
- * and nothing saved, where another sort has begun its own since.
- */
-export const finishAdviceInternal = internalMutation({
-  args: {
-    buildId: v.id("insightTopicBuilds"), runId: v.id("agentRuns"), status: v.union(v.literal("SUCCESS"), v.literal("FAILED")), summary: v.string(),
-    saves: v.array(v.object({ groupKey: v.string(), steps: v.optional(v.array(writtenStepValidator)), stand: v.optional(v.array(v.string())), stepsIn: v.optional(v.string()), standing: v.optional(v.string()), failed: v.optional(v.string()) })),
-  },
-  returns: v.boolean(),
-  handler: async (ctx, args) => {
-    const build = await ctx.db.get(args.buildId);
-    if (build?.advising !== args.runId) return false;
-    const at = Date.now();
-    for (const { groupKey, steps, stand, stepsIn, standing, failed } of args.saves) {
-      const held = await ctx.db.query("insightGroupAdvice").withIndex("by_build_group", (q) => q.eq("buildId", args.buildId).eq("groupKey", groupKey)).first();
-      const row = { steps, stand, stepsIn, standing, failed, draft: undefined, advice: undefined, faults: undefined, carriedFrom: undefined, at };
-      if (held) await ctx.db.patch(held._id, row);
-      else await ctx.db.insert("insightGroupAdvice", { buildId: args.buildId, groupKey, ...row });
-    }
-    await ctx.db.patch(args.buildId, { advising: undefined });
-    await closeRoleRun(ctx, { runId: args.runId, status: args.status, summary: args.summary });
-    return true;
-  },
-});
 
 /** Crawled pages read for their forwards at a time. */
 const CRAWL_PAGE = 500;

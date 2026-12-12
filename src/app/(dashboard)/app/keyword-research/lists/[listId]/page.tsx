@@ -30,9 +30,9 @@ import { formatNumber } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
-import { DifficultyCell, FigureCell, ResearchPositionCell, VerdictLabel } from "../../_components/ResearchCells";
+import { DifficultyCell, FigureCell, ResearchPositionCell } from "../../_components/ResearchCells";
 import { ResearchFrame } from "../../_components/ResearchFrame";
-import { VERDICTS, isIntent, keywordKey, pathOf, verdictRank, type Verdict } from "../../_components/researchWords";
+import { isIntent, keywordKey, pathOf } from "../../_components/researchWords";
 import { LISTS_HREF, listHref, lookupHref } from "../../_components/useLookup";
 import { ResearchSees, useResearchNames } from "../../_components/ResearchSees";
 import { listEye } from "@/convex/utils/sees/eyeData/keywordResearch";
@@ -41,26 +41,28 @@ import { researchListSees } from "@/convex/utils/sees/research";
 type List = NonNullable<FunctionReturnType<typeof api.keywordResearch.researchList>>;
 type Row = List["rows"][number];
 
-/** The most searched first, as it opens; a keyword A to Z; the easiest; the best position; the best answer. */
-const SORTS: SiteSortColumns<Row, "keyword" | "volume" | "difficulty" | "position" | "verdict"> = {
+/** The most searched first, as it opens; a keyword A to Z; the easiest; the best position. */
+const SORTS: SiteSortColumns<Row, "keyword" | "volume" | "difficulty" | "position"> = {
   keyword: { value: (row) => row.text.toLowerCase(), first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
   difficulty: { value: (row) => row.difficulty, first: "asc" },
   position: { value: (row) => row.position, first: "asc" },
-  verdict: { value: (row) => verdictRank(row.verdict), first: "asc" },
 };
 const textOf = (row: Row) => row.text.toLowerCase();
 const rowKey = (row: Row) => keywordKey(row.keyword, row.locationCode);
-/** Tracked, a tick list beside Worth it: each keyword is tracked or not. */
+/** Tracked, a tick list in the table's box: each keyword is tracked or not. */
 const TRACKED_CHOICES = ["tracked", "notTracked"] as const;
 const trackedOf = (row: Row) => (row.tracked ? "tracked" : "notTracked");
+/** Google's top three: a box counts the keywords where the website's page ranks below them. */
+const TOP_THREE = 3;
 
 /**
  * A list's own page (board List of keyword-research-four-pages-plan-2026-12-03.md, opened from Research lists): its
- * keywords with their figures, the page of the website Google showed for each and whether each is worth it. Tick
- * keywords to track them, which copies them into the website's tracked keywords, or to take them off the list. The
- * list and the tracked keywords never sync (tracked-lists-stay-separate): taking a keyword off the list leaves it
- * tracked. A tracked keyword carries a tick beside its name. A read-only account reads the list with no ticks.
+ * keywords with their figures and the page of the website Google showed for each. No advice: whether a keyword is
+ * worth a page is the eye's to say when pressed (advice-in-ask-hakken-2026-12-12.md). Tick keywords to track them,
+ * which copies them into the website's tracked keywords, or to take them off the list. The list and the tracked
+ * keywords never sync (tracked-lists-stay-separate): taking a keyword off the list leaves it tracked. A tracked
+ * keyword carries a tick beside its name. A read-only account reads the list with no ticks.
  */
 export default function ResearchListPage() {
   const t = useTranslations("keywordResearch.list");
@@ -80,13 +82,11 @@ export default function ResearchListPage() {
   const [done, setDone] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch, settled] = useSiteSearch();
-  const [unticked, setUnticked] = useState<{ worth: string[]; tracked: string[] }>({ worth: [], tracked: [] });
+  const [untickedTracked, setUntickedTracked] = useState<string[]>([]);
 
   const matches = wordStartMatcher(settled.toLowerCase());
   const found = list?.rows.filter((row) =>
-    (!matches || matches(row.text))
-    && (row.verdict === null || !unticked.worth.includes(row.verdict))
-    && !unticked.tracked.includes(trackedOf(row)));
+    (!matches || matches(row.text)) && !untickedTracked.includes(trackedOf(row)));
   const { rows: sorted, tableSort } = useSiteSortedList(found, SORTS, { opening: "volume", name: textOf });
   const paged = useSitePager(sorted);
 
@@ -113,7 +113,9 @@ export default function ResearchListPage() {
   const tickedRows = list.rows.filter((row) => ticked.has(rowKey(row)));
   const toTrack = tickedRows.filter((row) => !row.tracked);
   const allTicked = onPage.length > 0 && onPage.every((row) => ticked.has(rowKey(row)));
-  const count = (verdict: Verdict) => list.rows.filter((row) => row.verdict === verdict).length;
+  // Facts from each row's position, never an answer about what to do.
+  const notInTop100 = list.rows.filter((row) => row.position === null).length;
+  const belowTopThree = list.rows.filter((row) => row.position !== null && row.position > TOP_THREE).length;
   const volume = list.rows.reduce((sum, row) => sum + (row.volume ?? 0), 0);
 
   const tick = (rows: Row[], next: boolean) => {
@@ -188,7 +190,6 @@ export default function ResearchListPage() {
       className: CUT_COLUMN.second,
       cell: (row) => (row.url ? <ExternalUrlCell url={row.url} label={pathOf(row.url)} cut /> : host ? <span className="text-[12px] text-muted">{t("noPage")}</span> : <NoFigure />),
     },
-    { key: "verdict", header: <span title={t("worthItHover")}>{tc("worthIt")}</span>, sortable: true, cell: (row) => (host ? <VerdictLabel verdict={row.verdict} /> : <NoFigure />) },
   ];
 
   return (
@@ -232,8 +233,8 @@ export default function ResearchListPage() {
           detail={<span className="text-secondary">{t("keywordsDetail", { count: list.rows.filter((row) => row.tracked).length })}</span>}
         />
         <Figure label={t("volume")} value={formatNumber(volume)} detail={<span className="text-secondary">{t("volumeDetail")}</span>} />
-        <Figure label={tk("verdicts.NEW_PAGE")} value={host ? formatNumber(count("NEW_PAGE")) : <NoFigure />} detail={<span className="text-secondary">{t("newPageDetail")}</span>} />
-        <Figure label={tk("verdicts.IMPROVE")} value={host ? formatNumber(count("IMPROVE")) : <NoFigure />} detail={<span className="text-secondary">{t("improveDetail")}</span>} />
+        <Figure label={tk("past.figures.notInTop100")} value={host ? formatNumber(notInTop100) : <NoFigure />} detail={<span className="text-secondary">{t("newPageDetail")}</span>} />
+        <Figure label={t("belowTop3")} value={host ? formatNumber(belowTopThree) : <NoFigure />} detail={<span className="text-secondary">{t("improveDetail")}</span>} />
       </FigureRow>
 
       <DataTable
@@ -242,24 +243,13 @@ export default function ResearchListPage() {
         rowClassName={(row) => (ticked.has(rowKey(row)) ? "bg-brand/5" : "")}
         search={{ value: search, onChange: setSearch, placeholder: t("search") }}
         filters={
-          <>
-            {host ? (
-              <TickSelect
-                label={t("worthIt")}
-                everyWord={t("everyAnswer")}
-                choices={VERDICTS.map((verdict) => ({ key: verdict, label: tk(`verdicts.${verdict}`) }))}
-                ticked={VERDICTS.filter((verdict) => !unticked.worth.includes(verdict))}
-                onChange={(next) => setUnticked((was) => ({ ...was, worth: VERDICTS.filter((verdict) => !next.includes(verdict)) }))}
-              />
-            ) : null}
-            <TickSelect
-              label={t("trackedFilter")}
-              everyWord={t("everyKeyword")}
-              choices={TRACKED_CHOICES.map((key) => ({ key, label: t(`trackedChoices.${key}`) }))}
-              ticked={TRACKED_CHOICES.filter((key) => !unticked.tracked.includes(key))}
-              onChange={(next) => setUnticked((was) => ({ ...was, tracked: TRACKED_CHOICES.filter((key) => !next.includes(key)) }))}
-            />
-          </>
+          <TickSelect
+            label={t("trackedFilter")}
+            everyWord={t("everyKeyword")}
+            choices={TRACKED_CHOICES.map((key) => ({ key, label: t(`trackedChoices.${key}`) }))}
+            ticked={TRACKED_CHOICES.filter((key) => !untickedTracked.includes(key))}
+            onChange={(next) => setUntickedTracked(TRACKED_CHOICES.filter((key) => !next.includes(key)))}
+          />
         }
         cardHeader={
           <TableBar
@@ -289,7 +279,6 @@ export default function ResearchListPage() {
                     { header: tc("intent"), value: (row) => (isIntent(row.intent) ? tk(`intents.${row.intent}`) : row.intent) },
                     { header: tc("position"), value: (row) => row.position },
                     { header: tc("yourPage"), value: (row) => row.url },
-                    { header: tc("worthIt"), value: (row) => (row.verdict ? tk(`verdicts.${row.verdict}`) : null) },
                     { header: tc("tracked"), value: (row) => (row.tracked ? t("trackedYes") : null) },
                   ]}
                 />
@@ -297,8 +286,8 @@ export default function ResearchListPage() {
             }
           />
         }
-        empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: settled || unticked.worth.length > 0 || unticked.tracked.length > 0 ? t("noMatch") : t("empty") }}
-        footer={{ ...paged.footer, note: host ? t("note", { host }) : t("noteNoWebsite") }}
+        empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: settled || untickedTracked.length > 0 ? t("noMatch") : t("empty") }}
+        footer={{ ...paged.footer, note: host ? undefined : t("noteNoWebsite") }}
         sort={tableSort}
         columns={columns}
       />

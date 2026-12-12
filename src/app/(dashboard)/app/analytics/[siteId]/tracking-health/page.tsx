@@ -12,14 +12,16 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { formatLongDate } from "@/src/lib/dates";
 import { inCheckOrder } from "@/convex/utils/sees/analytics";
+import { trackingHealthEyeData } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
 import { formatDay, formatNumber } from "../../../sites/_components/siteFormat";
 import { AnalyticsGate } from "../../_components/AnalyticsNotices";
+import { AnalyticsSees } from "../../_components/AnalyticsSees";
 import { formatPercent } from "../../_components/analyticsFormat";
-import { HEALTH_AREAS, healthArea, healthResult, useHealthWords, type HealthArea, type HealthCheckRow, type HealthResult } from "../../_components/useHealthWords";
+import { HEALTH_AREAS, healthArea, healthForEye, healthResult, useHealthWords, useSteadyEye, type HealthArea, type HealthCheckRow, type HealthResult } from "../../_components/useHealthWords";
 import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../_components/useAnalytics";
 
 type Check = HealthCheckRow;
@@ -32,9 +34,9 @@ const RESULT_TONE = { off: "warning", none: "neutral", good: "success" } as cons
  * whether the figures can be trusted, and which ones are a bit out. A line says
  * how things stand; four boxes say it for each kind of figure, and pressing one
  * filters the table; then every check, one line each, those not right first. A
- * check opens its own screen, with why it matters and how it gets fixed. Only
- * the checks the weekly run keeps on the connection are read: nothing is asked
- * of Google.
+ * check opens its own screen, with why it matters. What to do about it is the
+ * eye's, when it's pressed (advice-in-ask-hakken-2026-12-12.md). Only the checks
+ * the weekly run keeps on the connection are read: nothing is asked of Google.
  */
 export default function AnalyticsTrackingHealthPage() {
   const t = useTranslations("googleAnalytics.health");
@@ -97,6 +99,7 @@ function HealthBody({ status }: { status: AnalyticsStatus }) {
 
   return (
     <div className="flex flex-col gap-6">
+      <HealthSees status={status} />
       <HealthNotice checks={checks} />
       <HealthBoxes checks={checks} status={status} area={area} hrefFor={(chosenArea) => hrefFor("tracking-health", chosenArea === area ? { figure: "all" } : { figure: chosenArea })} />
       <ListTable<Row>
@@ -142,6 +145,27 @@ function HealthBody({ status }: { status: AnalyticsStatus }) {
       />
     </div>
   );
+}
+
+/**
+ * The page's eye: every check with what it found and the figures behind it, those not right first, so a press says what to
+ * do (advice-in-ask-hakken-2026-12-12.md). "Do first" may open a check's own page, or where the events counted are chosen.
+ */
+function HealthSees({ status }: { status: AnalyticsStatus }) {
+  const t = useTranslations("googleAnalytics.health");
+  const tm = useTranslations("googleAnalytics.menu");
+  const hrefFor = useAnalyticsHref(useAnalyticsSiteId());
+  const words = useHealthWords(status);
+  const health = healthForEye(status);
+  const built = trackingHealthEyeData(health, (check) => ({ ...words(check), result: t(`results.${healthResult(check)}`) }));
+  const links = [
+    ...inCheckOrder(health?.checks ?? []).filter((check) => healthResult(check) !== "good").map((check) => ({ label: words(check).name, href: hrefFor("tracking-health/check", { key: check.check }) })),
+    { label: t("screen.events.choose"), href: hrefFor("connection", { change: "1" }) },
+    { label: tm("conversions"), href: hrefFor("conversions") },
+    { label: tm("channels"), href: hrefFor("channels") },
+  ];
+  const handed = useSteadyEye({ data: built, links });
+  return <AnalyticsSees screen="trackingHealth" seen={null} keep={false} currency={status.connection?.currency ?? null} data={handed.data} links={handed.links} />;
 }
 
 /** How things stand, in one line: a day with no visits first, as it stops every figure. */
