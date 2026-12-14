@@ -206,7 +206,9 @@ Hakken's check used 253 of them that month, about 18 a push, beside Conterra's
   puts the hook in place on `npm install` or `npm ci` (`"prepare": "husky"`).
   A push that changes only `docs/` or `.md` files isn't checked, as GitHub
   skipped the same ones. The hook puts nvm's Node `24.22.1` first, because the
-  Mac's own `node` is another version.
+  Mac's own `node` is another version. Once the check passes it marks the
+  commit on GitHub as checked on this computer ("mac-checks",
+  `scripts/mark-checked-on-mac.mjs`).
 - **The push waits for the check, about eight minutes.** The first run on the
   Mac Studio took 7m 44s (2026-11-30): 5m 37s of tests with coverage, 1m 25s
   of lint, 22s of smoke tests and 17s of guards. From a tool with a short
@@ -216,9 +218,14 @@ Hakken's check used 253 of them that month, about 18 a push, beside Conterra's
 - **CI (`.github/workflows/ci.yml`) runs only by hand** (Actions, then CI, then
   Run workflow) **and on a pull request into `main`.** A pass started by hand
   lets the deploy skip its own checks for that code.
-- **The deploy to `main` checks everything on GitHub before it ships**
-  (`deploy.yml`), as before. Most releases now find no passing CI run and pay
-  for the checks themselves: once a release, not once a push.
+- **The deploy to `main` trusts that mark and does not run the checks again**
+  (`deploy.yml`), as Conterra's has since 1 December; Hakken and Sonae added it
+  on 14 December so all three work alike. That day a Sonae release spent 18½
+  minutes on GitHub repeating tests its Mac had passed in two. The mark is left
+  only when the folder tested was the commit pushed, documents aside, and only
+  by the GitHub command line tool (`gh`), which must be signed in on this
+  computer. With no mark and no passing CI run the deploy runs every check
+  itself.
 - **Two small jobs still run on GitHub.** The Socket dependency scan runs on
   each push to `dev` that changes code (`socket-security.yml`, about a minute,
   because its key is kept on GitHub). The security audit runs each Monday. The
@@ -518,10 +525,10 @@ A pull request **into `main`** additionally runs the full browser suite
 
 ```bash
 npm audit --omit=dev --audit-level=high
-npm run check:guards      # skipped when a passing CI run
-npm run lint              # already covers this exact code
-npm run typecheck         # (documentation-only releases,
-npm run test:coverage     # or the same SHA passed CI)
+npm run check:guards      # skipped when a passing CI run or the
+npm run lint              # Mac's "mac-checks" mark already covers
+npm run typecheck         # this exact code (documents may differ)
+npm run test:coverage
 npm run coverage:check
 npx convex deploy
 ```

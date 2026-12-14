@@ -14,10 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 # `actions: read` is what lets the step below ask whether this commit already
-# passed CI. Everything else the deploy needs comes from the GCP secrets.
+# passed CI, and `statuses: read` lets it read the Mac's "mac-checks" mark
+# (scripts/mark-checked-on-mac.mjs). Everything else the deploy needs comes
+# from the GCP secrets.
 permissions:
   contents: read
   actions: read
+  statuses: read
 
 env:
   PROJECT_ID: ${{ secrets.GCP_PROJECT }}
@@ -106,10 +109,13 @@ jobs:
       # actually reads has changed since.
       #
       # Since 2026-11-30 CI runs only by hand or on a pull request into main
-      # (pushes to dev are checked on your own computer, in .husky/pre-push),
-      # so most releases find no passing run and do the checks here. The two
-      # filters below are the documents-only rule that .husky/pre-push and
-      # socket-security.yml use too, and must move with them.
+      # (pushes to dev are checked on your own computer, in .husky/pre-push).
+      # Since 2026-12-14, when those checks pass, the hook marks the commit on
+      # GitHub as "mac-checks" (scripts/mark-checked-on-mac.mjs), as Conterra
+      # and Sonae do. A commit counts as checked when CI passed on it or it
+      # carries that mark. The two filters below are the documents-only rule
+      # that .husky/pre-push, socket-security.yml and the mark script use too,
+      # and must move with them.
       - name: Look for a passing CI run covering this code
         id: verified
         env:
@@ -127,23 +133,39 @@ jobs:
           }
 
           if [ -z "$passing" ]; then
-            decide false "Could not read the CI history — running the full checks here."
+            echo "Could not read the CI history, or nothing has passed CI; only the Mac's mark can stand in for the checks."
           fi
 
-          if printf '%s\n' "$passing" | grep -qxF "${{ github.sha }}"; then
-            decide true "This commit passed CI — not repeating the checks here."
-          fi
+          # Whether a commit carries the Mac's mark. A question GitHub will
+          # not answer reads as no mark, which only means the checks run here.
+          marked() {
+            count=$(gh api "repos/${{ github.repository }}/commits/$1/statuses?per_page=100" \
+              --jq '[.[] | select(.context == "mac-checks" and .state == "success")] | length' 2>/dev/null) || return 1
+            [ "${count:-0}" -gt 0 ] 2>/dev/null
+          }
 
+          # Walk back from this commit while the code stays the same as this
+          # commit's. The first commit on the way that passed CI or carries the
+          # mark covers this code. The first commit whose code differs ends it.
           for sha in $(git rev-list --max-count=50 HEAD); do
-            printf '%s\n' "$passing" | grep -qxF "$sha" || continue
             changed=$(git diff --name-only "$sha" HEAD | grep -Ev '^docs/|\.md$' || true)
-            if [ -z "$changed" ]; then
-              decide true "Code unchanged since ${sha:0:9}, which passed CI — not repeating the checks here. Only documents have changed since."
+            if [ -n "$changed" ]; then
+              decide false "Code has changed since ${sha:0:9}, and no commit with this exact code passed CI or the Mac's checks — running the full checks here."
             fi
-            decide false "Code has changed since ${sha:0:9}, the last commit to pass CI — running the full checks here."
+            if [ "$sha" = "${{ github.sha }}" ]; then
+              covered="This commit"
+            else
+              covered="Code unchanged since ${sha:0:9}, which"
+            fi
+            if printf '%s\n' "$passing" | grep -qxF "$sha"; then
+              decide true "$covered passed CI — not repeating the checks here."
+            fi
+            if marked "$sha"; then
+              decide true "$covered passed the full checks on the Mac before its push to dev — not repeating them here."
+            fi
           done
 
-          decide false "No passing CI run found for this code — running the full checks here."
+          decide false "No passing CI run or Mac mark found for this code — running the full checks here."
 
       # The production deploy used to skip the four source guards and the
       # coverage gate that block every PR, so main was held to a lower bar

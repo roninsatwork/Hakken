@@ -21,6 +21,9 @@ dev_code_changed=""
 dev_pushed=""
 main_pushed=""
 got_lines=""
+# The commit going to dev, marked on GitHub as checked on this computer once
+# every check below passes (scripts/mark-checked-on-mac.mjs).
+dev_sha=""
 
 # Only documents changed between these two commits? CI skipped the same
 # pushes (its paths-ignore: docs/ and every .md), and so does this.
@@ -42,6 +45,7 @@ if [ ! -t 0 ]; then
         case "$remote_ref" in
             refs/heads/dev)
                 dev_pushed=1
+                dev_sha=$local_sha
                 if [ "$remote_sha" = "$zero_sha" ] || ! only_documents "$remote_sha" "$local_sha"; then
                     dev_code_changed=1
                 fi
@@ -58,7 +62,7 @@ if [ -z "$got_lines" ] && [ "$(git rev-parse --abbrev-ref HEAD)" = "dev" ]; then
 fi
 
 if [ -n "$main_pushed" ]; then
-    echo "Push to main: the deploy checks everything on GitHub before it ships. Watch it in the Actions tab."
+    echo "Push to main: the deploy checks everything on GitHub before it ships, unless this computer already passed the same checks on this code. Watch it in the Actions tab."
 fi
 
 [ -n "$dev_pushed" ] || exit 0
@@ -108,6 +112,20 @@ if [ -f next-env.d.ts ]; then
     trap 'cp "$next_env_saved" next-env.d.ts; rm -f "$next_env_saved"' EXIT
 fi
 run_step "Browser smoke tests" npm run test:e2e:smoke
+# Put it back now too, not only at the end: the mark below asks whether
+# anything beside documents is changed, and the rewritten file said yes
+# (the first push with the mark, 2026-12-15, was left unmarked by it).
+if [ -n "${next_env_saved:-}" ]; then
+    cp "$next_env_saved" next-env.d.ts
+fi
 
 echo ""
 echo "All checks passed in $(( $(date +%s) - started ))s. Pushing."
+
+# Every step above passed. Mark the commit on GitHub as checked on this
+# computer, so its deploy to main does not run the same checks again on one
+# slow GitHub machine (copied from Conterra, 2026-12-14). Only when the folder
+# tested is the commit pushed, documents aside; a failure to mark never stops
+# the push, and an unmarked release checks itself. A run by hand names no
+# commit, so it marks nothing.
+node scripts/mark-checked-on-mac.mjs "$dev_sha" || true

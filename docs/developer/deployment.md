@@ -177,16 +177,24 @@ The deployment sequence is managed by `.github/workflows/deploy.yml`:
    pushes that touch only documents, so a release whose newest commit is a plan
    or a note has no run of its own — and the first version of this step made
    such a release pay in full, which on a repository where plans are written
-   constantly was most releases. The step now walks back up to 50 commits for
-   one that did run, then asks whether anything CI actually reads has changed
-   since. If only documents have, the earlier pass still stands. **The two
-   filters in that step (`^docs/` and `\.md$`) are the same documents-only rule
-   as `.husky/pre-push` and the `paths-ignore` list in `socket-security.yml`,
-   and all three must be changed together**, because widening one without the
+   constantly was most releases. The step now walks back up to 50 commits while
+   the code is still the same as the release's, and stops at the first commit
+   that passed CI or carries the Mac's "mac-checks" mark. If only documents have
+   changed since, that pass still stands; the first commit whose code differs
+   ends the walk, and the checks run here. **The two filters in that step
+   (`^docs/` and `\.md$`) are the same documents-only rule as `.husky/pre-push`,
+   `scripts/mark-checked-on-mac.mjs` and the `paths-ignore` list in
+   `socket-security.yml`, and all must be changed together**, because widening one without the
    others would let unchecked code through. The walk is why the deploy checks
    out with `fetch-depth: 50` rather than the default single commit. Since
-   2026-11-30 CI runs only by hand or on a pull request into `main`, so most
-   releases find no passing run and run the checks in the deploy.
+   2026-11-30 CI runs only by hand or on a pull request into `main`. Since
+   2026-12-14, as in Conterra and Sonae, the push check on the developer's
+   computer marks each commit it passes as "mac-checks" on GitHub
+   (`scripts/mark-checked-on-mac.mjs`), and the deploy counts that mark as it
+   counts a passing CI run. The mark is left only when the folder tested was
+   the commit pushed, documents aside, and only by the GitHub command line tool
+   (`gh`), which must be signed in on the computer that pushes. A release with
+   neither runs the checks in the deploy.
 2. Convex synchrony: `npx convex deploy` with `CONVEX_DEPLOY_KEY`.
 3. Container build: Docker image built by buildx with `NEXT_PUBLIC_CONVEX_URL`, `NEXT_PUBLIC_CONTACT_URL`, `CONVEX_SITE_URL`, `CONVEX_DEPLOYMENT` and `BUILD_SHA` build args. Layers are cached between releases in the registry under a third tag, `:buildcache`, so the `npm ci` layer is reused whenever the lockfile has not moved. That tag is machine-written and carries no releases — never deploy it, and do not prune it unless you want the next build to start cold.
 4. Registry push: buildx publishes straight to Google Artifact Registry with `--push`, so the image is never loaded into the local daemon only to be uploaded again.
