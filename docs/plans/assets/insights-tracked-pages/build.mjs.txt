@@ -1,0 +1,32 @@
+// Bundles the boards' source into one script for the browser, with the drawing kit's stand-ins for Next, Convex and the rest.
+import path from "node:path";
+import { createRequire } from "node:module";
+const { build } = createRequire("/Users/ants/Projects/Hakken/package.json")("esbuild");
+const ROOT = "/Users/ants/Projects/Hakken";
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const STUBS = path.join(ROOT, "scripts/drawing-kit/stubs");
+const STUBBED = {
+  "next/link": path.join(STUBS, "next-link.tsx"),
+  "next/navigation": path.join(HERE, "src/nav.tsx"),
+  "next/image": path.join(STUBS, "next-image.tsx"),
+  "next-intl": path.join(STUBS, "next-intl.tsx"),
+  "framer-motion": path.join(STUBS, "framer-motion.tsx"),
+  "convex/react": path.join(HERE, "src/convex-react.tsx"),
+  "@convex-dev/auth/react": path.join(STUBS, "convex-auth-react.tsx"),
+  "next-themes": path.join(STUBS, "next-themes.tsx"),
+  "@/src/context/SystemSettingsContext": path.join(STUBS, "system-settings.tsx"),
+};
+await build({
+  entryPoints: [path.join(HERE, "src/main.tsx")],
+  outfile: path.join(HERE, "out/board.js"),
+  bundle: true, platform: "browser", format: "iife", jsx: "automatic", minify: true,
+  logLevel: "warning", tsconfig: path.join(ROOT, "tsconfig.json"), absWorkingDir: ROOT,
+  nodePaths: [path.join(ROOT, "node_modules")],
+  define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
+  loader: { ".json": "json" },
+  plugins: [{ name: "stubs", setup(b) {
+    const pattern = new RegExp(`^(${Object.keys(STUBBED).map((n) => n.replace(/[/.@-]/g, (c) => `\\${c}`)).join("|")})$`);
+    b.onResolve({ filter: pattern }, (args) => ({ path: STUBBED[args.path] }));
+  } }],
+});
+console.log("built");

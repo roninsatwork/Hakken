@@ -29,7 +29,7 @@ describe("a page's visits for one conversion, its readout", () => {
   it("is a row a channel and their total: visits, conversions and visits for one, a count of none 0 and nothing to divide a dash", () => {
     render(<ExplorerReadout heading="21 Sept – 27 Sept" against={null} measure="perOne" linesBy="channel" lines={CHANNELS} total={{ now: TOTAL.now, then: null }} />);
     screen.getByText("21 Sept – 27 Sept");
-    expect(headers()).toEqual(["Visits", "Conversions", "For one"]);
+    expect(headers()).toEqual(["Visits", "Conversions", "Visits for one conversion"]);
     screen.getByText("Organic Search");
     screen.getByText("All three");
     screen.getByText("33");
@@ -42,7 +42,7 @@ describe("a page's visits for one conversion, its readout", () => {
 
   it("follows Show: the rate in place of visits for one", () => {
     render(<ExplorerReadout heading="21 Sept – 27 Sept" against={null} measure="rate" linesBy="channel" lines={CHANNELS} total={{ now: TOTAL.now, then: null }} />);
-    expect(headers()).toEqual(["Visits", "Conversions", "Rate"]);
+    expect(headers()).toEqual(["Visits", "Conversions", "Conversion rate"]);
     screen.getByText("3.1%");
     screen.getByText("0%");
   });
@@ -53,7 +53,7 @@ describe("a page's visits for one conversion, its readout", () => {
       { key: "k:purchase", name: "Purchase", colour: "#3b82f6", now: { visits: 787, conversions: 0 }, then: null },
     ];
     render(<ExplorerReadout heading="21 Sept – 27 Sept" against={null} measure="conversions" linesBy="kind" lines={kinds} total={{ now: { visits: 787, conversions: 8 }, then: null }} note="787 visits from the channels ticked" />);
-    expect(headers()).toEqual(["Conversions", "For one"]);
+    expect(headers()).toEqual(["Conversions", "Visits for one conversion"]);
     screen.getByText("787 visits from the channels ticked");
     screen.getByText("Both");
     // Click apply now's visits for one, and the total's: 787 visits over 8 conversions each.

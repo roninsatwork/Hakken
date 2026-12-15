@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { whole } from "@/src/ui/components/screens/chartExplorerRule";
-import { bucketsOf, linesOf, measureOf, rowsOf, scoresOf, type ExplorerPoint } from "./explorerRule";
+import { bucketsOf, linesOf, measureOf, rowsOf, type ExplorerPoint } from "./explorerRule";
 
 /**
  * A page's "Visits for one conversion" explorer (page-conversion-explorer-plan.md): steps from the dates, points
@@ -59,20 +59,5 @@ describe("the explorer's rule", () => {
     const [row] = rowsOf(now, null, linesOf({ measure: "perOne", kinds: ["prospectus"], channels: ["Organic Search"], lines: "one" }), "perOne", EVENTS);
     expect(row.values).toEqual({ all: null });
     expect(row.sums).toEqual({ all: { visits: 40, conversions: 0 } });
-  });
-
-  it("scores the latest whole step, the last three and a year before, leaving out the month still going", () => {
-    const month = (start: string, end: string, visits: number, prospectus: number): ExplorerPoint => ({ day: start, lastDay: end, rows: [{ channel: "Organic Search", visits, counts: [prospectus, 0] }] });
-    const now = bucketsOf([
-      month("2026-05-01", "2026-05-31", 1000, 10), month("2026-06-01", "2026-06-30", 1000, 10), month("2026-07-01", "2026-07-31", 900, 10),
-      month("2026-08-01", "2026-08-31", 800, 10), month("2026-09-01", "2026-09-30", 600, 10), month("2026-10-01", "2026-10-19", 500, 1),
-    ], "month", 2);
-    const year = bucketsOf([month("2025-07-01", "2025-07-31", 2000, 10), month("2025-08-01", "2025-08-31", 2000, 10), month("2025-09-01", "2025-09-30", 2000, 10)], "month", 2);
-    const lines = linesOf({ measure: "perOne", kinds: ["prospectus"], channels: ["Organic Search"], lines: "one" }).map((line) => ({ ...line, name: "Everything ticked" }));
-    const [score] = scoresOf([], now, year, lines, "perOne", "month", EVENTS);
-    // October is still going: September is the latest, against August; July to September against April to June.
-    expect(score).toMatchObject({ latest: 60, previous: 80, last3: 76.7, yearAgo: 200 });
-    expect(score.previous3).toBeNull();
-    expect(score.name).toBe("Everything ticked");
   });
 });

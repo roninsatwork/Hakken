@@ -6,17 +6,18 @@ import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { pageChannelsSeen } from "@/convex/utils/sees/eyeData/googleAnalyticsPage";
 import { ChartExplorer } from "@/src/ui/components/screens/ChartExplorer";
-import { whole, yearComparable } from "@/src/ui/components/screens/chartExplorerRule";
+import { spanWords } from "@/src/ui/components/screens/DatesMenu";
+import { useSpanName } from "@/src/hooks/useSpanName";
+import { whole } from "@/src/ui/components/screens/chartExplorerRule";
 import { CHART_SERIES_AMBER, CHART_SERIES_ROSE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
-import { formatPerConversion } from "./analyticsFormat";
 import { CHANNEL_COLOURS } from "./AnalyticsChart";
 import { daysSpanned } from "./stepScale";
 import { useEventName } from "./useEventName";
-import { useAnalyticsArgs, useAnalyticsStatus, usePeriod, useStep } from "./useAnalytics";
-import { bucketsOf, fewerIsBetter, linesOf, rowsOf, scoresOf, sumsOf, type Against, type Bucket, type Line, type LinesBy, type Measure } from "./explorerRule";
+import { useAnalyticsArgs, useAnalyticsStatus, useStep } from "./useAnalytics";
+import { bucketsOf, linesOf, rowsOf, sumsOf, type Against, type Bucket, type Line, type LinesBy, type Measure } from "./explorerRule";
 import { useExplorerReadout } from "./ExplorerReadout";
 import { eventList } from "./AnalyticsSees";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
@@ -43,15 +44,24 @@ type Sums = { visits: number; conversions: number };
  * and Channels what counts, Lines what each line is, Against what to set it beside. Its title says what Show and
  * Lines set ("is the component name correct"; "fix it").
  */
-export function ConversionExplorerCard({ page, opening = "conversions" }: { page: string; opening?: Measure }) {
+export function ConversionExplorerCard({ page, opening = "conversions", compare }: {
+  page: string;
+  opening?: Measure;
+  /**
+   * Compare with, held by the screen the card sits on: Insights → Pages → a page, where one choice sets this chart, the
+   * page's own chart and its figure boxes together (Anthony, 15 December 2026, the page "riddled with inconsistencies":
+   * two Compare with menus that didn't agree). Left out, the card keeps its own, as on Google Analytics' page screen.
+   */
+  compare?: { value: Against; onChange: (next: Against) => void };
+}) {
   const t = useTranslations("googleAnalytics.conversionExplorer");
   const tp = useTranslations("searchConsole.chart");
   const locale = useLocale();
   const args = useAnalyticsArgs();
   const status = useAnalyticsStatus();
-  const [period] = usePeriod();
-  const nameOf = useEventName();
+  const eventName = useEventName();
   const tableOf = useExplorerReadout();
+  const nameOf = useSpanName();
   const answer = useQuery(api.googleAnalyticsPageChannels.analyticsPageChannelExplorer, status?.connection?.newestDay && page ? { ...args, page } : "skip");
   // A whole line first: visits for one has no figure on a day with no conversion (Anthony, 2026-10-20: "can we default
   // this to conversions so we always show a full graph"); a page's own screen opens on Visits (2026-11-03: "can we
@@ -60,7 +70,9 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
   const [kinds, setKinds] = useState<string[] | null>(null);
   const [channels, setChannels] = useState<string[] | null>(null);
   const [lines, setLines] = useState<LinesBy>("channel");
-  const [chosenAgainst, setAgainst] = useState<Against>("none");
+  const [ownAgainst, setOwnAgainst] = useState<Against>("none");
+  const chosenAgainst = compare?.value ?? ownAgainst;
+  const setAgainst = compare?.onChange ?? setOwnAgainst;
 
   const events = answer?.events ?? [];
   const every = answer?.channels ?? [];
@@ -69,9 +81,10 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
   const pickedChannels = (channels ?? every.slice(0, FIRST_CHANNELS)).filter((channel) => every.includes(channel));
   // The page's step: the period's own unless the step menu changed it, which the explorer follows too (calendar-periods-plan.md).
   const [step] = useStep();
-  // A year before only for This Year; a choice made there falls back to nothing on the other periods.
-  const withYear = yearComparable(period);
-  const against: Against = chosenAgainst === "year" && !withYear ? "none" : chosenAgainst;
+  // The same dates last year on every period (Anthony, 15 December 2026: "if a chart has a comparison it needs the same
+  // period last year"), drawn when Google Analytics keeps them at the chart's step: for every page on Last 12 months,
+  // and on the rest for the pages tracked in Search Console once their year is in.
+  const against: Against = chosenAgainst;
   const now = bucketsOf(answer?.now ?? [], step, events.length);
   const before = bucketsOf(answer?.before ?? [], step, events.length);
   const year = bucketsOf(answer?.year ?? [], step, events.length);
@@ -81,21 +94,32 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
   // builds it with (chatAppEyes/googleAnalytics.ts).
   const seen = useMemo(() => pageChannelsSeen(answer), [answer]);
   useSeesPart("visitorsByChannel", seen);
-  const compared = against === "before" ? before : against === "year" ? year : null;
+  const yearHeld = answer?.yearHeld === true;
+  const compared = against === "before" ? before : against === "year" && yearHeld ? year : null;
+  // Each span by its name or its days, so Compare with and the dashed lines say which dates: "October", "17–30 Nov".
+  const spanOf = (points: ReadonlyArray<{ day: string; lastDay: string }> | undefined) => {
+    const first = points?.[0];
+    const last = points?.[points.length - 1];
+    return first && last ? nameOf({ from: first.day, to: last.lastDay }) ?? spanWords(first.day, last.lastDay, locale) : null;
+  };
+  const beforeWords = spanOf(answer?.before);
+  // Last year by its own dates, its year said: "November 2025", "1–14 Dec 2025".
+  const yearWords = answer?.yearFrom && answer.yearTo ? nameOf({ from: answer.yearFrom, to: answer.yearTo }) ?? spanWords(answer.yearFrom, answer.yearTo, locale, true) : null;
+  // Whether any visit from the channels ticked started here: without one, every Show has nothing for that reason.
+  const visited = (answer?.now ?? []).some((point) => point.rows.some((row) => pickedChannels.includes(row.channel) && row.visits > 0));
+  const nowWords = answer?.from && answer.to ? nameOf({ from: answer.from, to: answer.to }) ?? spanWords(answer.from, answer.to, locale) : null;
   const rows = rowsOf(now, compared, drawn, measure, events);
 
-  const lineName = (line: Line) => (line.key === "all" ? t("lineAll") : line.key.startsWith("k:") ? nameOf(line.kinds[0]) : line.channels[0]);
+  const lineName = (line: Line) => (line.key === "all" ? t("lineAll") : line.key.startsWith("k:") ? eventName(line.kinds[0]) : line.channels[0]);
   const colourOf = (line: Line) => {
     const at = line.key.startsWith("c:") ? every.indexOf(line.channels[0]) : line.key.startsWith("k:") ? events.indexOf(line.kinds[0]) : 0;
     return LINE_COLOURS[Math.max(0, at) % LINE_COLOURS.length];
   };
-  const named = drawn.map((line) => ({ ...line, name: lineName(line) }));
-  const scores = scoresOf(before, now, year, named, measure, step, events);
   const series: SiteSeries[] = drawn.flatMap((line) => {
     const colour = colourOf(line);
     return [
       { key: line.key, name: lineName(line), colour },
-      ...(compared ? [{ key: `${line.key}~`, name: t(against === "before" ? "comparedBefore" : "comparedYear", { name: lineName(line) }), colour, dashed: true }] : []),
+      ...(compared ? [{ key: `${line.key}~`, name: t("compared", { name: lineName(line), dates: (against === "before" ? beforeWords : yearWords) ?? t(`againstChoice.${against}`) }), colour, dashed: true }] : []),
     ];
   });
   // A step's dates as the readout heads them: a day, a week's first and last days, a month.
@@ -134,7 +158,7 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
     const note = lines === "kind"
       ? t.rich("readoutVisitsNote", { visits: formatNumber(Math.round(all.visits)), figure })
       : lines === "one" ? t("readoutOneNote", { channels: pickedChannels.length, kinds: pickedKinds.length })
-        : narrowed ? t("readoutCounting", { kinds: eventList(pickedKinds.join(","), nameOf, locale) }) : null;
+        : narrowed ? t("readoutCounting", { kinds: eventList(pickedKinds.join(","), eventName, locale) }) : null;
     return tableOf({
       heading,
       against: compared ? (row.readoutAgainst as string | null) ?? null : null,
@@ -151,7 +175,6 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
       note,
     });
   };
-  const figure = (value: number | null) => (value === null ? "–" : measure === "perOne" ? formatPerConversion(value) : measure === "rate" ? t("rateValue", { value }) : formatNumber(value));
   const unticked = pickedChannels.length === 0 ? "channel" : pickedKinds.length === 0 ? "kind" : null;
 
   const heldLate = answer?.heldFrom && answer.from && answer.heldFrom > answer.from;
@@ -160,6 +183,10 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
     measure === "perOne" ? t("fewerBetter") : null,
     answer?.everyDevice ? t("everyDevice") : null,
     heldLate ? t("heldFrom", { date: formatDay(answer.heldFrom) }) : null,
+    // Last year chosen and not kept at this step for this page: why.
+    against === "year" && answer && !yearHeld && answer.yearMissing && yearWords
+      ? answer.yearMissing === "coarse" ? t("yearCoarse", { dates: yearWords, step }) : t(answer.yearMissing === "untracked" ? "yearUntracked" : "yearNotIn", { dates: yearWords })
+      : null,
   ].filter(Boolean).join(" ");
   const csv = () => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => (row as Record<string, unknown>)[entry.key] as number | null)]));
 
@@ -176,18 +203,17 @@ export function ConversionExplorerCard({ page, opening = "conversions" }: { page
       waiting={answer === undefined ? undefined : answer.heldFrom === null ? t("collecting") : null}
       controls={[
         { kind: "select", key: "show", label: t("show"), value: measure, options: MEASURES.map((one) => ({ value: one, label: t(`measures.${one}`) })), onChange: (value) => setMeasure(value as Measure) },
-        { kind: "ticks", key: "conversions", label: t("conversions"), everyWord: t("everyConversion"), choices: events.map((kind) => ({ key: kind, label: nameOf(kind) })), ticked: pickedKinds, onChange: setKinds },
+        { kind: "ticks", key: "conversions", label: t("conversions"), everyWord: t("everyConversion"), choices: events.map((kind) => ({ key: kind, label: eventName(kind) })), ticked: pickedKinds, onChange: setKinds },
         { kind: "ticks", key: "channels", label: t("channels"), everyWord: t("everyChannel"), choices: every.map((channel) => ({ key: channel, label: channel })), ticked: pickedChannels, onChange: setChannels },
         { kind: "select", key: "lines", label: t("lines"), value: lines, options: LINES.map((one) => ({ value: one, label: t(`linesBy.${one}`) })), onChange: (value) => setLines(value as LinesBy) },
-        { kind: "select", key: "against", label: t("against"), value: against, options: AGAINST.filter((one) => one !== "year" || withYear).map((one) => ({ value: one, label: t(`againstChoice.${one}`) })), onChange: (value) => setAgainst(value as Against) },
+        { kind: "select", key: "against", label: t("against"), value: against, options: AGAINST.map((one) => ({ value: one, label: (one === "before" ? beforeWords : one === "year" ? yearWords : null) ?? t(`againstChoice.${one}`) })), onChange: (value) => setAgainst(value as Against) },
       ]}
       nothingTicked={unticked ? t("nothingTicked", { what: unticked }) : null}
       data={data}
       series={series}
       readout={readout}
       anything={rows.some((row) => Object.values(row.values).some((value) => value !== null && value !== 0))}
-      empty={t("none")}
-      scores={{ rows: scores, figure, fewerIsBetter: fewerIsBetter(measure), withYear }}
+      empty={t(visited && measure !== "visits" ? "noConversions" : "noVisits", { dates: nowWords ?? t("theseDates") })}
     />
   );
 }

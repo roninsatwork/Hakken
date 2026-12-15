@@ -147,7 +147,7 @@ async function startPress(ctx: TenantMutationCtx, args: ObjectType<typeof seesAs
   const runId = await ctx.db.insert("agentRuns", {
     agentId: lead._id,
     triggerType: "EVENT",
-    objective: `The eye on ${args.about} for ${site.website.host}: hand the page's figures to the right specialist, have the Editor check the words, and save the bubble.`,
+    objective: `The eye on ${about} for ${site.website.host}: hand the page's figures to the right specialist, have the Editor check the words, and save the bubble.`,
     title: `The eye: ${site.website.host}`,
     status: "QUEUED",
     companyId,

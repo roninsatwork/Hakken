@@ -9,7 +9,6 @@ import {
   campaignsByDayForEye, whatPeopleDidForEye, type CampaignCount, type CampaignShow,
 } from "@/convex/utils/sees/eyeData/googleAnalyticsCampaigns";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
-import { yearComparable } from "@/src/ui/components/screens/chartExplorerRule";
 import { ConversionsMap, type ConversionsMapColumn, type ConversionsMapRow, type ConversionsMapWords } from "@/src/ui/components/screens/ConversionsMap";
 import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
@@ -24,7 +23,7 @@ import { BeforeLine } from "./AnalyticsFigures";
 import { formatPercent } from "./analyticsFormat";
 import { shiftDays } from "./stepScale";
 import { useIsShop } from "./useIsShop";
-import { useAnalyticsArgs, useAnalyticsStatus, usePeriod, useStep } from "./useAnalytics";
+import { useAnalyticsArgs, useAnalyticsStatus, useStep } from "./useAnalytics";
 import { useThingDone } from "./useEventName";
 import { spansOfList, useSpanInWords, useSpanWords } from "./VisitsCharts";
 
@@ -139,7 +138,6 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
   const t = useTranslations("googleAnalytics.campaigns.daily");
   const args = useAnalyticsArgs();
   const status = useAnalyticsStatus();
-  const [period] = usePeriod();
   const [step] = useStep();
   const { sells, every } = campaigns;
   const [chosen, setShow] = useSiteParam<Show>("show", "visits", SHOWS);
@@ -164,11 +162,6 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
       points: valued(before.points, show).map((point) => ({ ...point, day: shiftDays(point.day, before.shift) })),
     }] : []),
   ];
-  const withYear = yearComparable(period);
-  const scoreLine = (which: "visits" | "bought" | "conversions") => {
-    const earlier = before ? valued(before.points, which) : [];
-    return { key: which, name: t(`score.${said(which, sells)}`), now: valued(chart?.points ?? [], which), before: earlier, ...(withYear ? { year: earlier } : {}) };
-  };
   return (
     <DaysChart
       title={t(`title.${said(show, sells)}.${step}`)}
@@ -191,7 +184,6 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
       anything={(rows) => rows.some((row) => Number(row.now) > 0)}
       empty={t("empty")}
       height={240}
-      scored={{ step: step === "day" ? "week" : step, lines: [scoreLine("visits"), scoreLine(sells ? "bought" : "conversions")], withYear }}
     />
   );
 }

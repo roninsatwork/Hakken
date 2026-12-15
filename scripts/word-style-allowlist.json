@@ -17,7 +17,6 @@
       "googleAnalytics.channelPage.beforeName.lastMonth",
       "googleAnalytics.channelPage.beforeName.lastWeek",
       "googleAnalytics.conversionExplorer.againstChoice.before",
-      "googleAnalytics.conversionExplorer.comparedBefore",
       "googleAnalytics.conversionFlow.perConversionBeforeLineShort",
       "googleAnalytics.conversions.columns.changeTitle",
       "googleAnalytics.eventList.columns.changeTitle",
@@ -38,8 +37,7 @@
       "searchConsole.volatility.weekBefore",
       "sites.radar.figures.monthBefore",
       "sites.seen.radarOverview.downMonth",
-      "sites.seen.radarOverview.upMonth",
-      "ui.chartExplorer.previous"
+      "sites.seen.radarOverview.upMonth"
     ],
     "colon": [
       "ai.assistant.taskProposal.report.chartSet",
@@ -120,7 +118,6 @@
       "googleAnalytics.chart.converted.day",
       "googleAnalytics.chart.converted.month",
       "googleAnalytics.chart.converted.week",
-      "googleAnalytics.conversionExplorer.nothingTicked",
       "googleAnalytics.conversionFlow.beforeCollecting",
       "googleAnalytics.conversionFlow.beforeHint",
       "googleAnalytics.conversionFlow.beforeHintWaiting",

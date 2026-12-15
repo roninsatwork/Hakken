@@ -1,0 +1,35 @@
+# Insights → Pages → a page — the approved look (board "Page" of docs/plans/assets/insights-tracked-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Pages
+  page-header: ‹the record's name›
+    dates-menu: Dates
+figures
+  figure: Clicks →
+  figure: Conversions →
+  figure: Average scroll depth →
+  figure: Cited by AI →
+chart-card: Clicks and visits each day
+filter: Show
+filter: Compare with
+section-label
+chart-card: Visitors each day
+section-label
+chart-card: Where visitors get stuck
+against-bars
+section-label
+table: Question | Assistant | Asked on | Position
+  table-bar: Every time AI cited this page
+  table-controls
+    search: Search questions…
+    filter: Assistants
+  table-footer
+    select: Rows per page
+section-label
+table: Keyword | Clicks | Impressions | Click rate | Position
+  table-bar: Keywords Google showed this page for in your home country
+  table-controls
+    search: Search keywords…
+  table-footer
+    select: Rows per page

@@ -16,6 +16,7 @@ import { ANALYTICS_READ } from "./utils/agentTools";
 import { findingWords, type Finding } from "./utils/sees/findings";
 import { judgeFindings, judgeLeftOff, judgeWords, judgePoints, prepareSeesJudge } from "./seesJudge";
 import {
+  figuresForJudge,
   JUDGE_FORMAT, MOST_COVERED, SEES_FINDINGS_FORMAT, SEES_THINKING_LEVEL, datesBeforeFor, firstAnswerStands, judgeFrom, namesWithNumbersIn, withoutTypedUnits, SEES_FORMAT, SEES_PAGE_FORMAT, SEES_READS_FORMAT, SEES_SHOP_FORMAT, factsOf, pageParts, seriousFaults, gradeSees, seesAskValidator, seesFrom, writerFor,
   type SeesLink, type SeesVerdict,
 } from "./utils/seesAsk";
@@ -184,7 +185,7 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
   const thinkingLevel = options.thinkingLevel ?? SEES_THINKING_LEVEL;
   const system = [rules, briefFor(chosen, member(chosen)?.instructions), toldBefore, SEES_FORMAT, pageRead ? SEES_PAGE_FORMAT : "", page.shop && analytics ? SEES_SHOP_FORMAT : "", never, readsScreens ? SEES_READS_FORMAT : "", findings.length > 0 ? SEES_FINDINGS_FORMAT : ""].filter(Boolean).join("\n\n");
   // Jev's check on the words, once the Editor's code has passed them: a guess stated as fact, a step that fits any website.
-  const figuresForJev = [...facts, ...findingFacts].slice(0, 60).map((fact) => ({ what: fact.label, value: fact.value }));
+  const figuresForJev = figuresForJudge(findingFacts, facts);
   const wordsWhy = (checked: Extract<SeesVerdict, { ok: true }>) => judgeWords(ctx, judgeRun, prepared, page.host, checked.says, checked.steps.map((step) => step.words), figuresForJev);
   const who = `the ${chosen.replace("INSIGHTS_", "").toLowerCase()} writing the bubble`;
   // Every figure the bubble may name: the page's, the findings', and whatever the specialist read.

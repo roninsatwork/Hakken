@@ -26,6 +26,25 @@ const MAPS_PARTS = [
   "the pages to improve and to write that are searched most, the first in the plan, and the guides and case studies still to write",
 ];
 export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
+  // Insights → Pages → one page (insights-pages-plan-2026-12-15.md): what every section saved about one page, written
+  // by the Page decisions specialist, whose discipline is what to do with each page.
+  "insights.page": {
+    writer: "INSIGHTS_PAGE_DECISIONS",
+    about: "one page of a website, with what every section saved about it in the dates chosen: Google's clicks and the searches it's shown for, its visits and conversions, how far down people scroll it and where they get stuck, and the AI answers citing it",
+    parts: [
+      "the four boxes: clicks from Google in the home country, conversions on the page, how far down people scroll it and the AI answers citing it",
+      "the chart of its clicks, impressions, visits and conversions each day, against the dates compared with",
+      "Google Analytics' chart of the visits that started on the page, one line for each channel",
+      "Microsoft Clarity's view of where visitors get stuck, beside the whole website, and how far down they scroll each day",
+      "the AI answers that cited the page, each with its question and assistant",
+      "the searches Google showed the page for: clicks, impressions, share clicked and average place",
+    ],
+    never: [
+      "money: what the page, a visit or a conversion is worth",
+      "another page of the website, or a figure the page doesn't show",
+      "writing the page for them: the eye says what to change and where, and the client changes it",
+    ],
+  },
   "insights.seoReport": {
     writer: "INSIGHTS_SEO_REPORT",
     about: "a website's monthly SEO Report: its last 30 days set against the 30 before, from every section's saved figures, written once a month and kept as written",

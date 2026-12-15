@@ -88,17 +88,15 @@ describe("check:drawing", () => {
     expect(check(`<table><thead><tr><th colspan="7">Group</th></tr><tr>${[tick, ...lean].map((cell) => `<th>${cell}</th>`).join("")}</tr></thead></table>`)).toEqual([]);
   });
 
-  test("the lean table's look: short headings, one line a row, the name cut to one line", () => {
+  test("the lean table's look: the industry's own headings, one line a row, the name cut to one line", () => {
     const check = (html) => checkDrawing(html, { kitCss: `${kitCss} ${selectorFor("sr-only")}{} ${selectorFor("truncate")}{} ${selectorFor("flex-col")}{}`, colours });
     const table = (headings, cells) => `<table><thead><tr>${headings.map((cell) => `<th>${cell}</th>`).join("")}</tr></thead><tbody><tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr></tbody></table>`;
     const tick = `<span class="sr-only">On the chart</span>`;
     const name = `<a class="truncate">antique brass kitchen handles</a>`;
-    // The lean Keywords board: Shown with Impressions on hover, the move alone, the keyword cut.
-    expect(check(table([tick, "Keyword", "Clicks", "Up or down", `<span title="Impressions">Shown</span>`, "CTR", "Position"], ["", name, "13", "▲ 2", "1,709", "0.8%", "7.7"]))).toEqual([]);
-    // "impressions is to long a heading": 11 letters.
-    expect(check(table(["Keyword", "Impressions"], [name, "1,709"]))).toEqual([
-      'heading "Impressions" has 11 letters, and the most is 10 — use a shorter word, with the full one on hover (title)',
-    ]);
+    // The lean Keywords board: the move alone, the keyword cut.
+    expect(check(table([tick, "Keyword", "Clicks", "Up or down", "Impressions", "CTR", "Position"], ["", name, "13", "▲ 2", "1,709", "0.8%", "7.7"]))).toEqual([]);
+    // A heading keeps the industry's own term, however long (2026-12-15: "that was one table - that's not a global rule").
+    expect(check(table(["Keyword", "Impressions"], [name, "1,709"]))).toEqual([]);
     // "its the two lines thats not good": a share under the move.
     expect(check(table(["Keyword", "Up or down"], [name, `<span class="flex-col"><span>▲ 2</span><span>18.2%</span></span>`]))).toEqual([
       "a cell with two lines — each row is one line: a move is its own Up or down column, shown alone, and the rest goes on the row's own screen",
@@ -120,7 +118,8 @@ describe("check:drawing", () => {
   test("a board copied from the app, and a chart's score strip, aren't held to the table rule", () => {
     const check = (html) => checkDrawing(html, { kitCss: `${kitCss} ${selectorFor("w-full")}{}`, colours });
     const wide = `<table><thead><tr>${["Keyword", "Clicks", "Impressions", "CTR", "Position", "Pages", "Top page"].map((cell) => `<th>${cell}</th>`).join("")}</tr></thead></table>`;
-    expect(check(wide)).toHaveLength(2);
+    // Too many columns. "Impressions" is no fault: the industry's own term (2026-12-15).
+    expect(check(wide)).toHaveLength(1);
     // Today's page, copied to be redrawn.
     expect(check(`<!-- copied-from-app: today's words -->\n${wide}`)).toEqual([]);
     // DaysChart's score strip is a CompactList: "Than the day before" heads a readout, not a list.

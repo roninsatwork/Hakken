@@ -32,7 +32,10 @@ function format(template: string, values: Values = {}): string {
       const chosen = pick(`=${n}`) ?? (n === 1 ? pick("one") : undefined) ?? pick("other") ?? "";
       out += format(chosen.replace(/#/g, Number.isFinite(n) ? n.toLocaleString("en-GB") : ""), values);
     } else if (kind && kind.trim() === "select") {
-      out += String(value ?? "");
+      // The branch the value names, else `other`, as next-intl picks it: "{measure, select, visits {Visitors} other {…}}".
+      const forms = rest.join(",");
+      const pick = (key: string) => { const m = forms.match(new RegExp(`(?:^|\\s)${key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{`)); if (!m || m.index === undefined) return undefined; let d = 1, k = m.index + m[0].length; const start = k; while (k < forms.length && d > 0) { if (forms[k] === "{") d++; else if (forms[k] === "}") d--; k++; } return forms.slice(start, k - 1); };
+      out += format(pick(String(value ?? "")) ?? pick("other") ?? "", values);
     } else {
       out += value === undefined ? `{${name.trim()}}` : String(value);
     }

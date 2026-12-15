@@ -50,6 +50,7 @@ The current cross-cutting implementation notes cover provider-neutral assistant 
 
 ## Product Areas
 
+- [Building or changing a page](./page-checklist.md): every choice on real data, every figure against its section, the eye and a fresh audit
 - [What Hakken Sees](./what-hakken-sees-guide.md) — data provenance, checks, saved writing and historical design lessons
 
 - [Data Collection Operations](./collection-operations.md)

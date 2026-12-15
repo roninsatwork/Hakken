@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Fact } from "./insightFacts";
-import { CAUSE_TALK, MOVED, datesBeforeFor, sentenceSlip, withoutBareContrast, withoutLeadIn, beforeNamed, factsOf, fromSeesKey, namesWithNumbersIn, seesFrom, seesKey, seesPath, spoken, writerFor, withoutNames, withoutTypedUnits, firstAnswerStands } from "./seesAsk";
+import { CAUSE_TALK, MOVED, datesBeforeFor, figuresForJudge, sentenceSlip, withoutBareContrast, withoutLeadIn, beforeNamed, factsOf, fromSeesKey, namesWithNumbersIn, seesFrom, seesKey, seesPath, spoken, writerFor, withoutNames, withoutTypedUnits, firstAnswerStands } from "./seesAsk";
 import { factsByKey } from "./insightFacts";
 
 /**
@@ -531,5 +531,20 @@ describe("the rules every Ask Hakken answer keeps, on the eye (ask-hakken-one-te
   test("enquiries and advice for any website go back, in a sentence or a step", () => {
     expect(seesFrom({ says: ["You had [[conv.total.now]] enquiries last month."], steps: [] }, facts, links)).toMatchObject({ ok: false, why: expect.stringContaining("Say conversions") });
     expect(seesFrom({ says: ["You had [[conv.total.now]] conversions last month."], steps: [{ words: "Keep building helpful content.", link: 0 }] }, facts, links)).toMatchObject({ ok: false, why: expect.stringContaining("A step says") });
+  });
+});
+
+describe("the figures Jev checks the words against (15 December 2026)", () => {
+  const fact = (key: string, label: string, value: number): Fact => ({ key, label, value, unit: "count", source: "searchConsole" });
+  test("code's findings come first, then every figure the page handed over, none cut", () => {
+    // Insights → Pages → one page handed over 138 figures, its searches first by their keys: cut to 60, Jev never saw how
+    // far people scroll, though a line and a step it judged spoke of it.
+    const page = Array.from({ length: 70 }, (_, at) => fact(`page.keywords.k${at}.clicks`, `search ${at}: clicks`, at));
+    const scroll = fact("page.scroll.pagePercent", "scroll · pagePercent", 39);
+    const found = [fact("f1.now", "clicks, this span", 60), fact("f1.before", "clicks, October", 65)];
+    const figures = figuresForJudge(found, [...page, scroll]);
+    expect(figures.slice(0, 2)).toEqual([{ what: "clicks, this span", value: 60 }, { what: "clicks, October", value: 65 }]);
+    expect(figures).toHaveLength(73);
+    expect(figures.at(-1)).toEqual({ what: "scroll · pagePercent", value: 39 });
   });
 });

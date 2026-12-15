@@ -24,6 +24,11 @@ const INSIGHTS_REPORTS = /^\/app\/insights(\/?$|(\/[^/]+)?\/reports(\/|$))/;
 const INSIGHTS_TOPICS = /^\/app\/insights(\/[^/]+)?\/topics(\/|$)/;
 /** Topical Maps, at `/app/insights/topical-maps` and each website's own (topical-maps-build-plan-2026-12-10.md). */
 const INSIGHTS_MAPS = /^\/app\/insights(\/[^/]+)?\/topical-maps(\/|$)/;
+/**
+ * Pages, at `/app/insights/pages` and each website's own (insights-pages-plan-2026-12-15.md): every page of a website
+ * with each section's figures. A website's own segment is never one of the other items' names.
+ */
+const INSIGHTS_PAGES = /^\/app\/insights(\/(?!topical-maps|topics|reports)[^/]+)?\/pages(\/|$)/;
 
 export function AdminNavTree({
   activeItem,
@@ -341,6 +346,9 @@ export function UserNavTree({
     {/* Topical Maps second (Anthony, 10 December 2026, on the Topical Maps canvas: "make this the second menu option"). */}
     <SubNavItem label={t('topicalMaps')} href="/app/insights/topical-maps" isActive={INSIGHTS_MAPS.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('topicalAuthority')} href="/app/insights/topics" isActive={INSIGHTS_TOPICS.test(pathname)} onClick={() => setActiveItem('Insights')} />
+    {/* Every page of a website, starting with those tracked in Search Console (Anthony, 15 December 2026: "lets make it
+        every page - with the options on the table to auto filter by tracked"). */}
+    <SubNavItem label={t('insightsPages')} href="/app/insights/pages" isActive={INSIGHTS_PAGES.test(pathname)} onClick={() => setActiveItem('Insights')} />
   </NavItem>
   )}
 

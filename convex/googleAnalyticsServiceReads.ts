@@ -12,7 +12,7 @@ import { decodePages, isPageRef } from "./holdPageRefs";
 import { readPageKinds } from "./pageKinds";
 import { titlesOf } from "./pageTitles";
 import { displayOf, eachLandingByChannel } from "./googleAnalyticsChannelReads";
-import { readPageSeries } from "./googleAnalyticsPageSeries";
+import { readPageSeries, twinGroups } from "./googleAnalyticsPageSeries";
 import { readPageChannelPoints } from "./googleAnalyticsPageChannels";
 import { merged, readChannelPoints, readDayPoints } from "./googleAnalyticsHistory";
 import { coverageOf } from "./googleAnalyticsCoverage";
@@ -450,8 +450,9 @@ export async function readServiceDays(ctx: SiteReader, args: ObjectType<typeof s
   const serviceSpan = async (refs: readonly string[], span: { from: string; to: string }, points: ReturnType<typeof frame>): Promise<number[][] | null> => {
     const out = points.map(() => [0, 0, 0]);
     let any = false;
-    for (const ref of new Set(refs)) {
-      const series = await readPageSeries(ctx, connection, "page", ref, args.device, span.from, span.to, country);
+    // A page's numbers with and without its closing slash read together, each day once (`twinGroups`).
+    for (const group of await twinGroups(ctx, connection.companyWebsiteId, refs)) {
+      const series = await readPageSeries(ctx, connection, "page", group, args.device, span.from, span.to, country);
       if (series === null) return null;
       any = true;
       const at = new Map(series.map((point) => [point.start, point.row]));

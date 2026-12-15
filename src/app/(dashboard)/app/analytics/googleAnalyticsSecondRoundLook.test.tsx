@@ -193,8 +193,10 @@ describe("Google Analytics' second-round looks", () => {
     const cardOf = (title: string) => screen.getByText(title).closest("[data-part='chart-card']")!.parentElement as HTMLElement;
     const explorer = within(cardOf("Visitors each day"));
     expect((explorer.getByRole("combobox", { name: "Show" }) as HTMLSelectElement).value).toBe("visits");
-    explorer.getByText("One line for each place they came from, like Google or Facebook.");
-    expect(within(explorer.getByRole("combobox", { name: "Compare with" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Nothing", "The period before"]);
+    explorer.getByText("Visits that started on this page, and the conversions that came from them. One line for each channel.");
+    // The same dates last year on every chart with a comparison (Anthony, 15 December 2026), named by its dates when the
+    // answer gives them; this one's doesn't.
+    expect(within(explorer.getByRole("combobox", { name: "Compare with" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["No comparison", "6–8 Oct", "The same dates last year"]);
     // The websites that sent visitors, opening on Source; Channel is the line chart's above.
     const visitors = within(cardOf("Websites that sent visitors"));
     expect(within(visitors.getByRole("combobox", { name: "By" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Source", "New or returning", "Page before", "Page next"]);

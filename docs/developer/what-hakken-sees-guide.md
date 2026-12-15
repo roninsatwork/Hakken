@@ -226,6 +226,17 @@ and the rule that came from it. Every rule is now in the code.
 time and cost a sixth of a press. Jev's checks (a guess stated as fact, a step
 that would fit any website) stand in, through the Decisions engine.
 
+**Jev reads every figure, and a step with them** (Anthony, 2026-12-15: "Yes,
+change it"). Until then Jev saw a step alone, and only the first 60 figures,
+in the order of their keys. On Insights → Pages → one page the searches filled
+the 60, so Jev never saw how far people scroll. A step on a page's own eye
+always names the page, so "place your main call to action higher up" passed,
+with no figure that said where it sits or that people miss it. Now Jev gets
+code's findings first, then every figure the page handed over
+(`figuresForJudge`), and a step goes back when it fits any website or no
+figure gives a reason for it. Asked again on that press with all 138 figures,
+Jev sent that step back and kept the other two. Its eight checks cost $0.0014.
+
 ## Bringing it to a new screen — original workflow
 
 1. Say the screen's intent in one sentence and agree it with Anthony.

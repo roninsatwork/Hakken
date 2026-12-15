@@ -1,0 +1,654 @@
+// Insights → Tracked pages (Anthony, 15 December 2026: "the concept is a tracked page is shared across all data sources",
+// then "i dont want to change the current tracked pages implementation, we have to add a tracked pages in insights that
+// brings in the tracked pages from the other pillars"). A wireframe: nothing here is built. Agreed the same day:
+// - The list is the pages ticked on Search Console's Tracked pages, which stays as it is. Ticks happen there only.
+// - A tracked page's own page shows what each section saved for it: Search Console (clicks, shown, keywords), Google
+//   Analytics (visits, conversions), Microsoft Clarity (scrolling, frustration), Search Console's page checks
+//   (in Google or not, and Google's reason), Generative Search (AI answers that cited it) and its classification.
+// - Insights reads what the sections saved. It asks Google for nothing. Every click opens an Insights page.
+// - Later the same day: "i think lets make it every page - with the options on the table to auto filter by tracked".
+//   The menu item is Pages. Its list is every page on the website and starts filtered to the pages tracked in Search
+//   Console; the Tracked filter opens it to the rest. Tracking still happens in Search Console only.
+// ronins.co.uk and its two app pages are real. Every other address and every figure is a stand-in.
+import "./opening";
+import { useLayoutEffect, useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { FileText, Lightbulb, ListChecks, MousePointerClick, Sparkles, TextSearch } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { NavItem, SubNavItem } from "@/src/ui/components/layout/SidebarNavigation";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { AssistantLogos } from "@/src/ui/components/screens/AssistantLogos";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
+import { AnswerDetail } from "@/src/app/(dashboard)/app/generative-search/_components/AnswerDetail";
+import { ConversionExplorerCard } from "@/src/app/(dashboard)/app/analytics/_components/ConversionExplorer";
+import { FIXTURES } from "./convex-react";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+
+const noop = () => {};
+const HOST = "ronins.co.uk";
+/** The newest day the sections hold, and the month the Dates menu opens on: Last month, November 2026. */
+const NEWEST = "2026-12-14";
+const DAYS = Array.from({ length: 30 }, (_, at) => `2026-11-${String(at + 1).padStart(2, "0")}`);
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const NARROW = "w-px whitespace-nowrap";
+const NAME_COLUMN = "w-full max-w-0 min-w-[160px]";
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const mono = (value: string | number) => <span className="font-mono text-[12px]">{typeof value === "number" ? fmt(value) : value}</span>;
+const go = (board: string) => () => { window.location.href = board; };
+
+/** A month of days for a chart: about `total` across November, rising and falling through the weeks. */
+function month(total: number, seed: number): { day: string; value: number }[] {
+  const shape = DAYS.map((day, at) => {
+    const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+    const quiet = weekday === 0 || weekday === 6 ? 0.55 : 1;
+    return quiet * (1 + 0.25 * Math.sin((at + seed) / 3.1) + 0.12 * Math.cos((at * seed) / 5.3));
+  });
+  const sum = shape.reduce((all, value) => all + value, 0);
+  return DAYS.map((day, at) => ({ day, value: Math.max(0, Math.round((total * shape[at]) / sum)) }));
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Stand-ins. The tracked pages are the ones ticked on Search Console's Tracked pages; each row's figures come from the
+// section that saved them.
+
+type Kind = "services" | "guides" | "cases" | "contact";
+const KINDS: { key: Kind; label: string }[] = [
+  { key: "services", label: "Services" },
+  { key: "guides", label: "Guides" },
+  { key: "cases", label: "Case studies" },
+  { key: "contact", label: "Contact" },
+];
+const KIND_WORDS = Object.fromEntries(KINDS.map((kind) => [kind.key, kind.label])) as Record<Kind, string>;
+const IN_GOOGLE = [{ key: "in", label: "In Google" }, { key: "out", label: "Not indexed" }];
+
+type Tracked = { id: string; page: string; title: string; kind: Kind; tracked: boolean; indexed: boolean; clicks: number; visits: number; conversions: number; scrolled: number; cited: number };
+const TRACKED: Tracked[] = [
+  { id: "mobile", page: "/mobile-app-developers/", title: "Mobile App Developers UK", kind: "services", tracked: true, indexed: true, clicks: 412, visits: 655, conversions: 14, scrolled: 46, cited: 9 },
+  { id: "london", page: "/app-developers-london/", title: "App Developers London", kind: "services", tracked: true, indexed: true, clicks: 268, visits: 402, conversions: 8, scrolled: 52, cited: 4 },
+  { id: "web", page: "/web-design/", title: "Web Design Agency", kind: "services", tracked: true, indexed: true, clicks: 231, visits: 377, conversions: 6, scrolled: 41, cited: 6 },
+  { id: "cost", page: "/how-much-does-an-app-cost/", title: "How much does an app cost?", kind: "guides", tracked: true, indexed: true, clicks: 186, visits: 241, conversions: 3, scrolled: 61, cited: 11 },
+  { id: "seo", page: "/seo-services/", title: "SEO Services", kind: "services", tracked: true, indexed: true, clicks: 119, visits: 214, conversions: 4, scrolled: 38, cited: 2 },
+  { id: "cases", page: "/case-studies/", title: "Case studies", kind: "cases", tracked: true, indexed: true, clicks: 34, visits: 96, conversions: 1, scrolled: 57, cited: 0 },
+  { id: "contact", page: "/contact-us/", title: "Contact us", kind: "contact", tracked: true, indexed: true, clicks: 22, visits: 188, conversions: 22, scrolled: 72, cited: 0 },
+  { id: "flutter", page: "/flutter-app-development/", title: "Flutter App Development", kind: "services", tracked: true, indexed: false, clicks: 0, visits: 12, conversions: 0, scrolled: 33, cited: 0 },
+  { id: "ios", page: "/ios-app-development/", title: "iOS App Development", kind: "services", tracked: false, indexed: true, clicks: 154, visits: 230, conversions: 5, scrolled: 44, cited: 3 },
+  { id: "timeline", page: "/blog/how-long-does-it-take-to-build-an-app/", title: "How long does it take to build an app?", kind: "guides", tracked: false, indexed: true, clicks: 143, visits: 198, conversions: 2, scrolled: 58, cited: 7 },
+  { id: "android", page: "/android-app-development/", title: "Android App Development", kind: "services", tracked: false, indexed: true, clicks: 97, visits: 151, conversions: 3, scrolled: 42, cited: 1 },
+  { id: "aso", page: "/blog/app-store-optimisation/", title: "App store optimisation", kind: "guides", tracked: false, indexed: true, clicks: 71, visits: 104, conversions: 1, scrolled: 63, cited: 2 },
+  { id: "shop", page: "/ecommerce-website-design/", title: "Ecommerce Website Design", kind: "services", tracked: false, indexed: true, clicks: 58, visits: 92, conversions: 2, scrolled: 39, cited: 0 },
+  { id: "fitness", page: "/case-studies/fitness-app/", title: "A fitness app, start to launch", kind: "cases", tracked: false, indexed: true, clicks: 12, visits: 41, conversions: 0, scrolled: 66, cited: 0 },
+  { id: "pwa", page: "/blog/what-is-a-progressive-web-app/", title: "What is a progressive web app?", kind: "guides", tracked: false, indexed: false, clicks: 0, visits: 9, conversions: 0, scrolled: 35, cited: 0 },
+  { id: "quote", page: "/get-a-quote/", title: "Get a quote", kind: "contact", tracked: false, indexed: true, clicks: 6, visits: 77, conversions: 9, scrolled: 70, cited: 0 },
+];
+/** The Tracked filter: Search Console's tracked pages, or the rest. The list starts on Tracked alone ("auto filter by tracked"). */
+const TRACKING = [{ key: "tracked", label: "Tracked" }, { key: "not", label: "Not tracked" }];
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu with Insights open on its new Tracked pages item, and the top bar.
+
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "bingWebmaster", "clarity", "hakkenTasks"]);
+
+/** The top bar names the section from the address: the board names it Insights, with its bulb, as the build would. */
+function useInsightsCrumb() {
+  useLayoutEffect(() => {
+    const crumb = document.querySelector<HTMLElement>('header [aria-label="Dashboard"]');
+    const bulb = document.getElementById("hk-bulb")?.firstElementChild;
+    if (!crumb || !bulb) return;
+    crumb.setAttribute("aria-label", "Insights");
+    crumb.querySelector("svg")?.replaceWith(bulb.cloneNode(true));
+    const words = crumb.querySelector(".truncate");
+    if (words) words.textContent = "Insights";
+  });
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  useInsightsCrumb();
+  const [open, setOpen] = useState(true);
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <span id="hk-bulb" hidden><Lightbulb className="w-[18px] h-[18px] opacity-80" /></span>
+          {/* Insights sits under Ask Hakken, as it does in the app: the menu's first two items, then Insights, then the rest. */}
+          <style>{".hk-menu{display:flex;flex-direction:column}.hk-menu>*:nth-child(n+3){order:2}.hk-menu>.hk-insights{order:1}"}</style>
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav className="hk-menu">
+                    <UserNavTree activeItem="Insights" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                    <div className="hk-insights">
+                      <NavItem icon={Lightbulb} label="Insights" isActive onClick={noop} hasChildren isOpen={open} onToggle={() => setOpen((was) => !was)}>
+                        <SubNavItem label="SEO Reports" href="Tracked.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Topical Maps" href="Tracked.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Topics Compared" href="Tracked.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Pages" href="Tracked.dc.html" isActive onClick={noop} />
+                      </NavItem>
+                    </div>
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <SeesStandIn section="insights" />
+                  {children}
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+/** The Dates menu every section's page carries, on Last month. */
+function Dates() {
+  const [choice, setChoice] = useState<Parameters<typeof DatesMenu>[0]["value"]>({ period: "lastMonth" });
+  return <DatesMenu value={choice} newest={NEWEST} onChange={(next: typeof choice) => setChoice(next)} />;
+}
+
+const IndexedLabel = ({ indexed }: { indexed: boolean }) =>
+  indexed ? <StatusLabel tone="success">In Google</StatusLabel> : <StatusLabel tone="warning">Not indexed</StatusLabel>;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 1: Tracked pages. The pages ticked on Search Console's Tracked pages, a line each on the chart for those ticked
+// here, and one row each with a figure from every section. Each row opens the page's own page.
+
+type TrackedKey = "page" | "clicks" | "visits" | "conversions" | "scrolled" | "cited";
+const TRACKED_SORTS: SiteSortColumns<Tracked, TrackedKey> = {
+  page: { value: (row) => row.page, first: "asc" },
+  clicks: { value: (row) => row.clicks, first: "desc" },
+  visits: { value: (row) => row.visits, first: "desc" },
+  conversions: { value: (row) => row.conversions, first: "desc" },
+  scrolled: { value: (row) => row.scrolled, first: "desc" },
+  cited: { value: (row) => row.cited, first: "desc" },
+};
+
+function TrackedPage() {
+  const [search, setSearch, term] = useSiteSearch();
+  const [kinds, setKinds] = useState<string[]>(KINDS.map((kind) => kind.key));
+  const [inGoogle, setInGoogle] = useState<string[]>(IN_GOOGLE.map((choice) => choice.key));
+  const [tracking, setTracking] = useState<string[]>(["tracked"]);
+  const [ticked, setTicked] = useState<string[]>(["mobile", "london", "web"]);
+  const matches = wordStartMatcher(term.toLowerCase());
+  const kept = TRACKED.filter((row) => (!matches || matches(row.page) || matches(row.title)) && tracking.includes(row.tracked ? "tracked" : "not") && kinds.includes(row.kind) && inGoogle.includes(row.indexed ? "in" : "out"));
+  const { rows, tableSort } = useSiteSortedList(kept, TRACKED_SORTS, { opening: "clicks", name: (row) => row.page });
+  const pages = useSitePager(rows);
+  const tickedPages = TRACKED.map(figuresOf).filter((_, at) => ticked.includes(TRACKED[at].id));
+  const tick = (id: string) => setTicked((was) => (was.includes(id) ? was.filter((one) => one !== id) : [...was, id]));
+  return (
+    <Shell>
+      <PageHeader
+        icon={<ListChecks className="h-6 w-6 text-brand" />}
+        title="Pages"
+        description={`Every page on ${HOST}, with its figures from Google, your visitors and AI answers. The table starts with the pages you track in Search Console.`}
+        action={<Dates />}
+        divider
+      />
+      <PagesChart pages={tickedPages} lead="The pages ticked in the table, added together." exportName={`${HOST}-pages`} noPages="Tick a page in the table to draw it here." />
+      <DataTable
+        rows={pages.pageRows}
+        rowKey={(row) => row.id}
+        onRowClick={go("Page.dc.html")}
+        search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
+        filters={
+          <div className="flex flex-wrap items-center gap-3">
+            <TickSelect label="Tracked" choices={TRACKING} ticked={tracking} onChange={setTracking} everyWord="Every page" />
+            <TickSelect label="Kind" choices={KINDS} ticked={kinds} onChange={setKinds} everyWord="Every kind" />
+            <TickSelect label="Google" choices={IN_GOOGLE} ticked={inGoogle} onChange={setInGoogle} everyWord="Every page" />
+          </div>
+        }
+        cardHeader={<TableBar footer={pages.footer} noun="pages" title="Pages" />}
+        empty={{ icon: <ListChecks className="h-8 w-8 text-muted/30" />, label: "No page matches that search." }}
+        footer={pages.footer}
+        sort={tableSort}
+        columns={[
+          { key: "tick", header: "", className: "w-px", cell: (row) => <Checkbox label={`Draw ${row.page} on the chart`} labelHidden checked={ticked.includes(row.id)} onChange={() => tick(row.id)} /> },
+          { key: "page", header: "Page", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href="Page.dc.html" cut className="text-[12px] text-info" hover={`${row.title} · ${row.page}`}>{row.page}</RecordLinkCell> },
+          { key: "clicks", header: head("Clicks", "Times people clicked each page in Google, from Search Console"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.clicks) },
+          ...(SWITCHED_ON.googleAnalytics ? [{ key: "visits", header: head("Visits", "Visits that started on each page, from Google Analytics"), sortable: true, align: "right" as const, className: NARROW, cell: (row: Tracked) => mono(row.visits) },
+          { key: "conversions", header: head("Conversions", "Conversions on each page, from Google Analytics"), sortable: true, align: "right" as const, className: NARROW, cell: (row: Tracked) => mono(row.conversions) }] : []),
+          ...(SWITCHED_ON.clarity ? [{ key: "scrolled", header: head("Scroll depth", "How far down people scrolled each page, on average, from Microsoft Clarity"), sortable: true, align: "right" as const, className: NARROW, cell: (row: Tracked) => mono(`${row.scrolled}%`) }] : []),
+          ...(SWITCHED_ON.generativeSearch ? [{ key: "cited", header: head("Cited", "Times AI answers to your tracked questions cited each page so far, from Generative Search"), sortable: true, align: "right" as const, className: NARROW, cell: (row: Tracked) => mono(row.cited) }] : []),
+        ]}
+      />
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 2: a tracked page's own page, drawn for /mobile-app-developers/. Everything about the page is on this one page
+// (Anthony, 15 December 2026: "one page"). Search Console's and Google Analytics' figures share one chart; each other
+// list is a chart, and the keywords are the page's one table. A box with a list behind it scrolls to it.
+
+const PAGE = TRACKED[0];
+
+/** One section's part of the page: its name over its figures and its chart. */
+const Part = ({ name, id, children }: { name: string; id?: string; children: ReactNode }) => (
+  <section id={id} className="flex scroll-mt-6 flex-col gap-3">
+    <SectionLabel>{name}</SectionLabel>
+    {children}
+  </section>
+);
+
+/**
+ * The sections switched on for this website. A section switched off leaves no box, no part and no chart line on a
+ * tracked page's own page, and no column on the list ("Hide them") (Anthony, 2026-12-15: "if we are missing an element like microsoft clarity because its not
+ * switched on we need to hide the row", then "same for generative search if its turned off"). Search Console is always
+ * on here, because the tracked pages come from it. All on for this drawing.
+ */
+const SWITCHED_ON = { googleAnalytics: true, clarity: true, generativeSearch: true };
+
+/** What the chart can draw: from Search Console, clicks and impressions; from Google Analytics, visits and conversions. No Volatility: Anthony, 2026-12-15, "leave out volatility for a single page". */
+const MEASURES = [
+  { key: "clicks", label: "Clicks", colour: CHART_SERIES_ORANGE },
+  { key: "impressions", label: "Impressions", colour: CHART_SERIES_VIOLET },
+  { key: "visits", label: "Visits", ga: true, colour: CHART_SERIES_BLUE },
+  { key: "conversions", label: "Conversions", ga: true, colour: CHART_SERIES_TEAL },
+] as const;
+type MeasureKey = (typeof MEASURES)[number]["key"];
+type PageFigures = Record<MeasureKey, number> & { seed: number };
+
+/** A tracked page's November figures, for the chart. /mobile-app-developers/ keeps the figures its own page shows. */
+function figuresOf(row: Tracked, at: number): PageFigures {
+  const mobile = row.id === "mobile";
+  return {
+    seed: at + 2,
+    clicks: row.clicks,
+    impressions: mobile ? 9860 : Math.round(row.clicks * 24),
+    visits: row.visits,
+    conversions: row.conversions,
+  };
+}
+
+/**
+ * What the chart and the figure boxes compare with: nothing, or the period before (October). Same time last year came
+ * off on 15 December 2026, as no section keeps a page's figures a year back; on Last 12 months the period before is the
+ * year before. One choice for the page.
+ */
+type Against = "nothing" | "before";
+const AGAINST_WORDS: Record<Exclude<Against, "nothing">, string> = { before: "October" };
+/** Each period's share of November's figures, for the stand-in lines: October about a tenth lower. */
+const AGAINST_SHARE: Record<Against, number> = { nothing: 1, before: 0.9 };
+
+/** The figure boxes' figures for October. */
+const BOX_THEN = { clicks: { before: 368 }, conversions: { before: 12 }, scrolled: { before: 44 } } as const;
+
+/** A box's line when the page compares: the move on the period compared with, in points for a share, as the app's boxes say it. */
+function AgainstLine({ against, now, then, points = false }: { against: Exclude<Against, "nothing">; now: number; then: number | null; points?: boolean }) {
+  if (then === null) return <ChangeLine by={null}>Nothing to compare with yet</ChangeLine>;
+  const by = points ? now - then : Math.round(((now - then) / then) * 100);
+  const size = points ? `${Math.abs(by)} ${Math.abs(by) === 1 ? "point" : "points"}` : `${Math.abs(by)}%`;
+  return <ChangeLine by={by}>{by === 0 ? `No change on ${AGAINST_WORDS[against]}` : `${by > 0 ? "▲" : "▼"} ${size} on ${AGAINST_WORDS[against]}`}</ChangeLine>;
+}
+
+/** One measure, day by day, over the pages given, added together. */
+function measurePoints(pages: readonly PageFigures[], measure: (typeof MEASURES)[number], when: Against): { day: string; value: number }[] {
+  const each = pages.map((page, at) => {
+    const total = page[measure.key] * AGAINST_SHARE[when];
+    const seed = page.seed + at + (when === "before" ? 6 : 0) + MEASURES.indexOf(measure);
+    return month(total, seed);
+  });
+  return DAYS.map((day, step) => {
+    const sum = each.reduce((all, points) => all + points[step].value, 0);
+    return { day, value: sum };
+  });
+}
+
+/**
+ * The day-by-day chart a tracked page shows, and the list shows for the pages ticked in its table: the same Show and
+ * Compare with, the same lines and the same look on both (Anthony, 2026-12-15: "Can we not use the same component but
+ * for multiple pages"). Over more than one page, the figures are added together.
+ */
+function PagesChart({ pages, lead, exportName, noPages, against: shared }: {
+  pages: readonly PageFigures[];
+  lead?: string;
+  exportName: string;
+  noPages?: string;
+  /** The page's own choice, when its figure boxes follow it too. */
+  against?: [Against, (next: Against) => void];
+}) {
+  const offered = MEASURES.filter((one) => SWITCHED_ON.googleAnalytics || !("ga" in one));
+  const [measures, setMeasures] = useState<string[]>(() => offered.filter((one) => one.key === "clicks" || one.key === "visits").map((one) => one.key));
+  const own = useState<Against>("nothing");
+  const [against, setAgainst] = shared ?? own;
+  const drawn = offered.filter((one) => measures.includes(one.key));
+  const lines: DaysLine[] = pages.length === 0 ? [] : drawn.flatMap((one) => [
+    { key: one.key, name: `${one.label}, November 2026`, colour: one.colour, points: measurePoints(pages, one, "nothing") },
+    ...(against === "nothing" ? [] : [{ key: `${one.key}-${against}`, name: `${one.label}, ${AGAINST_WORDS[against]}`, colour: one.colour, dashed: true, points: measurePoints(pages, one, against) }]),
+  ]);
+  return (
+    <DaysChart
+      title={drawn.length > 0 ? `${andList(drawn.map((one) => one.label))}, each day` : "Each day"}
+      hint={`${lead ? `${lead} ` : ""}Clicks and impressions come from Search Console.${SWITCHED_ON.googleAnalytics ? " Visits and conversions come from Google Analytics." : ""}`}
+      exportName={exportName}
+      csvDay="Day"
+      host={HOST}
+      step="day"
+      waiting={null}
+      controls={[
+        { kind: "ticks", key: "show", label: "Show", everyWord: "Everything", choices: offered.map((one) => ({ key: one.key, label: one.label })), ticked: measures, onChange: setMeasures },
+        { kind: "select", key: "against", label: "Compare with", value: against, options: [{ value: "nothing", label: "No comparison" }, { value: "before", label: "October" }], onChange: (next) => setAgainst(next as Against) },
+      ]}
+      nothingTicked={pages.length === 0 ? (noPages ?? null) : drawn.length === 0 ? "Tick something under Show to draw it." : null}
+      lines={lines}
+      figure="On the day"
+      plain
+      empty="Nothing to draw for these dates yet."
+      height={300}
+    />
+  );
+}
+
+const FRUSTRATION: AgainstRow[] = [
+  { key: "rage", label: "Rage clicks", now: 1.2, usual: 0.8, nowWord: "1.2% of visits", usualWord: "0.8% on your whole website", moved: <Change by={50} format={(value) => `${Math.abs(value)}%`} fewerIsBetter />, readout: [{ value: "8 of 655 visits", label: "This page" }, { value: "0.8%", label: "Your whole website" }] },
+  { key: "dead", label: "Dead clicks", now: 6.1, usual: 4.3, nowWord: "6.1% of visits", usualWord: "4.3% on your whole website", moved: <Change by={42} format={(value) => `${Math.abs(value)}%`} fewerIsBetter />, readout: [{ value: "40 of 655 visits", label: "This page" }, { value: "4.3%", label: "Your whole website" }] },
+  { key: "back", label: "Went straight back", now: 18, usual: 22, nowWord: "18% of visits", usualWord: "22% on your whole website", moved: <Change by={-18} format={(value) => `${Math.abs(value)}%`} fewerIsBetter />, readout: [{ value: "118 of 655 visits", label: "This page" }, { value: "22%", label: "Your whole website" }] },
+  { key: "excessive", label: "Scrolling up and down", now: 2.4, usual: 1.9, nowWord: "2.4% of visits", usualWord: "1.9% on your whole website", moved: <Change by={26} format={(value) => `${Math.abs(value)}%`} fewerIsBetter />, readout: [{ value: "16 of 655 visits", label: "This page" }, { value: "1.9%", label: "Your whole website" }] },
+  { key: "errors", label: "Visits with a JavaScript error", now: 0.4, usual: 0.6, nowWord: "0.4% of visits", usualWord: "0.6% on your whole website", moved: <Change by={-33} format={(value) => `${Math.abs(value)}%`} fewerIsBetter />, readout: [{ value: "3 of 655 visits", label: "This page" }, { value: "0.6%", label: "Your whole website" }] },
+];
+
+/** The assistants, in the order the screens draw them, each with its colour on a chart. */
+const ASSISTANTS = [
+  { key: "chatgpt", name: "ChatGPT", colour: CHART_SERIES_TEAL },
+  { key: "gemini", name: "Gemini", colour: CHART_SERIES_BLUE },
+  { key: "ai_mode", name: "Google AI Mode", colour: CHART_SERIES_VIOLET },
+  { key: "claude", name: "Claude", colour: CHART_SERIES_ORANGE },
+  { key: "perplexity", name: "Perplexity", colour: CHART_SERIES_ROSE },
+];
+
+type Keyword = { id: string; keyword: string; clicks: number; shown: number; position: number };
+const KEYWORDS: Keyword[] = [
+  ["mobile app developers", 96, 1840, 5.2], ["app developers uk", 61, 1320, 6.8], ["mobile app development company", 44, 980, 7.1],
+  ["app development agency", 38, 1110, 8.4], ["mobile app developers uk", 31, 520, 4.6], ["app developer", 24, 1450, 11.2],
+  ["hire app developers", 19, 410, 6.3], ["mobile app agency", 17, 380, 7.9], ["app development company uk", 15, 460, 9.0],
+  ["ios and android app developers", 12, 220, 5.8], ["mobile app developer near me", 9, 610, 14.6], ["custom app development", 8, 330, 12.1],
+].map(([keyword, clicks, shown, position], at) => ({ id: `k${at}`, keyword: keyword as string, clicks: clicks as number, shown: shown as number, position: position as number }));
+type KeywordKey = "keyword" | "clicks" | "shown" | "rate" | "position";
+const KEYWORD_SORTS: SiteSortColumns<Keyword, KeywordKey> = {
+  keyword: { value: (row) => row.keyword, first: "asc" },
+  clicks: { value: (row) => row.clicks, first: "desc" },
+  shown: { value: (row) => row.shown, first: "desc" },
+  rate: { value: (row) => row.clicks / row.shown, first: "desc" },
+  position: { value: (row) => row.position, first: "asc" },
+};
+const rate = (row: Keyword) => `${((100 * row.clicks) / row.shown).toFixed(1)}%`;
+
+/** "Clicks and visits": the ticked measures as a title. */
+const andList = (words: string[]) => {
+  const said = words.map((word, at) => (at === 0 ? word : word.toLowerCase()));
+  return said.length < 2 ? said.join("") : `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}`;
+};
+
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The citations themselves, in place of the questions chart (Anthony, 15 December 2026: "we need to show the citations
+// on this page as it's causing too many questions"). Each row is one AI answer that cited the page. Rows open nothing,
+// as the rest of the page ("one page"). Each row opens to the answer itself, as Generative Search's question pages
+// open theirs (AnswerDetail; Anthony, 15 December 2026: "this rows should be an accordion to show the results that
+// was returned"). Generative Search keeps an answer's words 90 days.
+
+type Citation = { id: string; question: string; engine: string; day: string; position: number };
+type CitationKey = "question" | "assistant" | "day" | "position";
+const ENGINE_NAME = Object.fromEntries(ASSISTANTS.map((one) => [one.key, one.name])) as Record<string, string>;
+const CITATION_SORTS: SiteSortColumns<Citation, CitationKey> = {
+  question: { value: (row) => row.question, first: "asc" },
+  assistant: { value: (row) => ENGINE_NAME[row.engine], first: "asc" },
+  day: { value: (row) => row.day, first: "desc" },
+  position: { value: (row) => row.position, first: "asc" },
+};
+const dayWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const citationsOf = (question: string, list: Array<[string, string, number]>): Citation[] =>
+  list.map(([day, engine, position], at) => ({ id: `${question.slice(0, 12)}-${at}`, question, engine, day, position }));
+
+/**
+ * What the table says above its rows: how many questions cited the page in the dates picked, how many answers they got
+ * then, and how many of those cited it. The table follows the page's dates, as every other part does.
+ */
+const citedLead = (questions: number, answers: number, cited: number, period: string) =>
+  `${questions === 1 ? "One of your tracked questions" : `${questions} of your tracked questions`} cited this page in ${period}. AI answered ${questions === 1 ? "it" : "them"} ${answers} times. ${cited} of those answers cited this page.`;
+
+function CitationsTable({ citations, questions, answers, period }: { citations: Citation[]; questions: number; answers: number; period: string }) {
+  const [assistants, setAssistants] = useState<string[]>(ASSISTANTS.map((one) => one.key));
+  const [search, setSearch, term] = useSiteSearch();
+  const matches = wordStartMatcher(term.toLowerCase());
+  const kept = citations.filter((row) => assistants.includes(row.engine) && (!matches || matches(row.question)));
+  const { rows, tableSort } = useSiteSortedList(kept, CITATION_SORTS, { opening: "day", name: (row) => row.question });
+  const pages = useSitePager(rows);
+  const counted = { ...pages.footer, totalCount: kept.length };
+  return (
+    <DataTable
+      rows={pages.pageRows}
+      rowKey={(row) => row.id}
+      rowDetail={{
+        label: (row) => `Read ${ENGINE_NAME[row.engine]}'s answer on ${dayWords(row.day)}`,
+        content: (row) => <AnswerDetail siteId={"ronins" as never} engine={row.engine as never} answer={answerOf(row)} names={{ you: "Ronins", rivals: [] }} pageHref={() => "Page.dc.html"} />,
+      }}
+      search={{ value: search, onChange: setSearch, placeholder: "Search questions…" }}
+      filters={<TickSelect label="Assistants" choices={ASSISTANTS.map((one) => ({ key: one.key, label: one.name }))} ticked={assistants} onChange={setAssistants} everyWord="Every assistant" />}
+      cardHeader={<TableBar footer={counted} noun="answers" title="Every time AI cited this page" description={citedLead(questions, answers, citations.length, period)} />}
+      empty={{ icon: <Sparkles className="h-8 w-8 text-muted/30" />, label: "No citation matches that search." }}
+      footer={counted}
+      sort={tableSort}
+      columns={[
+        { key: "question", header: "Question", sortable: true, className: NAME_COLUMN, cell: (row) => <span data-words="source" className="block truncate text-[13px] text-foreground" title={row.question}>{row.question}</span> },
+        { key: "assistant", header: "Assistant", sortable: true, className: NARROW, cell: (row) => <span className="inline-flex items-center gap-2 text-[13px] text-foreground"><AssistantLogos engines={[row.engine]} />{ENGINE_NAME[row.engine]}</span> },
+        { key: "day", header: head("Asked on", "The day the assistant was asked and gave this answer"), sortable: true, className: NARROW, cell: (row) => <span className="text-[13px] text-foreground">{dayWords(row.day)}</span> },
+        { key: "position", header: head("Position", "Where this page came in the answer's list of sources. 1 is first."), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position) },
+      ]}
+    />
+  );
+}
+
+/**
+ * The answer a row opens to: stand-in words for the drawing, in the shape Generative Search saves them. An answer more
+ * than 90 days old has lost its words, as Generative Search says on its own question pages.
+ */
+const OTHERS = ["Northlight AI", "Brightwire Studio", "Copperfield Digital"];
+function answerOf(row: Citation) {
+  const old = (Date.parse(`${NEWEST}T12:00:00Z`) - Date.parse(`${row.day}T12:00:00Z`)) / 86_400_000 > 90;
+  const named = row.position <= 3;
+  const text = `Here are some agencies worth a look for this.\n\n1. **${named ? "Ronins" : OTHERS[0]}**: ${named ? "a London studio that builds apps and AI tools for businesses, with case studies on its website." : "a small team that builds custom software."}\n2. **${OTHERS[1]}**: builds iPhone and Android apps for start-ups.\n3. **${named ? OTHERS[0] : "Ronins"}**: ${named ? "a small team that builds custom software." : "a London studio that builds apps and AI tools for businesses."}\n\nAsk each one for work like yours, a rough cost and how long it would take.`;
+  return { text: old ? null : text, others: named ? OTHERS : OTHERS.slice(0, 2), stance: named ? "RECOMMENDED" as const : "NAMED" as const, linked: [row.engine === "ai_mode" ? "/ai-agency/" : "/ai-agency/"], app: null };
+}
+
+/** Stand-ins for the page board: the questions the chart drew, one row per time each assistant cited the page. */
+const STAND_IN_CITATIONS: Citation[] = [
+  ...citationsOf("Who are the best mobile app developers in the UK?", [["2026-11-24", "chatgpt", 3], ["2026-11-24", "gemini", 1], ["2026-11-27", "ai_mode", 2], ["2026-11-27", "perplexity", 4]]),
+  ...citationsOf("How do I find an app developer for my business?", [["2026-11-02", "chatgpt", 5], ["2026-11-24", "perplexity", 2]]),
+  ...citationsOf("Which agencies build iPhone and Android apps?", [["2026-11-27", "gemini", 1], ["2026-11-10", "claude", 6]]),
+  ...citationsOf("What should I ask an app development company?", [["2026-11-02", "ai_mode", 2]]),
+];
+
+/**
+ * ronins.co.uk/ai-agency/ as saved on dev on 15 December 2026: every answer that cited it, all to one question. The board
+ * shows November's, as its dates are Last month: 6 of the question's 10 answers that month (2 and 27 November).
+ */
+const AI_AGENCY_CITATIONS = citationsOf("i am looking for help with an AI automation, can you recommend an agency in london uk", [
+  ["2026-09-28", "claude", 2],
+  ["2026-09-28", "perplexity", 4],
+  ["2026-09-29", "claude", 3],
+  ["2026-09-29", "perplexity", 4],
+  ["2026-10-05", "gemini", 5],
+  ["2026-10-05", "perplexity", 2],
+  ["2026-10-12", "claude", 2],
+  ["2026-10-12", "perplexity", 1],
+  ["2026-11-02", "claude", 1],
+  ["2026-11-02", "gemini", 1],
+  ["2026-11-02", "perplexity", 1],
+  ["2026-11-27", "ai_mode", 1],
+  ["2026-11-27", "claude", 1],
+  ["2026-11-27", "perplexity", 10],
+  ["2026-12-02", "ai_mode", 1],
+  ["2026-12-02", "claude", 1],
+]);
+
+function CitationsBoard() {
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Pages", href: "Tracked.dc.html" }}
+        icon={<FileText className="h-6 w-6 text-brand" />}
+        title="/ai-agency/"
+        description={`A page on ${HOST}.`}
+        action={<Dates />}
+      />
+      <Part name="Generative Search" id="answers">
+        <CitationsTable citations={AI_AGENCY_CITATIONS.filter((row) => row.day.startsWith("2026-11"))} questions={1} answers={10} period="November 2026" />
+      </Part>
+    </Shell>
+  );
+}
+
+function PagePage() {
+  const [against, setAgainst] = useState<Against>("nothing");
+  const [search, setSearch, term] = useSiteSearch();
+  const matches = wordStartMatcher(term.toLowerCase());
+  const kept = KEYWORDS.filter((row) => !matches || matches(row.keyword));
+  const { rows, tableSort } = useSiteSortedList(kept, KEYWORD_SORTS, { opening: "clicks", name: (row) => row.keyword });
+  const pages = useSitePager(rows);
+  const counted = { ...pages.footer, totalCount: matches ? kept.length : 63 };
+
+
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Pages", href: "Tracked.dc.html" }}
+        icon={<FileText className="h-6 w-6 text-brand" />}
+        title={PAGE.page}
+        description={`“${PAGE.title}”, a page on ${HOST}.`}
+        pills={<div className="flex flex-wrap items-center gap-3"><TagLabel>{KIND_WORDS[PAGE.kind]}</TagLabel><IndexedLabel indexed={PAGE.indexed} /><span className="text-[12px] text-muted">Checked with Google on 14 December 2026</span></div>}
+        action={<Dates />}
+      />
+      <FigureRow>
+        <Figure emphasis label="Clicks" value={fmt(412)} detail={against === "nothing" ? "From 9,860 impressions" : <AgainstLine against={against} now={412} then={BOX_THEN.clicks[against]} />} href="#keywords" />
+        {SWITCHED_ON.googleAnalytics && <Figure label="Conversions" value={fmt(14)} detail={against === "nothing" ? "655 visits started on this page" : <AgainstLine against={against} now={14} then={BOX_THEN.conversions[against]} />} href="#analytics" />}
+        {SWITCHED_ON.clarity && <Figure label="Average scroll depth" value="46%" detail={against === "nothing" ? "Your whole website: 51%" : <AgainstLine against={against} now={46} then={BOX_THEN.scrolled[against]} points />} href="#clarity" />}
+        {SWITCHED_ON.generativeSearch && <Figure label="Cited by AI" value={fmt(9)} detail={<AssistantLogos engines={["chatgpt", "gemini", "ai_mode", "claude", "perplexity"]} />} href="#answers" />}
+      </FigureRow>
+      <PagesChart pages={[figuresOf(TRACKED[0], 0)]} exportName={`${HOST}-mobile-app-developers-days`} against={[against, setAgainst]} />
+      {SWITCHED_ON.googleAnalytics && (
+        <Part name="Google Analytics" id="analytics">
+          <ConversionExplorerCard page="~g" opening="visits" />
+        </Part>
+      )}
+      {SWITCHED_ON.clarity && (
+        <Part name="Microsoft Clarity" id="clarity">
+          <ChartCard title="Where visitors get stuck" hint="Each bar is the share of this page's visits in November. The white line is your whole website." exportName={`${HOST}-mobile-app-developers-clarity`} csv={() => ""}>
+            <AgainstBars nowKey="This page" usualKey="Your whole website" rows={FRUSTRATION} />
+          </ChartCard>
+        </Part>
+      )}
+      {SWITCHED_ON.generativeSearch && (
+        <Part name="Generative Search">
+          <div id="answers" className="scroll-mt-6">
+            <CitationsTable citations={STAND_IN_CITATIONS} questions={4} answers={40} period="November 2026" />
+          </div>
+        </Part>
+      )}
+      <Part name="Search Console" id="keywords">
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          search={{ value: search, onChange: setSearch, placeholder: "Search keywords…" }}
+          cardHeader={<TableBar footer={counted} noun="keywords" title="Keywords Google showed it for"
+            description="In November 2026. Search Console keeps a page's keywords for 60 days." />}
+          empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: "No keyword matches that search." }}
+          footer={counted}
+          sort={tableSort}
+          columns={[
+            { key: "keyword", header: "Keyword", sortable: true, className: NAME_COLUMN, cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.keyword}>{row.keyword}</span> },
+            { key: "clicks", header: "Clicks", sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.clicks) },
+            { key: "shown", header: head("Impressions", "Times Google showed this page for this keyword"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.shown) },
+            { key: "rate", header: head("Click rate", "Clicks for every 100 impressions"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(rate(row)) },
+            { key: "position", header: head("Position", "Google's own average"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position.toFixed(1)) },
+          ]}
+        />
+      </Part>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Google Analytics' own page chart, Visitors each day (ConversionExplorerCard), as its page screen draws it: the board
+// hands it stand-in answers for /mobile-app-developers/ in November, the same 655 visits and 14 conversions the boxes
+// show, and October's 590 visits and 12 conversions to compare with.
+
+const GA_EVENTS = ["generate_lead", "phone_number_click"];
+const GA_CHANNELS = [["Organic Search", 0.6], ["Direct", 0.22], ["AI assistants", 0.1], ["Referral", 0.08]] as const;
+/** Days a conversion came, and which: 0 a contact form, 1 a phone call. */
+const NOVEMBER_CONVERSIONS: Record<number, number[]> = { 2: [0], 4: [0, 1], 9: [0], 11: [0], 12: [1], 16: [0], 18: [0, 0], 23: [1], 25: [0, 1], 27: [0] };
+const OCTOBER_CONVERSIONS: Record<number, number[]> = { 1: [0], 6: [0, 1], 8: [0], 14: [0], 15: [1], 20: [0], 22: [0, 1], 27: [0], 29: [0] };
+function gaDays(monthOf: string, length: number, visits: number, seed: number, conversions: Record<number, number[]>) {
+  const days = month(visits, seed);
+  const totals = Array.from({ length }, (_, at) => days[at] ?? days[at - 1]);
+  return Array.from({ length }, (_, at) => {
+    const day = `${monthOf}-${String(at + 1).padStart(2, "0")}`;
+    const total = totals[at]?.value ?? 0;
+    const came = conversions[at + 1] ?? [];
+    const rows = GA_CHANNELS.map(([channel, share], index) => ({
+      channel,
+      visits: Math.round(total * share),
+      counts: GA_EVENTS.map((_, kind) => (index === 0 ? came.filter((one) => one === kind).length : 0)),
+    })).filter((row) => row.visits > 0 || row.counts.some((count) => count > 0));
+    return { day, lastDay: day, rows };
+  });
+}
+FIXTURES["googleAnalyticsConnect:googleAnalyticsStatus"] = { configured: true, canManage: true, owned: true, host: HOST, iconUrl: null, ownSites: [], searchConsole: null, searchConsoleConnected: true, connection: { newestDay: NEWEST, status: "CONNECTED", currency: "GBP" } };
+FIXTURES["googleAnalyticsEventNames:analyticsEventNames"] = {};
+FIXTURES["googleAnalyticsPageChannels:analyticsPageChannelExplorer"] = {
+  from: "2026-11-01", to: "2026-11-30", heldFrom: "2024-12-01", everyDevice: false,
+  channels: GA_CHANNELS.map(([channel]) => channel), events: GA_EVENTS,
+  now: gaDays("2026-11", 30, 655, 3, NOVEMBER_CONVERSIONS),
+  before: gaDays("2026-10", 31, 590, 9, OCTOBER_CONVERSIONS),
+  year: [],
+};
+
+const VIEWS: Record<string, () => ReactNode> = {
+  tracked: () => <TrackedPage />,
+  page: () => <PagePage />,
+  citations: () => <CitationsBoard />,
+};
+
+function mount(element: HTMLElement, view = "tracked") {
+  const root = createRoot(element);
+  root.render((VIEWS[view] ?? VIEWS.tracked)());
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

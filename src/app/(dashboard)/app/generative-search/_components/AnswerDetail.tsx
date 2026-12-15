@@ -33,18 +33,24 @@ function RowLine({ label, children }: { label: string; children: React.ReactNode
  * your name and your rivals' marked. Shared by a question's page (generative-search-four-pages-plan-2026-11-25.md, F5)
  * and a question you asked (generative-search-ask-plan-2026-11-25.md, A2), so an answer opens the same on both.
  */
-export function AnswerDetail({ siteId, engine, answer, names }: {
+export function AnswerDetail({ siteId, engine, answer, names, pageHref }: {
   siteId: Id<"companyWebsites">;
   engine: AiEngine;
   /** Undefined while it loads; null when it can't be read. */
   answer: OpenedAnswer | undefined;
   names: { you: string | null; rivals: string[] };
+  /**
+   * Where one of your pages it linked to opens. Generative Search's own page on Your pages unless given: Insights →
+   * Pages opens its own page for it, as a click on an Insights page stays inside Insights (AGENTS.md).
+   */
+  pageHref?: (page: string) => string;
 }) {
   const t = useTranslations("generativeSearch.question.table");
   const engineLabel = useEngineLabel();
   if (answer === undefined) return <div className="h-16 animate-pulse rounded-lg bg-sidebar/30" aria-busy="true" />;
   // Your pages it linked to open their own page on Your pages (generative-search-four-pages-plan-2026-11-25.md, F5).
-  const pages = (list: readonly string[]) => list.map((page) => <RecordLinkCell key={page} href={generativeYourPagePath(siteId, page)} className="text-[12px] text-info">{page}</RecordLinkCell>);
+  const hrefOf = pageHref ?? ((page: string) => generativeYourPagePath(siteId, page));
+  const pages = (list: readonly string[]) => list.map((page) => <RecordLinkCell key={page} href={hrefOf(page)} className="text-[12px] text-info">{page}</RecordLinkCell>);
   const app = answer?.app ?? null;
   return (
     <div className="flex flex-col gap-4 py-2">

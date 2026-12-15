@@ -17,7 +17,7 @@ import {
 } from "./searchConsoleSchema";
 import { daysNewestFirst, newestWholeDay, shiftDay } from "./searchConsoleDays";
 import { isTrackedHold } from "./utils/websitePairing";
-import { fromGoogle, pack, packedColumns, rowsOf, type Packed } from "./utils/searchConsolePacks";
+import { fromGoogle, pack, packedColumns, type Packed } from "./utils/searchConsolePacks";
 import { slotParts } from "./searchConsoleRollups";
 import { encodePagesFromAction } from "./holdPageRefs";
 import { deleteBooks, keywordPlaces } from "./searchConsoleKeywordBooks";
@@ -26,6 +26,7 @@ import { countriesKeptReady, heldFor, mainConsoleCountry, stillKeptReady, withHe
 import { NOTHING_HELD } from "./searchConsoleMainCountry";
 import { noteRegister } from "./searchConsoleSeenDays";
 import { clearPageChecks } from "./searchConsolePageChecks";
+import { keepTrackedDays } from "./searchConsoleTrackedDays";
 
 /**
  * Collecting a connected site's Search Console figures, and keeping them as
@@ -256,7 +257,7 @@ export const stepState = internalQuery({
   },
 });
 
-type Session = {
+export type Session = {
   ctx: ActionCtx;
   connectionId: Id<"searchConsoleConnections">;
   accessToken: string;
@@ -268,7 +269,7 @@ type Session = {
  * Ask Google, renewing the token once if it has just expired and waiting a
  * little when Google is busy, before giving the failure back.
  */
-async function ask<T extends { ok: true }>(
+export async function ask<T extends { ok: true }>(
   session: Session,
   call: (accessToken: string) => Promise<T | GoogleFailure>,
 ): Promise<T | GoogleFailure> {
@@ -567,6 +568,8 @@ export async function runStep(
 
   const stoppedBy: GoogleFailure | null = failure;
   const error = session.stopped ?? (stoppedBy ? `${stoppedBy.reason} ${stoppedBy.status}: ${stoppedBy.detail}` : null);
+  // The main country's days all in: each tracked page's days for them, on its tracked record (`searchConsoleTrackedDays.ts`).
+  if (error === null && args.country === undefined && processedFrom === args.from) await keepTrackedDays(ctx, where, { from: args.from, to: args.top }, counts, { session, ask, atOnce: PARALLEL_ASKS });
   await finish(processedFrom, error, counts);
   const outcome = { fromDay: stepFrom, toDay: args.to, processedFrom, ...counts, error };
   const nextTo = processedFrom === null ? args.to : shiftDay(processedFrom, -1);
@@ -995,5 +998,3 @@ export const purgeHold = internalMutation({
     return null;
   },
 });
-
-export { rowsOf };

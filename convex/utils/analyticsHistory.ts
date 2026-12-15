@@ -23,6 +23,14 @@ export const ANALYTICS_DAYS_KEPT = 92;
  * was rolled into it, and no day is in both (`readDayPoints`).
  */
 export const TOTAL_DAYS_KEPT = 183;
+/**
+ * Days a page tracked in Search Console keeps as days, the newest included (Anthony, 15 December 2026: every chart with
+ * a Compare with menu offers "the same dates last year", and "it will be every page but today its tracked pages
+ * only"). The furthest a year back is drawn day by day is Last 6 months': its 184 days at most, the year before them,
+ * and a leap day, 184 + 365 + 1 = 550. A tracked page's older days roll into their months, as every page's do past a
+ * year (`trackedDayFloor`).
+ */
+export const TRACKED_PAGE_DAYS_KEPT = 550;
 /** Days back to which the past is kept by week: a year. */
 export const WEEKS_REACH_DAYS = 365;
 /** Days back to which anything is kept: two years. */
@@ -47,15 +55,24 @@ export function historyFloors(newest: string): { day: string; week: string; mont
   };
 }
 
+/** The first day a page tracked in Search Console keeps as a day: 550 days back (`TRACKED_PAGE_DAYS_KEPT`). */
+export function trackedDayFloor(newest: string): string {
+  return shift(newest, -(TRACKED_PAGE_DAYS_KEPT - 1));
+}
+
 /** The first day a list keeps as a day: 183 days back for the day totals, 92 for every other list. */
 export function dayFloorOf(list: string, newest: string): string {
   return list === "total" ? shift(newest, -(TOTAL_DAYS_KEPT - 1)) : historyFloors(newest).day;
 }
 
-/** The record a day's figures live in: the day itself, its week, its month — or none, past two years. */
-export function homeOf(day: string, newest: string): { grain: Grain; start: string } | null {
+/**
+ * The record a day's figures live in: the day itself, its week, its month — or none, past two years. `daysFrom` is
+ * the first day kept as a day: the 92 days' first unless given, a tracked page's 550 days' (`trackedDayFloor`), whose
+ * older days go to their months, the year's weeks being all inside its days.
+ */
+export function homeOf(day: string, newest: string, daysFrom?: string): { grain: Grain; start: string } | null {
   const floors = historyFloors(newest);
-  if (day >= floors.day) return { grain: "day", start: day };
+  if (day >= (daysFrom ?? floors.day)) return { grain: "day", start: day };
   if (day >= floors.week) return { grain: "week", start: weekStart(day) };
   if (day >= floors.month) return { grain: "month", start: monthStart(day) };
   return null;
@@ -78,18 +95,22 @@ export function grainEnd(grain: Grain, start: string): string {
  * for its date (SF2b): days where days are kept, then weeks, then months. A
  * point's `end` is cut where the next grain begins, so no day is drawn twice;
  * a week or month only partly inside the dates is drawn when most of it is.
+ * `daysFrom` is the first day held as a day: the 92 days' first unless given,
+ * further back for a tracked page whose days are filled (`analyticsDaysFrom`).
  */
-export function pointsBetween(from: string, to: string, newest: string): Array<{ grain: Grain; start: string; end: string }> {
+export function pointsBetween(from: string, to: string, newest: string, daysFrom?: string): Array<{ grain: Grain; start: string; end: string }> {
   const floors = historyFloors(newest);
+  const dayFloor = daysFrom ?? floors.day;
   const out: Array<{ grain: Grain; start: string; end: string }> = [];
   const seen = new Set<string>();
   for (let day = from; day <= to; day = shift(day, 1)) {
-    const home = homeOf(day, newest);
+    const home = homeOf(day, newest, dayFloor);
     if (!home) continue;
     const key = `${home.grain}|${home.start}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const next = home.grain === "week" ? floors.day : home.grain === "month" ? floors.week : null;
+    // A month is cut where the weeks begin, or the days where they begin first (a tracked page's, before any week).
+    const next = home.grain === "week" ? dayFloor : home.grain === "month" ? (dayFloor < floors.week ? dayFloor : floors.week) : null;
     const whole = grainEnd(home.grain, home.start);
     const end = next !== null && whole >= next ? shift(next, -1) : whole;
     // A coarse point mostly before the dates is the span before's, not these dates'.

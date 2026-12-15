@@ -8,7 +8,7 @@ import { collectedWebsite } from "@/src/test/googleAnalyticsCollected";
 import { shiftDay } from "./searchConsoleDays";
 import { encryptConnectorToken } from "./connectorTokenCrypto";
 import { channelKey, emptyRow } from "./googleAnalyticsLists";
-import { pointKey, reshaped, writeBatches } from "./googleAnalyticsPageSeries";
+import { onceEachDay, pointKey, pointOf, reshaped, writeBatches } from "./googleAnalyticsPageSeries";
 
 /**
  * Each page over time (docs/plans/active/ga-stored-figures-plan.md SF5): a
@@ -39,6 +39,21 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+});
+
+describe("a page kept under two numbers, its address with and without the closing slash (15 December 2026)", () => {
+  const row = (key: string, visits: number) => ({ ...emptyRow(key), visits });
+  const dayOfRow = (one: { key: string }) => pointOf(one.key).start;
+  test("counts each day once: every row of the record begun last, an older record's only before it begins", () => {
+    // /ai-agency/ (~0) held 1 September to 14 November; a recount wrote 14 September on under /ai-agency (~ni).
+    const slashed = [row("2026-09-01", 3), row("2026-09-14", 2), row("2026-11-02", 2), row("2026-11-14", 1), row("m:2025-11-01", 41)];
+    const unslashed = [row("2026-09-14", 2), row("2026-11-02", 2), row("2026-11-20", 4)];
+    const once = onceEachDay([slashed, unslashed], dayOfRow);
+    expect(once.map((one) => `${one.key}:${one.visits}`).sort()).toEqual(["2026-09-01:3", "2026-09-14:2", "2026-11-02:2", "2026-11-20:4", "m:2025-11-01:41"]);
+    // The same whichever record is read first, and a page under one number is read whole.
+    expect(onceEachDay([unslashed, slashed], dayOfRow)).toHaveLength(5);
+    expect(onceEachDay([slashed, []], dayOfRow)).toEqual(slashed);
+  });
 });
 
 describe("a page's points reshaped to the rule", () => {

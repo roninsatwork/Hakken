@@ -325,6 +325,7 @@
     "reports": "SEO Reports",
     "topicalMaps": "Topical Maps",
     "topicalAuthority": "Topics Compared",
+    "insightsPages": "Pages",
     "hakkenTasks": "{platformName} tasks",
     "tasks": "Tasks",
     "calls": "Calls",
@@ -10388,12 +10389,12 @@
         }
       },
       "seesGenericStep": {
-        "name": "Would this step fit any website?",
-        "description": "Sends the eye's words back when a step names no page, channel, device or product.",
+        "name": "Would this step fit any website, or have no reason in the figures?",
+        "description": "Sends the eye's words back when a step would fit any website, or the figures give no reason for it.",
         "rule": "Without it, only the Editor's own checks run.",
         "answers": {
-          "yes": "Fits any website",
-          "no": "Says where"
+          "yes": "Fits any website or has no reason in the figures",
+          "no": "Says where and why"
         }
       },
       "seesPointCovered": {
@@ -10516,15 +10517,6 @@
   },
   "ui": {
     "chartExplorer": {
-      "scoreLine": "Up or down",
-      "latest": "{step, select, day {Last day} week {Last week} other {Last month}}",
-      "previous": "{step, select, day {Than the day before} week {Than the week before} other {Than the month before}}",
-      "last3": "{step, select, day {Last 3 days} week {Last 3 weeks} other {Last 3 months}}",
-      "previous3": "Than the 3 before",
-      "yearAgo": "Than a year before",
-      "better": "{by}% better",
-      "worse": "{by}% worse",
-      "same": "About the same",
       "was": "was <figure>{value}</figure>",
       "against": "{dates}, against {before}",
       "all": "{count, plural, =2 {Both} =3 {All three} =4 {All four} =5 {All five} =6 {All six} =7 {All seven} =8 {All eight} =9 {All nine} =10 {All ten} other {All #}}"
@@ -18960,12 +18952,6 @@
           "left": "Left straight away",
           "events": "Events"
         },
-        "score": {
-          "visits": "Visits from campaigns",
-          "bought": "Bought from campaigns",
-          "conversions": "Conversions from campaigns",
-          "events": "Events from campaigns"
-        },
         "title": {
           "visits": {
             "day": "Visits from campaigns each day",
@@ -20843,12 +20829,11 @@
     },
     "conversionExplorer": {
       "title": "{measure, select, perOne {Visits for one conversion} conversions {Conversions} visits {Visitors} other {Conversion rate}} {step, select, day {each day} week {each week} other {each month}}",
-      "hint": "{lines, select, channel {One line for each place they came from, like Google or Facebook.} kind {One line for each kind of conversion.} other {Everything ticked, in one line.}}",
+      "hint": "Visits that started on this page, and the conversions that came from them. {lines, select, channel {One line for each channel.} kind {One line for each kind of conversion.} other {Every channel ticked, added up in one line.}}",
       "fewerBetter": "Fewer is better.",
       "everyDevice": "This shows every device. Channels for one device aren't kept for this page.",
-      "heldFrom": "Kept from {date}.",
+      "heldFrom": "The figures start on {date}.",
       "collecting": "Still being collected. These come with the next collection.",
-      "none": "Nothing ticked happened in these dates.",
       "show": "Show",
       "measures": {
         "perOne": "Visits for one conversion",
@@ -20858,33 +20843,38 @@
       },
       "conversions": "Conversions",
       "everyConversion": "All",
-      "channels": "From",
-      "everyChannel": "Everywhere",
+      "channels": "Channels",
+      "everyChannel": "Every channel",
       "lines": "Lines",
       "linesBy": {
-        "channel": "One for each place",
+        "channel": "One for each channel",
         "kind": "One for each conversion",
         "one": "All together"
       },
       "against": "Compare with",
       "againstChoice": {
-        "none": "Nothing",
+        "none": "No comparison",
         "before": "The period before",
         "year": "The same dates last year"
       },
       "lineAll": "Everything ticked",
-      "comparedBefore": "{name}, the period before",
-      "comparedYear": "{name}, a year before",
       "rateValue": "{value}%",
       "readoutVisits": "Visits",
       "readoutConversions": "Conversions",
-      "readoutForOne": "For one",
-      "readoutRate": "Rate",
+      "readoutForOne": "Visits for one conversion",
+      "readoutRate": "Conversion rate",
       "readoutVisitsNote": "<figure>{visits}</figure> visits from the channels ticked",
       "readoutCounting": "Counting {kinds} only",
       "readoutEverything": "Everything ticked",
       "readoutOneNote": "{channels, plural, one {# channel} other {# channels}}, {kinds, plural, one {# kind of conversion} other {# kinds of conversion}}",
-      "nothingTicked": "Nothing ticked: tick at least one {what, select, channel {channel} other {kind of conversion}} to draw a line."
+      "nothingTicked": "Tick at least one {what, select, channel {channel} other {kind of conversion}} to draw a line.",
+      "compared": "{name}, {dates}",
+      "noVisits": "No visits from the channels ticked started on this page in {dates}.",
+      "noConversions": "None of the visits that started on this page in {dates} led to a conversion.",
+      "theseDates": "these dates",
+      "yearUntracked": "Figures from {dates} are kept only for the pages you track in Search Console.",
+      "yearNotIn": "There's nothing from {dates} to compare with yet.",
+      "yearCoarse": "Figures from {dates} aren't kept {step, select, day {day by day} other {week by week}}, so there's no line to compare with."
     },
     "conversionFlow": {
       "unclassified": "Unclassified",
@@ -23527,6 +23517,145 @@
     "site": {
       "notFoundTitle": "Website not found",
       "notFoundDescription": "This isn't one of your company's own websites, or it was removed."
+    },
+    "pages": {
+      "front": {
+        "noneTitle": "No websites yet",
+        "none": "Your company has no website of its own yet. Add one in Settings to see its pages here."
+      },
+      "title": "Pages",
+      "description": "Every page on {host}, with its figures side by side. The table opens on the pages you track in Search Console.",
+      "preparing": "The list of pages on {host} is still being made. It shows here once it's ready.",
+      "search": "Search pages…",
+      "noMatch": "No page matches these choices.",
+      "noneTracked": "You track no page in Search Console yet.",
+      "loadFailed": "This didn't load. Try again in a moment.",
+      "dates": "{from} to {to}",
+      "filters": {
+        "tracked": "Tracked",
+        "notTracked": "Not tracked",
+        "everyPage": "Every page",
+        "kind": "Kind",
+        "everyKind": "Every kind",
+        "google": "Google",
+        "inGoogle": "In Google",
+        "notIndexed": "Not indexed"
+      },
+      "columns": {
+        "page": "Page",
+        "clicks": "Clicks",
+        "clicksHover": "Times people clicked each page in Google, from Search Console",
+        "visits": "Visits",
+        "visitsHover": "Visits that started on each page, from Google Analytics",
+        "conversions": "Conversions",
+        "conversionsHover": "Conversions on each page, from Google Analytics",
+        "scrolled": "Scroll depth",
+        "scrolledHover": "How far down people scrolled each page, on average, from Microsoft Clarity",
+        "cited": "Cited",
+        "citedHover": "Times AI answers to your tracked questions cited each page, from Generative Search"
+      },
+      "ticks": {
+        "heading": "On the chart",
+        "label": "Draw {page} on the chart",
+        "limit": "You can draw up to {most} pages at once."
+      },
+      "chart": {
+        "title": "{measures} {step, select, day {each day} week {each week} other {each month}}",
+        "each": "Figures {step, select, day {each day} week {each week} other {each month}}",
+        "inTheStep": "{step, select, day {On the day} week {In the week} other {In the month}}",
+        "leadTicked": "The pages you've ticked in the table, added together.",
+        "fromSearchConsole": "Clicks and impressions come from Search Console, in every country.",
+        "fromAnalytics": "Visits and conversions come from Google Analytics.",
+        "show": "Show",
+        "everything": "Everything",
+        "clicks": "Clicks",
+        "impressions": "Impressions",
+        "visits": "Visits",
+        "conversions": "Conversions",
+        "compare": "Compare with",
+        "noComparison": "No comparison",
+        "line": "{measure}, {dates}",
+        "noPages": "Tick a page in the table to draw it here.",
+        "nothingTicked": "Tick a figure in the Show menu to draw it here.",
+        "empty": "Nothing to draw for these dates yet.",
+        "yearUntracked": "Clicks from {dates} are kept only for the pages you track in Search Console.",
+        "yearNotIn": "There are no clicks from {dates} to compare with yet.",
+        "searchFrom": "Search Console's lines go back to {day}. It doesn't keep enough figures for {count, plural, one {this page} other {these pages}} before then.",
+        "yearCoarse": "Visits and conversions from {dates} aren't kept {step, select, day {day by day} other {week by week}}, so they have no dashed line.",
+        "yearTooOld": "Google keeps a page's clicks for 16 months, so it doesn't have all of {dates}."
+      },
+      "page": {
+        "back": "Pages",
+        "description": "“{title}”, a page on {host}.",
+        "descriptionNoTitle": "A page on {host}.",
+        "inGoogle": "In Google",
+        "notIndexed": "Not indexed",
+        "notChecked": "Not checked with Google yet",
+        "checked": "Checked with Google on {day}",
+        "notFoundTitle": "Page not found",
+        "notFound": "This page isn't one of {host}'s pages.",
+        "pointsUp": "▲ {count, plural, one {# point} other {# points}} higher than {then}",
+        "pointsDown": "▼ {count, plural, one {# point} other {# points}} lower than {then}",
+        "everyCountryUp": "▲ {change} on {then} in every country",
+        "everyCountryDown": "▼ {change} on {then} in every country",
+        "everyCountrySame": "No change on {then} in every country",
+        "noAnalyticsPage": "No visits started on this page in {dates}.",
+        "figures": {
+          "clicks": "Clicks",
+          "fromImpressions": "From {impressions} impressions",
+          "conversions": "Conversions",
+          "fromVisits": "{visits, plural, =0 {No visit started on this page} one {# visit started on this page} other {# visits started on this page}}",
+          "scrolled": "Average scroll depth",
+          "wholeWebsite": "Your whole website: {share}",
+          "cited": "Cited by AI"
+        },
+        "stuck": {
+          "title": "Where visitors get stuck",
+          "hint": "Each bar is the share of this page's visits in {dates}. The white line is your whole website.",
+          "thisPage": "This page",
+          "wholeWebsite": "Your whole website",
+          "rage": "Rage clicks",
+          "dead": "Dead clicks",
+          "back": "Went straight back",
+          "excessive": "Scrolling up and down",
+          "errors": "Visits with a JavaScript error",
+          "siteShare": "{share} on your whole website",
+          "none": "Clarity saw no visit to this page in these dates."
+        },
+        "answers": {
+          "title": "Every time AI cited this page",
+          "lead": "{questions, plural, one {One of your tracked questions} other {# of your tracked questions}} cited this page in {dates}. AI answered {questions, plural, one {it} other {them}} {answers, plural, one {once} other {# times}}. {cited, plural, one {One of those answers} other {# of those answers}} cited this page.",
+          "search": "Search questions…",
+          "assistants": "Assistants",
+          "everyAssistant": "Every assistant",
+          "question": "Question",
+          "assistant": "Assistant",
+          "asked": "Asked on",
+          "askedHover": "The day the assistant was asked and gave this answer",
+          "position": "Position",
+          "positionHover": "Where this page came in the answer's list of sources. 1 is first.",
+          "noMatch": "No answer matches that search.",
+          "empty": "No AI answer cited this page in {dates}."
+        },
+        "keywords": {
+          "title": "Keywords Google showed this page for in your home country",
+          "inMonth": "In {month}.",
+          "between": "From {from} to {to}.",
+          "betweenCut": "From {from} to {to}. This table only goes back 60 days.",
+          "notYet": "Search Console hasn't sent its figures for these dates yet.",
+          "search": "Search keywords…",
+          "noMatch": "No keyword matches that search.",
+          "none": "No keywords to show for these dates.",
+          "keyword": "Keyword",
+          "clicks": "Clicks",
+          "impressions": "Impressions",
+          "impressionsHover": "Times Google showed this page for this keyword",
+          "rate": "Click rate",
+          "rateHover": "Clicks for every 100 impressions",
+          "position": "Position",
+          "positionHover": "Google's own average"
+        }
+      }
     }
   },
   "clarity": {

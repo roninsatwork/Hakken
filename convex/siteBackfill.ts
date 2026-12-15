@@ -129,3 +129,27 @@ export const recountCitations = internalMutation({
     return { recounted: new Set(cited.map((row) => `${row.websiteId} ${row.url}`)).size, cursor: result.continueCursor, isDone: result.isDone };
   },
 });
+
+/** Cited-page rows read a step by the catch-up below: each without its days is one recount job. */
+const CITED_DAYS_PAGE = 200;
+
+/**
+ * Give every cited-page row its days (Anthony, 15 December 2026: "keep by day"). A row recounted before days were
+ * kept has none, so each such row is recounted from the citations already filed, a small job a row, and the next step
+ * books itself. Nothing is bought and nothing is asked of anyone: it reads only what's saved.
+ *
+ *   npx convex run siteBackfill:fillCitedDays
+ */
+export const fillCitedDays = internalMutation({
+  args: { cursor: v.optional(v.union(v.string(), v.null())) },
+  returns: v.object({ recounted: v.number(), isDone: v.boolean() }),
+  handler: async (ctx, args) => {
+    const result = await ctx.db.query("siteCitedPages").paginate({ cursor: args.cursor ?? null, numItems: CITED_DAYS_PAGE });
+    const missing = result.page.filter((row) => row.days === undefined);
+    await recountCitedPages(ctx, missing.map((row) => ({
+      websiteId: row.websiteId, url: row.url, prompt: row.prompt, engine: row.engine, locationCode: row.locationCode,
+    })));
+    if (!result.isDone) await ctx.scheduler.runAfter(0, internal.siteBackfill.fillCitedDays, { cursor: result.continueCursor });
+    return { recounted: missing.length, isDone: result.isDone };
+  },
+});

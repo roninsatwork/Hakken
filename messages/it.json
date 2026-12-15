@@ -325,6 +325,7 @@
     "reports": "Report SEO",
     "topicalMaps": "Mappe tematiche",
     "topicalAuthority": "Argomenti a confronto",
+    "insightsPages": "Pagine",
     "hakkenTasks": "Attività di {platformName}",
     "tasks": "Attività",
     "calls": "Chiamate",
@@ -10388,12 +10389,12 @@
         }
       },
       "seesGenericStep": {
-        "name": "Questo passo andrebbe bene per qualsiasi sito?",
-        "description": "Rimanda indietro le parole dell'occhio quando un passo non nomina pagina, canale, dispositivo o prodotto.",
+        "name": "Questo passo andrebbe bene per qualsiasi sito, o non ha un motivo nei numeri?",
+        "description": "Rimanda indietro le parole dell'occhio quando un passo andrebbe bene per qualsiasi sito, o i numeri non danno un motivo per farlo.",
         "rule": "Senza, restano solo i controlli dell'Editor.",
         "answers": {
-          "yes": "Va bene per qualsiasi sito",
-          "no": "Dice dove"
+          "yes": "Va bene per qualsiasi sito o non ha un motivo nei numeri",
+          "no": "Dice dove e perché"
         }
       },
       "seesPointCovered": {
@@ -10516,15 +10517,6 @@
   },
   "ui": {
     "chartExplorer": {
-      "scoreLine": "Su o giù",
-      "latest": "{step, select, day {Ultimo giorno} week {Ultima settimana} other {Ultimo mese}}",
-      "previous": "{step, select, day {Rispetto al giorno prima} week {Rispetto alla settimana prima} other {Rispetto al mese prima}}",
-      "last3": "{step, select, day {Ultimi 3 giorni} week {Ultime 3 settimane} other {Ultimi 3 mesi}}",
-      "previous3": "Rispetto ai 3 prima",
-      "yearAgo": "Rispetto a un anno prima",
-      "better": "{by}% meglio",
-      "worse": "{by}% peggio",
-      "same": "Più o meno uguale",
       "was": "era <figure>{value}</figure>",
       "against": "{dates}, rispetto a {before}",
       "all": "{count, plural, =2 {Entrambi} =3 {Tutti e tre} =4 {Tutti e quattro} =5 {Tutti e cinque} =6 {Tutti e sei} =7 {Tutti e sette} =8 {Tutti e otto} =9 {Tutti e nove} =10 {Tutti e dieci} other {Tutti e #}}"
@@ -18960,12 +18952,6 @@
           "left": "Usciti subito",
           "events": "Eventi"
         },
-        "score": {
-          "visits": "Visite dalle campagne",
-          "bought": "Comprati dalle campagne",
-          "conversions": "Conversioni dalle campagne",
-          "events": "Eventi dalle campagne"
-        },
         "title": {
           "visits": {
             "day": "Visite dalle campagne ogni giorno",
@@ -20843,12 +20829,11 @@
     },
     "conversionExplorer": {
       "title": "{measure, select, perOne {Visite per una conversione} conversions {Conversioni} visits {Visitatori} other {Tasso di conversione}} {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}}",
-      "hint": "{lines, select, channel {Una linea per ogni luogo da cui sono arrivati, come Google o Facebook.} kind {Una linea per ogni tipo di conversione.} other {Tutto quello che è spuntato, in una linea.}}",
+      "hint": "Le visite iniziate su questa pagina e le conversioni che ne sono nate. {lines, select, channel {Una linea per ogni canale.} kind {Una linea per ogni tipo di conversione.} other {Ogni canale spuntato, sommato in una linea.}}",
       "fewerBetter": "Meno è meglio.",
       "everyDevice": "Qui ci sono tutti i dispositivi. I canali di un solo dispositivo non sono tenuti per questa pagina.",
-      "heldFrom": "Tenuti dal {date}.",
+      "heldFrom": "I dati iniziano il {date}.",
       "collecting": "Ancora in raccolta. Arrivano con la prossima raccolta.",
-      "none": "Niente di quanto spuntato è avvenuto in queste date.",
       "show": "Mostra",
       "measures": {
         "perOne": "Visite per una conversione",
@@ -20858,33 +20843,38 @@
       },
       "conversions": "Conversioni",
       "everyConversion": "Tutte",
-      "channels": "Da",
-      "everyChannel": "Ovunque",
+      "channels": "Canali",
+      "everyChannel": "Ogni canale",
       "lines": "Linee",
       "linesBy": {
-        "channel": "Una per ogni luogo",
+        "channel": "Una per ogni canale",
         "kind": "Una per ogni conversione",
         "one": "Tutto insieme"
       },
       "against": "Confronta con",
       "againstChoice": {
-        "none": "Niente",
+        "none": "Nessun confronto",
         "before": "Il periodo prima",
         "year": "Le stesse date l'anno scorso"
       },
       "lineAll": "Tutto ciò che è spuntato",
-      "comparedBefore": "{name}, il periodo prima",
-      "comparedYear": "{name}, un anno prima",
       "rateValue": "{value}%",
       "readoutVisits": "Visite",
       "readoutConversions": "Conversioni",
-      "readoutForOne": "Per una",
-      "readoutRate": "Tasso",
+      "readoutForOne": "Visite per una conversione",
+      "readoutRate": "Tasso di conversione",
       "readoutVisitsNote": "<figure>{visits}</figure> visite dai canali selezionati",
       "readoutCounting": "Solo {kinds}",
       "readoutEverything": "Tutto ciò che è selezionato",
       "readoutOneNote": "{channels, plural, one {# canale} other {# canali}}, {kinds, plural, one {# tipo di conversione} other {# tipi di conversione}}",
-      "nothingTicked": "Niente selezionato: seleziona almeno {what, select, channel {un canale} other {un tipo di conversione}} per disegnare una linea."
+      "nothingTicked": "Spunta almeno {what, select, channel {un canale} other {un tipo di conversione}} per disegnare una linea.",
+      "compared": "{name}, {dates}",
+      "noVisits": "Nessuna visita dai canali spuntati è iniziata su questa pagina in {dates}.",
+      "noConversions": "Nessuna delle visite iniziate su questa pagina in {dates} ha portato a una conversione.",
+      "theseDates": "queste date",
+      "yearUntracked": "Le cifre di {dates} si conservano solo per le pagine che monitori in Search Console.",
+      "yearNotIn": "Non c'è ancora niente di {dates} con cui confrontare.",
+      "yearCoarse": "I dati di {dates} non sono conservati {step, select, day {giorno per giorno} other {settimana per settimana}}, quindi non c'è una linea da confrontare."
     },
     "conversionFlow": {
       "unclassified": "Non classificate",
@@ -23527,6 +23517,145 @@
     "site": {
       "notFoundTitle": "Sito non trovato",
       "notFoundDescription": "Non è uno dei siti della tua azienda, oppure è stato rimosso."
+    },
+    "pages": {
+      "front": {
+        "noneTitle": "Ancora nessun sito",
+        "none": "La tua azienda non ha ancora un sito suo. Aggiungine uno in Impostazioni per vederne qui le pagine."
+      },
+      "title": "Pagine",
+      "description": "Ogni pagina di {host}, con i suoi dati uno accanto all'altro. La tabella si apre sulle pagine che monitori in Search Console.",
+      "preparing": "L'elenco delle pagine di {host} è ancora in preparazione. Compare qui appena è pronto.",
+      "search": "Cerca pagine…",
+      "noMatch": "Nessuna pagina corrisponde a queste scelte.",
+      "noneTracked": "Non monitori ancora nessuna pagina in Search Console.",
+      "loadFailed": "Non si è caricato. Riprova tra un momento.",
+      "dates": "{from}–{to}",
+      "filters": {
+        "tracked": "Monitorate",
+        "notTracked": "Non monitorate",
+        "everyPage": "Ogni pagina",
+        "kind": "Tipo",
+        "everyKind": "Ogni tipo",
+        "google": "Google",
+        "inGoogle": "Su Google",
+        "notIndexed": "Non indicizzata"
+      },
+      "columns": {
+        "page": "Pagina",
+        "clicks": "Clic",
+        "clicksHover": "Volte in cui le persone hanno cliccato ogni pagina su Google, da Search Console",
+        "visits": "Visite",
+        "visitsHover": "Visite iniziate su ogni pagina, da Google Analytics",
+        "conversions": "Conversioni",
+        "conversionsHover": "Conversioni su ogni pagina, da Google Analytics",
+        "scrolled": "Profondità di scorrimento",
+        "scrolledHover": "Quanto in basso le persone hanno scorso ogni pagina, in media, da Microsoft Clarity",
+        "cited": "Citata",
+        "citedHover": "Volte in cui le risposte dell'AI alle tue domande monitorate hanno citato ogni pagina, da Ricerca generativa"
+      },
+      "ticks": {
+        "heading": "Nel grafico",
+        "label": "Disegna {page} nel grafico",
+        "limit": "Puoi disegnare fino a {most} pagine alla volta."
+      },
+      "chart": {
+        "title": "{measures} {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}}",
+        "each": "Dati {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}}",
+        "inTheStep": "{step, select, day {Nel giorno} week {Nella settimana} other {Nel mese}}",
+        "leadTicked": "Le pagine che hai spuntato nella tabella, sommate.",
+        "fromSearchConsole": "Clic e impressioni vengono da Search Console, in tutti i paesi.",
+        "fromAnalytics": "Visite e conversioni vengono da Google Analytics.",
+        "show": "Mostra",
+        "everything": "Tutto",
+        "clicks": "Clic",
+        "impressions": "Impressioni",
+        "visits": "Visite",
+        "conversions": "Conversioni",
+        "compare": "Confronta con",
+        "noComparison": "Nessun confronto",
+        "line": "{measure}, {dates}",
+        "noPages": "Spunta una pagina nella tabella per disegnarla qui.",
+        "nothingTicked": "Spunta un dato nel menu Mostra per disegnarlo qui.",
+        "empty": "Ancora niente da disegnare per queste date.",
+        "yearUntracked": "I clic di {dates} sono conservati solo per le pagine che segui in Search Console.",
+        "yearNotIn": "Non ci sono ancora clic di {dates} con cui confrontare.",
+        "searchFrom": "Le linee di Search Console risalgono al {day}. Prima di allora non conserva abbastanza dati per {count, plural, one {questa pagina} other {queste pagine}}.",
+        "yearCoarse": "Visite e conversioni di {dates} non sono conservate {step, select, day {giorno per giorno} other {settimana per settimana}}, quindi non hanno una linea tratteggiata.",
+        "yearTooOld": "Google conserva i clic di una pagina per 16 mesi, quindi non ha tutti i dati di {dates}."
+      },
+      "page": {
+        "back": "Pagine",
+        "description": "“{title}”, una pagina di {host}.",
+        "descriptionNoTitle": "Una pagina di {host}.",
+        "inGoogle": "Su Google",
+        "notIndexed": "Non indicizzata",
+        "notChecked": "Non ancora controllata con Google",
+        "checked": "Controllata con Google il {day}",
+        "notFoundTitle": "Pagina non trovata",
+        "notFound": "Questa pagina non è una delle pagine di {host}.",
+        "pointsUp": "▲ {count, plural, one {# punto in più} other {# punti in più}} rispetto a {then}",
+        "pointsDown": "▼ {count, plural, one {# punto in meno} other {# punti in meno}} rispetto a {then}",
+        "everyCountryUp": "▲ {change} rispetto a {then} in tutti i paesi",
+        "everyCountryDown": "▼ {change} rispetto a {then} in tutti i paesi",
+        "everyCountrySame": "Nessuna variazione rispetto a {then} in tutti i paesi",
+        "noAnalyticsPage": "Nessuna visita è iniziata su questa pagina in {dates}.",
+        "figures": {
+          "clicks": "Clic",
+          "fromImpressions": "Su {impressions} impressioni",
+          "conversions": "Conversioni",
+          "fromVisits": "{visits, plural, =0 {Nessuna visita iniziata su questa pagina} one {# visita iniziata su questa pagina} other {# visite iniziate su questa pagina}}",
+          "scrolled": "Profondità di scorrimento media",
+          "wholeWebsite": "Tutto il tuo sito: {share}",
+          "cited": "Citata dall'AI"
+        },
+        "stuck": {
+          "title": "Dove i visitatori si bloccano",
+          "hint": "Ogni barra è la quota di visite a questa pagina in {dates}. La linea bianca è tutto il tuo sito.",
+          "thisPage": "Questa pagina",
+          "wholeWebsite": "Tutto il tuo sito",
+          "rage": "Clic di rabbia",
+          "dead": "Clic a vuoto",
+          "back": "Tornati subito indietro",
+          "excessive": "Scorrimento su e giù",
+          "errors": "Visite con un errore JavaScript",
+          "siteShare": "{share} su tutto il tuo sito",
+          "none": "Clarity non ha visto visite a questa pagina in queste date."
+        },
+        "answers": {
+          "title": "Ogni volta che l'AI ha citato questa pagina",
+          "lead": "{questions, plural, one {Una delle tue domande seguite ha citato} other {# delle tue domande seguite hanno citato}} questa pagina in {dates}. L'AI {questions, plural, one {le ha risposto} other {ha risposto loro}} {answers, plural, one {una volta} other {# volte}}. {cited, plural, one {Una di quelle risposte ha citato} other {# di quelle risposte hanno citato}} questa pagina.",
+          "search": "Cerca domande…",
+          "assistants": "Assistenti",
+          "everyAssistant": "Ogni assistente",
+          "question": "Domanda",
+          "assistant": "Assistente",
+          "asked": "Chiesta il",
+          "askedHover": "Il giorno in cui l'assistente ha ricevuto la domanda e ha dato questa risposta",
+          "position": "Posizione",
+          "positionHover": "Dove questa pagina compariva nell'elenco delle fonti della risposta. 1 è la prima.",
+          "noMatch": "Nessuna risposta corrisponde a questa ricerca.",
+          "empty": "Nessuna risposta dell'AI ha citato questa pagina in {dates}."
+        },
+        "keywords": {
+          "title": "Parole chiave per cui Google ha mostrato questa pagina nel tuo paese principale",
+          "inMonth": "A {month}.",
+          "between": "Dal {from} al {to}.",
+          "betweenCut": "Dal {from} al {to}. Questa tabella risale solo a 60 giorni fa.",
+          "notYet": "Search Console non ha ancora inviato i dati per queste date.",
+          "search": "Cerca parole chiave…",
+          "noMatch": "Nessuna parola chiave corrisponde alla ricerca.",
+          "none": "Nessuna parola chiave da mostrare per queste date.",
+          "keyword": "Parola chiave",
+          "clicks": "Clic",
+          "impressions": "Impressioni",
+          "impressionsHover": "Volte in cui Google ha mostrato questa pagina per questa parola chiave",
+          "rate": "Percentuale di clic",
+          "rateHover": "Clic ogni 100 impressioni",
+          "position": "Posizione",
+          "positionHover": "La media di Google"
+        }
+      }
     }
   },
   "clarity": {

@@ -32,8 +32,14 @@ const ROOM_PAST = 1.15;
  * (docs/plans/active/live-new-page-plan-2026-11-06.md; Anthony, 2026-11-06, from Way 3). For any figure against a usual or a target.
  * On a phone the label and the words sit above and below the bar, so the bar keeps its room. It's given what to show and reads nothing.
  */
-export function AgainstBars({ rows, nowKey, usualKey }: {
+export function AgainstBars({ rows, nowKey, usualKey, namesLeft = false }: {
   rows: readonly AgainstRow[];
+  /**
+   * The names start at the left edge, in line with the card's title, rather than against their bars: Insights → Pages,
+   * where the questions chart under it starts its names there too (Anthony, 15 December 2026: "this is supposed to be
+   * left aligned").
+   */
+  namesLeft?: boolean;
   /** The key under the rows: what a bar is, and what a mark is. */
   nowKey: string;
   usualKey: string;
@@ -53,7 +59,7 @@ export function AgainstBars({ rows, nowKey, usualKey }: {
             className="grid grid-cols-1 items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(110px,170px)_minmax(0,1fr)_minmax(190px,230px)]"
             onMouseEnter={() => setHovered(row.key)}
           >
-            <span className="text-[13px] text-foreground sm:text-right">{row.label}</span>
+            <span className={`text-[13px] text-foreground ${namesLeft ? "" : "sm:text-right"}`}>{row.label}</span>
             <span className="relative block h-7 rounded-[3px] bg-foreground/10">
               <span
                 data-bar=""

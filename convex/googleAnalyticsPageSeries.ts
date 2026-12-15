@@ -1,19 +1,22 @@
 import { PART_ROWS } from "./utils/searchConsolePacks";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Doc } from "./_generated/dataModel";
-import { internalMutation, internalQuery, type ActionCtx, type QueryCtx } from "./_generated/server";
-import { analyticsPackedRows, pageSeriesListValidator, type PageSeriesList } from "./googleAnalyticsSchema";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
+import { PAGE_SERIES_LISTS, analyticsPackedRows, pageSeriesListValidator, type PageSeriesList } from "./googleAnalyticsSchema";
 import { EVERY_DEVICE, channelKey, groupKeys, packList, slotKey, splitChannelKey, unpackPart, type Lead, type ListRow, type PackedPart } from "./googleAnalyticsLists";
 import { addInto, blank } from "./googleAnalyticsRows";
-import { askList, countryIdOf, failed, openSession, type CollectTarget, type Session, type StepResult } from "./googleAnalyticsCollect";
+import { askList, conversionTargetOf, countryIdOf, failed, openSession, type CollectTarget, type Session, type StepResult } from "./googleAnalyticsCollect";
 import { beginFillStep, fillStops, type FillArgs, type FillOutcome } from "./googleAnalyticsHistory";
 import { fillReachedOf, withoutReached } from "./googleAnalyticsFillAfter";
 import { numberPages } from "./googleAnalyticsPageNumbers";
 import { coverageOf, withCoverage } from "./googleAnalyticsCoverage";
 import { shiftDay } from "./searchConsoleDays";
-import { HISTORY_REACH_DAYS, dayDevice, historyFloors, homeOf, monthOfWeek, pointsBetween, type Grain } from "./utils/analyticsHistory";
+import { trackedKeys } from "./searchConsoleTracking";
+import { HISTORY_REACH_DAYS, countryOfDayDevice, dayDevice, daysIn, historyFloors, homeOf, monthOfWeek, pointsBetween, trackedDayFloor, type Grain } from "./utils/analyticsHistory";
+import { normalisePage } from "./utils/pageClassification";
 import { monthStart, weekStart } from "./utils/searchConsolePacks";
+import { decodePages } from "./holdPageRefs";
 
 /**
  * Each page over time (docs/plans/active/ga-stored-figures-plan.md SF5):
@@ -26,7 +29,7 @@ import { monthStart, weekStart } from "./utils/searchConsolePacks";
 
 type Reader = { db: QueryCtx["db"] };
 export type SeriesList = "landing" | "page";
-const SERIES_LISTS: readonly SeriesList[] = ["landing", "page"];
+export const SERIES_LISTS: readonly SeriesList[] = ["landing", "page"];
 /**
  * Each page as a landing page by channel, every device (page-conversion-explorer-plan.md): Google's channel, and the
  * AI assistants' visits by their source beside it, so a page's chart can draw each channel over time.
@@ -61,24 +64,58 @@ export function pointOf(key: string): { grain: Grain; start: string } {
  * week, a week past a year into the month it starts in, anything past two
  * years gone; points that land on one key added up. A point keyed with more
  * beside it — a channel, by channel (`CHANNEL_SERIES_LISTS`) — keeps it.
+ * `daysFrom`, the first day kept as a day: a tracked page's (`trackedDayFloor`),
+ * whose older days go to their months.
  */
-export function reshaped(rows: readonly ListRow[], newest: string): ListRow[] {
+export function reshaped(rows: readonly ListRow[], newest: string, daysFrom?: string): ListRow[] {
   const floors = historyFloors(newest);
   const by = new Map<string, ListRow>();
   for (const row of rows) {
-    const { channel: when, source: beside } = splitChannelKey(row.key);
-    const point = pointOf(when);
-    let home: { grain: Grain; start: string } | null;
-    if (point.grain === "day") home = homeOf(point.start, newest);
-    else if (point.grain === "week") home = point.start >= floors.week ? point : monthOfWeek(point.start) >= floors.month ? { grain: "month", start: monthOfWeek(point.start) } : null;
-    else home = point.start >= floors.month ? point : null;
-    if (!home) continue;
-    const key = beside ? channelKey(pointKey(home.grain, home.start), beside) : pointKey(home.grain, home.start);
+    const key = homeKeyOf(row.key, newest, floors, daysFrom);
+    if (key === null) continue;
     const into = by.get(key) ?? blank(key);
     addInto(into, row);
     by.set(key, into);
   }
   return [...by.values()];
+}
+
+/** The key a point's figures are kept under as of `newest` (`reshaped`), what's beside it kept; null past two years. */
+function homeKeyOf(key: string, newest: string, floors: ReturnType<typeof historyFloors>, daysFrom?: string): string | null {
+  const { channel: when, source: beside } = splitChannelKey(key);
+  const point = pointOf(when);
+  let home: { grain: Grain; start: string } | null;
+  if (point.grain === "day") home = homeOf(point.start, newest, daysFrom);
+  else if (point.grain === "week") home = point.start >= floors.week ? point : monthOfWeek(point.start) >= floors.month ? { grain: "month", start: monthOfWeek(point.start) } : null;
+  else home = point.start >= floors.month ? point : null;
+  if (!home) return null;
+  return beside ? channelKey(pointKey(home.grain, home.start), beside) : pointKey(home.grain, home.start);
+}
+
+/**
+ * A page's held points less those its fresh points stand for: the same keys, and, for a fresh week or month (a
+ * fill's), every held point the 92 days' rule puts in it, a day kept as a day included (15 December 2026). Without it a
+ * tracked page's days kept past the 92 and a fill's week over them were both counted. `dropped` says whether a day
+ * kept past the 92 went: the page's days are then no longer held a year back.
+ */
+export function heldLessFresh(held: readonly ListRow[], fresh: readonly ListRow[], newest: string): { kept: ListRow[]; dropped: boolean } {
+  const floors = historyFloors(newest);
+  const freshKeys = new Set(fresh.map((row) => row.key));
+  const coarse = new Set(fresh.filter((row) => pointOf(splitChannelKey(row.key).channel).grain !== "day").map((row) => row.key));
+  const kept: ListRow[] = [];
+  let dropped = false;
+  for (const row of held) {
+    if (freshKeys.has(row.key)) continue;
+    if (coarse.size > 0) {
+      const home = homeKeyOf(row.key, newest, floors);
+      if (home !== null && coarse.has(home)) {
+        if (pointOf(splitChannelKey(row.key).channel).grain === "day") dropped = true;
+        continue;
+      }
+    }
+    kept.push(row);
+  }
+  return { kept, dropped };
 }
 
 /** The last day a point stands for, to say when a page was last seen. */
@@ -98,8 +135,12 @@ const recordValidator = v.object({
 
 /**
  * Pages' points written: each page's record unpacked, the fresh points put in
- * place of the same keys (`replace`, the fill's weeks and months) or added
- * beside them, reshaped to the rule, and written back whole.
+ * place of what they stand for (`heldLessFresh`: the same keys, and the days a
+ * fill's week or month holds) or added beside them, reshaped to the rule, and
+ * written back whole. A page tracked in Search Console whose days the catch-up
+ * filled (`trackedDays`) keeps its days as days for 550
+ * (`TRACKED_PAGE_DAYS_KEPT`), the main home country's only; every other page,
+ * and one no longer tracked or filled, by the 92 days' rule.
  */
 export const writePageSeries = internalMutation({
   args: { connectionId: v.id("googleAnalyticsConnections"), property: v.string(), newest: v.string(), records: v.array(recordValidator) },
@@ -110,17 +151,26 @@ export const writePageSeries = internalMutation({
     if (!connection || connection.status !== "CONNECTED" || connection.property !== args.property || connection.clearing) return null;
     const holdId = connection.companyWebsiteId;
     const now = Date.now();
-    for (const record of args.records) {
+    // The pages the catch-up filled, and of them those still tracked in Search Console, by the addresses their numbers
+    // stand for: with none filled, nothing more is read and every page is kept by the 92 days' rule.
+    const filled = filledPages(connection);
+    const tracked = filled.size > 0 ? await trackedPageKeys(ctx, holdId) : new Set<string>();
+    const addresses = tracked.size > 0 ? await decodePages(ctx, holdId, args.records.map((record) => record.page)) : [];
+    const rolled = new Set<string>();
+    for (const [at, record] of args.records.entries()) {
+      const key = tracked.size > 0 ? trackedPageKey(addresses[at]) : null;
+      // Another home country's records are never filled: kept by the 92 days' rule.
+      const isTracked = key !== null && tracked.has(key) && filled.has(key) && countryOfDayDevice(record.device) === "";
       const held = await ctx.db
         .query("googleAnalyticsPageSeries")
         .withIndex("by_hold_list_page_device", (q) => q.eq("companyWebsiteId", holdId).eq("list", record.list).eq("page", record.page).eq("device", record.device))
         .first();
       const fresh = unpackPart(record.part as PackedPart);
-      const freshKeys = new Set(fresh.map((row) => row.key));
-      const kept = held ? unpackPart(held as PackedPart).filter((row) => !freshKeys.has(row.key)) : [];
-      const rows = reshaped([...kept, ...fresh], args.newest);
+      const { kept, dropped } = heldLessFresh(held ? unpackPart(held as PackedPart) : [], fresh, args.newest);
       const events = [...new Set([...(held?.events ?? []), ...record.part.events])];
-      const [part] = packList("series", rows, events);
+      // A fill's week or month over a filled page's days: the page rolls as any page's, to be filled again.
+      const { rows, part, tracked: keptTracked } = keptRecord([...kept, ...fresh], events, args.newest, isTracked && !dropped);
+      if (isTracked && !keptTracked && key !== null) rolled.add(key);
       const lastDay = rows.reduce((most, row) => (lastDayOf(row.key) > most ? lastDayOf(row.key) : most), "");
       if (rows.length === 0) {
         if (held) await ctx.db.delete(held._id);
@@ -130,17 +180,71 @@ export const writePageSeries = internalMutation({
         await ctx.db.insert("googleAnalyticsPageSeries", { companyWebsiteId: holdId, list: record.list, page: record.page, device: record.device, ...part, lastDay, fetchedAt: now });
       }
     }
+    if (filled.size > 0) await forgetFilled(ctx, connection, tracked, rolled);
     return null;
   },
 });
 
 /**
+ * Points a page's record holds at most (15 December 2026): Convex holds an array to 8,192, and a tracked page's 550
+ * days by channel, a row a channel a day, can come near it. Past it the page's days roll as any page's (`keptRecord`).
+ */
+export const MOST_RECORD_ROWS = 8_000;
+/**
+ * Characters a page's record holds at most, its figures packed: Convex holds a document to 1 MB, and a big shop's
+ * record carries every event it counts on each row. Past it the page's days roll as any page's (`keptRecord`).
+ */
+export const MOST_RECORD_CHARACTERS = 900_000;
+
+/**
+ * A page's record as kept, its points reshaped to the rule as of `newest` and packed as one part (`onePart`): a page
+ * tracked in Search Console keeps its days as days for 550 (`TRACKED_PAGE_DAYS_KEPT`), unless they would pass what a
+ * record holds (`MOST_RECORD_ROWS`, `MOST_RECORD_CHARACTERS`), when they roll as any page's do and `tracked` comes back
+ * false, so the page is no longer counted as held a year back.
+ */
+export function keptRecord(rows: readonly ListRow[], events: readonly string[], newest: string, tracked: boolean): { rows: ListRow[]; part: PackedPart; tracked: boolean } {
+  if (tracked) {
+    const kept = reshaped(rows, newest, trackedDayFloor(newest));
+    const part = onePart(packList("series", kept, events));
+    if (kept.length <= MOST_RECORD_ROWS && JSON.stringify(part).length <= MOST_RECORD_CHARACTERS) return { rows: kept, part, tracked: true };
+  }
+  const kept = reshaped(rows, newest);
+  return { rows: kept, part: onePart(packList("series", kept, events)), tracked: false };
+}
+
+/** The packed columns every part carries, and those only some lists' parts carry, the same on each part of a list. */
+const PACKED_COLUMNS = ["visits", "engaged", "seconds", "views", "purchases", "revenue"] as const;
+const SOME_PACKED_COLUMNS = ["people", "newPeople", "length", "times", "basket", "converting"] as const;
+const EVENT_COLUMNS = ["counts", "values"] as const;
+const SOME_EVENT_COLUMNS = ["eventVisits", "eventTimes"] as const;
+
+/**
+ * A record's parts as one (15 December 2026). `packList` cuts a list into parts of 2,000 rows and a page's record is
+ * one part, so a tracked page's 550 days by channel would have been cut to its first 2,000. A packed column ends each
+ * number (`packNumbers`), so each part's column runs straight on from the last's.
+ */
+export function onePart(parts: readonly PackedPart[]): PackedPart {
+  if (parts.length === 1) return parts[0];
+  const [first] = parts;
+  const out = { keys: parts.flatMap((part) => part.keys), events: first.events } as PackedPart;
+  for (const column of PACKED_COLUMNS) out[column] = parts.map((part) => part[column]).join("");
+  for (const column of SOME_PACKED_COLUMNS) if (first[column] !== undefined) out[column] = parts.map((part) => part[column] ?? "").join("");
+  for (const column of EVENT_COLUMNS) out[column] = first.events.map((_, at) => parts.map((part) => part[column][at] ?? "").join(""));
+  for (const column of SOME_EVENT_COLUMNS) if (first[column] !== undefined) out[column] = first.events.map((_, at) => parts.map((part) => part[column]?.[at] ?? "").join(""));
+  return out;
+}
+
+/** Only some pages asked of Google, by the path Google names them by: a tracked page's catch-up (`googleAnalyticsTrackedDays.ts`). */
+export type OnlyPages = { landingPage?: string[]; pagePath?: string[] };
+
+/**
  * Each page's points from one list asked of Google, led by `lead`: rows keyed
  * page then point, every device among them — for another home country (SF7)
- * asked for it alone and kept beside the main one's (`dayDevice`).
+ * asked for it alone and kept beside the main one's (`dayDevice`). `only`:
+ * these pages alone.
  */
-async function askPages(ctx: ActionCtx, session: Session, target: CollectTarget, list: SeriesList, lead: Lead, range: { from: string; to: string }, country?: string) {
-  const asked = await askList(session, country ? { ...target, country: countryIdOf(country) } : target, list, [lead, "deviceCategory"], range);
+export async function askPages(ctx: ActionCtx, session: Session, target: CollectTarget, list: SeriesList, lead: Lead, range: { from: string; to: string }, country?: string, only: OnlyPages = {}) {
+  const asked = await askList(session, country ? { ...target, country: countryIdOf(country) } : target, list, [lead, "deviceCategory"], range, only);
   if (!asked.ok) return asked;
   // Every page and point numbered at once, each row keyed page, then the point and the device.
   const rows: ListRow[] = [];
@@ -168,8 +272,8 @@ async function askPages(ctx: ActionCtx, session: Session, target: CollectTarget,
  * the channel (`landingAssistant`'s, Google's channel and the assistant's source), every device only — a page's
  * records by device times its channels would be the store's biggest (page-conversion-explorer-plan.md).
  */
-async function askPageChannels(ctx: ActionCtx, session: Session, target: CollectTarget, list: ChannelSeriesList, lead: Lead, range: { from: string; to: string }, country?: string) {
-  const asked = await askList(session, country ? { ...target, country: countryIdOf(country) } : target, list, [lead], range);
+export async function askPageChannels(ctx: ActionCtx, session: Session, target: CollectTarget, list: ChannelSeriesList, lead: Lead, range: { from: string; to: string }, country?: string, only: OnlyPages = {}) {
+  const asked = await askList(session, country ? { ...target, country: countryIdOf(country) } : target, list, [lead], range, only);
   if (!asked.ok) return asked;
   const grain: Grain = lead === "isoYearIsoWeek" ? "week" : lead === "yearMonth" ? "month" : "day";
   const rows: ListRow[] = [];
@@ -452,6 +556,43 @@ export const dropOldPageSeries = internalMutation({
   },
 });
 
+/**
+ * A page's rows kept under two numbers, its address with and without the closing slash, each day counted once
+ * (15 December 2026). Once Google's landing rows name the address without the slash, `numberPages` files them under
+ * that number, and the first number keeps the days it held. Both were added, so a recount that wrote 14 September to
+ * 14 November under the newer number counted those days twice on /ai-agency/'s chart (55 visits in November, where
+ * Google Analytics says 35). Every row of the record begun last counts; an older record's rows count only for days
+ * before it begins. `dayOf` gives a row's day.
+ */
+export function onceEachDay(records: ReadonlyArray<readonly ListRow[]>, dayOf: (row: ListRow) => string): ListRow[] {
+  const begins = (rows: readonly ListRow[]) => rows.reduce((first, row) => (dayOf(row) < first ? dayOf(row) : first), "9999-12-31");
+  const ordered = records.filter((rows) => rows.length > 0).map((rows) => ({ rows, from: begins(rows) })).sort((a, b) => b.from.localeCompare(a.from));
+  const out: ListRow[] = [];
+  let cut = "9999-12-31";
+  for (const record of ordered) {
+    for (const row of record.rows) if (dayOf(row) < cut) out.push(row);
+    if (record.from < cut) cut = record.from;
+  }
+  return out;
+}
+
+/** Page numbers grouped by page: the numbers of an address with and without its closing slash together. */
+export async function twinGroups(ctx: Reader, holdId: Doc<"googleAnalyticsConnections">["companyWebsiteId"], refs: readonly string[]): Promise<string[][]> {
+  const unique = [...new Set(refs)];
+  return groupTwins(unique, await decodePages(ctx, holdId, unique));
+}
+
+/** Numbers grouped by their addresses (`addresses[i]` is `refs[i]`'s) with and without the closing slash. */
+export function groupTwins(refs: readonly string[], addresses: readonly string[]): string[][] {
+  const groups = new Map<string, string[]>();
+  refs.forEach((ref, index) => {
+    const address = addresses[index] ?? ref;
+    const key = address.length > 1 && address.endsWith("/") ? address.slice(0, -1) : address;
+    groups.set(key, [...(groups.get(key) ?? []), ref]);
+  });
+  return [...groups.values()];
+}
+
 /** A page's point over a chart's dates. */
 export type PagePoint = { grain: Grain; start: string; end: string; row: ListRow };
 
@@ -459,18 +600,25 @@ export type PagePoint = { grain: Grain; start: string; end: string; row: ListRow
  * One page over `from` to `to`, a point at the finest grain held for each
  * date (SF2b) — every point the record holds within a point's days added into
  * it, however old the record — or null before the page store is filled.
+ * `daysFrom`, the first day drawn as a day: the 92 days' first unless given; a
+ * chart that draws a tracked page's year back gives `analyticsDaysFrom`'s.
  */
-export async function readPageSeries(ctx: Reader, connection: Doc<"googleAnalyticsConnections">, list: SeriesList, page: string, device: string, from: string, to: string, country = ""): Promise<PagePoint[] | null> {
+export async function readPageSeries(ctx: Reader, connection: Doc<"googleAnalyticsConnections">, list: SeriesList, page: string | readonly string[], device: string, from: string, to: string, country = "", daysFrom?: string): Promise<PagePoint[] | null> {
   const { newestDay: newest, pageHistoryFrom } = coverageOf(connection, country);
   if (!newest || !pageHistoryFrom) return null;
   const heldFrom = pageHistoryFrom > historyFloors(newest).month ? pageHistoryFrom : historyFloors(newest).month;
   if (from < heldFrom) return null;
-  const record = await ctx.db
-    .query("googleAnalyticsPageSeries")
-    .withIndex("by_hold_list_page_device", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("list", list).eq("page", page).eq("device", dayDevice(device, country)))
-    .first();
-  const held = record ? unpackPart(record as PackedPart) : [];
-  const points = pointsBetween(from, to, newest).map((point) => ({ ...point, row: blank(point.start) }));
+  // One page's numbers (with and without its closing slash) read together, each day once (`onceEachDay`).
+  const records: ListRow[][] = [];
+  for (const one of typeof page === "string" ? [page] : [...new Set(page)]) {
+    const record = await ctx.db
+      .query("googleAnalyticsPageSeries")
+      .withIndex("by_hold_list_page_device", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("list", list).eq("page", one).eq("device", dayDevice(device, country)))
+      .first();
+    records.push(record ? unpackPart(record as PackedPart) : []);
+  }
+  const held = onceEachDay(records, (row) => pointOf(row.key).start);
+  const points = pointsBetween(from, to, newest, daysFrom).map((point) => ({ ...point, row: blank(point.start) }));
   for (const row of held) {
     const day = pointOf(row.key).start;
     const point = points.find((one) => day >= one.start && day <= one.end);
@@ -478,3 +626,285 @@ export async function readPageSeries(ctx: Reader, connection: Doc<"googleAnalyti
   }
   return points;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// A tracked page's days a year back (Anthony, 15 December 2026: every chart with Compare with offers the same dates
+// last year, and "it will be every page but today its tracked pages only")
+// ---------------------------------------------------------------------------------------------------------------------
+
+/**
+ * A page's key among the pages tracked in Search Console: its path, lower case, with no host, query or `#`, and its
+ * closing slash off ("/" stays), as Insights → Pages marks a page tracked (`insightsPagesRead.pageKey`), so the page
+ * Analytics names `/ai-agency` is the tracked `https://www.example.com/ai-agency/`.
+ */
+export function trackedPageKey(address: string): string {
+  const path = normalisePage(address);
+  return path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
+}
+
+/** The pages the company tracks in Search Console on the website (`trackedKeys`), by `trackedPageKey`. */
+export async function trackedPageKeys(ctx: Reader, holdId: Id<"companyWebsites">): Promise<Set<string>> {
+  return new Set((await trackedKeys(ctx, holdId, "page")).map(trackedPageKey));
+}
+
+/**
+ * The tracked pages whose days the catch-up filled, by key, and the first day it filled: none filled before the
+ * figures were last cleared, as a new property's or home country's figures are collected afresh (`backfilledAt`).
+ */
+function filledPages(connection: Doc<"googleAnalyticsConnections">): Map<string, string> {
+  const since = connection.backfilledAt;
+  if (since === undefined) return new Map();
+  return new Map((connection.trackedDays ?? []).filter((entry) => entry.at >= since).map((entry) => [trackedPageKey(entry.page), entry.from]));
+}
+
+/** Tracked pages no longer held a year back, taken off: no longer tracked, or rolled as any page's (`keptRecord`). */
+async function forgetFilled(ctx: MutationCtx, connection: Doc<"googleAnalyticsConnections">, tracked: ReadonlySet<string>, rolled: ReadonlySet<string>) {
+  const entries = connection.trackedDays ?? [];
+  const kept = entries.filter((entry) => tracked.has(trackedPageKey(entry.page)) && !rolled.has(trackedPageKey(entry.page)));
+  if (kept.length < entries.length) await ctx.db.patch(connection._id, { trackedDays: kept.length > 0 ? kept : undefined, updatedAt: Date.now() });
+}
+
+/**
+ * Why a page's same dates last year aren't held at the step a chart draws them: "coarse" when they're kept, but only as
+ * totals coarser than the step (a month's on a chart drawn by the day); else "untracked" when none of its numbers is
+ * tracked in Search Console, "notFilled" when one is (its days not filled yet, or the dates before what's kept). The
+ * explorer gives one whenever its year isn't held, whatever the reason, and null only when it is, or with no figures
+ * for the dates at all (`readPageChannelExplorer`).
+ */
+export type YearMissing = "untracked" | "notFilled" | "coarse";
+export const yearMissingValidator = v.union(v.null(), v.literal("untracked"), v.literal("notFilled"), v.literal("coarse"));
+
+/**
+ * How far back these page numbers are held day by day (15 December 2026). `daysFrom` is the first day held as a day:
+ * 550 days back for a page tracked in Search Console whose days the catch-up filled (`trackedDays`), or from the day
+ * it filled them, and 92 days back for any other page; the latest of them for several pages; null with nothing
+ * collected. `tracked` says whether any of them is tracked. The main home country's only: another's are never filled.
+ */
+export async function analyticsDaysHeld(ctx: Reader, connection: Doc<"googleAnalyticsConnections">, refs: readonly string[], country = ""): Promise<{ daysFrom: string | null; tracked: boolean }> {
+  const newest = coverageOf(connection, country).newestDay;
+  if (!newest) return { daysFrom: null, tracked: false };
+  const normal = historyFloors(newest).day;
+  const pages = [...new Set(refs.filter((ref) => ref !== ""))];
+  const tracked = pages.length > 0 ? await trackedPageKeys(ctx, connection.companyWebsiteId) : new Set<string>();
+  if (tracked.size === 0) return { daysFrom: normal, tracked: false };
+  const keys = [...new Set((await decodePages(ctx, connection.companyWebsiteId, pages)).map(trackedPageKey))];
+  const filled = country ? new Map<string, string>() : filledPages(connection);
+  const floor = trackedDayFloor(newest);
+  const fromOf = (key: string) => {
+    const at = tracked.has(key) ? filled.get(key) : undefined;
+    return at === undefined ? normal : at > floor ? at : floor;
+  };
+  return { daysFrom: keys.map(fromOf).reduce((latest, day) => (day > latest ? day : latest), floor), tracked: keys.some((key) => tracked.has(key)) };
+}
+
+/** The first day these page numbers are held as days (`analyticsDaysHeld`): pass it to `readPageSeries` or `readPageChannelPoints` to draw them so. */
+export async function analyticsDaysFrom(ctx: Reader, connection: Doc<"googleAnalyticsConnections">, refs: readonly string[], country = ""): Promise<string | null> {
+  return (await analyticsDaysHeld(ctx, connection, refs, country)).daysFrom;
+}
+
+/**
+ * Why these page numbers aren't held a day at a time from `from`: null when they are, "untracked" when none of them is
+ * tracked in Search Console, "notFilled" when one is but the catch-up hasn't filled its days yet — or `from` is past
+ * the 550 days a tracked page keeps (`TRACKED_PAGE_DAYS_KEPT`). With nothing collected, one of the two, never null.
+ */
+export async function analyticsYearMissing(ctx: Reader, connection: Doc<"googleAnalyticsConnections">, refs: readonly string[], from: string, country = ""): Promise<YearMissing | null> {
+  const held = await analyticsDaysHeld(ctx, connection, refs, country);
+  if (held.daysFrom !== null && from >= held.daysFrom) return null;
+  return held.tracked ? "notFilled" : "untracked";
+}
+
+/**
+ * What a tracked page's catch-up asks of Google, as of `newest`: the two years' months whole up to the month its 550
+ * days begin in (`months`), then each day to the day before the 92 kept as days (`days`). The whole of `from` to `to`
+ * is written again, so no week or month the page held is half replaced; its days before `daysFrom` roll into their
+ * month as they are written.
+ */
+export function trackedCatchUpSpans(newest: string) {
+  const floors = historyFloors(newest);
+  const first = monthStart(trackedDayFloor(newest));
+  const to = shiftDay(floors.day, -1);
+  return {
+    from: floors.month,
+    to,
+    daysFrom: trackedDayFloor(newest),
+    months: { lead: "yearMonth" as Lead, from: floors.month, to: shiftDay(first, -1) },
+    days: { lead: "date" as Lead, from: first, to },
+  };
+}
+
+/**
+ * Tracked pages one piece of the catch-up asks for, so an ask's answer stays near `PAGE_ROWS_PER_ASK`: each page a
+ * row a day on each device (`DEVICES_SPLIT`) at most, over `days` days: 21 pages over the 470 days asked on
+ * 15 December 2026. A page with fewer visits gives fewer rows.
+ */
+export function trackedPagesPerAsk(days: number): number {
+  return Math.max(1, Math.floor(PAGE_ROWS_PER_ASK / (Math.max(1, days) * DEVICES_SPLIT)));
+}
+
+/** The lists a tracked page's catch-up asks of Google, each for its months and its days (`trackedCatchUpSpans`). */
+const TRACKED_SPANS_ASKED = 2;
+
+/** Every page record of one page's number in one list read at most: a record a device, each home country's beside. */
+const MOST_DEVICES_READ = 50;
+
+const trackedPlanValidator = v.object({
+  /** Why the catch-up can't run yet, in plain words; null when it can. */
+  problem: v.union(v.string(), v.null()),
+  newest: v.union(v.string(), v.null()),
+  /** The dates written again, and the first day each page filled is held as a day. */
+  from: v.union(v.string(), v.null()),
+  to: v.union(v.string(), v.null()),
+  daysFrom: v.union(v.string(), v.null()),
+  /** The tracked pages still to fill, by their tracked address, and how many are filled already. */
+  pages: v.array(v.string()),
+  filled: v.number(),
+  /** The pages each piece asks for, a piece a step at most. */
+  pieces: v.array(v.array(v.string())),
+  /** Lists asked of Google: four page lists, months and days each, a piece. */
+  asks: v.number(),
+  /** Requests Google answers at least: each list's figures, its key events and, where sales happen elsewhere, its sales. A long answer takes more. */
+  requests: v.number(),
+  /** No estimate: Google counts tokens by what each ask reads, and nothing here works that out before asking. */
+  tokens: v.null(),
+});
+
+/**
+ * What a catch-up of the tracked pages' days would ask of Google for one connection, worked out without asking: for
+ * Anthony to see before he says go. Only after each page's two years and each page by channel are filled
+ * (`fillPageHistory`), as it writes over their weeks and months.
+ */
+export const trackedDaysPlan = internalQuery({
+  args: { connectionId: v.id("googleAnalyticsConnections") },
+  returns: trackedPlanValidator,
+  handler: async (ctx, args) => {
+    const connection = await ctx.db.get(args.connectionId);
+    const none = { newest: null, from: null, to: null, daysFrom: null, pages: [], filled: 0, pieces: [], asks: 0, requests: 0, tokens: null };
+    if (!connection || connection.status !== "CONNECTED" || !connection.property || connection.clearing) return { ...none, problem: "Google Analytics isn't connected." };
+    const newest = connection.newestDay;
+    if (!newest) return { ...none, problem: "No days are collected yet." };
+    const spans = trackedCatchUpSpans(newest);
+    if (!connection.pageHistoryFrom) return { ...none, problem: "Each page's two years aren't filled yet (fillPageHistory): the catch-up comes after." };
+    if (!connection.pageChannelsFrom || connection.pageChannelsFrom > spans.from) {
+      return { ...none, problem: "Each page by channel isn't filled back two years yet (fillPageHistory with channelsOnly): the catch-up comes after." };
+    }
+    const filled = filledPages(connection);
+    const byKey = new Map<string, string>();
+    for (const page of await trackedKeys(ctx, connection.companyWebsiteId, "page")) if (!byKey.has(trackedPageKey(page))) byKey.set(trackedPageKey(page), page);
+    const pages = [...byKey.entries()].filter(([key]) => !filled.has(key)).map(([, page]) => page);
+    // The days' ask is each piece's longest answer: the months' is a row a month.
+    const per = trackedPagesPerAsk(daysIn({ start: spans.days.from, end: spans.days.to }));
+    const pieces: string[][] = [];
+    for (let at = 0; at < pages.length; at += per) pieces.push(pages.slice(at, at + per));
+    // Each list's figures, its key events, and its sales asked apart where they happen on another address (`askList`).
+    const conversions = conversionTargetOf(connection);
+    const events = (connection.events ?? []).length > 0 ? 1 : 0;
+    const requestsOf = (list: PageSeriesList) => 1 + events + (list !== "page" && conversions.alsoConverting.length > 0 && conversions.salesElsewhere ? 1 : 0);
+    const perPiece = PAGE_SERIES_LISTS.reduce((sum, list) => sum + TRACKED_SPANS_ASKED * requestsOf(list), 0);
+    return {
+      problem: null,
+      newest,
+      from: spans.from,
+      to: spans.to,
+      daysFrom: spans.daysFrom,
+      pages,
+      filled: byKey.size - pages.length,
+      pieces,
+      asks: pieces.length * PAGE_SERIES_LISTS.length * TRACKED_SPANS_ASKED,
+      requests: pieces.length * perPiece,
+      tokens: null,
+    };
+  },
+});
+
+const trackedGroupValidator = v.object({
+  /** One page's numbers: its address with and without the closing slash. */
+  refs: v.array(v.string()),
+  /** What Google said of them over the dates, a record a number and device. */
+  records: v.array(v.object({ page: v.string(), device: v.string(), part: v.object(analyticsPackedRows) })),
+});
+
+/**
+ * A tracked page's points from `from` to `to` written again (the catch-up): in each of the page's records in the list,
+ * every device of the main home country, its points in those dates put out and Google's fresh ones put in, reshaped
+ * with its days kept as days for 550. The numbers a page is kept under (with and without its closing slash) are
+ * written as one record, each day once (`onceEachDay`), under the number written last; the others' records go.
+ * Answers the tracked pages whose days rolled as any page's (`keptRecord`).
+ */
+export const writeTrackedSpan = internalMutation({
+  args: {
+    connectionId: v.id("googleAnalyticsConnections"),
+    property: v.string(),
+    newest: v.string(),
+    list: pageSeriesListValidator,
+    from: v.string(),
+    to: v.string(),
+    groups: v.array(trackedGroupValidator),
+  },
+  returns: v.object({ rolled: v.array(v.string()) }),
+  handler: async (ctx, args) => {
+    const connection = await ctx.db.get(args.connectionId);
+    if (!connection || connection.status !== "CONNECTED" || connection.property !== args.property || connection.clearing) return { rolled: [] };
+    const holdId = connection.companyWebsiteId;
+    const tracked = await trackedPageKeys(ctx, holdId);
+    const now = Date.now();
+    const rolled = new Set<string>();
+    const dayOf = (row: ListRow) => pointOf(splitChannelKey(row.key).channel).start;
+    for (const group of args.groups) {
+      const keys = (await decodePages(ctx, holdId, group.refs)).map(trackedPageKey).filter((key) => tracked.has(key));
+      const held: Array<Doc<"googleAnalyticsPageSeries">> = [];
+      for (const ref of group.refs) {
+        const records = await ctx.db
+          .query("googleAnalyticsPageSeries")
+          .withIndex("by_hold_list_page_device", (q) => q.eq("companyWebsiteId", holdId).eq("list", args.list).eq("page", ref))
+          .take(MOST_DEVICES_READ);
+        // Another home country's records aren't asked again: they stand as they are.
+        held.push(...records.filter((record) => countryOfDayDevice(record.device) === ""));
+      }
+      const latest = held.reduce<Doc<"googleAnalyticsPageSeries"> | null>((most, record) => (most === null || record.fetchedAt > most.fetchedAt ? record : most), null);
+      const into = latest?.page ?? group.records[0]?.page ?? group.refs[0];
+      for (const device of new Set([...held.map((record) => record.device), ...group.records.map((record) => record.device)])) {
+        const theirs = held.filter((record) => record.device === device);
+        const kept = onceEachDay(group.refs.map((ref) => {
+          const record = theirs.find((one) => one.page === ref);
+          return record ? unpackPart(record as PackedPart) : [];
+        }), dayOf).filter((row) => dayOf(row) < args.from || dayOf(row) > args.to);
+        const sent = group.records.filter((record) => record.device === device);
+        const fresh = onceEachDay(group.refs.map((ref) => sent.filter((record) => record.page === ref).flatMap((record) => unpackPart(record.part as PackedPart))), dayOf);
+        const events = [...new Set([...theirs.flatMap((record) => record.events), ...sent.flatMap((record) => record.part.events)])];
+        const { rows, part, tracked: keptTracked } = keptRecord([...kept, ...fresh], events, args.newest, keys.length > 0);
+        if (keys.length > 0 && !keptTracked) for (const key of keys) rolled.add(key);
+        const target = theirs.find((record) => record.page === into);
+        for (const other of theirs) if (other !== target) await ctx.db.delete(other._id);
+        const lastDay = rows.reduce((most, row) => (lastDayOf(row.key) > most ? lastDayOf(row.key) : most), "");
+        if (rows.length === 0) {
+          if (target) await ctx.db.delete(target._id);
+        } else if (target) {
+          await ctx.db.patch(target._id, { ...part, lastDay, fetchedAt: now });
+        } else {
+          await ctx.db.insert("googleAnalyticsPageSeries", { companyWebsiteId: holdId, list: args.list, page: into, device, ...part, lastDay, fetchedAt: now });
+        }
+      }
+    }
+    await forgetFilled(ctx, connection, tracked, rolled);
+    return { rolled: [...rolled] };
+  },
+});
+
+/** Tracked pages filled by the catch-up, from `from`: noted on the connection (`trackedDays`), if still tracked. */
+export const noteTrackedDays = internalMutation({
+  args: { connectionId: v.id("googleAnalyticsConnections"), property: v.string(), pages: v.array(v.string()), from: v.string() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const connection = await ctx.db.get(args.connectionId);
+    if (!connection || connection.property !== args.property || connection.clearing) return null;
+    const tracked = await trackedPageKeys(ctx, connection.companyWebsiteId);
+    const keys = new Set(args.pages.map(trackedPageKey));
+    const now = Date.now();
+    const entries = [
+      ...(connection.trackedDays ?? []).filter((entry) => !keys.has(trackedPageKey(entry.page))),
+      ...args.pages.filter((page) => tracked.has(trackedPageKey(page))).map((page) => ({ page, from: args.from, at: now })),
+    ];
+    await ctx.db.patch(connection._id, { trackedDays: entries.length > 0 ? entries : undefined, updatedAt: now });
+    return null;
+  },
+});

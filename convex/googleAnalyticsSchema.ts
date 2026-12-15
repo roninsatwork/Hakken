@@ -496,6 +496,17 @@ export const googleAnalyticsTables = {
      */
     pageChannelsFrom: v.optional(v.string()),
     /**
+     * The pages tracked in Search Console whose days are held a year back (Anthony, 15 December 2026: "it will be
+     * every page but today its tracked pages only"). A tracked page keeps its days as days for 550
+     * (`TRACKED_PAGE_DAYS_KEPT`), but the days it rolled into weeks before it was tracked are only days again once
+     * the catch-up has asked Google for them (`googleAnalyticsTrackedDays.catchUpTrackedDays`): each page it filled,
+     * by its tracked address (`page`), the first day it filled (`from`) and when (`at`). A page with no visits at all
+     * counts as filled: its days are 0, not missing. Kept here rather than in a table of its own; taken off when the
+     * page stops being tracked, and not believed once the figures are cleared (`at` before `backfilledAt`). The main
+     * home country's only.
+     */
+    trackedDays: v.optional(v.array(v.object({ page: v.string(), from: v.string(), at: v.number() }))),
+    /**
      * Each other home country's days, and its history and pages filled, as the
      * main country's fields above (ga-stored-figures-plan.md SF7): its records
      * are kept beside the main one's, their device `mobile|fra` (`dayDevice`).

@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { generativeMentionsPath, generativeYourPagesPath } from "@/convex/utils/generativeSearchPaths";
 import { SITE_PAGES, isSiteMenuPath, sitePageForPath, type SitePage } from "./sitePages";
 import { useSiteId } from "./useSite";
-import { sharedSiteQuery } from "./useSiteParam";
+import { BACK_KEY, sharedSiteQuery } from "./useSiteParam";
 
 /**
  * Where a click on a Sites table opens: a record's own screen, never a modal.
@@ -88,8 +88,8 @@ const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   review: { segment: "reviews/review", key: "review", parent: "reviewsYours" },
 };
 
-/** The address key holding the way back. */
-export const BACK_KEY = "back";
+/** The address key holding the way back, kept with the other address keys (`useSiteParam.ts`). */
+export { BACK_KEY };
 
 /**
  * How long a way back may be. A record opened from a record carries that

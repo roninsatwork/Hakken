@@ -299,6 +299,44 @@ describe("the eye asks the Insights team", () => {
     expect(runs.some((row) => row.outcome === "ACTED")).toBe(true);
   });
 
+  test("Jev reads a step with the page's figures: a step none of them gives a reason for goes back, and the next is written from one (15 December 2026)", async () => {
+    // Insights → Pages → one page's first press kept "place your main call to action higher up": on a page's own eye
+    // every step names the page, and Jev, seeing only the step, wasn't sure enough to send it back.
+    const t = harness();
+    const { siteId, userId } = await seed(t);
+    vi.stubEnv("TYPESAFE_API_KEY", "typesafe-test-key");
+    await t.run(async (ctx) => {
+      const now = Date.now();
+      await ctx.db.insert("aiProviders", { providerKey: "typesafe", displayName: "TypeSafe", isEnabled: true, authMode: "environment", status: "healthy", createdAt: now, updatedAt: now });
+      await ctx.db.insert("aiModels", { modelId: "typesafe:jev-latest", providerKey: "typesafe", providerModelId: "jev-latest", displayName: "Jev Latest", isEnabled: true, isDefault: false, capabilities: ["decision"], supportedUseCases: ["decision"], lastSyncedAt: now });
+      await ctx.db.insert("decisionSettings", { scope: "global", decisionKey: "sees.generic-step", mode: "ACT", updatedAt: now });
+    });
+    // Jev: sure the first step it reads has no reason in the figures; sure the next one has.
+    const stepStates: Array<{ step: string; figures?: Array<{ what: string; value: number }> }> = [];
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? "{}")) as { questions: Record<string, unknown>; state?: { step?: string; figures?: Array<{ what: string; value: number }> } };
+      if (body.state?.step) stepStates.push({ step: body.state.step, figures: body.state.figures });
+      const noul = body.state?.step && stepStates.length === 1 ? 0.95 : 0.05;
+      return Response.json({ model: "jev-latest", answers: Object.fromEntries(Object.keys(body.questions).map((key) => [key, { type: "noul", noul }])), usage: { input_tokens: 30, output_tokens: 5 } });
+    }));
+    const user = t.withIdentity({ subject: userId });
+    answers({ specialist: "INSIGHTS_CONVERSION" }, turns(
+      { says: ["[[conv.purchases.now]] purchases last month, up from [[conv.purchases.before]]."], steps: [{ words: "Move the buy button higher up the checkout page.", link: 0 }] },
+      { says: ["[[conv.purchases.now]] purchases last month, up from [[conv.purchases.before]]."], steps: [{ words: "Look at how purchases are tracked, as they rose last month.", link: 0 }] },
+    ));
+    const first = await user.mutation(api.seesAsk.askSees, ask(siteId));
+    await finishScheduled(t);
+    expect(await user.query(api.seesAsk.seesAnswer, { siteId, key: first.key })).toMatchObject({
+      status: "WRITTEN",
+      steps: [{ words: "Look at how purchases are tracked, as they rose last month." }],
+    });
+    // Jev was handed the page's figures with the step, and the writer was told why it went back.
+    expect(stepStates[0]).toMatchObject({ step: "Move the buy button higher up the checkout page." });
+    expect(stepStates[0].figures).toEqual(expect.arrayContaining([{ what: "purchases last month", value: 1258 }]));
+    const told = (stream.mock.calls[1][0] as { turns: Array<{ parts: Array<{ text?: string }> }> }).turns.at(-1)?.parts[0].text ?? "";
+    expect(told).toContain("asks for a change no figure gives a reason for");
+  });
+
   test("new figures on the page are new words: a saved bubble stands only while the page's figures do (S3)", async () => {
     const t = harness();
     const { siteId, userId } = await seed(t);
@@ -401,6 +439,10 @@ describe("the eye on every page (sees-every-page-plan-2026-10-31.md, phase 1)", 
     expect(JSON.stringify(prompt.pageFigures)).toContain("7% [[page.rows.door_handles.ctrPercent]]");
     // Keywords' own words since its Way 2 (search-console-keywords-way-2-plan-2026-11-17.md).
     expect(prompt.page).toBe("every keyword Google showed the website for in the dates chosen: its clicks, times shown, share clicked and place, each against the span before");
+    // The run in Admin names the page from the list's own words, as the page gave none (15 December 2026: every run read
+    // "The eye on  for", with a gap where the page should be).
+    const [run] = await t.run(async (ctx) => await ctx.db.query("agentRuns").collect());
+    expect(run.objective).toMatch(/^The eye on every keyword Google showed the website for/);
     // The figures are kept, so pressed again on the same figures the answer stands.
     const saved = await t.run(async (ctx) => (await ctx.db.query("seesAnswers").collect()).find((row) => row.screen === "searchConsole.keywords"));
     expect(saved?.facts?.find((fact) => fact.key === "page.totals.clicks")?.value).toBe(900);

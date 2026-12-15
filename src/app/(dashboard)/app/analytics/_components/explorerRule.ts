@@ -1,4 +1,4 @@
-import { scoreWindows, scoresOf as scoresFrom, stepKey, type ExplorerScore, type ExplorerStep, type StepSpan } from "@/src/ui/components/screens/chartExplorerRule";
+import { stepKey, type ExplorerStep, type StepSpan } from "@/src/ui/components/screens/chartExplorerRule";
 import { daysSpanned, shiftDays } from "./stepScale";
 
 /**
@@ -95,11 +95,4 @@ export function rowsOf(now: readonly Bucket[], compared: readonly Bucket[] | nul
       values: Object.fromEntries(Object.entries(sums).map(([key, sum]) => [key, sum ? measureOf(measure, sum) : null])) as Record<string, number | null>,
     };
   });
-}
-
-/**
- * Better or worse for each line, by the kit's windows: the measure over the steps' visits and conversions together.
- */
-export function scoresOf(before: readonly Bucket[], now: readonly Bucket[], year: readonly Bucket[], lines: ReadonlyArray<Line & { name: string }>, measure: Measure, step: ExplorerStep, events: readonly string[]): ExplorerScore[] {
-  return scoresFrom(scoreWindows(before, now, year, step), lines, (line, spans) => measureOf(measure, sumsOf(line, spans, events)));
 }

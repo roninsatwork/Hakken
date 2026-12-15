@@ -67,18 +67,35 @@ const FILE_SECTIONS: [RegExp, MenuFeature][] = [
 ];
 
 /**
- * The client Dashboard's sections (docs/plans/active/dashboard-way-1-plan-2026-11-21.md). The page stays open, but draws each
- * source's section only while that source is switched on, so what a section's file shows is that section's, not the open
- * page's. The last test here holds the page to drawing each one behind its switch, and its own test
- * (`src/app/(dashboard)/app/frontPage.test.tsx`) shows it hides them.
+ * Pages that stay open but draw each source's part only while that source is switched on, so what a part's file shows is
+ * that section's, not the open page's. The client Dashboard's sections (docs/plans/active/dashboard-way-1-plan-2026-11-21.md),
+ * and Insights → Pages → a page's Google Analytics, Clarity and Generative Search parts (insights-pages-plan-2026-12-15.md;
+ * Insights reads each section's own figures, drawn only while the company has that section). The last test but two holds
+ * each page to drawing each part behind its switch (`switchOf`), and their own tests show they hide them
+ * (`src/app/(dashboard)/app/frontPage.test.tsx`, `src/app/(dashboard)/app/insights/pagesLook.test.tsx`).
  */
 const DASHBOARD_PAGE = "src/app/(dashboard)/app/page.tsx";
-const SWITCHED_PARTS: Record<string, MenuFeature> = {
-  "src/app/(dashboard)/app/_dashboard/DashboardSearchConsole.tsx": "searchConsole",
-  "src/app/(dashboard)/app/_dashboard/DashboardGoogleAnalytics.tsx": "googleAnalytics",
-  "src/app/(dashboard)/app/_dashboard/DashboardVisibility.tsx": "visibility",
-  "src/app/(dashboard)/app/_dashboard/DashboardClarity.tsx": "clarity",
-  "src/app/(dashboard)/app/_dashboard/DashboardBing.tsx": "bingWebmaster",
+const INSIGHTS_PAGE = "src/app/(dashboard)/app/insights/[siteId]/pages/page/page.tsx";
+const SWITCHED_PAGES: Record<string, { parts: Record<string, MenuFeature>; switchOf: (section: MenuFeature) => string }> = {
+  [DASHBOARD_PAGE]: {
+    parts: {
+      "src/app/(dashboard)/app/_dashboard/DashboardSearchConsole.tsx": "searchConsole",
+      "src/app/(dashboard)/app/_dashboard/DashboardGoogleAnalytics.tsx": "googleAnalytics",
+      "src/app/(dashboard)/app/_dashboard/DashboardVisibility.tsx": "visibility",
+      "src/app/(dashboard)/app/_dashboard/DashboardClarity.tsx": "clarity",
+      "src/app/(dashboard)/app/_dashboard/DashboardBing.tsx": "bingWebmaster",
+    },
+    switchOf: (section) => `on(MENU_FEATURES.${section})`,
+  },
+  [INSIGHTS_PAGE]: {
+    parts: {
+      "src/app/(dashboard)/app/analytics/_components/ConversionExplorer.tsx": "googleAnalytics",
+      "src/app/(dashboard)/app/clarity/_components/ClarityScrollDays.tsx": "clarity",
+      "src/app/(dashboard)/app/insights/_components/pages/PageCitations.tsx": "generativeSearch",
+    },
+    // The page's `sections` say which are on for the company and connected (`sectionsOf` in insightsPagesRead.ts).
+    switchOf: (section) => `sections.${({ googleAnalytics: "analytics", clarity: "clarity", generativeSearch: "generative" } as Partial<Record<MenuFeature, string>>)[section] ?? section}`,
+  },
 };
 
 const CLIENT_BUILDERS = /^(tenantQuery|tenantMutation|tenantAction|adminQuery|adminMutation|adminAction|moduleQuery|moduleMutation|moduleAction)$/;
@@ -116,7 +133,7 @@ for (const page of pageFiles.filter((file) => /^src\/app\/(.*\/)?(page|layout)\.
     if (section) where?.sections.add(section);
     else where?.open.add(page);
     for (const next of importsOf.get(file) ?? []) {
-      const nextSection = section ?? (page === DASHBOARD_PAGE ? SWITCHED_PARTS[next] : undefined);
+      const nextSection = section ?? SWITCHED_PAGES[page]?.parts[next];
       const key = `${next}|${nextSection ?? ""}`;
       if (!seen.has(key)) {
         seen.add(key);
@@ -194,19 +211,22 @@ describe("a switched-off section is refused on the server", () => {
     expect(faults, faults.join("\n")).toEqual([]);
   });
 
-  test("the Dashboard draws each source's section only behind that source's switch", () => {
-    const dashboard = readRepoFile(DASHBOARD_PAGE);
-    const faults = Object.entries(SWITCHED_PARTS).flatMap(([file, section]) => {
-      const from = `./_dashboard/${path.posix.basename(file).replace(/\.tsx$/, "")}`;
-      const imported = new RegExp(`import \\{([^}]+)\\} from "${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}";`).exec(dashboard);
-      if (!imported) return [`${DASHBOARD_PAGE} no longer imports ${from}: take it out of SWITCHED_PARTS`];
-      const names = imported[1].split(",").map((name) => name.trim()).filter(Boolean);
-      // Every place a part is drawn sits inside `on(MENU_FEATURES.<section>) ? ( … ) : null`.
-      const switched = [...dashboard.matchAll(new RegExp(`on\\(MENU_FEATURES\\.${section}\\) \\? \\(([\\s\\S]*?)\\) : null`, "g"))].map((match) => match[1]).join("\n");
-      return names.flatMap((name) => {
-        const drawn = dashboard.split(`<${name}`).length - 1;
-        const behind = switched.split(`<${name}`).length - 1;
-        return drawn === 0 || drawn !== behind ? [`${DASHBOARD_PAGE}: <${name}> is drawn outside on(MENU_FEATURES.${section})`] : [];
+  test("the Dashboard and a page's Insights page draw each source's part only behind that source's switch", () => {
+    const faults = Object.entries(SWITCHED_PAGES).flatMap(([page, { parts, switchOf }]) => {
+      const text = readRepoFile(page);
+      return Object.entries(parts).flatMap(([file, section]) => {
+        const name = path.posix.basename(file).replace(/\.tsx$/, "");
+        const imported = new RegExp(`import \\{([^}]+)\\} from "[^"]*/${name}";`).exec(text);
+        if (!imported) return [`${page} no longer imports ${name}: take it out of SWITCHED_PAGES`];
+        const names = imported[1].split(",").map((one) => one.trim()).filter(Boolean);
+        // Every place a part is drawn sits inside `<switch> ? ( … ) : null`.
+        const on = switchOf(section).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const switched = [...text.matchAll(new RegExp(`${on} \\? \\(([\\s\\S]*?)\\) : null\\}?\\n`, "g"))].map((match) => match[1]).join("\n");
+        return names.flatMap((one) => {
+          const drawn = text.split(`<${one}`).length - 1;
+          const behind = switched.split(`<${one}`).length - 1;
+          return drawn === 0 || drawn !== behind ? [`${page}: <${one}> is drawn outside ${switchOf(section)}`] : [];
+        });
       });
     });
     expect(faults, faults.join("\n")).toEqual([]);

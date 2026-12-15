@@ -9,7 +9,6 @@ figures
   figure: Share of all your events
 chart-card: Visits from campaigns each day
 filter: Show
-compact-list: Up or down | Last week | Than the week before | Last # weeks | Than the # before
 chart-card: All your campaigns
 filter: Count
 page-map

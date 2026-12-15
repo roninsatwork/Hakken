@@ -263,8 +263,8 @@ const KIND_ORDER = ["ERRORS", "ERROR_CLICKS", "RAGE", "DEAD", "QUICK_BACK", "LON
 /** Recordings read for a screen at most: about ten a morning, kept 30 days, so some 300 are ever held. */
 const RECORDINGS_READ = 500;
 
-/** The recordings picked over the days a screen covers, those about a page alone when it is given. */
-async function recordingsOf(ctx: Reader, holdId: HoldId, from: string | null, to: string | null, page?: string): Promise<RecordingRow[]> {
+/** The recordings picked over the days a screen covers, those about a page alone when it is given. Insights → Pages reads them too. */
+export async function recordingsOf(ctx: Reader, holdId: HoldId, from: string | null, to: string | null, page?: string): Promise<RecordingRow[]> {
   if (!from || !to) return [];
   const rows = await ctx.db.query("clarityRecordings").withIndex("by_hold_day", (q) => q.eq("companyWebsiteId", holdId).gte("day", from).lte("day", to)).take(RECORDINGS_READ);
   const byLink = new Map<string, RecordingRow>();

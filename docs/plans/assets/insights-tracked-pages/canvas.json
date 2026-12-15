@@ -1,0 +1,98 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Page.dc.html": {
+   "h": 6583,
+   "is_interactive": true,
+   "title": "A page · drawn for /mobile-app-developers/",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Tracked.dc.html": {
+   "h": 1370,
+   "is_interactive": true,
+   "title": "Pages · ronins.co.uk",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Citations.dc.html": {
+   "h": 2834,
+   "is_interactive": true,
+   "title": "Every time AI cited a page · real rows for /ai-agency/, drawn answers",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-12-15T12:00:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "noteOrder": [
+  "rowPages",
+  "wireframe",
+  "switchedOff",
+  "compareBefore",
+  "citations",
+  "analytics"
+ ],
+ "notes": {
+  "rowPages": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Every page, and everything about one of them",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "wireframe": {
+   "fill": "gray",
+   "text": "This is a wireframe. ronins.co.uk is real, and so are /mobile-app-developers/ and /app-developers-london/. Every other page and every figure is made up, apart from the /ai-agency/ board.\n\nThe list is every page on the website. It starts with the pages you track in Search Console. Each figure comes from the section that saved it. Every click stays in Insights.",
+   "w": 440,
+   "x": -520,
+   "y": 0
+  },
+  "switchedOff": {
+   "x": 4560,
+   "y": 0,
+   "w": 440,
+   "fill": "gray",
+   "text": "A section switched off is left off these pages.\n\nSay Microsoft Clarity is off for a website. A page has no Average scroll depth box and no Microsoft Clarity part. The list has no Scroll depth column. The same goes for Generative Search and Google Analytics.\n\nSearch Console is always on, because you track pages there."
+  },
+  "citations": {
+   "x": 3040,
+   "y": -300,
+   "w": 1440,
+   "fill": "gray",
+   "text": "This table shows every time AI cited a page, in place of the chart of questions it was cited for. Its rows are ronins.co.uk's real figures for /ai-agency/ in November 2026. The answers are made up. The page board to its left has the same table with made-up figures.\n\nThe table follows the page's dates. Each row is one AI answer that cited the page. Press a row to read the answer. They're drawn open here, and start closed in the app.\n\nGenerative Search keeps an answer's words for 90 days. After that, the row says they're gone."
+  },
+  "compareBefore": {
+   "x": 4560,
+   "y": 480,
+   "w": 440,
+   "fill": "gray",
+   "text": "Compare with October, when the dates are November.\n\nPick it under Compare with on either chart. On a page, the figure boxes follow the same choice.\n\nThere's no same time last year. No section keeps a page's figures a year back. Say the dates are the last 12 months, December 2025 to November 2026. Compare with picks December 2024 to November 2025."
+  },
+  "analytics": {
+   "x": 4560,
+   "y": 960,
+   "w": 440,
+   "fill": "gray",
+   "text": "The Google Analytics part is the Visitors each day chart from Google Analytics' own page screen. It's the same part, with the same menus.\n\nConversions come from the same list as Google Analytics' All pages."
+  }
+ },
+ "order": [
+  "Tracked.dc.html",
+  "Page.dc.html",
+  "Citations.dc.html"
+ ],
+ "pages": [],
+ "title": "Insights, Pages wireframe"
+}

@@ -3,7 +3,7 @@
 // Fails a drawing that strays from the app: a class the app's stylesheet does
 // not have, a colour outside the record of the look and the chart palette, a
 // font the app does not use, a table that would scroll sideways, a cluttered
-// table (more than the name and five more columns, a heading over ten letters,
+// table (more than the name and five more columns,
 // a cell with two lines, a name that wraps), a line of words over a reading
 // age of 14, or words that break the writing guide's machine-checkable rules
 // (scripts/word-style.mjs: a month left unnamed, a colon or dash joining two
@@ -32,8 +32,6 @@ const LIBRARY_CLASS = /^(recharts-|legend-item-|xAxis$|yAxis$)/;
 const WIDEST_FIXED = 360;
 /** The table rule's most columns, the name and five more: `MOST_TABLE_COLUMNS` in tableRule.ts, held equal by src/table-rule-drift.test.ts. */
 export const MOST_TABLE_COLUMNS = 6;
-/** A table heading's most letters: "Impressions", at 11, was "to long a heading" (Anthony, 2026-11-17); "Up or down" has 8. */
-export const MOST_HEADING_LETTERS = 10;
 
 /** A class as Tailwind writes it in a selector. */
 export function selectorFor(className) {
@@ -219,12 +217,9 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
       problems.push(`a table of ${counted} columns, and the most is ${MOST_TABLE_COLUMNS}: the name and ${MOST_TABLE_COLUMNS - 1} more, besides a tick box for the chart — put the rest on the row's own screen`);
     }
     // The rest of the lean table's look, as Anthony settled it on the lean Keywords board (2026-11-17: "thats better, how
-    // we make this a rule so all tables we draw are like this"). A short heading: "impressions is to long a heading", so
-    // Shown, with Impressions on hover.
-    for (const cell of cells.map(shown)) {
-      const letters = cell.replace(/[^\p{L}\p{N}]/gu, "").length;
-      if (letters > MOST_HEADING_LETTERS) problems.push(`heading "${cell}" has ${letters} letters, and the most is ${MOST_HEADING_LETTERS} — use a shorter word, with the full one on hover (title)`);
-    }
+    // we make this a rule so all tables we draw are like this"). No limit on a heading's letters: "impressions is to long
+    // a heading" was said of that one table (2026-12-15: "that was one table - that's not a global rule"), and a heading
+    // keeps the industry's own term, Impressions, never a renamed one.
     // One line a row: "its the two lines thats not good", "remove the %". Nothing stacked in a cell, a move shown alone.
     const nameAt = nameColumn(cells);
     const body = table[0].match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? "";

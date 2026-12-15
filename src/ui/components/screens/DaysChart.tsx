@@ -7,7 +7,7 @@ import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import type { ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
 import { ChartExplorer, type ExplorerControl } from "./ChartExplorer";
-import { scoreWindows, scoresOf, type ExplorerScore, type ExplorerStep, type StepSpan } from "./chartExplorerRule";
+import type { ExplorerStep } from "./chartExplorerRule";
 
 /**
  * Figures over the page's dates, stepping by day, week or month, with their menus and their hover: the kit's chart with
@@ -106,22 +106,7 @@ export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): A
   });
 }
 
-/** A scorecard line: its figures over the dates, the span before them on its own dates, and those a year before. */
-export type DaysScoreLine = { key: string; name: string; now: readonly DaysPoint[]; before?: readonly DaysPoint[]; year?: readonly DaysPoint[] };
-type SumSpan = StepSpan & { sum: number };
-
-/** Each line's Up or down, whole steps only. Plain code, for its tests. */
-export function daysScores(step: ExplorerStep, lines: readonly DaysScoreLine[]): ExplorerScore[] {
-  const spans = (points: readonly DaysPoint[] | undefined): SumSpan[] => bucketsOf(points ?? [], step).map(([key, bucket]) => ({ key, first: bucket.first, last: bucket.last, sum: bucket.sum }));
-  return lines.flatMap((line) => scoresOf(
-    // One timeline, as a week can start in the span before and end in the dates, and it's still a whole week.
-    scoreWindows([], spans([...(line.before ?? []), ...line.now]), spans(line.year), step),
-    [line],
-    (_, chosen) => chosen.reduce((total, span) => total + span.sum, 0),
-  ));
-}
-
-export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting, controls, nothingTicked = null, lines, figure, plain = false, anything, empty, height, scored, format = formatNumber }: {
+export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting, controls, nothingTicked = null, lines, figure, plain = false, anything, empty, height, format = formatNumber }: {
   title: string;
   /** What the chart shows. Given as a function, told whether a step stands for more than the step drawn, for the words that say so. */
   hint: ReactNode | ((coarse: boolean) => ReactNode);
@@ -144,8 +129,6 @@ export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting
   anything?: (rows: ReadonlyArray<Record<string, unknown>>) => boolean;
   empty: string;
   height?: number;
-  /** Up or down, under the chart. Its step can be longer than the chart's: a day against the day before says little. */
-  scored?: { step: ExplorerStep; lines: readonly DaysScoreLine[]; fewerIsBetter?: boolean; withYear?: boolean };
   /** How the hover writes a figure: whole numbers, unless the lines are a figure for every 100 ("1.6"). */
   format?: (value: number) => string;
 }) {
@@ -182,7 +165,6 @@ export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting
       anything={anything ? anything(data) : data.length > 0}
       empty={empty}
       height={height}
-      scores={scored ? { rows: daysScores(scored.step, scored.lines), figure: (value) => (value === null ? "–" : formatNumber(value)), fewerIsBetter: scored.fewerIsBetter ?? false, withYear: scored.withYear ?? false, step: scored.step } : undefined}
     />
   );
 }

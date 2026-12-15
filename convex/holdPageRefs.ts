@@ -43,7 +43,8 @@ export function isPageRef(value: string): boolean {
   return value.startsWith(REF_MARK);
 }
 
-function refOf(number: number): string {
+/** A page's number as a list holds it (`~` and base 36); exported for Insights → Pages, which finds a page's numbers in a query. */
+export function refOf(number: number): string {
   return `${REF_MARK}${number.toString(36)}`;
 }
 

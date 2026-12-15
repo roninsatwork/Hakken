@@ -2,6 +2,7 @@ import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
 import { topicsFindings } from "./insightsTopics";
 import { mapLinksFindings, mapPageFindings, mapPlanFindings, mapsFindings } from "./insightsMaps";
+import { insightsPageFindings } from "./insightsPages";
 import { fairHealth, fairNamedInAi } from "../../seoReportFair";
 import type { SeoReportBody } from "../../seoReportShape";
 
@@ -76,4 +77,6 @@ export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (da
   "insights.mapPage": { general: false, find: mapPageFindings },
   "insights.mapPlan": { general: false, find: mapPlanFindings },
   "insights.mapLinks": { general: false, find: mapLinksFindings },
+  // Pages (15 December 2026): one page's figures from every section, joined.
+  "insights.page": { general: false, find: insightsPageFindings },
 };

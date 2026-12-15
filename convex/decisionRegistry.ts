@@ -902,7 +902,7 @@ export const DECISIONS: readonly DecisionDefinition[] = [
   },
   {
     key: "sees.generic-step",
-    name: "Would this step fit any website?",
+    name: "Would this step fit any website, or have no reason in the figures?",
     copyKey: "seesGenericStep",
     usedIn: "sees",
     stakes: "LOW",
@@ -910,10 +910,12 @@ export const DECISIONS: readonly DecisionDefinition[] = [
     question: {
       type: "noul",
       instructions: {
-        task: "Decide whether this step would fit almost any website, saying nowhere which page, channel, device, step or product it is about.",
-        context: "`step` is one thing to do, written for the owner of the website named in `website`.",
-        yes: "It is advice anyone could give without seeing the figures (\"improve your checkout\", \"review your landing pages\").",
-        no: "It names where: a classification, a channel, a device, a step of the shop or a product.",
+        // Since 15 December 2026 it reads the page's figures: on a page's own eye every step names the page, so a step
+        // the figures gave no reason for ("place your main call to action higher up") passed for naming where.
+        task: "Decide whether this step would fit almost any website, saying nowhere which page, channel, device, step or product it is about, or asks for a change that none of the figures given is a reason for.",
+        context: "`step` is one thing to do, written for the owner of the website named in `website`; `figures` are the page's figures, the only ones it may rest on.",
+        yes: "It is advice anyone could give without seeing the figures (\"improve your checkout\", \"review your landing pages\"), or it asks for a change whose reason no figure shows (\"place your call to action higher up\" when no figure says where it sits or that people miss it).",
+        no: "It names where (a page, a classification, a channel, a device, a step of the shop or a product), and the figures show why to look there or change it.",
       },
     },
     describeAction: (answer) => (answer.kind === "yes-no" && answer.yes ? "sent the words back for a step that would fit any website" : null),

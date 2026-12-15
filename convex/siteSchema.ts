@@ -290,8 +290,9 @@ export const siteTables = {
    * same question buy one answer, and a page cited in answers to another
    * company's question is not this company's to count (D17). The screens add
    * up the rows of the questions a site is measured on (`citedPagesOf` in
-   * `siteFigures.ts`). Recounted from `aiCitations` per filing
-   * (`recountCitedPages` in `siteRankings.ts`).
+   * `siteFigures.ts`), or the days in some dates (`citedBetween`).
+   * Recounted from `aiCitations` per filing (`recountCitedPages` in
+   * `siteRankings.ts`).
    */
   siteCitedPages: defineTable({
     websiteId: v.id("websites"),
@@ -303,6 +304,14 @@ export const siteTables = {
     times: v.number(),
     firstDay: v.string(),
     lastDay: v.string(),
+    /**
+     * The day of each answer that cited the page, oldest first, one an answer
+     * (Anthony, 15 December 2026: "keep by day"): what a count for chosen
+     * dates adds up, as Insights → Pages' list does. Missing only on a row
+     * last recounted before days were kept, until the catch-up recounts it
+     * (`fillCitedDays` in `siteBackfill.ts`).
+     */
+    days: v.optional(v.array(v.string())),
     updatedAt: v.number(),
   })
     .index("by_site_url", ["websiteId", "url"])

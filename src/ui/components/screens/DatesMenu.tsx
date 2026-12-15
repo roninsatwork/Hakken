@@ -166,12 +166,14 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
  * The days a span covers, as the menu says them: "26–28 Oct" within a month,
  * "29 Jul – 28 Oct" within a year, "29 Oct 2025 – 28 Oct 2026" across two.
  */
-export function spanWords(from: string, to: string, locale: string): string {
+export function spanWords(from: string, to: string, locale: string, withYear = false): string {
   // The app's day order: day before month, as every screen's dates (siteFormat.ts); Italian in Italian.
   const tag = locale.toLowerCase().startsWith("it") ? "it-IT" : "en-GB";
   const day = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(tag, { timeZone: "UTC", ...options }).format(new Date(`${iso}T00:00:00Z`));
-  if (from === to) return day(to, { day: "numeric", month: "short", year: from.slice(0, 4) === ukDay().slice(0, 4) ? undefined : "numeric" });
-  if (from.slice(0, 7) === to.slice(0, 7)) return `${day(from, { day: "numeric" })}–${day(to, { day: "numeric", month: "short" })}`;
-  if (from.slice(0, 4) === to.slice(0, 4)) return `${day(from, { day: "numeric", month: "short" })} – ${day(to, { day: "numeric", month: "short" })}`;
+  // The same dates last year say their year ("1–14 Dec 2025"), as any dates not this year's do.
+  const year = withYear || to.slice(0, 4) !== ukDay().slice(0, 4) ? "numeric" : undefined;
+  if (from === to) return day(to, { day: "numeric", month: "short", year: from.slice(0, 4) === ukDay().slice(0, 4) && !withYear ? undefined : "numeric" });
+  if (from.slice(0, 7) === to.slice(0, 7)) return `${day(from, { day: "numeric" })}–${day(to, { day: "numeric", month: "short", year: withYear ? year : undefined })}`;
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${day(from, { day: "numeric", month: "short" })} – ${day(to, { day: "numeric", month: "short", year: withYear ? year : undefined })}`;
   return `${day(from, { day: "numeric", month: "short", year: "numeric" })} – ${day(to, { day: "numeric", month: "short", year: "numeric" })}`;
 }

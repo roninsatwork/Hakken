@@ -26,6 +26,13 @@ import {
  */
 
 /** The keys every Sites page shares — the Dates menu's period and custom dates' first and last day (sees-header-and-rolling-dates-plan.md), its step, "compare with" — everything else is one page's own. */
+
+/**
+ * The address key holding the way back. Here, beside the other address keys, so a screen outside Visibility can read it
+ * without importing Visibility's record links (Insights → Pages; `src/section-gate-drift.test.ts`).
+ */
+export const BACK_KEY = "back";
+
 export const SITE_SHARED_KEYS = ["period", "from", "to", "step", "compare"] as const;
 
 /**

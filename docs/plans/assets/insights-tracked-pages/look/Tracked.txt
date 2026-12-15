@@ -1,0 +1,17 @@
+# Insights → Pages — the approved look (board "Tracked" of docs/plans/assets/insights-tracked-pages/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Pages
+  dates-menu: Dates
+chart-card: Clicks and visits each day
+filter: Show
+filter: Compare with
+table: On the chart | Page | Clicks | Visits | Conversions | Scroll depth | Cited
+  table-bar: Pages
+  table-controls
+    search: Search pages…
+    filter: Tracked
+    filter: Kind
+    filter: Google
+  table-footer
+    select: Rows per page

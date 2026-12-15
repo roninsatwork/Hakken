@@ -601,6 +601,25 @@ export const searchConsoleTables = {
     key: v.string(),
     createdAt: v.number(),
     createdBy: v.optional(v.id("users")),
+    /**
+     * A tracked page's web clicks, impressions and position sums day by day, every country's, as the page list is
+     * (`EVERY_COUNTRY_LISTS`): Compare with's "the same dates last year" needs a year back, past the 60 days the page
+     * lines are kept (Anthony, 15 December 2026: "it will be every page but today its tracked pages only"). A number a
+     * day from `first`, 0 where Google had no row, packed as the kept lists are (`packNumbers`); position as a sum
+     * weighted by impressions, as `searchConsolePageWeeks` keeps it. Written each night for the days the run collected,
+     * kept Google's 16 months (`historyLimitDay`), and gone with the record when the page is untracked
+     * (`searchConsoleTrackedDays.ts`). Pages only.
+     */
+    days: v.optional(v.object({
+      /** The property they were asked of: another chosen, they are never read or added to. */
+      property: v.string(),
+      first: v.string(),
+      clicks: storedNumbersValidator,
+      impressions: storedNumbersValidator,
+      positionSums: storedNumbersValidator,
+    })),
+    /** The first day of `days` held for sure, set by the catch-up (`catchUpTrackedDays`): missing until it has run. */
+    daysFrom: v.optional(v.string()),
   }).index("by_hold_kind_key", ["companyWebsiteId", "kind", "key"]),
 
   /** Each collection: the days asked for, the requests and rows, and what went wrong. */

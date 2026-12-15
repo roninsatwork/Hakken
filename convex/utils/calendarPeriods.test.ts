@@ -10,6 +10,7 @@ import {
   spanBefore,
   sameDayBefore,
   spanYearBefore,
+  sameDatesYearBefore,
   stepOf,
   stepsOf,
   ukDay,
@@ -46,6 +47,21 @@ describe("calendar periods (calendar-periods-plan.md, rules 1–9; sees-header-a
     expect(sameDayBefore("last3Months", "2026-10-15")).toBe("2026-07-15");
     // The end of a shorter month: 31 May back three months is 28 February, so the span starts 1 March.
     expect(periodSpan("last3Months", "2026-06-01", "2026-05-31")).toEqual({ from: "2026-03-01", to: "2026-05-31", whole: true });
+  });
+
+  it("sets every period against the same dates last year, the weeks 52 weeks back so the weekdays match (Anthony, 2026-12-15)", () => {
+    // Tuesday 15 December 2026, the newest day the 14th.
+    const at = (period: Parameters<typeof periodSpan>[0]) => sameDatesYearBefore(period, periodSpan(period, "2026-12-15", "2026-12-14")!);
+    expect(at("thisWeek")).toEqual({ from: "2025-12-15", to: "2025-12-15", whole: false });
+    expect(at("lastWeek")).toEqual({ from: "2025-12-08", to: "2025-12-14", whole: true });
+    expect(at("last2Weeks")).toEqual({ from: "2025-12-02", to: "2025-12-15", whole: true });
+    expect(at("thisMonth")).toEqual({ from: "2025-12-01", to: "2025-12-14", whole: false });
+    expect(at("lastMonth")).toEqual({ from: "2025-11-01", to: "2025-11-30", whole: true });
+    expect(at("last3Months")).toEqual({ from: "2025-09-15", to: "2025-12-14", whole: true });
+    expect(at("last6Months")).toEqual({ from: "2025-06-15", to: "2025-12-14", whole: true });
+    expect(at("last12Months")).toEqual({ from: "2024-12-15", to: "2025-12-14", whole: true });
+    // February in a leap year against the February before it, whole.
+    expect(sameDatesYearBefore("lastMonth", periodSpan("lastMonth", "2028-03-10", "2028-03-09")!)).toEqual({ from: "2027-02-01", to: "2027-02-28", whole: true });
   });
 
   it("runs Last 2 weeks back 14 days from the newest day held, that day included, and sets it against the 14 days before (Anthony, 2026-12-06)", () => {

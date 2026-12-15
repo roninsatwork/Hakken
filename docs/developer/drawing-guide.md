@@ -66,8 +66,8 @@ agent does it again. The why and the record of what was built:
   board (`docs/plans/assets/search-console-keywords-lean-table/`): the name and
   at most five more columns besides a tick box for the chart, the rest on the
   row's own screen; one line a row, a move its own Up or down column shown
-  alone; headings of ten letters at most with the full term on hover (Shown,
-  Impressions on hover); the name cut to one line with "…", whole on hover, and
+  alone; headings in the industry's own terms, Impressions and never Shown
+  (2026-12-15); the name cut to one line with "…", whole on hover, and
   never under 160 pixels. Look at every board's table in a window about 1,330
   wide as well as 1,440. `npm run check:drawing` fails a board on each.
 - **Nothing hidden: everything on a screen opens its detail** (Anthony,

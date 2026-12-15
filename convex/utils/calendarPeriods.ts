@@ -228,6 +228,21 @@ export function spanYearBefore(period: CalendarPeriod, span: PeriodSpan): Period
   return YEAR_BEFORE_PERIODS.includes(period) ? rollingBefore(span, "last12Months") : null;
 }
 
+/**
+ * The same dates last year, for Compare with on every chart (Anthony, 15 December 2026: "if a chart has a comparison
+ * it needs the same period last year"). A week, Last week and Last 2 weeks go back 52 weeks, so the weekdays match
+ * (7–13 December 2026 against 8–14 December 2025). A month goes back to the same month, the same days of it while it's
+ * still going (1–14 December 2025 for This month on 15 December 2026). Last 3 and 6 months go back to the same dates.
+ * Last 12 months is set against the 12 months before.
+ */
+export function sameDatesYearBefore(period: CalendarPeriod, span: PeriodSpan): PeriodSpan {
+  const unit = unitOf(period);
+  if (unit === "week" || unit === "days") return { from: shiftDay(span.from, -364), to: shiftDay(span.to, -364), whole: span.whole };
+  if (unit === "month") return spanBack(span, "month", 12);
+  if (period === "last12Months") return rollingBefore(span, period);
+  return { from: shiftMonths(span.from, -12), to: shiftMonths(span.to, -12), whole: true };
+}
+
 /** The days of custom dates, and the same number of days straight before them (part two, rule 4). */
 export function customSpans(from: string, to: string): { span: PeriodSpan; before: PeriodSpan; step: ChartStep } {
   const days = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;

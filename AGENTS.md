@@ -71,6 +71,18 @@ Three things to hold onto:
     figure comes from (Search Console, Google Analytics and the rest) keeps it
     or collects it, and Insights reads it from there. Insights never asks
     Google or another source itself.
+  - **Insights reads what the sections' own screens read** (Anthony,
+    2026-12-15: "insights is supposed to read the current search console
+    and google analytic data", then "how can you remember this for other
+    agents"). Insights → Pages' events part came out empty for every
+    website, while Google Analytics' own page screen showed the same page's
+    views and conversions. It read a new list added that day, which no
+    website held yet. Before an Insights part reads a figure, open the
+    section screen that shows it and read the same saved list through the
+    same read. Never add a list that only Insights reads. A new list starts
+    empty for every website already connected. If no section keeps a
+    figure, strengthen that section first, with a catch-up for websites
+    already connected, agreed with Anthony before it's built.
   - **It stays inside Insights.** A click on an Insights page opens an
     Insights page, never another section's page or another website.
   - **Ask Hakken is prominent on every Insights page, with the eye.**
@@ -551,6 +563,28 @@ npm run convex:dev
 ```
 
 
+## Building Or Changing A Page
+
+**Work through [docs/developer/page-checklist.md](docs/developer/page-checklist.md)
+for every page you build or change, and have a fresh agent audit the page
+against it before Anthony sees it** (Anthony, 2026-12-15: "how do we make
+sure future agents stay on track with page requests like this"). Insights →
+Pages → one page reached him "riddled with bugs and inconsistencies": 4
+clicks from Google beside 0 visits, because Search Console holds fewer days
+than Google Analytics. A fresh audit found seven faults, each one an item on
+the checklist. In short:
+
+- **Every choice the page offers, on real data in his Chrome**: every period,
+  every Compare with choice, each source switched off, loading and a failed
+  read. Figures side by side cover the same days and country.
+- **Every figure matches the section screen that shows it**, for the same page
+  and dates, read through the same saved list.
+- **Every link opens its detail inside the section**, and the eye is wired in
+  the same piece of work, with one real press on his yes.
+- **A helper that didn't build the page audits it** with the checklist and the
+  page, never your conclusions, as the fresh reader does for words. Fix what
+  it finds before handing back.
+
 ## What Hakken Sees On A Screen
 
 **Read [docs/developer/what-hakken-sees-guide.md](docs/developer/what-hakken-sees-guide.md)
@@ -690,9 +724,12 @@ drifted from the app: "We cannot go through this with every agent").
   - **One line a row** ("its the two lines thats not good", "remove the %").
     Nothing stacked in a cell: a move gets its own Up or down column and shows
     the move alone, with no percent under it.
-  - **Short headings** ("impressions is to long a heading"): ten letters at most,
-    in the app's own words, with the full term on hover (`title`): Shown, with
-    Impressions on hover. A heading never wraps.
+  - **Headings use the industry's own terms** (Anthony, 2026-12-15: "i fail to
+    understand how we can take a industry recognised term and make it
+    unrecognisable"). Impressions, never Shown. There is no letter limit: the
+    ten letters once written here came from "impressions is to long a heading",
+    said of the Keywords board alone ("that was one table - that's not a global
+    rule"). A heading never wraps.
   - **The name never squeezed or wrapped.** It keeps at least 160 pixels
     (`min-w-[160px]` beside its `CUT_COLUMN` share, as All pages) and is cut to
     one line with "…", whole on hover (RecordLinkCell's `cut`).
@@ -707,7 +744,7 @@ drifted from the app: "We cannot go through this with every agent").
     reason to keep a table wide.
   Keywords had nine columns, and in a narrower window its keyword got 68
   pixels, a word to a line. `npm run check:drawing` fails a board's table on
-  each of the first four. A built table's column count is enforced too:
+  too many columns, a cell of two lines and a name that wraps. A built table's column count is enforced too:
   `DataTable` tells the tests each table it draws and a cluttered one fails its
   screen's tests (`src/ui/components/screens/tableRule.ts`). The tables over it
   are frozen in `scripts/table-columns-allowlist.json` (58 the day it came in,
@@ -795,6 +832,18 @@ drifted from the app: "We cannot go through this with every agent").
   hand-drawn chart with no readout, and a kit chart whose hover is optional.
   It can't spot a bar drawn from plain boxes on one page, so point at every
   chart you build before handing it back.
+- **A chart with a comparison always offers the same period last year**
+  (Anthony, 2026-12-15: "every chart that has a comparison needs to have
+  the same period last year", then "if a chart has a comparison it needs
+  the same period last year"). Compare with offers No comparison, the
+  period before and the same dates a year back, named by their dates
+  ("November 2025"), on every period the Dates menu offers. That afternoon
+  an agent took last year off Insights → Pages along with lists he'd asked
+  to remove, and he had never asked for it to go. Never take a comparison
+  off as a side effect of other work: ask him first. Where a section
+  doesn't keep the figures a year back, that section is strengthened to
+  keep them, agreed with him first, with its Google catch-up waiting for
+  his go.
 - **A part not in the kit** is new to the screen kit: name it to Anthony
   before drawing it.
 

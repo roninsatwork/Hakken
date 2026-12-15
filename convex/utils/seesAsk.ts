@@ -63,6 +63,17 @@ const ANALYTICS_JARGON = /\b(clicks?|sessions?|users?|CTR|bounce rate|event coun
 /** Facts a page hands over at most: the page's figures, never a list of everything held. */
 export const MOST_SEES_FACTS = 160;
 
+/**
+ * The figures Jev checks the words against: code's findings first, as the words lead with them, then every figure the
+ * page handed over. None is cut: the page's are at most `MOST_SEES_FACTS` and the findings at most `MOST_FINDINGS`.
+ * They were cut to the first 60 until 15 December 2026. The page's come in the order of their keys, so on Insights →
+ * Pages → one page the searches filled the 60 and Jev never saw how far people scroll or where they get stuck, though a
+ * line and a step it judged spoke of both.
+ */
+export function figuresForJudge(findingFacts: readonly Fact[], facts: readonly Fact[]): Array<{ what: string; value: number }> {
+  return [...findingFacts, ...facts].map((fact) => ({ what: fact.label, value: fact.value }));
+}
+
 /** Where a step may send the reader: the page names them, the agent only picks. */
 export const seesLinkValidator = v.object({ label: v.string(), href: v.string() });
 export type SeesLink = { label: string; href: string };

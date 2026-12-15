@@ -27,7 +27,8 @@ export const MOST_TICKED_PAGES = 10;
 const DAY_ROWS_A_WEBSITE = 400;
 /** The most questions and assistants one page's links are read from, and answers each, for its chart and its own page. */
 const PAIRS_A_PAGE = 200;
-const ANSWERS_A_PAIR = 60;
+/** The newest answers read for each question and assistant, for one page's own page here and on Insights → Pages. */
+export const ANSWERS_A_PAIR = 60;
 
 /** A page's path as the screens show it: "/door-handles.html", or "/" for the home page. */
 function pathOf(page: string): string {

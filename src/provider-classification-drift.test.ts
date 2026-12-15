@@ -134,6 +134,10 @@ describe('Provider Classification Drift', () => {
       // The full Topical Map's plan names real searches about AI assistants that were left out or kept, and records
       // Anthony's choice of the model the specialist runs on (topical-maps-full-map-plan-2026-12-11.md).
       'docs/plans/active/topical-maps-full-map-plan-2026-12-11.md',
+      // Insights → Pages → one page counts the AI answers citing it by assistant, and its eye is tested on Ronins'
+      // saved answers, each filed under its engine (insights-pages-plan-2026-12-15.md).
+      'convex/utils/sees/insightsPageFindingsPeriods.test.ts',
+      'src/test/fixtures/roninsInsightsPage.json',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);

@@ -28,8 +28,8 @@ const SERIES_DAYS = 800;
 /** Questions read for a site's cited pages: the page and its download read further than a figure does. */
 export const QUESTIONS_FOR_CITED_PAGES = 100;
 
-/** Pages of one site cited in the answers to one question, read at most. */
-const CITED_PAGES_PER_QUESTION = 200;
+/** Pages of one site cited in the answers to one question, read at most (Insights → Pages reads a page's questions by it too). */
+export const CITED_PAGES_PER_QUESTION = 200;
 
 /** A list's days of one website's AI line read for one chart: as many as the day rows. */
 const LIST_AI_DAYS_READ = SERIES_DAYS;
@@ -511,6 +511,45 @@ export async function citedPagesOf(
   return [...byPage.values()]
     .map((entry) => ({ ...entry, engines: [...entry.engines].sort() }))
     .sort((left, right) => right.times - left.times || left.page.localeCompare(right.page));
+}
+
+/**
+ * How many answers to the questions a site is measured on cited each of its
+ * pages in some dates (Anthony, 15 December 2026: "keep by day"), by page as
+ * `keyOf` names it. Read as `citedPagesOf` reads, one question at a time, from
+ * the days each row keeps. An answer citing two forms of one page's address
+ * counts once: a day's count under a question is the most any one form had.
+ */
+export async function citedBetween(
+  ctx: Reader,
+  websiteId: Id<"websites">,
+  /** The list the site is measured on (`listHold` in `siteAccess.ts`). */
+  holdId: Id<"companyWebsites"> | null,
+  place: number,
+  questionCap: number,
+  span: { from: string; to: string },
+  keyOf: (page: string) => string,
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  for (const asked of await askedQuestions(ctx, holdId, place, questionCap)) {
+    const rows = await ctx.db
+      .query("siteCitedPages")
+      .withIndex("by_site_question", (q) =>
+        q.eq("websiteId", websiteId).eq("prompt", asked.prompt).eq("engine", asked.engine).eq("locationCode", asked.locationCode))
+      .take(CITED_PAGES_PER_QUESTION);
+    const byPage = new Map<string, Map<string, number>>();
+    for (const row of rows) {
+      const inSpan = new Map<string, number>();
+      for (const day of row.days ?? []) if (day >= span.from && day <= span.to) inSpan.set(day, (inSpan.get(day) ?? 0) + 1);
+      if (inSpan.size === 0) continue;
+      const key = keyOf(row.page);
+      const days = byPage.get(key) ?? new Map<string, number>();
+      for (const [day, answers] of inSpan) days.set(day, Math.max(days.get(day) ?? 0, answers));
+      byPage.set(key, days);
+    }
+    for (const [key, days] of byPage) counts.set(key, (counts.get(key) ?? 0) + [...days.values()].reduce((sum, one) => sum + one, 0));
+  }
+  return counts;
 }
 
 /**

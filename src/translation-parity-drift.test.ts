@@ -37,6 +37,7 @@ describe('the Italian catalogue is translated, not copied', () => {
    *     to translate.
    */
   const IDENTICAL_ON_PURPOSE: ReadonlyMap<string, string> = new Map([
+  ['googleAnalytics.conversionExplorer.compared', 'Only a line\'s name and its dates, joined as both languages join them: "Organic Search, October"'],
   ['usage.kinds.brandRadar', 'Product name (Brand radar): a kind of work in Usage, priced on its own since 26 November 2026'],
   ['ui.hakkenSees.measures.pageRank', 'SEO term Italian tools keep in English (page rank): the Backlinks pages, visibility-seo-terms-2026-11-30.md rule 4'],
   ['sites.local.profile.figures.localPack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
@@ -71,6 +72,7 @@ describe('the Italian catalogue is translated, not copied', () => {
   ['insights.reports.leaderboards.aiOverviewWords', 'Google\'s own name (AI Overview): a leaderboard on the SEO Report'],
   ['insights.reports.performance.searchConsole', 'Product name (Search Console): a line on the SEO Report\'s Performance chart'],
   ['insights.reports.performance.analytics', 'Product name (Google Analytics): a line on the SEO Report\'s Performance chart'],
+  ['insights.pages.chart.line', 'placeholders and a separator only: no words to translate (a line on Insights → Pages\' chart)'],
   ['generativeSearch.brandRadar.question.figures.kindCount', 'Placeholders only: a count and a kind of website, each in the reader\'s language'],
   ['dashboard.sections.searchConsole', 'Product name (Search Console): a section heading on the client Dashboard'],
   ['dashboard.sections.googleAnalytics', 'Product name (Google Analytics): a section heading on the client Dashboard'],

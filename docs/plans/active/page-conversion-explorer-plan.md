@@ -21,7 +21,8 @@ chart back to what it was … then we add this new chart in additional under thi
   no chart-type switch ("remove this").
 - **Better or worse**: under the chart, for each line — the latest whole step against the one before, the last three
   against the three before, and the last three against the same three a year before. A step still going (this month,
-  this week) is left out.
+  this week) is left out. **Taken off on 15 December 2026** (Anthony: "Remove it everywhere"). On Last month it read
+  only the last day and the last three days, and he hadn't asked for it. Every chart lost it the same day.
 
 Google Analytics' figures only, as every Google Analytics screen (no Search Console, Clarity or rivals).
 

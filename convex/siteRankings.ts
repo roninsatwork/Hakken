@@ -264,7 +264,7 @@ export const carryKeywordIntent = internalMutation({
   },
 });
 
-/** Citations of one page under one question read when recounting it: a day each, years of them. */
+/** Citations of one page under one question read when recounting it: a day each, years of them, and the days the row keeps. */
 const CITATIONS_READ = 2_000;
 
 /** A page of a website an AI answer cited, and the question, engine and place it was cited under. */
@@ -320,16 +320,17 @@ export const recountCitedPage = internalMutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const days = (await ctx.db
+    const cites = (await ctx.db
       .query("aiCitations")
       .withIndex("by_website_url_question", (q) => q.eq("mentionedWebsiteId", args.websiteId).eq("url", args.url)
         .eq("prompt", args.prompt).eq("engine", args.engine))
       .take(CITATIONS_READ))
       // Where the engine answered from, as the answers are kept: an engine
       // asked no place answered from the default one.
-      .filter((row) => row.kind === "SOURCE" && (row.locationCode ?? DEFAULT_LOCATION_CODE) === args.locationCode)
-      .map((row) => row.day)
-      .sort();
+      .filter((row) => row.kind === "SOURCE" && (row.locationCode ?? DEFAULT_LOCATION_CODE) === args.locationCode);
+    const days = cites.map((row) => row.day).sort();
+    // The days kept are one an answer: an answer listing the same address twice cited the page once.
+    const answerDays = [...new Map(cites.map((row) => [row.pullId, row.day])).values()].sort();
 
     const standing = (await ctx.db
       .query("siteCitedPages")
@@ -354,6 +355,7 @@ export const recountCitedPage = internalMutation({
       times: days.length,
       firstDay: days[0],
       lastDay: days[days.length - 1],
+      days: answerDays,
       updatedAt: Date.now(),
     };
     if (row) await ctx.db.replace(row._id, fields);

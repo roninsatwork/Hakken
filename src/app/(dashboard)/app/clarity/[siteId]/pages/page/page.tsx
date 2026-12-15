@@ -6,10 +6,8 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
-import { DaysChart } from "@/src/ui/components/screens/DaysChart";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { HakkenSees, type HakkenSeesStep } from "@/src/ui/components/screens/HakkenSees";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
@@ -18,6 +16,7 @@ import { usePageKinds } from "../../../../_components/usePageKinds";
 import { formatNumber } from "../../../../sites/_components/siteFormat";
 import { HeatmapLink, ThanLine, percent, tooFew, useClarityLinks, useClaritySeesWords, useClaritySpanWords, useDeviceName, usePeriodWords, useWaitingWords } from "../../../_components/ClarityParts";
 import { pageSees } from "@/convex/utils/sees/eyeData/clarity";
+import { ClarityScrollDaysChart } from "../../../_components/ClarityScrollDays";
 import { useClarityArgs, useClarityQuery, useClaritySiteId, useClarityStatus, useClarityChosen } from "../../../_components/useClarity";
 
 /**
@@ -115,25 +114,7 @@ export default function ClarityPageScreen() {
         />
       </ChartCard>
 
-      <DaysChart
-        title={tc("readEachDay")}
-        hint={t("chart.hintBeside", { when: span })}
-        exportName={`${status?.host ?? "site"}-clarity-page-read`}
-        csvDay={tc("day")}
-        host={status?.host ?? ""}
-        step="day"
-        waiting={null}
-        controls={[]}
-        lines={[
-          { key: "page", name: t("beside.thisPage"), colour: CHART_SERIES_ORANGE, gaps: true, points: data.byDay.filter((day) => day.page !== null).map((day) => ({ day: day.day, value: day.page ?? 0 })) },
-          { key: "website", name: tc("wholeWebsite"), colour: CHART_SERIES_SLATE, dashed: true, gaps: true, points: data.byDay.filter((day) => day.website !== null).map((day) => ({ day: day.day, value: day.website ?? 0 })) },
-        ]}
-        figure={tc("read")}
-        format={(value) => `${Math.round(value)}%`}
-        anything={() => data.byDay.some((day) => day.page !== null)}
-        empty={t("chart.empty")}
-        height={280}
-      />
+      <ClarityScrollDaysChart byDay={data.byDay} host={status?.host ?? ""} when={span} />
     </>
   );
 }

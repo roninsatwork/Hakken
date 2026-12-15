@@ -85,8 +85,8 @@ export async function judgeFindings(ctx: ActionCtx, run: JudgeRun, prepared: Pre
 }
 
 /**
- * The words judged: a sentence that states a guess as fact, or a step that would fit any website, sends them back
- * with why. Null when they stand.
+ * The words judged: a sentence that states a guess as fact, or a step that would fit any website or that no figure gives
+ * a reason for, sends them back with why. Both are judged against the page's figures. Null when they stand.
  */
 export async function judgeWords(ctx: ActionCtx, run: JudgeRun, prepared: PreparedDecisions, host: string, says: readonly string[], steps: readonly string[], figures: ReadonlyArray<{ what: string; value: number }>): Promise<string | null> {
   try {
@@ -105,12 +105,12 @@ export async function judgeWords(ctx: ActionCtx, run: JudgeRun, prepared: Prepar
       const results = await runDecisions(ctx, {
         companyId: run.companyId,
         subject: { kind: "seesStep", id: `${run.runId}:${at}` },
-        state: { step, website: host },
+        state: { step, website: host, figures },
         requests: [{ key: "sees.generic-step", fallback: () => ({ kind: "yes-no" as const, yes: false }) }],
         links: { agentRunId: run.runId },
         prepared,
       });
-      if (yes(results["sees.generic-step"])) return `A step would fit any website: "${step}". Say where: the page, channel, device, step or product.`;
+      if (yes(results["sees.generic-step"])) return `A step would fit any website, or asks for a change no figure gives a reason for: "${step}". Say where (the page, channel, device, step or product), and rest it on a figure given.`;
     }
     return null;
   } catch {
@@ -121,7 +121,7 @@ export async function judgeWords(ctx: ActionCtx, run: JudgeRun, prepared: Prepar
 
 /**
  * Jev's check on the words that will be shown, after the rewrite: each sentence that states a reason the figures don't
- * show as fact, and each step that would fit any website, by its place, to be left off (Anthony, 2026-11-03, on the
+ * show as fact, and each step that would fit any website or that no figure gives a reason for, by its place, to be left off (Anthony, 2026-11-03, on the
  * Visits eye: "this is really poor from the ai" — "likely hitting a dead end" stood, as Jev saw only the first draft).
  * Each is asked under its own subject, apart from the first draft's. Jev unreachable: nothing is left off.
  */
@@ -143,7 +143,7 @@ export async function judgeLeftOff(ctx: ActionCtx, run: JudgeRun, prepared: Prep
       const results = await runDecisions(ctx, {
         companyId: run.companyId,
         subject: { kind: "seesStep", id: `${run.runId}:shown:${at}` },
-        state: { step, website: host },
+        state: { step, website: host, figures },
         requests: [{ key: "sees.generic-step", fallback: () => ({ kind: "yes-no" as const, yes: false }) }],
         links: { agentRunId: run.runId },
         prepared,

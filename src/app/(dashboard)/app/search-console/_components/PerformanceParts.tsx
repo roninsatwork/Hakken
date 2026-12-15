@@ -199,7 +199,6 @@ export function PerformanceDaysCard({ figures, host, heldFrom, exportName }: { f
       anything={(rows) => rows.some((row) => Number(row.now) > 0)}
       empty={t("empty")}
       height={300}
-      {...(counted ? { scored: { step: range.step, lines: [{ key: "now", name: dates.now, now: lineOf(now, measure).points }] } } : {})}
     />
   );
 }
