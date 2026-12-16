@@ -6,6 +6,7 @@ import type { ActionCtx } from "./_generated/server";
 import { prepareDecisions, runDecisions, type DecisionResult, type PreparedDecisions } from "./decisionActions";
 import { failureSummary } from "./roleRuns";
 import { findingWords, type Finding } from "./utils/sees/findings";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * Jev's common-sense calls for What Hakken sees (sees-findings-in-code-plan-2026-10-31.md, phases 2, 4 and 5),
@@ -80,7 +81,7 @@ export async function judgeFindings(ctx: ActionCtx, run: JudgeRun, prepared: Pre
     const ordered = [...kept, ...later].map((finding, at) => ({ ...finding, facts: finding.facts.map((fact) => ({ ...fact, key: fact.key.replace(/^f\d+\./, `f${at + 1}.`) })) }));
     return { findings: ordered, notes };
   } catch (error) {
-    return { findings: [...findings], notes: [`Jev could not judge the findings (${failureSummary(error)}); all are kept.`] };
+    return { findings: [...findings], notes: [`${DECISION_JUDGE_NAME} could not judge the findings (${failureSummary(error)}); all are kept.`] };
   }
 }
 
@@ -172,7 +173,7 @@ export async function judgePoints(ctx: ActionCtx, run: JudgeRun, prepared: Prepa
     const found = points.map((_, at) => yes(results[`point-${at}`]));
     return {
       score: Math.round((found.filter(Boolean).length / points.length) * 100) / 100,
-      notes: points.map((point, at) => `${found[at] ? "Found" : "Missed"} (Jev): ${point}`),
+      notes: points.map((point, at) => `${found[at] ? "Found" : "Missed"} (${DECISION_JUDGE_NAME}): ${point}`),
     };
   } catch {
     return null;

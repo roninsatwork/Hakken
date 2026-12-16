@@ -20,6 +20,7 @@ import { matchRows } from "./topicalMapsRun";
 import { appError } from "./utils/appError";
 import { BUSY_WAIT_MS, BUSY_WAITS } from "./utils/topicalAuthority";
 import { kindOfPage } from "./utils/topicTeamAdvice";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 import {
   GROUP_FORMAT, JEV_NO, POOL_MOST, RESULTS_ASKED_AT_ONCE, SEARCH_FLOOR, bareAddress, barePath, brandOf, checkGrouping, cleanIdeas, coverOf, groupPrompt, linksFor, mapLines, bareNames, ownWords, planOf, searchesToCheck, seedsFor, type SortedSearch,
   plannedPages, statusOf, unsharedFaults, unsharedSearches, type LinkPage, type PoolSearch,
@@ -215,13 +216,13 @@ const askedOf = (does: string) => createHash("sha256").update(JSON.stringify([ge
 
 /** What Jev did to a key topic's searches, for the run's log. */
 function jevLine(checked: Checked, leftOut: readonly { search: string; volume?: number; why: string }[], toCheck: number): string {
-  if (checked.off) return "Jev's check on searches is off in Admin → Decisions, so code alone cleaned them.";
+  if (checked.off) return `${DECISION_JUDGE_NAME}'s check on searches is off in Admin → Decisions, so code alone cleaned them.`;
   const noes = leftOut.filter((row) => row.why === JEV_NO).sort((a, b) => (b.volume ?? 0) - (a.volume ?? 0));
   const named = noes.slice(0, LOG_EXAMPLES).map((row) => row.search).join(", ");
   return [
-    `Jev was asked about ${toCheck} searches${checked.held ? `, ${checked.held} of them answered by an earlier step or map` : ""}.`,
+    `${DECISION_JUDGE_NAME} was asked about ${toCheck} searches${checked.held ? `, ${checked.held} of them answered by an earlier step or map` : ""}.`,
     `${noes.length} aren't for the business's work and were left out${named ? `, such as ${named}` : ""}.`,
-    checked.unsure ? `Jev wasn't sure of ${checked.unsure} of those, and its likeliest answer counted.` : "",
+    checked.unsure ? `${DECISION_JUDGE_NAME} wasn't sure of ${checked.unsure} of those, and its likeliest answer counted.` : "",
     checked.unreached ? `It couldn't be reached for ${checked.unreached}, which were kept.` : "",
   ].filter(Boolean).join(" ");
 }
@@ -244,7 +245,7 @@ async function ideasStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state:
     if (!begun) {
       await line(`${next.name}: searches`, [
         sorted.length
-          ? `${sorted.length} searches ${state.host} is found for, sorted into ${next.name} by Jev on Topics Compared, in ${new Set(sorted.map((row) => row.small)).size} small topics.`
+          ? `${sorted.length} searches ${state.host} is found for, sorted into ${next.name} by ${DECISION_JUDGE_NAME} on Topics Compared, in ${new Set(sorted.map((row) => row.small)).size} small topics.`
           : `Topics Compared has no sort for ${next.name} yet, so it started from its own words.`,
         `Started from ${seeds.length}: ${seeds.join(", ")}.`,
         `${bought.bought} bought from Visibility, ${seeds.length - bought.bought - bought.failed.length} held from the last 90 days${bought.failed.length ? `, ${bought.failed.length} failed (${bought.failed.join(", ")})` : ""}.`,
@@ -254,12 +255,12 @@ async function ideasStep(ctx: ActionCtx, buildId: Id<"insightMapBuilds">, state:
     const toCheck = searchesToCheck(ideas, opts);
     const checked = await checkSearches(ctx, buildId, state, next, held.business, toCheck, started + JEV_STEP_MS);
     if (checked.left) {
-      await line(`${next.name}: Jev`, `Jev has answered for ${toCheck.length - checked.left} of ${toCheck.length} searches. It carries on.`);
+      await line(`${next.name}: ${DECISION_JUDGE_NAME}`, `${DECISION_JUDGE_NAME} has answered for ${toCheck.length - checked.left} of ${toCheck.length} searches. It carries on.`);
       return await handOn(ctx, buildId, "IDEAS");
     }
     const { pool, leftOut } = cleanIdeas(ideas, { ...opts, unfit: checked.unfit });
     await ctx.runMutation(internal.topicalMapsFull.saveIdeasInternal, { buildId, key: next.key, seeds, found: ideas.length, pool, leftOut });
-    await line(`${next.name}: Jev`, `${jevLine(checked, leftOut, toCheck.length)}\n${ideas.length} ideas: ${pool.length} kept for the specialist, ${leftOut.length} left out.`);
+    await line(`${next.name}: ${DECISION_JUDGE_NAME}`, `${jevLine(checked, leftOut, toCheck.length)}\n${ideas.length} ideas: ${pool.length} kept for the specialist, ${leftOut.length} left out.`);
     return await handOn(ctx, buildId, "IDEAS");
   } catch (error) {
     return await tried(ctx, buildId, next, "IDEAS", error, line);

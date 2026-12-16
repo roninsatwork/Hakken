@@ -18,7 +18,7 @@ import { ListDownload } from "../../sites/_components/SiteDownloads";
 import { useSitePager } from "../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../sites/_components/useSiteSort";
-import { CUT_COLUMN } from "../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../sites/_components/SiteCells";
 import { formatPosition, formatRate } from "../../search-console/_components/searchConsoleFormat";
 import { BingGate } from "./BingNotices";
 import { BingRecordFigures, BingSees, useBingEyeNames } from "./BingParts";
@@ -39,18 +39,22 @@ export function BingRecordScreen({ list }: { list: "query" | "page" }) {
   const status = useBingStatus();
   const siteId = useBingSiteId();
   const hrefFor = useBingHref(siteId);
-  const ref = useSearchParams().get("ref") ?? "";
+  const params = useSearchParams();
+  const ref = params.get("ref") ?? "";
+  // A page named by its address on a list that holds no reference for it opens by that address (16 December 2026).
+  const address = list === "page" ? params.get("address") ?? "" : "";
   const [period] = usePeriod();
-  const record = useQuery(api.bingWebmasterReads.bingRecord, ref ? { siteId, list, ref, period } : "skip");
+  const record = useQuery(api.bingWebmasterReads.bingRecord, address ? { siteId, list, ref: "", address, period } : ref ? { siteId, list, ref, period } : "skip");
   const back = list === "query" ? { label: t("backKeywords"), href: hrefFor("keywords") } : { label: t("backPages"), href: hrefFor("pages") };
-  const title = record ? (list === "page" ? record.title ?? pathOf(record.key) : record.key) : "";
+  // A page by its address, as its Google Analytics screen and every list name it (16 December 2026); its title under it.
+  const title = record ? (list === "page" ? pathOf(record.key) : record.key) : "";
   return (
     <div className="flex flex-col gap-6">
       <DetailHeader
         back={back}
         icon={list === "query" ? <Search className="h-5 w-5 text-brand" /> : <FileText className="h-5 w-5 text-brand" />}
         title={title}
-        description={record === null ? t("notFound") : list === "query" ? t("keywordDescription") : t("pageDescription", { page: record ? pathOf(record.key) : "" })}
+        description={record === null ? t("notFound") : list === "query" ? t("keywordDescription") : t("pageDescription", { page: record ? record.title ?? pathOf(record.key) : "" })}
       />
       {status && record ? (
         <BingGate status={status} siteId={siteId}>
@@ -79,6 +83,7 @@ function RecordBody({ list, record, host }: { list: "query" | "page"; record: Re
   const tp = useTranslations("bingWebmaster.pages");
   const tw = useTranslations("bingWebmaster.seen.record");
   const siteId = useBingSiteId();
+  const hrefFor = useBingHref(siteId);
   const ask = `${list === "query" ? "keywordPages" : "pageKeywords"}|${record.key}`.slice(0, 900);
   const rows = useQuery(api.bingWebmasterReads.bingLiveRows, { siteId, ask });
   const asking = useAsk(rows === null ? { siteId, list, key: record.key } : null);
@@ -142,8 +147,10 @@ function RecordBody({ list, record, host }: { list: "query" | "page"; record: Re
             header: list === "query" ? tt("columns.page") : tt("columns.keyword"),
             sortable: true,
             className: CUT_COLUMN.first,
+            // A page by its address, in blue, opening its own screen by that address, as every screen names a page (16 December
+            // 2026): Bing's answer gives a page's address and no number.
             cell: (row) => list === "query"
-              ? <span className="block truncate text-[12px] text-info" title={row.key}>{pathOf(row.key)}</span>
+              ? <PageLinkCell href={hrefFor("pages/page", { ref: "", address: row.key })} page={pathOf(row.key)} />
               : <span className="text-[13px] text-foreground">{row.key}</span>,
           },
           { key: "clicks", header: tt("columns.clicks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{formatNumber(row.clicks)}</span> },

@@ -85,6 +85,38 @@ export function tableCellWords(html) {
 /** The parts that may sit on a table's search row: the search box, its filters and the view switch. */
 const TABLE_CONTROL_PARTS = new Set(["search", "filter", "select", "choice", "dates-menu"]);
 
+/**
+ * A page is named by its address, in blue (Anthony, 16 December 2026, holding Search Console's Pages, which showed "AI
+ * Agency | Agent Automation Company | Lond…", beside Insights' Pages, which showed "/ai-agency/": "all screens in the
+ * app to this standard", then "we need a rule to make this a table standard going forward so other agents when they
+ * draw screens use this method"). A column headed Page writes each page's address, "/" for the home page and the
+ * website too for another website's page, as a blue link to the page's own screen (the kit's PageLinkCell), its title
+ * on hover only. A count of pages (a number) is left alone.
+ */
+const PAGE_HEADING = /^((your|their|its|landing|top|next|cited|linked|best|busiest|referring|main|ranking|target|source)\s+)?(pages?|urls?|address(es)?)$/i;
+/** A path ("/ai-agency/", "/hub/x/#types and uses", "/search?q=brass"), or another website's host and path ("rival.co.uk/"). */
+const PAGE_ADDRESS = /^\/[^\s#]*(#.*)?$|^[a-z0-9-]+(\.[a-z0-9-]+)+\/[^\s#]*(#.*)?$/i;
+/** What a Page column shows where there's no page: a dash, or Google's and Hakken's words for none. */
+const NO_PAGE = /^([–—-]|\(not set\)|\(other\)|page not known|no page( saved)?|not known)$/i;
+
+export function pageNameProblems(columns) {
+  const problems = [];
+  for (const { heading, cell } of columns) {
+    // The page's own link, when it has one: a "was /old/" line under it or a website's mark before it isn't its name.
+    const link = cell.match(/<a\b([^>]*)>([\s\S]*?)<\/a>/);
+    const text = shown(link ? link[2] : cell);
+    if (text === "" || NO_PAGE.test(text) || /^[\d.,%\s–-]+$/.test(text)) continue;
+    if (!PAGE_ADDRESS.test(text)) {
+      problems.push(`the ${heading} column names a page by its title or in words. Write its address, such as /ai-agency/ or / for the home page, with the title on hover only (PageLinkCell)`);
+    } else if (!link || !/\btext-info\b/.test(link[1])) {
+      problems.push(`the ${heading} column's address isn't a blue link. Draw it as the kit's PageLinkCell: small, blue, one line, opening the page's own screen`);
+    } else if (!/\btruncate\b/.test(link[1]) || !/\btext-\[12px\]/.test(link[1])) {
+      problems.push(`the ${heading} column's address isn't small and on one line. Draw it as the kit's PageLinkCell: 12px, cut with "…", whole on hover`);
+    }
+  }
+  return problems;
+}
+
 /** How many table boxes (`data-part="table"`) are open at a point in a board's markup. */
 function openTablesBefore(html, at) {
   const open = [];
@@ -222,10 +254,12 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
     // keeps the industry's own term, Impressions, never a renamed one.
     // One line a row: "its the two lines thats not good", "remove the %". Nothing stacked in a cell, a move shown alone.
     const nameAt = nameColumn(cells);
+    const pageAt = cells.flatMap((cell, at) => (PAGE_HEADING.test(shown(cell).replace(/[↑↓▲▼⇅]/g, "").trim()) ? [at] : []));
     const body = table[0].match(/<tbody\b[\s\S]*?<\/tbody>/)?.[0] ?? "";
     for (const bodyRow of body.matchAll(/<tr\b[\s\S]*?<\/tr>/g)) {
       const tds = [...bodyRow[0].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map((td) => td[1]);
       if (tds.length !== cells.length) continue; // a loading, empty or opened-detail row across the table
+      problems.push(...pageNameProblems(pageAt.map((at) => ({ heading: shown(cells[at]), cell: tds[at] }))));
       if (tds.some((td) => /\bflex-col\b|<br\b/.test(td))) problems.push("a cell with two lines — each row is one line: a move is its own Up or down column, shown alone, and the rest goes on the row's own screen");
       // The name on one line, cut with "…" and whole on hover (`cut`), never wrapped a word to a line.
       if (tds[nameAt] !== undefined && !/\btruncate\b/.test(tds[nameAt])) problems.push("the name column wraps — cut it to one line with \"…\", whole on hover (RecordLinkCell's `cut`), with min-w-[160px] on the column");

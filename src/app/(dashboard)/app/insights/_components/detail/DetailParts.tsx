@@ -10,7 +10,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_COMPARATOR_GREY, CHART_ENGAGEMENT_RAMP } from "@/src/ui/components/charts/chartPalette";
-import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { PageLinkCell, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { TopicChartCard } from "../TopicChartCard";
 import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
@@ -40,7 +40,7 @@ export function InlineLink({ href, children }: { href: string; children: ReactNo
 
 /** A website's page in a table, cut to one line and whole on hover. */
 export function PageLink({ href, children }: { href: string; children: string }) {
-  return <RecordLinkCell cut href={href} className="text-[12px] text-info">{children}</RecordLinkCell>;
+  return <PageLinkCell href={href} page={children} />;
 }
 
 /** A table heading that says what it means on hover. */

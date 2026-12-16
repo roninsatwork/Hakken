@@ -4,9 +4,9 @@ import { isNumber, isRow, type OwnFound, type Row } from "./shared";
 /**
  * The client Dashboard's own findings (docs/plans/active/dashboard-way-1-plan-2026-11-21.md, "The eye"). It reads the
  * figures the page hands its eye, the `dashboard.dashboardFigures` answer: Google Analytics' visits and what was bought or
- * done, and Search Console's clicks and times shown, each added up over the company's own websites, with the span before.
+ * done, and Search Console's clicks and impressions, each added up over the company's own websites, with the span before.
  * From those it also works out what the four numbers say together: the visits it took for one sale (or one event, with no
- * shop), and the clicks for every 1,000 times shown. Each figure goes by its box's name: sales, events, clicks, times shown. Each is set against the span before and ranked by how far it
+ * shop), and the clicks for every 1,000 impressions. Each figure goes by its box's name: sales, events, clicks, impressions. Each is set against the span before and ranked by how far it
  * moved, so the biggest change leads whatever the dates. No database here.
  *
  * A move is kept when it's big enough to trust (`MOVE_LEAST`) on a figure big enough to mean something (`LEAST`), never
@@ -28,7 +28,7 @@ const measureOf = (value: unknown): Measure | null => {
 function rateOf(part: Measure | null, whole: Measure | null, partMeasure: string, wholeMeasure: string, scale: number, perPart = false): Measure | null {
   if (!part || !whole || part.before === null || whole.before === null) return null;
   if (part.now < LEAST[partMeasure] || part.before < LEAST[partMeasure] || whole.now < LEAST[wholeMeasure] || whole.before < LEAST[wholeMeasure]) return null;
-  // Visits for one purchase divides the whole by the part; clicks for every 1,000 times shown the part by the whole.
+  // Visits for one purchase divides the whole by the part; clicks for every 1,000 impressions the part by the whole.
   return perPart
     ? { now: whole.now / part.now, before: whole.before / part.before }
     : { now: (scale * part.now) / whole.now, before: (scale * part.before) / whole.before };

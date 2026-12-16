@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { BriefcaseBusiness } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { servicesEyeData } from "@/convex/utils/sees/analyticsServices";
+import { serviceAddressOf } from "@/convex/utils/sees/eyeData/googleAnalyticsServices";
 import { SERVICE_GROUPS, perHundredOf, type ServiceGroup } from "@/convex/utils/serviceGroups";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
-import { CUT_COLUMN } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { toCsv } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../../sites/_components/useSiteParam";
@@ -99,17 +100,15 @@ const FEW_VISITS = 100;
 type SortKey = "name" | "visits" | "visitsUp" | "events";
 /** Each heading's sort, the most first, names A to Z, over the whole list. */
 const SORTS: SiteSortColumns<Service, SortKey> = {
-  name: { value: (service) => service.name.toLowerCase(), first: "asc" },
+  name: { value: (service) => serviceAddressOf(service).toLowerCase(), first: "asc" },
   visits: { value: (service) => service.now.visits, first: "desc" },
   visitsUp: { value: (service) => service.now.visits - service.before.visits, first: "desc" },
   events: { value: (service) => service.now.events, first: "desc" },
 };
-const nameOf = (service: Service) => service.name;
-/** A service's address without the website's: "/ai-agency/". */
-const pathOf = (address: string) => address.replace(/^https?:\/\/[^/]+/, "") || "/";
+const nameOf = (service: Service) => serviceAddressOf(service);
 
 /**
- * Every service: its name with its address under it, visits, up or down, and events with their rate under it. A search box and a Show
+ * Every service: its address, its name on hover (16 December 2026, as every screen names a page), visits, up or down, and events with their rate under it. A search box and a Show
  * chip on one row, and a Classification chip when the website has more than one Service-type Classification. Every heading sorts the
  * whole list, pages of 25, the exact total, and Download CSV. A row opens that page's own screen, and its Back returns here as it was.
  */
@@ -117,12 +116,13 @@ function ServicesTable({ answer, groups, host, onOpen }: { answer: ServicesAnswe
   const t = useTranslations("googleAnalytics.services.table");
   const tm = useTranslations("googleAnalytics.services.map");
   const tf = useTranslations("googleAnalytics.filters");
+  const hrefOf = useOpenService();
   const [period] = usePeriod();
   const [device] = useDevice();
   const [search, setSearch, settled] = useSiteSearch();
   const term = settled.trim().toLowerCase();
   // By its name or its path, never the website's own address, which every service shares.
-  const listed = useMemo(() => groups.services.filter((service) => groups.inGroup(service) && (!term || service.name.toLowerCase().includes(term) || pathOf(service.address).toLowerCase().includes(term))), [groups, term]);
+  const listed = useMemo(() => groups.services.filter((service) => groups.inGroup(service) && (!term || service.name.toLowerCase().includes(term) || serviceAddressOf(service).toLowerCase().includes(term))), [groups, term]);
   const sorted = useSiteSortedList(listed, SORTS, { opening: "visits", name: nameOf });
   const paged = useSitePager(sorted.rows);
   const groupOptions = [{ value: "", label: tm("everyService") }, ...SERVICE_GROUPS.map((key) => ({ value: key, label: groups.names[key] }))];
@@ -165,12 +165,8 @@ function ServicesTable({ answer, groups, host, onOpen }: { answer: ServicesAnswe
           header: t("service"),
           sortable: true,
           className: CUT_COLUMN.first,
-          cell: (service: Service) => (
-            <span className="flex min-w-0 flex-col">
-              <span className="block truncate text-[13px] text-foreground" title={service.name}>{service.name}</span>
-              <span className="block truncate text-[12px] text-muted" title={service.address}>{pathOf(service.address)}</span>
-            </span>
-          ),
+          // One line, its address as a link to the page's own screen, as the row opens, and its name on hover.
+          cell: (service: Service) => <PageLinkCell href={hrefOf(service)} page={serviceAddressOf(service)} title={service.name} />,
         },
         { key: "visits", header: t("visits"), align: "right", sortable: true, cell: (service: Service) => <FigureCell value={service.now.visits} /> },
         { key: "visitsUp", header: t("upOrDown"), align: "right", sortable: true, cell: (service: Service) => <UpOrDownCell now={service.now.visits} before={answer.hasBefore ? service.before.visits : null} /> },

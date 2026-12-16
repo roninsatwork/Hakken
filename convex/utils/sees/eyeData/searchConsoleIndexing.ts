@@ -1,6 +1,7 @@
 import { kindOf, reasonOf, reasonSlug, type ReasonKind } from "../../indexingReasons";
 import { byOwnPage, oneIn, reasonBoxes, reasonPages, type PageShown, type ReasonBox, type ReasonPage } from "../../indexingFigures";
 import type { ServerWords } from "../serverWords";
+import { pageAddress } from "../../urlParts";
 
 /*
  * What Search Console's Indexing and a reason's own page hand their eye, built in one place for the screens and for a
@@ -118,21 +119,12 @@ export function indexingPageData(input: {
   };
 }
 
-/** A page as Indexing names it: the home page, its title before any "|" where no other page shares it, else its path. */
-export function pageNameOf(page: { page: string; title: string | null }, titles: ReadonlyMap<string, number>, home: string): string {
-  if (page.page === "/") return home;
-  const cut = page.title?.split("|")[0].trim();
-  return cut && (titles.get(cut) ?? 0) === 1 ? cut : page.page;
-}
-
-/** How many pages share each title before its "|". */
-export function titleCounts(pages: ReadonlyArray<{ title: string | null }>): Map<string, number> {
-  const counts = new Map<string, number>();
-  for (const page of pages) {
-    const cut = page.title?.split("|")[0].trim();
-    if (cut) counts.set(cut, (counts.get(cut) ?? 0) + 1);
-  }
-  return counts;
+/**
+ * A page as Indexing names it: its address on the website (`pageAddress`), "/" for the home page, as its Examples table
+ * writes it. By its address since 16 December 2026, as every screen names a page: its title until then.
+ */
+export function pageNameOf(page: { address: string }): string {
+  return pageAddress(page.address);
 }
 
 /**
@@ -185,16 +177,15 @@ export function indexingEyeData(reads: {
   rows: readonly IndexingRow[] | undefined;
   boxes: IndexingBoxes | null;
   answer: { checks: unknown; weekBefore: { reasons: ReadonlyArray<{ reason: string; pages: number }> } | null } | null | undefined;
-  clickedPages: ReadonlyArray<{ page: string; title: string | null; reason: string; clicks: number; impressions: number }> | null | undefined;
+  clickedPages: ReadonlyArray<{ page: string; address: string; title: string | null; reason: string; clicks: number; impressions: number }> | null | undefined;
 }, t: ServerWords) {
   const { rows, boxes, answer } = reads;
   if (!rows || !boxes || !answer || !answer.checks) return undefined;
   const clicked = reads.clickedPages ?? [];
-  const titles = titleCounts(clicked);
   return indexingPageData({
     rows,
     boxes,
-    clickedPages: clicked.map((page) => ({ name: pageNameOf(page, titles, t("reason.table.home")), reason: page.reason, clicks: page.clicks, impressions: page.impressions })),
+    clickedPages: clicked.map((page) => ({ name: pageNameOf(page), reason: page.reason, clicks: page.clicks, impressions: page.impressions })),
     weekBefore: answer.weekBefore?.reasons ?? null,
     names: { notIndexed: t("boxes.notIndexed"), clicks: t("boxes.clicks"), sitemap: t("reason.boxes.sitemap") },
   });
@@ -213,7 +204,8 @@ export function reasonScreenOf(
   shown: ReadonlyMap<string, PageShown> | null,
   kind: ReasonKind,
   month: string,
-  t: ServerWords,
+  // The home page's words, until its rows were named by their addresses (16 December 2026). Its callers still hand them.
+  _words: ServerWords,
 ): { pages: ReasonPage[] | undefined; boxes: ReasonBox[] | null; rows: ReasonExampleRow[] | undefined } {
   if (!answer) return { pages: undefined, boxes: null, rows: undefined };
   const folded = figures ? byOwnPage(figures.byPage, figures.clicks, figures.impressions) : null;
@@ -221,11 +213,10 @@ export function reasonScreenOf(
   const indexedMains = new Set(answer.pages.filter((page) => page.mainIndexed).map((page) => page.page));
   const pages = reasonPages(answer.pages, folded, () => false).map((page) => ({ ...page, mainIndexed: page.main !== null && indexedMains.has(page.page) }));
   const boxes = reasonBoxes(kind, pages, { checked: answer.checks?.checked ?? 0, allClicks: figures?.clicks ?? 0, month, shown });
-  const titles = titleCounts(pages);
   const rows = pages.map((page) => ({
     ...page,
     key: page.page,
-    name: pageNameOf(page, titles, t("reason.table.home")),
+    name: pageNameOf(page),
     lastShown: shown?.get(page.page)?.lastShown ?? null,
     daysShown: shown ? (shown.get(page.page)?.days ?? 0) : null,
   }));

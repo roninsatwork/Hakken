@@ -181,6 +181,25 @@ describe("A question's page (F5)", () => {
 });
 
 describe("Another company", () => {
+  test("tracking the same website, its questions never show or count on your page's screen", async () => {
+    // Found on 16 December 2026: a page's screen listed every question that ever linked to the page, whoever tracked it.
+    const { t, as, own, holdId, theirHold } = await setUp();
+    const SECRET = "who makes the best handles for a listed building";
+    await t.run(async (ctx) => {
+      const { companyId } = (await ctx.db.get(theirHold))!;
+      const alsoOurs = await ctx.db.insert("companyWebsites", { companyId, websiteId: own, relationship: "TRACKED", locationCode: UK, createdAt: Date.now() });
+      await ctx.db.insert("websiteQuestions", { websiteId: own, companyWebsiteId: alsoOurs, prompt: SECRET, engines: ["perplexity"], isActive: true, createdAt: Date.now() } as never);
+    });
+    await said(t, own, { prompt: SECRET, engine: "perplexity", day: SECOND, links: [DOOR_PAGE] });
+    await cited(t, own, DOOR_PAGE, "/door-handles.html", SECRET, "perplexity", [SECOND]);
+
+    const door = await as.query(api.generativePages.generativePage, { siteId: holdId, page: "/door-handles.html" });
+    expect(door?.answers.map((row) => row.prompt)).not.toContain(SECRET);
+    expect(door?.answers.filter((row) => row.linked).map((row) => [row.engine, row.day])).toEqual([["chatgpt", SECOND], ["perplexity", SECOND], ["perplexity", FIRST]]);
+    const drawn = await as.query(api.generativePages.generativePageLinks, { siteId: holdId, from: "2026-09-01", to: "2026-09-30", step: "day", pages: ["/door-handles.html"] });
+    expect(drawn.pages).toEqual([{ page: "/door-handles.html", links: [[0, 1, 0], [1, 1, 0]] }]);
+  });
+
   test("can't open any of these pages for a website it doesn't hold", async () => {
     const { outsider, holdId } = await setUp();
     await expect(outsider.query(api.generativeSearch.generativeBusinesses, { siteId: holdId })).rejects.toThrow();

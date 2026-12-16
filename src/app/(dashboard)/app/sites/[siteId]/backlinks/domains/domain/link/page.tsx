@@ -7,10 +7,11 @@ import { api } from "@/convex/_generated/api";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
-import { ExternalUrlCell, LinkStatusLabel } from "../../../../../_components/SiteCells";
+import { pageAddress } from "@/convex/utils/urlParts";
+import { ExternalUrlCell, LinkStatusLabel, PageLinkCell } from "../../../../../_components/SiteCells";
 import { SiteFacts } from "../../../../../_components/SiteRecordParts";
 import { formatDay, formatNumber } from "../../../../../_components/siteFormat";
-import { useRecordBack, useRecordKey } from "../../../../../_components/siteRecordLinks";
+import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../../../_components/siteRecordLinks";
 import { useSiteId } from "../../../../../_components/useSite";
 import { SiteSees } from "../../../../../_components/SiteSees";
 import { useBacklinkStepLinks } from "../../../../../_components/useBacklinkStepLinks";
@@ -33,6 +34,7 @@ export default function SiteBacklinkPage() {
   const siteId = useSiteId();
   const stepLinks = useBacklinkStepLinks();
   const back = useRecordBack("backlink");
+  const recordHref = useSiteRecordHref(siteId);
   const asked = useRecordKey("backlink");
   const record = useQuery(api.siteLinkRecords.backlinkRecord, asked ? { siteId, link: asked } : "skip");
   const link = record?.link ?? null;
@@ -61,12 +63,27 @@ export default function SiteBacklinkPage() {
         <Notice>{t("notHeld")}</Notice>
       ) : (
         <SettingsCard title={t("aboutTitle")}>
-          <SiteFacts empty="–" facts={[{ key: "page", label: t("facts.page"), value: <ExternalUrlCell url={link.urlFrom} /> }]} />
+          {/*
+            Each page by its address since 16 December 2026, as every screen names a page: one line, cut with "…", whole
+            on hover. The grid lets the facts' table cut it rather than grow past the card.
+          */}
+          <SiteFacts
+            empty="–"
+            facts={[{
+              key: "page",
+              label: <span className="whitespace-nowrap">{t("facts.page")}</span>,
+              value: <span className="grid grid-cols-[minmax(0,1fr)]"><ExternalUrlCell url={link.urlFrom} label={pageAddress(link.urlFrom, "")} cut /></span>,
+            }]}
+          />
           <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
             <SiteFacts
               empty="–"
               facts={[
-                { key: "to", label: t("facts.to"), value: !link.pageTo || link.pageTo === "/" ? t("homePage") : link.pageTo },
+                {
+                  key: "to",
+                  label: t("facts.to"),
+                  value: <span className="grid grid-cols-[minmax(0,1fr)]"><PageLinkCell href={recordHref({ kind: "page", page: link.pageTo || "/" })} page={link.pageTo || "/"} /></span>,
+                },
                 { key: "anchor", label: t("facts.anchor"), value: link.anchor || t("emptyAnchor") },
                 { key: "attribute", label: t("facts.attribute"), value: link.dofollow ? t("dofollow") : t("nofollow") },
                 { key: "place", label: t("facts.place"), value: place },

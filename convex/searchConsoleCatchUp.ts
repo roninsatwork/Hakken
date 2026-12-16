@@ -43,7 +43,7 @@ async function behindOf(ctx: { db: QueryCtx["db"] }, holdId: Doc<"companyWebsite
   const period = periodOf(from, to, newest, ukDay(), chosen);
   if (!period) return null;
   const slot = slotsOf(newest, connection.oldestDay ?? newest).find((one) => one.period === period && one.which === "NOW");
-  // Asked of Google when its days reach past the 60 kept day by day (calendar-periods-plan.md, phase 4).
+  // Asked of Google when its days reach past the 90 kept day by day (calendar-periods-plan.md, phase 4).
   const long = slot?.long ?? false;
   // The period's own page list says what it holds to — one kept on another's days holds the empty part saying them. It
   // is behind only when it stops before the period's own last day: a finished month holds to its last day, however much

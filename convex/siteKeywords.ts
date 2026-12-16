@@ -439,13 +439,18 @@ export async function readListPages(ctx: SiteReader, args: ObjectType<typeof lis
 
   // Which engines cite each page on screen, by its path so every form of
   // its address counts: one short read per row, counting only the answers
-  // to the questions this site is measured on (D17).
-  const asked = new Set((await askedQuestions(ctx, listHold(site), place, QUESTIONS_FOR_CITED_PAGES))
-    .map((entry) => `${entry.prompt}\u0000${entry.engine}\u0000${entry.locationCode}`));
+  // to the questions this site is measured on (D17). Only the company's own
+  // questions' rows are read, as `pairsOf` in generativePages.ts: the answers
+  // are shared, and until 16 December 2026 another company's rows of a page
+  // could use up the rows read and leave this company's uncounted.
+  const questions = await askedQuestions(ctx, listHold(site), place, QUESTIONS_FOR_CITED_PAGES);
+  const asked = new Set(questions.map((entry) => `${entry.prompt}\u0000${entry.engine}\u0000${entry.locationCode}`));
+  const prompts = [...new Set(questions.map((entry) => entry.prompt))];
   const page = await Promise.all(result.page.map(async (row) => {
-    const citedRows = (await ctx.db
+    const citedRows = prompts.length === 0 ? [] : (await ctx.db
       .query("siteCitedPages")
       .withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", row.page))
+      .filter((q) => q.or(...prompts.map((prompt) => q.eq(q.field("prompt"), prompt))))
       .take(CITED_ROWS_PER_PAGE))
       .filter((entry) => asked.has(`${entry.prompt}\u0000${entry.engine}\u0000${entry.locationCode}`));
     const cited = citedRows.length === 0 ? null : {

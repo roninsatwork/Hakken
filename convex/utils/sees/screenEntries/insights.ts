@@ -30,19 +30,41 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
   // by the Page decisions specialist, whose discipline is what to do with each page.
   "insights.page": {
     writer: "INSIGHTS_PAGE_DECISIONS",
-    about: "one page of a website, with what every section saved about it in the dates chosen: Google's clicks and the searches it's shown for, its visits and conversions, how far down people scroll it and where they get stuck, and the AI answers citing it",
+    about: "one page of a website, with what every section saved about it in the dates chosen: Google's clicks and the searches it's shown for, its visits and conversions, how far down people scroll it and where they get stuck, and the tracked questions whose AI answers cited it",
     parts: [
-      "the four boxes: clicks from Google in the home country, conversions on the page, how far down people scroll it and the AI answers citing it",
-      "the chart of its clicks, impressions, visits and conversions each day, against the dates compared with",
+      "the four boxes: clicks from Google in the home country, conversions on the page, how far down people scroll it and the tracked questions whose AI answers cited it, each question once, with how many of their answers cited it",
+      "bars of its last 16 whole months, whatever the dates chosen: one figure at a time, the last whole month and the same month a year back in colour, clicks and impressions from Search Console in the home country, as the boxes, visits and conversions from Google Analytics",
+      "the chart of its clicks, impressions, visits and conversions each day in the dates chosen",
       "Google Analytics' chart of the visits that started on the page, one line for each channel",
       "Microsoft Clarity's view of where visitors get stuck, beside the whole website, and how far down they scroll each day",
-      "the AI answers that cited the page, each with its question and assistant",
+      "the newest AI answer from each assistant to each question that cited the page, with how many answers cited it in all",
       "the searches Google showed the page for: clicks, impressions, share clicked and average place",
     ],
     never: [
       "money: what the page, a visit or a conversion is worth",
       "another page of the website, or a figure the page doesn't show",
       "writing the page for them: the eye says what to change and where, and the client changes it",
+    ],
+  },
+  // Insights → Cannibalisation → a pair's own page (insights-cannibalisation-plan-2026-12-16.md, 16 December 2026): two
+  // pages Google showed for the same keywords, joined with what every section saved about each.
+  "insights.cannibalisationPair": {
+    writer: "INSIGHTS_CANNIBALISATION",
+    about: "two pages of a website that Google showed for the same keywords in the dates chosen, each page getting at least 1 in 10 of a keyword's impressions, the home page and searches for the website's own name left out, with what every section saved about each page",
+    parts: [
+      "the four boxes: the keywords the two pages share, URL changes (each keyword's days Google changed the page it showed most, added up), the keywords your website is on Google's first page for, and the keywords tracked in Visibility where a tracked website ranks above your website",
+      "the chart of each page's impressions or average position each day, for every keyword they share or those ticked, from the last 90 days Search Console keeps a day at a time",
+      "the two pages side by side: each page's clicks from Google, visits, conversions, scroll depth and the tracked questions whose AI answers cited it",
+      "each page's title, main heading, words on the page, its place on the topical map and the links to it from the website's other pages, from its last read",
+      "the keywords they share: impressions, clicks, URL changes, average position and the page Google showed most",
+    ],
+    never: [
+      "money: what a page, a visit or a conversion is worth",
+      "a page of the website other than these two, or a figure the page doesn't show",
+      "URL changes for dates past the last 90 days: they aren't counted, never guessed",
+      "the word swaps: say URL changes for the boxes' and the table's count, as the page does, and the days the two pages' lines crossed for the chart's",
+      "the word showings: always say impressions, as the page does",
+      "writing the pages for them: the eye says which page should own the keywords, what to change and where, and the client changes it",
     ],
   },
   "insights.seoReport": {

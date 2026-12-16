@@ -62,7 +62,7 @@ describe("what counts towards a period", () => {
 describe("the days, weeks and months the charts read", () => {
   const pairs = (rows: [string, string, number, number, number][]) =>
     pack(rows.map(([key, page, clicks, impressions, position]) => ({ key, page, clicks, impressions, positionSum: position * impressions })), true)[0];
-  // Held from Wednesday 10 June; days kept from Wednesday 29 July, the 60-day line.
+  // Held from Wednesday 10 June; days kept from Monday 29 June, the 90-day line.
   const OLDEST = "2026-06-10";
   const kept: Kept[] = [
     { grain: "DAY", start: "2026-07-29", packed: pairs([["ronins", "/", 2, 10, 2]]) },
@@ -75,7 +75,7 @@ describe("the days, weeks and months the charts read", () => {
 
   test("each day kept, and each week and month the 90 days read cover: a first collection's are all held", () => {
     const days = built.filter((row) => row.grain === "DAY");
-    expect([days[0].week, days.at(-1)?.week, days.length]).toEqual(["2026-07-29", NEWEST, 60]);
+    expect([days[0].week, days.at(-1)?.week, days.length]).toEqual(["2026-06-29", NEWEST, 90]);
     expect(built.filter((row) => row.grain === "WEEK").map((row) => row.week)).toEqual([
       "2026-06-29", "2026-07-06", "2026-07-13", "2026-07-20", "2026-07-27",
       "2026-08-03", "2026-08-10", "2026-08-17", "2026-08-24", "2026-08-31", "2026-09-07", "2026-09-14", "2026-09-21",

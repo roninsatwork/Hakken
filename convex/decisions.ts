@@ -261,7 +261,7 @@ const runRowShape = v.object({
   certainty: v.optional(v.union(v.literal("SURE"), v.literal("FAIRLY_SURE"), v.literal("NOT_SURE"))),
   mode: modeValidator,
   outcome: v.union(v.literal("ACTED"), v.literal("HANDED_TO_PERSON"), v.literal("RECORDED")),
-  source: v.union(v.literal("TYPESAFE"), v.literal("TEXT_MODEL"), v.literal("RULES")),
+  source: v.union(v.literal("TYPESAFE"), v.literal("GOOGLE_DECISIONS"), v.literal("TEXT_MODEL"), v.literal("RULES")),
   fallbackReason: v.optional(v.union(v.literal("MODE_OFF"), v.literal("NO_MODEL"), v.literal("PROVIDER_FAILED"))),
   action: v.optional(v.string()),
   costUsd: v.number(),

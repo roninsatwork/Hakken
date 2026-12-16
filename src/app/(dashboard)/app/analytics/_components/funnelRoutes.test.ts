@@ -70,7 +70,8 @@ describe("Funnel's route chart", () => {
 
   test("one page ticked: the chart is that page and where its own visitors went, and nothing else", () => {
     expect(inColumn(built, 0)).toEqual(["0:~a"]);
-    expect(box("0:~a")).toMatchObject({ name: "Guide", visits: 400, left: 350, before: 300 });
+    // By its address since 16 December 2026, as every screen names a page: "Guide" until then.
+    expect(box("0:~a")).toMatchObject({ name: "/blog/guide/", address: "/blog/guide/", visits: 400, left: 350, before: 300 });
     // Only the boxes this page's visitors reached, and only their visits.
     expect(inColumn(built, 1).sort()).toEqual(["1:g:blog", "1:~cart"]);
     expect(box("1:~cart")).toMatchObject({ visits: 20, conversions: 1 });
@@ -125,10 +126,40 @@ describe("Funnel's route chart", () => {
 
   const whole = routesFrom({ ...flow, ticked: [] }, words);
 
-  test("two addresses that mean the same to a person are one box", () => {
-    expect(whole.boxes.filter((one) => one.column === 1 && one.name === "Search results")).toHaveLength(1);
-    expect(whole.boxes.find((one) => one.id === "1:~search")?.visits).toBe(100);
-    expect(whole.routes.find((one) => one.from === "0:g:SHOP_PAGES" && one.to === "1:~search")?.visits).toBe(100);
+  test("every page's box is named by its address, the home page \"/\"", () => {
+    expect(whole.boxes.filter((one) => one.column === 1 && !one.isGroup).map((one) => one.name).sort()).toEqual(["/catalogsearch/result/", "/catalogsearch/result/index/", "/checkout/cart/"]);
+    expect(whole.nodes.find((one) => one.id === "1:~cart")?.readout?.heading).toBe("/checkout/cart/");
+    // The heading is the address, so it isn't said again under it.
+    expect(whole.nodes.find((one) => one.id === "1:~cart")?.readout?.detail).toBeNull();
+    const home = routesFrom({ ...flow, ticked: [{ ...flow.ticked[0], address: "https://x.test/" }] }, words);
+    expect(home.boxes.find((one) => one.id === "0:~a")?.name).toBe("/");
+  });
+
+  test("two addresses that are the same page to a person are one box: case, a closing \"/\" or a query apart", () => {
+    const same = routesFrom({ ...flow, ticked: [], nodes: [...flow.nodes, node("1:~cart2", 1, null, "/Checkout/Cart?from=menu", 10)], bands: [...flow.bands, { from: "0:g:SHOP_PAGES", to: "1:~cart2", visits: 10, conversions: 0 }] }, words);
+    expect(same.boxes.filter((one) => one.column === 1 && one.name.toLowerCase().startsWith("/checkout/cart"))).toHaveLength(1);
+    expect(same.boxes.find((one) => one.id === "1:~cart")?.visits).toBe(160);
+    expect(same.routes.find((one) => one.from === "0:g:SHOP_PAGES" && one.to === "1:~cart")?.visits).toBe(80);
+    expect(same.boxes.find((one) => one.id === "1:~cart")?.name).toBe("/checkout/cart/");
+  });
+
+  test("a box for addresses a query apart is named without the query; one query shared by all of them stays", () => {
+    const searches = (first: string, second: string) => routesFrom({
+      ...flow,
+      ticked: [],
+      nodes: [...flow.nodes, node("1:~q1", 1, null, first, 30), node("1:~q2", 1, null, second, 20)],
+      bands: [...flow.bands, { from: "0:g:SHOP_PAGES", to: "1:~q1", visits: 30, conversions: 0 }, { from: "0:g:SHOP_PAGES", to: "1:~q2", visits: 20, conversions: 0 }],
+    }, words).boxes.find((one) => one.id === "1:~q1");
+    // "/search?q=brass" never stands for every search.
+    expect(searches("/search?q=brass", "/search?q=oak")).toMatchObject({ name: "/search", visits: 50 });
+    expect(searches("/search?q=brass", "/search")).toMatchObject({ name: "/search", visits: 50 });
+    expect(searches("/search?q=brass", "/search/?q=brass")).toMatchObject({ name: "/search?q=brass", visits: 50 });
+  });
+
+  test("a group and a page that read alike are never one box", () => {
+    const alike = routesFrom({ ...flow, ticked: [], nodes: [...flow.nodes, node("1:g:x", 1, "x", null, 5, 0, 0, "/checkout/cart/")], bands: [...flow.bands, { from: "0:g:blog", to: "1:g:x", visits: 5, conversions: 0 }] }, words);
+    expect(alike.boxes.find((one) => one.id === "1:~cart")?.visits).toBe(150);
+    expect(alike.boxes.find((one) => one.id === "1:g:x")?.isGroup).toBe(true);
   });
 
   test("groups are said in plain words, and a grey edge marks them", () => {

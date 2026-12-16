@@ -57,9 +57,12 @@ export function classificationsForEye(
   }));
 }
 
-/** A page as the map and the lines name it: "Home page", its title, or its address. */
-export function pageNameWith(home: string): (address: string, title: string | undefined) => string {
-  return (address, title) => (pathOfAddress(address) === "/" ? home : title ?? pathOfAddress(address));
+/**
+ * A page as the map, the lines and their eye name it: its address, the home page "/", as every screen names a page since
+ * 16 December 2026 (Anthony: "all screens in the app to this standard"). It was "Home page", else its title, until then.
+ */
+export function pageNameWith(): (address: string, title?: string) => string {
+  return (address) => pathOfAddress(address);
 }
 
 /** What the map counts by. It opens on views. */

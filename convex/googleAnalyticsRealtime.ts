@@ -237,7 +237,7 @@ export async function askLiveFigures(
     busiestPage: pages.find((row) => !isUnknownValue(row.name)) ?? null,
     kinds: liveKinds(pages, saved.pages),
     sorted: saved.sorted,
-    seen: liveSees({ now, people, topPage: pages[0] ? { title: pages[0].name, people: pages[0].people } : null, conversion: newest }),
+    seen: liveSees({ now, people, topPage: pages[0] ? { title: pages[0].name, address: pages[0].address, people: pages[0].people } : null, conversion: newest }),
   };
   } finally {
     await ctx.runMutation(internal.googleAnalyticsRealtime.releaseLiveBundle, {

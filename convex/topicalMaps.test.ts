@@ -82,7 +82,7 @@ beforeEach(() => {
   insights.on = true;
   for (const mock of [asked, texts, prepared, system, mapSearches]) mock.mockReset();
   system.mockResolvedValue(Object.assign((format: string) => `WIKI ${format}`, { bare: (format: string) => format, chars: 4 }));
-  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT" }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev", source: "default" } as never } as never);
+  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT" }, model: { modelId: "m1", providerKey: "google-decisions", providerModelId: "judge-model", source: "default" } as never } as never);
   asked.mockImplementation(async (_ctx, _run, _member, what) => answerFor(what));
   // Jev says the website's page is the main page and the Android page, and no other.
   texts.mockImplementation(async (_ctx, _run, _prepared, checks, asks) => asks.map(({ key }) => ({ key, yes: Object.fromEntries(checks.map((check) => [check.key, ["mobile-apps/mobile-apps", "mobile-apps/android-app-development"].includes(key) ? 0.9 : 0.1])) })));
@@ -238,7 +238,7 @@ test("Jev's no leaves a search out before the specialist gets them, its likelies
     const row = (await ctx.db.query("researchIdeas").collect()).find((each) => each.keyword === "mobile apps" && each.kind === "TERMS")!;
     await ctx.db.patch(row._id, { rows: [...row.rows, { keyword: "free app maker", volume: 8_100, difficulty: null, intent: null, cpc: null }, { keyword: "is app store down", volume: 2_900, difficulty: null, intent: null, cpc: null }] });
   });
-  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT", "insights.map-search": "ACT" }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev", source: "default" } as never } as never);
+  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT", "insights.map-search": "ACT" }, model: { modelId: "m1", providerKey: "google-decisions", providerModelId: "judge-model", source: "default" } as never } as never);
   // Sure of "free app maker", not sure of "is app store down", and couldn't be reached for "iphone app developers".
   const said: Record<string, { fits: boolean | null | undefined; likely: number | null }> = {
     "free app maker": { fits: false, likely: 0.1 }, "is app store down": { fits: null, likely: 0.4 }, "iphone app developers": { fits: undefined, likely: null },

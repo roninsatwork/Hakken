@@ -3,7 +3,7 @@
 import type { ActionCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { DECISION_MODEL_USE_CASE, TYPESAFE_PROVIDER_KEY } from "./aiModelService";
+import { DECISION_MODEL_USE_CASE, GOOGLE_DECISIONS_PROVIDER_KEY, TYPESAFE_PROVIDER_KEY } from "./aiModelService";
 import { getDecision, toDecisionAnswer, type DecisionDefinition } from "./decisionRegistry";
 import {
   answerText,
@@ -19,7 +19,9 @@ import {
 } from "./decisionService";
 import { askTextModel } from "./decisionTextProviderService";
 import { askTypesafe, type TypesafeAskResult, type TypesafeQuestion } from "./typesafeProviderService";
+import { askVertexDecisions } from "./vertexDecisionsService";
 import type { ResolvedAiModelConfig } from "./aiRuntimeTypes";
+import type { resolveModelConfig } from "./aiModels";
 import { appError } from "./utils/appError";
 import { getErrorMessage } from "./utils/lang";
 
@@ -104,7 +106,12 @@ function questionFor(definition: DecisionDefinition, { options, asks }: Decision
   return options && question.type === "choice" ? { ...question, criteria: { ...options, ...question.criteria } } : question;
 }
 
-type ResolvedDecisionModel = Awaited<ReturnType<typeof resolveDecisionModel>>;
+/**
+ * The model a Decision is asked of, typed from the resolver itself rather than from the query's answer: the query's
+ * type is read through the generated API, which includes this file, and the loop that made broke the type check
+ * (16 December 2026).
+ */
+type ResolvedDecisionModel = Awaited<ReturnType<typeof resolveModelConfig>>;
 
 /** The Decisions' modes for a company, and the model that would answer them: what every call over many items shares. */
 export type PreparedDecisions = {
@@ -113,7 +120,7 @@ export type PreparedDecisions = {
   model?: ResolvedDecisionModel;
 };
 
-function resolveDecisionModel(ctx: ActionCtx, companyId: Id<"companies"> | undefined) {
+function resolveDecisionModel(ctx: ActionCtx, companyId: Id<"companies"> | undefined): Promise<ResolvedDecisionModel> {
   return ctx.runQuery(internal.aiModels.resolveModelConfigForExecution, {
     useCase: DECISION_MODEL_USE_CASE,
     ...(companyId ? { companyId } : {}),
@@ -184,7 +191,7 @@ export async function runDecisions(
   const askedKeys = [...new Set(askedRequests.map((request) => request.key))];
 
   let asked: TypesafeAskResult | null = null;
-  let answeredBy: "TYPESAFE" | "TEXT_MODEL" = "TYPESAFE";
+  let answeredBy: Exclude<DecisionSource, "RULES"> = "TYPESAFE";
   let fallbackReason: FallbackReason | null = null;
   let usage: {
     modelId: string;
@@ -206,13 +213,15 @@ export async function runDecisions(
       const questions: Record<string, TypesafeQuestion> = {};
       for (const request of askedRequests) questions[idOf(request)] = questionFor(definitions.get(request.key)!, request);
       // Any model can answer a Decision (Anthony's ruling, 2026-09-17).
-      // TypeSafe measures its certainty; a text model estimates it, in the
-      // same wire shape, and its bands are cut higher for that.
-      answeredBy = model.providerKey === TYPESAFE_PROVIDER_KEY ? "TYPESAFE" : "TEXT_MODEL";
+      // Google's and TypeSafe's judgment models measure their certainty; a text model
+      // estimates it, in the same wire shape, and its bands are cut higher for that.
+      answeredBy = model.providerKey === GOOGLE_DECISIONS_PROVIDER_KEY
+        ? "GOOGLE_DECISIONS"
+        : model.providerKey === TYPESAFE_PROVIDER_KEY ? "TYPESAFE" : "TEXT_MODEL";
       try {
-        asked = answeredBy === "TYPESAFE"
-          ? await (deps.ask ?? askTypesafe)({ model: model.providerModelId, state: args.state, questions, maxAttempts: 2 })
-          : await (deps.askText ?? askTextModel)({ model, state: args.state, questions });
+        asked = answeredBy === "TEXT_MODEL"
+          ? await (deps.askText ?? askTextModel)({ model, state: args.state, questions })
+          : await (deps.ask ?? (answeredBy === "GOOGLE_DECISIONS" ? askVertexDecisions : askTypesafe))({ model: model.providerModelId, state: args.state, questions, maxAttempts: 2 });
         usage = {
           modelId: model.modelId,
           providerKey: model.providerKey,

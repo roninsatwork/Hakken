@@ -82,13 +82,14 @@ describe("the pairs added up as they are read (SL1, SL6)", () => {
   test.each([1, 2, 3])("the charts' days, weeks and months, with their volatility (seed %i)", (seed) => {
     const kept = keptDays(seed);
     expect(streamed(kept).weeks()).toEqual(chartFigures(kept, NEWEST, OLDEST, ["acme"], 13, "web"));
-    // A first collection's charts, reaching back past the 60 days kept to the 90 read.
+    // A first collection's charts, reaching back past the 90 days kept.
     expect(streamed(kept, 26).weeks()).toEqual(chartFigures(kept, NEWEST, OLDEST, ["acme"], 26, "web"));
   });
 
-  test("the days read before the 60 days of lines, back to the 90 kept as days, with their volatility (7 December 2026)", () => {
+  test("the days read before the lines begin, back to the 90 kept as days, with their volatility (7 December 2026)", () => {
     const kept = keptDays(1);
-    const dayLine = firstDayKeptFor("web", NEWEST);
+    // A website held while days were kept 60: its lines begin 60 days back until its next nightly run (`dayLineOf`).
+    const dayLine = shiftDay(NEWEST, -59);
     const dayRowsFrom = firstDayRowKept(NEWEST);
     const early = new PairStream({ newest: NEWEST, oldest: OLDEST, pairSpans: [], keywordSpans: [], chart: { chartWeeks: 26, brandWords: ["acme"], dayLine, dayRowsFrom } });
     for (const record of kept) early.add(record.start, record.packed);
@@ -103,7 +104,10 @@ describe("the pairs added up as they are read (SL1, SL6)", () => {
     expect(expected.length).toBeGreaterThan(25);
     expect(expected.some((period) => period.volatility !== undefined)).toBe(true);
     // A nightly build's charts are the same with or without it.
-    expect(early.weeks()).toEqual(streamed(kept, 26).weeks());
+    const without = new PairStream({ newest: NEWEST, oldest: OLDEST, pairSpans: [], keywordSpans: [], chart: { chartWeeks: 26, brandWords: ["acme"], dayLine } });
+    for (const record of kept) without.add(record.start, record.packed);
+    without.finish();
+    expect(early.weeks()).toEqual(without.weeks());
   });
 
   test("the fan-out's days and the volatility day's keywords", () => {

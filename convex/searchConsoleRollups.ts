@@ -14,14 +14,14 @@ import {
   type SearchConsoleList,
   type SearchType,
 } from "./searchConsoleSchema";
-import { firstDayKept, monthStart, weekStart } from "./utils/searchConsolePacks";
+import { DAYS_KEPT, firstDayKept, monthStart, weekStart } from "./utils/searchConsolePacks";
 import { monthOfDay } from "./searchConsoleKeywordBooks";
 
 /**
  * What is kept, as it ages and as it is read back
  * (docs/plans/active/search-console-plan.md §14.3, items 3 and 4, as
- * keep-less-history-plan.md part 3 changed it on 2026-10-07): days kept 60,
- * nothing rolled into weeks or months — the lines past them cleared at each
+ * keep-less-history-plan.md part 3 changed it on 2026-10-07): days kept 90
+ * (60 from 2026-10-07 to 2026-12-16, `dayLineOf`), nothing rolled into weeks or months — the lines past them cleared at each
  * settle — and the kept records read back for the ready-made periods. All
  * countries, and each country kept ready on its own (§16) — `country` missing
  * is all countries — always by the hold's index, country second, so one
@@ -257,3 +257,71 @@ export const anyKept = internalQuery({
     return line !== null;
   },
 });
+
+// ---------------------------------------------------------------------------
+// Where the lines begin
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a scope's day lines begin: the first day any web list is held, null when none is. A day's lists are written
+ * together, newest first, and cleared together past the 90 days (`DAYS_KEPT`), so every day from here on is held. A
+ * list Google had no rows for that day keeps no record, which is why it is any list's first day, not one list's.
+ */
+export async function linesHeldFrom(db: QueryCtx["db"], companyWebsiteId: Id<"companyWebsites">, country: string | undefined): Promise<string | null> {
+  let from: string | null = null;
+  for (const list of LISTS_OF.web) {
+    const first = await db
+      .query("searchConsoleLists")
+      .withIndex("by_hold_country_type_list_grain_start", (q) => q
+        .eq("companyWebsiteId", companyWebsiteId).eq("country", country).eq("searchType", "web").eq("list", list).eq("grain", "DAY"))
+      .first();
+    if (first && (from === null || first.start < from)) from = first.start;
+  }
+  return from;
+}
+
+/**
+ * Where a scope's lines stop short of the 90 days kept: the first day they are added up from (`line`), and the oldest
+ * day before it Google showed the website for, whose lists the nightly run fetches (`missingFrom`, null when none is).
+ * A day Google showed the website for nothing has no lists, and counts as held. Its web totals are read only where the
+ * lines begin late, up to 90 records.
+ */
+async function linesGap(db: QueryCtx["db"], companyWebsiteId: Id<"companyWebsites">, country: string | undefined, newest: string): Promise<{ line: string; missingFrom: string | null }> {
+  const kept = firstDayKept(newest);
+  const held = await linesHeldFrom(db, companyWebsiteId, country);
+  const before = held ?? shiftDay(newest, 1);
+  if (before <= kept) return { line: kept, missingFrom: null };
+  const shown = (await db
+    .query("searchConsoleDays")
+    .withIndex("by_hold_country_type_day", (q) => q
+      .eq("companyWebsiteId", companyWebsiteId).eq("country", country).eq("searchType", "web").gte("day", kept).lt("day", before))
+    .take(DAYS_KEPT)).filter((day) => day.impressions > 0);
+  if (shown.length === 0) return { line: kept, missingFrom: null };
+  return { line: shiftDay(shown[shown.length - 1].day, 1), missingFrom: shown[0].day };
+}
+
+/**
+ * The first day the lines are added up from: the 90 days kept (`firstDayKept`), or later where a website's lines begin
+ * later. Days were kept 60 from 7 October to 16 December 2026 (Anthony, 16 December: "lets make this 90 days as a rule
+ * please"): a website held then has its older days fetched again by its next nightly run (`linesMissingFrom`), and
+ * until they are in, its periods past its lines are asked of Google, as they were.
+ */
+export async function dayLineOf(db: QueryCtx["db"], companyWebsiteId: Id<"companyWebsites">, country: string | undefined, newest: string): Promise<string> {
+  return (await linesGap(db, companyWebsiteId, country, newest)).line;
+}
+
+/** `dayLineOf`, for an action. */
+export const dayLineHeld = internalQuery({
+  args: { companyWebsiteId: v.id("companyWebsites"), country: v.optional(v.string()), newest: v.string() },
+  returns: v.string(),
+  handler: async (ctx, args) => await dayLineOf(ctx.db, args.companyWebsiteId, args.country, args.newest),
+});
+
+/**
+ * The oldest day inside the 90 days kept whose lists aren't held though Google showed the website that day: the nightly
+ * run fetches back to it (`collectionOf`), so a website held when days were kept 60 has its 90 a night later. Null when
+ * every shown day is held.
+ */
+export async function linesMissingFrom(db: QueryCtx["db"], companyWebsiteId: Id<"companyWebsites">, country: string | undefined, top: string): Promise<string | null> {
+  return (await linesGap(db, companyWebsiteId, country, top)).missingFrom;
+}

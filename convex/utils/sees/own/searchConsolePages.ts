@@ -1,6 +1,6 @@
-import { shortTitle } from "../../pageNames";
+import { shortAddress } from "../../urlParts";
 import { isNumber, isRow, moved, named, partOf, rowsOf, type OwnFound, type Row } from "./shared";
-import { LEAST_CHANGE, RATE_UNDER, SHOWN_LEAST, SPLIT_SHARE_LEAST, changeOf, fairBefore, namesOf, ratesApart, smallRates, text, type Words } from "./searchConsoleShared";
+import { LEAST_CHANGE, RATE_UNDER, SHOWN_LEAST, SPLIT_SHARE_LEAST, changeOf, fairBefore, namesOf, ratesApart, smallRates, text } from "./searchConsoleShared";
 
 // ---------------------------------------------------------------------------
 // Pages
@@ -11,18 +11,12 @@ const PAGE_MOVED_LEAST = 5;
 /** A Classification's clicks, now and before together, under this are too few to trust a change in. */
 const KIND_CLICKS_LEAST = 20;
 
-/** A page as the eye says it: its title, short, as the chart's key says it; else its address on the website; the home page in words. */
-export function pageName(page: Row, names: Words): string {
-  const key = String(page.key ?? "");
-  let path = key;
-  try {
-    const url = new URL(key);
-    path = `${url.pathname}${url.search}`;
-  } catch {
-    // Not an address: said as it is.
-  }
-  if (path === "/") return text(names, "home", "Home page");
-  return typeof page.title === "string" && page.title.trim() ? shortTitle(page.title) : path;
+/**
+ * A page as the eye says it: its address on the website, cut as the chart's key cuts it (`shortAddress`), "/" for the home
+ * page. By its address since 16 December 2026, as every screen names a page: its title, short, until then.
+ */
+export function pageName(page: Row): string {
+  return shortAddress(String(page.key ?? ""));
 }
 
 /**
@@ -58,7 +52,7 @@ export function pagesFindings(data: Row): OwnFound[] {
     if (!page || !isNumber(page.clicks) || !isNumber(page.previousClicks) || page.previousClicks <= 0) continue;
     const change = page.clicks - page.previousClicks;
     if (Math.abs(change) < PAGE_MOVED_LEAST) continue;
-    found.push(moved(`page.${way}`, pageName(page, names), "clicks", page.clicks, page.previousClicks, 0.9 + Math.min(0.4, Math.abs(change) / Math.max(1, clicks ?? 1) * 20)));
+    found.push(moved(`page.${way}`, pageName(page), "clicks", page.clicks, page.previousClicks, 0.9 + Math.min(0.4, Math.abs(change) / Math.max(1, clicks ?? 1) * 20)));
   }
   // The Classification with most clicks, and the one that moved most: pages not sorted yet are never named.
   const kindNames = isRow(names.kinds) ? names.kinds : {};

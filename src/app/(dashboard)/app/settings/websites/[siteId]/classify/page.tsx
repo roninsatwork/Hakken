@@ -166,7 +166,9 @@ export default function ClassifyPagesPage() {
             header: t("columns.page"),
             sortable: true,
             className: "max-w-0 min-w-[160px]",
-            cell: (row) => <span title={row.page} className="block truncate font-mono text-[12px] text-foreground">{row.page}</span>,
+            // By its address, as every screen names a page (16 December 2026). Settings has no page of its own to open,
+            // so it's plain grey, never blue.
+            cell: (row) => <span title={row.page} className="block truncate text-[12px] text-secondary">{row.page}</span>,
           },
           {
             key: "classified",

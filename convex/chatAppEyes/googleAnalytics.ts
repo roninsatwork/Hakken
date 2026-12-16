@@ -475,7 +475,7 @@ const PAGES_EYES: EyeBuilders = {
     const classification = englishWords("googleAnalytics.allPages.classification");
     const shop = isShop(connection.shop, overview?.now?.purchases, overview?.before?.purchases);
     const kindWords = { shop: classification(shop ? "shop" : "shopService"), notSorted: classification("notSorted") };
-    const pageName = pageNameWith(englishWords("googleAnalytics.allPages.map")("homePage"));
+    const pageName = pageNameWith();
     const data = allPagesEyeData({
       answer: shownList(list),
       names: englishEyeNames(),

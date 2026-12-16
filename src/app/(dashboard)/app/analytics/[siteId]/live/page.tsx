@@ -10,7 +10,6 @@ import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { isUnknownValue } from "@/convex/utils/analyticsUnknown";
 import { LEAST_USUAL_FOR_A_VERDICT, liveVerdict, usualNow } from "@/convex/utils/liveFigures";
-import { normalisePage } from "@/convex/utils/pageClassification";
 import { NOT_SORTED_KIND } from "@/convex/utils/pageKinds";
 import { SHOP_PAGES_KIND } from "@/convex/utils/shopPages";
 import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
@@ -33,6 +32,7 @@ import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_compone
 import { SearchConsoleChartCard } from "../../../search-console/_components/SearchConsoleChartCard";
 import { CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { PageLink } from "../../_components/AnalyticsCells";
+import { pathOf } from "../../_components/analyticsFormat";
 import { AnalyticsGate } from "../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
 import { ClassificationMap, type ClassificationBox } from "../../_components/ClassificationMap";
@@ -290,13 +290,15 @@ function LiveBoxes({ answer, live }: { answer: Answer; live: boolean }) {
   const page = answer.busiestPage;
   const town = answer.places.find((place) => !isUnknownValue(place.name));
   const { conversions } = answer;
-  const pageWord = page ? (page.address && normalisePage(page.address) === "/" ? t("homePage") : page.name) : null;
+  // By its address, "/" for the home page, and its title on hover, as every screen names a page since 16 December 2026: it
+  // was the title, or "Home page". A page with no address saved has only Google's title to go by.
+  const pageWord = page ? (page.address ? pathOf(page.address) : page.name) : null;
   return (
     <FigureRow columns={4}>
       <Figure label={t("now")} {...(live ? { mark: <LiveDot /> } : {})} value={formatNumber(answer.now)} detail={quiet(t("lastFive"))} />
       <Figure
         label={t("busiestPage")}
-        value={pageWord ? <span className="line-clamp-2" title={page?.name}>{pageWord}</span> : <NoFigure />}
+        value={pageWord ? <span className={page?.address ? "block truncate" : "line-clamp-2"} title={page?.address ? `${page.name}\n${pageWord}` : page?.name}>{pageWord}</span> : <NoFigure />}
         detail={quiet(page ? t("busiestPageDetail", { people: page.people, views: page.views }) : t("noPage"))}
       />
       <Figure

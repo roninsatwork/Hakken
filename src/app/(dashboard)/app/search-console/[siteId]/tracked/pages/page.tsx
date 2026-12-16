@@ -33,7 +33,7 @@ export default function SearchConsoleTrackedPagesPage() {
   const host = list.status?.host ?? "";
   const ticks = useTickedRows(t("pages.chart.tickLimit", { most: MOST_TICKED }), useListOpening(list));
   const { rows: ticked, retry } = useTickedDays("page", ticks.keys);
-  const nameOf = usePageChartNames(ticks.keys, host);
+  const nameOf = usePageChartNames(host);
   const update = useTickedUpdate(ticked, nameOf);
   const seesData = useTrackedSeesData({ list, ticked, update, nameOf, kind: "pages" });
   const none = tracking.counts?.pages.count === 0;
@@ -68,7 +68,7 @@ export default function SearchConsoleTrackedPagesPage() {
           { header: t("table.topKeyword"), field: "top" },
         ],
         columns: [
-          tickColumn<ListRow>(ticks, { rowKey: (row) => row.key, label: (row) => t("pages.chart.tickLabel", { name: row.title ?? pageLabel(row.key, host) }), heading: t("pages.chart.tickHeading") }),
+          tickColumn<ListRow>(ticks, { rowKey: (row) => row.key, label: (row) => t("pages.chart.tickLabel", { name: pageLabel(row.key, host) }), heading: t("pages.chart.tickHeading") }),
           pageColumn<ListRow>(t("table.page"), host, recordHref),
           ...figureColumns(t, ["clicks", "change", "impressions", "position"]),
           trackColumn(t, tracking, "page", (row) => pageLabel(row.key, host)),

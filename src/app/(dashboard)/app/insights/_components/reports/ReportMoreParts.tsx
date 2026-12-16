@@ -7,6 +7,7 @@ import { api } from "@/convex/_generated/api";
 import { auditCheckNameFrom } from "@/convex/utils/sees/eyeData/visibility";
 import { fairHealth, fairQuestions } from "@/convex/utils/seoReportFair";
 import { shiftDay, type ReportRow, type ReportRowPart } from "@/convex/utils/seoReportShape";
+import { pageAddress, shortAddress } from "@/convex/utils/urlParts";
 import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { SiteGainLossChart } from "@/src/ui/components/charts/SiteGainLossChart";
 import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
@@ -66,7 +67,7 @@ const weeksHeld = (lines: ReadonlyArray<{ clicks: ReadonlyArray<number | null> }
 export function PagesUpAndDown() {
   const t = useTranslations("insights.reports.pages");
   const tt = useTranslations("insights.reports.table");
-  const { body, spans } = useReport();
+  const { body, spans, host } = useReport();
   const off = useNotConnectedWords();
   const [show, setShow] = useState<"up" | "down">("up");
   const moved = body.pagesMoved;
@@ -76,7 +77,8 @@ export function PagesUpAndDown() {
   const spec: ListSpec<RowOf<"pages">> = {
     table: "pages-up-and-down", noun: "pages", title: t("tableTitle"), search: t("search"),
     rowKey: (row) => row.page,
-    name: { words: tt("page"), hover: tt("pageHover"), text: (row) => row.page },
+    // Search Console saves a page's whole URL: it's named by its address since 16 December 2026, as every screen names a page.
+    name: { words: tt("page"), hover: tt("pageHover"), text: (row) => pageAddress(row.page, host), page: true },
     filter: { label: tt("show"), everyWord: t("everyWay"), choices: [{ key: "up", label: t("up") }, { key: "down", label: t("down") }], of: (row) => (row.clicks > row.before ? "up" : "down") },
     columns: [
       numberColumn("clicks", tt("clicks"), tt("clicksHover", { span: spans.scSpan }), (row) => row.clicks),
@@ -94,7 +96,7 @@ export function PagesUpAndDown() {
             <Figure
               named
               label={t("biggestRise")}
-              value={moved.biggestRise ? <span title={moved.biggestRise.page} className="block truncate">{moved.biggestRise.page}</span> : <NoFigure />}
+              value={moved.biggestRise ? <span title={pageAddress(moved.biggestRise.page, host)} className="block truncate">{pageAddress(moved.biggestRise.page, host)}</span> : <NoFigure />}
               detail={moved.biggestRise ? <ChangeLine by={moved.biggestRise.by}>{t("riseDetail", { count: moved.biggestRise.by })}</ChangeLine> : <span className="text-muted">{t("noRise")}</span>}
               href="#pages-up-and-down-details"
             />
@@ -113,7 +115,7 @@ export function PagesUpAndDown() {
               />
             )}
           >
-            <SiteLineChart keyless height={280} sharedScale keepEmptyRows data={data} series={lines.map((line, at) => ({ key: `l${at}`, name: line.page, colour: SITE_SERIES_COLOURS[at] }))} />
+            <SiteLineChart keyless height={280} sharedScale keepEmptyRows data={data} series={lines.map((line, at) => ({ key: `l${at}`, name: shortAddress(line.page, host), colour: SITE_SERIES_COLOURS[at] }))} />
           </ReportChartCard>
           <Details id="pages-up-and-down" part="pages" spec={spec} />
         </>
@@ -370,6 +372,7 @@ function SiteHealthDetails({ newestMonth, previousMonth, notCompared }: {
   const t = useTranslations("insights.reports.health");
   const tt = useTranslations("insights.reports.table");
   const audit = useTranslations("sites.audit");
+  const { host } = useReport();
   const checkName = useMemo(() => auditCheckNameFrom(audit), [audit]);
   const [show, setShow] = useState<HealthShow>("problems");
   const words: Record<HealthShow, string> = { problems: t("problemsChoice"), notIndexed: t("notIndexedChoice") };
@@ -392,7 +395,7 @@ function SiteHealthDetails({ newestMonth, previousMonth, notCompared }: {
   const notIndexed: ListSpec<RowOf<"notIndexed">> = {
     table: "site-health-not-indexed", noun: "pages", title: t("notIndexedTitle"), search: t("notIndexedSearch"),
     rowKey: (row) => row.page,
-    name: { words: tt("page"), hover: tt("pageHover"), text: (row) => row.page },
+    name: { words: tt("page"), hover: tt("pageHover"), text: (row) => pageAddress(row.page, host), page: true },
     columns: [
       // Google's reason, as Indexing shows it, marked as Google's words.
       { key: "reason", words: t("reason"), hover: t("reasonHover"), value: (row) => row.reason, cell: (row) => <span data-words="source" className="text-[12px] text-foreground">{row.reason}</span> },
@@ -485,7 +488,7 @@ export function TrackedPages() {
   const t = useTranslations("insights.reports.tracked");
   const tt = useTranslations("insights.reports.table");
   const perf = useTranslations("insights.reports.performance");
-  const { body, spans } = useReport();
+  const { body, spans, host } = useReport();
   const off = useNotConnectedWords();
   const tracked = body.trackedPages;
   const [from, setFrom] = useState<TrackedFrom>("searchConsole");
@@ -499,7 +502,7 @@ export function TrackedPages() {
   const data = weekRows(tracked.weeks, to).map((week, at) => ({ ...week, ...Object.fromEntries(tracked.lines.map((line, index) => [`t${index}`, valuesOf(line)[at] ?? null])) }));
   const held = tracked.lines.some((line) => valuesOf(line).some((value) => value !== null));
   const series = tracked.lines
-    .map((line, at) => ({ key: `t${at}`, name: line.page, colour: SITE_SERIES_COLOURS[at % SITE_SERIES_COLOURS.length] }))
+    .map((line, at) => ({ key: `t${at}`, name: shortAddress(line.page, host), colour: SITE_SERIES_COLOURS[at % SITE_SERIES_COLOURS.length] }))
     .filter((line) => ticked.includes(line.key));
   const title = measure === "clicks" ? t("chartTitle") : measure === "visits" ? t("chartTitleVisits") : t("chartTitleConversions");
   const hint = measure === "clicks" ? t("chartHint") : measure === "visits" ? t("chartHintVisits") : t("chartHintConversions");
@@ -507,7 +510,7 @@ export function TrackedPages() {
   const spec: ListSpec<RowOf<"trackedPages">> = {
     table: "tracked-pages", noun: "pages", title: t("tableTitle"), search: t("search"),
     rowKey: (row) => row.page,
-    name: { words: tt("page"), hover: t("pageHover"), text: (row) => row.page },
+    name: { words: tt("page"), hover: t("pageHover"), text: (row) => pageAddress(row.page, host), page: true },
     columns: [
       numberColumn("clicks", tt("clicks"), tt("clicksHover", { span: spans.scSpan }), (row) => row.clicks),
       numberColumn("before", tt("before"), tt("clicksHover", { span: spans.scBefore }), (row) => row.before),
@@ -535,7 +538,7 @@ export function TrackedPages() {
                 ...(isAnalytics ? [{ kind: "select" as const, key: "count", label: t("count"), value: counting, options: [{ value: "visits", label: t("visits") }, { value: "conversions", label: t("conversions") }], onChange: (next: string) => setCounting(next as TrackedCount) }] : []),
                 {
                   kind: "ticks", key: "pages", label: tt("show"), everyWord: t("allPages", { count: tracked.lines.length }),
-                  choices: tracked.lines.map((line, at) => ({ key: `t${at}`, label: line.page })), ticked, onChange: setTicked,
+                  choices: tracked.lines.map((line, at) => ({ key: `t${at}`, label: pageAddress(line.page, host) })), ticked, onChange: setTicked,
                 },
               ]}
               />
@@ -565,13 +568,14 @@ export function HowPeopleRead() {
   const tt = useTranslations("insights.reports.table");
   const tc = useTranslations("clarity.common");
   const shapes = useTranslations("clarity.overview.shapes");
-  const { body, spans } = useReport();
+  const { body, spans, host } = useReport();
   const off = useNotConnectedWords();
   const read = body.reading;
   const spec: ListSpec<RowOf<"readPages">> = {
     table: "how-people-read", noun: "pages", title: t("tableTitle"), search: t("search"),
     rowKey: (row) => row.page,
-    name: { words: tt("page"), hover: tt("pageHover"), text: (row) => row.page },
+    // Clarity saves a path already: the address leaves it as it is.
+    name: { words: tt("page"), hover: tt("pageHover"), text: (row) => pageAddress(row.page, host), page: true },
     columns: [
       numberColumn("visits", tc("visits"), t("visitsHover", { span: spans.span }), (row) => row.visits),
       numberColumn("scroll", t("scrolled"), t("scrolledHover"), (row) => row.scroll, (value) => percent(value)),

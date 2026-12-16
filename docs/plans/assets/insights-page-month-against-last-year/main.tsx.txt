@@ -1,0 +1,379 @@
+// Insights → Pages → a page: this month against the same month a year back, as two totals beside the chart (Anthony, 16
+// December 2026: "we can summarise monthly totals this november vs last november just not day by day", "i think we can
+// tackle this another way outside of the graph", then "Draw it"). A wireframe: nothing on it is built. What's under it is:
+// Search Console keeps each page's months for 16 months, every country (`searchConsolePageMonths`), and Google Analytics
+// keeps a page's months for two years. Two ways to place the totals: four boxes down the right of the chart, as the SEO
+// Report's summary does, or a chart of bars under it. The page's header, boxes and chart are the app's own parts.
+// ronins.co.uk and /ai-agency/ are real. Every figure is a stand-in.
+import "./opening";
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { FileText, Lightbulb } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { NavItem, SubNavItem } from "@/src/ui/components/layout/SidebarNavigation";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
+import { PagesChart } from "@/src/app/(dashboard)/app/insights/_components/pages/PagesChart";
+import { AgainstLine } from "@/src/app/(dashboard)/app/insights/_components/pages/PagesWords";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import type { Id } from "@/convex/_generated/dataModel";
+import { FIXTURES } from "./convex-react";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
+import { monthRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+import { ConversionExplorerCard } from "@/src/app/(dashboard)/app/analytics/_components/ConversionExplorer";
+import { PagePart } from "@/src/app/(dashboard)/app/insights/_components/pages/PageParts";
+import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
+
+const noop = () => {};
+const HOST = "ronins.co.uk";
+const SITE = "gs7g0b3vjns0phy66wh3stq0rs8evz8p" as Id<"companyWebsites">;
+const NEWEST = "2026-12-14";
+const fmt = (value: number) => value.toLocaleString("en-GB");
+/** A part of the built page, in the app: the boxes open the page's own parts there, as they do today. */
+const PART_HREF = (part: string) => `http://hakken.localhost:3000/app/insights/${SITE}/pages/page?key=%2Fai-agency#${part}`;
+
+const ALL_ON = { searchConsole: true, analytics: true, clarity: true, generative: true, indexChecks: true };
+const NAMES = { now: "November 2026", before: "October 2026", year: "November 2025" };
+
+// The chart's thirty days of November 2026, as the page's chart reads them: every country's clicks and impressions, and
+// Google Analytics' visits and conversions. The days before are October's; a year back has no days kept.
+const DAYS = Array.from({ length: 30 }, (_, at) => `2026-11-${String(at + 1).padStart(2, "0")}`);
+const point = (day: string, at: number, less = 0) => ({ day, clicks: 10 + (at % 7) - less, impressions: 300 - less * 20, visits: 20 + (at % 5) - less, conversions: at % 3 === 0 && less > 0 ? 0 : at % 3 });
+FIXTURES["insightsPages:pagesDays"] = (args: { against: string }) => ({
+  grain: "day",
+  points: DAYS.map((day, at) => point(day, at)),
+  against: args.against === "before" ? DAYS.map((day, at) => point(`2026-10-${day.slice(8)}`, at, 2)) : null,
+  searchFrom: null,
+  // A year back: no day of Search Console's, and Google Analytics' only as months, so the chart says so under it.
+  yearMissing: args.against === "year" ? "untracked" : null,
+  analyticsCoarse: args.against === "year",
+});
+
+/** Each figure's month: November 2026 against November 2025, every country's clicks and impressions. */
+const MONTHS = [
+  { key: "clicks", label: "Clicks", now: 385, then: 296, part: "keywords" },
+  { key: "impressions", label: "Impressions", now: 9_000, then: 7_120, part: "keywords" },
+  { key: "visits", label: "Visits", now: 660, then: 512, part: "analytics" },
+  { key: "conversions", label: "Conversions", now: 30, then: 21, part: "analytics" },
+] as const;
+const byPercent = (now: number, then: number) => Math.round(((now - then) / then) * 100);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu with Insights open on Pages, and the top bar.
+
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "bingWebmaster", "clarity", "hakkenTasks"]);
+
+/** The top bar names the section from the address: the board names it Insights, with its bulb, as the app does. */
+function useInsightsCrumb() {
+  useLayoutEffect(() => {
+    const crumb = document.querySelector<HTMLElement>('header [aria-label="Dashboard"]');
+    const bulb = document.getElementById("hk-bulb")?.firstElementChild;
+    if (!crumb || !bulb) return;
+    crumb.setAttribute("aria-label", "Insights");
+    crumb.querySelector("svg")?.replaceWith(bulb.cloneNode(true));
+    const words = crumb.querySelector(".truncate");
+    if (words) words.textContent = "Insights";
+  });
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  useInsightsCrumb();
+  const [open, setOpen] = useState(true);
+  const pages = `http://hakken.localhost:3000/app/insights/${SITE}/pages`;
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <span id="hk-bulb" hidden><Lightbulb className="w-[18px] h-[18px] opacity-80" /></span>
+          {/* Insights sits under Ask Hakken, as it does in the app: the menu's first two items, then Insights, then the rest. */}
+          <style>{".hk-menu{display:flex;flex-direction:column}.hk-menu>*:nth-child(n+3){order:2}.hk-menu>.hk-insights{order:1}"}</style>
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav className="hk-menu">
+                    <UserNavTree activeItem="Insights" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                    <div className="hk-insights">
+                      <NavItem icon={Lightbulb} label="Insights" isActive onClick={noop} hasChildren isOpen={open} onToggle={() => setOpen((was) => !was)}>
+                        <SubNavItem label="SEO Reports" href={`http://hakken.localhost:3000/app/insights/${SITE}/seo-report`} isActive={false} onClick={noop} />
+                        <SubNavItem label="Topical Maps" href={`http://hakken.localhost:3000/app/insights/${SITE}/topical-maps`} isActive={false} onClick={noop} />
+                        <SubNavItem label="Topics Compared" href={`http://hakken.localhost:3000/app/insights/${SITE}/topics`} isActive={false} onClick={noop} />
+                        <SubNavItem label="Pages" href={pages} isActive onClick={noop} />
+                      </NavItem>
+                    </div>
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <SeesStandIn section="insights" />
+                  {children}
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The top of /ai-agency/'s page as it's built: its header, its four boxes and its chart.
+
+function PageTop({ chart, opening = "before" }: { chart: (props: { against: "nothing" | "before" | "year"; onAgainst: (next: "nothing" | "before" | "year") => void }) => ReactNode; opening?: "nothing" | "before" | "year" }) {
+  const t = useTranslations("insights.pages.page");
+  const [against, setAgainst] = useState<"nothing" | "before" | "year">(opening);
+  const named = against === "nothing" ? null : NAMES[against];
+  const yearly = against === "year";
+  const dates = <DatesMenu value={{ period: "lastMonth" }} newest={NEWEST} custom={false} onChange={noop} />;
+  const pills = (
+    <div className="flex flex-wrap items-center gap-3">
+      <TagLabel>Service page</TagLabel>
+      <StatusLabel tone="success">{t("inGoogle")}</StatusLabel>
+      <span className="text-[12px] text-muted">{t("checked", { day: "14 December 2026" })}</span>
+    </div>
+  );
+  return (
+    <>
+      <DetailHeader
+        back={{ label: t("back"), href: `http://hakken.localhost:3000/app/insights/${SITE}/pages` }}
+        icon={<FileText className="h-6 w-6 text-brand" />}
+        title="/ai-agency/"
+        description={t("description", { title: "AI Agency London | Ronins", host: HOST })}
+        pills={pills}
+        action={dates}
+      />
+      <FigureRow columns={4}>
+        <Figure
+          emphasis
+          label={t("figures.clicks")}
+          value="352"
+          detail={named === null ? t("figures.fromImpressions", { impressions: "8,240" }) : yearly ? <AgainstLine now={385} then={296} named={named} everyCountry /> : <AgainstLine now={352} then={301} named={named} />}
+          href={PART_HREF("keywords")}
+        />
+        <Figure label={t("figures.conversions")} value="30" detail={named === null ? t("figures.fromVisits", { visits: 660 }) : <AgainstLine now={30} then={yearly ? 21 : 24} named={named} />} href={PART_HREF("analytics")} />
+        <Figure label={t("figures.scrolled")} value="46%" detail={named === null ? t("figures.wholeWebsite", { share: "41%" }) : <AgainstLine now={46} then={yearly ? null : 44} named={named} points />} href={PART_HREF("clarity")} />
+        <Figure label={t("figures.cited")} value="2" detail={named === null ? undefined : <AgainstLine now={2} then={yearly ? null : 1} named={named} />} href={PART_HREF("answers")} />
+      </FigureRow>
+      {chart({ against, onAgainst: setAgainst })}
+    </>
+  );
+}
+
+const Chart = ({ against, onAgainst }: { against: "nothing" | "before" | "year"; onAgainst: (next: "nothing" | "before" | "year") => void }) => (
+  <PagesChart siteId={SITE} period="lastMonth" keys={["/ai-agency"]} sections={ALL_ON} host={HOST} names={NAMES} against={against} onAgainst={onAgainst} exportName="ronins.co.uk-ai-agency-days" dimWhileLoading />
+);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 1: four boxes down the right of the chart, as the SEO Report's summary has them. Each is November 2026's total,
+// set against November 2025's, and opens the part of the page behind it, as the boxes above do.
+
+function MonthBoxes() {
+  const tc = useTranslations("insights.pages.chart");
+  const tf = useTranslations("googleAnalytics.figures");
+  return (
+    <FigureRow columns={1}>
+      {MONTHS.map((month) => {
+        const by = byPercent(month.now, month.then);
+        return (
+          <Figure
+            key={month.key}
+            label={tc("line", { measure: month.label, dates: NAMES.now })}
+            value={fmt(month.now)}
+            detail={<ChangeLine by={by}>{tf(by > 0 ? "onBeforeUp" : "onBeforeDown", { change: `${Math.abs(by)}%`, before: NAMES.year })}</ChangeLine>}
+            href={PART_HREF(month.part)}
+          />
+        );
+      })}
+    </FigureRow>
+  );
+}
+
+function BesidePage() {
+  return (
+    <Shell>
+      <PageTop chart={(props) => (
+        // The chart and a column of the boxes' width beside it (the drawing kit's stylesheet has no such grid of its own).
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 260px", gap: 24, alignItems: "start" }}>
+          <Chart {...props} />
+          <MonthBoxes />
+        </div>
+      )} />
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 2: a chart of its own under the page's chart. Each figure is a bar for November 2026 and a mark for November 2025,
+// on its own scale, with both totals beside it, as Microsoft Clarity's part of the same page draws its bars.
+
+function MonthBars() {
+  const rows: AgainstRow[] = MONTHS.map((month) => ({
+    key: month.key,
+    label: month.label,
+    now: month.now,
+    usual: month.then,
+    nowWord: fmt(month.now),
+    usualWord: fmt(month.then),
+    moved: <Change by={byPercent(month.now, month.then)} format={(value) => `${value}%`} />,
+    readout: [
+      { value: fmt(month.now), label: NAMES.now },
+      { value: fmt(month.then), label: NAMES.year },
+    ],
+  }));
+  return (
+    <ChartCard title={`${NAMES.now} against ${NAMES.year}`} hint="Each row has its own scale. Point at a row to see both totals." enoughData>
+      <AgainstBars nowKey={NAMES.now} usualKey={NAMES.year} rows={rows} namesLeft />
+    </ChartCard>
+  );
+}
+
+function UnderPage() {
+  return (
+    <Shell>
+      <PageTop chart={(props) => (
+        <>
+          <Chart {...props} />
+          <MonthBars />
+        </>
+      )} />
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Way 3 (Anthony, 16 December 2026: a vertical bar a month, the month in view and the month it's compared with
+// highlighted, then "13 bars", then "remove the compare figures off these charts i think if we are doing the vertical bar
+// charts thing", then "draw it first please", then on the board "can this go back further 16 months"). Sixteen months,
+// August 2025 to November 2026, straight under the boxes, as far as Search Console keeps a page's months:
+// both Novembers in the figure's colour, the other months in grey, as bright as every chart's bars. Show picks one figure. The page's chart and
+// Google Analytics' chart lose Compare with, so the boxes above say what each number means.
+
+/** The sixteen months, oldest first: the last whole month and the fifteen before it. */
+const SIXTEEN = ["2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+const IN_FULL = new Set(["2025-11", "2026-11"]);
+type MonthMeasure = "clicks" | "impressions" | "visits" | "conversions";
+/**
+ * Google keeps 16 months of Search Console back from the newest day, so on 16 December 2026 it starts in mid-August 2025:
+ * August isn't whole, and Search Console keeps whole months only (`pageMonthsWanted`). Its bar is left empty.
+ */
+const CUT_BY_GOOGLE = "August 2025";
+const MONTH_FIGURES: Record<MonthMeasure, { colour: string; analytics: boolean; values: Array<number | null> }> = {
+  clicks: { colour: CHART_SERIES_ORANGE, analytics: false, values: [null, 262, 281, 296, 240, 268, 281, 305, 290, 322, 310, 298, 276, 334, 352, 385] },
+  impressions: { colour: CHART_SERIES_VIOLET, analytics: false, values: [null, 6_650, 6_980, 7_120, 6_400, 6_900, 7_050, 7_600, 7_300, 8_100, 7_900, 7_700, 7_200, 8_300, 8_600, 9_000] },
+  visits: { colour: CHART_SERIES_BLUE, analytics: true, values: [455, 470, 498, 512, 430, 470, 480, 525, 505, 560, 540, 520, 490, 590, 610, 660] },
+  conversions: { colour: CHART_SERIES_TEAL, analytics: true, values: [17, 18, 20, 21, 15, 18, 19, 22, 20, 24, 23, 22, 19, 26, 27, 30] },
+};
+
+function SixteenMonths() {
+  const tc = useTranslations("insights.pages.chart");
+  const [measure, setMeasure] = useState<MonthMeasure>("clicks");
+  const figures = MONTH_FIGURES[measure];
+  const name = tc(measure);
+  const rows = SIXTEEN.map((month, at) => monthRow(month, { [measure]: figures.values[at] }));
+  const now = figures.values[SIXTEEN.indexOf("2026-11")] ?? 0;
+  const then = figures.values[SIXTEEN.indexOf("2025-11")] ?? 0;
+  const by = byPercent(now, then);
+  const hint = [
+    `${NAMES.now} had ${fmt(now)} ${name.toLowerCase()}, ${by >= 0 ? "up" : "down"} ${Math.abs(by)}% on ${fmt(then)} in ${NAMES.year}. The other months are grey.`,
+    // Said for the figure shown alone: the chart above already says where all four come from.
+    figures.analytics ? `${name} come from Google Analytics.` : `${name} come from Search Console, in every country. Google keeps a page's ${name.toLowerCase()} for 16 months, so it doesn't have all of ${CUT_BY_GOOGLE}.`,
+  ].join(" ");
+  return (
+    <SiteChartCard
+      title={tc("title", { measures: name, step: "month" })}
+      hint={hint}
+      exportName="ronins.co.uk-ai-agency-months"
+      csv={() => toCsv(["month", name], rows.map((row) => [String(row.month), row[measure] as number | null]))}
+      enoughData
+      dates="August 2025 to November 2026 · Monthly"
+      controls={<ExplorerToolbar controls={[{ kind: "select", key: "show", label: tc("show"), value: measure, options: (Object.keys(MONTH_FIGURES) as MonthMeasure[]).map((key) => ({ value: key, label: tc(key) })), onChange: (next) => setMeasure(next as MonthMeasure) }]} />}
+    >
+      <SiteBarChart data={rows} height={260} keyless series={[{ key: measure, name, colour: CHART_SERIES_SLATE }]} highlight={{ colour: figures.colour, rows: (row) => IN_FULL.has(String(row.month)) }} />
+    </SiteChartCard>
+  );
+}
+
+// Google Analytics' Visitors each day for /ai-agency/ in November 2026, as its own page screen draws it: stand-in visits
+// by channel, and the conversions that came from them.
+const CHANNELS = ["Organic Search", "Direct", "AI assistants", "Referral"];
+FIXTURES["googleAnalyticsConnect:googleAnalyticsStatus"] = { host: HOST, connection: { newestDay: NEWEST, status: "READY" } };
+FIXTURES["searchConsoleCountries:searchConsoleCountryChoices"] = { ready: [] };
+FIXTURES["googleAnalyticsEventNames:analyticsEventNames"] = {};
+FIXTURES["googleAnalyticsPageChannels:analyticsPageChannelExplorer"] = {
+  events: ["generate_lead"],
+  channels: CHANNELS,
+  now: DAYS.map((day, at) => ({ day, lastDay: day, rows: CHANNELS.map((channel, which) => ({ channel, visits: [(at * 3) % 4, at % 3 === 0 ? 1 : 0, at % 9 === 4 ? 1 : 0, at % 11 === 6 ? 1 : 0][which], counts: [which === 0 && at % 10 === 3 ? 1 : 0] })) })),
+  before: [],
+  year: [],
+  yearHeld: false,
+  from: "2026-11-01",
+  to: "2026-11-30",
+  heldFrom: "2024-12-01",
+  everyDevice: false,
+};
+
+/** Both day charts drawn with no Compare with: the board takes the menu off, as the build would. */
+const NO_COMPARE = '.hk-no-compare [data-part="filter"][data-part-label="Compare with"]{display:none}';
+
+function MonthsPage() {
+  const menu = useTranslations("sidebar");
+  return (
+    <Shell>
+      <style>{NO_COMPARE}</style>
+      <div className="hk-no-compare flex flex-col gap-6">
+        {/* Straight under the boxes, over the page's chart (Anthony, on the board: "lets move this straight under the hero boxes"). */}
+        <PageTop opening="nothing" chart={(props) => (
+          <>
+            <SixteenMonths />
+            <Chart {...props} />
+          </>
+        )} />
+        <PagePart name={menu("googleAnalytics")} id="analytics">
+          <ConversionExplorerCard page="/ai-agency/" opening="visits" compare={{ value: "none", onChange: noop }} />
+        </PagePart>
+      </div>
+    </Shell>
+  );
+}
+
+const VIEWS: Record<string, () => ReactNode> = {
+  months: () => <MonthsPage />,
+  beside: () => <BesidePage />,
+  under: () => <UnderPage />,
+};
+
+function mount(element: HTMLElement, view = "beside") {
+  const root = createRoot(element);
+  root.render((VIEWS[view] ?? VIEWS.beside)());
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

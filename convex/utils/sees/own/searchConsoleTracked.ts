@@ -30,7 +30,7 @@ export function trackedFindings(kind: "keywords" | "pages") {
     const tracked = isRow(summary.trackedList) ? summary.trackedList : null;
     const rows = isNumber(summary.rows) ? summary.rows : 0;
     if (!tracked || rows === 0) return found;
-    const nameOf = (row: Row) => (kind === "pages" ? pageName(row, names) : String(row.key ?? ""));
+    const nameOf = (row: Row) => (kind === "pages" ? pageName(row) : String(row.key ?? ""));
     const unit = kind === "keywords" ? "searches" : "pages";
     const all = text(names, "allTracked", kind === "keywords" ? "Your tracked keywords" : "Your tracked pages");
     const clicks = isNumber(summary.clicks) ? summary.clicks : 0;

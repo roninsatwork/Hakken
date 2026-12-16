@@ -5,8 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { periodSpan, sameDatesYearBefore, spanBefore, ukDay, type CalendarPeriod } from "@/convex/utils/calendarPeriods";
 import { useSpanName } from "@/src/hooks/useSpanName";
-import { ChangeLine } from "@/src/ui/components/screens/Change";
-import { formatNumber } from "../../../sites/_components/siteFormat";
 import { useSiteParam } from "../../../sites/_components/useSiteParam";
 
 /**
@@ -89,33 +87,6 @@ export function useDayWithYear(): (day: string) => string {
   const locale = useLocale();
   const tag = locale.startsWith("en") ? "en-GB" : locale;
   return (day) => new Date(`${day}T12:00:00Z`).toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-}
-
-/**
- * A figure box's line when the page compares (Anthony, 15 December 2026): the move on the dates compared with, as
- * Google Analytics' boxes say it (up 8% on November 2025), in points for a share. "Nothing to compare with yet" where
- * nothing is kept for those dates.
- */
-export function AgainstLine({ now, then, named, points = false, everyCountry = false }: {
-  now: number | null;
-  then: number | null;
-  named: string;
-  points?: boolean;
-  /**
-   * The move is every country's, where the box shows the home country's: Search Console's clicks last year are kept
-   * only for every country (Anthony, 15 December 2026), so the line says so rather than set two counts side by side.
-   */
-  everyCountry?: boolean;
-}) {
-  const tf = useTranslations("googleAnalytics.figures");
-  const t = useTranslations("insights.pages.page");
-  if (now === null || then === null || (!points && then === 0 && now !== 0)) return <span className="text-[12px] text-muted">{tf("nothingBefore")}</span>;
-  const by = points ? Math.round(now - then) : then === 0 ? 0 : Math.round(((now - then) / then) * 100);
-  const change = `${formatNumber(Math.abs(by))}%`;
-  if (everyCountry) return <ChangeLine by={by}>{t(by === 0 ? "everyCountrySame" : by > 0 ? "everyCountryUp" : "everyCountryDown", { change, then: named })}</ChangeLine>;
-  if (by === 0) return <ChangeLine by={0}>{tf("onBeforeSame", { before: named })}</ChangeLine>;
-  if (points) return <ChangeLine by={by}>{t(by > 0 ? "pointsUp" : "pointsDown", { count: Math.abs(by), then: named })}</ChangeLine>;
-  return <ChangeLine by={by}>{tf(by > 0 ? "onBeforeUp" : "onBeforeDown", { change, before: named })}</ChangeLine>;
 }
 
 /** A share of visits, to one place: "46.3%". */

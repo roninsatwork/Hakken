@@ -44,15 +44,15 @@ type Sums = { visits: number; conversions: number };
  * and Channels what counts, Lines what each line is, Against what to set it beside. Its title says what Show and
  * Lines set ("is the component name correct"; "fix it").
  */
-export function ConversionExplorerCard({ page, opening = "conversions", compare }: {
+export function ConversionExplorerCard({ page, opening = "conversions", noCompare = false }: {
   page: string;
   opening?: Measure;
   /**
-   * Compare with, held by the screen the card sits on: Insights → Pages → a page, where one choice sets this chart, the
-   * page's own chart and its figure boxes together (Anthony, 15 December 2026, the page "riddled with inconsistencies":
-   * two Compare with menus that didn't agree). Left out, the card keeps its own, as on Google Analytics' page screen.
+   * No Compare with: Insights → Pages → a page, whose months set the page against last year (Anthony, 16 December 2026:
+   * "we should remove the compare figures off these charts"). Left out, the card has its own, as on Google Analytics'
+   * page screen.
    */
-  compare?: { value: Against; onChange: (next: Against) => void };
+  noCompare?: boolean;
 }) {
   const t = useTranslations("googleAnalytics.conversionExplorer");
   const tp = useTranslations("searchConsole.chart");
@@ -70,9 +70,7 @@ export function ConversionExplorerCard({ page, opening = "conversions", compare 
   const [kinds, setKinds] = useState<string[] | null>(null);
   const [channels, setChannels] = useState<string[] | null>(null);
   const [lines, setLines] = useState<LinesBy>("channel");
-  const [ownAgainst, setOwnAgainst] = useState<Against>("none");
-  const chosenAgainst = compare?.value ?? ownAgainst;
-  const setAgainst = compare?.onChange ?? setOwnAgainst;
+  const [chosenAgainst, setAgainst] = useState<Against>("none");
 
   const events = answer?.events ?? [];
   const every = answer?.channels ?? [];
@@ -84,7 +82,7 @@ export function ConversionExplorerCard({ page, opening = "conversions", compare 
   // The same dates last year on every period (Anthony, 15 December 2026: "if a chart has a comparison it needs the same
   // period last year"), drawn when Google Analytics keeps them at the chart's step: for every page on Last 12 months,
   // and on the rest for the pages tracked in Search Console once their year is in.
-  const against: Against = chosenAgainst;
+  const against: Against = noCompare ? "none" : chosenAgainst;
   const now = bucketsOf(answer?.now ?? [], step, events.length);
   const before = bucketsOf(answer?.before ?? [], step, events.length);
   const year = bucketsOf(answer?.year ?? [], step, events.length);
@@ -206,7 +204,7 @@ export function ConversionExplorerCard({ page, opening = "conversions", compare 
         { kind: "ticks", key: "conversions", label: t("conversions"), everyWord: t("everyConversion"), choices: events.map((kind) => ({ key: kind, label: eventName(kind) })), ticked: pickedKinds, onChange: setKinds },
         { kind: "ticks", key: "channels", label: t("channels"), everyWord: t("everyChannel"), choices: every.map((channel) => ({ key: channel, label: channel })), ticked: pickedChannels, onChange: setChannels },
         { kind: "select", key: "lines", label: t("lines"), value: lines, options: LINES.map((one) => ({ value: one, label: t(`linesBy.${one}`) })), onChange: (value) => setLines(value as LinesBy) },
-        { kind: "select", key: "against", label: t("against"), value: against, options: AGAINST.map((one) => ({ value: one, label: (one === "before" ? beforeWords : one === "year" ? yearWords : null) ?? t(`againstChoice.${one}`) })), onChange: (value) => setAgainst(value as Against) },
+        ...(noCompare ? [] : [{ kind: "select" as const, key: "against", label: t("against"), value: against, options: AGAINST.map((one) => ({ value: one, label: (one === "before" ? beforeWords : one === "year" ? yearWords : null) ?? t(`againstChoice.${one}`) })), onChange: (value: string) => setAgainst(value as Against) }]),
       ]}
       nothingTicked={unticked ? t("nothingTicked", { what: unticked }) : null}
       data={data}

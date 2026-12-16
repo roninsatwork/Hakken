@@ -1,0 +1,496 @@
+// Insights → Cannibalisation (renamed from Keyword cannibalisation, Anthony, 16 December 2026: "Can we call this Cannibalisation"; Anthony, 16 December 2026: "ok can we draw the new Keywrod Cannabiliastion pages in
+// teh insights section please"). A wireframe: nothing here is built. Agreed in principle the same day, in talk:
+// - It moves from Search Console into Insights and joins more sources. Its rows are pairs of pages, not keywords.
+// - A pair answers: is it hurting (swaps, page one, a tracked website above both), each page's figures (clicks, visits,
+//   conversions as one vote only, scroll depth, AI citations, the topical map) and what each page says.
+// - Which page should win is advice, so the page shows the figures and the eye makes the call (12 December rule).
+// - Insights reads what the sections saved. Search Console would first keep each keyword's pages day by day.
+// ronins.co.uk and its page addresses are real. Every figure, and every other website, is a stand-in.
+import "./opening";
+import { useLayoutEffect, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { Lightbulb, Split, TextSearch } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { NavItem, SubNavItem } from "@/src/ui/components/layout/SidebarNavigation";
+import Header from "@/src/ui/components/layout/Header";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
+import { FactsList } from "@/src/ui/components/screens/FactsList";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
+import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
+
+const noop = () => {};
+const HOST = "ronins.co.uk";
+/** The newest day the sections hold. The Dates menu opens on Last month, November 2026. */
+const NEWEST = "2026-12-14";
+const DAYS = Array.from({ length: 30 }, (_, at) => `2026-11-${String(at + 1).padStart(2, "0")}`);
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const NARROW = "w-px whitespace-nowrap";
+const NAME_COLUMN = "w-full max-w-0 min-w-[160px]";
+const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
+const mono = (value: string | number) => <span className="font-mono text-[12px]">{typeof value === "number" ? fmt(value) : value}</span>;
+const go = (board: string) => () => { window.location.href = board; };
+/** A page address opens its own page in Insights → Pages, which is built: in the app, not on this canvas. */
+const PAGE_HREF = (page: string) => `http://hakken.localhost:3000/app/insights/gs7g0b3vjns0phy66wh3stq0rs8evz8p/pages/page?key=${encodeURIComponent(page.replace(/\/$/, ""))}`;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the app's menu with Insights open on its new Cannibalisation item, and the top bar.
+
+const MENU_SHOWN = new Set<string>(["visibility", "generativeSearch", "searchConsole", "googleAnalytics", "bingWebmaster", "clarity", "hakkenTasks"]);
+
+/** The top bar names the section from the address: the board names it Insights, with its bulb, as the build would. */
+function useInsightsCrumb() {
+  useLayoutEffect(() => {
+    const crumb = document.querySelector<HTMLElement>('header [aria-label="Dashboard"]');
+    const bulb = document.getElementById("hk-bulb")?.firstElementChild;
+    if (!crumb || !bulb) return;
+    crumb.setAttribute("aria-label", "Insights");
+    crumb.querySelector("svg")?.replaceWith(bulb.cloneNode(true));
+    const words = crumb.querySelector(".truncate");
+    if (words) words.textContent = "Insights";
+  });
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  useInsightsCrumb();
+  const [open, setOpen] = useState(true);
+  return (
+    <ToastProvider>
+      <UIProvider>
+        <div className="dark">
+          <span id="hk-bulb" hidden><Lightbulb className="w-[18px] h-[18px] opacity-80" /></span>
+          {/* Insights sits under Ask Hakken, as it does in the app: the menu's first two items, then Insights, then the rest. */}
+          <style>{".hk-menu{display:flex;flex-direction:column}.hk-menu>*:nth-child(n+3){order:2}.hk-menu>.hk-insights{order:1}"}</style>
+          <div className="flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+            <aside className="w-[240px] shrink-0 bg-sidebar border-r border-border-dim/50 flex flex-col shadow-2xl">
+              <div className="flex-1 flex flex-col pt-6 pb-8 px-4 gap-6">
+                <section>
+                  <div className="mb-3 px-3"><span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">Main navigation</span></div>
+                  <nav className="hk-menu">
+                    <UserNavTree activeItem="Insights" setActiveItem={noop} openSections={{ sites: false }} toggleSection={noop} isSuperAdmin={false} hasCapability={(key) => MENU_SHOWN.has(key)} user={undefined} />
+                    <div className="hk-insights">
+                      <NavItem icon={Lightbulb} label="Insights" isActive onClick={noop} hasChildren isOpen={open} onToggle={() => setOpen((was) => !was)}>
+                        <SubNavItem label="SEO Reports" href="Pairs.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Topical Maps" href="Pairs.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Topics Compared" href="Pairs.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Pages" href="Pairs.dc.html" isActive={false} onClick={noop} />
+                        <SubNavItem label="Cannibalisation" href="Pairs.dc.html" isActive onClick={noop} />
+                      </NavItem>
+                    </div>
+                  </nav>
+                </section>
+              </div>
+            </aside>
+            <div className="flex flex-col flex-1 w-full min-w-0 p-8">
+              <OpeningPeriodContext.Provider value={openingPeriod("2026-09-21", ukDay())}>
+                <Header />
+                <div className="flex flex-col gap-6 pb-8">
+                  <SeesStandIn section="insights" />
+                  {children}
+                </div>
+              </OpeningPeriodContext.Provider>
+            </div>
+          </div>
+        </div>
+      </UIProvider>
+    </ToastProvider>
+  );
+}
+
+/** The Dates menu every section's page carries, on Last month. */
+function Dates() {
+  const [choice, setChoice] = useState<Parameters<typeof DatesMenu>[0]["value"]>({ period: "lastMonth" });
+  return <DatesMenu value={choice} newest={NEWEST} onChange={(next: typeof choice) => setChoice(next)} />;
+}
+
+/** A part of a page: its name over what it holds, with an id a figure box can open. */
+const Part = ({ name, id, children }: { name: string; id?: string; children: ReactNode }) => (
+  <section id={id} className="flex scroll-mt-6 flex-col gap-3">
+    <SectionLabel>{name}</SectionLabel>
+    {children}
+  </section>
+);
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 1: Cannibalisation. A row for each pair of pages Google showed for the same keywords, on Search
+// Console's rule: each page took at least 1 in 10 of a keyword's impressions, the home page and searches for the
+// website's name left out. A row opens the pair's own page.
+
+type Pair = { id: string; first: string; second: string; keywords: number; swaps: number; impressions: number; clicks: number; position: number; pageOne: boolean };
+const PAIRS: Pair[] = [
+  { id: "london", first: "/web-design-london/", second: "/custom-web-design-agency/", keywords: 12, swaps: 9, impressions: 13210, clicks: 40, position: 18.4, pageOne: true },
+  { id: "apps", first: "/mobile-app-developers/", second: "/app-developers-london/", keywords: 14, swaps: 5, impressions: 6880, clicks: 52, position: 11.8, pageOne: true },
+  { id: "ai", first: "/ai-agency/", second: "/ai-consultancy/", keywords: 9, swaps: 3, impressions: 3410, clicks: 6, position: 18.2, pageOne: false },
+  { id: "venture", first: "/venture-studio/", second: "/mvp-development/", keywords: 7, swaps: 2, impressions: 1960, clicks: 4, position: 21.5, pageOne: false },
+  { id: "cost", first: "/blog/how-much-does-an-app-cost/", second: "/app-development-costs/", keywords: 3, swaps: 2, impressions: 1420, clicks: 9, position: 9.6, pageOne: true },
+  { id: "shop", first: "/web-design-london/", second: "/ecommerce-website-design/", keywords: 6, swaps: 0, impressions: 2340, clicks: 3, position: 31.0, pageOne: false },
+  { id: "seo", first: "/seo-services/", second: "/seo-agency-london/", keywords: 5, swaps: 1, impressions: 1120, clicks: 2, position: 27.4, pageOne: false },
+  { id: "flutter", first: "/app-developers-london/", second: "/flutter-app-development/", keywords: 4, swaps: 1, impressions: 880, clicks: 1, position: 15.3, pageOne: false },
+  { id: "wordpress", first: "/custom-web-design-agency/", second: "/wordpress-web-design/", keywords: 3, swaps: 0, impressions: 610, clicks: 0, position: 38.9, pageOne: false },
+];
+const pairName = (pair: Pair) => `${pair.first} and ${pair.second}`;
+const SWAPPED = [{ key: "swapped", label: "Swapped" }, { key: "never", label: "Never swapped" }];
+const PAGE_ONE = [{ key: "one", label: "On page one" }, { key: "past", label: "Past page one" }];
+
+type PairKey = "pair" | "keywords" | "swaps" | "impressions" | "clicks" | "position";
+const PAIR_SORTS: SiteSortColumns<Pair, PairKey> = {
+  pair: { value: (row) => pairName(row), first: "asc" },
+  keywords: { value: (row) => row.keywords, first: "desc" },
+  swaps: { value: (row) => row.swaps, first: "desc" },
+  impressions: { value: (row) => row.impressions, first: "desc" },
+  clicks: { value: (row) => row.clicks, first: "desc" },
+  position: { value: (row) => row.position, first: "asc" },
+};
+
+function PairsPage() {
+  const [search, setSearch, term] = useSiteSearch();
+  const [swapped, setSwapped] = useState<string[]>(SWAPPED.map((choice) => choice.key));
+  const [pageOne, setPageOne] = useState<string[]>(PAGE_ONE.map((choice) => choice.key));
+  const matches = wordStartMatcher(term.toLowerCase());
+  const kept = PAIRS.filter((row) => (!matches || matches(row.first) || matches(row.second)) && swapped.includes(row.swaps > 0 ? "swapped" : "never") && pageOne.includes(row.pageOne ? "one" : "past"));
+  const { rows, tableSort } = useSiteSortedList(kept, PAIR_SORTS, { opening: "impressions", name: pairName });
+  const pages = useSitePager(rows);
+  const sum = (field: "keywords" | "swaps" | "impressions" | "clicks") => PAIRS.reduce((all, row) => all + row[field], 0);
+  return (
+    <Shell>
+      <PageHeader
+        icon={<Split className="h-6 w-6 text-brand" />}
+        title="Cannibalisation"
+        description={`Pairs of pages on ${HOST} that Google showed for the same keywords. Your home page and searches for your name are left out.`}
+        action={<Dates />}
+        divider
+      />
+      <FigureRow>
+        <Figure emphasis label="Pairs of pages" value={fmt(PAIRS.length)} detail="Shown for the same keywords" href="#pairs" />
+        <Figure label="Keywords they share" value={fmt(sum("keywords"))} detail="Across every pair" href="#pairs" />
+        <Figure label="Days Google swapped pages" value={fmt(sum("swaps"))} detail="Added up across every pair" href="#pairs" />
+        <Figure label="Clicks they got" value={fmt(sum("clicks"))} detail={`From ${fmt(sum("impressions"))} impressions`} href="#pairs" />
+      </FigureRow>
+      <div id="pairs" className="scroll-mt-6">
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          onRowClick={go("Pair.dc.html")}
+          search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
+          filters={
+            <div className="flex flex-wrap items-center gap-3">
+              <TickSelect label="Swaps" choices={SWAPPED} ticked={swapped} onChange={setSwapped} everyWord="Every pair" />
+              <TickSelect label="Google" choices={PAGE_ONE} ticked={pageOne} onChange={setPageOne} everyWord="Every pair" />
+            </div>
+          }
+          cardHeader={<TableBar footer={pages.footer} noun="pairs" title="Pairs of pages" />}
+          empty={{ icon: <Split className="h-8 w-8 text-muted/30" />, label: "No pair matches that search." }}
+          footer={pages.footer}
+          sort={tableSort}
+          columns={[
+            { key: "pair", header: "Pages", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href="Pair.dc.html" cut className="text-[12px] text-info" hover={pairName(row)}>{pairName(row)}</RecordLinkCell> },
+            { key: "keywords", header: head("Keywords", "Keywords Google showed both pages for, each page getting at least 1 in 10 of its impressions"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.keywords) },
+            { key: "swaps", header: head("Swaps", "Days Google swapped which page it showed most, for the keywords they share added together"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.swaps) },
+            { key: "impressions", header: head("Impressions", "Times Google showed either page for the keywords they share"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.impressions) },
+            { key: "clicks", header: head("Clicks", "Clicks either page got from the keywords they share"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.clicks) },
+            { key: "position", header: head("Position", "Average position in Google for the keywords they share"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position.toFixed(1)) },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 2: a pair's own page, drawn for /web-design-london/ and /custom-web-design-agency/. Whether it hurts, each
+// page's figures from every section, what each page says, and the keywords they share as the page's one table.
+
+const PAIR = PAIRS[0];
+const FIRST_COLOUR = CHART_SERIES_ORANGE;
+const SECOND_COLOUR = CHART_SERIES_BLUE;
+
+/** Swap days in November: the days Google showed the second page more than the first. */
+const SWAP_DAYS = new Set([4, 5, 11, 12, 13, 19, 24, 25, 26]);
+
+/** Each page's impressions and position each day, for the keywords given, crossing on the swap days. */
+function pairDays(share: number, swaps: ReadonlySet<number>) {
+  return DAYS.map((day, at) => {
+    const weekday = new Date(`${day}T12:00:00Z`).getUTCDay();
+    const quiet = weekday === 0 || weekday === 6 ? 0.6 : 1;
+    const swapped = swaps.has(at + 1);
+    const wave = 1 + 0.18 * Math.sin(at / 2.7);
+    const first = Math.round(share * 330 * quiet * wave * (swapped ? 0.55 : 1));
+    const second = Math.round(share * 170 * quiet * (2 - wave) * (swapped ? 1.9 : 1));
+    return { day, first, second, firstPosition: swapped ? 24 + (at % 3) : 15 + (at % 4), secondPosition: swapped ? 14 + (at % 3) : 26 + (at % 5) };
+  });
+}
+
+type Show = "impressions" | "position";
+
+/** Which of the two pages Google showed each day: a line a page, its impressions or its position, as Search Console draws one keyword. */
+function WhichPageChart({ title, lead, share, swaps, exportName }: { title: string; lead: string; share: number; swaps: ReadonlySet<number>; exportName: string }) {
+  const [show, setShow] = useState<Show>("impressions");
+  const days = pairDays(share, swaps);
+  const line = (key: "first" | "second", page: string, colour: string): DaysLine => {
+    const impressions = days.map((day) => ({ day: day.day, value: day[key] }));
+    const position = key === "first" ? "firstPosition" : "secondPosition";
+    return show === "impressions"
+      ? { key, name: page, colour, points: impressions }
+      : { key, name: page, colour, points: days.map((day) => ({ day: day.day, value: day[position] * day[key] })), per: impressions, perScale: 1 };
+  };
+  return (
+    <DaysChart
+      title={title}
+      hint={`${lead} When the lines cross, Google swapped one page for the other. That happened on ${swaps.size} days in November.${show === "position" ? " Position 1 is the top of Google." : ""}`}
+      exportName={exportName}
+      csvDay="Day"
+      host={HOST}
+      step="day"
+      waiting={null}
+      controls={[
+        { kind: "select", key: "show", label: "Show", value: show, options: [{ value: "impressions", label: "Impressions" }, { value: "position", label: "Position" }], onChange: (next) => setShow(next as Show) },
+      ]}
+      nothingTicked={null}
+      lines={[line("first", PAIR.first, FIRST_COLOUR), line("second", PAIR.second, SECOND_COLOUR)]}
+      figure={show === "impressions" ? "Impressions" : "Position"}
+      plain={show === "impressions"}
+      format={show === "impressions" ? fmt : (value) => value.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+      empty="Google didn't show both pages in these dates."
+      height={300}
+    />
+  );
+}
+
+/** Each page's figures in November: the bar is /web-design-london/, the mark /custom-web-design-agency/. */
+const FIGURES: AgainstRow[] = [
+  { key: "clicks", label: "Clicks from Google", now: 31, usual: 10, nowWord: "31", usualWord: "10 for the other page", readout: [{ value: "31", label: PAIR.first }, { value: "10", label: PAIR.second }], note: "For the keywords they share, from Search Console." },
+  { key: "visits", label: "Visits", now: 48, usual: 14, nowWord: "48", usualWord: "14 for the other page", readout: [{ value: "48", label: PAIR.first }, { value: "14", label: PAIR.second }], note: "Visits that started on each page, from Google Analytics." },
+  { key: "conversions", label: "Conversions", now: 1, usual: 0, nowWord: "1", usualWord: "0, too few to tell", readout: [{ value: "1", label: PAIR.first }, { value: "0", label: PAIR.second }], note: "Too few conversions to tell the two pages apart." },
+  { key: "scrolled", label: "Scroll depth", now: 22, usual: 26, nowWord: "22%", usualWord: "26% for the other page", readout: [{ value: "22%", label: PAIR.first }, { value: "26%", label: PAIR.second }], note: "How far down people scrolled, on average, from Microsoft Clarity." },
+  { key: "cited", label: "Questions AI cited it for", now: 1, usual: 0, nowWord: "1", usualWord: "0 for the other page", readout: [{ value: "1", label: PAIR.first }, { value: "0", label: PAIR.second }], note: "Your tracked questions whose AI answers cited each page, from Generative Search. A question counts once, however often AI answered it." },
+];
+
+/** What each page says, from its last read: its words, and the links to it from your other pages. */
+const SAYS = [
+  { page: PAIR.first, facts: [
+    { label: "Title", value: "Web Design London | Ronins" },
+    { label: "Main heading", value: "Web design in London" },
+    { label: "Words on the page", value: <span className="font-mono">1,240</span> },
+    { label: "In your topical map", value: "The page for Web design in London" },
+    { label: "Links from your other pages", value: <span className="font-mono">18</span> },
+    { label: "Words those links use most", value: "web design london, web design" },
+  ] },
+  { page: PAIR.second, facts: [
+    { label: "Title", value: "Custom Web Design Agency | Ronins" },
+    { label: "Main heading", value: "A custom web design agency" },
+    { label: "Words on the page", value: <span className="font-mono">860</span> },
+    { label: "In your topical map", value: "Not in it" },
+    { label: "Links from your other pages", value: <span className="font-mono">4</span> },
+    { label: "Words those links use most", value: "web design agency" },
+  ] },
+];
+
+type Shared = { id: string; keyword: string; impressions: number; clicks: number; swaps: number; position: number; most: string };
+const SHARED: Shared[] = [
+  ["web design london", 3120, 14, 2, 8.7, PAIR.first], ["web design agency london", 1840, 6, 4, 9.4, PAIR.first],
+  ["web design agency", 1660, 0, 3, 41.8, PAIR.second], ["website design london", 1210, 5, 1, 17.9, PAIR.first],
+  ["custom web design", 980, 3, 2, 22.4, PAIR.second], ["web designers london", 940, 4, 0, 19.3, PAIR.first],
+  ["london web design company", 720, 2, 1, 21.0, PAIR.first], ["bespoke web design", 690, 1, 2, 26.7, PAIR.second],
+  ["web design company london", 610, 2, 0, 18.8, PAIR.first], ["custom website design agency", 540, 1, 1, 24.1, PAIR.second],
+  ["web design studio london", 480, 1, 0, 23.5, PAIR.first], ["web development london", 420, 1, 0, 28.6, PAIR.first],
+].map(([keyword, impressions, clicks, swaps, position, most], at) => ({ id: `k${at}`, keyword: keyword as string, impressions: impressions as number, clicks: clicks as number, swaps: swaps as number, position: position as number, most: most as string }));
+type SharedKey = "keyword" | "impressions" | "clicks" | "swaps" | "position" | "most";
+const SHARED_SORTS: SiteSortColumns<Shared, SharedKey> = {
+  keyword: { value: (row) => row.keyword, first: "asc" },
+  impressions: { value: (row) => row.impressions, first: "desc" },
+  clicks: { value: (row) => row.clicks, first: "desc" },
+  swaps: { value: (row) => row.swaps, first: "desc" },
+  position: { value: (row) => row.position, first: "asc" },
+  most: { value: (row) => row.most, first: "asc" },
+};
+const MOST = [{ key: PAIR.first, label: PAIR.first }, { key: PAIR.second, label: PAIR.second }];
+
+function PairPage() {
+  const [search, setSearch, term] = useSiteSearch();
+  const [most, setMost] = useState<string[]>(MOST.map((choice) => choice.key));
+  const [ticked, setTicked] = useState<string[]>([]);
+  const matches = wordStartMatcher(term.toLowerCase());
+  const kept = SHARED.filter((row) => (!matches || matches(row.keyword)) && most.includes(row.most));
+  const { rows, tableSort } = useSiteSortedList(kept, SHARED_SORTS, { opening: "impressions", name: (row) => row.keyword });
+  const pages = useSitePager(rows);
+    const tick = (id: string) => setTicked((was) => (was.includes(id) ? was.filter((one) => one !== id) : [...was, id]));
+  const tickedShare = ticked.length === 0 ? 1 : SHARED.filter((row) => ticked.includes(row.id)).reduce((all, row) => all + row.impressions, 0) / PAIR.impressions;
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: "Cannibalisation", href: "Pairs.dc.html" }}
+        icon={<Split className="h-6 w-6 text-brand" />}
+        title={pairName(PAIR)}
+        description={`Two pages on ${HOST} that Google showed for the same ${PAIR.keywords} keywords in November.`}
+        action={<Dates />}
+      />
+      <FigureRow>
+        <Figure emphasis label="Keywords they share" value={fmt(PAIR.keywords)} detail="Google showed both for each" href="#keywords" />
+        <Figure label="Days Google swapped them" value={fmt(SWAP_DAYS.size)} detail="Out of 30 days in November" href="#google" />
+        <Figure label="Keywords on page one" value={fmt(SHARED.filter((row) => row.position <= 10).length)} detail="Either page in Google's top 10" href="#keywords" />
+        <Figure label="A tracked website above both" value={fmt(6)} detail="Keywords, from Visibility" href="#keywords" />
+      </FigureRow>
+      <Part name="Which page Google showed" id="google">
+        <WhichPageChart
+          title="Which page Google showed each day"
+          lead={ticked.length === 0 ? "Every keyword the two pages share, added together. Tick keywords in the table to draw only those." : "The keywords ticked in the table, added together."}
+          share={tickedShare}
+          swaps={SWAP_DAYS}
+          exportName={`${HOST}-cannibalisation-pair-days`}
+        />
+      </Part>
+      <Part name="Each page's figures" id="figures">
+        <ChartCard title="The two pages side by side" hint={`Each bar is ${PAIR.first} in November. The white line is ${PAIR.second}. Each row has its own scale.`} exportName={`${HOST}-cannibalisation-pair-figures`} csv={() => ""}>
+          <AgainstBars namesLeft nowKey={PAIR.first} usualKey={PAIR.second} rows={FIGURES} />
+        </ChartCard>
+      </Part>
+      <Part name="What each page says" id="says">
+        <ChartCard title="Each page's words and links" hint="From each page's last read, on 2 December. The links come from your other pages that were read.">
+          <div className="flex flex-col gap-6">
+            {SAYS.map((one) => (
+              <div key={one.page} className="flex flex-col gap-3">
+                <RecordLinkCell href={PAGE_HREF(one.page)} className="text-[13px] text-info">{one.page}</RecordLinkCell>
+                <FactsList facts={one.facts} columns={3} />
+              </div>
+            ))}
+          </div>
+        </ChartCard>
+      </Part>
+      <div id="keywords" className="scroll-mt-6">
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          onRowClick={go("Keyword.dc.html")}
+          search={{ value: search, onChange: setSearch, placeholder: "Search keywords…" }}
+          filters={<TickSelect label="Shown most" choices={MOST} ticked={most} onChange={setMost} everyWord="Both pages" />}
+          cardHeader={<TableBar footer={pages.footer} noun="keywords" title="Keywords they share" description="Tick a keyword to draw it on the chart." />}
+          empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: "No keyword matches that search." }}
+          footer={pages.footer}
+          sort={tableSort}
+          columns={[
+            { key: "tick", header: "", className: "w-px", cell: (row) => <Checkbox label={`Draw ${row.keyword} on the chart`} labelHidden checked={ticked.includes(row.id)} onChange={() => tick(row.id)} /> },
+            { key: "keyword", header: "Keyword", sortable: true, className: NAME_COLUMN, cell: (row) => <RecordLinkCell href="Keyword.dc.html" cut>{row.keyword}</RecordLinkCell> },
+            { key: "impressions", header: head("Impressions", "Times Google showed either page for this keyword"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.impressions) },
+            { key: "clicks", header: head("Clicks", "Clicks either page got from this keyword"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.clicks) },
+            { key: "swaps", header: head("Swaps", "Days Google swapped one page for the other for this keyword"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.swaps) },
+            { key: "position", header: head("Position", "Average position in Google of the page it showed most"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position.toFixed(1)) },
+            { key: "most", header: head("Shown most", "The page Google showed most for this keyword"), sortable: true, className: "w-[220px] max-w-[220px]", cell: (row) => <RecordLinkCell href={PAGE_HREF(row.most)} cut className="text-[12px] text-info">{row.most}</RecordLinkCell> },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 3: one keyword the pair shares, drawn for "web design agency london". Which page Google showed each day, and
+// Google's results down to your lower page at Visibility's last check, for a keyword Visibility tracks.
+
+const KEYWORD = SHARED[1];
+const KEYWORD_SWAPS = new Set([5, 12, 19, 25]);
+
+type Result = { id: string; position: number; website: string; page: string; yours: boolean; tracked: boolean };
+const RESULTS: Result[] = [
+  [1, "agency-one.co.uk", "/london/", false, true], [2, "directory-one.com", "/web-design/london/", false, false],
+  [3, "agency-two.co.uk", "/", false, true], [4, "directory-two.co.uk", "/agencies/web-design/", false, false],
+  [5, "agency-three.com", "/web-design-london/", false, false], [6, "agency-four.co.uk", "/services/web-design/", false, true],
+  [7, "directory-three.com", "/uk/london/web-design/", false, false], [8, "agency-five.london", "/", false, false],
+  [9, HOST, PAIR.first, true, false], [10, "agency-six.co.uk", "/web-design-agency-london/", false, false],
+  [11, "agency-seven.co.uk", "/", false, false], [12, "agency-eight.com", "/london/web-design/", false, true],
+  [13, "directory-four.co.uk", "/web-designers/london/", false, false], [14, HOST, PAIR.second, true, false],
+].map(([position, website, page, yours, tracked]) => ({ id: `r${position}`, position: position as number, website: website as string, page: page as string, yours: yours as boolean, tracked: tracked as boolean }));
+type ResultKey = "website" | "position" | "page";
+const RESULT_SORTS: SiteSortColumns<Result, ResultKey> = {
+  website: { value: (row) => row.website, first: "asc" },
+  position: { value: (row) => row.position, first: "asc" },
+  page: { value: (row) => row.page, first: "asc" },
+};
+const WHOSE = [{ key: "yours", label: "Your pages" }, { key: "tracked", label: "Tracked websites" }, { key: "other", label: "Other websites" }];
+const whose = (row: Result) => (row.yours ? "yours" : row.tracked ? "tracked" : "other");
+
+function KeywordPage() {
+  const [search, setSearch, term] = useSiteSearch();
+  const [shown, setShown] = useState<string[]>(WHOSE.map((choice) => choice.key));
+  const matches = wordStartMatcher(term.toLowerCase());
+  const kept = RESULTS.filter((row) => (!matches || matches(row.website) || matches(row.page)) && shown.includes(whose(row)));
+  const { rows, tableSort } = useSiteSortedList(kept, RESULT_SORTS, { opening: "position", name: (row) => row.website });
+  const pages = useSitePager(rows);
+  return (
+    <Shell>
+      <DetailHeader
+        back={{ label: pairName(PAIR), href: "Pair.dc.html" }}
+        icon={<TextSearch className="h-6 w-6 text-brand" />}
+        title={KEYWORD.keyword}
+        description={`A keyword Google showed both ${PAIR.first} and ${PAIR.second} for.`}
+        action={<Dates />}
+      />
+      <FigureRow>
+        <Figure emphasis label="Impressions" value={fmt(KEYWORD.impressions)} detail="Both pages added together" href="#google" />
+        <Figure label="Clicks" value={fmt(KEYWORD.clicks)} detail="Both pages added together" href="#google" />
+        <Figure label="Days Google swapped them" value={fmt(KEYWORD_SWAPS.size)} detail="Out of 30 days in November" href="#google" />
+        <Figure label="Position" value={KEYWORD.position.toFixed(1)} detail="Of the page shown most" href="#results" />
+      </FigureRow>
+      <Part name="Which page Google showed" id="google">
+        <WhichPageChart title={`Which page Google showed for ${KEYWORD.keyword} each day`} lead="" share={KEYWORD.impressions / PAIR.impressions} swaps={KEYWORD_SWAPS} exportName={`${HOST}-cannibalisation-keyword-days`} />
+      </Part>
+      <div id="results" className="scroll-mt-6">
+        <DataTable
+          rows={pages.pageRows}
+          rowKey={(row) => row.id}
+          search={{ value: search, onChange: setSearch, placeholder: "Search websites…" }}
+          filters={<TickSelect label="Show" choices={WHOSE} ticked={shown} onChange={setShown} everyWord="Every website" />}
+          cardHeader={<TableBar footer={pages.footer} noun="results" title="Google's results down to your pages" description="At Visibility's last check, on 12 December." />}
+          empty={{ icon: <TextSearch className="h-8 w-8 text-muted/30" />, label: "No website matches that search." }}
+          footer={pages.footer}
+          sort={tableSort}
+          columns={[
+            { key: "website", header: "Website", sortable: true, className: NAME_COLUMN, cell: (row) => <span className={`block truncate text-[13px] ${row.yours ? "text-brand" : "text-foreground"}`} title={row.website}>{row.website}</span> },
+            { key: "position", header: head("Position", "Where the website came in Google's results"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position) },
+            { key: "page", header: "Page", sortable: true, className: "w-[320px] max-w-[320px]", cell: (row) => (row.yours ? <RecordLinkCell href={PAGE_HREF(row.page)} cut className="text-[12px] text-info">{row.page}</RecordLinkCell> : <span className="block truncate text-[12px] text-secondary" title={row.page}>{row.page}</span>) },
+            { key: "whose", header: "", className: NARROW, cell: (row) => (row.yours ? <TagLabel>Yours</TagLabel> : row.tracked ? <TagLabel>Tracked</TagLabel> : null) },
+          ]}
+        />
+      </div>
+    </Shell>
+  );
+}
+
+const VIEWS: Record<string, () => ReactNode> = {
+  pairs: () => <PairsPage />,
+  pair: () => <PairPage />,
+  keyword: () => <KeywordPage />,
+};
+
+function mount(element: HTMLElement, view = "pairs") {
+  const root = createRoot(element);
+  root.render((VIEWS[view] ?? VIEWS.pairs)());
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

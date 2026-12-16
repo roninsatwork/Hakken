@@ -17,7 +17,8 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_EMERALD, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { datedRow } from "../../sites/_components/datedRows";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
-import { CUT_COLUMN, RecordLinkCell } from "../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../sites/_components/SiteCells";
+import { pageAddress } from "@/convex/utils/urlParts";
 import { formatNumber, formatShortDay } from "../../sites/_components/siteFormat";
 import { useSiteSearch } from "../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../sites/_components/useSiteSort";
@@ -376,7 +377,8 @@ export type ExampleRow = ReasonPage & { key: string; name: string; lastShown: st
 
 type ExampleKey = "page" | "main" | "crawled" | "lastShown" | "days" | "clicks" | "shown";
 const EXAMPLE_SORTS: SiteSortColumns<ExampleRow, ExampleKey> = {
-  page: { value: (row) => row.name, first: "asc" },
+  // By the address each row shows (16 December 2026), never the title it once showed.
+  page: { value: (row) => row.address, first: "asc" },
   main: { value: (row) => row.main, first: "asc" },
   crawled: { value: (row) => row.crawled, first: "desc" },
   lastShown: { value: (row) => row.lastShown, first: "desc" },
@@ -401,17 +403,17 @@ export function useExampleColumns(kind: ReasonKind, kept: { days: number; from: 
   const siteId = useSearchConsoleSiteId();
   const recordHref = useRecordHref(siteId);
   const { inNow } = usePerformanceDates();
-  const mainName = (main: string | null) => {
-    if (!main) return "–";
-    const path = main.replace(/^https?:\/\/[^/]+/i, "") || "/";
-    return path === "/" ? t("home") : path;
-  };
+  const host = useSearchConsoleStatus()?.host || undefined;
+  // Both pages by their address, each opening its own screen, as every screen names a page (16 December 2026).
   const columns: Record<ExampleKey, DataTableColumn<ExampleRow>> = {
     page: {
       key: "page", header: t("page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`,
-      cell: (row) => <RecordLinkCell cut href={recordHref("pages/page", row.address)} hover={row.title ? `${row.title}\n${row.address}` : row.address}>{row.name}</RecordLinkCell>,
+      cell: (row) => <PageLinkCell page={pageAddress(row.address, host)} title={row.title} href={recordHref("pages/page", row.address)} />,
     },
-    main: { key: "main", header: heading(t("main"), t("mainHover")), sortable: true, className: "w-[28%] max-w-0", cell: (row) => <span className="block truncate text-[13px] text-secondary" title={row.main ?? ""}>{mainName(row.main)}</span> },
+    main: {
+      key: "main", header: heading(t("main"), t("mainHover")), sortable: true, className: "w-[28%] max-w-0",
+      cell: (row) => (row.main ? <PageLinkCell page={pageAddress(row.main, host)} href={recordHref("pages/page", row.main)} /> : mono("–")),
+    },
     crawled: { key: "crawled", header: heading(tt("crawled"), tt("lastCrawled")), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => mono(day(row.crawled)) },
     lastShown: { key: "lastShown", header: heading(t("lastShown"), t("lastShownHover")), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => mono(day(row.lastShown)) },
     days: {

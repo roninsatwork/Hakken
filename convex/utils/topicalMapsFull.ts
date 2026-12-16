@@ -1,5 +1,6 @@
 import { NAME_MOST, WHY_READING_AGE, pageKeyOf, tidySearch, wordsOf, type MapKind } from "./topicalMaps";
 import { readingAge } from "./writingRules";
+import { DECISION_JUDGE_NAME } from "../aiModelService";
 
 /**
  * The full map's rules, with no database (topical-maps-full-map-plan-2026-12-11.md, "How a map is made, searches first";
@@ -144,7 +145,7 @@ const squashed = (search: string) => {
 };
 
 /** Why a search Jev said no to is left out. */
-export const JEV_NO = "Jev says people searching it want something this business doesn't sell.";
+export const JEV_NO = `${DECISION_JUDGE_NAME} says people searching it want something this business doesn't sell.`;
 
 /**
  * A key topic's ideas cleaned in code (plan step 3), each search left out keeping its reason: the business's own name, a

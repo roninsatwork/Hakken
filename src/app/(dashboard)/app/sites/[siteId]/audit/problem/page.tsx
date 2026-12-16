@@ -10,7 +10,8 @@ import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/Dat
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
-import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell, PageLinkCell } from "../../../_components/SiteCells";
+import { hostOfUrl, pageAddress, pathOfUrl } from "@/convex/utils/urlParts";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { YearBars } from "../../../_components/YearBars";
@@ -139,13 +140,24 @@ export default function SiteAuditProblemPage() {
     header: t("columns.page"),
     sortable: true,
     className: CUT_COLUMN.first,
-    cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "auditPage", page: row.page })} className="text-[12px] text-info">{row.page || "/"}</RecordLinkCell>,
+    cell: (row) => <PageLinkCell href={recordHref({ kind: "auditPage", page: row.page })} page={row.page} />,
   };
   const words = (value: ReactNode, mono = true) => <span className={`block truncate text-[12px] ${mono ? "font-mono" : ""} text-secondary`} title={typeof value === "string" ? value : undefined}>{value}</span>;
+  // A link by its address since 16 December 2026, as every screen names a page: this website's own page by its path,
+  // opening its page here, another website's with its host, opening there. An insecure link keeps its "http://",
+  // which is the problem it's listed for.
+  const linkCell = (link: string | null) => {
+    if (!link) return words("–");
+    const own = Boolean(site?.host) && hostOfUrl(link) === hostOfUrl(`https://${site?.host}`);
+    const label = check === "https_to_http_links" ? `http://${pageAddress(link, "")}` : pageAddress(link, own ? site?.host : "");
+    return own
+      ? <PageLinkCell href={recordHref({ kind: "page", page: pathOfUrl(link) })} page={label} />
+      : <ExternalUrlCell url={link} label={label} cut />;
+  };
   const columns: Array<DataTableColumn<Row>> = linked
     ? [
       pageColumn,
-      { key: "link", header: t("columns.link"), sortable: true, className: CUT_COLUMN.second, cell: (row) => words(row.link ?? "–") },
+      { key: "link", header: t("columns.link"), sortable: true, className: CUT_COLUMN.second, cell: (row) => linkCell(row.link) },
       // The address to change an insecure link to is advice, written by the eye when it's pressed (12 December 2026).
       ...(check === "broken_links" ? [{ key: "answer", header: t("columns.answer"), cell: (row: Row) => words(row.link ? answer(row.linkCode) : "–", false) }] : []),
     ]

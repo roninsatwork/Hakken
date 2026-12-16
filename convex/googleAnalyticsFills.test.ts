@@ -12,6 +12,7 @@ import { fillStops } from "./googleAnalyticsHistory";
 import { PAGE_ROWS_PER_ASK, pageFillPieces, unitsPerAsk } from "./googleAnalyticsPageSeries";
 import { RUN_DAY_MS } from "./googleAnalyticsBudget";
 import { historyFloors } from "./utils/analyticsHistory";
+import { monthStart } from "./utils/searchConsolePacks";
 
 /**
  * The two-year fills on a big website (docs/plans/active/ga-big-site-reliability-plan.md
@@ -112,8 +113,9 @@ describe("the fills follow the night (BR6, BR7)", () => {
     const filled = (await t.run(async (ctx) => await ctx.db.get(connectionId)))!;
     expect(filled.historyFilled).toEqual(expect.arrayContaining(["total", "channel", "event", "campaign", "visitorType"]));
     expect(filled.pageHistoryFrom).toBe(historyFloors(filled.newestDay!).month);
-    // Done: no place left behind.
-    expect(filled.fillsReached).toBeUndefined();
+    // Done: no fill's place left behind, only how far each page's months are whole, the month before its weeks begin
+    // (`wholeMonthsDue`, 16 December 2026), for the nightly to go on from.
+    expect(filled.fillsReached).toEqual([{ country: "", fill: "wholeMonths", to: shiftDay(monthStart(historyFloors(filled.newestDay!).week), -1) }]);
   });
 
   test("a page fill stopped part-way starts after the last piece it wrote, and asks none again", async () => {
@@ -135,7 +137,7 @@ describe("the fills follow the night (BR6, BR7)", () => {
     expect(again.some((body) => body.includes("isoYearIsoWeek"))).toBe(true);
     const done = (await t.run(async (ctx) => await ctx.db.get(connectionId)))!;
     expect(done.pageHistoryFrom).toBe(floors.month);
-    expect(done.fillsReached).toBeUndefined();
+    expect(done.fillsReached).toEqual([{ country: "", fill: "wholeMonths", to: shiftDay(monthStart(floors.week), -1) }]);
   });
 
   test("a day-list fill that spends the hour's budget inside the night waits for the hour, and carries on where it stopped", async () => {

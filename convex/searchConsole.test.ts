@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
-import { unpackNumbers, unpackedPart } from "./utils/searchConsolePacks";
+import { stepEnd, unpackNumbers, unpackedPart } from "./utils/searchConsolePacks";
+import { firstMonthKept, pageMonthsWanted } from "./searchConsolePageMonths";
 import { periodPartAsText } from "./searchConsolePeriodReads";
 import { lineKeywordsInQuery } from "./searchConsoleKeywordBooks";
 import { decodePages } from "./holdPageRefs";
 import { decryptConnectorToken } from "./connectorTokenCrypto";
 import { finishScheduled } from "@/src/test/finishScheduled";
-import { recentWindow } from "./searchConsoleSync";
+import { recentWindow } from "./searchConsoleRunDays";
 import { newestWholeDay, shiftDay } from "./searchConsoleDays";
 import { useFixedDay } from "@/src/test/realTime";
 import { ALL_SCOPES, fakeGoogle, row, type Figures, type Google } from "@/src/test/searchConsoleFake";
@@ -679,9 +680,9 @@ describe("collecting", () => {
       .collect());
     const shown = (grain: string) => charted.filter((row) => row.grain === grain && row.top3 + row.top10 + row.top20 + row.rest > 0);
     expect(shown("WEEK").map((week) => [week.week, week.top3, week.top10, week.brandClicks, week.otherClicks])).toEqual([["2026-09-21", 0, 2, 0, 12]]);
-    // Each day of the 60 kept (keep-less-history-plan.md, part 3); a first collection's weeks and months over all its 90.
-    // A day before the 60 read in this first collection keeps its row too (7 December 2026): Google sent none here.
-    expect(charted.filter((row) => row.grain === "DAY")).toHaveLength(60);
+    // Each day of the 90 kept (Anthony, 16 December 2026: "lets make this 90 days as a rule please"), and the weeks and
+    // months over them.
+    expect(charted.filter((row) => row.grain === "DAY")).toHaveLength(90);
     // The SEO Report's weeks (7 December 2026): the searches 4th to 15th beside the top 3, and each page's clicks that week.
     // Its two searches sit 3.5th: past the top 3, short of 4th, as Insights' `isNear` counts.
     expect(shown("WEEK").map((week) => [week.week, week.top3, week.near])).toEqual([["2026-09-21", 0, 0]]);
@@ -707,8 +708,8 @@ describe("collecting", () => {
     const { t, siteId, admin } = await setup();
     const google = fakeGoogle({ figures: figures() });
     await signIn(t, admin, siteId);
-    // A keyword book for a month no kept day is in, as one left from June would be (part 8.3).
-    await t.mutation(internal.searchConsoleKeywordBooks.addToBook, { holdId: siteId, month: "2026-06", keywords: ["old keyword"] });
+    // A keyword book for a month no kept day is in, as one left from May would be (part 8.3).
+    await t.mutation(internal.searchConsoleKeywordBooks.addToBook, { holdId: siteId, month: "2026-05", keywords: ["old keyword"] });
     await collect(t);
     const asks = google.calls
       .filter((call) => call.url.endsWith("/searchAnalytics/query"))
@@ -723,10 +724,10 @@ describe("collecting", () => {
       // Read back as text: a list holds places in its build's book (core-data-normalisation-plan.md §5.1).
       .collect()).map(async (part) => await periodPartAsText(ctx, part)))));
     expect(ninety).toEqual([expect.objectContaining({ from: "2026-06-27", to: NEWEST, keys: ["plumber leeds", "emergency plumber"], clicks: [9, 3] })]);
-    // Its days are held 60 days, the first collection's older ones cleared once it was added up.
+    // Its days are held 90 days, every one the first collection fetched.
     const days = await t.run(async (ctx) => (await ctx.db.query("searchConsoleLists").collect()).map((record) => record.start));
-    expect(days.every((day) => day >= "2026-07-29")).toBe(true);
-    // And a keyword book only for a month still kept (part 8.3): June's goes with its lines.
+    expect(days.every((day) => day >= "2026-06-29")).toBe(true);
+    // And a keyword book only for a month still kept (part 8.3): May's goes, with no line of its own.
     const months = await t.run(async (ctx) => [...new Set((await ctx.db.query("searchConsoleKeywordBooks").collect()).map((record) => record.month))].sort());
     expect(months).toEqual(["2026-09"]);
   });
@@ -938,16 +939,99 @@ describe("collecting", () => {
     expect(pages.reduce((sum, count) => sum + count, 0)).toBe(30);
   });
 
-  test("lines past the 60 days kept are cleared, every kind's, with the weeks and months rolled up before 2026-10-07", async () => {
+  test("a website held while days were kept 60 has its other 30 fetched by its next nightly run, by itself (16 December 2026)", async () => {
+    const { t, siteId, admin } = await setup();
+    const google = fakeGoogle({ figures: figures() });
+    // Shown on 5 July too: inside the 90 days kept, past the 60 kept until 16 December 2026.
+    google.figures[property].web["2026-07-05"] = { total: row("", 3, 90), query: [row("boiler repair", 3)], page: [row("https://acme-shop.test/boilers/", 3)], device: [row("MOBILE", 3)] };
+    await signIn(t, admin, siteId);
+    await collect(t);
+    // Its lines before 29 July cleared, as the 60 days did.
+    await t.run(async (ctx) => {
+      for (const record of await ctx.db.query("searchConsoleLists").collect()) if (record.start < "2026-07-29") await ctx.db.delete(record._id);
+    });
+    // Until they are back, it is added up from the day after the last day Google showed it whose lines are gone.
+    const line = () => t.query(internal.searchConsoleRollups.dayLineHeld, { companyWebsiteId: siteId, newest: NEWEST });
+    expect(await line()).toBe("2026-07-06");
+
+    // The next night fetches 5 July's lists again, and no other day's: its other days have their lines or were shown nothing.
+    const asked = () => google.calls.filter((call) => call.url.endsWith("/searchAnalytics/query")).map((call) => JSON.parse(call.body) as { startDate: string; endDate: string; dimensions: string[] });
+    const before = asked().length;
+    vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
+    await collect(t);
+    const lists = asked().slice(before).filter((ask) => ask.startDate === ask.endDate && ask.dimensions.join() !== "date");
+    expect(lists.some((ask) => ask.startDate === "2026-07-05" && ask.dimensions.join() === "page")).toBe(true);
+    const daysListed = lists.filter((ask) => ["page", "device"].includes(ask.dimensions.join())).map((ask) => ask.startDate);
+    expect(daysListed.every((day) => day === "2026-07-05" || day >= "2026-09-24")).toBe(true);
+    expect(await rowsOf(t, siteId, "page", "2026-07-05")).toEqual([["https://acme-shop.test/boilers/", 3]]);
+    expect(await line()).toBe("2026-06-29");
+
+    // And the night after asks nothing of it again.
+    const after = asked().length;
+    vi.setSystemTime(NOW + 2 * 24 * 60 * 60 * 1000);
+    await collect(t);
+    expect(asked().slice(after).some((ask) => ask.startDate === "2026-07-05")).toBe(false);
+  });
+
+  test("every page's whole months are kept 16 months, asked of Google by the nightly build by itself (16 December 2026)", async () => {
+    const { t, siteId, admin } = await setup();
+    const google = fakeGoogle({ figures: figures() });
+    const plumbers = "https://acme-shop.test/plumbers/";
+    google.figures[property].web["2025-11-12"] = { total: row("", 4, 40), page: [row(plumbers, 4)] };
+    google.figures[property].web["2025-11-20"] = { total: row("", 2, 30), page: [row(plumbers, 2, 30)] };
+    google.figures[property].web["2026-08-03"] = { total: row("", 5, 50), page: [row(plumbers, 5)] };
+    // A month older than the 16 kept, left from before: it goes.
+    await t.run(async (ctx) => {
+      await ctx.db.insert("searchConsolePageMonths", { companyWebsiteId: siteId, month: "2025-04-01", part: 0, pages: [], clicks: [], impressions: [], positionSums: [], builtAt: 1 });
+    });
+    await signIn(t, admin, siteId);
+    await collect(t);
+
+    const monthAsks = () => google.calls.filter((call) => call.url.endsWith("/searchAnalytics/query")).map((call) => JSON.parse(call.body) as { startDate: string; endDate: string; dimensions: string[] })
+      .filter((ask) => ask.dimensions.join() === "page" && ask.startDate.endsWith("-01") && ask.endDate === stepEnd(ask.startDate, "month"));
+    // The whole months Google holds on the newest day, 26 September 2026: June 2025, the first after its line, to August
+    // 2026, the last whose days have settled. One ask each, every country.
+    const held = await t.run(async (ctx) => [...new Set((await ctx.db.query("searchConsolePageMonths").collect()).map((record) => record.month))].sort());
+    expect(held).toHaveLength(15);
+    expect([held[0], held.at(-1)]).toEqual(["2025-06-01", "2026-08-01"]);
+    expect([...new Set(monthAsks().map((ask) => ask.startDate))].sort()).toEqual(held);
+    // Each month before the days kept is asked once: the later ones are Last month's own asks too.
+    expect(monthAsks().filter((ask) => ask.startDate < "2026-06-01")).toHaveLength(12);
+    // November 2025 against November 2026 needs no day of either: a page's month is its total.
+    expect(await t.query(internal.searchConsolePageMonths.pageMonth, { companyWebsiteId: siteId, month: "2025-11-01", pages: [plumbers] }))
+      .toEqual({ rows: [{ page: plumbers, clicks: 6, impressions: 70, position: 3.5 }] });
+    // A month held with no page shown reads as held, with no rows; one not held reads as nothing.
+    expect(await t.query(internal.searchConsolePageMonths.pageMonth, { companyWebsiteId: siteId, month: "2025-12-01", pages: [plumbers] })).toEqual({ rows: [] });
+    expect(await t.query(internal.searchConsolePageMonths.pageMonth, { companyWebsiteId: siteId, month: "2026-09-01", pages: [plumbers] })).toBeNull();
+
+    // The next night asks for none of them again.
+    const before = monthAsks().length;
+    vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
+    await collect(t);
+    expect(monthAsks().slice(before).filter((ask) => ask.startDate < "2026-06-01")).toEqual([]);
+  });
+
+  test("a page's months: the 16 kept, from Google's line, each once its days have settled", () => {
+    // Newest 14 December 2026, Google's line 16 months back on about 13 August 2025: September 2025 is its first whole month.
+    const now = Date.parse("2026-12-16T09:00:00Z");
+    expect(firstMonthKept("2026-12-14")).toBe("2025-08-01");
+    const months = pageMonthsWanted("2026-12-14", now);
+    expect([months[0], months.at(-1), months.length]).toEqual(["2025-09-01", "2026-11-01", 15]);
+    // November is asked once the newest day held is 4 December, as Google's last four days settle.
+    expect(pageMonthsWanted("2026-12-03", now).at(-1)).toBe("2026-10-01");
+    expect(pageMonthsWanted("2026-12-04", now).at(-1)).toBe("2026-11-01");
+  });
+
+  test("lines past the 90 days kept are cleared, every kind's, with the weeks and months rolled up before 2026-10-07", async () => {
     const { t, siteId } = await setup();
     const put = (searchType: "web" | "image", grain: "DAY" | "WEEK" | "MONTH", start: string) =>
       t.run(async (ctx) => await ctx.db.insert("searchConsoleLists", {
         companyWebsiteId: siteId, searchType, list: "device", grain, start, part: 0, keys: ["MOBILE"], clicks: [1], impressions: [10], positionSums: [20], fetchedAt: 1,
       }));
-    // Newest Saturday 2026-09-26: the 60 days kept begin on 29 July (keep-less-history-plan.md, part 3).
+    // Newest Saturday 2026-09-26: the 90 days kept begin on 29 June (Anthony, 16 December 2026).
     for (const searchType of ["web", "image"] as const) {
-      await put(searchType, "DAY", "2026-07-28");
-      await put(searchType, "DAY", "2026-07-29");
+      await put(searchType, "DAY", "2026-06-28");
+      await put(searchType, "DAY", "2026-06-29");
       await put(searchType, "DAY", NEWEST);
       await put(searchType, "WEEK", "2026-06-01");
       await put(searchType, "MONTH", "2025-09-01");
@@ -959,7 +1043,7 @@ describe("collecting", () => {
 
     const kept = await t.run(async (ctx) => await ctx.db.query("searchConsoleLists").collect());
     expect(kept.map((record) => `${record.searchType} ${record.grain} ${record.start}`).sort()).toEqual([
-      "image DAY 2026-07-29", `image DAY ${NEWEST}`, "web DAY 2026-07-29", `web DAY ${NEWEST}`,
+      "image DAY 2026-06-29", `image DAY ${NEWEST}`, "web DAY 2026-06-29", `web DAY ${NEWEST}`,
     ]);
   });
 

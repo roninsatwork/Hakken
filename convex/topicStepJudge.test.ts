@@ -11,7 +11,7 @@ import type { TypesafeQuestion } from "./typesafeProviderService";
 const run = { companyId: "c1" as Id<"companies">, runId: "r1" as Id<"agentRuns"> };
 const runMutation = vi.fn(async () => ({ runIds: [], costUsd: 0 }));
 const ctx = { runQuery: vi.fn(), runMutation } as unknown as ActionCtx;
-const prepared = (mode: "ACT" | "OFF") => ({ modes: { "insights.page-check": mode }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev-latest", source: "default" } as never });
+const prepared = (mode: "ACT" | "OFF") => ({ modes: { "insights.page-check": mode }, model: { modelId: "m1", providerKey: "google-decisions", providerModelId: "judge-model", source: "default" } as never });
 const usage = { inputTokens: 300, outputTokens: 0 };
 
 test("a Decision that takes no answers of the caller's refuses them", async () => {

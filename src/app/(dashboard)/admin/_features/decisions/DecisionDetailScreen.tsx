@@ -22,7 +22,7 @@ type RunRow = {
   probabilities?: string;
   certainty?: "SURE" | "FAIRLY_SURE" | "NOT_SURE";
   outcome: "ACTED" | "HANDED_TO_PERSON" | "RECORDED";
-  source: "TYPESAFE" | "TEXT_MODEL" | "RULES";
+  source: "TYPESAFE" | "GOOGLE_DECISIONS" | "TEXT_MODEL" | "RULES";
   fallbackReason?: "MODE_OFF" | "NO_MODEL" | "PROVIDER_FAILED";
   action?: string;
   costUsd: number;

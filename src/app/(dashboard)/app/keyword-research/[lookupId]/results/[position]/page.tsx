@@ -106,7 +106,8 @@ export default function ResultPage() {
             { label: tr("classification"), value: kind },
             { label: t("topKeyword"), value: row.topKeyword ?? <NoFigure /> },
             { label: tr("who"), value: who ?? t("other") },
-            { label: t("address"), value: <ExternalUrlCell url={row.url} /> },
+            // By its address on one line, cut, since 16 December 2026, as every screen names a page; its title on hover.
+            { label: t("address"), value: <ExternalUrlCell url={row.url} label={readableAddress(row.url)} cut hover={row.title ? `${row.title}\n${readableAddress(row.url)}` : readableAddress(row.url)} /> },
           ]}
         />
       </SettingsCard>

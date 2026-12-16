@@ -9,6 +9,7 @@ import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIE
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { ScrollPages } from "@/src/ui/components/screens/ScrollPages";
+import { useClarityPageHref } from "../clarity/_components/useClarity";
 import { formatNumber } from "../sites/_components/siteFormat";
 import { useSiteParam } from "../sites/_components/useSiteParam";
 
@@ -31,6 +32,10 @@ export function DashboardClarity({ siteId, period }: { siteId: Id<"companyWebsit
   // The readout's words are Clarity's own, so a page's hover reads as it does on Clarity's Overview.
   const tc = useTranslations("clarity.common");
   const [device, setDevice] = useSiteParam<ScrollDevice>("scrollDevice", "all", SCROLL_DEVICES);
+  // Each page opens its own Clarity screen, as Clarity's Overview does (16 December 2026), for the device drawn here.
+  // Its website is the one the Dashboard hands down (SiteOnPageContext), the `siteId` given here.
+  const pageHref = useClarityPageHref();
+  const hrefOf = (page: string) => (device === "all" ? pageHref(page) : `${pageHref(page)}&device=${device}`);
   const list = useQuery(api.clarityScreens.clarityPagesList, { siteId, period, page: 1, rows: 8, ...(device === "all" ? {} : { device }) });
   const busiest = (list?.busiest ?? []).slice(0, 8);
   const kinds = [...new Set(busiest.map((page) => page.kindName ?? page.kind))];
@@ -49,7 +54,7 @@ export function DashboardClarity({ siteId, period }: { siteId: Id<"companyWebsit
         pages={busiest.map((page) => ({
           key: page.page,
           label: page.page,
-          href: `/app/clarity/${siteId}/pages`,
+          href: hrefOf(page.page),
           visits: page.now.visits,
           scroll: page.now.scroll ?? 0,
           colour: colourOf(page.kindName ?? page.kind),

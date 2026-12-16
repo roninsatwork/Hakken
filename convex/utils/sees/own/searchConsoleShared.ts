@@ -12,12 +12,12 @@ import { isNumber, isRow, round1, type OwnFound, type Row } from "./shared";
 export const LEAST_CHANGE = 0.02;
 /** A span before under this share of the span itself is a part of one, never a span before. */
 export const FAIR_BEFORE = 1 / 3;
-/** A click rate under this many per cent is said per 1,000 times shown. */
+/** A click rate under this many per cent is said per 1,000 impressions. */
 export const PER_THOUSAND_UNDER = 2;
 /** A place moved this many places or more is worth saying: a search's own, and the whole website's average over all its searches. */
 export const PLACES_MOVED = 0.3;
 export const WEBSITE_PLACES_MOVED = 0.1;
-/** Times shown that make a click rate worth trusting. */
+/** Impressions that make a click rate worth trusting. */
 export const SHOWN_LEAST = 500;
 
 export type Words = Row;
@@ -49,11 +49,11 @@ export function against(list: string, name: string, measure: string, value: numb
   };
 }
 
-/** Whether a page's click rates are said per 1,000 times shown: its whole click rate under 2%. */
+/** Whether a page's click rates are said per 1,000 impressions: its whole click rate under 2%. */
 export const smallRates = (clicks: number, shown: number) => shown > 0 && (100 * clicks) / shown < PER_THOUSAND_UNDER;
 
 /**
- * Two click rates set against each other, each as clicks over times shown: per cent, or per 1,000 times shown under 2%.
+ * Two click rates set against each other, each as clicks over impressions: per cent, or per 1,000 impressions under 2%.
  * `perThousandChosen`: the page's own choice, so every rate on one page is said the same way (`smallRates`): on More
  * Handles' Click rate by position, place 1 read "14.4 for every 1,000" beside place 2, and "1.4%" beside the month before.
  */
@@ -64,7 +64,7 @@ export function ratesApart(list: string, name: string, clicks: number, shown: nu
   return against(list, name, perThousand ? "clicksPerThousand" : "ctrPercent", perThousand ? rate * 10 : rate, perThousand ? otherRate * 10 : otherRate, score, other, {
     facts: [
       { key: "clicks", value: clicks, unit: "count", label: `${name}: clicks` },
-      { key: "shown", value: shown, unit: "count", label: `${name}: times shown` },
+      { key: "shown", value: shown, unit: "count", label: `${name}: impressions` },
     ],
   });
 }

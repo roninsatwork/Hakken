@@ -43,7 +43,7 @@ afterEach(() => {
 
 describe("a page kept under two numbers, its address with and without the closing slash (15 December 2026)", () => {
   const row = (key: string, visits: number) => ({ ...emptyRow(key), visits });
-  const dayOfRow = (one: { key: string }) => pointOf(one.key).start;
+  const dayOfRow = (one: { key: string }) => pointOf(one.key);
   test("counts each day once: every row of the record begun last, an older record's only before it begins", () => {
     // /ai-agency/ (~0) held 1 September to 14 November; a recount wrote 14 September on under /ai-agency (~ni).
     const slashed = [row("2026-09-01", 3), row("2026-09-14", 2), row("2026-11-02", 2), row("2026-11-14", 1), row("m:2025-11-01", 41)];
@@ -53,6 +53,17 @@ describe("a page kept under two numbers, its address with and without the closin
     // The same whichever record is read first, and a page under one number is read whole.
     expect(onceEachDay([unslashed, slashed], dayOfRow)).toHaveLength(5);
     expect(onceEachDay([slashed, []], dayOfRow)).toEqual(slashed);
+  });
+
+  test("a month asked whole under the newer number: it begins at its days still, and the older number's weeks count (16 December 2026)", () => {
+    // /ai-agency/ (~0) held October 2025 to September 2026 by month and week; Google's rows name /ai-agency (~ni) since
+    // September 2026, and November 2025 asked whole was written under it.
+    const slashed = [row("m:2025-11-01", 41), row("m:2025-12-01", 9), row("w:2025-12-15", 12), row("w:2026-01-05", 14), row("2026-09-01", 3)];
+    const unslashed = [row("m:2025-11-01", 43), row("2026-09-14", 2), row("2026-09-15", 1)];
+    const once = onceEachDay([slashed, unslashed], dayOfRow).map((one) => `${one.key}:${one.visits}`).sort();
+    // November once, the month asked whole; December's month and weeks and 1 September from the first number.
+    expect(once).toEqual(["2026-09-01:3", "2026-09-14:2", "2026-09-15:1", "m:2025-11-01:43", "m:2025-12-01:9", "w:2025-12-15:12", "w:2026-01-05:14"]);
+    expect(onceEachDay([unslashed, slashed], dayOfRow).map((one) => `${one.key}:${one.visits}`).sort()).toEqual(once);
   });
 });
 

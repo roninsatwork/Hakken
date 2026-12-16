@@ -14,12 +14,13 @@ import { FITS_NONE } from "./utils/keyTopics";
  * Other, and a change in Settings sorts the saved build again from its own figures.
  */
 
+// Google's judgment model, asked on Vertex, sorts the topics since 16 December 2026: its answers are made up here.
 const jev = vi.hoisted(() => ({ ask: vi.fn() }));
-vi.mock("./typesafeProviderService", async (original) => ({ ...(await original<typeof import("./typesafeProviderService")>()), askTypesafe: jev.ask }));
+vi.mock("./vertexDecisionsService", async (original) => ({ ...(await original<typeof import("./vertexDecisionsService")>()), askVertexDecisions: jev.ask }));
 
 const KEY_TOPICS = [{ name: "Boilers", covers: "Boiler repairs and new boilers" }, { name: "Drains", covers: "Blocked drains" }, { name: "Bathrooms", covers: "Wet rooms" }];
 const chose = (choice: string, sure = 0.95): TypesafeAskResult => ({
-  model: "jev-latest",
+  model: "judge-model",
   answers: { [SORT_KEY]: { type: "choice", choice, probabilities: { [choice]: sure, "another topic": 1 - sure }, confidence: sure } } as TypesafeAskResult["answers"],
   usage: { inputTokens: 300, outputTokens: 0 },
 });
@@ -44,7 +45,7 @@ afterEach(() => {
 describe("sorting small topics into key topics", () => {
   const ctx = { runQuery: vi.fn(), runMutation: vi.fn(async () => ({ runIds: [], costUsd: 0 })) } as unknown as ActionCtx;
   const run = { companyId: "c1" as Id<"companies">, runId: "r1" as Id<"agentRuns"> };
-  const prepared = { modes: { [SORT_KEY]: "ACT" }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev-latest", source: "default" } } as never;
+  const prepared = { modes: { [SORT_KEY]: "ACT" }, model: { modelId: "m1", providerKey: "google-decisions", providerModelId: "judge-model", source: "default" } } as never;
   const topic = (search: string, volume: number, outside = false): Sortable => ({ key: search.replace(/ /g, "-"), name: search, searches: [search], page: null, outside, volume });
   const sort = (topics: Sortable[], by: Parameters<typeof answers>[0]) => sortIntoKeyTopics(ctx, run, prepared, { address: "plumbs.example", does: "Plumbing" }, KEY_TOPICS, topics, { ask: answers(by) as never });
 
@@ -88,7 +89,7 @@ describe("a change in Settings sorts the saved build again", () => {
       const holdId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", createdAt: now });
       const agentId = await ctx.db.insert("agents", { name: "Topical Authority", modelId: "model-test", thinkingMode: false, isActive: true, createdAt: now, updatedAt: now, systemKey: "INSIGHTS_TOPICAL_AUTHORITY" });
       const runId = await ctx.db.insert("agentRuns", { agentId, triggerType: "EVENT", objective: "Build", status: "SUCCESS", companyId, startedAt: now, updatedAt: now });
-      await ctx.db.insert("aiModels", { modelId: "typesafe/jev-latest", displayName: "Jev", providerKey: "typesafe", providerModelId: "jev-latest", isEnabled: true, isDefault: false, lastSyncedAt: now });
+      await ctx.db.insert("aiModels", { modelId: "google-decisions:judge-model", displayName: "Judge model", providerKey: "google-decisions", providerModelId: "judge-model", isEnabled: true, isDefault: false, lastSyncedAt: now });
       if (options.on !== false) await ctx.db.insert("decisionSettings", { scope: "global", decisionKey: SORT_KEY, mode: "ACT", updatedAt: now });
       const buildId = await ctx.db.insert("insightTopicBuilds", {
         companyId, companyWebsiteId: holdId, month: "2026-12", status: options.status ?? "DONE", startedAt: now, stepAt: now, runId, groups: 1, topics: 3,

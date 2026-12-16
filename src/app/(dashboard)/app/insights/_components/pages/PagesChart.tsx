@@ -58,7 +58,11 @@ export function PagesChart({ siteId, period, keys, sections, host, names, agains
   /** The dates chosen and the period before, by name. */
   names: Record<"now" | Exclude<Against, "nothing">, string>;
   against: Against;
-  onAgainst: (next: Against) => void;
+  /**
+   * Left out, the chart has no Compare with and draws the dates chosen alone: a page's own page, whose months set it
+   * against last year (Anthony, 16 December 2026: "we should remove the compare figures off these charts").
+   */
+  onAgainst?: (next: Against) => void;
   /** A sentence before the hint's: what the lines add up. */
   lead?: string;
   exportName: string;
@@ -133,8 +137,8 @@ export function PagesChart({ siteId, period, keys, sections, host, names, agains
         waiting={keys.length === 0 || !sections ? null : read === "FAILED" ? tl("loadFailed") : read === undefined && !stale ? undefined : null}
         controls={[
           { kind: "ticks", key: "show", label: t("show"), everyWord: t("everything"), choices: offered.map((measure) => ({ key: measure.key, label: label(measure.key) })), ticked: shown, onChange: setShown },
-          {
-            kind: "select",
+          ...(onAgainst ? [{
+            kind: "select" as const,
             key: "against",
             label: t("compare"),
             value: against,
@@ -143,8 +147,8 @@ export function PagesChart({ siteId, period, keys, sections, host, names, agains
               { value: "before", label: names.before },
               { value: "year", label: names.year },
             ],
-            onChange: (next) => onAgainst(next as Against),
-          },
+            onChange: (next: string) => onAgainst(next as Against),
+          }] : []),
         ]}
         nothingTicked={keys.length === 0 ? (noPages ?? null) : drawn.length === 0 ? t("nothingTicked") : null}
         lines={lines}

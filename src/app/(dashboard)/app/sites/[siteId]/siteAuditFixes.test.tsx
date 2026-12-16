@@ -271,7 +271,8 @@ describe("one answer's own page (B2)", () => {
     // Its header no longer says "word for word": who it named and cited is what is left.
     expect(screen.getByText(/^sites.answerRecord.descriptionNotKept/)).toBeInTheDocument();
     expect(screen.getByText("sites.aiAnswers.stances.NAMED")).toBeInTheDocument();
-    expect(screen.getByText("https://elsewhere.com/best")).toBeInTheDocument();
+    // Another website's page by its website and path since 16 December 2026, the whole address on hover.
+    expect(screen.getByText("elsewhere.com/best")).toHaveAttribute("title", "https://elsewhere.com/best");
   });
 });
 

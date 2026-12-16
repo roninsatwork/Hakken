@@ -269,8 +269,10 @@ Anthony made the table rule on the Keywords table (AGENTS.md "Tables are lean";
 follows it, with New and lost:
 
 - **The name and at most five more columns.** `keywordColumn` and the new `pageColumn` hold the name at
-  `min-w-[160px]` beside its `CUT_COLUMN` share and cut it to one line, whole on hover. `PageNameCell` shows a page's
-  title once Google Analytics knows it, else its address, on one line, with both on hover (`RecordLinkCell`'s `hover`).
+  `min-w-[160px]` beside its `CUT_COLUMN` share and cut it to one line, whole on hover. A page is its address in blue
+  (`PageLinkCell`, `pageAddress`), with its title, once Google Analytics knows it, over the address on hover. The title
+  stood in for the address until 16 December 2026, when every screen came to name a page by its address (Anthony: "all
+  screens in the app to this standard"); `PageNameCell` went then. The charts' line names are the address, cut short.
 - **One line a row.** `clicksAndChange` and `positionAndMove` are gone: a move is its own column, `change`, headed
   "Up or down" (`table.change`, shared with Position bands and Google updates).
 - **Wins and losses was dropped** (Anthony, 2026-11-19: "Yes, drop it"). Keywords sorted by Up or down lists the same

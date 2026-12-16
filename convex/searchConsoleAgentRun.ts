@@ -244,7 +244,7 @@ export async function afterDays(ctx: ActionCtx, run: SiteStep): Promise<void> {
       runId: run.runId,
       companyId: run.companyId,
       heading: "Kept",
-      detail: `The lists added up as ${count(plan.parts.length)} ${plan.parts.length === 1 ? "job" : "jobs"} side by side, then the lines past the 60 days kept cleared.`,
+      detail: `The lists added up as ${count(plan.parts.length)} ${plan.parts.length === 1 ? "job" : "jobs"} side by side, then the lines past the 90 days kept cleared.`,
       failed: false,
     });
     await startParts(ctx, run.connectionId, plan, { runId: run.runId, workflowExecutionId: run.workflowExecutionId, companyId: run.companyId, summary }, true);

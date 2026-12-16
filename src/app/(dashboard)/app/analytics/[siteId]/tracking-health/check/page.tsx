@@ -14,6 +14,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { formatLongDate } from "@/src/lib/dates";
 import { HEALTH_CHECKS_WITH_STEPS } from "@/convex/utils/sees/analytics";
 import { trackingCheckEyeData } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
+import { PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../../sites/_components/useSiteParam";
 import { formatNumber } from "../../../../sites/_components/siteFormat";
@@ -21,7 +22,7 @@ import { AnalyticsGate } from "../../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../../_components/AnalyticsSees";
 import { choosableHere, healthForEye, healthResult, useHealthWords, useSteadyEye, type HealthCheckRow } from "../../../_components/useHealthWords";
 import { useEventName } from "../../../_components/useEventName";
-import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../../_components/useAnalytics";
+import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, usePageHref, type AnalyticsStatus } from "../../../_components/useAnalytics";
 
 type Check = HealthCheckRow;
 
@@ -213,6 +214,7 @@ function NamedAddresses({ check, status }: { check: Check; status: AnalyticsStat
 /** The pages Google Analytics counts most often in one visit. The check keeps the worst few, not them all. */
 function NamedPages({ check }: { check: Check }) {
   const t = useTranslations("googleAnalytics.health.screen.pages");
+  const pageHref = usePageHref();
   const [text, setText, term] = useSiteSearch();
   const search = term.toLowerCase();
   const rows = (check.names ?? []).filter((name) => !search || name.toLowerCase().includes(search));
@@ -226,7 +228,8 @@ function NamedPages({ check }: { check: Check }) {
       search={{ value: text, onChange: setText, placeholder: t("search") }}
       empty={{ icon: <Activity className="h-8 w-8 text-muted/30" />, label: t("empty") }}
       footer={pager.footer}
-      columns={[{ key: "page", header: t("page"), cell: (name) => <span className="font-mono text-[12px] text-foreground">{name}</span> }]}
+      // Each page by its address, a link to its own screen, on one line cut with "…", as every screen names a page since 16 December 2026.
+      columns={[{ key: "page", header: t("page"), className: "w-full max-w-0", cell: (name) => <PageLinkCell href={pageHref(name)} page={name} /> }]}
     />
   );
 }

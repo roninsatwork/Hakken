@@ -20,7 +20,7 @@ export type Measure = {
   lessIsBetter?: boolean;
   /** Said with two decimals, as its page shows it (Click rate by position's "1.86"); one otherwise. */
   decimals?: 2;
-  /** A percentage's own base, where its row holds it: a click rate is of the times shown, a conversion rate of the visits. */
+  /** A percentage's own base, where its row holds it: a click rate is of the impressions, a conversion rate of the visits. */
   weighBy?: string;
   /**
    * A share of a whole (a device's share of the views): a list's shares always add up to the whole, so their average
@@ -46,7 +46,7 @@ const COUNTS: Record<string, Measure> = {
   estimatedTraffic: { words: "estimated visitors from Google", kind: "count" },
   traffic: { words: "estimated visitors from Google", kind: "count" },
   etv: { words: "estimated visitors from Google", kind: "count" },
-  impressions: { words: "times shown", kind: "count" },
+  impressions: { words: "impressions", kind: "count" },
   keywords: { words: "searches ranked for", kind: "count" },
   searches: { words: "searches", kind: "count" },
   rankedKeywordsTotal: { words: "searches ranked for", kind: "count" },
@@ -193,10 +193,10 @@ const COUNTS: Record<string, Measure> = {
   wentBack: { words: "visits that went straight back", kind: "count", lessIsBetter: true },
   errorPages: { words: "pages with errors", kind: "count", lessIsBetter: true },
   // Search Console's own (own/searchConsole.ts, ask-hakken-every-chart-page-plan-2026-11-03.md section 6): a day's
-  // clicks and times shown, inside the dates or at weekends; searches new and lost a day; searches on Google's first
+  // clicks and impressions, inside the dates or at weekends; searches new and lost a day; searches on Google's first
   // page. Worked out by its rules, never a field a page hands. Last, so no other table's main figure changes.
   clicksADay: { words: "clicks a day", kind: "count" },
-  impressionsADay: { words: "times shown a day", kind: "count" },
+  impressionsADay: { words: "impressions a day", kind: "count" },
   lostADay: { words: "searches lost a day", kind: "count", lessIsBetter: true },
   newADay: { words: "new searches a day", kind: "count" },
   pageOne: { words: "searches on Google's first page", kind: "count" },
@@ -228,6 +228,12 @@ const COUNTS: Record<string, Measure> = {
   // "handles" read 44% on one page while the home page took 88% of its impressions (fix 5, 21 November 2026).
   impressionSharePercent: { words: "share of its impressions, the home page left out", kind: "percent" },
   swaps: { words: "days Google swapped pages", kind: "count", lessIsBetter: true },
+  // Insights → Cannibalisation → a pair's page (insights-cannibalisation-plan-2026-12-16.md): the days of the dates in view
+  // Google swapped which of the two pages it showed most, and the keywords the pair shares Google showed one page for most.
+  swapDays: { words: "days the two pages' lines crossed on the chart", kind: "count", lessIsBetter: true },
+  pairKeywords: { words: "keywords the two pages share", kind: "count" },
+  // A shared keyword's impressions each of the two pages took, in per cent of the two together: the home page is never one of them.
+  pairSharePercent: { words: "share of the two pages' impressions", kind: "percent" },
   // Visibility's Backlinks and Keywords (own/visibility.ts, `linksAndKeywords`; ask-hakken-every-chart-page-plan-2026-11-03.md
   // section 10): links gained and lost, the servers links come from, the searches on Google's first page as each Keywords
   // page counts them, and the tracked websites. Last, and named for these pages alone, so no other table's main figure changes.
@@ -359,9 +365,9 @@ const SCORES: Record<string, Measure> = {
   paidVisitsPerSearch: { words: "visits a month for each search with adverts", kind: "score" },
   // Rivals' activity's (own/visibilityLocal.ts): how long a rival has gone without posting on its Google profile.
   daysSincePost: { words: "days since its last post", kind: "score", lessIsBetter: true },
-  // Search Console's (own/searchConsole.ts): a click rate under 2%, said as clicks for every 1,000 times shown, since a
+  // Search Console's (own/searchConsole.ts): a click rate under 2%, said as clicks for every 1,000 impressions, since a
   // percentage keeps one decimal and 0.85% against 0.92% read "0.9% against 0.9%".
-  clicksPerThousand: { words: "clicks for every 1,000 times shown", kind: "score" },
+  clicksPerThousand: { words: "clicks for every 1,000 impressions", kind: "score" },
   // Click rate by position's own (search-console-breakdowns-plan-2026-11-20.md): said as its boxes say it, for every 100
   // impressions with two decimals ("1.86"), never per 1,000 beside boxes per 100.
   clicksPerHundred: { words: "clicks for every 100 impressions", kind: "score", decimals: 2 },

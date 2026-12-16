@@ -818,7 +818,7 @@ const PARTS: Part[] = [
     id: "table",
     name: "Table — Websites' kind",
     source: "src/ui/components/screens/DataTable.tsx, TableBar.tsx, Table.tsx, app/sites/_components/SiteCells.tsx; ListTable.tsx puts the bar and the table together, so a screen takes that whole",
-    use: "Search and filters above; the bar with its count and download; headings that sort; keywords white (RecordLinkCell), pages blue (PageLinkCell); numbered pages, 25/50/75/100 rows. Fits the page: never a minimum width.",
+    use: "Search and filters above; the bar with its count and download; headings that sort; keywords white (RecordLinkCell), pages by their address in blue, the title on hover only (PageLinkCell); numbered pages, 25/50/75/100 rows. Fits the page: never a minimum width.",
     render: () => (
       <DataTable
         rows={ROWS}

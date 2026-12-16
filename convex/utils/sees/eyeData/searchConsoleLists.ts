@@ -168,7 +168,7 @@ export function trackedEyeData(reads: { page: ListPage | undefined; countryClick
 }
 
 /**
- * Volatility: the four boxes' figures (with the same days' times shown), the keywords on screen and the chart, each part
+ * Volatility: the four boxes' figures (with the same days' impressions), the keywords on screen and the chart, each part
  * named as the page names it. `facts` is the screen's read (`readVolatilityFacts`).
  */
 export function volatilityEyeData<Facts extends { latest: { day: string } | null }, Row, Period extends { start: string }>(

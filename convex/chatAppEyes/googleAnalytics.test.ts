@@ -28,7 +28,7 @@ import { ANALYTICS_EYE_NAMES } from "../utils/sees/eyeData/googleAnalyticsOvervi
 import { pageAnswerOf, pageEyeData } from "../utils/sees/eyeData/googleAnalyticsPage";
 import { productsEyeData } from "../utils/sees/eyeData/googleAnalyticsProducts";
 import {
-  OPENING_SERVICES_VIEW, serviceDaysArgs, serviceGroupsFrom, serviceMonthLines, serviceMonthPicks, servicesBoxed,
+  OPENING_SERVICES_VIEW, serviceAddressOf, serviceDaysArgs, serviceGroupsFrom, serviceMonthLines, serviceMonthPicks, servicesBoxed,
   servicesDotsForEye, servicesEachStepForEye, servicesMapForEye,
 } from "../utils/sees/eyeData/googleAnalyticsServices";
 import { eyeWithParts, websiteForEye } from "../utils/sees/eyeData/googleAnalyticsShared";
@@ -572,11 +572,13 @@ describe("Campaigns and Services", () => {
       const days = monthRead(picks.chosen.map((service) => service.key));
       const { main } = serviceMonthLines(days, picks, { show: "visits", against: "nothing", comparing: false }, { these: "", website: "", before: (name) => name }, { lines: [""], one: "", website: "" });
       const part = servicesEachStepForEye(days, "visits", picks.linesBy, main, "week");
-      // The week of 5 October adds its two days; the week of 12 October has one.
+      // The week of 5 October adds its two days; the week of 12 October has one. Each line by its service's address, as the
+      // screen names it since 16 December 2026: "/ai-agency/", never "AI Agency".
       expect(part?.steps).toEqual([
-        { week: "2026-10-05", ...Object.fromEntries(picks.chosen.map((service, at) => [service.name, 10 + at + 11 + at])) },
-        { week: "2026-10-12", ...Object.fromEntries(picks.chosen.map((service, at) => [service.name, 12 + at])) },
+        { week: "2026-10-05", ...Object.fromEntries(picks.chosen.map((service, at) => [serviceAddressOf(service), 10 + at + 11 + at])) },
+        { week: "2026-10-12", ...Object.fromEntries(picks.chosen.map((service, at) => [serviceAddressOf(service), 12 + at])) },
       ]);
+      expect(Object.keys(part!.steps[0])).toContain("/ai-agency/");
     });
 
     test("the month chart hands the eye nothing until its figures are collected", () => {
@@ -654,7 +656,7 @@ describe("Funnel and All pages", () => {
   const allPages = readFixture<Record<Period, AllPagesPeriod>>("moreHandlesAllPages");
   const classification = englishWords("googleAnalytics.allPages.classification");
   const kindWords = { shop: classification("shop"), notSorted: classification("notSorted") };
-  const pageName = pageNameWith(englishWords("googleAnalytics.allPages.map")("homePage"));
+  const pageName = pageNameWith();
 
   describe("All pages' eye, as the screen and a chat app build it", () => {
     for (const period of PERIODS) {
@@ -687,7 +689,7 @@ describe("Funnel and All pages", () => {
       expect(classificationName({ kind: "abc", name: "Blog" }, kindWords)).toBe("Blog");
     });
 
-    test("the map holds only numbered pages with something to count, the home page by its name", () => {
+    test("the map holds only numbered pages with something to count, the home page by its address", () => {
       const rows = [
         { key: "~1", label: "https://www.morehandles.co.uk/", views: 10, viewsBefore: 8, visits: 4, visitsBefore: null, conversions: 1, conversionsBefore: 0 },
         { key: "~2", label: "https://www.morehandles.co.uk/handles.html", title: "Handles", views: 0, viewsBefore: 3, visits: 0, conversions: 0, conversionsBefore: 0 },
@@ -696,7 +698,7 @@ describe("Funnel and All pages", () => {
       const kept = pageMapRows(rows, "views");
       expect(pageMapForEye({ rows }, kept, "views", pageName)).toEqual({
         count: "views",
-        pages: [{ name: "Home page", page: "/", views: 10, viewsBefore: 8, visits: 4, visitsBefore: null, conversions: 1, conversionsBefore: 0 }],
+        pages: [{ name: "/", page: "/", views: 10, viewsBefore: 8, visits: 4, visitsBefore: null, conversions: 1, conversionsBefore: 0 }],
       });
     });
   });

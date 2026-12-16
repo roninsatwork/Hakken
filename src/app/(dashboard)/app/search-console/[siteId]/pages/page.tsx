@@ -7,7 +7,7 @@ import { tickColumn } from "@/src/ui/components/screens/TableTicks";
 import { PagesBoxes, usePageChartNames } from "../../_components/PagesParts";
 import { useSearchConsoleSiteFigures } from "../../_components/SearchConsoleFigures";
 import { SearchConsoleListScreen } from "../../_components/SearchConsoleListTable";
-import { useRecordHref } from "../../_components/searchConsoleRecords";
+import { pageLabel, useRecordHref } from "../../_components/searchConsoleRecords";
 import { type ChipId, figureColumns, pageColumn, useSearchConsoleList, type ListRow } from "../../_components/SearchConsoleTables";
 import { SearchConsoleSees } from "../../_components/SearchConsoleSees";
 import { MOST_TICKED, TickedDaysCard, useListOpening, useTickedDays, useTickedRows } from "../../_components/TickedDays";
@@ -47,7 +47,7 @@ export default function SearchConsolePagesPage() {
   const opening = useListOpening(list);
   const ticks = useTickedRows(t("pages.chart.tickLimit", { most: MOST_TICKED }), opening);
   const { rows: ticked, retry } = useTickedDays("page", ticks.keys);
-  const nameOf = usePageChartNames(ticks.keys, host);
+  const nameOf = usePageChartNames(host);
   // The eye's figures: the list's, the country's clicks from the boxes (the gap Google leaves, said once), and the ticked
   // pages' clicks against the span before, by the names the chart says; and the names the page says things by, each
   // Classification's among them (pages not sorted yet are never named).
@@ -87,7 +87,7 @@ export default function SearchConsolePagesPage() {
           { header: t("track.column"), field: "tracked" },
         ],
         columns: [
-          tickColumn<ListRow>(ticks, { rowKey: (row) => row.key, label: (row) => t("pages.chart.tickLabel", { name: row.title ?? row.key }), heading: t("pages.chart.tickHeading") }),
+          tickColumn<ListRow>(ticks, { rowKey: (row) => row.key, label: (row) => t("pages.chart.tickLabel", { name: pageLabel(row.key, host) }), heading: t("pages.chart.tickHeading") }),
           pageColumn<ListRow>(t("table.page"), host, recordHref),
           ...figureColumns(t, ["clicks", "change", "impressions", "ctr", "position"]),
         ],

@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { AgainstBars, type AgainstRow } from "@/src/ui/components/screens/AgainstBars";
-import { ENGINE_SCREEN_ORDER } from "@/src/ui/components/seo/engineLabel";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
@@ -67,11 +66,3 @@ export function StuckCard({ detail, host, file, dates }: { detail: Detail; host:
     </ChartCard>
   );
 }
-
-/** The engines given, in the order the screens draw the assistants (`ENGINE_SCREEN_ORDER`). */
-export const inAssistantOrder = (engines: readonly string[]) =>
-  [...engines].sort((one, other) => order(one) - order(other));
-const order = (engine: string) => {
-  const at = ENGINE_SCREEN_ORDER.indexOf(engine);
-  return at < 0 ? ENGINE_SCREEN_ORDER.length : at;
-};

@@ -50,7 +50,9 @@ describe("the site audit redo", () => {
       },
     });
     render(<SiteAuditProblemPage />);
-    await screen.findByText("http://web.dev/");
+    // Another website's page by its address, its "http://" kept, as that's the problem, opening on that website.
+    expect((await screen.findByText("http://web.dev/")).closest("a")?.getAttribute("href")).toBe("http://web.dev/");
+    expect(screen.getByText("http://aboutcookies.org/")).toBeInTheDocument();
     const table = screen.getByRole("columnheader", { name: /^Link/ }).closest("table") as HTMLElement;
     expect(within(table).getAllByRole("row").slice(1)).toHaveLength(3);
     // The address to change each to is the eye's advice, when it's pressed, never a column here.
@@ -69,7 +71,10 @@ describe("the site audit redo", () => {
       },
     });
     render(<SiteAuditProblemPage />);
-    await screen.findByText("https://ronins.co.uk/gone/");
+    // The website's own page by its path, opening its page in Discovery (16 December 2026).
+    const gone = await screen.findByText("/gone/");
+    expect(gone.closest("a")?.getAttribute("href")).toContain("keywords/pages/page");
+    expect(screen.queryByText("https://ronins.co.uk/gone/")).not.toBeInTheDocument();
     expect(screen.getByText("Not found (404)")).toBeInTheDocument();
   });
 

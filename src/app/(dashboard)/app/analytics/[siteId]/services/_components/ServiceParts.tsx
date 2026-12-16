@@ -9,9 +9,10 @@ import { api } from "@/convex/_generated/api";
 import { SERVICE_GROUPS, SPLIT_PICKS, type ServiceGroup, type SplitPick } from "@/convex/utils/serviceGroups";
 import {
   SERVICE_ACROSS, SERVICE_AGAINST, SERVICE_COUNTS, SERVICE_DOINGS, SERVICE_LINES, SERVICE_SHOWS, serviceDaysArgs, serviceFigureOf, serviceGroupsFrom,
-  serviceMonthLines, serviceMonthPicks, servicesBoxed, servicesDotsForEye, servicesEachStepForEye, servicesMapForEye,
+  serviceAddressOf, serviceMonthLines, serviceMonthPicks, servicesBoxed, servicesDotsForEye, servicesEachStepForEye, servicesMapForEye,
   type ServiceAcross, type ServiceAgainst, type ServiceCount, type ServiceDoing, type ServiceLines, type ServiceShow,
 } from "@/convex/utils/sees/eyeData/googleAnalyticsServices";
+import { shortAddress } from "@/convex/utils/urlParts";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import type { ExplorerControl } from "@/src/ui/components/screens/ChartExplorer";
 import { DaysChart } from "@/src/ui/components/screens/DaysChart";
@@ -191,7 +192,8 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
   const when = against === "before" && comparing ? t("hintAgainst", { now: words.now, before: inWords.before }) : against === "website" ? t("hintWebsite", { now: words.now }) : t("hint", { now: words.now });
   const controls: ExplorerControl[] = [
     { kind: "select", key: "show", label: t("showLabel"), value: show, options: SHOWS.map((one) => ({ value: one, label: t(`show.${one}`) })), onChange: (next) => setShow(next as Show) },
-    { kind: "ticks", key: "services", label: t("services"), everyWord: t("everyService"), choices: byVisits.map((service) => ({ key: service.key, label: service.name })), ticked: tickedServices, onChange: setServices },
+    // Each service by its address, as its line is named (`serviceMonthLines`), since 16 December 2026: it was its name in words.
+    { kind: "ticks", key: "services", label: t("services"), everyWord: t("everyService"), choices: byVisits.map((service) => ({ key: service.key, label: serviceAddressOf(service) })), ticked: tickedServices, onChange: setServices },
     ...(canChannel ? [{ kind: "ticks" as const, key: "channels", label: t("channels"), everyWord: t("everyChannel"), choices: channels.map((channel) => ({ key: channel, label: channel })), ticked: tickedChannels, onChange: setChannels }] : []),
     { kind: "select", key: "lines", label: t("linesLabel"), value: linesBy, options: LINES.filter((one) => one !== "channel" || canChannel).map((one) => ({ value: one, label: t(`lines.${one}`) })), onChange: (next) => setLines(next as Lines) },
     {
@@ -266,13 +268,14 @@ export function ServiceDotsCard({ groups, host }: { groups: ServiceGroups; host:
       title={t(`title.${groups.doing}`)}
       hint={hint}
       exportName="google-analytics-services-dots"
-      csv={() => toCsv([t("countLabel"), countWord, t("readoutUp")], shown.map((service) => [service.name, groups.xOf(service), groups.yOf(service)]))}
+      csv={() => toCsv([t("countLabel"), countWord, t("readoutUp")], shown.map((service) => [serviceAddressOf(service), groups.xOf(service), groups.yOf(service)]))}
       host={host}
       controls={controls}
       message={groups.canChannel && groups.ticked.length === 0 ? tm("nothingChannels") : shown.length === 0 ? t("empty") : null}
     >
       <DotGroups
-        points={shown.map((service) => ({ x: groups.xOf(service), y: groups.yOf(service) > 0 ? groups.yOf(service) : 0.5, label: service.name, named: named.has(service.key) }))}
+        // Each dot by its service's address, cut short on the chart (`shortAddress`), since 16 December 2026: it was its name in words.
+        points={shown.map((service) => ({ x: groups.xOf(service), y: groups.yOf(service) > 0 ? groups.yOf(service) : 0.5, label: shortAddress(service.address), named: named.has(service.key) }))}
         split={lines.split}
         names={groups.names}
         xLabel={countWord}
@@ -301,7 +304,8 @@ export function ServiceMapCard({ answer, groups, host, onOpen }: { answer: Servi
   const byKey = new Map(boxed.map((service) => [service.key, service]));
   const boxes: PageMapBox[] = boxed.map((service) => ({
     id: service.key,
-    name: service.name,
+    // By its address, as the table and the eye name it (`serviceAddressOf`), since 16 December 2026.
+    name: serviceAddressOf(service),
     size: figureOf(service, count, "now"),
     now: figureOf(service, colour, "now"),
     before: answer.hasBefore ? figureOf(service, colour, "before") : null,
@@ -324,7 +328,7 @@ export function ServiceMapCard({ answer, groups, host, onOpen }: { answer: Servi
       title={t("title")}
       hint={`${t(`hint.${count}`)}${answer.hasBefore ? ` ${t(`colourHint.${colour}`, { before: inWords.before })}` : ""}`}
       exportName="google-analytics-services-map"
-      csv={() => toCsv([t("measure.visits"), t("in.visits", { when: inWords.now }), t("in.events", { when: inWords.now })], boxed.map((service) => [service.name, service.now.visits, service.now.events]))}
+      csv={() => toCsv([t("measure.visits"), t("in.visits", { when: inWords.now }), t("in.events", { when: inWords.now })], boxed.map((service) => [serviceAddressOf(service), service.now.visits, service.now.events]))}
       host={host}
       controls={[
         { kind: "select", key: "count", label: t("count"), value: count, options: COUNTS.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setCount(next as Count) },

@@ -21,7 +21,7 @@ import type { Grain } from "./utils/analyticsHistory";
 import { daysSpanned } from "./utils/stepScale";
 import { trackedKeys } from "./searchConsoleTracking";
 
-import { DAYS_KEPT, weekStart, type ChartStep } from "./utils/searchConsolePacks";
+import { weekStart, type ChartStep } from "./utils/searchConsolePacks";
 import { onWebsite } from "./utils/sitemapReading";
 import { isTrackedHold } from "./utils/websitePairing";
 import { wordStartMatcher } from "./utils/wordStarts";
@@ -186,6 +186,9 @@ const figuresFields = {
   clarityVisits: nullableNumber,
 };
 
+/** The days one box's figure covers, its own section's. */
+const figureSpan = v.object({ from: v.string(), to: v.string() });
+
 const detailValidator = v.object({
   address: v.string(),
   title: v.union(v.string(), v.null()),
@@ -196,7 +199,7 @@ const detailValidator = v.object({
   span: v.union(spanValidator, v.null()),
   /** The newest day any section holds, for the Dates menu. */
   newest: v.union(v.string(), v.null()),
-  figures: v.object({ ...figuresFields, cited: nullableNumber, engines: v.array(aiEngineValidator) }),
+  figures: v.object({ ...figuresFields, cited: nullableNumber }),
   then: v.union(v.null(), v.object({ ...figuresFields, cited: nullableNumber, clicksNow: v.optional(nullableNumber), span: v.union(spanValidator, v.null()) })),
   /** The page's number in Google Analytics' list of pages, for its own chart of the page's visits. */
   analyticsPage: v.union(v.string(), v.null()),
@@ -208,15 +211,18 @@ const detailValidator = v.object({
     siteShare: nullableNumber,
   })),
   /**
-   * The AI answers to the company's tracked questions that cited the page in the dates, one row an answer, with how
-   * many questions cited it then and how many times AI answered them. A row opens to the answer by its `pullId`.
+   * The AI answers to the company's tracked questions that cited the page in the dates, a row for each assistant's
+   * newest to each question, with how many questions cited it then, how many times AI answered them and how many of
+   * those answers cited it. A row opens to the answer by its `pullId`.
    */
   citations: v.object({
     questions: v.number(),
     answers: v.number(),
+    cited: v.number(),
     rows: v.array(v.object({ question: v.string(), engine: aiEngineValidator, day: v.string(), position: v.number(), pullId: v.id("seoDataPulls") })),
   }),
   sections: sectionsValidator,
+  figureDays: v.object({ clicks: v.union(figureSpan, v.null()), visits: v.union(figureSpan, v.null()), scrolled: v.union(figureSpan, v.null()) }),
 });
 
 /**
@@ -331,7 +337,7 @@ export const trackedSearchDays = internalQuery({
 });
 
 /** The caller's website for an action, refused as the queries refuse it. */
-async function targetOf(ctx: TenantActionCtx, siteId: Id<"companyWebsites">, period: CalendarPeriod): Promise<Target> {
+export async function targetOf(ctx: TenantActionCtx, siteId: Id<"companyWebsites">, period: CalendarPeriod): Promise<Target> {
   const companyId = getActiveCompanyId(ctx.user);
   if (!companyId) throw appError("NOT_FOUND", "That website is not one your company holds.");
   const found: { refused: string | null; target: Target | null } = await ctx.runQuery(internal.insightsPages.pagesTarget, { companyId: companyId as Id<"companies">, siteId, period });
@@ -340,7 +346,7 @@ async function targetOf(ctx: TenantActionCtx, siteId: Id<"companyWebsites">, per
 }
 
 /** A step of the chart: a day, or a week or month cut to the dates (`lastDay` its last day in them). */
-type Bucket = { day: string; lastDay?: string; to: string };
+export type Bucket = { day: string; lastDay?: string; to: string };
 
 /**
  * The steps a span is drawn in, as the sections' own charts step it (`stepOf`, `stepsOf`; Anthony, 15 December 2026,
@@ -360,7 +366,7 @@ const ANALYTICS_GRAINS: Record<ChartStep, readonly Grain[]> = { day: ["day"], we
  * reaches has no figure, as Google Analytics' chart draws none (a month a year back on a chart by the day); `coarse`
  * says so. Dates not held have no figure.
  */
-function laidOnto(points: ReadonlyArray<{ grain: Grain; start: string; end: string; value: number }> | null, buckets: readonly Bucket[], step: ChartStep): { values: Array<number | null>; coarse: boolean } {
+export function laidOnto(points: ReadonlyArray<{ grain: Grain; start: string; end: string; value: number }> | null, buckets: readonly Bucket[], step: ChartStep): { values: Array<number | null>; coarse: boolean } {
   let coarse = false;
   const values = buckets.map((bucket) => {
     if (!points) return null;
@@ -442,14 +448,15 @@ export async function chartOf(ctx: ActionCtx, target: Target, pageKeys: readonly
   });
 
   const searchNewest = target.searchConsoleNewest;
-  const dayLine = shiftDay(searchNewest ?? target.newest, 1 - DAYS_KEPT);
+  // Where Search Console's day lines begin: its 90 days kept, or later while a website's older days are fetched again.
+  const dayLine = await ctx.runQuery(internal.searchConsoleRollups.dayLineHeld, { companyWebsiteId: target.holdId, newest: searchNewest ?? target.newest });
   const thenSpan = against === "before" ? before : yearly ? year : null;
   const nowBuckets = stepBuckets(now, step);
   const thenBuckets = thenSpan ? stepBuckets(thenSpan, step) : null;
 
   /**
    * Search Console over a span, a step at a time: from the days it keeps for tracked pages (16 months) when every page is
-   * tracked and every day is in; otherwise from the 60 days it keeps for every page, and past them each whole Monday week
+   * tracked and every day is in; otherwise from the 90 days it keeps for every page, and past them each whole Monday week
    * kept for the SEO Report (26 weeks). Every country's web results either way. A step not wholly kept has no figure.
    */
   const searchLine = async (span: { from: string; to: string }, buckets: readonly Bucket[]): Promise<Array<Sums | null>> => {
@@ -559,7 +566,7 @@ export async function keywordsOf(ctx: ActionCtx, target: Target, chosen: Calenda
   const newest = target.searchConsoleNewest;
   if (!target.sections.searchConsole || !newest) return { span: null, rows: [], cut: null };
   const period = periodSpan(args.period, ukDay(), newest);
-  const dayLine = shiftDay(newest, 1 - DAYS_KEPT);
+  const dayLine = await ctx.runQuery(internal.searchConsoleRollups.dayLineHeld, { companyWebsiteId: target.holdId, newest });
   const span = period ? { from: period.from < dayLine ? dayLine : period.from, to: period.to } : null;
   if (!span || span.from > span.to) return { span: null, rows: [], cut: null };
   const key = pageKey(args.key);

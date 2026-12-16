@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { SearchX } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { AI_ASSISTANTS_CHANNEL, DESCRIBED_CHANNELS, GOOGLE_AI_CHANNEL } from "@/convex/utils/aiAssistants";
+import { NOT_SET } from "@/convex/utils/landingFlow";
 import { channelEyeData, channelTitle } from "@/convex/utils/sees/eyeData/googleAnalyticsChannel";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -16,6 +17,7 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { CUT_COLUMN, PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteViewSwitch } from "../../../../sites/_components/SiteViewSwitch";
 import { formatNumber, toCsv } from "../../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
@@ -247,6 +249,7 @@ function KeyEventsTable({ channel, counted, setCounted, filters, days }: {
   const t = useTranslations("googleAnalytics.channelPage.table");
   const tf = useTranslations("googleAnalytics.filters");
   const nameOf = useEventName();
+  const pageHref = usePageHref();
   const [period] = usePeriod();
   const [search, setSearch, settled] = useSiteSearch();
   const all = useEventRows(channel);
@@ -290,15 +293,23 @@ function KeyEventsTable({ channel, counted, setCounted, filters, days }: {
           {
             key: "landed",
             header: t("columns.landed"),
+            // Each page by its address, a link to its own screen, on one line cut with "…" (16 December 2026): it was grey words
+            // that wrapped and opened nothing.
+            className: CUT_COLUMN.first,
             cell: (row) => row.landed.length === 0 ? <span className="text-[12px] text-muted">{t("noneHere")}</span> : (
-              <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[12px]">
+              <span className="flex min-w-0 items-baseline gap-x-3 whitespace-nowrap text-[12px]">
                 {row.landed.map((page) => (
-                  <span key={page.address} className="inline-flex items-baseline gap-1">
-                    <span className="text-secondary">{pathOf(page.address)}</span>
-                    <span className="font-mono text-muted">{formatNumber(page.count)}</span>
+                  <span key={page.address} className="flex min-w-0 items-baseline gap-1">
+                    <span className="min-w-0">
+                      {page.address === NOT_SET
+                        // A page Google didn't name has no screen to open: said in grey, as blue is for a link.
+                        ? <span className="block truncate text-secondary">{pathOf(page.address)}</span>
+                        : <PageLinkCell href={pageHref(page.address)} page={pathOf(page.address)} />}
+                    </span>
+                    <span className="shrink-0 font-mono text-muted">{formatNumber(page.count)}</span>
                   </span>
                 ))}
-                {row.landedMore > 0 ? <span className="text-muted">{t("landedMore", { count: row.landedMore })}</span> : null}
+                {row.landedMore > 0 ? <span className="shrink-0 text-muted">{t("landedMore", { count: row.landedMore })}</span> : null}
               </span>
             ),
           },

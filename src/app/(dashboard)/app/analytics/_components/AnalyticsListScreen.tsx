@@ -12,7 +12,6 @@ import { api } from "@/convex/_generated/api";
 import { NOT_SET } from "@/convex/utils/landingFlow";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
-import { pageName } from "@/convex/utils/pageNames";
 import { TickActions, TickCount, tickColumn, type TableTicks } from "@/src/ui/components/screens/TableTicks";
 import type { DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
@@ -342,7 +341,7 @@ function columnOf(
         key: "name",
         header: t(`columns.${list === "groups" ? (ofChannel ? "classification" : "group") : list === "landing" ? "page" : assistants ? "assistant" : list === "channel" ? "cameFrom" : list}`),
         sortable: true,
-        // A page's title and address cut to a line each in their share of the table, as Sites' words are (CUT_COLUMN).
+        // A page's address on one line in its share of the table, its title on hover (16 December 2026), as Sites' words are (CUT_COLUMN).
         ...(list === "landing" ? { className: CUT_COLUMN.first } : {}),
         // All pages' Page column keeps its room: where every row has a title it could shrink to one letter (2026-11-04).
         // No wider, or the table runs off the page at 1366 pixels.
@@ -352,9 +351,9 @@ function columnOf(
           ? <span className="block truncate text-[13px] text-foreground">{t("pageNotKnown")}</span>
           : list === "landing" && ofChannel && row.kind === NO_PAGE_KIND
           // The visits Google put to no page: said so, never a link (ga-channel-pages-plan.md CH7).
-          ? <PageLink address={row.label} href={null} title={ofChannel.kindName(NO_PAGE_KIND)} kind={t("noPageLost")} />
+          ? <span className="block truncate text-[13px] text-foreground">{ofChannel.kindName(NO_PAGE_KIND)} <span className="text-[12px] text-muted">· {t("noPageLost")}</span></span>
           : list === "landing" || list === "page"
-          ? <PageLink address={row.label} href={rowHref ? rowHref(row) : null} title={row.title ?? (ofChannel ? undefined : pageName(row.label))} kind={ofChannel && row.kind ? ofChannel.kindName(row.kind) : undefined} />
+          ? <PageLink address={row.label} href={rowHref ? rowHref(row) : null} title={row.title} kind={ofChannel && row.kind ? ofChannel.kindName(row.kind) : undefined} />
           : list === "groups"
             ? (
               <span className="flex flex-col leading-tight">

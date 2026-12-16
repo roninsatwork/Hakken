@@ -5,7 +5,6 @@ import { Quote } from "lucide-react";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import type { AiEngine } from "@/convex/seoAiEngines";
-import { formatNumber } from "./siteFormat";
 import { ListDownload } from "./SiteDownloads";
 import { useSitePager } from "./useSitePagedTable";
 import { useSiteSearch } from "./useSiteParam";
@@ -42,11 +41,5 @@ export function useCitedPagesTable(rows: CitedRow[] | undefined, options: { file
     search: { value: search, onChange: setSearch, placeholder: t("search") },
     download: <ListDownload label={t("download")} fileName={options.fileName} rows={sorted} columns={[{ header: t("columns.page"), value: name }, { header: t("columns.citedBy"), value: (row) => row.engines.map(engineLabel).join(", ") }, { header: t("columns.for"), value: (row) => row.prompts.join(" · ") }, { header: t("columns.times"), value: (row) => row.times }]} />,
     empty: { icon: <Quote className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : t("empty") },
-    columns: [
-      { key: "page", header: t("columns.page"), sortable: true, cell: (row: CitedRow) => <a href={row.url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()} className="truncate text-[13px] text-foreground hover:underline">{name(row)}</a> },
-      { key: "citedBy", header: t("columns.citedBy"), cell: (row: CitedRow) => <span className="text-[12px] text-secondary">{row.engines.map(engineLabel).join(", ")}</span> },
-      { key: "for", header: t("columns.for"), cell: (row: CitedRow) => <span className="text-[12px] text-secondary">{row.prompts[0] ?? "–"}{row.prompts.length > 1 ? t("andMore", { count: row.prompts.length - 1 }) : ""}</span> },
-      { key: "times", header: t("columns.times"), align: "right" as const, sortable: true, cell: (row: CitedRow) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.times)}</span> },
-    ],
   };
 }

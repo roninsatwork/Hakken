@@ -1,6 +1,6 @@
 import { FLOW_COLUMNS, OTHER_GROUPS } from "./landingFlow";
 import { NOT_SORTED_KIND } from "./pageKinds";
-import { pageName } from "./pageNames";
+import { pageAddress } from "./urlParts";
 import { SHOP_PAGES_KIND } from "./shopPages";
 
 /**
@@ -27,6 +27,21 @@ export type BoxNames = {
 export type RouteBox = { id: string; column: number; kind: string | null; name: string; address: string | null; visits: number; left: number; conversions: number; isGroup: boolean; before: number | null };
 export type FlowRoute = { from: string; to: string; visits: number; conversions: number };
 
+/**
+ * A page's box is named by its address, "/" for the home page, as every screen names a page since 16 December 2026 (Anthony:
+ * "all screens in the app to this standard"). It was a name in words ("Basket", "Guide") until then.
+ */
+const boxNameOf = (address: string) => pageAddress(address);
+
+/** Two addresses that differ only in case, a closing "/" or what follows "?" or "#" are one page to a person. */
+const samePageKey = (address: string) => {
+  const path = address.split(/[?#]/)[0].toLowerCase();
+  return path.length > 1 ? path.replace(/\/+$/, "") || "/" : path;
+};
+
+/** An address without what follows "?" or "#": "/search" of "/search?q=brass". */
+const pathPart = (address: string) => address.split(/[?#]/)[0];
+
 export function flowBoxes(flow: FlowForBoxes, words: BoxNames) {
   const hasClassifications = flow.nodes.some((node) => node.name !== null);
   const groupName = (kind: string, name: string | null, more: number) => {
@@ -36,17 +51,20 @@ export function flowBoxes(flow: FlowForBoxes, words: BoxNames) {
     return name ?? kind;
   };
 
-  // Two addresses that are the same thing to a person are one box: both search results addresses, say.
+  // Two addresses that are the same page to a person are one box: "/about/" and "/About", say.
   const boxes = new Map<string, RouteBox>();
   const canonical = new Map<string, string>();
   const byName = new Map<string, string>();
   for (const node of flow.nodes) {
     const isGroup = node.kind !== null;
-    const name = isGroup ? groupName(node.kind ?? "", node.name, node.more) : pageName(node.address ?? "");
-    const key = `${node.column}\u0000${name}`;
+    const name = isGroup ? groupName(node.kind ?? "", node.name, node.more) : boxNameOf(node.address ?? "");
+    const key = `${node.column}\u0000${isGroup ? `g\u0000${name}` : samePageKey(name)}`;
     const held = byName.get(key);
     if (held) {
       const box = boxes.get(held)!;
+      // One box for "/search?q=brass" and "/search?q=oak" is named "/search", never as one search that stands for every
+      // one (16 December 2026). Addresses with the same query keep it.
+      if (!isGroup && box.name.slice(pathPart(box.name).length) !== name.slice(pathPart(name).length)) box.name = pathPart(box.name);
       box.visits += node.visits;
       box.left += node.left;
       box.conversions += node.conversions;
@@ -92,7 +110,7 @@ export function flowBoxes(flow: FlowForBoxes, words: BoxNames) {
       return [{ ...whole, visits: figures.visits, left: Math.round(figures.visits * shareLeft), conversions: figures.conversions }];
     }).sort((one, other) => one.column - other.column || rank(one) - rank(other) || other.visits - one.visits);
     inOrder = [
-      ...ticked.map((page): RouteBox => ({ id: page.id, column: 0, kind: null, name: page.key === "(not set)" ? words.pageNotKnown : pageName(page.address), address: page.key === "(not set)" ? null : page.address.replace(/^https?:\/\/[^/]+/i, "") || "/", visits: page.visits, left: page.left, conversions: page.conversions, isGroup: false, before: page.visitsBefore })),
+      ...ticked.map((page): RouteBox => ({ id: page.id, column: 0, kind: null, name: page.key === "(not set)" ? words.pageNotKnown : boxNameOf(page.address), address: page.key === "(not set)" ? null : boxNameOf(page.address), visits: page.visits, left: page.left, conversions: page.conversions, isGroup: false, before: page.visitsBefore })),
       ...beyond,
     ];
   }

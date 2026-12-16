@@ -371,17 +371,18 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   searchConsoleTracked: RECORD,
   searchConsoleSeen: RECORD,
   searchConsoleDays: forever("a website's totals by day, drawn on the Search Console charts"),
-  searchConsoleLists: cleared("60 days", "searchConsoleRollups/dropOldLines"),
+  searchConsoleLists: cleared("90 days", "searchConsoleRollups/dropOldLines"),
   searchConsoleKeywordBooks: cleared("with its month's lines", "searchConsoleKeywordBooks/dropOldBooks"),
   searchConsolePeriods: LATEST,
   searchConsolePeriodBooks: cleared("once no list is read from its build", "searchConsolePeriodBooks/dropUnusedBooks"),
   searchConsolePeriodUses: LATEST,
-  // The charts' days, weeks and months, rebuilt after each collection: a day kept 90 days, past its 60 days of lines
-  // (7 December 2026); a week or month as far back as the charts reach (52 weeks unless Limits says fewer).
+  // The charts' days, weeks and months, rebuilt after each collection: a day kept 90 days, as its lines are since
+  // 16 December 2026; a week or month as far back as the charts reach (52 weeks unless Limits says fewer).
   searchConsoleWeeks: thinned("days 90 days, weeks and months as far back as the charts reach, cleared as each collection's charts are written", "searchConsolePeriods/writeWeeks"),
   searchConsoleSeenDays: LATEST,
   // Each page's clicks a week, for the SEO Report's 13 weeks (7 December 2026): 26 weeks kept.
   searchConsolePageWeeks: cleared("183 days, 26 weeks", "searchConsoleReportWeeks/keepPageWeeks"),
+  searchConsolePageMonths: cleared("16 months", "searchConsolePageMonths/keepPageMonths"),
   searchConsoleRuns: forever("each collection, the run log"),
 
   // ── What Hakken advised (search-console-volatility-plan.md §8, HS5) ───────

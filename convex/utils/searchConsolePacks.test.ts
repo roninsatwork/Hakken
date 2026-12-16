@@ -142,18 +142,18 @@ describe("days, weeks and months", () => {
     expect(monthStart("2026-09-26")).toBe("2026-09-01");
   });
 
-  test("60 days are kept as days (keep-less-history-plan.md, part 3); a chart's weeks shown as weeks to six months", () => {
-    expect(firstDayKept("2026-09-26")).toBe("2026-07-29");
+  test("90 days are kept as days (Anthony, 16 December 2026: \"lets make this 90 days as a rule please\"); a chart's weeks shown as weeks to six months", () => {
+    expect(firstDayKept("2026-09-26")).toBe("2026-06-29");
     expect(firstWeekKept("2026-09-26")).toBe("2026-03-27");
   });
 
-  test("the charts keep a day's row for 90 days, past the 60 days of lines (7 December 2026)", () => {
+  test("the charts keep a day's row for 90 days, as long as the days of lines since 16 December 2026", () => {
     expect(firstDayRowKept("2026-09-26")).toBe("2026-06-29");
-    expect(firstDayRowKept("2026-09-26") < firstDayKept("2026-09-26")).toBe(true);
+    expect(firstDayRowKept("2026-09-26")).toBe(firstDayKept("2026-09-26"));
   });
 
-  test("every kind of result keeps its 60 days, image search's too", () => {
-    for (const kind of ["image", "web", "video"]) expect(firstDayKeptFor(kind, "2026-09-26")).toBe("2026-07-29");
+  test("every kind of result keeps its 90 days, image search's too", () => {
+    for (const kind of ["image", "web", "video"]) expect(firstDayKeptFor(kind, "2026-09-26")).toBe("2026-06-29");
   });
 
   test("Google's answers for pieces of a period add up by search and page together", () => {

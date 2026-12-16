@@ -150,11 +150,9 @@ export const MAP_PAGES = 40;
 
 type ListRowShown = ListPageAnswer["rows"][number];
 
-/** A page as the map and the lines name it: "Home page", its title, or its address. */
-function usePageName(): (address: string, title: string | undefined) => string {
-  const t = useTranslations("googleAnalytics.allPages.map");
-  const home = t("homePage");
-  return useMemo(() => pageNameWith(home), [home]);
+/** A page as the map and the lines name it: its address (`pageNameWith`). */
+function usePageName(): (address: string, title?: string) => string {
+  return useMemo(() => pageNameWith(), []);
 }
 
 function figuresOf(row: ListRowShown, measure: Measure): { now: number; before: number | null } {

@@ -13,7 +13,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { Select } from "@/src/ui/components/screens/Select";
-import { LinkStatusLabel, RecordLinkCell } from "../../../../_components/SiteCells";
+import { LinkStatusLabel, PageLinkCell } from "../../../../_components/SiteCells";
 import { Figure } from "@/src/ui/components/screens/Figure";
 import { SiteChartCard } from "../../../../_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
@@ -27,6 +27,7 @@ import { useSiteSortedList } from "../../../../_components/useSiteSort";
 import { SiteSees } from "../../../../_components/SiteSees";
 import { useBacklinkStepLinks } from "../../../../_components/useBacklinkStepLinks";
 import { linkingWebsiteSees } from "@/convex/utils/sees/eyeData/visibilityLinkLists";
+import { pageAddress } from "@/convex/utils/urlParts";
 
 type Status = "LIVE" | "LOST";
 type Attribute = "DOFOLLOW" | "NOFOLLOW";
@@ -48,8 +49,11 @@ const LINK_SORTS = {
 } as const;
 const linkName = (link: Link) => link.urlFrom;
 
-/** A page on the linking website: its address without https://, so a copy on plain http still shows as one. */
-const pageLabel = (url: string) => url.replace(/^https:\/\//, "");
+/**
+ * A page on the linking website by its path, as every screen names a page since 16 December 2026; the header names the
+ * website. A copy on plain http keeps "http://" and its website, so it still shows as a row of its own.
+ */
+const pageLabel = (url: string, domain: string) => (/^http:\/\//i.test(url) ? `http://${pageAddress(url, "")}` : pageAddress(url, domain));
 
 /**
  * One linking website's own screen (Backlinks › Referring domains › a website): how strong it is, how many of its
@@ -223,13 +227,17 @@ export default function SiteLinkingWebsitePage() {
                 header: <span className="whitespace-nowrap" title={t("columns.pageHint")}>{t("columns.page")}</span>,
                 sortable: true,
                 className: "w-full max-w-0 min-w-[160px]",
-                cell: (link) => (
-                  <RecordLinkCell cut hover={link.urlFrom} href={recordHref({ kind: "backlink", link: link._id })} className="text-[12px] text-info">
-                    {pageLabel(link.urlFrom)}
-                  </RecordLinkCell>
-                ),
+                cell: (link) => <PageLinkCell href={recordHref({ kind: "backlink", link: link._id })} page={pageLabel(link.urlFrom, domain)} />,
               },
-              { key: "to", header: <span className="whitespace-nowrap">{t("columns.to")}</span>, cell: (link) => <span className="whitespace-nowrap text-[12px] text-info">{!link.pageTo || link.pageTo === "/" ? t("homePage") : link.pageTo}</span> },
+              // By its address since 16 December 2026, "/" for the home page, as every screen names a page: it opens the page's own
+              // screen. As wide as its address up to 280 pixels, then cut: a share of the table beside the Page column's would
+              // leave it none.
+              {
+                key: "to",
+                header: <span className="whitespace-nowrap">{t("columns.to")}</span>,
+                className: "max-w-[280px]",
+                cell: (link) => <PageLinkCell href={recordHref({ kind: "page", page: link.pageTo || "/" })} page={link.pageTo || "/"} />,
+              },
               { key: "status", header: t("columns.status"), cell: (link) => <LinkStatusLabel status={link.status} /> },
               { key: "firstSeen", header: <span className="whitespace-nowrap">{t("columns.firstSeen")}</span>, sortable: true, cell: (link) => <span className="whitespace-nowrap text-[12px] text-secondary">{formatDay(link.firstSeen)}</span> },
             ]}

@@ -29,6 +29,12 @@ describe("ChangeBars", () => {
     expect(screen.getByText("◀ Lost visits")).toBeInTheDocument();
   });
 
+  it("names a page as every screen does when asked: small and blue, cut to one line (16 December 2026)", () => {
+    render(<ChangeBars rows={[{ ...rows[0], labelClassName: "text-[12px] text-info" }, rows[1]]} lostLabel="Lost visits" gainedLabel="Gained visits" />);
+    expect(screen.getByRole("link", { name: "/blog/a/" })).toHaveClass("text-info", "text-[12px]", "truncate", "min-w-0");
+    expect(screen.getByText("/services/web/")).not.toHaveClass("text-info");
+  });
+
   it("says a bar's words in the app's own tooltip when pointed at, never the browser's grey label", () => {
     // Anthony, 6 December 2026: "every chart needs a hover".
     const { container } = render(<ChangeBars rows={rows} lostLabel="Lost visits" gainedLabel="Gained visits" />);

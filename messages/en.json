@@ -184,7 +184,7 @@
       "stepColumn": "{step, select, day {Day} week {Week starting} other {Month}}",
       "byStep": "{step, select, day {day by day} week {week by week} other {month by month}}",
       "partial": "{period}, to {day}",
-      "noDaysYet": "{source} hasn't sent any of {unit, select, week {this week's} month {this month's} other {these months'}} days yet; its newest is {day}.",
+      "noDaysYet": "{source} hasn't sent any of {unit, select, week {this week's} month {this month's} other {these months''}} days yet; its newest is {day}.",
       "before": {
         "thisWeek": "the same days last week",
         "lastWeek": "the week before",
@@ -326,6 +326,7 @@
     "topicalMaps": "Topical Maps",
     "topicalAuthority": "Topics Compared",
     "insightsPages": "Pages",
+    "insightsCannibalisation": "Cannibalisation",
     "hakkenTasks": "{platformName} tasks",
     "tasks": "Tasks",
     "calls": "Calls",
@@ -425,13 +426,14 @@
         },
         "source": {
           "TYPESAFE": "TypeSafe",
+          "GOOGLE_DECISIONS": "Gemini Decision",
           "TEXT_MODEL": "The chosen model",
           "RULES": "Simple rule"
         },
         "fallback": {
           "MODE_OFF": "switched off",
           "NO_MODEL": "no model chosen",
-          "PROVIDER_FAILED": "TypeSafe did not answer"
+          "PROVIDER_FAILED": "the model didn't answer"
         }
       }
     },
@@ -8479,7 +8481,7 @@
           "embedding": "Turning documents into something searchable. Only embedding models can do this.",
           "vision": "Reading images and screenshots.",
           "toolCalling": "Deciding which tool to use and with what arguments.",
-          "decision": "Answering a yes-or-no, pick-one or how-much question with a certainty, so the platform can act or ask a person. Any model can do it; TypeSafe models measure their certainty rather than estimate it.",
+          "decision": "Answering a yes-or-no, pick-one or how-much question, and how sure the answer is. The platform then acts or asks a person. Any model can do it. Gemini Decision and TypeSafe models measure how sure they are. Other models guess, so their answers are trusted a little less.",
           "theEye": "What the eye writes on each page. The findings are picked out first, and this model writes them up. If there's no platform default and a company hasn't chosen a model, each page's specialist uses its own."
         }
       },
@@ -10607,6 +10609,7 @@
       "updates": "{count, plural, =1 {# update} other {# updates}}",
       "articles": "{count, plural, =1 {# article} other {# articles}}",
       "keyTopics": "{count, plural, =1 {# key topic} other {# key topics}}",
+      "pairs": "{count, plural, =1 {# pair} other {# pairs}}",
       "positions": "{count, plural, =1 {# position} other {# positions}}",
       "kinds": "{count, plural, =1 {# kind} other {# kinds}}",
       "types": "{count, plural, one {# type} other {# types}}",
@@ -10757,6 +10760,8 @@
         },
         "wholeUp": "Up to <n>{now}</n> <b>{measure}</b>, from <n>{before}</n> before.",
         "wholeDown": "Down to <n>{now}</n> <b>{measure}</b>, from <n>{before}</n> before.",
+        "wholeUpYear": "Up to <n>{now}</n> <b>{measure}</b> in {month}, from <n>{before}</n> in {yearBack}.",
+        "wholeDownYear": "Down to <n>{now}</n> <b>{measure}</b> in {month}, from <n>{before}</n> in {yearBack}.",
         "rowUp": "<b>{name}</b>: up to <n>{now}</n> {measure}, from <n>{before}</n>. The biggest rise.",
         "rowDown": "<b>{name}</b>: down to <n>{now}</n> {measure}, from <n>{before}</n>. The biggest fall.",
         "holdsMost": "<b>{name}</b>: <n>{share}</n> of all the {measure}.",
@@ -10809,7 +10814,7 @@
         "estimatedTraffic": "estimated visitors from Google",
         "traffic": "estimated visitors from Google",
         "etv": "estimated visitors from Google",
-        "impressions": "times shown",
+        "impressions": "impressions",
         "keywords": "searches ranked for",
         "searches": "searches",
         "rankedKeywordsTotal": "searches ranked for",
@@ -11013,11 +11018,11 @@
         "ragePercent": "of visits had an angry click",
         "errorClicksPercent": "of visits had a click that failed",
         "clicksADay": "clicks a day",
-        "impressionsADay": "times shown a day",
+        "impressionsADay": "impressions a day",
         "lostADay": "searches lost a day",
         "newADay": "new searches a day",
         "pageOne": "searches on Google's first page",
-        "clicksPerThousand": "clicks for every 1,000 times shown",
+        "clicksPerThousand": "clicks for every 1,000 impressions",
         "clicksPerHundred": "clicks for every 100 impressions",
         "ownClicksSharePercent": "of its clicks from Google",
         "searchesLost": "searches lost",
@@ -11030,6 +11035,9 @@
         "keywordsShown": "keywords Google showed",
         "impressionSharePercent": "share of its impressions",
         "swaps": "days Google swapped pages",
+        "swapDays": "days the two pages' lines crossed on the chart",
+        "pairKeywords": "keywords the two pages share",
+        "pairSharePercent": "share of the two pages' impressions",
         "linksGained": "links gained",
         "linksLost": "links lost",
         "linkServers": "servers linking here",
@@ -12602,8 +12610,7 @@
         "to": "Links to",
         "status": "Status",
         "firstSeen": "First seen"
-      },
-      "homePage": "Home page"
+      }
     },
     "linkCard": {
       "to": "Links to",
@@ -14593,6 +14600,7 @@
         "what": "What",
         "detail": "Detail",
         "address": "Page",
+        "title": "Title",
         "stars": "Stars",
         "reply": "Reply",
         "prompt": "Prompt",
@@ -15280,7 +15288,6 @@
       "download": "Download CSV",
       "noMatch": "No page matches",
       "empty": "No page of theirs is cited for your questions yet.",
-      "andMore": " and {count, plural, one {# more} other {# more}}",
       "rivalTitle": "{count, plural, one {# page} other {# pages}} · What they're building: their pages AI assistants cite",
       "pageTitle": "{count, plural, one {# page} other {# pages}} · Tracked websites' pages AI assistants cite for the same questions",
       "columns": {
@@ -15312,7 +15319,6 @@
       "emptyAnchor": "Empty anchor",
       "dofollow": "Dofollow",
       "nofollow": "Nofollow",
-      "homePage": "Home page",
       "places": {
         "nav": "Menu",
         "header": "Header",
@@ -15779,8 +15785,7 @@
         "hintTicked": "{count, plural, one {The page you've ticked in the table, {when}. Higher up got more links.} =2 {The two pages you've ticked in the table, {when}. Higher up got more links.} =3 {The three pages you've ticked in the table, {when}. Higher up got more links.} =4 {The four pages you've ticked in the table, {when}. Higher up got more links.} =5 {The five pages you've ticked in the table, {when}. Higher up got more links.} other {The # pages you've ticked in the table, {when}. Higher up got more links.}}",
         "you": "Your pages",
         "rivals": "Tracked websites' pages",
-        "others": "Other websites",
-        "home": "Home page"
+        "others": "Other websites"
       },
       "table": {
         "title": "Your pages in AI answers",
@@ -17657,7 +17662,6 @@
           "days": "Days",
           "daysHover": "Days Google showed it, out of the {days} since {day}",
           "daysOf": "{days} of {of}",
-          "home": "Home page",
           "empty": "None of the {checked} pages checked so far has this answer.",
           "noMatch": "Nothing matches that search."
         }
@@ -18483,7 +18487,6 @@
       "nextUpdate": "Updates every minute while this page is open. Next update in {seconds, plural, =1 {1 second} other {# seconds}}.",
       "updating": "Updating now…",
       "busiestPage": "Busiest page",
-      "homePage": "Home page",
       "busiestPageDetail": "{people, plural, =1 {1 person} other {# people}} and {views, plural, =1 {1 view} other {# views}}.",
       "noPage": "No page in the last 30 minutes.",
       "busiestTown": "Busiest town",
@@ -19188,8 +19191,7 @@
           "conversions": "Conversions",
           "conversionsBefore": "Conversions before",
           "address": "Address"
-        },
-        "homePage": "Home page"
+        }
       },
       "lines": {
         "title": {
@@ -23552,7 +23554,7 @@
         "scrolled": "Scroll depth",
         "scrolledHover": "How far down people scrolled each page, on average, from Microsoft Clarity",
         "cited": "Cited",
-        "citedHover": "Times AI answers to your tracked questions cited each page, from Generative Search"
+        "citedHover": "Your tracked questions where AI cited each page, from Generative Search"
       },
       "ticks": {
         "heading": "On the chart",
@@ -23584,6 +23586,20 @@
         "yearCoarse": "Visits and conversions from {dates} aren't kept {step, select, day {day by day} other {week by week}}, so they have no dashed line.",
         "yearTooOld": "Google keeps a page's clicks for 16 months, so it doesn't have all of {dates}."
       },
+      "months": {
+        "hint": "{from} to {to}. The bars in colour are {month} and {year}.",
+        "hintYear": "{from} to {to}. The bar in colour is {year}. There's no bar for {month}.",
+        "hintNow": "{from} to {to}. The bar in colour is {month}. There's no bar for {year}.",
+        "hintDates": "{from} to {to}.",
+        "tooOld": "Google keeps 16 months, so it doesn't have all of {month}.",
+        "settling": "Search Console's figures for {month} come in about a week after the month ends.",
+        "connectAgain": "{count, plural, one {Search Console's figures for {month} aren't in} other {Search Console's figures from {month} to {last} aren't in}}. Nothing new comes in until Search Console is connected again.",
+        "notIn": "{count, plural, one {Search Console's figures for {month} aren't in yet} other {Search Console's figures from {month} to {last} aren't in yet}}. They come in overnight.",
+        "analyticsNotIn": "{count, plural, one {Google Analytics' figures for {month} aren't all in yet} other {Google Analytics' figures from {month} to {last} aren't all in yet}}. They come in overnight.",
+        "analyticsConnectAgain": "{count, plural, one {Google Analytics' figures for {month} aren't all in} other {Google Analytics' figures from {month} to {last} aren't all in}}. Nothing new comes in until Google Analytics is connected again.",
+        "span": "{from} to {to}",
+        "noneYet": "Nothing to draw for the last 16 months yet."
+      },
       "page": {
         "back": "Pages",
         "description": "“{title}”, a page on {host}.",
@@ -23594,11 +23610,6 @@
         "checked": "Checked with Google on {day}",
         "notFoundTitle": "Page not found",
         "notFound": "This page isn't one of {host}'s pages.",
-        "pointsUp": "▲ {count, plural, one {# point} other {# points}} higher than {then}",
-        "pointsDown": "▼ {count, plural, one {# point} other {# points}} lower than {then}",
-        "everyCountryUp": "▲ {change} on {then} in every country",
-        "everyCountryDown": "▼ {change} on {then} in every country",
-        "everyCountrySame": "No change on {then} in every country",
         "noAnalyticsPage": "No visits started on this page in {dates}.",
         "figures": {
           "clicks": "Clicks",
@@ -23607,7 +23618,8 @@
           "fromVisits": "{visits, plural, =0 {No visit started on this page} one {# visit started on this page} other {# visits started on this page}}",
           "scrolled": "Average scroll depth",
           "wholeWebsite": "Your whole website: {share}",
-          "cited": "Cited by AI"
+          "cited": "Cited by AI",
+          "citedIn": "In {cited} of {answers, plural, one {# answer} other {# answers}} to {questions, plural, one {# question} other {# questions}}"
         },
         "stuck": {
           "title": "Where visitors get stuck",
@@ -23623,8 +23635,8 @@
           "none": "Clarity saw no visit to this page in these dates."
         },
         "answers": {
-          "title": "Every time AI cited this page",
-          "lead": "{questions, plural, one {One of your tracked questions} other {# of your tracked questions}} cited this page in {dates}. AI answered {questions, plural, one {it} other {them}} {answers, plural, one {once} other {# times}}. {cited, plural, one {One of those answers} other {# of those answers}} cited this page.",
+          "title": "AI answers that cited this page",
+          "lead": "{questions, plural, one {One of your tracked questions} other {# of your tracked questions}} cited this page in {dates}. AI answered {questions, plural, one {it} other {them}} {answers, plural, one {once} other {# times}}. {cited, plural, one {One of those answers} other {# of those answers}} cited this page. {questions, plural, one {The table shows only the newest of those answers from each assistant.} other {The table shows only the newest of those answers from each assistant to each question.}}",
           "search": "Search questions…",
           "assistants": "Assistants",
           "everyAssistant": "Every assistant",
@@ -23632,7 +23644,7 @@
           "assistant": "Assistant",
           "asked": "Asked on",
           "askedHover": "The day the assistant was asked and gave this answer",
-          "position": "Position",
+          "position": "Source",
           "positionHover": "Where this page came in the answer's list of sources. 1 is first.",
           "noMatch": "No answer matches that search.",
           "empty": "No AI answer cited this page in {dates}."
@@ -23641,7 +23653,7 @@
           "title": "Keywords Google showed this page for in your home country",
           "inMonth": "In {month}.",
           "between": "From {from} to {to}.",
-          "betweenCut": "From {from} to {to}. This table only goes back 60 days.",
+          "betweenCut": "From {from} to {to}. This table only goes back 90 days.",
           "notYet": "Search Console hasn't sent its figures for these dates yet.",
           "search": "Search keywords…",
           "noMatch": "No keyword matches that search.",
@@ -23655,6 +23667,194 @@
           "position": "Position",
           "positionHover": "Google's own average"
         }
+      }
+    },
+    "cannibalisation": {
+      "title": "Cannibalisation",
+      "description": "Pairs of pages on {host} that Google showed for the same keywords. Your home page and searches for your name are left out.",
+      "preparing": "Search Console's figures for these dates are on their way.",
+      "off": "Search Console isn't on for {host}, so there are no keywords to show here.",
+      "pairName": "{a} and {b}",
+      "search": "Search pages…",
+      "figures": {
+        "pairs": "Pairs of pages",
+        "pairsDetail": "Shown for the same keywords",
+        "keywords": "Keywords two pages share",
+        "keywordsDetail": "Each page got at least 1 in 10 impressions",
+        "swaps": "URL changes",
+        "swapsDetail": "Days Google changed which of your pages it showed most, every keyword added up",
+        "swapsNotCounted": "Counted for the last 90 days only",
+        "clicks": "Clicks they got",
+        "clicksDetail": "From {impressions} impressions"
+      },
+      "filters": {
+        "swaps": "URL changes",
+        "swapped": "Changed",
+        "neverSwapped": "Never changed",
+        "everyPair": "Every pair",
+        "google": "Google",
+        "pageOne": "A keyword on page one",
+        "pastPageOne": "No keyword on page one"
+      },
+      "columns": {
+        "pages": "Pages",
+        "keywords": "Keywords",
+        "keywordsHover": "Keywords where each page got at least 1 in 10 impressions",
+        "swaps": "URL changes",
+        "swapsHover": "Days Google changed which page it showed most, for each keyword they share, added up",
+        "impressions": "Impressions",
+        "impressionsHover": "Times Google showed them for the keywords they share",
+        "clicks": "Clicks",
+        "clicksHover": "Clicks either page got from the keywords they share",
+        "position": "Position",
+        "positionHover": "Where Google put you for these keywords, on average"
+      },
+      "table": {
+        "title": "Pairs of pages",
+        "inDates": "Search Console's figures {when}.",
+        "noMatch": "No pair matches that search.",
+        "none": "No two of your pages shared a keyword {when}.",
+        "theseDates": "these dates"
+      },
+      "chart": {
+        "cross": "When the lines cross, Google changed which page it showed most.",
+        "cut": "Each day is kept from {day}, so the chart starts there.",
+        "empty": "Google didn't show either page from {from} to {to}.",
+        "emptyNoDays": "Nothing to draw for these dates yet.",
+        "failed": "This didn't load. Try again in a moment."
+      },
+      "pair": {
+        "description": "Two pages on {host} that Google showed for the same keywords {when}.",
+        "notPairTitle": "Not a pair in these dates",
+        "notPair": "{a} and {b} didn't share a keyword {when}.",
+        "boxes": {
+          "keywords": "Keywords they share",
+          "keywordsDetail": "Each page got at least 1 in 10 impressions",
+          "swapped": "URL changes",
+          "swappedDetail": "{days, plural, one {Out of # day} other {Out of # days}}",
+          "pageOne": "Keywords on page one",
+          "pageOneDetail": "On average, you're in Google's top 10",
+          "above": "Keywords where a tracked website ranks above you",
+          "aboveDetail": "{checked, plural, =0 {None of these keywords is tracked in Visibility} one {Out of the one keyword tracked in Visibility} other {Out of # keywords tracked in Visibility}}"
+        },
+        "parts": {
+          "google": "Which page Google showed",
+          "figures": "Each page's figures",
+          "says": "What each page says"
+        },
+        "chart": {
+          "title": "Which page Google showed each day",
+          "leadEvery": "Every keyword the two pages share, added up.",
+          "leadTicked": "{count, plural, one {The keyword you've ticked in the table.} other {The # keywords you've ticked in the table, added up.}}"
+        },
+        "figures": {
+          "title": "The two pages side by side",
+          "hint": "Each bar is {a} {when}. The mark is {b}. Each row has its own scale.",
+          "figure": "Figure",
+          "otherPage": "{value} for the other page",
+          "tooFew": "{value} for the other page, too few to tell",
+          "tooFewNote": "The two pages have under {most} conversions between them. That's too few to tell them apart.",
+          "clicks": "Clicks from Google",
+          "clicksNote": "Times people in your home country clicked each page in Google, from {source}.",
+          "visits": "Visits",
+          "visitsNote": "Visits that started on each page, from {source}.",
+          "conversions": "Conversions",
+          "conversionsNote": "Conversions on each page, from {source}.",
+          "scrolled": "Scroll depth",
+          "scrolledNote": "How far down people scrolled each page, on average, from {source}.",
+          "cited": "Cited by AI",
+          "citedNote": "Your tracked questions where AI cited each page, from {source}.",
+          "runsTo": "It runs to {day}."
+        },
+        "says": {
+          "title": "Each page's words and links",
+          "hint": "From each page as it was read for your topical map. The links are from your other pages on the map.",
+          "noMap": "Each page's words and links come from your topical map. {host} doesn't have one yet.",
+          "notRead": "This page wasn't read for your topical map.",
+          "pageTitle": "Title",
+          "heading": "Main heading",
+          "words": "Word count",
+          "topic": "In your topical map",
+          "topicMain": "The main page for {topic}",
+          "topicPage": "A page under {topic}",
+          "notOnMap": "Not on the map",
+          "linksIn": "Links from your other pages",
+          "linkWords": "Anchor text",
+          "none": "None"
+        },
+        "table": {
+          "title": "Keywords they share",
+          "description": "Tick a keyword to draw it on the chart.",
+          "search": "Search keywords…",
+          "shownMost": "Shown most",
+          "shownMostHover": "The page Google showed most for this keyword",
+          "same": "Both the same",
+          "everyPage": "Every keyword",
+          "keyword": "Keyword",
+          "impressions": "Impressions",
+          "impressionsHover": "Times Google showed them for this keyword",
+          "clicks": "Clicks",
+          "clicksHover": "Clicks either page got from this keyword",
+          "swaps": "URL changes",
+          "swapsHover": "Days Google changed which page it showed most for this keyword",
+          "position": "Position",
+          "positionHover": "Where Google put you for this keyword, on average",
+          "tickLabel": "Draw {keyword} on the chart",
+          "tickHeading": "On the chart",
+          "noMatch": "No keyword matches that search.",
+          "onPageOne": "On page one",
+          "pastPageOne": "Past page one",
+          "tracked": "Tracked website",
+          "trackedAbove": "Ranks above you",
+          "trackedBelow": "Doesn't rank above you",
+          "trackedNot": "Not checked"
+        },
+        "ticks": {
+          "limit": "You can draw up to {most} keywords at once."
+        }
+      },
+      "keyword": {
+        "description": "Which of <first>{a}</first> and <second>{b}</second> Google showed for this keyword {when}.",
+        "notSharedTitle": "Not shared in these dates",
+        "notShared": "{a} and {b} didn't share {keyword} {when}.",
+        "boxes": {
+          "impressions": "Impressions",
+          "clicks": "Clicks",
+          "bothPages": "Both pages added together",
+          "swapped": "URL changes",
+          "position": "Position",
+          "positionDetail": "Your average in Google"
+        },
+        "chartTitle": "Which page Google showed for {keyword} each day",
+        "chartLead": "Each page's figures for this keyword alone.",
+        "results": {
+          "title": "Google's results",
+          "titleDown": "Google's results down to your page",
+          "checked": "Last checked on {day}.",
+          "checkedNotIn": "Last checked on {day}. {host} wasn't in Google's top {depth}.",
+          "notTracked": "This keyword isn't tracked in Visibility, so no results are kept for it.",
+          "search": "Search websites…",
+          "show": "Show",
+          "yours": "Your pages",
+          "tracked": "Tracked websites",
+          "other": "Other websites",
+          "everyWebsite": "Every website",
+          "website": "Website",
+          "position": "Position",
+          "positionHover": "Where the website came in Google's results",
+          "page": "Page",
+          "whose": "Yours or tracked",
+          "tagYours": "Yours",
+          "tagTracked": "Tracked",
+          "noMatch": "No website matches that search.",
+          "none": "No results to show."
+        }
+      },
+      "when": {
+        "in": "in {month}",
+        "on": "on {day}",
+        "between": "from {from} to {to}",
+        "these": "in these dates"
       }
     }
   },

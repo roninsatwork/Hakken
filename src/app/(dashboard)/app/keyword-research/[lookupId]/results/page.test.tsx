@@ -131,7 +131,10 @@ describe("a lookup's Google's results", () => {
   it("opens a result's own page from its row", async () => {
     await open();
 
-    expect(within(resultRows()[2]).getByRole("link", { name: "plugandplaydesign.co.uk/" })).toHaveAttribute("href", "/app/keyword-research/lookup_1/results/3");
+    const third = within(resultRows()[2]).getByRole("link", { name: "plugandplaydesign.co.uk/" });
+    expect(third).toHaveAttribute("href", "/app/keyword-research/lookup_1/results/3");
+    // Named by its address, its title on hover only (16 December 2026).
+    expect(third).toHaveAttribute("title", "Web Design Agency London | Plug & Play\nplugandplaydesign.co.uk/");
     fireEvent.click(resultRows()[1]);
     expect(nav.push).toHaveBeenCalledWith("/app/keyword-research/lookup_1/results/2");
   });

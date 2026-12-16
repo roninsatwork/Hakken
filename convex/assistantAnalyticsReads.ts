@@ -28,7 +28,6 @@ import { cameFromAsked, cameFromWords, campaignNameWords } from "./utils/campaig
 import { readLandingFlow } from "./googleAnalyticsFlowReads";
 import { funnelFigures } from "./utils/landingFlowFigures";
 import { flowBoxes, type BoxNames, type RouteBox } from "./utils/landingFlowRoutes";
-import { pageName } from "./utils/pageNames";
 import { viewsCountedDifferently } from "./utils/viewsCounted";
 import { readChannelTop } from "./googleAnalyticsChannelReads";
 import { channelsForAssistant } from "./assistantChannelReads";
@@ -215,19 +214,22 @@ function campaignChartPart(chart: Awaited<ReturnType<typeof readCampaignChart>>,
   return { chart: { rows: chart.points.map(pointOf), ...(chart.before?.drawn ? { theDatesBefore: chart.before.points.map(pointOf) } : {}) } };
 }
 
-/** A row of Funnel's table, as its headings say it. */
+/**
+ * A row of Funnel's table, as its headings say it. A page by its address, "/" for the home page, as the screen names it
+ * since 16 December 2026: "Home page" and "About us" until then.
+ */
 function funnelRowOf(row: ShownRow) {
   const unknown = row.label.startsWith("(");
   const left = row.onward == null ? null : Math.max(0, row.visits - row.onward);
   return {
-    name: unknown ? FUNNEL_NAMES.pageNotKnown : pageName(row.label),
+    name: unknown ? FUNNEL_NAMES.pageNotKnown : pathOfAddress(row.label),
     ...(unknown ? {} : { address: pathOfAddress(row.label) }),
     visits: row.visits,
     changeInVisitsPercent: percent(row.change),
     left,
     leftPercent: left === null ? null : oneDecimalShare(left, row.visits),
     stayed: row.onward ?? null,
-    mostWentTo: row.next ? { page: pageName(row.next.page), sharePercent: Math.round(row.next.share * 100) } : null,
+    mostWentTo: row.next ? { page: pathOfAddress(row.next.page), sharePercent: Math.round(row.next.share * 100) } : null,
     conversions: row.conversions,
     conversionsPer100Visits: percent(row.conversionRate),
   };

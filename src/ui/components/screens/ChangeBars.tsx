@@ -34,6 +34,8 @@ export type ChangeBar = {
   href?: string;
   /** Quieter words: a row standing for none, "No page recorded". */
   muted?: boolean;
+  /** How the row's words look, where they're a page's address: small and blue, as every screen names a page (16 December 2026). */
+  labelClassName?: string;
 };
 
 export function ChangeBars({ rows, lostLabel, gainedLabel }: { rows: readonly ChangeBar[]; lostLabel: string; gainedLabel: string }) {
@@ -48,7 +50,10 @@ export function ChangeBars({ rows, lostLabel, gainedLabel }: { rows: readonly Ch
         const share = `${Math.max(1, (Math.abs(row.change) / biggest) * 100)}%`;
         const words = (
           <span className={`inline-flex min-w-0 items-baseline gap-1.5 ${row.muted ? "text-muted" : "text-foreground"}`}>
-            {row.href ? <Link href={row.href} className="truncate hover:underline">{row.label}</Link> : <span className="truncate">{row.label}</span>}
+            {/* Cut short with "…" on one line; the bar's hover says the whole of it. */}
+            {row.href
+              ? <Link href={row.href} className={`min-w-0 truncate hover:underline ${row.labelClassName ?? ""}`}>{row.label}</Link>
+              : <span className={`min-w-0 truncate ${row.labelClassName ?? ""}`}>{row.label}</span>}
             <span className="shrink-0"><Change by={row.change} /></span>
             <span className="shrink-0 font-mono text-[11px] text-secondary">{row.detail}</span>
           </span>

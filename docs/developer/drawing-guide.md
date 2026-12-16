@@ -70,6 +70,17 @@ agent does it again. The why and the record of what was built:
   (2026-12-15); the name cut to one line with "…", whole on hover, and
   never under 160 pixels. Look at every board's table in a window about 1,330
   wide as well as 1,440. `npm run check:drawing` fails a board on each.
+- **A page is named by its address, in blue** (Anthony, 2026-12-16: "all
+  screens in the app to this standard", then "we need a rule to make this a
+  table standard going forward so other agents when they draw screens use this
+  method"). Every table, list, chart line, box and tick box that names a page of
+  a website writes its address: `/ai-agency/`, never "AI Agency | Agent
+  Automation Company". The home page is "/", never "Home page". Another
+  website's page keeps its website, `rival.co.uk/door-handles/`, without
+  `https://` or `www.`. In a table, draw it with the kit's `PageLinkCell`:
+  small, blue, one line cut with "…", a link to the page's own screen, the
+  title on hover only. `npm run check:drawing` fails a Page column with a
+  title, words or an address that isn't a blue link.
 - **Nothing hidden: everything on a screen opens its detail** (Anthony,
   2026-12-06: "i hate things being hidden - no detail pages, links that go
   nowhere - please remember this too", then "if it goes on a screen we need
@@ -156,6 +167,8 @@ were redrawn on 2026-10-04.
 - Colours come only from the theme tokens (`theme-drift`,
   `status-colour-drift`); a status is a `StatusLabel`, a kind a `TagLabel`.
 - Tables fit the page: no `minWidthClassName` wide enough to scroll.
+- A page is named by its address with `PageLinkCell` (`pageAddress` for the
+  words, `shortAddress` for a chart's line), never its title or "Home page".
 - When Anthony approves a drawing, save it with its plan under
   `docs/plans/assets/<plan>/` and treat it as binding: a change to that look
   is drawn and approved again first.

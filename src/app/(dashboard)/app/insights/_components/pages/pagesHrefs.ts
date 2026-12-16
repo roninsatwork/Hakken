@@ -18,7 +18,7 @@ export const pagesHref = (siteId: Site) => `/app/insights/${siteId}/pages`;
 export const pageHref = (siteId: Site, key: string, part?: string) => `${pagesHref(siteId)}/page?key=${encodeURIComponent(key)}${part ? `#${part}` : ""}`;
 
 /** The longest list address a page's link carries as its way back, as the Sites screens' links do. */
-const BACK_MOST = 1_800;
+export const BACK_MOST = 1_800;
 
 /**
  * A row's link from the list to its page's own page: the page, the dates and Compare with, and the list as it is
@@ -42,12 +42,18 @@ export function useListLinks(siteId: string): { page: (key: string) => string } 
   }, [pathname, query, siteId]);
 }
 
-/** Where a page's back row leads: the list it was opened from, as it was, or else the list with the dates. */
-export function usePagesBack(siteId: string): string {
+/**
+ * Where a page's back row leads: the list it was opened from, as it was, or a pair of pages or a keyword on Insights →
+ * Cannibalisation it was opened from (`from` names which, for the row's words); else the list with the dates.
+ */
+export function usePagesBack(siteId: string): { href: string; from: "pages" | "cannibalisation" } {
   const params = useSearchParams();
   const list = pagesHref(siteId);
+  const pairs = `/app/insights/${siteId}/cannibalisation`;
   const back = params.get(BACK_KEY);
-  return back && (back === list || back.startsWith(`${list}?`)) ? back : `${list}${sharedSiteQuery(params)}`;
+  if (back && (back === list || back.startsWith(`${list}?`))) return { href: back, from: "pages" };
+  if (back && (back === pairs || back.startsWith(`${pairs}?`) || back.startsWith(`${pairs}/`))) return { href: back, from: "cannibalisation" };
+  return { href: `${list}${sharedSiteQuery(params)}`, from: "pages" };
 }
 
 /** A link to one part of the page in view, its address kept: a figure box's jump to the list behind its number. */

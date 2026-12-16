@@ -59,11 +59,13 @@ next drawing.
    industry's own terms (Impressions, never Shown); the name cut to one line
    with "…". Copy
    the lean Keywords board (`docs/plans/assets/search-console-keywords-lean-table/`;
-   AGENTS.md).
+   AGENTS.md). **A page is named by its address** (2026-12-16): the kit's
+   `PageLinkCell`, small and blue, `/ai-agency/` and "/" for the home page,
+   the title on hover only, never "Home page" or a title.
 7. **Check every board.** `npm run check:drawing -- <board.dc.html> …` fails
    a class the app does not have, a colour outside the look, a font other
    than Inter and JetBrains Mono, a table that would scroll, a table of more
-   than the name and five more columns, a cell of
+   than the name and five more columns, a Page column without blue addresses, a cell of
    two lines, a name that wraps, or a line of words
    over a reading age of 14. Fix what it names before publishing.
 8. **A part the kit does not have** is new to the screen kit. Tell Anthony by

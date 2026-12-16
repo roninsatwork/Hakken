@@ -24,8 +24,8 @@ describe("what each page never says, as words its findings are held to", () => {
     }
   });
 
-  test("Bing's Crawling: never clicks, times shown or places", () => {
-    expect(wordsOn("bing.crawling")).toEqual(expect.arrayContaining(["clicks", "times shown", "places"]));
+  test("Bing's Crawling: never clicks, impressions or places", () => {
+    expect(wordsOn("bing.crawling")).toEqual(expect.arrayContaining(["clicks", "impressions", "places"]));
   });
 
   test("Clarity: never conversions, enquiries, sales or money", () => {

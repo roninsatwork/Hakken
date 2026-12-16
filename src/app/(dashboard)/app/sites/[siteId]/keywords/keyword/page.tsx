@@ -18,7 +18,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
-import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PositionCell, RecordLinkCell, useFeatureLabel } from "../../../_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PageLinkCell, PositionCell, RecordLinkCell, useFeatureLabel } from "../../../_components/SiteCells";
 import { Sparkline } from "@/src/ui/components/screens/Sparkline";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { CHART_SERIES_BLUE } from "@/src/ui/components/charts/chartPalette";
@@ -38,6 +38,7 @@ import { isPartHeld } from "../../../_components/SiteCoverage";
 import { heldIcon } from "../../../_components/siteGroups";
 import { MarkedHost } from "../../../_components/SiteMark";
 import { pagePath } from "@/convex/utils/siteShapes";
+import { pageAddress } from "@/convex/utils/urlParts";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { SearchAnswers } from "./SearchAnswers";
 
@@ -377,7 +378,8 @@ export default function SiteKeywordPage() {
   const fromAiPage = (() => {
     if (!fromAi?.page) return <span className="text-muted">{tv("unjudged")}</span>;
     if (fromAi.page.verdict === "ANSWERED" && fromAi.page.page) {
-      return <RecordLinkCell href={recordHref({ kind: "page", page: fromAi.page.page })} className="text-[13px] text-info">{fromAi.page.page}</RecordLinkCell>;
+      // By its address since 16 December 2026, as every screen names a page. The grid lets the facts cut it, not grow.
+      return <span className="grid grid-cols-[minmax(0,1fr)]"><PageLinkCell href={recordHref({ kind: "page", page: fromAi.page.page })} page={fromAi.page.page} /></span>;
     }
     if (fromAi.page.verdict === "NONE") return <StatusLabel tone="warning">{tv("NONE")}</StatusLabel>;
     return <span className="text-muted">{tv(fromAi.page.verdict === "OFF_TOPIC" ? "OFF_TOPIC" : "UNSURE")}</span>;
@@ -520,7 +522,8 @@ export default function SiteKeywordPage() {
                 sortable: true,
                 className: "w-[280px] max-w-[280px]",
                 cell: (row) => (row.page
-                  ? <RecordLinkCell cut href={recordHref({ kind: "page", page: row.page }, row.siteId ?? undefined)} className="text-[12px] text-info">{row.page}</RecordLinkCell>
+                  // Its path, as the website is named in its own column, opening the page's own screen on that website.
+                  ? <PageLinkCell href={recordHref({ kind: "page", page: row.page }, row.siteId ?? undefined)} page={row.page} />
                   : <span className="text-[12px] text-muted" title={row.position !== null ? onlyNewestOn(row.pageDay) ?? undefined : undefined}>–</span>),
               },
             ]}
@@ -590,7 +593,21 @@ export default function SiteKeywordPage() {
                       </span>
                     ),
                   },
-                  { key: "url", className: "text-[12px]", cell: (row) => (row.url ? <ExternalUrlCell url={row.url} /> : null) },
+                  // Each page by its address since 16 December 2026, as every screen names a page: yours by its path, opening
+                  // its own screen; another website's by its website and path. One line, cut; the grid lets the list cut it.
+                  {
+                    key: "url",
+                    className: "text-[12px]",
+                    cell: (row) => (row.url
+                      ? (
+                        <span className="grid grid-cols-[minmax(0,1fr)]">
+                          {row.isYou
+                            ? <PageLinkCell href={recordHref({ kind: "page", page: pagePath(row.url) })} page={pageAddress(row.url)} />
+                            : <ExternalUrlCell url={row.url} label={pageAddress(row.url, "")} cut />}
+                        </span>
+                      )
+                      : null),
+                  },
                 ]}
               />
               {record.serp.results.length > PAGE_ONE ? (

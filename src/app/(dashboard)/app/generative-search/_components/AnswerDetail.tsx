@@ -9,7 +9,7 @@ import { generativeYourPagePath } from "@/convex/utils/generativeSearchPaths";
 import { HakkenMarkdown } from "@/src/ui/components/chat/HakkenMarkdown";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
-import { RecordLinkCell } from "../../sites/_components/SiteCells";
+import { PageLinkCell } from "../../sites/_components/SiteCells";
 
 /** One answer as it opens: a question's page reads it by its question, a question you asked by its ask. */
 export type OpenedAnswer = FunctionReturnType<typeof api.generativeSearch.generativeAnswer>;
@@ -50,7 +50,8 @@ export function AnswerDetail({ siteId, engine, answer, names, pageHref }: {
   if (answer === undefined) return <div className="h-16 animate-pulse rounded-lg bg-sidebar/30" aria-busy="true" />;
   // Your pages it linked to open their own page on Your pages (generative-search-four-pages-plan-2026-11-25.md, F5).
   const hrefOf = pageHref ?? ((page: string) => generativeYourPagePath(siteId, page));
-  const pages = (list: readonly string[]) => list.map((page) => <RecordLinkCell key={page} href={hrefOf(page)} className="text-[12px] text-info">{page}</RecordLinkCell>);
+  // Each by its address on one line, cut with "…", since 16 December 2026, as every screen names a page.
+  const pages = (list: readonly string[]) => list.map((page) => <PageLinkCell key={page} href={hrefOf(page)} page={page} />);
   const app = answer?.app ?? null;
   return (
     <div className="flex flex-col gap-4 py-2">

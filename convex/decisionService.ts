@@ -44,10 +44,11 @@ export type CertaintyBand = "SURE" | "FAIRLY_SURE" | "NOT_SURE";
 export type DecisionOutcome = "ACTED" | "HANDED_TO_PERSON" | "RECORDED";
 
 /**
- * Who answered: TypeSafe, an ordinary text model asked to estimate its own
- * certainty, or the platform's own rule.
+ * Who answered: a judgment model that measures its certainty (Google's
+ * since 16 December 2026, TypeSafe's Jev before it), an ordinary text model
+ * asked to estimate its own, or the platform's own rule.
  */
-export type DecisionSource = "TYPESAFE" | "TEXT_MODEL" | "RULES";
+export type DecisionSource = "TYPESAFE" | "GOOGLE_DECISIONS" | "TEXT_MODEL" | "RULES";
 
 /**
  * One answer in the platform's own words, whichever kind of question it was.
@@ -75,7 +76,8 @@ export const FAIRLY_SURE_THRESHOLD = 0.4;
 export const TEXT_MODEL_SURE_THRESHOLD = 0.85;
 export const TEXT_MODEL_FAIRLY_SURE_THRESHOLD = 0.6;
 
-type ModelPath = "TYPESAFE" | "TEXT_MODEL";
+/** A measured answer (TypeSafe, Google's judgment model) is cut at the plain lines; a text model's estimate higher. */
+type ModelPath = Exclude<DecisionSource, "RULES">;
 
 /**
  * A yes/no arrives as a probability of yes. Halfway is "no idea", either end

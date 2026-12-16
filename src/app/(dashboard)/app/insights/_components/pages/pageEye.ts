@@ -12,6 +12,7 @@ import { pathOfUrl } from "@/convex/utils/urlParts";
 
 type Detail = NonNullable<FunctionReturnType<typeof api.insightsPages.pageDetail>>;
 type Keywords = FunctionReturnType<typeof api.insightsPages.pageKeywords>;
+type Months = FunctionReturnType<typeof api.insightsPageMonths.pageMonths>;
 
 /**
  * The searches the eye is handed: the most clicks first, as the table opens, then those shown most of the rest, so a
@@ -26,16 +27,21 @@ const STUCK_MEASURES: Partial<Record<StuckKind, string>> = { rage: "ragePercent"
 /**
  * `comparedWith` names the dates the page's figures are set against: the Compare with chosen, or the period before
  * while none is, so the eye always has something to set them against. `words` gives each stuck kind and assistant the
- * page's own name for it.
+ * page's own name for it, and `month` names a month ("2026-11" as "November 2026").
+ *
+ * `months` are the page's last 16 whole months, as its bars show them (16 December 2026: "The eye reads these totals
+ * too"): the last whole month and the same month a year back side by side, and every month's four figures.
  */
 export function pageEyeData(
   detail: Detail,
   keywords: Keywords | undefined,
   dates: { now: string; comparedWith: string },
-  words: { stuck: (kind: StuckKind) => string; engine: (engine: string) => string },
+  words: { stuck: (kind: StuckKind) => string; engine: (engine: string) => string; month: (month: string) => string },
+  months?: Months,
 ) {
   const { figures, then } = detail;
   const pair = (now: number | null, before: number | null | undefined) => ({ now, before: before ?? null });
+  // Each assistant's questions whose newest answer cited the page, as the table lists them (16 December 2026: "latest each").
   const engines = new Map<string, number>();
   for (const row of detail.citations.rows) engines.set(words.engine(row.engine), (engines.get(words.engine(row.engine)) ?? 0) + 1);
   const rows = keywords?.rows ?? [];
@@ -52,13 +58,15 @@ export function pageEyeData(
       impressions: pair(figures.impressions, then?.impressions),
       visits: pair(figures.visits, then?.visits),
       conversions: pair(figures.conversions, then?.conversions),
-      cited: pair(figures.cited, then?.cited),
+      // The box counts each question once, however often AI answered it (16 December 2026): the eye names that figure.
+      citedQuestions: pair(figures.cited, then?.cited),
     },
     scroll: { pagePercent: figures.scrolled, websitePercent: figures.siteScrolled, visits: figures.clarityVisits },
     stuck: detail.stuck.flatMap((row) => {
       const measure = STUCK_MEASURES[row.kind];
       return measure && row.share !== null && row.siteShare !== null ? [{ name: words.stuck(row.kind), measure, pagePercent: row.share, websitePercent: row.siteShare }] : [];
     }),
+    months: monthsOf(months, pair, words.month),
     answers: [...engines].map(([name, cited]) => ({ name, cited })),
     questions: detail.citations.questions,
     // Every search's clicks and impressions, so a share or a rate is of them all, not of the few handed.
@@ -70,5 +78,29 @@ export function pageEyeData(
       ctrPercent: row.impressions > 0 ? Math.round((row.clicks / row.impressions) * 1000) / 10 : null,
       position: row.position,
     })),
+  };
+}
+
+/** The page's months as its bars show them, or null while they load or none are kept. */
+function monthsOf(
+  months: Months | undefined,
+  pair: (now: number | null, before: number | null | undefined) => { now: number | null; before: number | null },
+  name: (month: string) => string,
+) {
+  if (!months?.now || !months.year) return null;
+  const of = (month: string) => months.months.find((one) => one.month === month);
+  const now = of(months.now);
+  const year = of(months.year);
+  return {
+    month: name(months.now),
+    yearBack: name(months.year),
+    // Search Console's clicks and impressions are the home country's here, as the boxes, Google Analytics' visits and conversions as its own.
+    figures: {
+      clicks: pair(now?.clicks ?? null, year?.clicks),
+      impressions: pair(now?.impressions ?? null, year?.impressions),
+      visits: pair(now?.visits ?? null, year?.visits),
+      conversions: pair(now?.conversions ?? null, year?.conversions),
+    },
+    each: months.months.map((one) => ({ name: name(one.month), clicks: one.clicks, impressions: one.impressions, visits: one.visits, conversions: one.conversions })),
   };
 }

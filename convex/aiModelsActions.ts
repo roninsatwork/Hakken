@@ -11,10 +11,12 @@ import {
   OPENROUTER_PROVIDER_KEY,
   REALTIME_MODEL_USE_CASE,
   TYPESAFE_PROVIDER_KEY,
+  GOOGLE_DECISIONS_PROVIDER_KEY,
   DECISION_MODEL_USE_CASE,
 } from "./aiModelService";
 import { listAnthropicModels } from "./anthropicProviderService";
 import { listTypesafeModels } from "./typesafeProviderService";
+import { GEMINI_DECISION_INPUT_PRICE_PER_MILLION, GEMINI_DECISION_MODEL_IDS, VERTEX_DECISIONS_LOCATION, vertexDecisionModelOffered } from "./vertexDecisionsService";
 import { listOpenAIModels } from "./openaiProviderService";
 import { listOpenRouterModels } from "./openrouterProviderService";
 import { buildVertexProviderConfig, createVertexGenAIClient, isVertexTextGenerationModel, listVertexModels } from "./vertexProviderService";
@@ -29,6 +31,7 @@ function getProviderDisplayName(providerKey: string) {
   if (providerKey === ANTHROPIC_PROVIDER_KEY) return "Anthropic";
   if (providerKey === OPENROUTER_PROVIDER_KEY) return "OpenRouter";
   if (providerKey === TYPESAFE_PROVIDER_KEY) return "TypeSafe";
+  if (providerKey === GOOGLE_DECISIONS_PROVIDER_KEY) return "Gemini Decision";
   return providerKey;
 }
 
@@ -140,7 +143,9 @@ export async function syncGoogleVertexModelCatalogue(ctx: ActionCtx) {
     throw appError("UPSTREAM_FAILURE", "Vertex AI returned no models.");
   }
 
-  const formattedModels = listed.map((model) => {
+  // A Gemini Decision model answers only through the Decisions endpoint, under its own provider
+  // (`syncGoogleDecisionsModelCatalogue`); listed here it would be offered for text jobs it can't do.
+  const formattedModels = listed.filter((model) => !model.modelId.toLowerCase().startsWith("gemini-decision")).map((model) => {
     const isEmbedding = model.modelId.toLowerCase().includes("embedding");
     const isTextGeneration = !isEmbedding && isVertexTextGenerationModel(model.modelId);
     return {
@@ -373,6 +378,39 @@ export async function syncTypesafeModelCatalogue(ctx: ActionCtx) {
 }
 
 /**
+ * Gemini Decision models, looked up by name, as Vertex lists none: each is
+ * saved only where Vertex says it's offered to this project, priced at
+ * Google's published rate. A judgment model, like TypeSafe's: it serves the
+ * Decisions job and nothing else.
+ */
+export async function syncGoogleDecisionsModelCatalogue(ctx: ActionCtx) {
+  const offered: string[] = [];
+  for (const model of GEMINI_DECISION_MODEL_IDS) {
+    if (await vertexDecisionModelOffered({ model })) offered.push(model);
+  }
+  if (offered.length === 0) throw appError("UPSTREAM_FAILURE", `Vertex offers no Gemini Decision model in ${VERTEX_DECISIONS_LOCATION}.`);
+  const formattedModels = offered.map((model) => ({
+    modelId: `${GOOGLE_DECISIONS_PROVIDER_KEY}:${model}`,
+    providerModelId: model,
+    displayName: titleizeModelId(model),
+    description: "Google's judgment model on Vertex: answers yes-or-no, pick-one and how-much questions with a certainty.",
+    capabilities: [DECISION_MODEL_USE_CASE],
+    supportedUseCases: [DECISION_MODEL_USE_CASE],
+    standardInputCostBelow200k: GEMINI_DECISION_INPUT_PRICE_PER_MILLION,
+    standardInputCostAbove200k: GEMINI_DECISION_INPUT_PRICE_PER_MILLION,
+    outputResponseCost: 0,
+  }));
+
+  await ctx.runMutation(internal.aiModels.internalBatchUpsert, {
+    providerKey: GOOGLE_DECISIONS_PROVIDER_KEY,
+    providerDisplayName: "Gemini Decision",
+    models: formattedModels,
+  });
+
+  return formattedModels;
+}
+
+/**
  * What a sync tells the screen.
  *
  * The whole formatted catalogue used to travel back — hundreds of model records
@@ -441,6 +479,18 @@ export const syncTypesafeModels = superAdminAction({
   },
 });
 
+export const syncGoogleDecisionsModels = superAdminAction({
+  args: {},
+  returns: modelSyncOutcome,
+  handler: async (ctx) => {
+    try {
+      return { synced: (await syncGoogleDecisionsModelCatalogue(ctx)).length };
+    } catch (e: unknown) {
+      throw appError("UPSTREAM_FAILURE", `Failed to sync Gemini Decision models: ${getErrorMessage(e, "Unknown error")}`);
+    }
+  },
+});
+
 export const syncVertexModels = superAdminAction({
   args: {},
   returns: modelSyncOutcome,
@@ -498,6 +548,12 @@ export const probeProviderInternal = internalAction({
         // this body for every enabled provider, so the check must never spend.
         const models = await listTypesafeModels();
         detail = `Connection ok. ${models.length.toLocaleString()} models visible.`;
+      } else if (args.providerKey === GOOGLE_DECISIONS_PROVIDER_KEY) {
+        // A request with no questions, refused before anything is read, so the check never spends.
+        let offered = 0;
+        for (const model of GEMINI_DECISION_MODEL_IDS) if (await vertexDecisionModelOffered({ model })) offered += 1;
+        if (!offered) throw appError("UPSTREAM_FAILURE", `Vertex offers no Gemini Decision model in ${VERTEX_DECISIONS_LOCATION}.`);
+        detail = `Connection ok. ${offered.toLocaleString()} Gemini Decision ${offered === 1 ? "model" : "models"} offered in ${VERTEX_DECISIONS_LOCATION}.`;
       } else {
         throw appError("INVALID_INPUT", `Unsupported provider '${args.providerKey}'.`);
       }

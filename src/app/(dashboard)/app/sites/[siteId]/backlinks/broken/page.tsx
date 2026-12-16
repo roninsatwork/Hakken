@@ -7,7 +7,8 @@ import { Unlink } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell, PageLinkCell } from "../../../_components/SiteCells";
+import { pageAddress } from "@/convex/utils/urlParts";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { formatNumber } from "../../../_components/siteFormat";
@@ -106,14 +107,11 @@ export default function SiteBrokenBacklinksPage() {
             header: <span className="whitespace-nowrap" title={t("columns.fromHint")}>{t("columns.from")}</span>,
             sortable: true,
             className: `${CUT_COLUMN.first} min-w-[160px]`,
-            // One line a row: the referring page's address without https://, whole on hover, opening the page it points at.
-            cell: (row) => (
-              <RecordLinkCell cut hover={row.urlFrom} href={recordHref({ kind: "page", page: row.pageTo })} className="text-[12px] text-info">
-                {row.urlFrom.replace(/^https:\/\//, "")}
-              </RecordLinkCell>
-            ),
+            // One line a row: the referring page by its address, its website too. It's another website's page, with no
+            // screen here, so it opens on that website, as every screen names a page since 16 December 2026.
+            cell: (row) => <ExternalUrlCell url={row.urlFrom} label={pageAddress(row.urlFrom, "")} cut />,
           },
-          { key: "to", header: <span className="whitespace-nowrap" title={t("columns.toHint")}>{t("columns.to")}</span>, className: CUT_COLUMN.second, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "page", page: row.pageTo })} className="text-[12px] text-info">{row.pageTo || "/"}</RecordLinkCell> },
+          { key: "to", header: <span className="whitespace-nowrap" title={t("columns.toHint")}>{t("columns.to")}</span>, className: CUT_COLUMN.second, cell: (row) => <PageLinkCell href={recordHref({ kind: "page", page: row.pageTo })} page={row.pageTo} /> },
           { key: "code", header: <span className="whitespace-nowrap" title={t("columns.codeHint")}>{t("columns.code")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{row.statusCode ?? "–"}</span> },
           { key: "anchor", header: <span className="whitespace-nowrap">{t("columns.anchor")}</span>, cell: (row) => <span className="block max-w-[28ch] truncate text-[12px] text-secondary" title={row.anchor ?? undefined}>{row.anchor ?? "–"}</span> },
           { key: "domainRank", header: <span className="whitespace-nowrap">{t("columns.domainRank")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.domainRank)}</span> },

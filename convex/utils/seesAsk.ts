@@ -199,7 +199,7 @@ export const SEES_FORMAT = [
   "Say only what the figures you were given show. Never guess at a reason, a day, a time or a pattern they do not hold, and never write \"likely\", \"probably\" or \"may be because\": where the figures cannot say why, make finding out a step.",
   // Anthony, 20 November 2026, on the Volatility eye's second press ("Yes, tighten it"): "Those gains lifted times shown
   // over the last seven days", when 20 searches climbing on one day shows nothing about a week of times shown.
-  "Never say one figure caused another (\"those gains lifted times shown\", \"that drop brought visits down\"): the figures show both happened, never that one made the other. Say each in a sentence of its own.",
+  "Never say one figure caused another (\"those gains lifted impressions\", \"that drop brought visits down\"): the figures show both happened, never that one made the other. Say each in a sentence of its own.",
   // The same day, on its third press: "Positive gains dominate: 20 searches climbed…" (docs/developer/writing-guide.md).
   "Never join two ideas with a colon or a dash, and never open a sentence with a heading such as \"Positive gains dominate:\". Write two sentences.",
   // Anthony, 17 November 2026, on the Pages eye's first press: a step about linking blog guides to product pages was linked
@@ -353,7 +353,7 @@ export function seriousFaults(failing: readonly string[]): string[] {
  */
 export const SEES_PAGE_FORMAT = [
   "pageFigures is the page as the reader sees it, every number beside its key in double square brackets. Write from it: name each figure by its key.",
-  "Use the page's own words for things: a page about searches speaks of clicks and times shown in Google; a page about links speaks of linking websites.",
+  "Use the page's own words for things: a page about searches speaks of clicks and impressions in Google; a page about links speaks of linking websites.",
   // The Visits eye read "Not sorted yet" as pages people land on and hit a dead end (2026-11-03).
   "A group named \"Not sorted yet\", or marked sorted: false, is pages still to be put in a group: never a finding, a cause or a step.",
 ].join("\n");

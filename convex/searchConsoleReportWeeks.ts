@@ -19,7 +19,7 @@ import { reportWeeks } from "./utils/seoReportShape";
  * need more data we strengthen the pillar it comes from"). The report never asks Google: it reads these.
  *
  * - Each page's web clicks, impressions and place for each week, every country (`searchConsolePageWeeks`), added up
- *   each night from the page lines for each week inside them. The lines are kept 60 days, the weeks 183 (26 weeks).
+ *   each night from the page lines for each week inside them. The lines are kept 90 days, the weeks 183 (26 weeks).
  * - Each week's count of searches 4th to 15th (`near`, on the charts' own week rows beside `top3`), added up with the
  *   charts from 7 December 2026.
  *
@@ -52,7 +52,7 @@ export function pageWeekSpans(newest: string): Span[] {
   return spans;
 }
 
-/** A week's pages can be added up from the lines when every day of it is inside the 60 days kept, or was read (a first collection's 90). */
+/** A week's pages can be added up from the lines when every day of it is inside the lines (`dayLineOf`), or was read. */
 export function weekFromLines(span: Span, dayLine: string, daysRead: ReadonlySet<string>): boolean {
   return daysFrom(span.from, span.to).every((day) => day >= dayLine || daysRead.has(day));
 }

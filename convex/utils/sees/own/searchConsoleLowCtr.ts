@@ -5,7 +5,7 @@ import { pageName } from "./searchConsolePages";
 /** What Shown but not clicked shows of the list's figures, or its rules read: never the brand split, estimates or movers. */
 const SUMMARY_FIELDS = ["rows", "of", "clicks", "impressions", "expected", "kinds", "lowCtr"] as const;
 
-/** What a row of its table shows, the eye's copy of it: each page's times shown, position, clicks and the clicks it'd usually get. */
+/** What a row of its table shows, the eye's copy of it: each page's impressions, position, clicks and the clicks it'd usually get. */
 const TABLE_FIELDS = ["key", "title", "impressions", "position", "clicks", "expected", "gap"] as const;
 
 /** A position's clicks short, the pages there together, under this aren't worth naming. */
@@ -44,11 +44,11 @@ export function lowCtrFindings(data: Row): OwnFound[] {
   // How few of the pages Google showed they are.
   if (isNumber(summary.of) && summary.of > 0) found.push(partOf("pages", these, "pages", listed, summary.of, 1.1 + Math.min(0.3, listed / summary.of)));
   const figures = isRow(summary.lowCtr) ? summary.lowCtr : {};
-  // The page short by most clicks, by its title, as the table names it.
+  // The page short by most clicks, by its address, as the table names it since 16 December 2026.
   const top = rowsOf(figures.top).filter((page) => isNumber(page.clicks) && isNumber(page.expected) && (page.expected as number) > (page.clicks as number))[0];
   if (top) {
     const short = (top.expected as number) - (top.clicks as number);
-    found.push({ ...against("page", pageName(top, names), "clicks", top.clicks as number, top.expected as number, 0, usually), score: 1.3 + Math.min(0.3, short / Math.max(1, expected - clicks)) });
+    found.push({ ...against("page", pageName(top), "clicks", top.clicks as number, top.expected as number, 0, usually), score: 1.3 + Math.min(0.3, short / Math.max(1, expected - clicks)) });
   }
   // The position short by most clicks, with every page there that got few.
   const positions = rowsOf(figures.positions).filter((one) => isNumber(one.position) && isNumber(one.clicks) && isNumber(one.expected));

@@ -20,6 +20,7 @@ import {
   trackedCatchUpSpans,
   trackedPageKey,
   trackedPagesPerAsk,
+  wholeMonthsDue,
 } from "./googleAnalyticsPageSeries";
 import { explorerStep, explorerYearSpan, yearHeldAt } from "./googleAnalyticsPageChannels";
 import { TRACKED_PAGE_DAYS_KEPT, dayDevice, historyFloors, pointsBetween, trackedDayFloor } from "./utils/analyticsHistory";
@@ -363,5 +364,61 @@ describe("the catch-up run, Google faked", () => {
     const again = google.calls.length;
     expect(await t.action(internal.googleAnalyticsTrackedDays.catchUpTrackedDays, { connectionId })).toMatchObject({ ok: true, pieces: 0 });
     expect(google.calls.length).toBe(again);
+  });
+});
+
+/**
+ * Each page's months asked of Google again whole, once every week that starts in them has rolled in (Anthony, 16
+ * December 2026: "Fix them"). A week rolls into the month it starts in, so ronins.co.uk's November 2025 was 3 to 30
+ * November, set against all of November 2026 on Insights → Pages.
+ */
+describe("each page's months asked whole once their weeks have rolled in (16 December 2026)", () => {
+  test("due: the months after the last asked whole that end before the year's weeks begin, none past two years", () => {
+    // On 14 December 2026 the year's weeks begin on Monday 15 December 2025: November 2025 is the last month due.
+    expect(historyFloors(LATEST).week).toBe("2025-12-15");
+    expect(wholeMonthsDue(LATEST, "2025-09-30")).toEqual([
+      { lead: "yearMonth", from: "2025-10-01", to: "2025-10-31" },
+      { lead: "yearMonth", from: "2025-11-01", to: "2025-11-30" },
+    ]);
+    expect(wholeMonthsDue(LATEST, "2025-11-30")).toEqual([]);
+    // Never past the two years kept: December 2024 to November 2025.
+    const all = wholeMonthsDue(LATEST, "2020-01-31").map((month) => month.from);
+    expect([all.length, all[0], all.at(-1)]).toEqual([12, "2024-12-01", "2025-11-01"]);
+    // December 2025 falls due once its last week, 29 December to 4 January, has rolled in.
+    expect(wholeMonthsDue("2027-01-03", "2025-11-30")).toEqual([]);
+    expect(wholeMonthsDue("2027-01-04", "2025-11-30")).toEqual([{ lead: "yearMonth", from: "2025-12-01", to: "2025-12-31" }]);
+  });
+
+  test("written: the whole month takes the place of what its weeks made, the month before keeps its own", async () => {
+    const t = harness();
+    const { holdId, connectionId } = await website(t);
+    const write = async (rows: ReturnType<typeof row>[], whole?: boolean) => {
+      await t.mutation(internal.googleAnalyticsPageSeries.writePageSeries, {
+        connectionId, property: "properties/1", newest: LATEST, ...(whole ? { whole } : {}),
+        records: [{ list: "landing" as const, page: refOf(1), device: "", part: packList("series", rows, [])[0] }],
+      });
+    };
+    // Weeks from 27 October 2025: the first rolls into October with 1 and 2 November, the rest into November.
+    await write(["2025-10-27", "2025-11-03", "2025-11-10", "2025-11-17", "2025-11-24"].map((week) => row(pointKey("week", week), 10)));
+    expect(await heldRows(t, holdId, "landing", refOf(1))).toEqual([["m:2025-10-01", 10], ["m:2025-11-01", 40]]);
+    await write([row(pointKey("month", "2025-11-01"), 43)], true);
+    expect(await heldRows(t, holdId, "landing", refOf(1))).toEqual([["m:2025-10-01", 10], ["m:2025-11-01", 43]]);
+  });
+
+  test("written: never over a filled tracked page's days, which already add up to the month", async () => {
+    const t = harness();
+    const { holdId, connectionId } = await website(t, { trackedDays: [{ page: AGENCY, from: trackedDayFloor(LATEST), at: 20 }] });
+    await track(t, holdId, AGENCY);
+    const write = async (rows: ReturnType<typeof row>[], whole?: boolean) => {
+      await t.mutation(internal.googleAnalyticsPageSeries.writePageSeries, {
+        connectionId, property: "properties/1", newest: LATEST, ...(whole ? { whole } : {}),
+        records: [refOf(0), refOf(1)].map((page) => ({ list: "landing" as const, page, device: "", part: packList("series", rows, [])[0] })),
+      });
+    };
+    await write([row("2025-11-09", 4)]);
+    await write([row(pointKey("month", "2025-11-01"), 50)], true);
+    expect(await heldRows(t, holdId, "landing", refOf(0))).toEqual([["2025-11-09", 4]]);
+    expect(await heldRows(t, holdId, "landing", refOf(1))).toEqual([["m:2025-11-01", 50]]);
+    expect((await t.run(async (ctx) => await ctx.db.get(connectionId)))?.trackedDays).toHaveLength(1);
   });
 });

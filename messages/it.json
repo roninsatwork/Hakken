@@ -326,6 +326,7 @@
     "topicalMaps": "Mappe tematiche",
     "topicalAuthority": "Argomenti a confronto",
     "insightsPages": "Pagine",
+    "insightsCannibalisation": "Cannibalizzazione",
     "hakkenTasks": "Attività di {platformName}",
     "tasks": "Attività",
     "calls": "Chiamate",
@@ -425,13 +426,14 @@
         },
         "source": {
           "TYPESAFE": "TypeSafe",
+          "GOOGLE_DECISIONS": "Gemini Decision",
           "TEXT_MODEL": "Il modello scelto",
           "RULES": "Regola semplice"
         },
         "fallback": {
           "MODE_OFF": "spenta",
           "NO_MODEL": "nessun modello scelto",
-          "PROVIDER_FAILED": "TypeSafe non ha risposto"
+          "PROVIDER_FAILED": "il modello non ha risposto"
         }
       }
     },
@@ -8479,7 +8481,7 @@
           "embedding": "Trasformare i documenti in qualcosa di ricercabile. Solo i modelli di embedding possono farlo.",
           "vision": "Leggere immagini e screenshot.",
           "toolCalling": "Decidere quale strumento usare e con quali argomenti.",
-          "decision": "Rispondere a una domanda sì-o-no, a scelta singola o di grado con una certezza, così la piattaforma può agire o chiedere a una persona. Qualsiasi modello può farlo; i modelli TypeSafe misurano la certezza invece di stimarla.",
+          "decision": "Rispondere a una domanda sì-o-no, a scelta singola o di grado, e dire quanto è sicura la risposta. La piattaforma poi agisce o chiede a una persona. Qualsiasi modello può farlo. I modelli Gemini Decision e TypeSafe misurano quanto sono sicuri. Gli altri modelli tirano a indovinare, quindi le loro risposte valgono un po' meno.",
           "theEye": "Ciò che l'occhio scrive su ogni pagina. Prima vengono individuate le scoperte, poi questo modello le mette per iscritto. Se non c'è un predefinito di piattaforma e un'azienda non ha scelto un modello, lo specialista di ogni pagina usa il proprio."
         }
       },
@@ -10607,6 +10609,7 @@
       "updates": "{count, plural, =1 {# aggiornamento} other {# aggiornamenti}}",
       "articles": "{count, plural, =1 {# articolo} other {# articoli}}",
       "keyTopics": "{count, plural, =1 {# argomento chiave} other {# argomenti chiave}}",
+      "pairs": "{count, plural, =1 {# coppia} other {# coppie}}",
       "positions": "{count, plural, =1 {# posizione} other {# posizioni}}",
       "kinds": "{count, plural, =1 {# tipo} other {# tipi}}",
       "types": "{count, plural, one {# tipo} other {# tipi}}",
@@ -10757,6 +10760,8 @@
         },
         "wholeUp": "Salite a <n>{now}</n> <b>{measure}</b>, da <n>{before}</n> prima.",
         "wholeDown": "Scese a <n>{now}</n> <b>{measure}</b>, da <n>{before}</n> prima.",
+        "wholeUpYear": "Salite a <n>{now}</n> <b>{measure}</b> a {month}, da <n>{before}</n> a {yearBack}.",
+        "wholeDownYear": "Scese a <n>{now}</n> <b>{measure}</b> a {month}, da <n>{before}</n> a {yearBack}.",
         "rowUp": "<b>{name}</b>: salite a <n>{now}</n> {measure}, da <n>{before}</n>. L'aumento più grande.",
         "rowDown": "<b>{name}</b>: scese a <n>{now}</n> {measure}, da <n>{before}</n>. Il calo più grande.",
         "holdsMost": "<b>{name}</b>: <n>{share}</n> di tutte le {measure}.",
@@ -10809,7 +10814,7 @@
         "estimatedTraffic": "visitatori stimati da Google",
         "traffic": "visitatori stimati da Google",
         "etv": "visitatori stimati da Google",
-        "impressions": "apparizioni",
+        "impressions": "impressioni",
         "keywords": "ricerche posizionate",
         "searches": "ricerche",
         "rankedKeywordsTotal": "ricerche posizionate",
@@ -11013,11 +11018,11 @@
         "ragePercent": "delle visite ha avuto un clic di rabbia",
         "errorClicksPercent": "delle visite ha avuto un clic fallito",
         "clicksADay": "clic al giorno",
-        "impressionsADay": "volte mostrato al giorno",
+        "impressionsADay": "impressioni al giorno",
         "lostADay": "ricerche perse al giorno",
         "newADay": "nuove ricerche al giorno",
         "pageOne": "ricerche sulla prima pagina di Google",
-        "clicksPerThousand": "clic ogni 1.000 volte mostrato",
+        "clicksPerThousand": "clic ogni 1.000 impressioni",
         "clicksPerHundred": "clic ogni 100 impressioni",
         "ownClicksSharePercent": "dei suoi clic da Google",
         "searchesLost": "ricerche perse",
@@ -11030,6 +11035,9 @@
         "keywordsShown": "parole chiave mostrate da Google",
         "impressionSharePercent": "quota delle sue impressioni",
         "swaps": "giorni in cui Google ha scambiato pagina",
+        "swapDays": "giorni in cui le linee delle due pagine si sono incrociate nel grafico",
+        "pairKeywords": "parole chiave che le due pagine hanno in comune",
+        "pairSharePercent": "quota delle impressioni delle due pagine",
         "linksGained": "link guadagnati",
         "linksLost": "link persi",
         "linkServers": "server che rimandano qui",
@@ -12602,8 +12610,7 @@
         "to": "Rimanda a",
         "status": "Stato",
         "firstSeen": "Visto il"
-      },
-      "homePage": "Home page"
+      }
     },
     "linkCard": {
       "to": "Rimanda a",
@@ -14593,6 +14600,7 @@
         "what": "Cosa",
         "detail": "Dettaglio",
         "address": "Pagina",
+        "title": "Titolo",
         "stars": "Stelle",
         "reply": "Risposta",
         "prompt": "Prompt",
@@ -15280,7 +15288,6 @@
       "download": "Scarica CSV",
       "noMatch": "Nessuna pagina corrisponde",
       "empty": "Nessuna loro pagina è ancora citata per le tue domande.",
-      "andMore": " e {count, plural, one {# altra} other {altre #}}",
       "rivalTitle": "{count, plural, one {# pagina} other {# pagine}} · Cosa stanno costruendo: le loro pagine citate dagli assistenti AI",
       "pageTitle": "{count, plural, one {# pagina} other {# pagine}} · Pagine dei siti seguiti citate dagli assistenti AI per le stesse domande",
       "columns": {
@@ -15312,7 +15319,6 @@
       "emptyAnchor": "Anchor vuoto",
       "dofollow": "Dofollow",
       "nofollow": "Nofollow",
-      "homePage": "Home page",
       "places": {
         "nav": "Menu",
         "header": "Intestazione",
@@ -15779,8 +15785,7 @@
         "hintTicked": "{count, plural, one {La pagina che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =2 {Le due pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =3 {Le tre pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =4 {Le quattro pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} =5 {Le cinque pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.} other {Le # pagine che hai spuntato nella tabella, {when}. Più in alto ha ricevuto più link.}}",
         "you": "Le tue pagine",
         "rivals": "Pagine dei siti seguiti",
-        "others": "Altri siti",
-        "home": "Pagina iniziale"
+        "others": "Altri siti"
       },
       "table": {
         "title": "Le tue pagine nelle risposte AI",
@@ -17657,7 +17662,6 @@
           "days": "Giorni",
           "daysHover": "Giorni in cui Google l'ha mostrata, sui {days} dal {day}",
           "daysOf": "{days} su {of}",
-          "home": "Pagina iniziale",
           "empty": "Nessuna delle {checked} pagine controllate finora ha questa risposta.",
           "noMatch": "Nessun risultato per questa ricerca."
         }
@@ -18483,7 +18487,6 @@
       "nextUpdate": "Si aggiorna ogni minuto mentre questa pagina è aperta. Prossimo aggiornamento tra {seconds, plural, =1 {1 secondo} other {# secondi}}.",
       "updating": "Aggiornamento in corso…",
       "busiestPage": "Pagina più visitata",
-      "homePage": "Pagina iniziale",
       "busiestPageDetail": "{people, plural, =1 {1 persona} other {# persone}} e {views, plural, =1 {1 visualizzazione} other {# visualizzazioni}}.",
       "noPage": "Nessuna pagina negli ultimi 30 minuti.",
       "busiestTown": "Città più attiva",
@@ -19188,8 +19191,7 @@
           "conversions": "Conversioni",
           "conversionsBefore": "Conversioni prima",
           "address": "Indirizzo"
-        },
-        "homePage": "Pagina iniziale"
+        }
       },
       "lines": {
         "title": {
@@ -23552,7 +23554,7 @@
         "scrolled": "Profondità di scorrimento",
         "scrolledHover": "Quanto in basso le persone hanno scorso ogni pagina, in media, da Microsoft Clarity",
         "cited": "Citata",
-        "citedHover": "Volte in cui le risposte dell'AI alle tue domande monitorate hanno citato ogni pagina, da Ricerca generativa"
+        "citedHover": "Le tue domande monitorate in cui l'AI ha citato ogni pagina, da Ricerca generativa"
       },
       "ticks": {
         "heading": "Nel grafico",
@@ -23584,6 +23586,20 @@
         "yearCoarse": "Visite e conversioni di {dates} non sono conservate {step, select, day {giorno per giorno} other {settimana per settimana}}, quindi non hanno una linea tratteggiata.",
         "yearTooOld": "Google conserva i clic di una pagina per 16 mesi, quindi non ha tutti i dati di {dates}."
       },
+      "months": {
+        "hint": "Da {from} a {to}. Le barre a colori sono {month} e {year}.",
+        "hintYear": "Da {from} a {to}. La barra a colori è {year}. Non c'è una barra per {month}.",
+        "hintNow": "Da {from} a {to}. La barra a colori è {month}. Non c'è una barra per {year}.",
+        "hintDates": "Da {from} a {to}.",
+        "tooOld": "Google conserva 16 mesi, quindi non ha tutto {month}.",
+        "settling": "I dati di Search Console per {month} arrivano circa una settimana dopo la fine del mese.",
+        "connectAgain": "{count, plural, one {I dati di Search Console per {month} non sono arrivati} other {I dati di Search Console da {month} a {last} non sono arrivati}}. Non arriva niente di nuovo finché Search Console non viene ricollegato.",
+        "notIn": "{count, plural, one {I dati di Search Console per {month} non sono ancora arrivati} other {I dati di Search Console da {month} a {last} non sono ancora arrivati}}. Arrivano durante la notte.",
+        "analyticsNotIn": "{count, plural, one {I dati di Google Analytics per {month} non sono ancora tutti arrivati} other {I dati di Google Analytics da {month} a {last} non sono ancora tutti arrivati}}. Arrivano durante la notte.",
+        "analyticsConnectAgain": "{count, plural, one {I dati di Google Analytics per {month} non sono tutti arrivati} other {I dati di Google Analytics da {month} a {last} non sono tutti arrivati}}. Non arriva niente di nuovo finché Google Analytics non viene ricollegato.",
+        "span": "Da {from} a {to}",
+        "noneYet": "Ancora niente da mostrare per gli ultimi 16 mesi."
+      },
       "page": {
         "back": "Pagine",
         "description": "“{title}”, una pagina di {host}.",
@@ -23594,11 +23610,6 @@
         "checked": "Controllata con Google il {day}",
         "notFoundTitle": "Pagina non trovata",
         "notFound": "Questa pagina non è una delle pagine di {host}.",
-        "pointsUp": "▲ {count, plural, one {# punto in più} other {# punti in più}} rispetto a {then}",
-        "pointsDown": "▼ {count, plural, one {# punto in meno} other {# punti in meno}} rispetto a {then}",
-        "everyCountryUp": "▲ {change} rispetto a {then} in tutti i paesi",
-        "everyCountryDown": "▼ {change} rispetto a {then} in tutti i paesi",
-        "everyCountrySame": "Nessuna variazione rispetto a {then} in tutti i paesi",
         "noAnalyticsPage": "Nessuna visita è iniziata su questa pagina in {dates}.",
         "figures": {
           "clicks": "Clic",
@@ -23607,7 +23618,8 @@
           "fromVisits": "{visits, plural, =0 {Nessuna visita iniziata su questa pagina} one {# visita iniziata su questa pagina} other {# visite iniziate su questa pagina}}",
           "scrolled": "Profondità di scorrimento media",
           "wholeWebsite": "Tutto il tuo sito: {share}",
-          "cited": "Citata dall'AI"
+          "cited": "Citata dall'AI",
+          "citedIn": "In {cited} su {answers, plural, one {# risposta} other {# risposte}} a {questions, plural, one {# domanda} other {# domande}}"
         },
         "stuck": {
           "title": "Dove i visitatori si bloccano",
@@ -23623,8 +23635,8 @@
           "none": "Clarity non ha visto visite a questa pagina in queste date."
         },
         "answers": {
-          "title": "Ogni volta che l'AI ha citato questa pagina",
-          "lead": "{questions, plural, one {Una delle tue domande seguite ha citato} other {# delle tue domande seguite hanno citato}} questa pagina in {dates}. L'AI {questions, plural, one {le ha risposto} other {ha risposto loro}} {answers, plural, one {una volta} other {# volte}}. {cited, plural, one {Una di quelle risposte ha citato} other {# di quelle risposte hanno citato}} questa pagina.",
+          "title": "Risposte dell'AI che hanno citato questa pagina",
+          "lead": "{questions, plural, one {Una delle tue domande seguite ha citato} other {# delle tue domande seguite hanno citato}} questa pagina in {dates}. L'AI {questions, plural, one {le ha risposto} other {ha risposto loro}} {answers, plural, one {una volta} other {# volte}}. {cited, plural, one {Una di quelle risposte ha citato} other {# di quelle risposte hanno citato}} questa pagina. {questions, plural, one {La tabella mostra solo la più recente di quelle risposte per ogni assistente.} other {La tabella mostra solo la più recente di quelle risposte per ogni assistente e ogni domanda.}}",
           "search": "Cerca domande…",
           "assistants": "Assistenti",
           "everyAssistant": "Ogni assistente",
@@ -23632,7 +23644,7 @@
           "assistant": "Assistente",
           "asked": "Chiesta il",
           "askedHover": "Il giorno in cui l'assistente ha ricevuto la domanda e ha dato questa risposta",
-          "position": "Posizione",
+          "position": "Fonte",
           "positionHover": "Dove questa pagina compariva nell'elenco delle fonti della risposta. 1 è la prima.",
           "noMatch": "Nessuna risposta corrisponde a questa ricerca.",
           "empty": "Nessuna risposta dell'AI ha citato questa pagina in {dates}."
@@ -23641,7 +23653,7 @@
           "title": "Parole chiave per cui Google ha mostrato questa pagina nel tuo paese principale",
           "inMonth": "A {month}.",
           "between": "Dal {from} al {to}.",
-          "betweenCut": "Dal {from} al {to}. Questa tabella risale solo a 60 giorni fa.",
+          "betweenCut": "Dal {from} al {to}. Questa tabella risale solo a 90 giorni fa.",
           "notYet": "Search Console non ha ancora inviato i dati per queste date.",
           "search": "Cerca parole chiave…",
           "noMatch": "Nessuna parola chiave corrisponde alla ricerca.",
@@ -23655,6 +23667,194 @@
           "position": "Posizione",
           "positionHover": "La media di Google"
         }
+      }
+    },
+    "cannibalisation": {
+      "title": "Cannibalizzazione",
+      "description": "Coppie di pagine su {host} che Google ha mostrato per le stesse parole chiave. La tua home page e le ricerche del tuo nome sono escluse.",
+      "preparing": "I dati di Search Console per queste date stanno arrivando.",
+      "off": "Search Console non è attivo per {host}, quindi qui non ci sono parole chiave da mostrare.",
+      "pairName": "{a} e {b}",
+      "search": "Cerca pagine…",
+      "figures": {
+        "pairs": "Coppie di pagine",
+        "pairsDetail": "Mostrate per le stesse parole chiave",
+        "keywords": "Parole chiave condivise da due pagine",
+        "keywordsDetail": "Ogni pagina ha avuto almeno 1 impressione su 10",
+        "swaps": "Cambi di URL",
+        "swapsDetail": "Giorni in cui Google ha cambiato quale delle tue pagine mostrava di più, sommati per ogni parola chiave",
+        "swapsNotCounted": "Contati solo per gli ultimi 90 giorni",
+        "clicks": "Clic ricevuti",
+        "clicksDetail": "Da {impressions} impressioni"
+      },
+      "filters": {
+        "swaps": "Cambi di URL",
+        "swapped": "Cambiate",
+        "neverSwapped": "Mai cambiate",
+        "everyPair": "Ogni coppia",
+        "google": "Google",
+        "pageOne": "Una parola chiave in prima pagina",
+        "pastPageOne": "Nessuna parola chiave in prima pagina"
+      },
+      "columns": {
+        "pages": "Pagine",
+        "keywords": "Parole chiave",
+        "keywordsHover": "Parole chiave in cui ogni pagina ha avuto almeno 1 impressione su 10",
+        "swaps": "Cambi di URL",
+        "swapsHover": "Giorni in cui Google ha cambiato la pagina mostrata di più, per ogni parola chiave in comune, sommati",
+        "impressions": "Impressioni",
+        "impressionsHover": "Volte che Google le ha mostrate per le parole chiave in comune",
+        "clicks": "Clic",
+        "clicksHover": "Clic ricevuti da una delle due pagine per le parole chiave in comune",
+        "position": "Posizione",
+        "positionHover": "Dove Google ti ha messo per queste parole chiave, in media"
+      },
+      "table": {
+        "title": "Coppie di pagine",
+        "inDates": "Dati di Search Console {when}.",
+        "noMatch": "Nessuna coppia corrisponde alla ricerca.",
+        "none": "Nessuna coppia delle tue pagine ha condiviso una parola chiave {when}.",
+        "theseDates": "queste date"
+      },
+      "chart": {
+        "cross": "Quando le linee si incrociano, Google ha cambiato la pagina mostrata di più.",
+        "cut": "Ogni giorno è conservato dal {day}, quindi il grafico parte da lì.",
+        "empty": "Google non ha mostrato nessuna delle due pagine dal {from} al {to}.",
+        "emptyNoDays": "Ancora niente da disegnare per queste date.",
+        "failed": "Non è stato caricato. Riprova tra poco."
+      },
+      "pair": {
+        "description": "Due pagine su {host} che Google ha mostrato per le stesse parole chiave {when}.",
+        "notPairTitle": "Non sono una coppia in queste date",
+        "notPair": "{a} e {b} non hanno condiviso una parola chiave {when}.",
+        "boxes": {
+          "keywords": "Parole chiave in comune",
+          "keywordsDetail": "Ogni pagina ha avuto almeno 1 impressione su 10",
+          "swapped": "Cambi di URL",
+          "swappedDetail": "{days, plural, one {Su # giorno} other {Su # giorni}}",
+          "pageOne": "Parole chiave in prima pagina",
+          "pageOneDetail": "In media, sei nella top 10 di Google",
+          "above": "Parole chiave in cui un sito monitorato è sopra di te",
+          "aboveDetail": "{checked, plural, =0 {Nessuna di queste parole chiave è monitorata in Visibilità} one {Sull'unica parola chiave monitorata in Visibilità} other {Su # parole chiave monitorate in Visibilità}}"
+        },
+        "parts": {
+          "google": "Quale pagina ha mostrato Google",
+          "figures": "I dati di ogni pagina",
+          "says": "Cosa dice ogni pagina"
+        },
+        "chart": {
+          "title": "Quale pagina ha mostrato Google ogni giorno",
+          "leadEvery": "Ogni parola chiave che le due pagine hanno in comune, sommata.",
+          "leadTicked": "{count, plural, one {La parola chiave che hai spuntato nella tabella.} other {Le # parole chiave che hai spuntato nella tabella, sommate.}}"
+        },
+        "figures": {
+          "title": "Le due pagine a confronto",
+          "hint": "Ogni barra è {a} {when}. Il segno è {b}. Ogni riga ha la sua scala.",
+          "figure": "Dato",
+          "otherPage": "{value} per l'altra pagina",
+          "tooFew": "{value} per l'altra pagina, troppo poche per dirlo",
+          "tooFewNote": "Le due pagine hanno meno di {most} conversioni in tutto. Sono troppo poche per distinguerle.",
+          "clicks": "Clic da Google",
+          "clicksNote": "Volte in cui le persone nel tuo paese principale hanno cliccato ogni pagina su Google, da {source}.",
+          "visits": "Visite",
+          "visitsNote": "Visite iniziate su ciascuna pagina, da {source}.",
+          "conversions": "Conversioni",
+          "conversionsNote": "Conversioni su ciascuna pagina, da {source}.",
+          "scrolled": "Profondità di scorrimento",
+          "scrolledNote": "Quanto in basso le persone hanno scorso ciascuna pagina, in media, da {source}.",
+          "cited": "Citata dall'AI",
+          "citedNote": "Le tue domande monitorate in cui l'AI ha citato ogni pagina, da {source}.",
+          "runsTo": "Arriva fino al {day}."
+        },
+        "says": {
+          "title": "Parole e link di ogni pagina",
+          "hint": "Da ogni pagina come è stata letta per la tua mappa tematica. I link vengono dalle altre tue pagine sulla mappa.",
+          "noMap": "Le parole e i link di ogni pagina vengono dalla tua mappa tematica. {host} non ne ha ancora una.",
+          "notRead": "Questa pagina non è stata letta per la tua mappa tematica.",
+          "pageTitle": "Titolo",
+          "heading": "Titolo principale",
+          "words": "Numero di parole",
+          "topic": "Nella tua mappa tematica",
+          "topicMain": "La pagina principale per {topic}",
+          "topicPage": "Una pagina sotto {topic}",
+          "notOnMap": "Non nella mappa",
+          "linksIn": "Link dalle tue altre pagine",
+          "linkWords": "Testo di ancoraggio",
+          "none": "Nessuno"
+        },
+        "table": {
+          "title": "Parole chiave in comune",
+          "description": "Spunta una parola chiave per disegnarla sul grafico.",
+          "search": "Cerca parole chiave…",
+          "shownMost": "Mostrata di più",
+          "shownMostHover": "La pagina che Google ha mostrato di più per questa parola chiave",
+          "same": "Entrambe uguali",
+          "everyPage": "Ogni parola chiave",
+          "keyword": "Parola chiave",
+          "impressions": "Impressioni",
+          "impressionsHover": "Volte che Google le ha mostrate per questa parola chiave",
+          "clicks": "Clic",
+          "clicksHover": "Clic ricevuti da una delle due pagine per questa parola chiave",
+          "swaps": "Cambi di URL",
+          "swapsHover": "Giorni in cui Google ha cambiato la pagina mostrata di più per questa parola chiave",
+          "position": "Posizione",
+          "positionHover": "Dove Google ti ha messo per questa parola chiave, in media",
+          "tickLabel": "Disegna {keyword} sul grafico",
+          "tickHeading": "Sul grafico",
+          "noMatch": "Nessuna parola chiave corrisponde alla ricerca.",
+          "onPageOne": "In prima pagina",
+          "pastPageOne": "Oltre la prima pagina",
+          "tracked": "Sito monitorato",
+          "trackedAbove": "È sopra di te",
+          "trackedBelow": "Non è sopra di te",
+          "trackedNot": "Non controllata"
+        },
+        "ticks": {
+          "limit": "Puoi disegnare fino a {most} parole chiave alla volta."
+        }
+      },
+      "keyword": {
+        "description": "Quale tra <first>{a}</first> e <second>{b}</second> Google ha mostrato per questa parola chiave {when}.",
+        "notSharedTitle": "Non in comune in queste date",
+        "notShared": "{a} e {b} non hanno condiviso {keyword} {when}.",
+        "boxes": {
+          "impressions": "Impressioni",
+          "clicks": "Clic",
+          "bothPages": "Le due pagine sommate",
+          "swapped": "Cambi di URL",
+          "position": "Posizione",
+          "positionDetail": "La tua media su Google"
+        },
+        "chartTitle": "Quale pagina ha mostrato Google per {keyword} ogni giorno",
+        "chartLead": "I dati di ogni pagina solo per questa parola chiave.",
+        "results": {
+          "title": "I risultati di Google",
+          "titleDown": "I risultati di Google fino alla tua pagina",
+          "checked": "Ultimo controllo il {day}.",
+          "checkedNotIn": "Ultimo controllo il {day}. {host} non era nella top {depth} di Google.",
+          "notTracked": "Questa parola chiave non è monitorata in Visibilità, quindi non ci sono risultati conservati.",
+          "search": "Cerca siti…",
+          "show": "Mostra",
+          "yours": "Le tue pagine",
+          "tracked": "Siti monitorati",
+          "other": "Altri siti",
+          "everyWebsite": "Ogni sito",
+          "website": "Sito",
+          "position": "Posizione",
+          "positionHover": "Dove il sito è comparso nei risultati di Google",
+          "page": "Pagina",
+          "whose": "Tuo o monitorato",
+          "tagYours": "Tuo",
+          "tagTracked": "Monitorato",
+          "noMatch": "Nessun sito corrisponde alla ricerca.",
+          "none": "Nessun risultato da mostrare."
+        }
+      },
+      "when": {
+        "in": "a {month}",
+        "on": "il {day}",
+        "between": "dal {from} al {to}",
+        "these": "in queste date"
       }
     }
   },

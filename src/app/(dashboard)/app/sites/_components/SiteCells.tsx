@@ -54,29 +54,28 @@ export function CheckedCell({ day }: { day: string | null }) {
   return <span className="whitespace-nowrap text-[12px] text-secondary">{formatDay(day)}</span>;
 }
 
-/** A page path, readable and not a link: the page is the site's own. */
-export function PageCell({ page, was }: { page: string; was?: string | null }) {
-  const t = useTranslations("sites.keywords");
-  return (
-    <span className="flex flex-col">
-      <span className="break-all text-[12px] text-info">{page || "/"}</span>
-      {was && was !== page ? <span className="break-all text-[11px] text-muted line-through">{t("wasPage", { page: was })}</span> : null}
-    </span>
-  );
-}
-
-/** A ranking page as a link to its own screen, with the page it ranked with before when that changed. */
-export function PageLinkCell({ href, page, was }: { href: string; page: string; was?: string | null }) {
+/**
+ * A page of a website as every screen names it (Anthony, 16 December 2026, holding Search Console's Pages beside
+ * Insights' Pages: "all screens in the app to this standard"): its address (`pageAddress`), "/ai-agency/", in blue, one
+ * line cut with "…", as a link to its own screen. Its title, when known, is said only on hover, over the address; a
+ * page's title never stands in for its address. With the page it ranked with before, when that changed (Discovery's
+ * keywords). `src/page-names-drift.test.ts` fails a page named another way.
+ */
+export function PageLinkCell({ href, page, title, was }: { href: string; page: string; title?: string | null; was?: string | null }) {
   const t = useTranslations("sites.keywords");
   const before = was && was !== page ? t("wasPage", { page: was }) : null;
+  const address = page || "/";
   return (
     // Cut short on one line each, the whole address on hover (`CUT_COLUMN`).
     <span className="flex min-w-0 flex-col">
-      <RecordLinkCell href={href} cut className="text-[12px] text-info">{page || "/"}</RecordLinkCell>
+      <RecordLinkCell href={href} cut className={PAGE_ADDRESS_LOOK} hover={title ? `${title}\n${address}` : address}>{address}</RecordLinkCell>
       {before ? <span title={before} className="truncate text-[11px] text-muted line-through">{before}</span> : null}
     </span>
   );
 }
+
+/** How a page's address looks wherever it's named: small and blue, as a link. */
+export const PAGE_ADDRESS_LOOK = "text-[12px] text-info";
 
 /** A results-page feature's name: ours where we have one, else DataForSEO's own, made readable. */
 export function useFeatureLabel(): (feature: string) => string {
@@ -142,14 +141,17 @@ export function LinkStatusLabel({ status, size }: { status: "LIVE" | "NEW" | "LO
   return <StatusLabel tone={LINK_STATUS_TONES[status] ?? "neutral"} size={size}>{t(status)}</StatusLabel>;
 }
 
-/** A page on another website, as a link a person can follow, never one a search engine should. */
-export function ExternalUrlCell({ url, label, cut = false }: { url: string; label?: string; cut?: boolean }) {
+/**
+ * A page on another website, as a link a person can follow, never one a search engine should. Named by its address
+ * (`label`, `pageAddress`) as every screen names a page; a title, when known, goes in `hover` over the address.
+ */
+export function ExternalUrlCell({ url, label, cut = false, hover }: { url: string; label?: string; cut?: boolean; hover?: string }) {
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer nofollow"
-      title={cut ? url : undefined}
+      title={hover ?? (cut ? url : undefined)}
       // A page elsewhere opens in its own tab; the row it sits in stays where it is.
       onClick={(event) => event.stopPropagation()}
       className={`${cut ? "block truncate" : "break-all"} text-[12px] text-info hover:underline`}

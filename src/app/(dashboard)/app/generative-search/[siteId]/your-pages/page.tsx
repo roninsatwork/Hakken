@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { generativeYourPagePath } from "@/convex/utils/generativeSearchPaths";
+import { shortAddress } from "@/convex/utils/urlParts";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
@@ -15,7 +16,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickActions, tickColumn, type TableTicks } from "@/src/ui/components/screens/TableTicks";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
-import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../sites/_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
@@ -68,7 +69,6 @@ export default function GenerativeYourPagesPage() {
     ? tc("inMonth", { month: dayName(range.from, { month: "long" }) })
     : tc("fromTo", { from: dayWords(range.from), to: dayWords(range.to) });
   const percent = (value: number) => `${Math.round(value)}%`;
-  const pageName = (page: string) => (page === "/" ? t("chart.home") : page);
 
   // The boxes.
   const rows = useMemo(() => data?.rows ?? [], [data]);
@@ -103,7 +103,8 @@ export default function GenerativeYourPagesPage() {
   }, [pageLinks, enginesShown]);
   const drawingPages = ticked.length > 0;
   const series = drawingPages
-    ? (pageLinks?.pages ?? []).map((page, index) => ({ key: `p${index}`, name: pageName(page.page), colour: SITE_SERIES_COLOURS[index % SITE_SERIES_COLOURS.length] }))
+    // A page by its address, "/" for the home page, since 16 December 2026, as every screen names a page.
+    ? (pageLinks?.pages ?? []).map((page, index) => ({ key: `p${index}`, name: shortAddress(page.page), colour: SITE_SERIES_COLOURS[index % SITE_SERIES_COLOURS.length] }))
     : [
       { key: "you", name: t("chart.you"), colour: SITE_SERIES_COLOURS[0] },
       { key: "rivals", name: t("chart.rivals"), colour: SITE_SERIES_COLOURS[1] },
@@ -144,7 +145,7 @@ export default function GenerativeYourPagesPage() {
         <FigureRow>
           <Figure emphasis label={t("boxes.linked")} value={linkedPages.length} detail={t("boxes.linkedDetail", { count: linksInAll })} />
           <Figure label={t("boxes.rate")} value={reads === 0 ? "–" : percent((readLinked / reads) * 100)} detail={reads === 0 ? t("boxes.noReads") : t("boxes.rateDetail", { count: readLinked, of: reads })} />
-          <Figure named label={t("boxes.least")} value={least ? pageName(least.page) : "–"} detail={!least ? undefined : least.readLinked === 0 ? t("boxes.leastNever", { read: least.read }) : t("boxes.leastSome", { read: least.read, linked: least.readLinked })} />
+          <Figure named label={t("boxes.least")} value={least ? least.page : "–"} detail={!least ? undefined : least.readLinked === 0 ? t("boxes.leastNever", { read: least.read }) : t("boxes.leastSome", { read: least.read, linked: least.readLinked })} />
           <Figure named label={t("boxes.beats")} value={data.beatsYou?.host ?? "–"} detail={data.beatsYou ? t("boxes.beatsDetail", { count: data.beatsYou.answers }) : reads === 0 ? undefined : t("boxes.beatsNone")} />
         </FigureRow>
       ) : null}
@@ -184,8 +185,8 @@ export default function GenerativeYourPagesPage() {
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          tickColumn<Row>(ticks, { rowKey: pageOf, label: (row) => t("table.tickLabel", { page: pageName(row.page) }), heading: t("table.tickHeading") }),
-          { key: "page", header: t("table.columns.page"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={hrefOf(row)} className="text-[12px] text-info">{row.page}</RecordLinkCell> },
+          tickColumn<Row>(ticks, { rowKey: pageOf, label: (row) => t("table.tickLabel", { page: row.page }), heading: t("table.tickHeading") }),
+          { key: "page", header: t("table.columns.page"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <PageLinkCell href={hrefOf(row)} page={row.page} /> },
           { key: "linked", header: <span title={t("table.columns.linkedHover")}>{t("table.columns.linked")}</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.linked}</span> },
           { key: "engines", header: <span title={t("table.columns.assistantsHover")}>{t("table.columns.assistants")}</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]" title={row.engines.map((engine) => engineLabel(engine as never)).join(", ")}>{row.engines.length}</span> },
           { key: "read", header: <span title={t("table.columns.readHover")}>{t("table.columns.read")}</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.read}</span> },

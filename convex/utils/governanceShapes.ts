@@ -161,7 +161,7 @@ export const messageEvidenceShape = v.union(v.null(), v.object({
     copyKey: v.string(),
     answer: v.string(),
     certainty: v.optional(v.union(v.literal("SURE"), v.literal("FAIRLY_SURE"), v.literal("NOT_SURE"))),
-    source: v.union(v.literal("TYPESAFE"), v.literal("TEXT_MODEL"), v.literal("RULES")),
+    source: v.union(v.literal("TYPESAFE"), v.literal("GOOGLE_DECISIONS"), v.literal("TEXT_MODEL"), v.literal("RULES")),
     probabilities: v.optional(v.string()),
   })),
   hasAny: v.boolean(),

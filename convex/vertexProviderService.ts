@@ -109,6 +109,31 @@ export function createVertexEmbeddingClient(args: { env?: VertexProviderEnv } = 
   return createVertexGenAIClient({ env: args.env, location: GOOGLE_VERTEX_EMBEDDING_LOCATION });
 }
 
+/** Google's kit, opened up only far enough to sign a call it has no method for. */
+class SignedVertexClient extends GoogleGenAI {
+  authHeaders() {
+    return this.apiClient.getAuthHeaders();
+  }
+}
+
+/** One client a place, kept while the action lives, so its sign-in is reused rather than asked for on every call. */
+const signedClients = new Map<string, SignedVertexClient>();
+
+/**
+ * Headers signed with Hakken's service account, for a Vertex call the kit has no method for: Vertex's Decisions,
+ * which Google's kit gained only in 3.2 (Hakken is on 2.x; `vertexDecisionsService.ts`, 16 December 2026). Kept
+ * here, with the kit, so the caller never imports it.
+ */
+export async function vertexSignedHeaders(config: VertexProviderConfig): Promise<Headers> {
+  const key = `${config.project}|${config.location}|${config.credentials.client_email}`;
+  let client = signedClients.get(key);
+  if (!client) {
+    client = new SignedVertexClient({ project: config.project, location: config.location, vertexai: true, googleAuthOptions: { credentials: config.credentials } });
+    signedClients.set(key, client);
+  }
+  return await client.authHeaders();
+}
+
 /** What the catalogue needs from a listed model, and nothing more. */
 export type VertexCatalogueModel = {
   modelId: string;

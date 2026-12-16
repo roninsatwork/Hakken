@@ -38,6 +38,7 @@ export default function AIModelProvidersPage() {
   const syncAnthropicModels = useAction(api.aiModelsActions.syncAnthropicModels);
   const syncOpenRouterModels = useAction(api.aiModelsActions.syncOpenRouterModels);
   const syncTypesafeModels = useAction(api.aiModelsActions.syncTypesafeModels);
+  const syncGoogleDecisionsModels = useAction(api.aiModelsActions.syncGoogleDecisionsModels);
   const testProviderConnection = useAction(api.aiModelsActions.testProviderConnection);
   const setProviderEnabled = useMutation(api.aiModels.setProviderEnabled);
   const action = useAdminAction({ scope: "admin-ai-model-providers" });
@@ -79,6 +80,7 @@ export default function AIModelProvidersPage() {
     anthropic: syncAnthropicModels,
     openrouter: syncOpenRouterModels,
     typesafe: syncTypesafeModels,
+    "google-decisions": syncGoogleDecisionsModels,
   };
 
   const syncProvider = async (providerKey: SyncProviderKey) => {

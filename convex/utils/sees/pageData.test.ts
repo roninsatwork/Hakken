@@ -137,7 +137,8 @@ describe("the code-first brief (eye-code-first-brief-plan-2026-11-07.md)", () =>
     expect(JSON.stringify(brief).length).toBeLessThan(JSON.stringify(briefOf(read.shown, 8)).length * 0.65);
     expect(brief).toHaveProperty("names");
     const kept = ((brief as { services: Array<{ name: string }> }).services).map((one) => one.name);
-    for (const name of ["AI Agency", "ChatBot Agency"]) expect(kept).toContain(name);
+    // Each service by its page's address since 16 December 2026, as the screen names it.
+    for (const name of ["/ai-agency/", "/chatbot-agency/"]) expect(kept).toContain(name);
   });
 });
 

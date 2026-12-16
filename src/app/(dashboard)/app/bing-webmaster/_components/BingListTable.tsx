@@ -17,7 +17,7 @@ import { formatDay, formatNumber, toCsv } from "../../sites/_components/siteForm
 import { useSiteListPage } from "../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../sites/_components/useSiteParam";
 import { useSiteSort } from "../../sites/_components/useSiteSort";
-import { CUT_COLUMN, RecordLinkCell } from "../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../sites/_components/SiteCells";
 import { formatPosition, formatRate } from "../../search-console/_components/searchConsoleFormat";
 import { FEW_IMPRESSIONS, useBingHref, useBingSiteId, useBingStatus, useBingDates } from "./useBing";
 import { BingGate } from "./BingNotices";
@@ -46,8 +46,6 @@ const MOST_ROW_LINKS = 4;
 export function useWholeListLinks(whole: WholeList | undefined, segment: "keywords/keyword" | "pages/page") {
   const siteId = useBingSiteId();
   const hrefFor = useBingHref(siteId);
-  // The home page's path names nothing: it is linked by its words.
-  const home = useTranslations("bingWebmaster.seen.eye")("home");
   return useMemo(() => {
     if (!whole) return [];
     const rows = [whole.bingAhead, whole.googleAhead, whole.up[0], whole.down[0], whole.shareHigh, whole.shareLow].filter((row): row is NonNullable<typeof row> => Boolean(row));
@@ -55,8 +53,9 @@ export function useWholeListLinks(whole: WholeList | undefined, segment: "keywor
     return rows
       .filter((row) => !seen.has(row.ref) && Boolean(seen.add(row.ref)))
       .slice(0, MOST_ROW_LINKS)
-      .map((row) => ({ label: row.name === "/" ? home : row.name, href: hrefFor(segment, { ref: row.ref }) }));
-  }, [whole, hrefFor, segment, home]);
+      // A page by its address, the home page "/", as the table names it since 16 December 2026.
+      .map((row) => ({ label: row.name, href: hrefFor(segment, { ref: row.ref }) }));
+  }, [whole, hrefFor, segment]);
 }
 type Row = BingListAnswer["rows"][number];
 export type BingTableKind = "keywords" | "pages" | "versus";
@@ -214,13 +213,11 @@ function columnsOf(
     header: kind === "pages" ? t("columns.page") : t("columns.keyword"),
     sortable: true,
     className: CUT_COLUMN.first,
-    // A keyword in white, a page's address in blue under its title, each cut to a line (`CUT_COLUMN`).
-    cell: (row) => kind === "pages" ? (
-      <span className="flex min-w-0 flex-col">
-        {row.title ? <RecordLinkCell href={recordHref(row)} cut>{row.title}</RecordLinkCell> : null}
-        <RecordLinkCell href={recordHref(row)} cut className="text-[12px] text-info">{pathOf(row.key)}</RecordLinkCell>
-      </span>
-    ) : <RecordLinkCell href={recordHref(row)}>{row.key}</RecordLinkCell>,
+    // A keyword in white; a page by its address in blue on one line, its title on hover, as every screen names a page since
+    // 16 December 2026 (`PageLinkCell`). Its title sat over its address until then.
+    cell: (row) => kind === "pages"
+      ? <PageLinkCell href={recordHref(row)} page={pathOf(row.key)} title={row.title} />
+      : <RecordLinkCell href={recordHref(row)}>{row.key}</RecordLinkCell>,
   };
   const clicks: DataTableColumn<Row> = { key: "clicks", header: kind === "versus" ? t("columns.bingClicks") : t("columns.clicks"), align: "right", sortable: true, cell: (row) => figure(row.clicks) };
   const impressions: DataTableColumn<Row> = { key: "impressions", header: t("columns.impressions"), align: "right", sortable: true, cell: (row) => figure(row.impressions) };
@@ -262,7 +259,7 @@ function columnsOf(
 
 const figureText = (text: string) => <span className="font-mono text-[12px] tabular-nums text-foreground">{text}</span>;
 
-/** A page's path, as the tables show it under its title. */
+/** A page's path, as the tables name it (its title on hover). */
 export function pathOf(address: string): string {
   try {
     const url = new URL(address);

@@ -76,18 +76,24 @@ describe("the four boxes", () => {
     await screen.findByText("On the website now");
     expect(figure("On the website now").getByText("9")).toBeTruthy();
     expect(figure("On the website now").getByText("In the last 5 minutes.")).toBeTruthy();
-    // The home page by its name, not its long title.
-    expect(figure("Busiest page").getByText("Home page")).toBeTruthy();
+    // The home page by its address, "/", as every screen names a page since 16 December 2026: "Home page" until then.
+    expect(figure("Busiest page").getByText("/")).toHaveAttribute("title", `${HOME.name}\n/`);
     expect(figure("Busiest page").getByText("4 people and 11 views.")).toBeTruthy();
     expect(figure("Busiest town").getByText("London")).toBeTruthy();
     expect(figure("Busiest town").getByText("5 of 26 people.")).toBeTruthy();
     expect(figure("Newest conversion").getByText("1 minute ago.")).toBeTruthy();
   });
 
-  it("give any other page its own title, whole on hover", async () => {
+  it("give any other page its address, its title and whole address on hover", async () => {
     shows({ busiestPage: PRODUCT });
-    const title = await within((await screen.findByText("Busiest page")).closest('[data-part="figure"]') as HTMLElement).findByText(PRODUCT.name);
-    expect(title.getAttribute("title")).toBe(PRODUCT.name);
+    const address = await within((await screen.findByText("Busiest page")).closest('[data-part="figure"]') as HTMLElement).findByText(PRODUCT.address);
+    expect(address.getAttribute("title")).toBe(`${PRODUCT.name}\n${PRODUCT.address}`);
+  });
+
+  it("give a page with no address saved its title, the only name there is", async () => {
+    shows({ busiestPage: NOT_SAVED });
+    const title = await within((await screen.findByText("Busiest page")).closest('[data-part="figure"]') as HTMLElement).findByText(NOT_SAVED.name);
+    expect(title.getAttribute("title")).toBe(NOT_SAVED.name);
   });
 
   it("say so when nobody is here, never showing a blank or a nought as a town", async () => {
@@ -185,12 +191,11 @@ describe("what people are looking at", () => {
 });
 
 describe("the table", () => {
-  it("shows each page's title over its address, opening its own screen, and says so with none saved", async () => {
+  it("shows each page by its address, its title on hover, opening its own screen, and says so with none saved", async () => {
     shows({});
-    const product = await screen.findByText(PRODUCT.name, { selector: "span" });
-    const row = product.closest("tr") as HTMLElement;
-    const link = within(row).getByRole("link");
-    expect(link.textContent).toBe("/cupboard-handles/antique-brass.html");
+    const link = await screen.findByRole("link", { name: "/cupboard-handles/antique-brass.html" });
+    expect(link.getAttribute("title")).toContain(PRODUCT.name);
+    expect(screen.queryByText(PRODUCT.name, { selector: "span" })).toBeNull();
     expect(link.getAttribute("href")).toContain("all-pages/page");
     expect(decodeURIComponent(link.getAttribute("href")!)).toContain("key=/cupboard-handles/antique-brass.html");
     const unsaved = (await screen.findByText(NOT_SAVED.name, { selector: "span" })).closest("tr") as HTMLElement;

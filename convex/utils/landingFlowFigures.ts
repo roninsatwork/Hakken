@@ -1,6 +1,6 @@
 import { OTHER_GROUPS } from "./landingFlow";
 import { flowBoxes, type BoxNames, type FlowForBoxes } from "./landingFlowRoutes";
-import { pageName } from "./pageNames";
+import { pageAddress } from "./urlParts";
 
 /**
  * Funnel's figures as the eye and Ask Hakken read them (funnel-way-1-plan-2026-11-05.md, steps 7 and 8), from the same boxes
@@ -40,7 +40,8 @@ export function funnelFigures(flow: FlowForFigures, names: BoxNames): FunnelFigu
       pages: flow.busy?.pages ?? 0,
       losing: flow.busy?.losing ?? 0,
       lost: flow.busy?.lost ?? 0,
-      top: (flow.busy?.top ?? []).map((page) => ({ key: page.key, name: pageName(page.address), address: page.address, visits: page.visits, left: page.left, leftPercent: percent(page.left, page.visits) })),
+      // Each named by its address, as the chart's boxes are, since 16 December 2026: it was a name in words ("Guide").
+      top: (flow.busy?.top ?? []).map((page) => ({ key: page.key, name: pageAddress(page.address), address: page.address, visits: page.visits, left: page.left, leftPercent: percent(page.left, page.visits) })),
     },
     routes,
     noPageVisits: flow.noPageVisits,

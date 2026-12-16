@@ -9,6 +9,8 @@ export type TableNoun =
   | "keywords" | "searches" | "pages" | "websites" | "linkingWebsites" | "referringDomains" | "backlinks" | "brokenBacklinks" | "links" | "anchors" | "addresses"
   | "results" | "answers" | "queries" | "problems" | "sections" | "folders" | "checks" | "days" | "weeks" | "months" | "groups" | "adverts"
   | "questionsAndSearches" | "updates" | "positions" | "kinds" | "keyTopics"
+  // Insights → Cannibalisation's pairs of pages Google showed for the same keywords (insights-cannibalisation-plan-2026-12-16.md).
+  | "pairs"
   // Clarity's recordings worth watching (agents-and-clarity-plan.md, CM2).
   | "recordings"
   /** A credit statement's lines (docs/plans/active/usage-credits-plan.md). */

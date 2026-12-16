@@ -10,7 +10,6 @@
     "ai.knowledge.manager.coverage.description",
     "ai.models.defaults.headerDescription",
     "ai.models.detail.modalEmbedding",
-    "ai.models.shared.useCases.decision",
     "ai.models.shared.useCases.embedding",
     "ai.rules.subtitle",
     "ai.systemPrompt.subtitle",

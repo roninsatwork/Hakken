@@ -1,0 +1,104 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-16T11:40:00Z"
+ },
+ "title": "Insights, a page's month against last year, wireframe",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Beside.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Way 1 · four boxes beside the chart · drawn for /ai-agency/",
+   "is_interactive": true
+  },
+  "Under.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1282,
+   "title": "Way 2 · a chart of bars under it · drawn for /ai-agency/",
+   "is_interactive": true
+  },
+  "Months.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1854,
+   "title": "Way 3 · 16 bars, a month each · drawn for /ai-agency/",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Beside.dc.html",
+  "Under.dc.html",
+  "Months.dc.html"
+ ],
+ "notes": {
+  "title": {
+   "kind": "title1",
+   "x": 0,
+   "y": -300,
+   "maxW": 4480,
+   "text": "A page's month against the same month last year"
+  },
+  "wireframe": {
+   "x": -520,
+   "y": 0,
+   "w": 440,
+   "fill": "gray",
+   "text": "This is a wireframe. ronins.co.uk and /ai-agency/ are real. Every figure is made up.\n\nThe header, the four boxes and the chart are the page as it's built today. Only the November 2026 and November 2025 part is new. The rest of the page under it stays as it is."
+  },
+  "month": {
+   "x": -520,
+   "y": 640,
+   "w": 440,
+   "fill": "gray",
+   "text": "It always shows the last whole month against the same month a year back. Pick Last 3 months and it still shows November. Say if it should follow the dates instead."
+  },
+  "country": {
+   "x": -520,
+   "y": 1280,
+   "w": 440,
+   "fill": "gray",
+   "text": "Clicks and impressions are Search Console's in every country, as the chart's are. The Clicks box at the top counts the UK only, so it can be lower. Here it's 352 and the month is 385.\n\nSearch Console could keep the UK's months instead, to match that box. Visits and conversions are Google Analytics'."
+  },
+  "ways": {
+   "x": 4560,
+   "y": 0,
+   "w": 440,
+   "fill": "gray",
+   "text": "Way 1 puts four boxes down the right of the chart, as the SEO Report's summary does. Each box opens the part of the page behind it, as the boxes above do.\n\nWay 2 gives the months a chart of their own, under the page's chart. Each row has a bar for November 2026 and a mark for November 2025, with both totals beside it. Point at a row to see both."
+  },
+  "nothing": {
+   "x": 4560,
+   "y": 1280,
+   "w": 440,
+   "fill": "gray",
+   "text": "A page with nothing a year back, such as one new this year, shows its November and says there's nothing to compare with yet. In Way 3, its November 2025 bar is empty.\n\nThe eye reads these totals too, once they're built."
+  },
+  "months": {
+   "x": 4560,
+   "y": 640,
+   "w": 440,
+   "fill": "gray",
+   "text": "Way 3 draws a bar for each of 16 months, from August 2025 to November 2026, straight under the four boxes. Both Novembers are in the figure's colour and the other months are grey. Google keeps a page's clicks for 16 months, so August 2025 has no bar for clicks or impressions. Visits and conversions have one. Point at a bar to see its month and total. Show picks clicks, impressions, visits or conversions.\n\nCompare with comes off the page's chart and off Google Analytics' Visitors each day chart. The bars do the comparing now. So the four boxes at the top say what each number means, as they do today with No comparison. Say if the boxes should still set each number against November 2025.\n\nGoogle Analytics' own page screen keeps its Compare with."
+  }
+ },
+ "noteOrder": [
+  "title",
+  "wireframe",
+  "month",
+  "country",
+  "ways",
+  "months",
+  "nothing"
+ ],
+ "designSystems": []
+}

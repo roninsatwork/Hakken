@@ -17,6 +17,7 @@ import { BUSY_WAIT_MS, BUSY_WAITS } from "./utils/topicalAuthority";
 import { LIKELY_YES } from "./utils/topicBrief";
 import { kindOfPage } from "./utils/topicTeamAdvice";
 import { candidatesFor, checkMap, isHad, MAP_FORMAT, mapPrompt, MATCH_CHECK, matchText, oneClaimEach, type MapKind, type OwnPageFacts, type ProposedPage } from "./utils/topicalMaps";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * A website's topical map made, a step at a time (topical-maps-build-plan-2026-12-10.md, "How a map is made"). Each step hands
@@ -168,7 +169,7 @@ export async function matchRows(ctx: ActionCtx, buildId: Id<"insightMapBuilds">,
   if (toAsk.length) {
     const run = { runId: state.runId, companyId: state.companyId };
     const prepared = await prepareStepJudge(ctx, run);
-    if (!stepJudgeOn(prepared).checks) throw appError("CONFLICT", "Jev's page check is off, so whether the website has each page can't be decided.");
+    if (!stepJudgeOn(prepared).checks) throw appError("CONFLICT", `${DECISION_JUDGE_NAME}'s page check is off, so whether the website has each page can't be decided.`);
     const said = await askTexts(ctx, run, prepared, [MATCH_CHECK], toAsk.map((each) => ({ key: each.key, business: state.host, text: each.text })));
     const value = new Map(said.map((each) => [each.key, each.yes?.[MATCH_CHECK.key]]));
     let unanswered = 0;
@@ -178,10 +179,10 @@ export async function matchRows(ctx: ActionCtx, buildId: Id<"insightMapBuilds">,
       const sure = typeof yes === "number" ? yes : null;
       rows.push({ ...each.row, status: each.row.page && had(each.row, each.row.page, sure) ? "HAVE" : "WRITE", sure });
     }
-    await line("Jev's answers", `${toAsk.length - unanswered} of ${toAsk.length} answered.\n${toAsk.map((each) => `${(value.get(each.key) ?? -1).toFixed(2)} ${each.key} at ${each.row.page}`).join("\n")}`, unanswered > 0);
+    await line(`${DECISION_JUDGE_NAME}'s answers`, `${toAsk.length - unanswered} of ${toAsk.length} answered.\n${toAsk.map((each) => `${(value.get(each.key) ?? -1).toFixed(2)} ${each.key} at ${each.row.page}`).join("\n")}`, unanswered > 0);
   }
   const moved = oneClaimEach(rows);
-  if (moved) await line("One page of yours for each page of the map", `${moved} pages Jev matched to a page already had by another page on the same key topic's map are to write.`);
+  if (moved) await line("One page of yours for each page of the map", `${moved} pages ${DECISION_JUDGE_NAME} matched to a page already had by another page on the same key topic's map are to write.`);
   return { rows, connected: fromConsole.connected, shown: shown.length, placeOf };
 }
 

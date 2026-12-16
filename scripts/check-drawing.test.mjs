@@ -89,7 +89,7 @@ describe("check:drawing", () => {
   });
 
   test("the lean table's look: the industry's own headings, one line a row, the name cut to one line", () => {
-    const check = (html) => checkDrawing(html, { kitCss: `${kitCss} ${selectorFor("sr-only")}{} ${selectorFor("truncate")}{} ${selectorFor("flex-col")}{}`, colours });
+    const check = (html) => checkDrawing(html, { kitCss: `${kitCss} ${selectorFor("sr-only")}{} ${selectorFor("truncate")}{} ${selectorFor("flex-col")}{} ${selectorFor("text-info")}{} ${selectorFor("text-[12px]")}{} ${selectorFor("text-[13px]")}{} ${selectorFor("block")}{}`, colours });
     const table = (headings, cells) => `<table><thead><tr>${headings.map((cell) => `<th>${cell}</th>`).join("")}</tr></thead><tbody><tr>${cells.map((cell) => `<td>${cell}</td>`).join("")}</tr></tbody></table>`;
     const tick = `<span class="sr-only">On the chart</span>`;
     const name = `<a class="truncate">antique brass kitchen handles</a>`;
@@ -110,6 +110,38 @@ describe("check:drawing", () => {
     expect(check(table(["Position", "Website", "Traffic"], ["1", `<a class="truncate">pixelfield.co.uk</a>`, "4,900"]))).toEqual([]);
     expect(check(table(["Position", "Website", "Traffic"], ["1", "pixelfield.co.uk", "4,900"]))).toEqual([
       'the name column wraps — cut it to one line with "…", whole on hover (RecordLinkCell\'s `cut`), with min-w-[160px] on the column',
+    ]);
+    // A page by its address in blue, the title on hover only (16 December 2026: "all screens in the app to this standard").
+    const page = (inside) => `<a class="block truncate text-[12px] text-info" title="AI Agency | Agent Automation Company">${inside}</a>`;
+    expect(check(table(["Page", "Clicks"], [page("/ai-agency/"), "13"]))).toEqual([]);
+    expect(check(table(["Page", "Clicks"], [page("/"), "13"]))).toEqual([]);
+    expect(check(table(["Keyword", "Their page"], [name, page("rival.co.uk/door-handles/")]))).toEqual([]);
+    expect(check(table(["Website", "Pages"], [`<a class="truncate">rival.co.uk</a>`, "1,204"]))).toEqual([]);
+    expect(check(table(["Page", "Clicks"], [page("AI Agency | Agent Automation Company"), "13"]))).toEqual([
+      "the Page column names a page by its title or in words. Write its address, such as /ai-agency/ or / for the home page, with the title on hover only (PageLinkCell)",
+    ]);
+    expect(check(table(["Page", "Clicks"], [page("Home page"), "13"]))).toEqual([
+      "the Page column names a page by its title or in words. Write its address, such as /ai-agency/ or / for the home page, with the title on hover only (PageLinkCell)",
+    ]);
+    // The edges the audit of 16 December 2026 found: a section's words, a query, a placeholder, a "was" line under the
+    // link, a website's mark before it, other headings for a page, a title with a dot, a link drawn large.
+    expect(check(table(["Page", "Clicks"], [page("/hub/x/#types and uses"), "13"]))).toEqual([]);
+    expect(check(table(["Page", "Clicks"], [page("/search?q=brass"), "13"]))).toEqual([]);
+    expect(check(table(["Page", "Clicks"], [`<span class="truncate">(not set)</span>`, "13"]))).toEqual([]);
+    expect(check(table(["Landing page", "Clicks"], [`<span class="truncate">Page not known</span>`, "13"]))).toEqual([]);
+    expect(check(table(["Page", "Clicks"], [`<span>${page("/new/")}<span>was /old/</span></span>`, "13"]))).toEqual([]);
+    expect(check(table(["Page", "Clicks"], [`<span><span>R</span>${page("/ai-agency/")}</span>`, "13"]))).toEqual([]);
+    expect(check(table(["URL", "Clicks"], [page("Node.js"), "13"]))).toEqual([
+      "the URL column names a page by its title or in words. Write its address, such as /ai-agency/ or / for the home page, with the title on hover only (PageLinkCell)",
+    ]);
+    expect(check(table(["Ranking page", "Clicks"], [page("About Us"), "13"]))).toEqual([
+      "the Ranking page column names a page by its title or in words. Write its address, such as /ai-agency/ or / for the home page, with the title on hover only (PageLinkCell)",
+    ]);
+    expect(check(table(["Page", "Clicks"], [`<a class="truncate text-[13px] text-info">/ai-agency/</a>`, "13"]))).toEqual([
+      'the Page column\'s address isn\'t small and on one line. Draw it as the kit\'s PageLinkCell: 12px, cut with "…", whole on hover',
+    ]);
+    expect(check(table(["Page", "Clicks"], [`<a class="truncate">/ai-agency/</a>`, "13"]))).toEqual([
+      "the Page column's address isn't a blue link. Draw it as the kit's PageLinkCell: small, blue, one line, opening the page's own screen",
     ]);
     // A row across the whole table (loading, empty, an opened row's detail) isn't a row of cells.
     expect(check(`<table><thead><tr><th>Keyword</th><th>Clicks</th></tr></thead><tbody><tr><td colspan="2"><span class="flex-col">Nothing yet</span></td></tr></tbody></table>`)).toEqual([]);

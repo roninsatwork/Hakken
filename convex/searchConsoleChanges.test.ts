@@ -6,6 +6,7 @@ import schema from "./schema";
 import { useFixedDay } from "@/src/test/realTime";
 import { seedGoogleSignIn } from "@/src/test/googleGrant";
 import { encryptConnectorToken } from "./connectorTokenCrypto";
+import { shiftDay } from "./searchConsoleDays";
 
 /**
  * Search Console's Changes and Breakdowns reads (docs/plans/active/
@@ -297,12 +298,12 @@ describe("Position bands and Brand charts, in the dates and step chosen (2026-10
     ]);
   });
 
-  test("daily dates reaching past the 60 days kept as days are drawn by week; past the charts' weeks, from the first of them", async () => {
+  test("daily dates reaching past the 90 days kept as days are drawn by week; past the charts' weeks, from the first of them", async () => {
     const { t, siteId, companyId, reader } = await setup();
     await t.run(async (ctx) => {
       await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", NEWEST, 1, 1));
       await ctx.db.insert("searchConsoleWeeks", row(siteId, "WEEK", "2026-09-21", 1, 6));
-      // Held from the 60-day line itself (keep-less-history-plan.md, part 3).
+      // Held from inside the 90 days kept: nothing older to draw by week.
       const connection = await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", siteId)).first();
       await ctx.db.patch(connection!._id, { oldestDay: "2026-07-29" });
     });
@@ -314,7 +315,7 @@ describe("Position bands and Brand charts, in the dates and step chosen (2026-10
     });
     expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-09-20", "day"))).toMatchObject({ step: "day", byWeek: false });
     // Every website's charts reach 52 weeks (calendar-periods-plan.md, phase 8): 1 June is inside them.
-    expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-01", "day"))).toMatchObject({ step: "week", byWeek: true, dayFrom: "2026-07-29", reach: null, chartWeeks: 52 });
+    expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-01", "day"))).toMatchObject({ step: "week", byWeek: true, dayFrom: "2026-06-29", reach: null, chartWeeks: 52 });
     // Set to sixteen for this website, 1 June reaches past them: drawn from the first.
     const limits = await t.run(async (ctx) => await ctx.db.insert("fanOutLimits", { companyId, companyWebsiteId: siteId, consoleChartWeeks: 16, updatedAt: 1 }));
     const reaching = await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-06-01", "day"));
@@ -327,10 +328,18 @@ describe("Position bands and Brand charts, in the dates and step chosen (2026-10
     expect(await reader.query(api.searchConsolePeriods.searchConsoleChartFigures, ask(siteId, "2026-07-01", "week"))).toMatchObject({ reach: "2026-08-03", chartWeeks: 8 });
   });
 
-  test("a day's row kept past its 60 days of lines is drawn as a day, and the note names the first day held (7 December 2026)", async () => {
+  test("a day's row kept past where its lines begin is drawn as a day, and the note names the first day held (7 December 2026)", async () => {
     const { t, siteId, reader } = await setup();
     await t.run(async (ctx) => {
-      // 1 July is 88 days before the newest day: inside the 90 kept as days, past the 60 of lines.
+      // A website held while days were kept 60: its lines begin on 29 July until its next nightly run fetches the rest. Its
+      // day totals are kept 16 months, and Google showed it every day.
+      for (let day = "2026-06-01"; day <= NEWEST; day = shiftDay(day, 1)) {
+        await ctx.db.insert("searchConsoleDays", { companyWebsiteId: siteId, searchType: "web", day, clicks: 1, impressions: 10, ctr: 0.1, position: 5, fetchedAt: 1 });
+      }
+      for (const list of ["page", "device"] as const) {
+        await ctx.db.insert("searchConsoleLists", { companyWebsiteId: siteId, searchType: "web", list, grain: "DAY", start: "2026-07-29", part: 0, keys: ["a"], clicks: [1], impressions: [2], positionSums: [2], fetchedAt: 1 });
+      }
+      // 1 July is 88 days before the newest day: inside the 90 kept as days, before the lines begin.
       await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", "2026-07-01", 4, 1));
       await ctx.db.insert("searchConsoleWeeks", row(siteId, "DAY", NEWEST, 1, 1));
       await ctx.db.insert("searchConsoleWeeks", row(siteId, "WEEK", "2026-06-29", 2, 7));

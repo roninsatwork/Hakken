@@ -6,6 +6,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 0,
+    "cited": 0,
     "questions": 0,
     "rows": []
    },
@@ -15,7 +16,6 @@
     "clarityVisits": 3,
     "clicks": null,
     "conversions": 0,
-    "engines": [],
     "impressions": null,
     "scrolled": 49.8,
     "siteScrolled": 35.4,
@@ -99,6 +99,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 0,
+    "cited": 0,
     "questions": 0,
     "rows": []
    },
@@ -108,7 +109,6 @@
     "clarityVisits": 25,
     "clicks": 7,
     "conversions": 0,
-    "engines": [],
     "impressions": 5489,
     "scrolled": 23.4,
     "siteScrolled": 35.7,
@@ -161,7 +161,7 @@
     }
    ],
    "then": {
-    "cited": 2,
+    "cited": 1,
     "clarityVisits": 37,
     "clicks": 16,
     "conversions": 0,
@@ -796,6 +796,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 5,
+    "cited": 2,
     "questions": 1,
     "rows": [
      {
@@ -814,14 +815,10 @@
    },
    "clarityPage": "/ai-agency/",
    "figures": {
-    "cited": 2,
+    "cited": 1,
     "clarityVisits": 55,
     "clicks": 23,
     "conversions": 0,
-    "engines": [
-     "ai_mode",
-     "claude"
-    ],
     "impressions": 11217,
     "scrolled": 37.3,
     "siteScrolled": 36.1,
@@ -874,7 +871,7 @@
     }
    ],
    "then": {
-    "cited": 3,
+    "cited": 1,
     "clarityVisits": 76,
     "clicks": 29,
     "conversions": 0,
@@ -1509,6 +1506,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 5,
+    "cited": 2,
     "questions": 1,
     "rows": [
      {
@@ -1527,14 +1525,10 @@
    },
    "clarityPage": "/ai-agency/",
    "figures": {
-    "cited": 2,
+    "cited": 1,
     "clarityVisits": 55,
     "clicks": 19,
     "conversions": 0,
-    "engines": [
-     "ai_mode",
-     "claude"
-    ],
     "impressions": 10404,
     "scrolled": 37.3,
     "siteScrolled": 36.1,
@@ -1587,7 +1581,7 @@
     }
    ],
    "then": {
-    "cited": 3,
+    "cited": 1,
     "clarityVisits": 106,
     "clicks": 23,
     "conversions": 0,
@@ -2222,6 +2216,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 10,
+    "cited": 6,
     "questions": 1,
     "rows": [
      {
@@ -2244,19 +2239,7 @@
      },
      {
       "day": "2026-11-02",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
       "engine": "gemini",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
-      "engine": "perplexity",
       "position": 1,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      }
@@ -2264,16 +2247,10 @@
    },
    "clarityPage": "/ai-agency/",
    "figures": {
-    "cited": 6,
+    "cited": 1,
     "clarityVisits": 191,
     "clicks": 60,
     "conversions": 0,
-    "engines": [
-     "ai_mode",
-     "claude",
-     "gemini",
-     "perplexity"
-    ],
     "impressions": 17398,
     "scrolled": 38.6,
     "siteScrolled": 37,
@@ -2326,7 +2303,7 @@
     }
    ],
    "then": {
-    "cited": 4,
+    "cited": 1,
     "clarityVisits": null,
     "clicks": 65,
     "conversions": 0,
@@ -2961,6 +2938,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 34,
+    "cited": 16,
     "questions": 1,
     "rows": [
      {
@@ -2977,102 +2955,24 @@
      },
      {
       "day": "2026-11-27",
-      "engine": "ai_mode",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-27",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-27",
       "engine": "perplexity",
       "position": 10,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      },
      {
       "day": "2026-11-02",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
       "engine": "gemini",
       "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
-      "engine": "perplexity",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-12",
-      "engine": "claude",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-12",
-      "engine": "perplexity",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-05",
-      "engine": "gemini",
-      "position": 5,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-05",
-      "engine": "perplexity",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-29",
-      "engine": "claude",
-      "position": 3,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-29",
-      "engine": "perplexity",
-      "position": 4,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-28",
-      "engine": "claude",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-28",
-      "engine": "perplexity",
-      "position": 4,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      }
     ]
    },
    "clarityPage": "/ai-agency/",
    "figures": {
-    "cited": 16,
+    "cited": 1,
     "clarityVisits": 388,
     "clicks": 180,
     "conversions": 2,
-    "engines": [
-     "ai_mode",
-     "claude",
-     "gemini",
-     "perplexity"
-    ],
     "impressions": 49987,
     "scrolled": 36,
     "siteScrolled": 35.3,
@@ -3760,6 +3660,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 34,
+    "cited": 16,
     "questions": 1,
     "rows": [
      {
@@ -3776,102 +3677,24 @@
      },
      {
       "day": "2026-11-27",
-      "engine": "ai_mode",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-27",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-27",
       "engine": "perplexity",
       "position": 10,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      },
      {
       "day": "2026-11-02",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
       "engine": "gemini",
       "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
-      "engine": "perplexity",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-12",
-      "engine": "claude",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-12",
-      "engine": "perplexity",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-05",
-      "engine": "gemini",
-      "position": 5,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-05",
-      "engine": "perplexity",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-29",
-      "engine": "claude",
-      "position": 3,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-29",
-      "engine": "perplexity",
-      "position": 4,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-28",
-      "engine": "claude",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-28",
-      "engine": "perplexity",
-      "position": 4,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      }
     ]
    },
    "clarityPage": "/ai-agency/",
    "figures": {
-    "cited": 16,
+    "cited": 1,
     "clarityVisits": 388,
     "clicks": 443,
     "conversions": 9,
-    "engines": [
-     "ai_mode",
-     "claude",
-     "gemini",
-     "perplexity"
-    ],
     "impressions": 97511,
     "scrolled": 36,
     "siteScrolled": 35.3,
@@ -4559,6 +4382,7 @@
    "checkedDay": null,
    "citations": {
     "answers": 34,
+    "cited": 16,
     "questions": 1,
     "rows": [
      {
@@ -4575,102 +4399,24 @@
      },
      {
       "day": "2026-11-27",
-      "engine": "ai_mode",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-27",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-27",
       "engine": "perplexity",
       "position": 10,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      },
      {
       "day": "2026-11-02",
-      "engine": "claude",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
       "engine": "gemini",
       "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-11-02",
-      "engine": "perplexity",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-12",
-      "engine": "claude",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-12",
-      "engine": "perplexity",
-      "position": 1,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-05",
-      "engine": "gemini",
-      "position": 5,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-10-05",
-      "engine": "perplexity",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-29",
-      "engine": "claude",
-      "position": 3,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-29",
-      "engine": "perplexity",
-      "position": 4,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-28",
-      "engine": "claude",
-      "position": 2,
-      "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
-     },
-     {
-      "day": "2026-09-28",
-      "engine": "perplexity",
-      "position": 4,
       "question": "i am looking for help with an AI automation, can you recommend an agency in london uk"
      }
     ]
    },
    "clarityPage": "/ai-agency/",
    "figures": {
-    "cited": 16,
+    "cited": 1,
     "clarityVisits": 388,
     "clicks": 1051,
     "conversions": 29,
-    "engines": [
-     "ai_mode",
-     "claude",
-     "gemini",
-     "perplexity"
-    ],
     "impressions": 171244,
     "scrolled": 36,
     "siteScrolled": 35.3,
@@ -5350,5 +5096,139 @@
    "clicks": 122,
    "impressions": 34109
   }
+ },
+ "months": {
+  "months": [
+   {
+    "clicks": null,
+    "conversions": 3,
+    "impressions": null,
+    "month": "2025-08",
+    "searchMissing": "tooOld",
+    "visits": 45
+   },
+   {
+    "clicks": null,
+    "conversions": 2,
+    "impressions": null,
+    "month": "2025-09",
+    "searchMissing": "notKept",
+    "visits": 49
+   },
+   {
+    "clicks": null,
+    "conversions": 5,
+    "impressions": null,
+    "month": "2025-10",
+    "searchMissing": "notKept",
+    "visits": 56
+   },
+   {
+    "clicks": null,
+    "conversions": 2,
+    "impressions": null,
+    "month": "2025-11",
+    "searchMissing": "notKept",
+    "visits": 41
+   },
+   {
+    "clicks": null,
+    "conversions": 1,
+    "impressions": null,
+    "month": "2025-12",
+    "searchMissing": "notKept",
+    "visits": 39
+   },
+   {
+    "clicks": null,
+    "conversions": 6,
+    "impressions": null,
+    "month": "2026-01",
+    "searchMissing": "notKept",
+    "visits": 50
+   },
+   {
+    "clicks": null,
+    "conversions": 1,
+    "impressions": null,
+    "month": "2026-02",
+    "searchMissing": "notKept",
+    "visits": 63
+   },
+   {
+    "clicks": null,
+    "conversions": 3,
+    "impressions": null,
+    "month": "2026-03",
+    "searchMissing": "notKept",
+    "visits": 90
+   },
+   {
+    "clicks": null,
+    "conversions": 6,
+    "impressions": null,
+    "month": "2026-04",
+    "searchMissing": "notKept",
+    "visits": 83
+   },
+   {
+    "clicks": null,
+    "conversions": 2,
+    "impressions": null,
+    "month": "2026-05",
+    "searchMissing": "notKept",
+    "visits": 60
+   },
+   {
+    "clicks": null,
+    "conversions": 2,
+    "impressions": null,
+    "month": "2026-06",
+    "searchMissing": "notKept",
+    "visits": 61
+   },
+   {
+    "clicks": null,
+    "conversions": 3,
+    "impressions": null,
+    "month": "2026-07",
+    "searchMissing": "notKept",
+    "visits": 64
+   },
+   {
+    "clicks": null,
+    "conversions": 2,
+    "impressions": null,
+    "month": "2026-08",
+    "searchMissing": "notKept",
+    "visits": 51
+   },
+   {
+    "clicks": null,
+    "conversions": 3,
+    "impressions": null,
+    "month": "2026-09",
+    "searchMissing": "notKept",
+    "visits": 50
+   },
+   {
+    "clicks": null,
+    "conversions": 0,
+    "impressions": null,
+    "month": "2026-10",
+    "searchMissing": "notKept",
+    "visits": 32
+   },
+   {
+    "clicks": null,
+    "conversions": 0,
+    "impressions": null,
+    "month": "2026-11",
+    "searchMissing": "notKept",
+    "visits": 35
+   }
+  ],
+  "now": "2026-11",
+  "year": "2025-11"
  }
 }

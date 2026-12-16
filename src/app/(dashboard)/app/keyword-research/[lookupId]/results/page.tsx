@@ -18,7 +18,7 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { MarkedHost } from "../../../sites/_components/SiteMark";
 import { formatNumber, formatVisits } from "../../../sites/_components/siteFormat";
@@ -185,7 +185,7 @@ export default function LookupResultsPage() {
             className: `${CUT_COLUMN.first} min-w-[160px]`,
             cell: (row) => (
               <MarkedHost host={row.domain} owned={row.who === "YOU"} iconUrl={iconOf(row.domain)}>
-                <RecordLinkCell href={resultHref(lookupId, row.position)} cut>{readableAddress(row.url)}</RecordLinkCell>
+                <PageLinkCell href={resultHref(lookupId, row.position)} page={readableAddress(row.url)} title={row.title} />
               </MarkedHost>
             ),
           },

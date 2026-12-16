@@ -60,10 +60,6 @@ describe('developer docs name files that exist', () => {
       'the Insights section was taken out on 4 December 2026, and the guide naming it says so under its title.',
     ],
     [
-      'src/app/(dashboard)/app/insights/cannibalisation/page.tsx',
-      'the same.',
-    ],
-    [
       'src/app/(dashboard)/app/insights/leaderboards/page.tsx',
       'the same.',
     ],

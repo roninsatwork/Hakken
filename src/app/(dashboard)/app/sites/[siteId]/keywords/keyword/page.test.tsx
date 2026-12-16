@@ -129,6 +129,28 @@ describe("a search's own page, as a fan-out query", () => {
     expect(screen.queryByText("Lightflows")).not.toBeInTheDocument();
   });
 
+  it("names each page by its address, as every screen does since 16 December 2026", () => {
+    open({ ...FROM_AI, page: { verdict: "ANSWERED", page: "/ai-consultancy/", url: "https://ronins.co.uk/ai-consultancy/" } }, {
+      ...RECORD,
+      checkedOnce: null,
+      serp: {
+        day: "2026-09-29",
+        results: [
+          { position: 1, domain: "lightflows.co.uk", url: "https://www.lightflows.co.uk/ai-consultants/", isYou: false, rivalSiteId: null },
+          { position: 2, domain: "ronins.co.uk", url: "https://ronins.co.uk/ai-agency/", isYou: true, rivalSiteId: null },
+        ],
+        features: [], questions: [], related: [],
+      },
+    });
+    // The page the AI's answers want: its path, opening its own screen.
+    expect(screen.getByRole("link", { name: "/ai-consultancy/" }).getAttribute("href")).toContain("/keywords/pages/page?path=%2Fai-consultancy%2F");
+    // Google's results: another website's page by its website and path, opening the live page; yours by its path, opening its screen.
+    const theirs = screen.getByRole("link", { name: "lightflows.co.uk/ai-consultants/" });
+    expect(theirs).toHaveAttribute("href", "https://www.lightflows.co.uk/ai-consultants/");
+    expect(theirs).toHaveAttribute("rel", expect.stringContaining("nofollow"));
+    expect(screen.getByRole("link", { name: "/ai-agency/" }).getAttribute("href")).toContain("/keywords/pages/page?path=%2Fai-agency%2F");
+  });
+
   it("a search last checked before the 90 days Google's full page is kept shows the website's position then, and says so (B3)", () => {
     open(null, {
       ...RECORD,

@@ -96,6 +96,8 @@ const NEVER_WORDS: Readonly<Record<string, RegExp>> = {
   conversions: /\bconversions?\b/i,
   enquiries: /\benquir(?:y|ies)\b/i,
   "times shown": /\btimes shown\b/i,
+  // Not "for every 100 impressions": a click rate, which a page that never speaks of impressions can still say.
+  impressions: /(?<!every [\d,]+ )\bimpressions?\b/i,
   places: /\bplaces?\b/i,
   busy: /\bbusy\b/i,
   quiet: /\bquiet\b/i,

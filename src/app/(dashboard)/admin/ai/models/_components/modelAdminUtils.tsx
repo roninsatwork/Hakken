@@ -3,7 +3,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DECISION_MODEL_USE_CASE, SEES_MODEL_USE_CASE } from "@/convex/aiModelService";
 
 export type ModelStatusFilter = "active" | "inactive";
-export type SyncProviderKey = "google" | "openai" | "anthropic" | "openrouter" | "typesafe";
+export type SyncProviderKey = "google" | "openai" | "anthropic" | "openrouter" | "typesafe" | "google-decisions";
 
 export type GlobalDefaultRow = {
   useCase: string;
@@ -92,7 +92,7 @@ export function formatModelDisplayName(model: {
 }
 
 export function isSyncProviderKey(value: string): value is SyncProviderKey {
-  return value === "google" || value === "openai" || value === "anthropic" || value === "openrouter" || value === "typesafe";
+  return value === "google" || value === "openai" || value === "anthropic" || value === "openrouter" || value === "typesafe" || value === "google-decisions";
 }
 
 export function getProviderHealthMessage(settings?: string) {

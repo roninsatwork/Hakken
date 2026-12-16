@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { FileText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { pageAddress } from "@/convex/utils/urlParts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
@@ -13,7 +14,7 @@ import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import { CUT_COLUMN, RecordLinkCell } from "../../../../_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../../../_components/SiteCells";
 import { ListDownload } from "../../../../_components/SiteDownloads";
 import { SiteSees } from "../../../../_components/SiteSees";
 import { VisitLink } from "../../../../_components/VisitLink";
@@ -45,7 +46,6 @@ const QUESTION_SORTS: SiteSortColumns<Question, "question" | "volume"> = {
   question: { value: (row) => row.question, first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
 };
-const shortUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "");
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–");
 
 /**
@@ -80,6 +80,8 @@ export default function OnePagePage() {
   const icon = <FileText className="h-6 w-6 text-brand" />;
   if (!asked) return <DetailHeader back={back} icon={icon} title={t("missingTitle")} description={t("missingBody")} />;
 
+  // By its address since 16 December 2026, as every screen names a page: the path on this website, the host too elsewhere.
+  const address = (url: string) => pageAddress(url, site?.host ?? "");
   const whoseWords = (row: { whose: Whose; host: string }) => (row.whose === "YOURS" ? t("whose.YOURS") : row.host);
   const opensWhose = (row: Instead): SiteRecord => (row.whose === "RIVAL" ? { kind: "business", business: row.host } : { kind: "website", host: row.host });
   const top = data?.instead[0];
@@ -104,8 +106,8 @@ export default function OnePagePage() {
       <DetailHeader
         back={back}
         icon={icon}
-        title={data ? (data.whose === "YOURS" ? data.path : shortUrl(data.url)) : shortUrl(asked)}
-        description={data ? t(`description.${data.whose}`, { address: shortUrl(data.url), host: data.host }) : t("descriptionLoading")}
+        title={address(data?.url ?? asked)}
+        description={data ? t(`description.${data.whose}`, { address: address(data.url), host: data.host }) : t("descriptionLoading")}
         pills={data && data.read > 0
           ? <StatusLabel tone={data.cited === data.read ? "success" : "warning"}>{t("labels.readCited", { read: data.read, cited: data.cited })}</StatusLabel>
           : undefined}
@@ -119,7 +121,7 @@ export default function OnePagePage() {
         <>
           <FigureRow>
             <Figure label={t("figures.read")} value={formatNumber(data.read)} detail={<span className="text-secondary">{t("figures.readDetail", { count: data.cited })}</span>} />
-            <Figure label={t("figures.wins")} emphasis value={percent(data.cited, data.read)} detail={<span className="text-secondary">{top && top.wins !== null ? t("figures.winsDetail", { page: shortUrl(top.url), wins: percent(top.wins, 1) }) : t("figures.winsNone")}</span>} />
+            <Figure label={t("figures.wins")} emphasis value={percent(data.cited, data.read)} detail={<span className="text-secondary">{top && top.wins !== null ? t("figures.winsDetail", { page: address(top.url), wins: percent(top.wins, 1) }) : t("figures.winsNone")}</span>} />
             <Figure label={t("figures.instead")} value={top ? top.host : "–"} detail={<span className="text-secondary">{top ? t("figures.insteadDetail", { count: top.times }) : t("figures.insteadNone")}</span>} />
             <Figure label={t("figures.google")} value={formatNumber(data.questions.length)} detail={<span className="text-secondary">{t("figures.googleDetail")}</span>} />
           </FigureRow>
@@ -153,7 +155,7 @@ export default function OnePagePage() {
               footer={insteadPager.footer}
               sort={instead.tableSort}
               columns={[
-                { key: "page", header: t("columns.page"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "aiPage", url: row.url })} className="text-[12px] text-info">{shortUrl(row.url)}</RecordLinkCell> },
+                { key: "page", header: t("columns.page"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <PageLinkCell href={recordHref({ kind: "aiPage", url: row.url })} page={address(row.url)} /> },
                 { key: "whose", header: t("columns.whose"), sortable: true, cell: (row) => (row.whose === "YOURS" ? <TagLabel>{whoseWords(row)}</TagLabel> : <RecordLinkCell href={recordHref(opensWhose(row))}>{whoseWords(row)}</RecordLinkCell>) },
                 { key: "times", header: t("columns.times"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.times} /> },
               ]}

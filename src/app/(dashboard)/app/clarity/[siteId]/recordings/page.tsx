@@ -12,7 +12,7 @@ import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { toCsv } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
@@ -131,7 +131,7 @@ export default function ClarityRecordingsPage() {
         footer={pager.footer}
         sort={tableSort}
         columns={[
-          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref(row.page)} hover={row.title ? `${row.title}\n${row.page}` : row.page}>{row.page}</RecordLinkCell> },
+          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <PageLinkCell href={pageHref(row.page)} page={row.page} title={row.title} /> },
           { key: "what", header: tc("columns.recording"), className: "whitespace-nowrap", cell: (row) => <span className="whitespace-nowrap text-[13px] text-secondary" title={words(row)}>{t(`kindOne.${row.kind}`)}</span> },
           { key: "from", header: tc("columns.from"), className: "whitespace-nowrap", cell: (row) => quiet(sourceName(row.referrer ?? "")) },
           { key: "when", header: tc("columns.when"), sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => (row.startedAt > 0 ? mono(formatWhen(row.startedAt), "text-secondary") : <NoFigure />) },

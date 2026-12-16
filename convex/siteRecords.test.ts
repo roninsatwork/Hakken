@@ -7,6 +7,7 @@ import type { Id } from "./_generated/dataModel";
 import { answerPlace } from "./seoAiEngines";
 import { useFixedDay } from "@/src/test/realTime";
 import { writeReferringDomainPart } from "./siteReferringDomainParts";
+import { CITED_ROWS } from "./siteRecords";
 
 /**
  * A record's own screen on the client's Sites pages (docs/plans/active/
@@ -179,6 +180,26 @@ describe("a page's own screen", () => {
     expect(record.crawl).toMatchObject({ statusCode: 200, problems: ["no_description"], words: 310 });
     expect(record.links.map((link) => link.domainFrom)).toEqual(["strong.com", "weak.com"]);
     expect(record.cited).toEqual({ times: 0, questions: [] });
+  });
+
+  test("counts the company's own question however many rows other companies' questions have on the page (16 December 2026)", async () => {
+    const t = harness();
+    const korda = await company(t, "Korda");
+    const agency = await company(t, "Agency");
+    const own = await hold(t, korda, "kordatackle.com");
+    await hold(t, agency, "kordatackle.com");
+    const place = answerPlace("chatgpt", UK);
+    const cited = { websiteId: own.websiteId, url: "https://kordatackle.com/rods", page: "/rods", engine: "chatgpt" as const, locationCode: place, firstDay: DAY, lastDay: DAY, updatedAt: Date.now() };
+    await t.run(async (ctx) => {
+      await ctx.db.insert("websiteQuestions", { websiteId: own.websiteId, companyWebsiteId: own.holdId, prompt: "best carp rods", engines: ["chatgpt"], isActive: true, createdAt: Date.now() });
+      // The other company's questions fill the rows read for a page, saved before Korda's.
+      for (let at = 0; at < CITED_ROWS; at += 1) await ctx.db.insert("siteCitedPages", { ...cited, prompt: `agency question ${at}`, times: 1 });
+      await ctx.db.insert("siteCitedPages", { ...cited, prompt: "best carp rods", times: 3 });
+    });
+
+    const asKorda = await member(t, korda);
+    const record = await asKorda.query(api.siteRecords.pageRecord, { siteId: own.holdId, page: "/rods" });
+    expect(record.cited).toEqual({ times: 3, questions: [{ prompt: "best carp rods", engine: "chatgpt", times: 3, lastDay: DAY }] });
   });
 });
 

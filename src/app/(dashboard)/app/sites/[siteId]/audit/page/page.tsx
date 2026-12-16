@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { pageAddress } from "@/convex/utils/urlParts";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -83,11 +84,9 @@ export default function SiteAuditPagePage() {
           : code >= 500 ? tp("answers.serverError", { code })
             : tp("answers.other", { code });
   // A link to this website's own page reads as its path, as the page's own title does.
-  const onSite = (to: string) => {
-    const host = (site?.host ?? "").replace(/^www\./, "");
-    const match = /^https?:\/\/(?:www\.)?([^/]+)(\/.*)?$/i.exec(to);
-    return match && host && match[1].toLowerCase() === host.toLowerCase() ? match[2] ?? "/" : to;
-  };
+  // A link by its address, as every screen names a page (16 December 2026): its path on this website, its website too
+  // on any other, never the whole "https://" address.
+  const onSite = (to: string) => pageAddress(to, site?.host ?? "");
   const more = (text: string, others: number) => (others > 0 ? t("andMore", { text, count: others }) : text);
   // What is wrong on this page for each problem: the links behind it, or the figure that says so, or how many other
   // pages share it.

@@ -9,7 +9,7 @@ import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { CUT_COLUMN, PageTypeLabel, RecordLinkCell } from "../../../_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, PageTypeLabel } from "../../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { YearChart } from "../../../_components/YearChart";
 import { useYearSeries, type YearSeriesPoint } from "../../../_components/useYearSeries";
@@ -160,7 +160,7 @@ export default function SitePagesPage() {
             header: t("columns.page"),
             sortable: true,
             className: CUT_COLUMN.first,
-            cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "page", page: row.page })} className="text-[12px] text-info">{row.page || "/"}</RecordLinkCell>,
+            cell: (row) => <PageLinkCell href={recordHref({ kind: "page", page: row.page })} page={row.page} />,
           },
           {
             key: "type",

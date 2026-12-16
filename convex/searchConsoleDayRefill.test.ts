@@ -52,7 +52,14 @@ async function setup() {
       newestDay: NEWEST, oldestDay: "2026-07-08", daysFrom: "2025-06-11", mainCountry: "gbr", createdAt: 1, updatedAt: 1,
     });
     await seedGoogleSignIn(ctx, encryptConnectorToken, { companyWebsiteId: siteId, connectionId });
-    await ctx.db.insert("searchConsoleDays", { companyWebsiteId: siteId, searchType: "web", day: NEWEST, clicks: 36, impressions: 1_200, ctr: 0.03, position: 9, fetchedAt: 1 });
+    // Its day totals, kept 16 months: Google showed it every day.
+    for (let day = "2026-09-01"; day <= NEWEST; day = new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) {
+      await ctx.db.insert("searchConsoleDays", { companyWebsiteId: siteId, searchType: "web", day, clicks: 36, impressions: 1_200, ctr: 0.03, position: 9, fetchedAt: 1 });
+    }
+    // Its lines begin on 8 October, as Ronins' did while days were kept 60 (`dayLineOf`).
+    for (const list of ["page", "device"] as const) {
+      await ctx.db.insert("searchConsoleLists", { companyWebsiteId: siteId, searchType: "web", list, grain: "DAY", start: "2026-10-08", part: 0, keys: ["a"], clicks: [1], impressions: [2], positionSums: [2], fetchedAt: 1 });
+    }
     // The days held as Ronins' were: from 7 October, a day before the 60 days of lines, written while they were kept.
     for (const day of ["2026-10-07", "2026-10-08", NEWEST]) {
       await ctx.db.insert("searchConsoleWeeks", {

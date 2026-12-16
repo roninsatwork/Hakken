@@ -14,7 +14,7 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { CUT_COLUMN, RecordLinkCell } from "../../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { SiteMark } from "../../../../sites/_components/SiteMark";
@@ -26,6 +26,7 @@ import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../sites/_components/useSiteSort";
 import { useBrandRadarLinks } from "../_components/BrandRadarParts";
+import { pageAddress } from "@/convex/utils/urlParts";
 
 type Website = NonNullable<FunctionReturnType<typeof api.siteRadarDetails.websiteDetail>>;
 type Question = Website["questions"][number];
@@ -131,7 +132,7 @@ export default function BrandRadarWebsitePage() {
         columns={[
           { key: "question", header: t("columns.question"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={links.question(row.question)}>{row.question}</RecordLinkCell> },
           { key: "searched", header: head(t("columns.searched"), t("columns.searchedHover", { place: site?.placeLabel ?? "" })), sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.volume)}</span> },
-          { key: "page", header: head(t("columns.page"), t("columns.pageHover")), className: "w-[300px] max-w-[300px]", cell: (row) => (row.page ? <RecordLinkCell cut href={links.page(row.page)} className="text-[12px] text-info">{row.page.replace(/^https?:\/\/[^/]+/, "") || "/"}</RecordLinkCell> : <span className="text-[12px] text-muted">–</span>) },
+          { key: "page", header: head(t("columns.page"), t("columns.pageHover")), className: "w-[300px] max-w-[300px]", cell: (row) => (row.page ? <PageLinkCell href={links.page(row.page)} page={pageAddress(row.page)} /> : <span className="text-[12px] text-muted">–</span>) },
         ]}
       />
     </>

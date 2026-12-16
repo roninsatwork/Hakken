@@ -8,7 +8,7 @@ import { RATE_UNDER, SHOWN_LEAST, SPLIT_SHARE_LEAST, changeOf, fairBefore, names
 /** A Classification's clicks must move this much, and by this share of its clicks before, to be news: as Performance's. */
 const CLASS_MOVED_LEAST = 10;
 const CLASS_MOVED_SHARE = 0.1;
-/** A Classification clicked this many times as often as all the pages, for the times shown, is worth saying. */
+/** A Classification clicked this many times as often as all the pages, for the impressions, is worth saying. */
 const RATE_OVER = 1.25;
 /**
  * Demand by Classification (search-console-demand-by-classification-way-2-plan-2026-11-18.md): each of the website's

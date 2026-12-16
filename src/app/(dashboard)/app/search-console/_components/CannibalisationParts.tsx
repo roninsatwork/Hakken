@@ -65,18 +65,14 @@ export function CannibalisationDaysCard({ keyword, answer, host, when, exportNam
   exportName: string;
 }) {
   const t = useTranslations("searchConsole.competing.chart");
-  const tc = useTranslations("searchConsole");
   const status = useSearchConsoleStatus();
   const range = useSearchConsoleRange(status?.connection?.newestDay);
   const [show, setShow] = useState<Show>("impressions");
   const pages = useMemo(() => (answer?.ok ? answer.pages : []), [answer]);
   const [ticked, setTicked] = useState<string[] | null>(null);
   const chosen = ticked ?? pages.filter((page) => page.counted).map((page) => page.page);
-  const homePage = tc("pages.chart.homePage");
-  const nameOf = useMemo(() => {
-    const titles = new Map(pages.map((page) => [page.page, page.title]));
-    return (page: string) => shortPageName(titles.get(page), page, host, homePage);
-  }, [pages, host, homePage]);
+  // Each page by its address, as every screen names a page (16 December 2026).
+  const nameOf = useMemo(() => (page: string) => shortPageName(page, host), [host]);
   const lines: DaysLine[] = pages.flatMap((page, at) => {
     if (!chosen.includes(page.page)) return [];
     const byDay = new Map(page.days.map((day) => [day.day, day]));

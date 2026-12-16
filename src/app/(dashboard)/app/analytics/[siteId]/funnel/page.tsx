@@ -6,7 +6,7 @@ import { LogIn } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { funnelEyeData } from "@/convex/utils/sees/eyeData/googleAnalyticsFunnel";
-import { pageName } from "@/convex/utils/pageNames";
+import { pathOf } from "../../_components/analyticsFormat";
 import { AnalyticsListScreen, type ListPageAnswer } from "../../_components/AnalyticsListScreen";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
 import { ClassificationSelect, useClassificationChoice } from "../../_components/AllPagesParts";
@@ -85,10 +85,11 @@ function FunnelSees({ answer, currency, flow }: { answer: ListPageAnswer | undef
     { answer, names, website, left, flow },
     { shop: t("shop"), notSorted: t("notSorted"), otherPages: t("otherPages"), otherGroups: (count) => t("otherGroups", { count }), pageNotKnown: t("pageNotKnown") },
   ), [answer, names, website, left, flow, t]);
-  // Where "Do first" may send the reader: the pages people leave most, and where their figures are looked into.
+  // Where "Do first" may send the reader: the pages people leave most, each by its address as the chart names it since
+  // 16 December 2026, and where their figures are looked into.
   const worst = flow?.busy?.top ?? [];
   const links = useMemo(() => [
-    ...worst.slice(0, 3).filter((page) => page.key.startsWith("~")).map((page) => ({ label: pageName(page.address), href: pageHref(page.key) })),
+    ...worst.slice(0, 3).filter((page) => page.key.startsWith("~")).map((page) => ({ label: pathOf(page.address), href: pageHref(page.key) })),
     { label: tm("allPages"), href: hrefFor("all-pages") },
     { label: tm("conversions"), href: hrefFor("conversions") },
     { label: tm("trackingHealth"), href: hrefFor("tracking-health") },

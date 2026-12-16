@@ -12,6 +12,7 @@ import { CHAT_TEAM_RULES } from "./utils/chatTeam";
 import { chatAnswerFaults, chatSentences, faultCount, figuresIn, unreadNumbers } from "./utils/chatEditor";
 import { CHART_MARK } from "./utils/assistantCharts";
 import { HAKKEN_ASSISTANT } from "./utils/hakkenAssistant";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * The Editor and Jev on a chat answer, once it has streamed in (ask-hakken-one-team-plan-2026-12-08.md, step 4; A2:
@@ -67,7 +68,7 @@ export const checkReply = internalAction({
         const prepared = await prepareSeesJudge(ctx, judgeRun);
         if (prepared.model) {
           const why = await judgeWords(ctx, judgeRun, prepared, "", says, steps, []);
-          if (why) faults.push(`Jev: ${why}`);
+          if (why) faults.push(`${DECISION_JUDGE_NAME}: ${why}`);
         }
       }
       if (faults.length === 0) {

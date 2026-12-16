@@ -8,6 +8,7 @@ import { prepareDecisions, runDecisions, type PreparedDecisions, type RunDecisio
 import { failureSummary } from "./roleRuns";
 import { keyFor, screenFigures, type RankRow } from "./utils/topicMap";
 import { FITS_NONE, SORT_SEARCHES, sortOptions, sortState, topicByWords, type KeyTopic, type TopicToSort } from "./utils/keyTopics";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * A website's keywords sorted into its key topics (Anthony, 10 December 2026, of groups made from shared words: "other is
@@ -97,7 +98,7 @@ export async function sortIntoKeyTopics(
 
 /** What the sort did, for the run's log. */
 export const sortLine = (sorted: KeyGroups, names: ReadonlyMap<string, string>) =>
-  `${sorted.groups.map((group) => `${group.name} ${group.topics.length}`).join(", ")}. ${sorted.none.length} fit none and are left out${sorted.none.length ? `: ${sorted.none.slice(0, 30).map((key) => names.get(key) ?? key).join(", ")}${sorted.none.length > 30 ? " and more" : ""}` : ""}.${sorted.byWords ? ` Jev couldn't be reached for ${sorted.byWords}, which went by their words.` : ""}`;
+  `${sorted.groups.map((group) => `${group.name} ${group.topics.length}`).join(", ")}. ${sorted.none.length} fit none and are left out${sorted.none.length ? `: ${sorted.none.slice(0, 30).map((key) => names.get(key) ?? key).join(", ")}${sorted.none.length > 30 ? " and more" : ""}` : ""}.${sorted.byWords ? ` ${DECISION_JUDGE_NAME} couldn't be reached for ${sorted.byWords}, which went by their words.` : ""}`;
 
 /** How long a change waits for a monthly build that's still running, before looking again. */
 const BUILD_WAIT_MS = 10 * 60 * 1000;
@@ -147,7 +148,7 @@ export const sortAgain = internalAction({
         key: topic.key, name: topic.name, page: topic.page, outside: topic.outside, volume: topic.volume,
         searches: [...members.get(topic.key) ?? []].sort((a, b) => b.volume - a.volume || a.keyword.localeCompare(b.keyword)).slice(0, SORT_SEARCHES).map((row) => row.keyword),
       })));
-      if (!sorted) return await finish("FAILED", "Jev couldn't be reached, so the topics stay as they were.");
+      if (!sorted) return await finish("FAILED", `${DECISION_JUDGE_NAME} couldn't be reached, so the topics stay as they were.`);
 
       // The same places the build saved, so only which group a page counts in changes.
       const byKeyword = new Map<string, RankRow[]>(rows.map((row) => [row.keyword, row.places.map((place) => ({ ...place, keyword: row.keyword, volume: row.volume, traffic: 0 }))]));

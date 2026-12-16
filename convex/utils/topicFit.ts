@@ -39,7 +39,7 @@ export function fitState(topic: TopicForFit, business: { address: string; does: 
 const FIT_OF: Record<string, TopicFit> = { sells: "SELLS", reads: "READS", outside: "OUTSIDE" };
 
 /** Jev's answer read: one it isn't sure of, or "other", is unsure. Null where no answer came back. */
-export function fitOf(answer: { acted: boolean; choice: string | null; source: "RULES" | "TYPESAFE" | "TEXT_MODEL" } | null): TopicFit | null {
+export function fitOf(answer: { acted: boolean; choice: string | null; source: "RULES" | "TYPESAFE" | "GOOGLE_DECISIONS" | "TEXT_MODEL" } | null): TopicFit | null {
   if (!answer || answer.source === "RULES") return null;
   return (answer.acted && answer.choice && FIT_OF[answer.choice]) || "UNSURE";
 }

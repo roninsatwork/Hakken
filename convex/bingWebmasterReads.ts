@@ -9,7 +9,8 @@ import { websiteIconUrl } from "./websiteIcons";
 import { appError } from "./utils/appError";
 import { getActiveCompanyId } from "./authz";
 import { normalisePage } from "./utils/pageClassification";
-import { decodePages } from "./holdPageRefs";
+import { decodePages, refsWhere } from "./holdPageRefs";
+import { pageKeyOfUrl } from "./utils/urlParts";
 import { readPageKinds } from "./pageKinds";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
 import { listOrder, pageOfList, sortDirectionArg, type ListSorts } from "./siteListPages";
@@ -639,7 +640,14 @@ export async function readBingListSeen(ctx: SiteReader, args: { siteId: Id<"comp
  */
 export const bingRecord = moduleQuery({
   module: MENU_FEATURES.bingWebmaster,
-  args: { siteId: v.id("companyWebsites"), list: v.union(v.literal("query"), v.literal("page")), ref: v.string(), period: v.optional(bingPeriodArgValidator) },
+  args: {
+    siteId: v.id("companyWebsites"),
+    list: v.union(v.literal("query"), v.literal("page")),
+    ref: v.string(),
+    /** A page by its address, where the screen that named it holds no reference: a keyword's pages, the crawl list. */
+    address: v.optional(v.string()),
+    period: v.optional(bingPeriodArgValidator),
+  },
   returns: v.union(v.null(), v.object({
     key: v.string(),
     title: v.union(v.string(), v.null()),
@@ -653,11 +661,26 @@ export const bingRecord = moduleQuery({
   handler: async (ctx, args) => await readBingRecord(ctx, args),
 });
 
+/**
+ * A page's number on the website's page list from its address or its path, -1 when it holds none: the address as Bing
+ * gave it, else the same page with or without "www.", its closing "/" or its query (16 December 2026, so a keyword's pages and
+ * the crawl list open each page's own screen, as every screen names a page by its address).
+ */
+async function pageNumberAt(ctx: SiteReader, holdId: Id<"companyWebsites">, host: string, address: string): Promise<number> {
+  // The crawl list holds a page's path alone: it's on the website's own host.
+  const key = pageKeyOfUrl(address.startsWith("/") ? `https://${host}${address}` : address).replace(/\/$/, "");
+  const found = await refsWhere(ctx, holdId, (held) => held === address || pageKeyOfUrl(held).replace(/\/$/, "") === key);
+  const page = found.find((held) => held.address === address) ?? found[0];
+  return page ? pageNumberOf(page.ref) : -1;
+}
+
 /** One keyword or page for one of the caller's websites (`bingRecord`): its screen and a chat app's question read it alike. */
-export async function readBingRecord(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; list: "query" | "page"; ref: string; period?: BingPeriodArg }) {
+export async function readBingRecord(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; list: "query" | "page"; ref: string; address?: string; period?: BingPeriodArg }) {
   const site = await requireMySite(ctx, args.siteId);
   const holdId = site.hold._id;
-  const number = args.list === "page" ? pageNumberOf(args.ref) : Number(args.ref);
+  const number = args.list === "page"
+    ? (args.address ? await pageNumberAt(ctx, holdId, site.website.host, args.address) : pageNumberOf(args.ref))
+    : Number(args.ref);
   if (!Number.isInteger(number) || number < 0) return null;
   const key = args.list === "query"
     ? (await bingKeywordsAt(ctx, holdId, [number])).get(number) ?? null

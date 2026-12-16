@@ -4,7 +4,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { encryptConnectorToken } from "./connectorTokenCrypto";
-import { recentWindow } from "./searchConsoleSync";
+import { recentWindow } from "./searchConsoleRunDays";
 import { daysIn, shiftDay } from "./searchConsoleDays";
 import { packNumbers, unpackNumbers } from "./utils/searchConsolePacks";
 import { mergedDays, spanOfRows, trackedPageDays, trackedPageKey, type HeldDays } from "./searchConsoleTrackedDays";

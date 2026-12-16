@@ -120,7 +120,11 @@ describe("a keyword's own page", () => {
 
     const top = card("keywordResearch.keyword.topFive");
     expect(within(top).getAllByRole("row").slice(1)).toHaveLength(5);
-    expect(within(top).getByRole("link", { name: /madebyshape\.co\.uk/ })).toHaveAttribute("href", "https://madebyshape.co.uk/");
+    // Each result by its address, opening its own screen, its title on hover (16 December 2026, as every screen names a page).
+    const first = within(top).getByRole("link", { name: /madebyshape\.co\.uk/ });
+    expect(first).toHaveAttribute("href", "/app/keyword-research/lookup_1/results/1");
+    expect(first).toHaveTextContent("madebyshape.co.uk/");
+    expect(first).toHaveAttribute("title", "MadeByShape: Web Design Agency\nmadebyshape.co.uk/");
   });
 
   it("adds the keyword to the list picked, or opens New list with it", async () => {

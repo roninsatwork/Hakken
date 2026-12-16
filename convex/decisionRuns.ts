@@ -18,7 +18,7 @@ import { appError } from "./utils/appError";
 const modeValidator = v.union(v.literal("OFF"), v.literal("ASK_A_PERSON"), v.literal("ACT"));
 const certaintyValidator = v.union(v.literal("SURE"), v.literal("FAIRLY_SURE"), v.literal("NOT_SURE"));
 const outcomeValidator = v.union(v.literal("ACTED"), v.literal("HANDED_TO_PERSON"), v.literal("RECORDED"));
-const sourceValidator = v.union(v.literal("TYPESAFE"), v.literal("TEXT_MODEL"), v.literal("RULES"));
+const sourceValidator = v.union(v.literal("TYPESAFE"), v.literal("GOOGLE_DECISIONS"), v.literal("TEXT_MODEL"), v.literal("RULES"));
 const fallbackReasonValidator = v.union(v.literal("MODE_OFF"), v.literal("NO_MODEL"), v.literal("PROVIDER_FAILED"));
 
 /**

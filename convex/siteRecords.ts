@@ -49,7 +49,7 @@ import { addressOf } from "./utils/pageAddresses";
 
 
 /** A page's citation rows, one per form of its address per question, engine and place. */
-const CITED_ROWS = 400;
+export const CITED_ROWS = 400;
 
 /** Questions listed as citing one page. */
 const CITING_QUESTIONS_SHOWN = 20;
@@ -447,7 +447,7 @@ export async function readPageRecord(ctx: SiteReader, args: ObjectType<typeof pa
   const websiteId = site.website._id;
   const place = site.place;
 
-  const [rank, crawl, citedRows, asked, links, pageKinds] = await Promise.all([
+  const [rank, crawl, { asked, citedRows }, links, pageKinds] = await Promise.all([
     ctx.db
       .query("sitePageRanks")
       .withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("locationCode", place).eq("page", page))
@@ -457,11 +457,18 @@ export async function readPageRecord(ctx: SiteReader, args: ObjectType<typeof pa
       .withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", page))
       .order("desc")
       .first(),
-    ctx.db
-      .query("siteCitedPages")
-      .withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", page))
-      .take(CITED_ROWS),
-    askedQuestions(ctx, listHold(site), place, QUESTIONS_FOR_CITED_PAGES),
+    // The company's own questions first, then only their rows of the page, as `pairsOf` in generativePages.ts. The
+    // answers are shared, so on a website many companies track, another company's rows used up the rows read and left
+    // this company's uncounted, until 16 December 2026.
+    askedQuestions(ctx, listHold(site), place, QUESTIONS_FOR_CITED_PAGES).then(async (asked) => {
+      const prompts = [...new Set(asked.map((entry) => entry.prompt))];
+      const citedRows = prompts.length === 0 ? [] : await ctx.db
+        .query("siteCitedPages")
+        .withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", page))
+        .filter((q) => q.or(...prompts.map((prompt) => q.eq(q.field("prompt"), prompt))))
+        .take(CITED_ROWS);
+      return { asked, citedRows };
+    }),
     // The strongest links first, from the list of every link kept.
     ctx.db
       .query("siteBacklinks")

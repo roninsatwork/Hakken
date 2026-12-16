@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Building2 } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { pageAddress } from "@/convex/utils/urlParts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
@@ -68,10 +69,10 @@ const PLACE_SORTS: SiteSortColumns<Place, "search" | "volume" | "it" | "you"> = 
 };
 const MENTION_SORTS: SiteSortColumns<Mention, "day" | "page"> = {
   day: { value: (row) => row.day, first: "desc" },
-  page: { value: (row) => row.title ?? row.url, first: "asc" },
+  // By the address shown, A to Z (16 December 2026).
+  page: { value: (row) => pageAddress(row.url, ""), first: "asc" },
 };
 const POST_SORTS: SiteSortColumns<Post, "day"> = { day: { value: (row) => row.day, first: "desc" } };
-const shortUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "");
 
 /**
  * Visibility → One business (docs/plans/active/discovery-detail-and-hakken-
@@ -307,7 +308,7 @@ export default function OneBusinessPage() {
               filters={views}
               search={searchBox}
               onRowClick={(row) => window.open(row.url, "_blank", "noopener,noreferrer")}
-              cardHeader={<TableBar footer={mentionsPager.footer} noun="mentions" actions={<ListDownload fileName={`${fileBase}-mentions`} rows={mentions.rows ?? []} columns={[{ header: t("columns.date"), value: (row) => row.day }, { header: t("columns.address"), value: (row) => row.title ?? row.url }, { header: t("columns.kind"), value: (row) => tm(`kinds.${MENTION_KINDS[row.kind]}`) }, { header: t("columns.tone"), value: (row) => tm(`toneOne.${MENTION_TONES[row.tone]}`) }, { header: t("columns.link"), value: (row) => (row.linked ? t("linksToIt") : t("noLink")) }]} />} />}
+              cardHeader={<TableBar footer={mentionsPager.footer} noun="mentions" actions={<ListDownload fileName={`${fileBase}-mentions`} rows={mentions.rows ?? []} columns={[{ header: t("columns.date"), value: (row) => row.day }, { header: t("columns.address"), value: (row) => pageAddress(row.url, "") }, { header: t("columns.title"), value: (row) => row.title ?? "" }, { header: t("columns.kind"), value: (row) => tm(`kinds.${MENTION_KINDS[row.kind]}`) }, { header: t("columns.tone"), value: (row) => tm(`toneOne.${MENTION_TONES[row.tone]}`) }, { header: t("columns.link"), value: (row) => (row.linked ? t("linksToIt") : t("noLink")) }]} />} />}
               empty={{ icon: <Building2 className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : data.rivalId ? t("pagesEmpty") : t("notWatched") }}
               footer={mentionsPager.footer}
               sort={mentions.tableSort}
@@ -318,12 +319,8 @@ export default function OneBusinessPage() {
                   header: t("columns.address"),
                   sortable: true,
                   className: CUT_COLUMN.first,
-                  cell: (row) => (
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-[13px] text-foreground">{row.title ?? shortUrl(row.url)}</span>
-                      <ExternalUrlCell cut url={row.url} label={shortUrl(row.url)} />
-                    </span>
-                  ),
+                  // By its address since 16 December 2026, as every screen names a page: one line, its title only on hover.
+                  cell: (row) => <ExternalUrlCell cut url={row.url} label={pageAddress(row.url, "")} hover={row.title ? `${row.title}\n${row.url}` : undefined} />,
                 },
                 { key: "kind", header: t("columns.kind"), cell: (row) => <TagLabel>{tm(`kinds.${MENTION_KINDS[row.kind]}`)}</TagLabel> },
                 { key: "tone", header: t("columns.tone"), cell: (row) => <StatusLabel tone={TONE_TONE[MENTION_TONES[row.tone]]}>{tm(`toneOne.${MENTION_TONES[row.tone]}`)}</StatusLabel> },

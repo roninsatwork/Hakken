@@ -32,7 +32,8 @@ type Answer = FunctionReturnType<typeof api.googleAnalyticsConversionsMap.analyt
 type Row = Answer["rows"][number];
 
 const SORTS: SiteSortColumns<Row, "name" | "visits" | "did" | "times" | "rate"> = {
-  name: { value: (row) => row.title ?? pathOf(row.address), first: "asc" },
+  // By its address since 16 December 2026, as every screen names a page.
+  name: { value: (row) => pathOf(row.address), first: "asc" },
   visits: { value: (row) => row.visits, first: "desc" },
   did: { value: (row) => row.did, first: "desc" },
   times: { value: (row) => row.times, first: "desc" },
@@ -80,9 +81,10 @@ function Body({ status }: { status: AnalyticsStatus }) {
   // function a chat app's question builds it with (chatAppEyes/googleAnalytics.ts), so the two can't disagree.
   const eyeNames = useEyeNames();
   const seesData = useMemo(() => conversionPagesEyeData(answer, eyeNames), [answer, eyeNames]);
-  const nameFor = (row: Row) => (row.address === "(not set)" ? t("noPage") : row.title ?? pathOf(row.address));
+  // A page is named by its address (16 December 2026); a search still finds it by its title.
+  const nameFor = (row: Row) => (row.address === "(not set)" ? t("noPage") : pathOf(row.address));
   const matches = wordStartMatcher(term.toLowerCase());
-  const matching = rows?.filter((row) => !matches || matches(nameFor(row)) || matches(pathOf(row.address)));
+  const matching = rows?.filter((row) => !matches || matches(nameFor(row), pathOf(row.address), row.title));
   const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "did", name: nameFor });
   const pager = useSitePager(sorted, { isLoading: rows === undefined });
   const periodName = tf(`periods.${periodWord(period)}`).toLowerCase();

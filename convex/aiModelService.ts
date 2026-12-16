@@ -67,6 +67,27 @@ export const OPENROUTER_PROVIDER_KEY = "openrouter";
  * how sure it is. See `docs/plans/active/decisions-typesafe-plan.md`.
  */
 export const TYPESAFE_PROVIDER_KEY = "typesafe";
+/**
+ * Google's Gemini Decision models, asked through Vertex's Decisions endpoint
+ * (Anthony, 2026-12-16: "We will be using vertex only for this"; the same day
+ * he moved every decision Jev handled over to Decision 2).
+ * A judgment provider like TypeSafe: same three kinds of question, answers
+ * with probabilities, no prose, so it serves the Decisions job and nothing
+ * else. Its own key, not `google`, so no Gemini Decision model is ever
+ * offered for a text job and no Gemini text model answers as one.
+ */
+export const GOOGLE_DECISIONS_PROVIDER_KEY = "google-decisions";
+/** The provider's name on screens and in errors. Named here, once, so the name doesn't spread through the code. */
+export const GOOGLE_DECISIONS_DISPLAY_NAME = "Gemini Decision";
+/**
+ * The name run logs give the model that answers the judge's Decisions (`seesFindings.seesJudgeModelInternal` picks
+ * it): the eye's checks, Topical Authority's sort and checks, the map's checks and the report's. Jev until 16
+ * December 2026. One name here, so the next change of judge is one line.
+ */
+export const DECISION_JUDGE_NAME = GOOGLE_DECISIONS_DISPLAY_NAME;
+/** Providers whose models only answer typed questions with a measured certainty. */
+export const JUDGMENT_PROVIDER_KEYS: ReadonlySet<string> = new Set([TYPESAFE_PROVIDER_KEY, GOOGLE_DECISIONS_PROVIDER_KEY]);
+export const isJudgmentProvider = (providerKey: string | undefined) => !!providerKey && JUDGMENT_PROVIDER_KEYS.has(providerKey);
 export const EMBEDDING_MODEL_USE_CASE = "embedding";
 export const REALTIME_MODEL_USE_CASE = "realtime";
 export const DECISION_MODEL_USE_CASE = "decision";
@@ -239,7 +260,7 @@ export function canProviderServeUseCase(providerKey: string | undefined, useCase
   // (Anthony's ruling, 2026-09-17: Hakken must never depend on TypeSafe) —
   // a text model answers the same question in JSON with its own estimate of
   // how sure it is.
-  if (provider === TYPESAFE_PROVIDER_KEY) return useCase === DECISION_MODEL_USE_CASE;
+  if (isJudgmentProvider(provider)) return useCase === DECISION_MODEL_USE_CASE;
   if (useCase === DECISION_MODEL_USE_CASE) return true;
 
   if (GOOGLE_ONLY_USE_CASES.has(useCase)) return provider === GOOGLE_VERTEX_PROVIDER_KEY;
@@ -268,7 +289,7 @@ export function describeUseCaseProviderLimit(useCase: string) {
     return "Only Google speech models can do this job on this platform — pick one whose name says it does text-to-speech.";
   }
   if (useCase === DECISION_MODEL_USE_CASE) {
-    return "Any model can do this job. TypeSafe models answer with a measured certainty; other models estimate it, so their answers are trusted a little less.";
+    return "Any model can do this job. Gemini Decision and TypeSafe models measure how sure they are. Other models guess, so their answers are trusted a little less.";
   }
   if (AGENT_CAPABLE_USE_CASES.has(useCase)) {
     return "Agents need a model that can use tools while it works, which not every provider offers.";

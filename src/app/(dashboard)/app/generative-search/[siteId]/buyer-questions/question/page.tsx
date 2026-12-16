@@ -8,7 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { MessageSquareQuote } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { generativeAskPath, generativeBuyerQuestionsPath } from "@/convex/utils/generativeSearchPaths";
+import { generativeAskPath, generativeBuyerQuestionsPath, generativeYourPagePath } from "@/convex/utils/generativeSearchPaths";
 import { buyerQuestionSeen } from "@/convex/utils/sees/eyeData/generativeSearch";
 import { dayMonth } from "@/src/lib/creditWords";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
@@ -21,9 +21,9 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
+import { ExternalUrlCell, PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteMarks } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
-import { VisitLink } from "../../../../sites/_components/VisitLink";
 import { useSiteId } from "../../../../sites/_components/useSite";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { sharedSiteQuery } from "../../../../sites/_components/useSiteParam";
@@ -59,6 +59,9 @@ export default function GenerativeBuyerQuestionPage() {
   const engineLabel = useEngineLabel();
   const prompt = params.get("question") ?? "";
   const data = useQuery(api.generativeBuyer.buyerQuestion, prompt ? { siteId, prompt } : "skip");
+  // Your pages AI assistants link to or read, as Your pages lists them: the page Google shows opens its own page there
+  // when it's one of them (16 December 2026, as every screen names a page by its address and opens its detail).
+  const yourPages = useQuery(api.generativePages.generativePages, data?.page ? { siteId } : "skip");
   const query = sharedSiteQuery(params);
   const pager = useSitePager(data === undefined ? undefined : data?.byAssistant ?? [], { isLoading: data === undefined });
   const back = { label: t("back"), href: `${generativeBuyerQuestionsPath(siteId)}${query}` };
@@ -112,7 +115,13 @@ export default function GenerativeBuyerQuestionPage() {
               { label: t("facts.from"), value: data.kind === "NAME" ? t("facts.yourName") : data.from },
               { label: t("facts.volume"), value: mono(data.volume === null ? "–" : data.volume.toLocaleString()) },
               { label: t("facts.position"), value: data.position === null ? "–" : t("facts.positionValue", { position: data.position }) },
-              { label: t("facts.page"), value: data.page ? <VisitLink href={data.page.address}>{data.page.path}</VisitLink> : "–" },
+              {
+                label: t("facts.page"),
+                value: !data.page ? "–"
+                  : yourPages?.rows.some((row) => row.page === data.page?.path)
+                    ? <PageLinkCell href={`${generativeYourPagePath(siteId, data.page.path)}${query.replace(/^\?/, "&")}`} page={data.page.path} />
+                    : <ExternalUrlCell url={data.page.address} label={data.page.path} cut />,
+              },
               { label: t("facts.credits"), value: mono(data.perQuestion.toLocaleString()) },
             ]}
           />

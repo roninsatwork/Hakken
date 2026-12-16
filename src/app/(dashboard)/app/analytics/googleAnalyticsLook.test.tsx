@@ -167,10 +167,15 @@ describe("Google Analytics' approved looks", () => {
     expect(within(figures).getByText("37.5%")).toBeInTheDocument();
     expect(within(figures).getByText("It was 34.0% in September.")).toBeInTheDocument();
     expect(await screen.findByText("People who left straight away, each day")).toBeInTheDocument();
-    // Plain page names, in five columns, with a group's own grey edge said in the key.
+    // Pages by their addresses, in five columns, with a group's own grey edge said in the key: "Basket" until 16 December 2026.
     expect(screen.getByText("Fifth page")).toBeInTheDocument();
     expect(screen.getByText("A grey edge means a group of pages")).toBeInTheDocument();
-    expect(screen.getAllByText("Basket").length).toBeGreaterThan(0);
+    expect(within(document.querySelector("[data-part='page-flow']") as HTMLElement).getAllByText("/checkout/cart/").length).toBeGreaterThan(0);
+    // The page most went to next is a link to its own screen, its share beside it.
+    const next = screen.getByRole("link", { name: "/checkout/cart/" });
+    expect(next.getAttribute("href")).toContain("/all-pages/page?");
+    expect(next.getAttribute("href")).toContain("key=%7E1");
+    expect(next.closest("td")).toHaveTextContent("/checkout/cart/· 93%");
     // A tick box on the table, ticked as the page opens, and no Show menu: the table is pages only.
     expect(screen.getByRole("checkbox", { name: /on the chart/ })).toBeChecked();
     expect(screen.queryByRole("option", { name: "Classifications" })).toBeNull();
@@ -188,7 +193,7 @@ describe("Google Analytics' approved looks", () => {
     // The headings are this page's own: 155 visits, 109 left, 46 stayed.
     expect(within(chart).getByText(/155 visits.*109 left here/)).toBeInTheDocument();
     expect(within(chart).getByText("46 visits")).toBeInTheDocument();
-    expect(within(chart).getAllByText("Basket").length).toBeGreaterThan(0);
+    expect(within(chart).getAllByText("/checkout/cart/").length).toBeGreaterThan(0);
     expect(screen.getByText("1 of 10 on the chart")).toBeInTheDocument();
   });
 
@@ -315,8 +320,9 @@ describe("Google Analytics' approved looks", () => {
     });
     const { container } = render(<AnalyticsConversionPagesPage />);
     await screen.findByText("Contact form sent → Service");
-    screen.getByText("Cupboard handles");
-    screen.getByText("Door handles");
+    // Each page by its address, its title on hover (16 December 2026).
+    expect(screen.getByRole("link", { name: "/cupboard-handles/" })).toHaveAttribute("title", "Cupboard handles\n/cupboard-handles/");
+    screen.getByRole("link", { name: "/door-handles/" });
     // Back goes to Conversions as it stood, Count and all.
     expect(screen.getByRole("link", { name: "Conversions" })).toHaveAttribute("href", "/app/analytics/site_1/conversions?mapCount=rate");
     // A page opens its own screen, and comes back here.

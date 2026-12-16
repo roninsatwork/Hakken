@@ -2,6 +2,10 @@
 
 Follow this for every page you build or change in the client's app, and hand it to the fresh auditor at the end.
 
+To test pages already built, one page, a section or the whole app, use the
+[data audit and test](data-audit/README.md). Its sheets list every screen, part and control in each section. A page
+you build or change has its rows in its section's sheet written or changed in the same piece of work.
+
 **Why it exists.** On 15 December 2026 Anthony opened Insights → Pages → one page, built by another agent that day,
 and found it "riddled with bugs and inconsistencies … a complete train wreck". His example: 4 clicks to the page
 from Google, and 0 visits. He asked for "a fresh pair of eyes". The audit that followed found every fault below, and
@@ -51,6 +55,9 @@ for each state.
 ## 3. Every link and click
 
 - Everything on the page opens its detail, and the detail page is built in the same piece of work.
+- **Every page of a website is named by its address** (16 December 2026), in tables, lists, chart lines, boxes and
+  tick boxes: `/ai-agency/`, "/" for the home page, the website too for another website's page. In a table it's
+  `PageLinkCell`, small and blue, one line, opening the page's own screen, the title on hover only. Never a title.
 - A click stays inside the section. In Insights, a click opens an Insights page.
 - Click every link and row yourself before handing back.
 

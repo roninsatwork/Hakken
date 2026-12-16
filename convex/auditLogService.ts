@@ -249,7 +249,7 @@ export function buildDecisionActedAuditMetadata(args: {
   answer: string;
   certainty: string | null;
   action: string;
-  source: "TYPESAFE" | "TEXT_MODEL" | "RULES";
+  source: "TYPESAFE" | "GOOGLE_DECISIONS" | "TEXT_MODEL" | "RULES";
 }) {
   return JSON.stringify({
     decision: args.decisionName,

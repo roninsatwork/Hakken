@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useAction } from "convex/react";
 import { getFunctionName, type FunctionArgs, type FunctionReference, type FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
-import { SHORT_NAME, shortTitle } from "@/convex/utils/pageNames";
+import { pageAddress, shortAddress } from "@/convex/utils/urlParts";
 import { readOnly } from "@/src/lib/leaveWarning";
 import { pageForPath, useSearchConsoleHref } from "./useSearchConsole";
 
@@ -58,38 +58,16 @@ export function useRecordBack(siteId: string, list: "keywords" | "pages", host: 
 
 /**
  * A page's name on a chart, short (Anthony on the Pages canvas, 17 November 2026: "i dont like long axis lables"): its
- * title without the website's name, else its address, cut to about 28 letters at a word (`shortTitle`); the home page
- * in words. The table keeps the whole name.
+ * address, as the table writes it, cut to about 28 letters (`shortAddress`). Its title went on 16 December 2026, when
+ * every screen came to name a page by its address ("all screens in the app to this standard").
  */
-export function shortPageName(title: string | undefined, url: string, host: string, homePage: string): string {
-  const label = pageLabel(url, host);
-  if (label === "/") return homePage;
-  if (title) return shortTitle(title);
-  return label.length <= SHORT_NAME ? label : `${label.slice(0, SHORT_NAME).replace(/[/\s,.;:?!-]+$/, "")}…`;
+export function shortPageName(url: string, host: string): string {
+  return shortAddress(url, host);
 }
 
-/**
- * A page's address as the tables write it: its path on the site's own host,
- * the host too on any other — and the section it links to, which Google
- * counts as a page of its own, so "…/#types-and-uses" does not read as a
- * second copy of its page (2026-10-04).
- */
+/** A page's address as the tables write it (`pageAddress`, the one every screen shares). */
 export function pageLabel(url: string, host: string): string {
-  try {
-    const parsed = new URL(url);
-    const bare = (text: string) => text.toLowerCase().replace(/^www\./, "");
-    const section = (() => {
-      try {
-        return decodeURIComponent(parsed.hash);
-      } catch {
-        return parsed.hash;
-      }
-    })();
-    const path = `${parsed.pathname}${parsed.search}${section}`;
-    return bare(parsed.hostname) === bare(host) ? path : `${parsed.hostname}${path}`;
-  } catch {
-    return url;
-  }
+  return pageAddress(url, host);
 }
 
 type LiveAction = FunctionReference<"action", "public", Record<string, unknown>, { ok: true } | { ok: false; problem: "NOT_CONNECTED" | "GOOGLE_REFUSED" | "GOOGLE_BUSY" }>;

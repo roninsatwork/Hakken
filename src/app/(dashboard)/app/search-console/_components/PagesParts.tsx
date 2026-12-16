@@ -1,14 +1,10 @@
 "use client";
 
 import { useCallback } from "react";
-import { useQuery } from "convex/react";
-import { useTranslations } from "next-intl";
-import { api } from "@/convex/_generated/api";
 import { DemandBoxes } from "./DemandParts";
 import { LiveProblem } from "./SearchConsoleNotices";
 import type { useSiteFiguresFor } from "./SearchConsoleFigures";
 import { shortPageName } from "./searchConsoleRecords";
-import { useSearchConsoleSiteId } from "./useSearchConsole";
 
 /**
  * Search Console's Pages, as Anthony chose it on the canvas (17 November 2026: "Way 1", then "yes please build it";
@@ -29,12 +25,10 @@ export function PagesBoxes({ read }: { read: ReturnType<typeof useSiteFiguresFor
   return <DemandBoxes figures={read.figures} />;
 }
 
-/** Each ticked page's short name on the chart (`shortPageName`), from its title where the website has one. */
-export function usePageChartNames(keys: readonly string[], host: string): (key: string) => string {
-  const t = useTranslations("searchConsole.pages.chart");
-  const siteId = useSearchConsoleSiteId();
-  const titles = useQuery(api.pageTitles.pageTitlesFor, keys.length > 0 ? { siteId, pages: [...keys] } : "skip");
-  const home = t("homePage");
-  // The same titles keep the same names: the eye reads them.
-  return useCallback((key: string) => shortPageName(titles?.find((one) => one.page === key)?.title, key, host, home), [titles, host, home]);
+/**
+ * Each ticked page's short name on the chart (`shortPageName`): its address, as the table beside it writes it, since 16
+ * December 2026 (every screen names a page by its address). The eye reads the same names.
+ */
+export function usePageChartNames(host: string): (key: string) => string {
+  return useCallback((key: string) => shortPageName(key, host), [host]);
 }

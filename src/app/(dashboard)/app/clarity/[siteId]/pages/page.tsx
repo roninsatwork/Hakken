@@ -18,7 +18,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickActions, TickCount, tickColumn } from "@/src/ui/components/screens/TableTicks";
-import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { usePageKinds } from "../../../_components/usePageKinds";
 import { useTickedRows } from "../../../_components/useTickedRows";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
@@ -165,7 +165,7 @@ export default function ClarityPagesPage() {
         onRowClick={(row) => router.push(pageHref(row.page))}
         columns={[
           tickColumn<NonNullable<typeof list.pageRows>[number]>(ticks, { rowKey: (row) => row.page, label: (row) => t("chart.tickLabel", { name: row.page }), heading: t("chart.tickHeading") }),
-          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref(row.page)} hover={row.title ? `${row.title}\n${row.page}` : row.page}>{row.page}</RecordLinkCell> },
+          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <PageLinkCell href={pageHref(row.page)} page={row.page} title={row.title} /> },
           { key: "visits", header: tc("visits"), sortable: true, align: "right", cell: (row) => mono(formatNumber(row.now.visits)) },
           { key: "moved", header: <span title={t("columns.movedTitle", { before: spanWords(answer?.period.before) ?? "" })}>{t("columns.moved")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => <Change by={answer?.period.before ? row.now.visits - row.visitsBefore : null} isNew={Boolean(answer?.period.before) && row.visitsBefore === 0 && row.now.visits > 0} format={formatNumber} /> },
           { key: "scroll", header: <span title={tc("read")}>{t("columns.howFar")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => <Judged text={percent(row.now.scroll)} visits={row.now.visits} /> },

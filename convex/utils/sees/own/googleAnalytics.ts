@@ -1,4 +1,3 @@
-import { pageName } from "../../pageNames";
 import { NOT_SORTED_KIND } from "../../pageKinds";
 import { isShopPage, isShopTitle } from "../../shopPages";
 import { viewsCountedDifferently } from "../../viewsCounted";
@@ -294,10 +293,11 @@ function funnelFindings(data: Row): OwnFound[] {
   const whole = isRow(data.website) ? data.website : {};
   const figures = isRow(data.funnel) ? data.funnel : {};
   const website = nameIn(names, "website", "The whole website");
-  // A page by the name the chart and table give it, and never the shop's own pages: nobody chooses to start on a basket.
+  // A page by its address, as the chart and table give it since 16 December 2026, and never the shop's own pages:
+  // nobody chooses to start on a basket.
   const rows = rowsOf(data)
     .filter((row) => !(typeof row.key === "string" && HOUSEKEEPING.has(row.key)) && !(typeof row.label === "string" && isShopPage(row.label)))
-    .map((row) => (typeof row.label === "string" && !row.label.startsWith("(") ? { ...row, title: pageName(row.label) } : row));
+    .map((row) => (typeof row.label === "string" && !row.label.startsWith("(") ? { ...row, title: pathOfAddress(row.label) } : row));
   const found: OwnFound[] = [];
   // The page's first box always leads, or the warning that its dates can't be trusted.
   if (site) {

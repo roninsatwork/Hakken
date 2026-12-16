@@ -271,6 +271,33 @@ describe("The SEO Report", () => {
     expect(within(part).queryByRole("link", { name: "/blog/post-7/" })).not.toBeInTheDocument();
   });
 
+  it("names a page by its address, as every screen does, when Search Console saved its whole URL", async () => {
+    // Since 16 December 2026: the path on the report's own website, 12px grey, one line cut, opening nothing (R11).
+    const asked: string[] = [];
+    const moved = SAVED.report.body.pagesMoved as Record<string, unknown>;
+    const body = { ...SAVED.report.body, pagesMoved: { ...moved, biggestRise: { page: "https://www.ronins.example/web-design-london/", by: 19 } } };
+    answer({ report: { ...SAVED.report, body } });
+    const read = vi.mocked(useQuery).getMockImplementation()!;
+    vi.mocked(useQuery).mockImplementation(((reference: unknown, args: unknown) => {
+      if (convexPath(reference) !== "seoReportReads:reportPartRows" || (args as { part: string }).part !== "pages") return read(reference as never, args as never);
+      asked.push("pages");
+      return { rows: [{ part: "pages", page: "https://www.ronins.example/ai-agency/", clicks: 40, before: 10 }], cut: false };
+    }) as never);
+    render(<ReportPage />);
+
+    const part = document.querySelector('[data-part="pages-up-and-down"]') as HTMLElement;
+    expect(within(part).getAllByText("/web-design-london/").length).toBeGreaterThan(0);
+    expect(within(part).queryByText(/https:\/\//)).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: /^Pages up/ }));
+    const name = await within(part).findByText("/ai-agency/");
+    expect(asked).toContain("pages");
+    expect(name).toHaveAttribute("title", "/ai-agency/");
+    expect(name.className).toContain("text-[12px]");
+    expect(name.className).toContain("text-secondary");
+    expect(name.className).toContain("truncate");
+    expect(within(part).queryByRole("link", { name: "/ai-agency/" })).not.toBeInTheDocument();
+  });
+
   it("opens Site health's details on the pages Google left out from the Not indexed box", async () => {
     answer();
     render(<ReportPage />);

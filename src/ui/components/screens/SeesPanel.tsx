@@ -225,6 +225,8 @@ function FindingLine({ finding, name, onAsk }: { finding: Finding; name?: (event
       case "wholeUp":
       case "wholeDown":
         // The measure sits mid-sentence ("Up to 191 sales, from 179 before"), so it keeps its own small letter.
+        // A month against the same month a year back names both (Insights → Pages → a page's bars).
+        if (p.month !== undefined && p.yearBack !== undefined) return t.rich(finding.kind === "wholeUp" ? "wholeUpYear" : "wholeDownYear", { ...rich, measure: measure(p.measure, p.now), now: figure(p.measure, p.now), before: figure(p.measure, p.before), month: String(p.month), yearBack: String(p.yearBack) });
         return t.rich(finding.kind, { ...rich, measure: measure(p.measure, p.now), now: figure(p.measure, p.now), before: figure(p.measure, p.before) });
       case "rowUp":
       case "rowDown":

@@ -11,6 +11,7 @@ import { analyticsTool, readable } from "./insightsTools";
 import type { TeamMember } from "./insightsTeam";
 import { INSIGHTS_LEAD_ROLE, type InsightsRole } from "./utils/agentRoles";
 import { briefFor } from "./utils/insightBriefs";
+import { taughtFor } from "./insightsTaught";
 import { factsByKey, type Fact } from "./utils/insightFacts";
 import { ANALYTICS_READ } from "./utils/agentTools";
 import { findingWords, type Finding } from "./utils/sees/findings";
@@ -26,7 +27,7 @@ import { OWN_FINDINGS } from "./utils/sees/pageOwnFindings";
 import { seesScreenFor } from "./utils/sees/screens";
 import type { SeesStageNote } from "./utils/sees/stages";
 import { ukDay } from "./utils/calendarPeriods";
-import { SEES_MODEL_USE_CASE } from "./aiModelService";
+import { DECISION_JUDGE_NAME, SEES_MODEL_USE_CASE } from "./aiModelService";
 
 /** A list's rows in the writer's brief once code has found the figures: enough for the page's setting. */
 /** Fewer sentences than this, with this many findings to say, is too thin to leave the reader with. */
@@ -101,6 +102,9 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
   if (wordsModelId) lines.push({ heading: "The screen list", detail: `Written with ${wordsModelId}, the model set for the eye's words.` });
   const memories: Array<{ content: string }> = writer ? await ctx.runQuery(internal.agentMemories.getAlwaysMemoriesInternal, { agentId: writer.agentId, companyId: run.companyId }).catch(() => []) : [];
   const toldBefore = memories.length > 0 ? `What you were told before, which binds you:\n${memories.map((memory) => `- ${memory.content}`).join("\n")}` : "";
+  // What the specialist was taught from the Reading room's articles, where its subject has any (`insightsTaught.ts`):
+  // read once a press, and kept in its instructions for every ask the Editor sends back.
+  const taught = await taughtFor(ctx, chosen, writer?.agentId, lines);
   const links = page.links.map((link, number) => ({ number, label: link.label }));
   const scope = { companyId: run.companyId, host: page.host, holdId: run.holdId, period: page.period, device: page.device ?? "", country: page.country, ...(page.from ? { from: page.from } : {}), ...(page.to ? { to: page.to } : {}) };
   const reads = analytics && readable(scope);
@@ -123,7 +127,7 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
       await noteFound(found);
       const judged = await judgeFindings(ctx, judgeRun, prepared, { host: page.host, shop: page.shop, about: page.about }, found);
       findings = judged.findings;
-      for (const note of judged.notes) lines.push({ heading: "Jev", detail: note.slice(0, 900) });
+      for (const note of judged.notes) lines.push({ heading: DECISION_JUDGE_NAME, detail: note.slice(0, 900) });
       lines.push({ heading: "Findings", detail: `${findings.length} found by code in the page's figures: ${findings.map(findingWords).join(" ")}`.slice(0, 900) });
     } catch (error) {
       lines.push({ heading: "Findings", detail: `Not worked out: ${failureSummary(error)}. The specialist writes from the page alone.`, failed: true });
@@ -136,7 +140,7 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
       await noteFound(found);
       const judged = await judgeFindings(ctx, judgeRun, prepared, { host: page.host, shop: page.shop, about: page.about }, found);
       findings = judged.findings;
-      for (const note of judged.notes) lines.push({ heading: "Jev", detail: note.slice(0, 900) });
+      for (const note of judged.notes) lines.push({ heading: DECISION_JUDGE_NAME, detail: note.slice(0, 900) });
       lines.push({ heading: "Findings", detail: `${findings.length} found by code: ${findings.map(findingWords).join(" ")}`.slice(0, 900) });
     } catch (error) {
       lines.push({ heading: "Findings", detail: `Not worked out: ${failureSummary(error)}. The specialist writes from its reading alone.`, failed: true });
@@ -183,7 +187,7 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
   const tidy = (answer: unknown) => (codeFirst ? withoutTypedUnits(answer, given) : answer);
   // How long the writer may think: Low, unless a replay sets another to measure (`SEES_THINKING_LEVEL`).
   const thinkingLevel = options.thinkingLevel ?? SEES_THINKING_LEVEL;
-  const system = [rules, briefFor(chosen, member(chosen)?.instructions), toldBefore, SEES_FORMAT, pageRead ? SEES_PAGE_FORMAT : "", page.shop && analytics ? SEES_SHOP_FORMAT : "", never, readsScreens ? SEES_READS_FORMAT : "", findings.length > 0 ? SEES_FINDINGS_FORMAT : ""].filter(Boolean).join("\n\n");
+  const system = [rules, briefFor(chosen, member(chosen)?.instructions), toldBefore, taught, SEES_FORMAT, pageRead ? SEES_PAGE_FORMAT : "", page.shop && analytics ? SEES_SHOP_FORMAT : "", never, readsScreens ? SEES_READS_FORMAT : "", findings.length > 0 ? SEES_FINDINGS_FORMAT : ""].filter(Boolean).join("\n\n");
   // Jev's check on the words, once the Editor's code has passed them: a guess stated as fact, a step that fits any website.
   const figuresForJev = figuresForJudge(findingFacts, facts);
   const wordsWhy = (checked: Extract<SeesVerdict, { ok: true }>) => judgeWords(ctx, judgeRun, prepared, page.host, checked.says, checked.steps.map((step) => step.words), figuresForJev);
@@ -243,7 +247,7 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
     if (!strict.ok && verdict.ok) lines.push({ heading: "The Editor", detail: `Kept although ${strict.why.charAt(0).toLowerCase()}${strict.why.slice(1)}` });
     if (codeFirst && written.turns === 1 && strict.ok && strict.left?.length) lines.push({ heading: "The Editor", detail: "Kept the first answer, leaving off what failed, rather than write it again." });
     judged = written.sentBack === null && strict.ok && !strict.left?.length;
-    if (written.sentBack && verdict.ok) lines.push({ heading: "Jev", detail: `Kept after one rewrite, though: ${written.sentBack}`.slice(0, 900) });
+    if (written.sentBack && verdict.ok) lines.push({ heading: DECISION_JUDGE_NAME, detail: `Kept after one rewrite, though: ${written.sentBack}`.slice(0, 900) });
   } else {
     const answered = (value: unknown) => value !== null && typeof value === "object" && "says" in value;
     await note("writing");
@@ -280,7 +284,7 @@ async function writeBubble(ctx: ActionCtx, run: InsightsRunArgs, page: Page, not
     const says = shown.says.filter((_, at) => !flagged.says.includes(at));
     if (says.length === 0 || (flagged.says.length === 0 && flagged.steps.length === 0)) return { kept: shown, gone: [] as string[] };
     const gone = [...flagged.says.map((at) => shown.says[at]), ...flagged.steps.map((at) => shown.steps[at].words)];
-    lines.push({ heading: "Jev", detail: `Left off as a guess or advice for any website: ${gone.map((words) => `"${words}"`).join(" ")}`.slice(0, 900) });
+    lines.push({ heading: DECISION_JUDGE_NAME, detail: `Left off as a guess or advice for any website: ${gone.map((words) => `"${words}"`).join(" ")}`.slice(0, 900) });
     return { kept: { ...shown, says, steps: shown.steps.filter((_, at) => !flagged.steps.includes(at)) }, gone };
   };
   let gone: string[] = [];

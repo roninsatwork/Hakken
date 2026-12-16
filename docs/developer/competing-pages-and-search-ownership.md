@@ -27,6 +27,8 @@ The competing-page workflow groups retained query/page evidence, assigns search 
 
 ## Customer Entry And Company Scope
 
+On 16 December 2026 a new Insights → Cannibalisation was built at the same address (`docs/plans/active/insights-cannibalisation-plan-2026-12-16.md`): `src/app/(dashboard)/app/insights/cannibalisation/page.tsx` now opens the first website's pairs of pages, read from Search Console's saved lists. The routes and queries below are the ones removed on 4 December 2026.
+
 Routes are `src/app/(dashboard)/app/insights/cannibalisation/page.tsx` and `cannibalisation/group/page.tsx`. They call tenant queries `insightsCannibalisation` and `insightsCompetingGroup`. `siteFor` resolves company-owned holdings, verifies a selected holding and otherwise prefers the first owned site with saved groups.
 
 Readers take at most forty `insightCompetingGroups.by_hold_rank` rows. Detail selects a matching group key from that authorized set and only projects a linked finding when its holding matches. The key is the group owner's path, not a permanent immutable group ID across every possible recalculation.

@@ -1,13 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { pageName } from "@/convex/utils/pageNames";
 import { useTranslations } from "next-intl";
 import { Change } from "@/src/ui/components/screens/Change";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import { formatPercent, pathOf } from "./analyticsFormat";
 import { MOVE_VIEWS } from "@/convex/utils/pageMoves";
+import { PageLinkCell } from "../../sites/_components/SiteCells";
+import { usePageHref } from "./useAnalytics";
+import { NOT_SET } from "@/convex/utils/landingFlow";
 
 /**
  * The cells every Google Analytics table shares (§5, §11): figures in
@@ -79,12 +80,23 @@ export function ShareCell({ count, visits, fewVisits, left = false }: { count: n
   );
 }
 
-/** The page most of a row's visits opened next, by its path, and its share of them: "/ai-agency/ · 34%". */
-export function NextPageCell({ next }: { next: { page: string; share: number } | null | undefined }) {
+/**
+ * The page most of a row's visits opened next, by its address, and its share of them: "/ai-agency/ · 34%". By its address
+ * since 16 December 2026, as every screen names a page; it was a name in words ("Basket") until then. A link to that
+ * page's own screen since the same day: it was grey words that opened nothing.
+ */
+export function NextPageCell({ next }: { next: { key?: string; page: string; share: number } | null | undefined }) {
+  const pageHref = usePageHref();
   if (!next) return <NoFigure />;
+  const path = pathOf(next.page);
   return (
-    <span className="flex min-w-0 items-baseline gap-1.5 text-[12px]" title={next.page}>
-      <span className="truncate text-secondary">{pageName(next.page)}</span>
+    <span className="flex min-w-0 items-baseline gap-1.5 text-[12px]">
+      <span className="min-w-0">
+        {next.page === NOT_SET
+          // A page Google didn't name has no screen to open: said in grey, as blue is for a link.
+          ? <span className="block truncate text-secondary" title={path}>{path}</span>
+          : <PageLinkCell href={pageHref(next.key ?? next.page)} page={path} />}
+      </span>
       <span className="shrink-0 font-mono text-secondary">· {Math.round(next.share * 100)}%</span>
     </span>
   );
@@ -165,47 +177,30 @@ export function ConversionsChangeCell({ conversions, before }: { conversions: nu
   return <Change by={before === null ? null : conversions - before} />;
 }
 
-/** A page's address as a link to its own screen (GA22): the path, the whole address on hover. */
+/**
+ * A page as a link to its own screen (GA22), as every screen names a page since 16 December 2026 (`PageLinkCell`;
+ * Anthony: "all screens in the app to this standard"): its address on one line, small and blue, cut with "…", and its
+ * title (GA27), when known, over the whole address on hover only. The title sat on a line above the address until then.
+ */
 export function PageLink({ address, href, title, kind }: {
   address: string;
   href: string | null;
   /** Words after the address: a channel's landing page's classification ("/ai-agency/ · Service", ga-channel-pages-plan.md CH7). */
   kind?: string;
-  /**
-   * The page's title (GA27, §18.2 boards 18 and 20): given, it is the row's
-   * name over its address — Sites' page cell, its two lines each cut to one
-   * with "…" and whole on hover, the address the link.
-   */
+  /** The page's title (GA27): said on hover, over the address. */
   title?: string;
 }) {
   const path = pathOf(address);
-  if (title) {
-    return (
-      <span className="flex min-w-0 flex-col">
-        <span className="block truncate text-[13px] text-foreground" title={title}>{title}</span>
-        <span className="flex min-w-0 items-baseline gap-1 text-[12px]">
-          {href ? (
-            <Link href={href} className="truncate text-info hover:underline" title={address} onClick={(event) => event.stopPropagation()}>{path}</Link>
-          ) : <span className="truncate text-secondary" title={address}>{path}</span>}
-          {kind ? <span className="shrink-0 text-muted">· {kind}</span> : null}
-        </span>
-      </span>
-    );
-  }
-  if (kind) {
-    return (
-      <span className="flex min-w-0 items-baseline gap-1">
-        {href ? (
-          <Link href={href} className="truncate text-[13px] text-info hover:underline" title={address} onClick={(event) => event.stopPropagation()}>{path}</Link>
-        ) : <span className="truncate text-[13px] text-foreground" title={address}>{path}</span>}
-        <span className="shrink-0 text-[12px] text-muted">· {kind}</span>
-      </span>
-    );
-  }
-  if (!href) return <span className="break-all text-[13px] text-foreground" title={address}>{path}</span>;
+  const hover = title ? `${title}\n${path}` : path;
+  // A page with no screen of its own is said in grey: blue is for a link.
+  const name = href
+    ? <PageLinkCell href={href} page={path} title={title} />
+    : <span className="block truncate text-[12px] text-secondary" title={hover}>{path}</span>;
+  if (!kind) return name;
   return (
-    <Link href={href} className="break-all text-[13px] text-info hover:underline" title={address} onClick={(event) => event.stopPropagation()}>
-      {path}
-    </Link>
+    <span className="flex min-w-0 items-baseline gap-1">
+      <span className="min-w-0">{name}</span>
+      <span className="shrink-0 text-[12px] text-muted">· {kind}</span>
+    </span>
   );
 }

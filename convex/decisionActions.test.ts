@@ -4,6 +4,11 @@ import { runDecisions, type RunDecisionsDeps } from "./decisionActions";
 import type { DecisionMode } from "./decisionService";
 import type { TypesafeAskResult } from "./typesafeProviderService";
 
+// The two judgment models' own askers, so a test can see which one the engine reached for when no asker is handed in.
+const askers = vi.hoisted(() => ({ google: vi.fn(), typesafe: vi.fn() }));
+vi.mock("./vertexDecisionsService", () => ({ askVertexDecisions: askers.google }));
+vi.mock("./typesafeProviderService", async (original) => ({ ...(await original<typeof import("./typesafeProviderService")>()), askTypesafe: askers.typesafe }));
+
 /**
  * A stand-in for the Convex action context: modes come from a map, the
  * model resolution from a fixed answer, and every recorded run lands in an
@@ -25,12 +30,12 @@ function stubCtx(args: {
     if (!args.providerKey) {
       return { modelId: "test-failsafe-model", providerKey: "google", providerModelId: "test-failsafe-model", source: "failsafe" };
     }
-    return {
-      modelId: args.providerKey === "typesafe" ? "typesafe:jev-latest" : "google:test-text-model",
-      providerKey: args.providerKey,
-      providerModelId: args.providerKey === "typesafe" ? "jev-latest" : "test-text-model",
-      source: "default",
+    const ids: Record<string, [string, string]> = {
+      typesafe: ["typesafe:jev-latest", "jev-latest"],
+      "google-decisions": ["google-decisions:judge-model", "judge-model"],
     };
+    const [modelId, providerModelId] = ids[args.providerKey] ?? ["google:test-text-model", "test-text-model"];
+    return { modelId, providerKey: args.providerKey, providerModelId, source: "default" };
   });
   const runMutation = vi.fn(async (_ref: unknown, mutationArgs: unknown) => {
     recorded.push(mutationArgs);
@@ -52,6 +57,29 @@ const typesafeAnswers: TypesafeAskResult = {
 };
 
 describe("runDecisions", () => {
+  test("Google's judgment model is asked on Vertex, recorded by its own name and trusted as a measured answer (16 December 2026)", async () => {
+    askers.google.mockReset();
+    askers.typesafe.mockReset();
+    const { ctx, recorded } = stubCtx({ modes: { "mailbox.urgent": "ACT" }, providerKey: "google-decisions" });
+    askers.google.mockResolvedValue({ model: "judge-model", answers: { "mailbox.urgent": { type: "noul", noul: 0.9 } }, usage: { inputTokens: 480, outputTokens: 0 } });
+
+    const results = await runDecisions(ctx, {
+      subject,
+      state,
+      requests: [{ key: "mailbox.urgent", fallback: () => ({ kind: "yes-no", yes: false }) }],
+    });
+
+    expect(askers.typesafe).not.toHaveBeenCalled();
+    expect(askers.google).toHaveBeenCalledTimes(1);
+    expect(askers.google.mock.calls[0][0]).toMatchObject({ model: "judge-model", state, maxAttempts: 2 });
+    // 0.9 is 0.8 from even: sure on the measured lines (0.7), where a text model's estimate would be only fairly sure (0.85).
+    expect(results["mailbox.urgent"]).toMatchObject({ source: "GOOGLE_DECISIONS", certainty: "SURE", answer: { kind: "yes-no", yes: true, probability: 0.9 } });
+    expect(recorded[0]).toMatchObject({
+      usage: { modelId: "google-decisions:judge-model", providerKey: "google-decisions", providerModelId: "judge-model", inputTokens: 480, outputTokens: 0 },
+      runs: [{ decisionKey: "mailbox.urgent", answer: "yes", certainty: "SURE", source: "GOOGLE_DECISIONS" }],
+    });
+  });
+
   test("a switched-off Decision runs its rule and never asks", async () => {
     const { ctx, recorded } = stubCtx({ modes: { "mailbox.message-kind": "OFF" }, providerKey: "typesafe" });
     const ask = vi.fn<NonNullable<RunDecisionsDeps["ask"]>>();

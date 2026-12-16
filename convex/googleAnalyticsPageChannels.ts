@@ -66,7 +66,7 @@ export async function readPageChannelPoints(
           .first();
         records.push(record ? unpackPart(record as PackedPart) : []);
       }
-      rows.push(...onceEachDay(records, (row) => pointOf(splitChannelKey(row.key).channel).start));
+      rows.push(...onceEachDay(records, (row) => pointOf(splitChannelKey(row.key).channel)));
     }
     return rows;
   };

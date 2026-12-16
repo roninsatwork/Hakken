@@ -91,8 +91,8 @@ describe("Keyword cannibalisation", () => {
     const menu = screen.getAllByRole("button").find((button) => button.textContent?.trim() === "Pages")!;
     fireEvent.click(menu);
     const panel = screen.getByRole("group", { name: "Pages" });
-    expect(within(panel).getByRole("checkbox", { name: /Luxury Knobs/ })).not.toBeChecked();
-    expect(within(panel).getAllByRole("checkbox", { name: /Door Knobs/ }).some((box) => (box as HTMLInputElement).checked)).toBe(true);
+    expect(within(panel).getByRole("checkbox", { name: /\/luxury-knobs\// })).not.toBeChecked();
+    expect(within(panel).getAllByRole("checkbox", { name: /\/door-knobs\// }).some((box) => (box as HTMLInputElement).checked)).toBe(true);
     fireEvent.click(menu);
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw door hinges on the chart" }));
     expect(nav.search).toContain("keyword=door+hinges");

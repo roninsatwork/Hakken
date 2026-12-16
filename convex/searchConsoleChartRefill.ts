@@ -7,10 +7,10 @@ import { LISTS_OF } from "./searchConsoleApi";
 import { searchTypeValidator, type SearchType } from "./searchConsoleSchema";
 import { piecesOf } from "./searchConsoleLongLists";
 import { chartFillOf, periodFigures } from "./searchConsoleHistoryDays";
-import { kindsHeld } from "./searchConsoleRollups";
+import { dayLineOf, kindsHeld } from "./searchConsoleRollups";
 import { shiftDay } from "./searchConsoleDays";
 import { daysBetween, lastDayOf } from "./utils/searchConsoleChartDays";
-import { addRowsInto, firstDayKeptFor, monthStart, weekStart, type Row } from "./utils/searchConsolePacks";
+import { addRowsInto, monthStart, weekStart, type Row } from "./utils/searchConsolePacks";
 
 /**
  * The Position bands and Brand charts' weeks and months older than the days kept, worked out again from Google's own
@@ -55,9 +55,10 @@ export const chartRefillTarget = internalQuery({
     const from = held?.daysFrom ?? held?.oldestDay;
     if (!from) return null;
     const periods: Array<{ searchType: SearchType; grain: "WEEK" | "MONTH"; start: string }> = [];
+    // Where the lines begin (`dayLineOf`): the 90 days kept, or later while a website's older days are fetched again.
+    const dayLine = await dayLineOf(ctx.db, connection.companyWebsiteId, args.country, charts.newest);
     for (const searchType of await kindsHeld(ctx, connection.companyWebsiteId, args.country)) {
       if (!LISTS_OF[searchType].includes("query")) continue;
-      const dayLine = firstDayKeptFor(searchType, charts.newest);
       const rows = await ctx.db.query("searchConsoleWeeks")
         .withIndex("by_hold_country_type_week", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("country", args.country).eq("searchType", searchType))
         .take(ROWS_READ);

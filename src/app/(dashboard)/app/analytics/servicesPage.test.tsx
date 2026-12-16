@@ -157,7 +157,8 @@ describe("the four boxes", () => {
 describe("the month chart", () => {
   it("opens on the five busiest services, a line each, and asks only for theirs", () => {
     open();
-    expect(linesDrawn().map((line) => line.name)).toEqual(["AI Agency", "Venture Studio", "AI Consultancy", "Web Design London", "AI Software Development Company"]);
+    // Each service by its page's address since 16 December 2026: by its name in words ("AI Agency") until then.
+    expect(linesDrawn().map((line) => line.name)).toEqual(["/ai-agency/", "/venture-studio/", "/ai-consultancy/", "/web-design-london/", "/ai-software-development-company/"]);
     expect(valuesOf(`s:${KEY("/ai-agency/")}`)).toEqual([60, 40]);
     const days = asked.find((one) => one.path.endsWith("analyticsServiceDays"))!;
     expect((days.args.services as Array<{ key: string }>).map((one) => one.key)).toHaveLength(5);
@@ -195,7 +196,7 @@ describe("the month chart", () => {
   it("Compare with: the dates before, laid under, or the whole website", () => {
     const { unmount } = open("period=last12Months&against=before");
     const under = linesDrawn().filter((line) => line.under);
-    expect(under.map((line) => line.name)[0]).toBe("AI Agency, the 12 months before");
+    expect(under.map((line) => line.name)[0]).toBe("/ai-agency/, the 12 months before");
     expect(under[0].points.map((one) => one.value)).toEqual([30, 20]);
     unmount();
     open("against=website");
@@ -220,7 +221,7 @@ describe("the dots", () => {
     open();
     expect(dotsDrawn()).toHaveLength(38);
     expect(JSON.parse(screen.getByLabelText("the dots").getAttribute("data-split")!)).toEqual({ x: 30, y: 1.6 });
-    const chatbot = dotsDrawn().find((one) => one.label === "ChatBot Agency")!;
+    const chatbot = dotsDrawn().find((one) => one.label === "/chatbot-agency/")!;
     expect([chatbot.x, chatbot.y]).toEqual([78, 10.3]);
   });
 
@@ -232,7 +233,7 @@ describe("the dots", () => {
 
   it("Count: page views, and Show: scrolling to the bottom, which aren't split by channel", () => {
     open("dots=views&doing=scrolled");
-    const ai = dotsDrawn().find((one) => one.label === "AI Agency")!;
+    const ai = dotsDrawn().find((one) => one.label === "/ai-agency/")!;
     expect(ai.x).toBe(YEAR.services.find((one) => one.name === "AI Agency")!.now.views);
     expect(within(screen.getByLabelText("the dots").closest("section") ?? document.body).queryByLabelText("Channels")).toBeNull();
   });
@@ -242,7 +243,7 @@ describe("the map and the table", () => {
   it("the map shows every service with visits, the biggest first, and Show picks a group", () => {
     const { unmount } = open();
     expect(boxesDrawn()).toHaveLength(38);
-    expect(boxesDrawn()[0]).toMatchObject({ name: "AI Agency", size: 793 });
+    expect(boxesDrawn()[0]).toMatchObject({ name: "/ai-agency/", size: 793 });
     unmount();
     open("group=leftLow");
     expect(boxesDrawn()).toHaveLength(16);
@@ -251,7 +252,12 @@ describe("the map and the table", () => {
   it("the table lists the most visits first, searches, and holds to the group pressed", () => {
     const { unmount } = open();
     expect(screen.getByText("38 services")).toBeTruthy();
-    expect(tableRows()[0]).toContain("AI Agency");
+    // A service by its page's address on one line, a link to that page's own screen, its name on hover (16 December 2026).
+    expect(tableRows()[0]).toContain("/ai-agency/");
+    expect(tableRows()[0]).not.toContain("AI Agency");
+    const first = within(screen.getAllByRole("row")[1]).getByRole("link", { name: "/ai-agency/" });
+    expect(first).toHaveAttribute("title", "AI Agency\n/ai-agency/");
+    expect(first.getAttribute("href")).toContain("/app/analytics/site_1/all-pages/page?");
     expect(tableRows()[0]).toContain("1.3 per 100 visits");
     unmount();
     const searched = open("q=agency");

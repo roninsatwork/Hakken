@@ -13,7 +13,7 @@ import { gatherHealth } from "./seoReportGatherHealth";
 import { gatherMarket } from "./seoReportGatherMarket";
 import { gatherSearch } from "./seoReportGatherSearch";
 import { ROWS_A_WRITE, STAGGER_MS } from "./seoReports";
-import { SEES_MODEL_USE_CASE } from "./aiModelService";
+import { DECISION_JUDGE_NAME, SEES_MODEL_USE_CASE } from "./aiModelService";
 import { heldToPoints, prepareReportJudge, scorePoints } from "./seoReportJudge";
 import { assembleBody, reportDates, reportWeeks, SEARCH_CONSOLE_ENDS_ON_NEWEST, shiftDay, type GatherInput, type ReportRow, type SeoReportBody } from "./utils/seoReportShape";
 import { auditSpeaks } from "./utils/seoReportFair";
@@ -247,7 +247,7 @@ export const summaryStep = internalAction({
       const scores = await scorePoints(ctx, judgeRun, prepared, { host, does: business?.description ?? business?.sector ?? "", month: opening }, points);
       const picked = pickPoints(points, scores);
       const chosen = new Set(picked.map((point) => point.id));
-      await line(scores.size ? "Jev's picks" : "Picked without Jev", [...points].sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)).map((point) => `${chosen.has(point.id) ? "In" : "Out"}${scores.size ? ` ${(scores.get(point.id) ?? 0).toFixed(1)}` : ""}: ${point.says}`).join("\n"));
+      await line(scores.size ? `${DECISION_JUDGE_NAME}'s picks` : `Picked without ${DECISION_JUDGE_NAME}`, [...points].sort((a, b) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0)).map((point) => `${chosen.has(point.id) ? "In" : "Out"}${scores.size ? ` ${(scores.get(point.id) ?? 0).toFixed(1)}` : ""}: ${point.says}`).join("\n"));
       const items = summaryItems(opening, picked);
 
       // The agent writes up only those. What it can't get right after the last try is shown in the points' own sentences.

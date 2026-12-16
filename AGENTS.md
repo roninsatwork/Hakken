@@ -83,6 +83,33 @@ Three things to hold onto:
     empty for every website already connected. If no section keeps a
     figure, strengthen that section first, with a catch-up for websites
     already connected, agreed with Anthony before it's built.
+  - **Last year comes from what the sections keep, as monthly totals**
+    (Anthony, 2026-12-16: "we ingest data from google analytics and search
+    console going back 16 months or 24 months then we ingest new stuff each
+    night", "this is for every website", "we dont need to compute anything
+    new for the insights pages we should have it in the nightly fetches").
+    Every figure an Insights page shows or compares with, a year back
+    included, is what a section filled on connecting and keeps each night,
+    for every website and every page. Nothing waits on a catch-up started by
+    hand, and nothing is kept for tracked pages only. A page a year back is a
+    month's total, never its days: November 2026 is set against November
+    2025 as two totals, beside the chart, not as a dashed line on a
+    day-by-day chart ("we can summarise monthly totals this november vs
+    last november just not day by day"). Google Analytics keeps a page's
+    months for two years (`HISTORY_REACH_DAYS`). Search Console keeps them
+    for 16 months since 16 December 2026 (`searchConsolePageMonths`), asked
+    of Google by the nightly build for every website: it had kept a page only
+    60 days and 26 weeks from 7 October (`keep-less-history-plan.md`, part 3).
+  - **Search Console and Google Analytics keep 90 days day by day**
+    (Anthony, 2026-12-16: "lets make this 90 days as a rule please"). Every
+    list each section keeps (pages, searches, a search's pages, countries,
+    devices) is held a day at a time for at least the last 90 days, for every
+    website. Google Analytics keeps 92 (`ANALYTICS_DAYS_KEPT`). Search
+    Console's `DAYS_KEPT` was cut from 90 to 60 on 7 October 2026 to store
+    less, and went back to 90 on 16 December. Never under it without his word.
+    Its screens read from where a website's lines begin (`dayLineOf`), never
+    from the constant alone, and its nightly run fetches any shown day inside
+    the 90 whose lines are missing (`linesMissingFrom`).
   - **It stays inside Insights.** A click on an Insights page opens an
     Insights page, never another section's page or another website.
   - **Ask Hakken is prominent on every Insights page, with the eye.**
@@ -585,6 +612,17 @@ the checklist. In short:
   page, never your conclusions, as the fresh reader does for words. Fix what
   it finds before handing back.
 
+**To test what's already built, use [docs/developer/data-audit/README.md](docs/developer/data-audit/README.md)**
+(Anthony, 2026-12-16: "an audit and test document that we can reference and
+reuse anytime we want a full test or a test of a section or page"). It checks
+every figure, chart, drop-down, table and link on real data: worked out right
+from what Hakken saved, and matching the source's own report. A sheet per
+section lists every screen and part by id (`SC4.2`): Insights, Visibility,
+Keyword research, Generative Search, Search Console, Google Analytics and
+Clarity. A test asks no source for anything, spends nothing without his yes
+and fixes nothing: it writes a dated results file. A page you build or change
+has its sheet rows updated in the same piece of work.
+
 ## What Hakken Sees On A Screen
 
 **Read [docs/developer/what-hakken-sees-guide.md](docs/developer/what-hakken-sees-guide.md)
@@ -751,6 +789,21 @@ drifted from the app: "We cannot go through this with every agent").
   52 once Search Console's 13 lists were made lean the same day),
   which may shrink, never grow: adding an entry is not the fix. The rest of a
   built table's look is on whoever builds it, so look.
+- **A page is named by its address, in blue** (Anthony, 2026-12-16, holding Search
+  Console's Pages, "AI Agency | Agent Automation Company | Lond…", beside Insights'
+  Pages, `/ai-agency/`: "all screens in the app to this standard"). Every table,
+  list, chart line, box and tick box that names a page of a website writes its
+  address (`pageAddress`), never its title, and a table draws it with
+  `PageLinkCell`: small, blue, one line, a link to the page's own screen, the
+  title on hover only. The home page is "/", and another website's page keeps
+  its website (`rival.co.uk/door-handles/`). It's the table standard for every
+  board drawn and every screen built from now on ("we need a rule to make this
+  a table standard going forward so other agents when they draw screens use
+  this method"). Draw a page with the drawing kit's `PageLinkCell`.
+  `npm run check:drawing` fails a board whose Page column shows a title, words
+  such as "Home page", or an address that isn't a blue link. See "Tables And
+  Search" in `docs/developer/screen-kit.md`; `src/page-names-drift.test.ts`
+  fails a page link written by hand in the app.
 - **Nothing hidden: everything on a screen opens its detail** (Anthony,
   2026-12-06: "i hate things being hidden - no detail pages, links that go
   nowhere - please remember this too", then "if it goes on a screen we need

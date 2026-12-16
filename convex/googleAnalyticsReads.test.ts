@@ -1430,10 +1430,11 @@ describe("Landing pages' flow (landing-pages-flow-plan.md LF2, LF4, LF5)", () =>
 
     test("a page asked about comes out of its group with every route it has", async () => {
       const { thePageAsked } = await asking({ part: "chart", key: "https://www.acme-shop.test/" });
-      expect(thePageAsked).toMatchObject({ name: "Home page", address: "/", visits: 240, left: 180, stayed: 60 });
+      // Each box by its page's address, as the chart names it since 16 December 2026: "Home page", "About us" until then.
+      expect(thePageAsked).toMatchObject({ name: "/", address: "/", visits: 240, left: 180, stayed: 60 });
       expect(thePageAsked.columns.map((column: { column: string }) => column.column)).toEqual(["First page", "Second page", "Third page"]);
-      expect(thePageAsked.columns[0].boxes[0].wentTo).toEqual([{ to: "About us", visits: 60 }]);
-      expect(thePageAsked.columns[2].boxes[0]).toMatchObject({ name: "Contact", visits: 30 });
+      expect(thePageAsked.columns[0].boxes[0].wentTo).toEqual([{ to: "/about-us/", visits: 60 }]);
+      expect(thePageAsked.columns[2].boxes[0]).toMatchObject({ name: "/contact/", visits: 30 });
       const unknown = await asking({ part: "chart", key: "/never-there/" });
       expect(String(unknown.thePageAsked)).toMatch(/No page/);
     });
@@ -1442,7 +1443,8 @@ describe("Landing pages' flow (landing-pages-flow-plan.md LF2, LF4, LF5)", () =>
       const mostLeft = await asking({ order: "mostPeopleLeft" });
       expect(mostLeft.rows.map((row: { address: string; left: number; stayed: number }) => [row.address, row.left, row.stayed])).toEqual([["/", 180, 60], ["/ai-agency/", 90, 0]]);
       const mostStayed = await asking({ order: "mostPeopleStayed" });
-      expect(mostStayed.rows[0]).toMatchObject({ address: "/", stayed: 60, mostWentTo: { page: "About us", sharePercent: 100 } });
+      // Each page by its address, as Funnel's table names it since 16 December 2026: "Home page", "About us" until then.
+      expect(mostStayed.rows[0]).toMatchObject({ name: "/", address: "/", stayed: 60, mostWentTo: { page: "/about-us/", sharePercent: 100 } });
       expect(JSON.stringify(mostLeft.rows)).not.toMatch(/"value"|revenue/);
       expect(mostLeft.conversionsRule).toMatch(/never call it a conversion rate/);
     });

@@ -15,7 +15,7 @@ import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/Pag
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import { CUT_COLUMN, RecordLinkCell } from "../../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { SiteMark } from "../../../../sites/_components/SiteMark";
@@ -24,6 +24,7 @@ import { formatMonth, formatNumber, toCsv } from "../../../../sites/_components/
 import { useSite, useSiteId } from "../../../../sites/_components/useSite";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { useBrandRadarLinks } from "../_components/BrandRadarParts";
+import { pageAddress } from "@/convex/utils/urlParts";
 
 const NARROW = "w-px whitespace-nowrap";
 
@@ -114,7 +115,7 @@ export default function BrandRadarQuestionPage() {
         empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: t("table.empty") }}
         footer={pager.footer}
         columns={[
-          { key: "page", header: t("columns.page"), className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={links.page(row.url)} className="text-[12px] text-info">{row.url.replace(/^https?:\/\/(www\.)?/, "")}</RecordLinkCell> },
+          { key: "page", header: t("columns.page"), className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <PageLinkCell href={links.page(row.url)} page={pageAddress(row.url, row.kind === "YOURS" ? row.host : "")} /> },
           { key: "website", header: t("columns.website"), className: "w-[220px] max-w-[220px]", cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.host} owned={row.kind === "YOURS"} /><span className="truncate text-[12px] text-foreground">{row.host}</span></span> },
           { key: "kind", header: t("columns.kind"), className: NARROW, cell: (row) => <TagLabel>{tk(`one.${row.kind}`)}</TagLabel> },
         ]}

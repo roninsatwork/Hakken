@@ -1,10 +1,11 @@
 import { apartFrom, isNumber, isRow, partOf, rowsOf, type OwnFound, type Row } from "./shared";
-import { changeOf, wholeFrom } from "./wholeMoved";
+import { changeOf, wholeFrom, yearFrom } from "./wholeMoved";
 
 /**
  * Insights → Pages → one page's own findings (insights-pages-plan-2026-12-15.md; Anthony, 15 December 2026: "it needs an
  * eye for Ask Hakken to work"). Everything each section saved about one page, on one page, so the eye joins them: how
- * its clicks, visits, conversions and AI answers moved against the dates it's compared with, how far down people
+ * its clicks, visits, conversions and the questions AI cited it for moved against the dates it's compared with, how its
+ * last whole month moved against the same month a year back (its bars, 16 December 2026), how far down people
  * scroll it beside the whole website, the search that brings most of its clicks, a search shown often and clicked
  * little, the assistant that cites it most, and where people get stuck more than on the rest of the website. Each
  * reads the short figures the page hands its eye (`pageEyeData` in the Pages screens). No database here.
@@ -14,8 +15,11 @@ import { changeOf, wholeFrom } from "./wholeMoved";
  * nothing rather than reading a handful of visits as a story.
  */
 
-/** The least a figure must reach, now or before, for its move to be worth saying. */
-const LEAST: Readonly<Record<string, number>> = { clicks: 10, impressions: 500, visits: 10, conversions: 2, cited: 2 };
+/**
+ * The least a figure must reach, now or before, for its move to be worth saying. A question AI cited the page for stands
+ * for every answer to it, so one is enough: last week /ai-agency/ went from 1 to none (16 December 2026).
+ */
+const LEAST: Readonly<Record<string, number>> = { clicks: 10, impressions: 500, visits: 10, conversions: 2, citedQuestions: 1 };
 /** How many times its least a figure must be before its move counts in full when ranked. */
 const SIZE_FULL = 3;
 /** The least a move is, as a fraction: under it the figure held. */
@@ -41,6 +45,9 @@ const RATE_UNDER = 0.6;
 /** AI answers citing the page before the assistant citing it most is worth naming. */
 const CITED_LEAST = 3;
 
+/** The list a month's moves are said under: its own, so they never crowd out the dates chosen's. */
+const MONTHS_LIST = "months";
+
 const num = (value: unknown): number | null => (isNumber(value) ? value : null);
 const text = (value: unknown): string | null => (typeof value === "string" && value.trim() ? value.trim() : null);
 
@@ -50,8 +57,33 @@ const HEADLINES = [
   { list: "searchConsole", measure: "impressions" },
   { list: "analytics", measure: "visits" },
   { list: "analytics", measure: "conversions" },
-  { list: "answers", measure: "cited" },
+  { list: "answers", measure: "citedQuestions" },
 ] as const;
+
+/**
+ * The last whole month against the same month a year back, as the page's bars set them (16 December 2026): each figure
+ * that moved, worded with both months. Ranked a little under the dates chosen's moves, as the bars sit under the boxes.
+ */
+function yearMovesOf(data: Row): OwnFound[] {
+  const months = isRow(data.months) ? data.months : null;
+  const month = text(months?.month);
+  const yearBack = text(months?.yearBack);
+  const figures = months && isRow(months.figures) ? months.figures : null;
+  if (!month || !yearBack || !figures) return [];
+  const found: OwnFound[] = [];
+  for (const { measure } of HEADLINES) {
+    const figure = isRow(figures[measure]) ? figures[measure] : null;
+    const now = num(figure?.now);
+    const before = num(figure?.before);
+    if (now === null || before === null || before <= 0) continue;
+    if (Math.max(now, before) < (LEAST[measure] ?? 0)) continue;
+    const change = changeOf(now, before);
+    if (Math.abs(change) < PAGE_MOVE_LEAST) continue;
+    const size = Math.min(1, Math.max(now, before) / ((LEAST[measure] ?? 1) * SIZE_FULL));
+    found.push(yearFrom(MONTHS_LIST, measure, now, before, 1.8 + Math.min(1.5, Math.abs(change)) * size, { month, yearBack }));
+  }
+  return found;
+}
 
 /** The headline figures that moved, against the dates compared with, the biggest move first. */
 function movesOf(data: Row, span: string): OwnFound[] {
@@ -65,8 +97,8 @@ function movesOf(data: Row, span: string): OwnFound[] {
     if (Math.max(now, before) < (LEAST[measure] ?? 0)) continue;
     const change = changeOf(now, before);
     if (Math.abs(change) < PAGE_MOVE_LEAST) continue;
-    // Moves lead the page's findings, weighed by how far they moved and how big the figure is, so 2 AI answers falling
-    // to none never leads over a fall in clicks. Clicks and conversions go a little ahead of the rest at the same size.
+    // Moves lead the page's findings, weighed by how far they moved and how big the figure is: a figure under three times
+    // its least counts for that much less. Clicks and conversions go a little ahead of the rest at the same size.
     const lead = measure === "clicks" || measure === "conversions" ? 0.2 : 0;
     const size = Math.min(1, Math.max(now, before) / ((LEAST[measure] ?? 1) * SIZE_FULL));
     found.push(wholeFrom(list, measure, now, before, 2 + lead + Math.min(1.5, Math.abs(change)) * size, span));
@@ -162,6 +194,7 @@ export function insightsPageFindings(data: Row): OwnFound[] {
   const span = text(data.comparedWith) ?? "the dates before";
   const found = [
     ...movesOf(data, span),
+    ...yearMovesOf(data),
     scrollOf(data),
     stuckOf(data),
     topKeywordOf(keywords, totalsOf(data, keywords).clicks),

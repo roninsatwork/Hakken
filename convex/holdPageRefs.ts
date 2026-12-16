@@ -152,6 +152,29 @@ export async function decodePages(ctx: { db: QueryCtx["db"] }, holdId: Id<"compa
   });
 }
 
+/**
+ * Records of a website's page list read to find a page's numbers inside a query, at most: 250 addresses each, so
+ * 100,000 addresses. A page past them is not found by its address (Insights → Pages, Bing's page screen opened by
+ * its address).
+ */
+export const ADDRESS_RECORDS_IN_A_QUERY = 400;
+
+/**
+ * A website's page numbers whose addresses `matches` keeps, with each address, from its page list read whole inside
+ * a query (`ADDRESS_RECORDS_IN_A_QUERY`). How a screen opens a page named by its address on a list that holds no
+ * number for it, such as Bing's live answer for a keyword.
+ */
+export async function refsWhere(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, matches: (address: string) => boolean): Promise<Array<{ ref: string; address: string }>> {
+  const records = await ctx.db.query("holdPageAddresses").withIndex("by_hold_record", (q) => q.eq("companyWebsiteId", holdId)).take(ADDRESS_RECORDS_IN_A_QUERY);
+  const found: Array<{ ref: string; address: string }> = [];
+  for (const record of records) {
+    record.addresses.forEach((address, at) => {
+      if (matches(address)) found.push({ ref: refOf(record.record * PAGE_RECORD + at), address });
+    });
+  }
+  return found;
+}
+
 /** Every page address a website holds, removed with the website (`googleConnection.forgetHold`). A few records a call; true when none is left. */
 export async function deletePageRefs(ctx: MutationCtx, holdId: Id<"companyWebsites">): Promise<boolean> {
   const records = await ctx.db.query("holdPageAddresses").withIndex("by_hold_record", (q) => q.eq("companyWebsiteId", holdId)).take(RECORDS_PER_DELETE);

@@ -9,8 +9,8 @@ import { RowSums, Terms, type SavedSums } from "./utils/searchConsoleSums";
 
 /**
  * The 90 days', the 90 days before's and twelve months' lists asked of
- * Google, once a week (keep-less-history-plan.md, part 3): the days are kept
- * 60 days, so the long lists are not added up from them.
+ * Google (keep-less-history-plan.md, part 3): a period reaching past the 90
+ * days kept is not added up from them.
  *
  * Google gives at most 50,000 rows an ask, and one ask for a busy website's
  * 90 days of searches and pages is cut there: measured on 2026-10-07

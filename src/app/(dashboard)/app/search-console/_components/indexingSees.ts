@@ -10,7 +10,6 @@ export {
   listed,
   pageNameOf,
   reasonPageData,
-  titleCounts,
   type IndexingBoxes,
   type IndexingRow,
   type ReasonNames,

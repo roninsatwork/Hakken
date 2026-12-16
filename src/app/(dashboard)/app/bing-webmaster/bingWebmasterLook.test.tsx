@@ -1,5 +1,5 @@
 import { cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
 
@@ -170,7 +170,11 @@ describe("Bing Webmaster's approved looks", () => {
     at("/app/bing-webmaster/site_1/pages");
     answer({ "bingWebmasterConnect:bingStatus": STATUS, "bingWebmasterReads:bingPerformance": PERFORMANCE, "bingWebmasterReads:bingListPage": PAGES });
     const { container } = render(<BingPagesPage />);
-    await screen.findByText("What Is A Brand Audit");
+    // A page by its address, a link to its own screen, its title on hover only, as every screen names a page since 16 December 2026.
+    const page = await screen.findByRole("link", { name: "/hub/brand-audit/" });
+    expect(page).toHaveAttribute("title", "What Is A Brand Audit\n/hub/brand-audit/");
+    expect(page.getAttribute("href")).toContain("/app/bing-webmaster/site_1/pages/page?");
+    expect(screen.queryByText("What Is A Brand Audit")).toBeNull();
     await expectApprovedLook(container, PLAN, "Pages", "Bing Webmaster → Pages");
   });
 
@@ -194,7 +198,11 @@ describe("Bing Webmaster's approved looks", () => {
     at("/app/bing-webmaster/site_1/crawling");
     answer({ "bingWebmasterConnect:bingStatus": STATUS, "bingWebmasterReads:bingCrawling": CRAWLING });
     const { container } = render(<BingCrawlingPage />);
-    await screen.findByText("Venture Studio");
+    // A page by its address on one line, in blue, its title on hover, opening its own screen by that address.
+    const page = await screen.findByRole("link", { name: "/venture-studio/" });
+    expect(page).toHaveAttribute("title", "Venture Studio\n/venture-studio/");
+    expect(page).toHaveClass("text-info", "truncate");
+    expect(decodeURIComponent(page.getAttribute("href") ?? "")).toBe("/app/bing-webmaster/site_1/pages/page?address=/venture-studio/");
     await expectApprovedLook(container, PLAN, "Crawling", "Bing Webmaster → Crawling and indexing");
   });
 

@@ -12,7 +12,7 @@ import type { Session, ask as askOfRun } from "./searchConsoleSync";
 /**
  * A tracked page's days, kept a year back and more (Anthony, 15 December 2026: every chart with a Compare with menu
  * offers "the same dates last year", and "it will be every page but today its tracked pages only"). A page's day lines
- * are kept 60 days (`DAYS_KEPT`) and its weeks 183 (`searchConsolePageWeeks`), so November 2025 can't be set against
+ * are kept 90 days (`DAYS_KEPT`, 60 from 7 October to 16 December 2026) and its weeks 183 (`searchConsolePageWeeks`), so November 2025 can't be set against
  * November 2026 from them. No table of its own: each tracked page's record (`searchConsoleTracked`, kind "page") carries
  * its web clicks, impressions and position sums a day, every country's, as the page list is (`EVERY_COUNTRY_LISTS`),
  * packed as the kept lists are, and they go with the record when the page is untracked.

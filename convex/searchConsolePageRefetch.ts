@@ -24,7 +24,7 @@ import { refillChartPeriods } from "./searchConsoleChartRefill";
  * 315 once asked of no country.
  *
  * Only the page lists: a website's totals, searches, devices and countries
- * are as they were. Its days kept (the last 60, `DAYS_KEPT`) are asked again
+ * are as they were. Its days kept (the last 90, `DAYS_KEPT`, from where its lines begin) are asked again
  * for each kind of result shown that day, for all countries and each country
  * kept ready, a week of days a step, two asks at a time, a minute between
  * steps, one website after another (AGENTS.md, Google's quotas). Once a
@@ -297,8 +297,10 @@ async function refetchStep(ctx: ActionCtx, args: StepArgs): Promise<void> {
   const held = country === undefined ? state : await ctx.runQuery(internal.searchConsoleSync.stepState, { connectionId, country });
   const nextScope = () => handOn(ctx, { queue: args.queue, scope: scopeAt + 1, ...keep });
   if (!held || !held.kept || !held.newestDay || !held.oldestDay) return await nextScope();
+  // Only days whose lines are held (`linesHeldFrom`): a list asked again never reaches back past the others'.
   const firstKept = shiftDay(held.newestDay, -(DAYS_KEPT - 1));
-  const from = held.oldestDay > firstKept ? held.oldestDay : firstKept;
+  const linesFrom = held.linesFrom !== null && held.linesFrom > firstKept ? held.linesFrom : firstKept;
+  const from = held.oldestDay > linesFrom ? held.oldestDay : linesFrom;
   const to = args.nextTo ?? held.newestDay;
   if (to < from) return await nextScope();
   const weekBack = shiftDay(to, -(DAYS_PER_STEP - 1));

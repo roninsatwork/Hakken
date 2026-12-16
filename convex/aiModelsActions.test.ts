@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { getMediaCapabilities, isOpenAITextGenerationModel, syncTypesafeModelCatalogue } from "./aiModelsActions";
+import { getMediaCapabilities, isOpenAITextGenerationModel, syncGoogleDecisionsModelCatalogue, syncTypesafeModelCatalogue } from "./aiModelsActions";
 import type { ActionCtx } from "./_generated/server";
 import { isVertexTextGenerationModel, parseVertexModelId } from "./vertexProviderService";
+
+// Whether Vertex offers a Gemini Decision model, made up here: the real look is a free request to Google.
+const offered = vi.hoisted(() => vi.fn());
+vi.mock("./vertexDecisionsService", async (original) => ({ ...(await original<typeof import("./vertexDecisionsService")>()), vertexDecisionModelOffered: offered }));
 
 /**
  * The catalogue is whatever the provider says it is.
@@ -101,5 +105,37 @@ describe("typesafe catalogue listing", () => {
     const [, args] = runMutation.mock.calls[0] as unknown as [unknown, { providerKey: string; providerDisplayName: string }];
     expect(args.providerKey).toBe("typesafe");
     expect(args.providerDisplayName).toBe("TypeSafe");
+  });
+});
+
+describe("gemini decision catalogue listing", () => {
+  test("only a model Vertex offers is saved, as a decisions model at Google's price, with nothing charged for answers", async () => {
+    offered.mockReset();
+    offered.mockImplementation(async ({ model }: { model: string }) => model === "gemini-decision-2");
+    const runMutation = vi.fn(async () => undefined);
+    const ctx = { runMutation } as unknown as ActionCtx;
+
+    const models = await syncGoogleDecisionsModelCatalogue(ctx);
+
+    expect(models).toEqual([expect.objectContaining({
+      modelId: "google-decisions:gemini-decision-2",
+      providerModelId: "gemini-decision-2",
+      capabilities: ["decision"],
+      supportedUseCases: ["decision"],
+      standardInputCostBelow200k: 0.1,
+      standardInputCostAbove200k: 0.1,
+      outputResponseCost: 0,
+    })]);
+    const [, args] = runMutation.mock.calls[0] as unknown as [unknown, { providerKey: string; providerDisplayName: string }];
+    expect(args.providerKey).toBe("google-decisions");
+    expect(args.providerDisplayName).toBe("Gemini Decision");
+  });
+
+  test("when Vertex offers none, the sync fails and saves nothing", async () => {
+    offered.mockReset();
+    offered.mockResolvedValue(false);
+    const runMutation = vi.fn(async () => undefined);
+    await expect(syncGoogleDecisionsModelCatalogue({ runMutation } as unknown as ActionCtx)).rejects.toThrow(/offers no Gemini Decision model/);
+    expect(runMutation).not.toHaveBeenCalled();
   });
 });

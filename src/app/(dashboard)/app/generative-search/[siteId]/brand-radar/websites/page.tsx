@@ -17,7 +17,7 @@ import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { CUT_COLUMN, RecordLinkCell } from "../../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
 import { SiteMark } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
@@ -27,6 +27,7 @@ import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { useSiteSearch, useSiteTicks } from "../../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../sites/_components/useSiteSort";
 import { useBrandRadarLinks } from "../_components/BrandRadarParts";
+import { pageAddress } from "@/convex/utils/urlParts";
 
 type Sources = FunctionReturnType<typeof api.siteBrandRadar.radarSources>;
 type Website = Sources["websites"][number];
@@ -164,7 +165,7 @@ export default function BrandRadarWebsitesPage() {
           empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: t("pages.empty") }}
           footer={pagesPager.footer}
           columns={[
-            { key: "page", header: t("pages.page"), className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={links.page(row.url)} className="text-[12px] text-info">{row.url.replace(/^https?:\/\/(www\.)?/, "")}</RecordLinkCell> },
+            { key: "page", header: t("pages.page"), className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <PageLinkCell href={links.page(row.url)} page={pageAddress(row.url, row.kind === "YOURS" ? row.host : "")} /> },
             { key: "whose", header: head(t("pages.whose"), t("pages.whoseHover")), className: NARROW, cell: (row) => <TagLabel>{row.kind === "YOURS" ? tk("one.YOURS") : row.kind === "RIVAL" ? row.host : tk(`one.${row.kind}`)}</TagLabel> },
             { key: "times", header: head(t("columns.cited"), t("columns.citedHover")), align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.times)}</span> },
             { key: "for", header: head(t("pages.for"), t("pages.forHover")), className: "w-[220px] max-w-[220px]", cell: (row) => <span className="block truncate text-[12px] text-secondary" title={row.citedFor}>{row.citedFor}</span> },

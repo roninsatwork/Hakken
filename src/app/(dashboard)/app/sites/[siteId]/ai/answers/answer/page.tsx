@@ -19,7 +19,8 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { HakkenMarkdown } from "@/src/ui/components/chat/HakkenMarkdown";
 import { ENGINE_SCREEN_ORDER, useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { PageSection } from "../../../../../_components/PageSection";
-import { ExternalUrlCell, RecordLinkCell } from "../../../../_components/SiteCells";
+import { pageAddress } from "@/convex/utils/urlParts";
+import { ExternalUrlCell, PageLinkCell, RecordLinkCell } from "../../../../_components/SiteCells";
 import { formatDay } from "../../../../_components/siteFormat";
 import { businessRecord, useRecordBack, useRecordKey, useSiteListHref, useSiteRecordHref } from "../../../../_components/siteRecordLinks";
 import { useSiteId } from "../../../../_components/useSite";
@@ -225,7 +226,14 @@ export default function SiteAnswerPage() {
                   cardHeader={<TableBar footer={readPager.footer} noun="pages"><span className="text-[13px] text-secondary">{t("citedOfThem", { count: cited })}</span></TableBar>}
                   empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: t("noRead") }}
                   columns={[
-                    { key: "page", header: t("columns.page"), cell: (row) => <RecordLinkCell href={recordHref({ kind: "aiPage", url: row.url })} className="break-all text-[12px] text-info">{row.url}</RecordLinkCell> },
+                    // By its address since 16 December 2026, as every screen names a page: the path for yours, the website too for
+                    // another's. One line, cut, whole on hover.
+                    {
+                      key: "page",
+                      header: t("columns.page"),
+                      className: "w-full max-w-0 min-w-[160px]",
+                      cell: (row) => <PageLinkCell href={recordHref({ kind: "aiPage", url: row.url })} page={pageAddress(row.url, row.yours ? undefined : "")} />,
+                    },
                     { key: "whose", header: t("columns.whose"), cell: (row) => <span className="text-[12px] text-secondary">{row.yours ? t("yours") : row.host}</span> },
                     { key: "inAnswer", header: t("columns.inAnswer"), cell: (row) => <StatusLabel tone={row.cited ? "success" : "neutral"}>{row.cited ? t("cited") : t("readNotCited")}</StatusLabel> },
                   ]}
@@ -271,12 +279,15 @@ export default function SiteAnswerPage() {
                 onRowClick={(row) => router.push(row.page !== null ? recordHref({ kind: "page", page: row.page }) : recordHref({ kind: "website", host: hostOf(row.url) }))}
                 empty={{ icon: <MessageSquareQuote className="h-8 w-8 text-muted/30" />, label: t("noSources") }}
                 columns={[
+                  // By its address since 16 December 2026, as every screen names a page: yours by its path, opening its own
+                  // screen; another website's by its website and path, opening the live page.
                   {
                     key: "page",
                     header: t("columns.page"),
+                    className: "w-full max-w-0 min-w-[160px]",
                     cell: (row) => (row.page !== null
-                      ? <RecordLinkCell href={recordHref({ kind: "page", page: row.page })} className="break-all text-[12px] text-info">{row.url}</RecordLinkCell>
-                      : <ExternalUrlCell url={row.url} />),
+                      ? <PageLinkCell href={recordHref({ kind: "page", page: row.page })} page={row.page} />
+                      : <ExternalUrlCell url={row.url} label={pageAddress(row.url, "")} cut />),
                   },
                   { key: "whose", header: t("columns.whose"), cell: (row) => (row.page !== null ? <span className="text-[12px] text-secondary">{t("yours")}</span> : <RecordLinkCell href={recordHref({ kind: "website", host: hostOf(row.url) })} className="text-[12px] text-secondary">{hostOf(row.url)}</RecordLinkCell>) },
                 ]}

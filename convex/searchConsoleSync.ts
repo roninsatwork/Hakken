@@ -15,10 +15,11 @@ import {
   type SearchConsoleList,
   type SearchType,
 } from "./searchConsoleSchema";
-import { daysNewestFirst, newestWholeDay, shiftDay } from "./searchConsoleDays";
+import { daysNewestFirst, shiftDay } from "./searchConsoleDays";
 import { isTrackedHold } from "./utils/websitePairing";
 import { fromGoogle, pack, packedColumns, type Packed } from "./utils/searchConsolePacks";
-import { slotParts } from "./searchConsoleRollups";
+import { linesHeldFrom, slotParts } from "./searchConsoleRollups";
+import { recentWindow, withMissingLines } from "./searchConsoleRunDays";
 import { encodePagesFromAction } from "./holdPageRefs";
 import { deleteBooks, keywordPlaces } from "./searchConsoleKeywordBooks";
 import { deletePeriodBooks } from "./searchConsolePeriodBooks";
@@ -66,9 +67,6 @@ import { keepTrackedDays } from "./searchConsoleTrackedDays";
  * is dropped if either changed while the step ran: two properties' figures
  * are never mixed, and a disconnected site's figures stop where they were.
  */
-
-/** Days fetched again each day, until Google's figures for them settle. */
-const REFETCH_DAYS = 4;
 
 /** Days in one step of a collection. */
 const DAYS_PER_STEP = 7;
@@ -124,27 +122,6 @@ const packedValidator = {
 // ---------------------------------------------------------------------------
 // What a run fetches
 // ---------------------------------------------------------------------------
-
-/**
- * A first run's days: 90, so a website's day totals and charts start with
- * them (§14.3, item 7). Its lines are kept 60 days (`DAYS_KEPT`): the older
- * ones go when the run is settled (keep-less-history-plan.md, part 3), and
- * the 90 days' list is asked of Google.
- */
-const FIRST_RUN_DAYS = 90;
-
-/**
- * The days a run fetches: from the newest held, and the last four again, up
- * to Google's newest whole day — or, with none held yet, the last 90 days.
- */
-export function recentWindow(newestDay: string | undefined, now: number, oldestDay?: string): { from: string; top: string } {
-  const top = newestWholeDay(now);
-  const oldest = shiftDay(top, -(FIRST_RUN_DAYS - 1));
-  // Nothing held, or a first 90 days that stopped part-way: the 90 days from their start.
-  if (!newestDay || (oldestDay !== undefined && oldestDay > oldest)) return { from: oldest, top };
-  const newest = newestDay < top ? newestDay : top;
-  return { from: laterDay(oldest, shiftDay(newest, -(REFETCH_DAYS - 1))), top };
-}
 
 /** Connections read per page when listing every connected website. */
 const CONNECTIONS_PER_READ = 500;
@@ -209,12 +186,12 @@ export async function collectionOf(ctx: { db: QueryCtx["db"] }, connection: Doc<
     companyId: connection.companyId,
     host: website?.displayHost ?? website?.host ?? connection.property,
     property: connection.property,
-    ...recentWindow(connection.newestDay, now, connection.oldestDay),
+    ...(await withMissingLines(ctx, connection.companyWebsiteId, undefined, connection.newestDay, recentWindow(connection.newestDay, now, connection.oldestDay))),
     main: hold ? mainConsoleCountry(hold) : "gbr",
-    countries: kept.map((code) => {
+    countries: await Promise.all(kept.map(async (code) => {
       const held = heldFor(connection, code);
-      return { code, from: recentWindow(held?.newestDay, now, held?.oldestDay).from };
-    }),
+      return { code, from: (await withMissingLines(ctx, connection.companyWebsiteId, code, held?.newestDay, recentWindow(held?.newestDay, now, held?.oldestDay))).from };
+    })),
   };
 }
 
@@ -253,6 +230,8 @@ export const stepState = internalQuery({
       countries: kept.filter((code) => heldFor(connection, code) !== null),
       /** The country the figures held without a country are of (`mainConsoleCountry`); none before the first collection since 2026-10-06. */
       mainCountry: connection.mainCountry ?? null,
+      /** Where the day lines begin (`linesHeldFrom`): a day before it has its totals held but not its lists, so they are fetched. */
+      linesFrom: await linesHeldFrom(ctx.db, connection.companyWebsiteId, args.country),
     };
   },
 });
@@ -412,7 +391,10 @@ export async function runStep(
     companyWebsiteId: state.companyWebsiteId,
     ...country,
   };
-  const held = (day: string) => state.oldestDay !== null && state.newestDay !== null && day >= state.oldestDay && day <= state.newestDay;
+  // A day held, lists and all: its totals held, and inside the lines (a day before them had its lists cleared while days
+  // were kept 60, and is fetched again in full).
+  const held = (day: string) => state.oldestDay !== null && state.newestDay !== null && day >= state.oldestDay && day <= state.newestDay
+    && state.linesFrom !== null && day >= state.linesFrom;
   // A home country's figures: every ask filtered to it — but the lists asked of every country
   // (`EVERY_COUNTRY_LISTS`): the main country's list of every country's totals, kept whole so Countries
   // and devices shows where the traffic comes from (search-console-home-countries-plan.md, decision 4),
@@ -889,13 +871,16 @@ async function clearSome(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsites
   // Its pages week by week, for the SEO Report (7 December 2026): packed records, a batch at a time.
   const pageWeeks = await ctx.db.query("searchConsolePageWeeks").withIndex("by_hold_week", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(PURGE_BATCH);
   for (const record of pageWeeks) await ctx.db.delete(record._id);
+  // Its pages month by month, for Insights (16 December 2026): packed records, a batch at a time.
+  const pageMonths = await ctx.db.query("searchConsolePageMonths").withIndex("by_hold_month", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(PURGE_BATCH);
+  for (const record of pageMonths) await ctx.db.delete(record._id);
   // Its page checks and their days of counts (search-console-indexing-v1-plan-2026-11-18.md): Google's answers for this property.
   const checksGone = await clearPageChecks(ctx, companyWebsiteId, PURGE_ROWS);
   // Its keyword books go last, once nothing else is left, a few large records a call (collection-reliability-plan.md,
   // RR3): 500 of them, each up to 4,000 keywords, passed a call's 16 MB, and the website stayed "clearing" for good. The
   // page numbers stay: they are the website's, and Google Analytics' lists point to them too (`holdPageRefs.ts`).
   const restGone = lists.length < PURGE_BATCH && periods.length < PURGE_BATCH && days.length < PURGE_ROWS && seen.length < PURGE_ROWS && weeks.length < PURGE_ROWS
-    && seenDays.length < PURGE_ROWS && pageWeeks.length < PURGE_BATCH && checksGone;
+    && seenDays.length < PURGE_ROWS && pageWeeks.length < PURGE_BATCH && pageMonths.length < PURGE_BATCH && checksGone;
   return restGone && await deleteBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE) && await deletePeriodBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE);
 }
 

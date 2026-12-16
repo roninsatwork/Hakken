@@ -5,11 +5,11 @@ import type { Id } from "./_generated/dataModel";
 import { LISTS_OF } from "./searchConsoleApi";
 import { searchTypeValidator, type SearchType } from "./searchConsoleSchema";
 import { chartFillOf, periodFigures } from "./searchConsoleHistoryDays";
-import { kindsHeld } from "./searchConsoleRollups";
+import { dayLineOf, kindsHeld } from "./searchConsoleRollups";
 import { shiftDay } from "./searchConsoleDays";
 import { searchesOf } from "./searchConsoleChartRefill";
 import { chartPeriodValidator } from "./searchConsolePeriods";
-import { firstDayKeptFor, firstDayRowKept, type Row } from "./utils/searchConsolePacks";
+import { firstDayRowKept, type Row } from "./utils/searchConsolePacks";
 import type { ChartPeriod } from "./utils/searchConsoleChartDays";
 import { dayVolatility, type Standing } from "./utils/searchConsoleVolatility";
 
@@ -57,9 +57,10 @@ export const dayRefillTarget = internalQuery({
     if (!from) return null;
     const rowsFrom = firstDayRowKept(charts.newest);
     const missing: Array<{ searchType: SearchType; rowsFrom: string; dayLine: string; days: string[] }> = [];
+    // Where the lines begin (`dayLineOf`): the 90 days kept, or later while a website's older days are fetched again.
+    const dayLine = await dayLineOf(ctx.db, connection.companyWebsiteId, args.country, charts.newest);
     for (const searchType of await kindsHeld(ctx, connection.companyWebsiteId, args.country)) {
       if (!LISTS_OF[searchType].includes("query")) continue;
-      const dayLine = firstDayKeptFor(searchType, charts.newest);
       const rows = await ctx.db.query("searchConsoleWeeks")
         .withIndex("by_hold_country_type_week", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("country", args.country).eq("searchType", searchType))
         .take(ROWS_READ);

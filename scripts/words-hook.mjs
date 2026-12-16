@@ -133,6 +133,7 @@ export async function briefText({ keys = [], text = "" } = {}, root = ROOT) {
     "2. In your reply, put each new line beside it, like this.",
     '   "Visits each day"  copies  "Clicks and impressions over time" (searchConsole.record.chartTitle)',
     "   If no redone line fits, say so.",
+    "   A chart over time says its dates in its hint, as Performance's chart does: \"November and October, lined up by date.\" (searchConsole.performance.days.hintAgainst). Never read its figures or their change out: they are the hover's and the eye's.",
     "3. Then write again. The tool checks the words in each write from now on.",
     "",
     "A fresh reader reads every new line before Anthony sees it. The tool hands you the packet before a canvas is published, and before you end a turn with new screen lines.",

@@ -93,8 +93,30 @@ describe("cited pages kept by day", () => {
     });
     const key = (page: string) => page.replace(/\/$/, "") || "/";
     const september = await t.run(async (ctx) => Object.fromEntries(await citedBetween(ctx, websiteId, holdId, UK, 100, { from: "2026-09-01", to: "2026-09-30" }, key)));
-    expect(september).toEqual({ "/ai-agency": 2 });
+    expect(september).toEqual({ "/ai-agency": { answers: 2, questions: 1 } });
     const summer = await t.run(async (ctx) => Object.fromEntries(await citedBetween(ctx, websiteId, holdId, UK, 100, { from: "2026-06-01", to: "2026-08-31" }, key)));
-    expect(summer).toEqual({ "/ai-agency": 1 });
+    expect(summer).toEqual({ "/ai-agency": { answers: 1, questions: 1 } });
+  });
+
+  test("a question counts once however many assistants answered it and on however many days", async () => {
+    const t = harness();
+    const { websiteId, holdId } = await setUp(t);
+    const OTHER_QUESTION = "who builds ai agents in london";
+    await t.run(async (ctx) => {
+      // Two assistants answer the first question; a second question is asked of one (Anthony, 16 December 2026).
+      const asked = (await ctx.db.query("websiteQuestions").collect())[0]!;
+      await ctx.db.patch(asked._id, { engines: ["chatgpt", "perplexity"] });
+      await ctx.db.insert("websiteQuestions", { websiteId, companyWebsiteId: holdId, prompt: OTHER_QUESTION, engines: ["chatgpt"], isActive: true, createdAt: 2 });
+      const row = (prompt: string, engine: "chatgpt" | "perplexity", days: string[]) => ctx.db.insert("siteCitedPages", {
+        websiteId, prompt, engine, locationCode: place, updatedAt: 1, url: PAGE, page: "/ai-agency/", times: days.length, firstDay: days[0]!, lastDay: days.at(-1)!, days,
+      });
+      await row(QUESTION, "chatgpt", ["2026-09-02", "2026-09-27"]);
+      await row(QUESTION, "perplexity", ["2026-09-02", "2026-09-27"]);
+      await row(OTHER_QUESTION, "chatgpt", ["2026-09-27"]);
+    });
+    const key = (page: string) => page.replace(/\/$/, "") || "/";
+    const september = await t.run(async (ctx) => Object.fromEntries(await citedBetween(ctx, websiteId, holdId, UK, 100, { from: "2026-09-01", to: "2026-09-30" }, key)));
+    // Five answers cited the page, to two questions: the first counts once, not four times.
+    expect(september).toEqual({ "/ai-agency": { answers: 5, questions: 2 } });
   });
 });

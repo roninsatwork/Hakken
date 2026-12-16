@@ -7,7 +7,7 @@ import { pageFindings } from "./pageFindings";
 import { reasonOf, reasonSlug, kindOf } from "../indexingReasons";
 import { reasonBoxes, reasonPages, reasonRows, type FoldedFigures, type ProblemPage } from "../indexingFigures";
 import { indexingSees, reasonSees } from "./searchConsoleScreens";
-import { indexingBoxes, indexingPageData, indexingRows, pageNameOf, reasonPageData, titleCounts } from "@/src/app/(dashboard)/app/search-console/_components/indexingSees";
+import { indexingBoxes, indexingPageData, indexingRows, pageNameOf, reasonPageData } from "@/src/app/(dashboard)/app/search-console/_components/indexingSees";
 
 /**
  * Indexing's eye (search-console-indexing-v1-plan-2026-11-18.md, "The eye"), and a reason's own page's, on every period
@@ -60,13 +60,12 @@ function summaryPage(period: Period) {
     .filter((page) => page.clicks > 0)
     .sort((left, right) => right.clicks - left.clicks)
     .slice(0, 10);
-  const titles = titleCounts(clicked);
   return {
     rows,
     boxes,
     data: indexingPageData({
       rows, boxes, weekBefore: null,
-      clickedPages: clicked.map((page) => ({ name: pageNameOf(page, titles, "Home page"), reason: page.reason, clicks: page.clicks, impressions: page.impressions })),
+      clickedPages: clicked.map((page) => ({ name: pageNameOf(page), reason: page.reason, clicks: page.clicks, impressions: page.impressions })),
       names: { notIndexed: "Not indexed", clicks: "Clicks on pages not indexed", sitemap: "In your sitemap" },
     }),
   };
@@ -79,8 +78,7 @@ function reasonPage(period: Period, words: string) {
   const indexedPages = new Set<string>();
   const pages = reasonPages(own, folded, (page) => indexedPages.has(page));
   const boxes = reasonBoxes(kindOf(words), pages, { checked: read.checked, allClicks: folded.clicks, month: "2026-11-01", shown: null });
-  const titles = titleCounts(pages);
-  const named = new Map(pages.map((page) => [page.page, pageNameOf(page, titles, "Home page")]));
+  const named = new Map(pages.map((page) => [page.page, pageNameOf(page)]));
   return { pages, boxes, data: reasonPageData({ reason: { ...namesOf(words), kind: kindOf(words) }, pages, boxes, nameOf: (page) => named.get(page.page) ?? page.page, names: { pages: "Pages" } }) };
 }
 

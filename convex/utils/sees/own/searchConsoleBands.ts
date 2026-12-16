@@ -3,7 +3,7 @@ import { isRow, type Row } from "./shared";
 /** What Position bands shows of the list's figures, or its rules read (`bandsFindings`), beside its whole-list figures. */
 const SUMMARY_FIELDS = ["rows", "of", "clicks", "previousClicks", "impressions", "position", "bands", "bandsBefore", "wholeList"] as const;
 
-/** What a row of Position bands' table shows, the eye's copy of it: each keyword's band, place, move, clicks and times shown. */
+/** What a row of Position bands' table shows, the eye's copy of it: each keyword's band, place, move, clicks and impressions. */
 const TABLE_FIELDS = ["key", "band", "position", "previousPosition", "positionChange", "clicks", "previousClicks", "change", "impressions", "brand"] as const;
 
 /**

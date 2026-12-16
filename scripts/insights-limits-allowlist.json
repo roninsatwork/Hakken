@@ -181,7 +181,6 @@
     "convex/utils/topicTeamAdvice.ts MOST_TITLE_WORDS",
     "convex/utils/topicTeamAdvice.ts .slice(0,80)",
     "convex/utils/topicalAuthority.ts MOST_AGE",
-    "convex/utils/topicalAuthority.ts WIKI_KNOWLEDGE_CHARS",
     "convex/utils/topicalAuthority.ts BUSY_WAIT_MS",
     "convex/utils/topicalAuthority.ts BUSY_WAITS"
   ]

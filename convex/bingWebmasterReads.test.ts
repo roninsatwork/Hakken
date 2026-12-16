@@ -168,6 +168,23 @@ describe("what the Bing Webmaster screens read", () => {
     expect(await user.query(api.bingWebmasterReads.bingRecord, { siteId, list: "query", ref: "999" })).toBeNull();
   });
 
+  test("a page's own screen opens by its reference, its address or its path, as every list names it (16 December 2026)", async () => {
+    const t = harness();
+    const { siteId, user } = await collected(t);
+    const list = await user.query(api.bingWebmasterReads.bingListPage, { siteId, list: "page", period: "lastMonth", page: 1, rows: 25 });
+    const listed = list.rows[0];
+    const byRef = (await user.query(api.bingWebmasterReads.bingRecord, { siteId, list: "page", ref: listed.ref }))!;
+    const url = new URL(byRef.key);
+    // A keyword's pages give Bing's address; the crawl list gives the path; neither holds the list's reference.
+    const byAddress = await user.query(api.bingWebmasterReads.bingRecord, { siteId, list: "page", ref: "", address: byRef.key });
+    const byPath = await user.query(api.bingWebmasterReads.bingRecord, { siteId, list: "page", ref: "", address: url.pathname });
+    const withoutWww = await user.query(api.bingWebmasterReads.bingRecord, { siteId, list: "page", ref: "", address: `https://${url.hostname.replace(/^www\./, "")}${url.pathname.replace(/\/$/, "")}` });
+    expect(byAddress).toEqual(byRef);
+    expect(byPath).toEqual(byRef);
+    expect(withoutWww).toEqual(byRef);
+    expect(await user.query(api.bingWebmasterReads.bingRecord, { siteId, list: "page", ref: "", address: "/never-on-this-website/" })).toBeNull();
+  });
+
   test("Ask Hakken reads the same figures as the screens, for the conversation's company only", async () => {
     const t = harness();
     const { companyId } = await collected(t);

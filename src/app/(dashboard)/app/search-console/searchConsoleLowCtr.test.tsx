@@ -63,14 +63,14 @@ afterEach(() => {
 describe("Shown but not clicked", () => {
   it("reads the country's own pages, the most clicks short first, with no Device menu", async () => {
     render(<SearchConsoleLowCtrPage />);
-    await screen.findByText("Door Locks Guide");
+    await screen.findByText("/door-locks/");
     expect(listAsked()).toMatchObject({ dimension: "page", view: "lowCtr", inCountry: true, sort: "gap", direction: "desc" });
     expect(screen.queryByRole("combobox", { name: "Device" })).toBeNull();
   });
 
   it("says the four boxes in plain words", async () => {
     render(<SearchConsoleLowCtrPage />);
-    await screen.findByText("Door Locks Guide");
+    await screen.findByText("/door-locks/");
     const boxes = within(document.querySelector('[data-part="figures"]') as HTMLElement);
     for (const label of ["Shown a lot, clicked a little", "Times Google showed them", "Clicks they got", "Clicks you'd usually get"]) {
       expect(boxes.getByText(label)).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("Shown but not clicked", () => {
 
   it("lists each page's clicks beside the clicks it'd usually get, with no rates and no clicks short", async () => {
     render(<SearchConsoleLowCtrPage />);
-    const row = (await screen.findByText("Door Locks Guide")).closest("tr") as HTMLElement;
+    const row = (await screen.findByText("/door-locks/")).closest("tr") as HTMLElement;
     const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent?.trim());
     expect(headings).toEqual(expect.arrayContaining(["Page", "Shown", "Position", "Clicks", "Usually"]));
     expect(headings).not.toContain("CTR");

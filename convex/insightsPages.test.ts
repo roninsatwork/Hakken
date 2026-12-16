@@ -124,10 +124,10 @@ async function seed(t: Harness, options: { clarity?: boolean } = {}): Promise<Se
     const cited = (engine: "chatgpt" | "perplexity", page: string, days: string[]) => ctx.db.insert("siteCitedPages", {
       websiteId, url: at(page), page, prompt: QUESTION, engine, locationCode: answerPlace(engine, UK), times: days.length, firstDay: days[0], lastDay: days[days.length - 1], days, updatedAt: 1,
     });
-    await cited("chatgpt", "/ai-agency/", ["2026-08-15", "2026-09-20"]);
-    await cited("perplexity", "/ai-agency", ["2026-09-10"]);
-    // Their answers, as Generative Search files them: two in September cite /ai-agency/, one doesn't, and one cites it
-    // in August, before the dates.
+    await cited("chatgpt", "/ai-agency/", ["2026-08-15", "2026-09-12", "2026-09-20"]);
+    await cited("perplexity", "/ai-agency", ["2026-08-25", "2026-09-10"]);
+    // Their answers, as Generative Search files them: three in September cite /ai-agency/, two of them ChatGPT's, and
+    // one doesn't. Two cite it in August, before the dates, both answers to the one question.
     const answered = async (engine: "chatgpt" | "perplexity", day: string, links: string[]) => {
       const locationCode = answerPlace(engine, UK);
       const pullId = await ctx.db.insert("seoDataPulls", {
@@ -140,9 +140,11 @@ async function seed(t: Harness, options: { clarity?: boolean } = {}): Promise<Se
       }
     };
     await answered("chatgpt", "2026-09-20", ["https://elsewhere.example/ai", at("/ai-agency/")]);
+    await answered("chatgpt", "2026-09-12", [at("/ai-agency/")]);
     await answered("perplexity", "2026-09-10", [at("/ai-agency")]);
     await answered("perplexity", "2026-09-05", ["https://elsewhere.example/ai"]);
     await answered("chatgpt", "2026-08-15", [at("/ai-agency/")]);
+    await answered("perplexity", "2026-08-25", [at("/ai-agency")]);
 
     // Google's page checks: /ai-agency/ in Google, /about/ not, the home page's ask failed.
     await ctx.db.insert("pageIndexDays", { companyWebsiteId: holdId, day: "2026-09-30", reasons: [{ reason: "Crawled - currently not indexed", pages: 1 }], indexed: 1, known: 3, asked: 3, failed: 1, updatedAt: 1 });
@@ -230,8 +232,9 @@ describe("the list of pages", () => {
     const row = read.rows.find((one) => one.key === "/ai-agency")!;
     expect(row).toEqual({
       key: "/ai-agency", address: at("/ai-agency"), title: "AI Agency | London", kind: "Services", tracked: true, indexed: true,
-      // Cited counts the answers in September, as the page's own box does, not August's.
-      clicks: 15, visits: 35, conversions: 11, scrolled: 30, cited: 2,
+      // Cited counts the questions whose answers cited it in September, as the page's own box does: one question, though
+      // two of its answers cited the page (16 December 2026). August's answer isn't counted.
+      clicks: 15, visits: 35, conversions: 11, scrolled: 30, cited: 1,
     });
     expect(read.rows.find((one) => one.key === "/")).toMatchObject({ clicks: 40, visits: 100, conversions: 4, scrolled: null, cited: 0, indexed: null, tracked: false, kind: null });
     expect(read.rows.find((one) => one.key === "/about")).toMatchObject({ clicks: 0, visits: 0, indexed: false });
@@ -290,7 +293,7 @@ describe("the list of pages", () => {
     // The pages only Analytics or Clarity saw aren't listed while they're off.
     expect(read.rows.map((row) => row.key).sort()).toEqual(["/", "/about", "/ai-agency", "/blog/new-post"]);
     const detail = await user.query(api.insightsPages.pageDetail, { siteId: holdId, period: "lastMonth", key: "/ai-agency", against: "before" });
-    expect(detail?.figures).toMatchObject({ clicks: 15, visits: null, conversions: null, scrolled: null, cited: null, engines: [] });
+    expect(detail?.figures).toMatchObject({ clicks: 15, visits: null, conversions: null, scrolled: null, cited: null });
     expect(detail?.analyticsPage).toBeNull();
     expect(detail?.then).toMatchObject({ clicks: 10, visits: null, scrolled: null });
 
@@ -311,17 +314,20 @@ describe("one page", () => {
     const detail = await user.query(api.insightsPages.pageDetail, { siteId: holdId, period: "lastMonth", key: "/AI-Agency/", against: "before" });
     expect(detail).toMatchObject({
       address: at("/ai-agency/"), title: "AI Agency | London", kind: "Services", indexed: true, checkedDay: "2026-09-28", span: MONTHS.NOW,
-      // Cited by AI counts the answers that cited the page in these dates, as the table under it lists them.
-      figures: { clicks: 15, impressions: 400, visits: 35, conversions: 11, scrolled: 30, siteScrolled: 48, clarityVisits: 20, cited: 2, engines: ["chatgpt", "perplexity"] },
-      // In August one answer cited it, counted as the box counts these dates.
+      // Cited by AI counts each question once, however often AI answered it: one question, whose two answers the table
+      // under it lists (16 December 2026).
+      figures: { clicks: 15, impressions: 400, visits: 35, conversions: 11, scrolled: 30, siteScrolled: 48, clarityVisits: 20, cited: 1 },
+      // In August two answers to the same question cited it: one question, counted as the box counts these dates.
       then: { clicks: 10, impressions: 200, visits: 20, conversions: 4, scrolled: 10, siteScrolled: 50, clarityVisits: 10, cited: 1, span: MONTHS.BEFORE },
       // The form Google Analytics shows the page by, for its own chart: the one viewed most.
       analyticsPage: "~1",
-      // One question cited it in September. AI answered it three times then, and two of those answers cited it: the
-      // newest first, with where the page came in each answer's sources.
+      // One question cited it in September. AI answered it four times then, and three of those answers cited it. A row
+      // is each assistant's newest (16 December 2026: "latest each"), so ChatGPT's of 12 September is counted, not
+      // listed: newest first, with where the page came in each answer's sources.
       citations: {
         questions: 1,
-        answers: 3,
+        answers: 4,
+        cited: 3,
         rows: [
           { question: QUESTION, engine: "chatgpt", day: "2026-09-20", position: 2 },
           { question: QUESTION, engine: "perplexity", day: "2026-09-10", position: 1 },
@@ -406,7 +412,7 @@ describe("one page", () => {
     const { holdId, userId } = await seed(t);
     const user = t.withIdentity({ subject: userId });
     const detail = await user.query(api.insightsPages.pageDetail, { siteId: holdId, period: "lastMonth", key: "/ai-agency", against: "year" });
-    expect(detail?.figures.cited).toBe(2);
+    expect(detail?.figures.cited).toBe(1);
     // No answer to the questions that cite it was saved in September 2025, so the box says there's nothing to compare.
     expect(detail?.then).toMatchObject({ cited: null, scrolled: null, span: { from: "2025-09-01", to: "2025-09-30" } });
   });
@@ -481,10 +487,9 @@ describe("a page's chart and searches", () => {
     expect(chart.grain).toBe("day");
     expect(chart.points).toHaveLength(30);
     expect(chart.against).toHaveLength(31);
-    // The 60 days kept begin on 2 August: 1 August has no clicks, and the hint can say where the lines start.
-    expect(chart.against?.[0]).toMatchObject({ day: "2026-08-01", clicks: null });
-    expect(chart.against?.[1]).toMatchObject({ day: "2026-08-02", clicks: 0 });
-    expect(chart.searchFrom).toBe("2026-08-02");
+    // The 90 days kept begin on 3 July (Anthony, 16 December 2026): every day of August is held, so no hint is needed.
+    expect(chart.against?.[0]).toMatchObject({ day: "2026-08-01", clicks: 0 });
+    expect(chart.searchFrom).toBeNull();
   });
 
   test("3 months by the week: past the days kept, a whole week from the weeks Search Console keeps", async () => {
@@ -493,6 +498,9 @@ describe("a page's chart and searches", () => {
     await keptDays(t, holdId);
     await t.run(async (ctx) => {
       await ctx.db.insert("searchConsolePageWeeks", { companyWebsiteId: holdId, week: "2026-07-20", part: 0, days: 7, pages: ["~1"], clicks: [6], impressions: [60], positionSums: [180], builtAt: 1 });
+      // A website held while days were kept 60, its older days not yet fetched again: Google showed it on 27 July, whose
+      // lines are gone, so its lines are read from 28 July (`dayLineOf`).
+      await ctx.db.insert("searchConsoleDays", { companyWebsiteId: holdId, searchType: "web", day: "2026-07-27", clicks: 1, impressions: 10, ctr: 0.1, position: 3, fetchedAt: 1 });
     });
     const chart = await t.withIdentity({ subject: userId }).action(api.insightsPages.pagesDays, { siteId: holdId, period: "last3Months", keys: ["/ai-agency"], against: "nothing" });
     expect(chart.grain).toBe("week");
@@ -500,7 +508,7 @@ describe("a page's chart and searches", () => {
     expect(chart.points[0]).toMatchObject({ day: "2026-07-01", lastDay: "2026-07-05" });
     expect(chart.points.at(-1)).toMatchObject({ day: "2026-09-28", lastDay: "2026-09-30" });
     expect(chart.points.find((point) => point.day === "2026-07-20")).toMatchObject({ lastDay: "2026-07-26", clicks: 6, impressions: 60 });
-    // A week with days before the 60 kept and no week kept has no clicks; one inside them adds its days.
+    // A week with days before the lines and no week kept has no clicks; one inside them adds its days.
     expect(chart.points.find((point) => point.day === "2026-07-27")).toMatchObject({ clicks: null });
     expect(chart.points.find((point) => point.day === "2026-09-21")).toMatchObject({ lastDay: "2026-09-27", clicks: 3, visits: 4 });
     expect(chart.points.find((point) => point.day === "2026-09-14")).toMatchObject({ clicks: 4, visits: 2, conversions: 1 });
@@ -514,9 +522,10 @@ describe("a page's chart and searches", () => {
     expect(chart.grain).toBe("month");
     expect(chart.points.map((point) => point.day)).toHaveLength(12);
     expect(chart.points.at(-1)).toMatchObject({ day: "2026-09-01", lastDay: "2026-09-30", clicks: 7, visits: 6, conversions: 3 });
-    // August has days before the 60 kept: no clicks for it, rather than a part of the month.
-    expect(chart.points.at(-2)).toMatchObject({ day: "2026-08-01", clicks: null });
-    expect(chart.searchFrom).toBe("2026-09-01");
+    // July has days before the 90 kept: no clicks for it, rather than a part of the month. August is whole.
+    expect(chart.points.at(-3)).toMatchObject({ day: "2026-07-01", clicks: null });
+    expect(chart.points.at(-2)).toMatchObject({ day: "2026-08-01", clicks: 0 });
+    expect(chart.searchFrom).toBe("2026-08-01");
 
     // A month still going counts its days to Search Console's newest, and isn't one it lacks.
     await t.run(async (ctx) => {
@@ -525,9 +534,9 @@ describe("a page's chart and searches", () => {
     });
     const going = await t.withIdentity({ subject: userId }).action(api.insightsPages.pagesDays, { siteId: holdId, period: "last12Months", keys: ["/ai-agency"], against: "nothing" });
     expect(going.points.at(-1)).toMatchObject({ day: "2026-09-01", clicks: 7 });
-    // Its 60 days kept now reach back to 31 July, so August is whole.
-    expect(going.points.at(-2)).toMatchObject({ day: "2026-08-01", clicks: 0 });
-    expect(going.searchFrom).toBe("2026-08-01");
+    // Its 90 days kept now reach back to 1 July, so July is whole.
+    expect(going.points.at(-3)).toMatchObject({ day: "2026-07-01", clicks: 0 });
+    expect(going.searchFrom).toBe("2026-07-01");
   });
 
   test("a page's searches over the period's days kept, the most clicks first", async () => {
@@ -541,7 +550,114 @@ describe("a page's chart and searches", () => {
       rows: [{ keyword: "ai agency", clicks: 5, impressions: 50, position: 3 }, { keyword: "ai agency london", clicks: 1, impressions: 10, position: 3 }],
       cut: null,
     });
-    // Six months reach past the 60 days kept: only those are read.
-    expect((await user.action(api.insightsPages.pageKeywords, { siteId: holdId, period: "last6Months", key: "/ai-agency" })).span).toEqual({ from: "2026-08-02", to: "2026-09-30" });
+    // Six months reach past the 90 days kept: only those are read.
+    expect((await user.action(api.insightsPages.pageKeywords, { siteId: holdId, period: "last6Months", key: "/ai-agency" })).span).toEqual({ from: "2026-07-03", to: "2026-09-30" });
+  });
+});
+
+describe("a page's months (insightsPageMonths.ts)", () => {
+  /** Search Console's month of pages and Google Analytics' series for /ai-agency/, as the nightly build files them. */
+  async function keptMonths(t: Harness, holdId: HoldId) {
+    await t.run(async (ctx) => {
+      // Its two forms in September 2026 and its form with the slash in September 2025; the home page beside them.
+      const month = (start: string, pages: string[], clicks: number[]) => ctx.db.insert("searchConsolePageMonths", {
+        companyWebsiteId: holdId, month: start, part: 0, pages, clicks, impressions: clicks.map((one) => one * 20), positionSums: clicks.map((one) => one * 20 * 4), builtAt: 1,
+      });
+      await month("2026-09-01", ["~0", "~1", "~2"], [40, 12, 3]);
+      await month("2025-09-01", ["~1"], [5]);
+      // Google Analytics keeps a year back as months, and the newest days as days.
+      const [landing] = packList("series", [gaRow("2026-09-21", 4), gaRow("2026-09-16", 2), gaRow("m:2025-09-01", 41)], []);
+      await ctx.db.insert("googleAnalyticsPageSeries", { companyWebsiteId: holdId, list: "landing", page: "~1", device: "", ...landing, lastDay: "2026-09-30", fetchedAt: 1 });
+      const [viewed] = packList("series", [gaRow("2026-09-21", 4, { [LEAD]: 2, [CLICK]: 7 }), gaRow("m:2025-09-01", 30, { [LEAD]: 2 })], [LEAD, CLICK]);
+      await ctx.db.insert("googleAnalyticsPageSeries", { companyWebsiteId: holdId, list: "page", page: "~1", device: "", ...viewed, lastDay: "2026-09-30", fetchedAt: 1 });
+    });
+  }
+
+  test("16 whole months to the last, both forms of the page added up, a month not kept left empty", async () => {
+    const t = harness();
+    const { holdId, userId } = await seed(t, { clarity: false });
+    await keptMonths(t, holdId);
+    const months = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    // On 1 October every section's newest day is 30 September: September is whole, so it's the last bar.
+    expect(months.now).toBe("2026-09");
+    expect(months.year).toBe("2025-09");
+    expect(months.months.map((one) => one.month)).toEqual([
+      "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01",
+      "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09",
+    ]);
+    const of = (month: string) => months.months.find((one) => one.month === month);
+    expect(of("2026-09")).toEqual({ month: "2026-09", clicks: 15, impressions: 300, visits: 6, conversions: 2, searchMissing: null, analyticsMissing: null });
+    expect(of("2025-09")).toEqual({ month: "2025-09", clicks: 5, impressions: 100, visits: 41, conversions: 2, searchMissing: null, analyticsMissing: null });
+    // August 2026: Search Console hasn't kept it, so no clicks rather than none. Google Analytics holds those days and
+    // the page had no visits then.
+    expect(of("2026-08")).toEqual({ month: "2026-08", clicks: null, impressions: null, visits: 0, conversions: 0, searchMissing: "notKept", analyticsMissing: null });
+
+    // Google Analytics' nightly short of September's last day (Search Console's reaching it): September isn't whole in
+    // Google Analytics, so no visits are drawn for it rather than part of a month as the whole.
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+      await ctx.db.patch(connection!._id, { newestDay: "2026-09-28" });
+    });
+    const short = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    expect(short.months.at(-1)).toMatchObject({ month: "2026-09", clicks: 15, visits: null, conversions: null, analyticsMissing: "notIn" });
+    expect(short.months.at(-2)).toMatchObject({ month: "2026-08", visits: 0, analyticsMissing: null });
+    // Needing connecting again, nothing more comes in: the month says so rather than "yet".
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+      await ctx.db.patch(connection!._id, { status: "NEEDS_RECONNECT" });
+    });
+    const stopped = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    expect(stopped.months.at(-1)).toMatchObject({ month: "2026-09", visits: null, analyticsMissing: "connectAgain" });
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+      await ctx.db.patch(connection!._id, { newestDay: "2026-09-30", status: "CONNECTED" });
+    });
+
+    // Before Search Console's newest day is four days past September, September isn't asked of Google yet: it's settling.
+    await t.run(async (ctx) => {
+      const september = await ctx.db.query("searchConsolePageMonths").withIndex("by_hold_month", (q) => q.eq("companyWebsiteId", holdId).eq("month", "2026-09-01")).first();
+      await ctx.db.delete(september!._id);
+    });
+    const settling = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    expect(settling.months.at(-1)).toMatchObject({ month: "2026-09", clicks: null, visits: 6, searchMissing: "settling" });
+    // Only the last whole month is on its way: August, ended long enough ago, simply isn't kept.
+    expect(settling.months.at(-2)).toMatchObject({ month: "2026-08", searchMissing: "notKept" });
+
+    // Search Console connected with no day held yet: nothing is on its way, so no month says it is.
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+      await ctx.db.patch(connection!._id, { newestDay: undefined });
+    });
+    const empty = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    expect(empty.months.filter((one) => one.searchMissing === "settling")).toEqual([]);
+
+    // Search Console needing connecting again: the nightly can't ask for any month, so none is said to come in overnight.
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("searchConsoleConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+      await ctx.db.patch(connection!._id, { newestDay: "2026-10-15", status: "NEEDS_RECONNECT" });
+    });
+    const again = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    expect(again.months.at(-1)).toMatchObject({ month: "2026-09", searchMissing: "connectAgain" });
+  });
+
+  test("a month Google doesn't hold all of says so, and a section switched off gives nothing", async () => {
+    // Mid-October: Google's 16 months begin in mid-June 2025, so June isn't whole in Search Console.
+    useFixedDay("2026-10-16");
+    const t = harness();
+    const { holdId, userId, strangerId } = await seed(t, { clarity: false });
+    await keptMonths(t, holdId);
+    const user = t.withIdentity({ subject: userId });
+    const months = await user.action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency/" });
+    expect(months.months[0]).toMatchObject({ month: "2025-06", clicks: null, searchMissing: "tooOld" });
+    expect(months.months[1]).toMatchObject({ month: "2025-07", searchMissing: "notKept" });
+
+    await t.run(async (ctx) => {
+      const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+      await ctx.db.delete(connection!._id);
+    });
+    const without = await user.action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    expect(without.months.find((one) => one.month === "2025-09")).toMatchObject({ clicks: 5, visits: null, conversions: null });
+    // A stranger's company is refused, as every read of a page is.
+    await expect(t.withIdentity({ subject: strangerId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" })).rejects.toThrow("not one your company holds");
   });
 });

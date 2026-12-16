@@ -47,10 +47,10 @@ export function pageName(address: string): string {
 export const SHORT_NAME = 28;
 
 /**
- * A page's title, short, for a chart's key or the eye's words (Anthony on the Search Console Pages canvas, 17 November
- * 2026: "i dont like long axis lables"): without the website's name after its " | " or " - ", cut to about 28 letters
- * at a word. "A Guide To Choose The Right Tubular Latch - Our Blog" reads "A Guide To Choose The Right…". Search
- * Console's Pages chart (`shortPageName`) and its eye's movers say pages so.
+ * A page's title, short (Anthony on the Search Console Pages canvas, 17 November 2026: "i dont like long axis lables"):
+ * without the website's name after its " | " or " - ", cut to about 28 letters at a word. "A Guide To Choose The Right
+ * Tubular Latch - Our Blog" reads "A Guide To Choose The Right…". Search Console's Pages chart and its eye's movers said
+ * pages so until 16 December 2026; since then both say a page's address, cut (`shortAddress`), as every screen names it.
  */
 export function shortTitle(name: string): string {
   // Any space beside the bar or dash: More Handles' titles carry a non-breaking one ("Door Handles |\u00a0More Handles"),

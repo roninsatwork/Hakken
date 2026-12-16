@@ -24,7 +24,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDate } from "@/src/lib/dates";
-import { ExternalUrlCell } from "../../sites/_components/SiteCells";
+import { PageLinkCell } from "../../sites/_components/SiteCells";
 import { monthRow } from "../../sites/_components/datedRows";
 import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { newListHref } from "../_components/KeywordActions";
@@ -33,7 +33,7 @@ import { ResearchFrame } from "../_components/ResearchFrame";
 import { ResearchSees, useResearchNames } from "../_components/ResearchSees";
 import { OneLine, useCountryName } from "../_components/ResearchCells";
 import { IDEA_KINDS, difficultyWord, isIntent, readableAddress } from "../_components/researchWords";
-import { PAST_LOOKUPS_HREF, ideasHref, lookupHref, useLookupOverview, type LookupOverview } from "../_components/useLookup";
+import { PAST_LOOKUPS_HREF, ideasHref, lookupHref, resultHref, useLookupOverview, type LookupOverview } from "../_components/useLookup";
 
 /** The chart's months: the newest 12 the lookup holds, as drawn. */
 const MONTHS_SHOWN = 12;
@@ -201,7 +201,10 @@ function MonthsBars({ lookup, months }: { lookup: LookupOverview; months: Figure
   );
 }
 
-/** Google's top five: the pages Google showed first, each opening the page itself. */
+/**
+ * Google's top five: the pages Google showed first, each by its address, opening its own screen as Google's results do
+ * (16 December 2026, as every screen names a page). Its title is said on hover.
+ */
 function TopFive({ lookup }: { lookup: LookupOverview }) {
   const t = useTranslations("keywordResearch.keyword");
   const tc = useTranslations("keywordResearch.columns");
@@ -214,7 +217,7 @@ function TopFive({ lookup }: { lookup: LookupOverview }) {
         empty={t("noResults")}
         columns={[
           { key: "position", header: tc("position"), className: "w-[200px]", cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{row.position}</span> },
-          { key: "page", header: tc("page"), className: "max-w-0", cell: (row) => <ExternalUrlCell url={row.url} label={readableAddress(row.url)} cut /> },
+          { key: "page", header: tc("page"), className: "max-w-0", cell: (row) => <PageLinkCell href={resultHref(lookup.lookupId, row.position)} page={readableAddress(row.url)} title={row.title} /> },
         ]}
       />
     </ChartCard>

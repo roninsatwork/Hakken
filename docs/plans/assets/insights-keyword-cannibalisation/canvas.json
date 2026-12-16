@@ -1,0 +1,22 @@
+{
+ "v": 3,
+ "createdOnFiles": { "v": 1, "at": "2026-12-16T09:15:00Z" },
+ "title": "Insights, Cannibalisation wireframe",
+ "launch": { "view": "canvas" },
+ "pages": [],
+ "boards": {
+  "Pairs.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1078, "title": "Cannibalisation · ronins.co.uk", "is_interactive": true },
+  "Pair.dc.html": { "x": 1520, "y": 0, "w": 1440, "h": 2673, "title": "A pair of pages · drawn for /web-design-london/ and /custom-web-design-agency/", "is_interactive": true },
+  "Keyword.dc.html": { "x": 3040, "y": 0, "w": 1440, "h": 1885, "title": "A keyword they share · drawn for web design agency london", "is_interactive": true }
+ },
+ "order": ["Pairs.dc.html", "Pair.dc.html", "Keyword.dc.html"],
+ "notes": {
+  "title": { "kind": "title1", "x": 0, "y": -300, "maxW": 4480, "text": "Cannibalisation in Insights" },
+  "wireframe": { "x": -520, "y": 0, "w": 440, "fill": "gray", "text": "This is a wireframe. ronins.co.uk and its page addresses are real. Every figure and every other website is made up.\n\nEach row is a pair of pages, not a keyword. Google showed both pages for the same keywords. Each figure comes from the section that saved it." },
+  "noAdvice": { "x": -520, "y": 640, "w": 440, "fill": "gray", "text": "A pair's page shows each page's figures side by side. It doesn't say which page should win. That's advice, so the eye says it when you press it." },
+  "behind": { "x": -520, "y": 1280, "w": 440, "fill": "gray", "text": "Search Console would first keep each keyword's pages day by day. Today its chart asks Google when you tick a keyword.\n\nThe words and links on each page come from the page reads Insights already makes each month. A page not read yet would be read too." },
+  "conversions": { "x": -520, "y": 1920, "w": 440, "fill": "gray", "text": "Conversions only count once there are enough of them. With too few, the line says so, as it does for these two pages.\n\nQuestions AI cited it for counts each question once, however often AI answered it." },
+  "keyword": { "x": 4560, "y": 0, "w": 440, "fill": "gray", "text": "Google's results come from Visibility, so a keyword shows them only when you track it there.\n\nYour page addresses open their own page in Insights, which is built. Other websites open nothing." }
+ },
+ "designSystems": []
+}

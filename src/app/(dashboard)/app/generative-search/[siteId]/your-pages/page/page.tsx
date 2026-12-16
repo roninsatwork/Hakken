@@ -6,7 +6,8 @@ import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { generativeQuestionPath, generativeYourPagesPath } from "@/convex/utils/generativeSearchPaths";
+import { generativeQuestionPath, generativeYourPagePath, generativeYourPagesPath } from "@/convex/utils/generativeSearchPaths";
+import { hostOfUrl, pageAddress, pathOfUrl } from "@/convex/utils/urlParts";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -17,7 +18,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
-import { CUT_COLUMN, RecordLinkCell } from "../../../../sites/_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell, PageLinkCell, RecordLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteChartCard } from "../../../../sites/_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteRange } from "../../../../sites/_components/SiteDateRange";
@@ -115,6 +116,7 @@ export default function GenerativeYourPagePage() {
       options={[{ value: "answers", label: t("views.answers", { count: answers.length }) }, { value: "instead", label: t("views.instead", { count: data.instead.length }) }]}
     />
   ) : undefined;
+  const ownHost = site?.host ?? hostOfUrl(data?.url ?? "");
   const questionHref = (prompt: string) => `${generativeQuestionPath(siteId, prompt)}${sharedSiteQuery(params).replace(/^\?/, "&")}`;
 
   if (!asked || data === null) {
@@ -196,7 +198,17 @@ export default function GenerativeYourPagePage() {
           footer={insteadPager.footer}
           sort={insteadSort}
           columns={[
-            { key: "page", header: t("instead.columns.page"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={row.url} className="text-[12px] text-info">{shortUrl(row.url)}</RecordLinkCell> },
+            {
+              key: "page",
+              header: t("instead.columns.page"),
+              sortable: true,
+              className: CUT_COLUMN.first,
+              // By its address since 16 December 2026, as every screen names a page: one of yours opens its own page
+              // here, another website's opens on that website.
+              cell: (row) => (row.whose === "YOURS"
+                ? <PageLinkCell href={`${generativeYourPagePath(siteId, pathOfUrl(row.url))}${sharedSiteQuery(params).replace(/^\?/, "&")}`} page={pageAddress(row.url, ownHost)} />
+                : <ExternalUrlCell url={row.url} label={shortUrl(row.url)} cut />),
+            },
             { key: "whose", header: t("instead.columns.whose"), sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span className="text-[13px] text-foreground">{row.whose === "YOURS" ? t("instead.yours") : row.host}</span> },
             { key: "times", header: <span title={t("instead.columns.timesHover")}>{t("instead.columns.times")}</span>, sortable: true, align: "right", className: "w-px whitespace-nowrap", cell: (row) => <span className="font-mono text-[12px]">{row.times}</span> },
           ]}

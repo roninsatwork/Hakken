@@ -45,7 +45,8 @@ export function routesFrom(flow: FlowAnswer, words: RouteWords) {
     const top = routes.filter((route) => route.from === box.id && !byId.get(route.to)?.isGroup).sort((left, right) => right.visits - left.visits)[0];
     return {
       heading: box.name,
-      detail: box.isGroup ? (notTicked(box) ? words.pagesNotTicked : words.otherPagesOf) : box.address,
+      // A page's heading is its address since 16 December 2026, so nothing under it says the address again.
+      detail: box.isGroup ? (notTicked(box) ? words.pagesNotTicked : words.otherPagesOf) : null,
       lines: [
         { value: fmt(said(box)), label: words.visits },
         ...(box.before !== null ? [{ value: fmt(box.before), label: words.visitsInBefore }] : []),

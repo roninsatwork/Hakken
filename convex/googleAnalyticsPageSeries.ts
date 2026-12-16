@@ -13,7 +13,7 @@ import { numberPages } from "./googleAnalyticsPageNumbers";
 import { coverageOf, withCoverage } from "./googleAnalyticsCoverage";
 import { shiftDay } from "./searchConsoleDays";
 import { trackedKeys } from "./searchConsoleTracking";
-import { HISTORY_REACH_DAYS, countryOfDayDevice, dayDevice, daysIn, historyFloors, homeOf, monthOfWeek, pointsBetween, trackedDayFloor, type Grain } from "./utils/analyticsHistory";
+import { HISTORY_REACH_DAYS, countryOfDayDevice, dayDevice, daysIn, grainEnd, historyFloors, homeOf, monthOfWeek, pointsBetween, trackedDayFloor, type Grain } from "./utils/analyticsHistory";
 import { normalisePage } from "./utils/pageClassification";
 import { monthStart, weekStart } from "./utils/searchConsolePacks";
 import { decodePages } from "./holdPageRefs";
@@ -143,7 +143,7 @@ const recordValidator = v.object({
  * and one no longer tracked or filled, by the 92 days' rule.
  */
 export const writePageSeries = internalMutation({
-  args: { connectionId: v.id("googleAnalyticsConnections"), property: v.string(), newest: v.string(), records: v.array(recordValidator) },
+  args: { connectionId: v.id("googleAnalyticsConnections"), property: v.string(), newest: v.string(), records: v.array(recordValidator), whole: v.optional(v.boolean()) },
   returns: v.null(),
   handler: async (ctx, args) => {
     const connection = await ctx.db.get(args.connectionId);
@@ -161,6 +161,8 @@ export const writePageSeries = internalMutation({
       const key = tracked.size > 0 ? trackedPageKey(addresses[at]) : null;
       // Another home country's records are never filled: kept by the 92 days' rule.
       const isTracked = key !== null && tracked.has(key) && filled.has(key) && countryOfDayDevice(record.device) === "";
+      // A month asked whole (`wholeMonthsDue`) never goes over a tracked page's days: they already add up to the month.
+      if (args.whole && isTracked) continue;
       const held = await ctx.db
         .query("googleAnalyticsPageSeries")
         .withIndex("by_hold_list_page_device", (q) => q.eq("companyWebsiteId", holdId).eq("list", record.list).eq("page", record.page).eq("device", record.device))
@@ -297,9 +299,9 @@ export async function askPageChannels(ctx: ActionCtx, session: Session, target: 
   return { ok: true as const, records: [...records.values()] };
 }
 
-async function writeRecords(ctx: ActionCtx, target: CollectTarget, connectionId: Doc<"googleAnalyticsConnections">["_id"], newest: string, records: ReadonlyArray<{ list: PageSeriesList; page: string; device: string; rows: ListRow[] }>) {
+async function writeRecords(ctx: ActionCtx, target: CollectTarget, connectionId: Doc<"googleAnalyticsConnections">["_id"], newest: string, records: ReadonlyArray<{ list: PageSeriesList; page: string; device: string; rows: ListRow[] }>, whole = false) {
   for (const batch of writeBatches(records.map((record) => ({ list: record.list, page: record.page, device: record.device, part: packList("series", record.rows, target.events)[0] })))) {
-    await ctx.runMutation(internal.googleAnalyticsPageSeries.writePageSeries, { connectionId, property: target.property!, newest, records: batch });
+    await ctx.runMutation(internal.googleAnalyticsPageSeries.writePageSeries, { connectionId, property: target.property!, newest, records: batch, ...(whole ? { whole } : {}) });
   }
 }
 
@@ -348,6 +350,13 @@ export async function collectPageDays(ctx: ActionCtx, session: Session, connecti
     }
   }
   await ctx.runMutation(internal.googleAnalyticsPageSeries.notePageChannelsFrom, { connectionId, property: target.property!, from: range.from, ...(country ? { country } : {}) });
+  // The months whose weeks have all rolled in since, asked whole (`wholeMonthsDue`): once a website's months are noted.
+  const reached = fillReachedOf(target, country ?? "", WHOLE_MONTHS_FILL);
+  if (reached !== null) {
+    const whole = await askWholeMonths(ctx, session, connectionId, target, newest, wholeMonthsDue(newest, reached), country);
+    if (!whole.ok) return whole;
+    rows += whole.rows;
+  }
   return { ok: true, rows, requests: session.requests };
 }
 
@@ -403,6 +412,56 @@ export function pageFillPieces(newest: string, units: number): Array<{ lead: Lea
     ...spans(floors.day, shiftDay(newest, 1), nextDay, units).map((span) => ({ lead: "date" as Lead, ...span })),
   ];
 }
+
+/** The place of each page's months asked whole (`wholeMonthsDue`) among the fills' places: the last day of the last one. */
+export const WHOLE_MONTHS_FILL = "wholeMonths";
+
+/**
+ * Each page's months asked of Google again as calendar months once every week that starts in them has rolled in (Anthony,
+ * 16 December 2026: "Fix them"). A week rolls into the month it starts in (`monthOfWeek`), so a month made of weeks
+ * misses its first days when it starts mid-week and holds the next month's first days when it ends mid-week: on
+ * one website Google Analytics' November 2025 was 3 to 30 November, set against all of November 2026 on Insights →
+ * Pages. A month asked whole takes the place of what its weeks made (`heldLessFresh`). The months after `reached`, the
+ * last day of the last month asked whole, to the last that ends before the year's weeks begin: one on a night a month.
+ */
+export function wholeMonthsDue(newest: string, reached: string): Array<{ lead: Lead; from: string; to: string }> {
+  const floors = historyFloors(newest);
+  const due: Array<{ lead: Lead; from: string; to: string }> = [];
+  const after = monthStart(shiftDay(reached, 1));
+  for (let month = after > floors.month ? after : floors.month; ; month = nextMonth(month)) {
+    const end = shiftDay(nextMonth(month), -1);
+    if (end >= floors.week) break;
+    due.push({ lead: "yearMonth", from: month, to: end });
+  }
+  return due;
+}
+
+/**
+ * Each page's due months asked whole, both lists and each by channel, as the fill asks its months; each month noted once
+ * written, so a step stopped part-way starts after it. `whole`: never over a tracked page's days (`writePageSeries`).
+ */
+export async function askWholeMonths(ctx: ActionCtx, session: Session, connectionId: Doc<"googleAnalyticsConnections">["_id"], target: CollectTarget, newest: string, due: ReadonlyArray<{ lead: Lead; from: string; to: string }>, country?: string): Promise<StepResult> {
+  let rows = 0;
+  for (const month of due) {
+    for (const list of SERIES_LISTS) {
+      const asked = await askPages(ctx, session, target, list, month.lead, month, country);
+      if (!asked.ok) return failed(session, asked);
+      rows += asked.records.reduce((sum, record) => sum + record.rows.length, 0);
+      await writeRecords(ctx, target, connectionId, newest, asked.records, true);
+    }
+    for (const list of CHANNEL_SERIES_LISTS) {
+      const asked = await askPageChannels(ctx, session, target, list, month.lead, month, country);
+      if (!asked.ok) return failed(session, asked);
+      rows += asked.records.reduce((sum, record) => sum + record.rows.length, 0);
+      await writeRecords(ctx, target, connectionId, newest, asked.records, true);
+    }
+    await ctx.runMutation(internal.googleAnalyticsFillAfter.noteFillReached, { connectionId, property: target.property!, country: country ?? "", fill: WHOLE_MONTHS_FILL, to: month.to });
+  }
+  return { ok: true, rows, requests: session.requests };
+}
+
+/** Asks of Google a month asked whole takes: both lists and each by channel. */
+export const WHOLE_MONTH_ASKS = SERIES_LISTS.length + CHANNEL_SERIES_LISTS.length;
 
 /**
  * Pages viewed in a quarter, as the website's own lists hold them (BR5): last quarter's or this quarter's, the more —
@@ -495,6 +554,8 @@ export async function fillPageHistoryStep(ctx: ActionCtx, args: PageFillArgs): P
     await step.piece(`each page${args.channelsOnly ? " by channel" : ""}, to ${piece.to}`, args);
   }
   const held = { connectionId: args.connectionId, property: target.property, from: floors.month, ...(args.country ? { country: args.country } : {}) };
+  // Its months are whole up to the one its weeks begin in, which the nightly asks whole once its weeks have rolled in.
+  if (!args.channelsOnly) await ctx.runMutation(internal.googleAnalyticsFillAfter.noteFillReached, { connectionId: args.connectionId, property: target.property, country, fill: WHOLE_MONTHS_FILL, to: shiftDay(monthStart(floors.week), -1) });
   if (!args.channelsOnly) await ctx.runMutation(internal.googleAnalyticsPageSeries.notePagesHeld, held);
   await ctx.runMutation(internal.googleAnalyticsPageSeries.notePageChannelsFrom, { ...held, filled: true });
   return await step.done({ ok: true, pieces: pieces.length, rows, requests: opened.session.requests });
@@ -562,15 +623,34 @@ export const dropOldPageSeries = internalMutation({
  * that number, and the first number keeps the days it held. Both were added, so a recount that wrote 14 September to
  * 14 November under the newer number counted those days twice on /ai-agency/'s chart (55 visits in November, where
  * Google Analytics says 35). Every row of the record begun last counts; an older record's rows count only for days
- * before it begins. `dayOf` gives a row's day.
+ * before it begins, and only where no newer record holds the same dates.
+ *
+ * A record begins at its first day or week: a month asked whole (`wholeMonthsDue`, 16 December 2026) is written under
+ * the number Google's rows name now, long before that number's days begin. Counted from that month, the newer number
+ * cut the first's weeks from December 2025 to September 2026, and /ai-agency/ read no visits for nine months. A month
+ * both numbers hold counts once, the newer's. `pointOfRow` gives a row's point: its grain and first day.
  */
-export function onceEachDay(records: ReadonlyArray<readonly ListRow[]>, dayOf: (row: ListRow) => string): ListRow[] {
-  const begins = (rows: readonly ListRow[]) => rows.reduce((first, row) => (dayOf(row) < first ? dayOf(row) : first), "9999-12-31");
+export function onceEachDay(records: ReadonlyArray<readonly ListRow[]>, pointOfRow: (row: ListRow) => { grain: Grain; start: string }): ListRow[] {
+  const begins = (rows: readonly ListRow[]) => {
+    const finer = rows.map(pointOfRow).filter((point) => point.grain !== "month");
+    return (finer.length > 0 ? finer : rows.map(pointOfRow)).reduce((first, point) => (point.start < first ? point.start : first), "9999-12-31");
+  };
   const ordered = records.filter((rows) => rows.length > 0).map((rows) => ({ rows, from: begins(rows) })).sort((a, b) => b.from.localeCompare(a.from));
   const out: ListRow[] = [];
   let cut = "9999-12-31";
+  // Every day a newer record holds, a week or month as each of its days.
+  const held = new Set<string>();
+  const daysOf = (point: { grain: Grain; start: string }) => {
+    const days = [point.start];
+    for (let day = point.start, end = grainEnd(point.grain, point.start); day < end; days.push(day)) day = shiftDay(day, 1);
+    return days;
+  };
   for (const record of ordered) {
-    for (const row of record.rows) if (dayOf(row) < cut) out.push(row);
+    for (const row of record.rows) {
+      const point = pointOfRow(row);
+      if (point.start < cut && !daysOf(point).some((day) => held.has(day))) out.push(row);
+    }
+    for (const row of record.rows) for (const day of daysOf(pointOfRow(row))) held.add(day);
     if (record.from < cut) cut = record.from;
   }
   return out;
@@ -617,7 +697,7 @@ export async function readPageSeries(ctx: Reader, connection: Doc<"googleAnalyti
       .first();
     records.push(record ? unpackPart(record as PackedPart) : []);
   }
-  const held = onceEachDay(records, (row) => pointOf(row.key).start);
+  const held = onceEachDay(records, (row) => pointOf(row.key));
   const points = pointsBetween(from, to, newest, daysFrom).map((point) => ({ ...point, row: blank(point.start) }));
   for (const row of held) {
     const day = pointOf(row.key).start;
@@ -849,6 +929,7 @@ export const writeTrackedSpan = internalMutation({
     const now = Date.now();
     const rolled = new Set<string>();
     const dayOf = (row: ListRow) => pointOf(splitChannelKey(row.key).channel).start;
+    const pointOfRow = (row: ListRow) => pointOf(splitChannelKey(row.key).channel);
     for (const group of args.groups) {
       const keys = (await decodePages(ctx, holdId, group.refs)).map(trackedPageKey).filter((key) => tracked.has(key));
       const held: Array<Doc<"googleAnalyticsPageSeries">> = [];
@@ -867,9 +948,9 @@ export const writeTrackedSpan = internalMutation({
         const kept = onceEachDay(group.refs.map((ref) => {
           const record = theirs.find((one) => one.page === ref);
           return record ? unpackPart(record as PackedPart) : [];
-        }), dayOf).filter((row) => dayOf(row) < args.from || dayOf(row) > args.to);
+        }), pointOfRow).filter((row) => dayOf(row) < args.from || dayOf(row) > args.to);
         const sent = group.records.filter((record) => record.device === device);
-        const fresh = onceEachDay(group.refs.map((ref) => sent.filter((record) => record.page === ref).flatMap((record) => unpackPart(record.part as PackedPart))), dayOf);
+        const fresh = onceEachDay(group.refs.map((ref) => sent.filter((record) => record.page === ref).flatMap((record) => unpackPart(record.part as PackedPart))), pointOfRow);
         const events = [...new Set([...theirs.flatMap((record) => record.events), ...sent.flatMap((record) => record.part.events)])];
         const { rows, part, tracked: keptTracked } = keptRecord([...kept, ...fresh], events, args.newest, keys.length > 0);
         if (keys.length > 0 && !keptTracked) for (const key of keys) rolled.add(key);

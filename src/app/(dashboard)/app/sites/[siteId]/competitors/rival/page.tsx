@@ -8,7 +8,7 @@ import { useTranslations } from "next-intl";
 import { Swords } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { generativeYourPagesPath } from "@/convex/utils/generativeSearchPaths";
+import { generativeYourPagePath } from "@/convex/utils/generativeSearchPaths";
 import { ukDay } from "@/convex/utils/calendarPeriods";
 import type { AiEngine } from "@/convex/seoAiEngines";
 import { Change } from "@/src/ui/components/screens/Change";
@@ -21,7 +21,7 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
-import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../../_components/SiteCells";
 import { formatDay, formatNumber } from "../../../_components/siteFormat";
 import { heldIcon } from "../../../_components/siteGroups";
 import { SiteMark } from "../../../_components/SiteMark";
@@ -215,7 +215,7 @@ export default function SiteRivalPage() {
         <DataTable
           rows={cited.pager.pageRows}
           rowKey={(row) => row.url}
-          onRowClick={() => { if (hold) router.push(generativeYourPagesPath(hold.siteId)); }}
+          onRowClick={(row) => { if (hold) router.push(generativeYourPagePath(hold.siteId, row.page)); }}
           search={{ ...cited.search, placeholder: t("pages.search") }}
           filters={
             <>
@@ -228,7 +228,18 @@ export default function SiteRivalPage() {
           footer={cited.pager.footer}
           sort={cited.sort}
           columns={[
-            { key: "page", header: t("pages.columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <span className="block truncate text-[13px] text-info" title={row.url}>{row.page}</span> },
+            // By its address on its own website since 16 December 2026, as every screen names a page, opening the page's own
+            // screen in Generative Search. The path alone: the header names the website, and the answers are counted by
+            // path, so a "?utm_source=…" never shows.
+            {
+              key: "page",
+              header: t("pages.columns.page"),
+              sortable: true,
+              className: `${CUT_COLUMN.first} min-w-[160px]`,
+              cell: (row) => hold
+                ? <PageLinkCell href={generativeYourPagePath(hold.siteId, row.page)} page={row.page} />
+                : <span className="block truncate text-[12px] text-secondary">{row.page || "/"}</span>,
+            },
             { key: "prompt", header: t("pages.columns.prompt"), className: `${CUT_COLUMN.second} min-w-[160px]`, cell: (row) => <span className="block truncate text-[12px] text-secondary" title={row.prompts.join(" · ")}>{row.prompts[0] ?? "–"}</span> },
             { key: "platforms", header: <span className="whitespace-nowrap" title={t("pages.columns.platformsHint")}>{t("pages.columns.platforms")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary" title={row.engines.map(engineLabel).join(", ")}>{row.engines.length}</span> },
             { key: "times", header: <span className="whitespace-nowrap" title={t("pages.columns.citationsHint")}>{t("pages.columns.citations")}</span>, align: "right", sortable: true, cell: (row) => number(row.times, true) },

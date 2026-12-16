@@ -15,7 +15,7 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar, type TableNoun } from "@/src/ui/components/screens/TableBar";
-import { CUT_COLUMN } from "../../../../sites/_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell } from "../../../../sites/_components/SiteCells";
 import { ListDownload } from "../../../../sites/_components/SiteDownloads";
 import { SiteViewSwitch } from "../../../../sites/_components/SiteViewSwitch";
 import { formatNumber } from "../../../../sites/_components/siteFormat";
@@ -46,12 +46,15 @@ const BARS = 10;
 const NOUNS: Record<Showing, TableNoun> = { linkUrl: "links", fileName: "files", searchTerm: "searches", percentScrolled: "depths", videoTitle: "videos", pages: "pages" };
 
 const SORTS: SiteSortColumns<AboutRow, "name" | "times" | "people" | "change"> = {
-  name: { value: (row) => row.title ?? row.label, first: "asc" },
+  name: { value: (row) => row.label, first: "asc" },
   times: { value: (row) => row.times, first: "desc" },
   people: { value: (row) => row.people, first: "desc" },
   change: { value: (row) => row.change, first: "desc" },
 };
-const nameOfRow = (row: AboutRow) => row.title ?? row.label;
+const nameOfRow = (row: AboutRow) => row.label;
+/** Its pages sort by their addresses since 16 December 2026, as every screen names a page. */
+const PAGE_SORTS: typeof SORTS = { ...SORTS, name: { value: (row) => pathOf(row.label), first: "asc" } };
+const pageNameOfRow = (row: AboutRow) => pathOf(row.label);
 
 /**
  * An event's own screen (GA30; §18.2 board 23): What Hakken sees, its times,
@@ -106,11 +109,12 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const [search, setSearch, term] = useSiteSearch();
   const currency = status.connection?.currency ?? null;
   // The rest past its 20 biggest is one row (ga-stored-figures-plan.md SF14).
-  const labelOf = (row: AboutRow) => (row.key === OTHER_ROWS ? t("theRest") : showing === "percentScrolled" ? t("scrolled", { percent: row.label }) : row.title ?? (showing === "pages" ? pathOf(row.label) : row.label));
+  // A page by its address since 16 December 2026, as every screen names a page; a search still finds it by its title.
+  const labelOf = (row: AboutRow) => (row.key === OTHER_ROWS ? t("theRest") : showing === "percentScrolled" ? t("scrolled", { percent: row.label }) : showing === "pages" ? pathOf(row.label) : row.label);
   const rows: AboutRow[] | undefined = answer ? (showing === "pages" ? answer.pages : answer.about) : undefined;
   const matches = wordStartMatcher(term.toLowerCase());
-  const matching = rows?.filter((row) => !matches || matches(labelOf(row)) || matches(row.label));
-  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "times", name: nameOfRow });
+  const matching = rows?.filter((row) => !matches || matches(labelOf(row), row.label, row.title));
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, showing === "pages" ? PAGE_SORTS : SORTS, { opening: "times", name: showing === "pages" ? pageNameOfRow : nameOfRow });
   const pager = useSitePager(sorted, { isLoading: rows === undefined });
   const periodName = tf(`periods.${periodWord(period)}`);
   const bar = [periodName, tf(`devices.${device}`).toLowerCase()].join(" · ");
@@ -223,7 +227,8 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
               : showing === "pages"
               ? <PageLink address={row.label} href={row.key.startsWith("~") ? pageHref(row.key) : null} title={row.title} />
               : showing === "linkUrl" && /^https?:\/\//.test(row.key)
-                ? <a href={row.key} target="_blank" rel="noopener noreferrer" title={row.key} className="block truncate text-[13px] text-info hover:underline">{row.label}</a>
+                // The page a link went to, by its address on its own website ("example.com/page/"), as every screen names a page since 16 December 2026.
+                ? <ExternalUrlCell url={row.key} label={row.label} cut />
                 : <span className="block truncate text-[13px] text-foreground" title={labelOf(row)}>{labelOf(row)}</span>,
           },
           { key: "times", header: tl("columns.times"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.times)}</span> },

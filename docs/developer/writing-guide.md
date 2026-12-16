@@ -121,6 +121,14 @@ And always:
   `messages/en.json` before you write. Don't invent a menu name or a hint.
 - **Promise nothing the screen or the board can't do.** If a row opens
   nothing on a board, don't say "click a service to see its pages".
+- **A chart over time says its dates in its hint, and nothing more.**
+  Search Console → Performance's "Clicks each day" says "November and
+  October, lined up by date." (`searchConsole.performance.days.hintAgainst`).
+  Never read the chart's figures or their change out in its hint: each
+  point's figure is its hover, and what changed is the eye's to say. Why a
+  point has no figure goes in that point's hover. Anthony, 16 December 2026,
+  of a month chart whose hint said "November 2026 had 20,777 impressions, up
+  100% on 10,389 in November 2025": "this ... text is not what we do".
 - **Say a thing once on a screen.** One line under the boxes, not the same
   note in every chart's hint.
 - **Use the name the app already has.** Classification, never "kind of page".

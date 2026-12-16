@@ -67,7 +67,11 @@ export function useBingHref(siteId: string): (segment: string, extra?: Record<st
   const params = useSearchParams();
   return (segment, extra) => {
     const query = new URLSearchParams(bingQuery(params).replace(/^\?/, ""));
-    for (const [key, value] of Object.entries(extra ?? {})) query.set(key, value);
+    // An empty value drops the key: a page opened by its address leaves the keyword's reference behind (16 December 2026).
+    for (const [key, value] of Object.entries(extra ?? {})) {
+      if (value) query.set(key, value);
+      else query.delete(key);
+    }
     const text = query.toString();
     return `/app/bing-webmaster/${siteId}${segment ? `/${segment}` : ""}${text ? `?${text}` : ""}`;
   };

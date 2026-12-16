@@ -61,25 +61,30 @@ const DETAIL = {
   checkedDay: "2026-12-14",
   span: { from: "2026-11-01", to: "2026-11-30" },
   newest: "2026-12-14",
-  figures: { ...figures, cited: 2, engines: ["chatgpt", "perplexity"] },
+  // Cited by AI counts each question once: the two questions whose three answers the table lists.
+  figures: { ...figures, cited: 2 },
   then: null as null | Record<string, unknown>,
   analyticsPage: "~1",
   stuck: [
     { kind: "rage", count: 8, share: 1.2, siteShare: 0.8 },
     { kind: "back", count: 118, share: 18, siteShare: 22 },
   ],
+  // A row is each assistant's newest answer to each question: five answers cited the page, three are listed.
   citations: {
-    questions: 4,
+    questions: 2,
     answers: 40,
+    cited: 5,
     rows: [
       { question: "Which agencies build iPhone and Android apps?", engine: "perplexity", day: "2026-11-27", position: 1, pullId: "pull_2" },
       { question: "Who are the best mobile app developers in the UK?", engine: "chatgpt", day: "2026-11-24", position: 3, pullId: "pull_1" },
+      { question: "Who are the best mobile app developers in the UK?", engine: "perplexity", day: "2026-11-20", position: 4, pullId: "pull_3" },
     ],
   },
   sections: ALL_ON,
 };
 const THEN = {
-  before: { ...figures, clicks: 368, conversions: 12, scrolled: 44, cited: null, span: { from: "2026-10-01", to: "2026-10-31" } },
+  // One question cited it in October, against two in November.
+  before: { ...figures, clicks: 368, conversions: 12, scrolled: 44, cited: 1, span: { from: "2026-10-01", to: "2026-10-31" } },
   // Last year's clicks, every country's, and this year's on the same measure: 500 against 400.
   year: { ...figures, clicks: 400, clicksNow: 500, conversions: 12, scrolled: null, siteScrolled: null, cited: null, span: { from: "2025-11-01", to: "2025-11-30" } },
 };
@@ -90,6 +95,24 @@ const DAYS = {
   searchFrom: null,
   yearMissing: null,
   analyticsCoarse: false,
+};
+/**
+ * The page's last 16 whole months: Search Console has no clicks for August 2025, which Google doesn't hold all of, and
+ * November 2026 has 385 against 296 in November 2025.
+ */
+const MONTH_LIST = ["2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11"];
+const MONTHS = {
+  now: "2026-11",
+  year: "2025-11",
+  months: MONTH_LIST.map((month, at) => ({
+    month,
+    clicks: at === 0 ? null : month === "2026-11" ? 385 : month === "2025-11" ? 296 : 250 + at * 5,
+    impressions: at === 0 ? null : 9_000 + at * 100,
+    visits: 400 + at * 10,
+    conversions: month === "2026-11" ? 31 : 20,
+    searchMissing: at === 0 ? "tooOld" : null,
+    analyticsMissing: null,
+  })),
 };
 const KEYWORDS = { span: { from: "2026-11-01", to: "2026-11-30" }, rows: [{ keyword: "mobile app developers", clicks: 96, impressions: 1840, position: 5.2 }, { keyword: "app developers uk", clicks: 61, impressions: 1320, position: 6.8 }], cut: null };
 
@@ -121,6 +144,7 @@ function answer(list: unknown = LIST, detail: unknown = DETAIL) {
 const actions: Record<string, () => Promise<unknown>> = {
   "insightsPages:pagesDays": async () => DAYS,
   "insightsPages:pageKeywords": async () => KEYWORDS,
+  "insightsPageMonths:pageMonths": async () => MONTHS,
 };
 const idle = () => new Promise(() => undefined);
 function at(path: string, search = "") {
@@ -193,14 +217,19 @@ describe("Pages, as the Tracked board", () => {
 describe("A page's own page, as the Page board", () => {
   const atPage = (search = "") => at("/app/insights/site_1/pages/page", `key=%2Fmobile-app-developers${search}`);
 
-  it("reads as the board: four boxes, the chart, a part for each section and the keywords", async () => {
+  it("reads as the board: four boxes, the months, the chart, a part for each section and the keywords", async () => {
     atPage();
     const { container } = render(<PagePage />);
     await screen.findByText("mobile app developers");
-    await expectApprovedLook(container, PLAN, "Page", "Insights → Pages → a page");
+    await screen.findByText("Clicks each month");
+    // The board Anthony approved on 16 December 2026 ("this is good lets build this"): the months straight under the boxes.
+    await expectApprovedLook(container, "insights-page-month-against-last-year", "Months", "Insights → Pages → a page");
     expect(screen.getByText("“Mobile App Developers UK”, a page on ronins.example.")).toBeInTheDocument();
     expect(screen.getByText("Checked with Google on 14 December 2026")).toBeInTheDocument();
     expect(screen.getByText("From 9,860 impressions")).toBeInTheDocument();
+    // Each question counts once in its box, and the line under it says how many of their answers cited the page.
+    // Three answers, to two questions: the box's 2 is the questions (16 December 2026).
+    expect(screen.getByText("In 5 of 40 answers to 2 questions")).toBeInTheDocument();
     // Each box jumps to the part behind its number, on this page.
     expect(screen.getByRole("link", { name: /^Clicks →/ }).getAttribute("href")).toMatch(/\?key=%2Fmobile-app-developers#keywords$/);
     expect(screen.getByRole("link", { name: /^Conversions →/ }).getAttribute("href")).toMatch(/#analytics$/);
@@ -216,15 +245,15 @@ describe("A page's own page, as the Page board", () => {
     expect(asked.find((one) => one.name.endsWith("googleAnalyticsPageChannels:analyticsPageChannelExplorer"))?.args).toMatchObject({ siteId: SITE, page: "~1", period: "lastMonth" });
   });
 
-  it("lists every time AI cited the page, each row opening to the answer, its pages opening here", async () => {
+  it("lists each assistant's newest answer that cited the page, each row opening to the answer, its pages opening here", async () => {
     atPage();
     render(<PagePage />);
     await screen.findByText("mobile app developers");
-    expect(screen.getByText("Every time AI cited this page")).toBeInTheDocument();
-    expect(screen.getByText("4 of your tracked questions cited this page in November. AI answered them 40 times. 2 of those answers cited this page.")).toBeInTheDocument();
+    expect(screen.getByText("AI answers that cited this page")).toBeInTheDocument();
+    expect(screen.getByText("2 of your tracked questions cited this page in November. AI answered them 40 times. 5 of those answers cited this page. The table shows only the newest of those answers from each assistant to each question.")).toBeInTheDocument();
     // Newest first, every row closed.
     const questions = screen.getAllByText(/^(Which agencies|Who are the best)/).map((cell) => cell.textContent);
-    expect(questions).toEqual(["Which agencies build iPhone and Android apps?", "Who are the best mobile app developers in the UK?"]);
+    expect(questions).toEqual(["Which agencies build iPhone and Android apps?", "Who are the best mobile app developers in the UK?", "Who are the best mobile app developers in the UK?"]);
     expect(screen.queryByText("Ronins")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Read ChatGPT's answer on 24 November" }));
     expect(await screen.findByText("Recommended you")).toBeInTheDocument();
@@ -238,7 +267,8 @@ describe("A page's own page, as the Page board", () => {
     render(<PagePage />);
     await screen.findByText("mobile app developers");
     // The answers table is first: its order is its own, so the keywords keep theirs.
-    fireEvent.click(screen.getAllByRole("button", { name: "Position" })[0]!);
+    // Where the page came in the answer's list of sources: a source, never a Google position (16 December 2026).
+    fireEvent.click(screen.getAllByRole("button", { name: "Source" })[0]!);
     expect(nav.replace).toHaveBeenLastCalledWith(expect.stringContaining("answers.sort=position"));
     expect(nav.replace.mock.lastCall?.[0]).not.toMatch(/[?&]sort=/);
   });
@@ -252,48 +282,112 @@ describe("A page's own page, as the Page board", () => {
     expect(screen.queryByText("16 Sept – 15 Dec")).toBeNull();
   });
 
-  it("stays up while Compare with loads, keeping what Show has ticked", async () => {
+  it("stays up while the dates change, keeping what Show has ticked", async () => {
     atPage();
     const { rerender } = render(<PagePage />);
     await screen.findByText("mobile app developers");
+    await screen.findByText("Clicks each month");
     fireEvent.click(screen.getByRole("button", { name: /^Show/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Impressions" }));
     expect(await screen.findByText("Clicks, impressions and visits each day")).toBeInTheDocument();
     beforeLoading = true;
-    atPage("&compare=before");
+    atPage("&period=lastWeek");
     rerender(<PagePage />);
-    expect(asked.filter((one) => one.name.endsWith("insightsPages:pageDetail")).at(-1)?.args).toMatchObject({ against: "before" });
+    expect(asked.filter((one) => one.name.endsWith("insightsPages:pageDetail")).at(-1)?.args).toMatchObject({ period: "lastWeek", against: "before" });
     expect(screen.getByText("Clicks, impressions and visits each day")).toBeInTheDocument();
-    expect(screen.getByText("mobile app developers")).toBeInTheDocument();
+    // The boxes keep the last dates' figures, dimmed, while the new ones come.
+    expect(screen.getByText("From 9,860 impressions").closest("[data-updating]")).toHaveAttribute("aria-busy", "true");
   });
 
-  it("has its boxes follow Compare with", async () => {
-    // The same dates last year (Anthony, 15 December 2026: "if a chart has a comparison it needs the same period last
-    // year"). Search Console keeps last year's clicks for every country only, so the Clicks box sets this year's every
-    // country's against them and says so.
-    atPage("&compare=year");
-    const { unmount } = render(<PagePage />);
+  it("sets the last whole month against the same month a year back in its bars, and no day chart has Compare with", async () => {
+    // Anthony, 16 December 2026: "we should remove the compare figures off these charts i think if we are doing the
+    // vertical bar charts thing", then of the drawing "this is good lets build this".
+    atPage("&period=lastWeek");
+    const { container } = render(<PagePage />);
     await screen.findByText("mobile app developers");
-    expect(asked.filter((one) => one.name.endsWith("insightsPages:pageDetail")).at(-1)?.args).toMatchObject({ against: "year" });
-    expect(await screen.findByText("▲ 25% on November 2025 in every country")).toBeInTheDocument();
-    unmount();
-    atPage("&compare=before");
-    render(<PagePage />);
-    expect(await screen.findByText("▲ 12% on October")).toBeInTheDocument();
-    expect(screen.getByText("▲ 2 points higher than October")).toBeInTheDocument();
+    // Whatever the dates, the bars end on the last whole month.
+    expect(await screen.findByText("Clicks each month")).toBeInTheDocument();
+    // The hint says the months and which two are in colour, as Search Console's Performance chart says its dates
+    // (Anthony, 16 December 2026, of a hint that read out the figures: "this ... text is not what we do"). Figures are
+    // each bar's hover.
+    expect(screen.getByText("August 2025 to November 2026. The bars in colour are November 2026 and November 2025.")).toBeInTheDocument();
+    expect(container.querySelector("#months")?.textContent).not.toMatch(/%/);
+    // Show offers each figure the sections switched on keep, one at a time.
+    // The months' Show comes first on the page.
+    fireEvent.change(screen.getAllByRole("combobox", { name: "Show" })[0]!, { target: { value: "visits" } });
+    expect(await screen.findByText("Visits each month")).toBeInTheDocument();
+    expect(screen.getByText("August 2025 to November 2026. The bars in colour are November 2026 and November 2025.")).toBeInTheDocument();
+    // Neither day chart offers Compare with, and the boxes say what each number means.
+    expect(container.querySelector('[data-part-label="Compare with"]')).toBeNull();
+    expect(screen.getByText("From 9,860 impressions")).toBeInTheDocument();
+    expect(screen.queryByText(/ on October| on November 2025/)).toBeNull();
+    // The months are read once, for the page, and the boxes still read the period before for the eye.
+    expect(asked.filter((one) => one.name.endsWith("insightsPages:pageDetail")).every((one) => one.args.against === "before")).toBe(true);
   });
 
-  it("keeps naming the shown figures' own comparison while the next one loads", async () => {
-    // Last year's figures stayed up under the new choice's words, as "on October", until the period before's came in.
-    atPage("&compare=year");
-    const { rerender } = render(<PagePage />);
-    expect(await screen.findByText("▲ 25% on November 2025 in every country")).toBeInTheDocument();
-    beforeLoading = true;
-    atPage("&compare=before");
-    rerender(<PagePage />);
-    // Dimmed meanwhile, so they don't look current (tried on this page first, 15 December 2026).
-    expect(screen.getByText("▲ 25% on November 2025 in every country").closest("[data-updating]")).toHaveAttribute("aria-busy", "true");
-    expect(screen.queryByText(/on October/)).toBeNull();
+  it("says when Search Console hasn't kept the page's months yet, and opens on visits till it has", async () => {
+    const empty = { ...MONTHS, months: MONTHS.months.map((month) => ({ ...month, clicks: null, impressions: null, searchMissing: "notKept" })) };
+    actions["insightsPageMonths:pageMonths"] = async () => empty;
+    try {
+      atPage();
+      render(<PagePage />);
+      await screen.findByText("mobile app developers");
+      // With no clicks kept, the bars open on the first figure that has some.
+      expect(await screen.findByText("Visits each month")).toBeInTheDocument();
+      fireEvent.change(screen.getAllByRole("combobox", { name: "Show" })[0]!, { target: { value: "clicks" } });
+      // With no bar to draw, the chart says why in its place.
+      expect(await screen.findByText("Search Console's figures from August 2025 to November 2026 aren't in yet. They come in overnight.")).toBeInTheDocument();
+    } finally {
+      actions["insightsPageMonths:pageMonths"] = async () => MONTHS;
+    }
+  });
+
+  it("names only the months when Google Analytics hasn't got all of the last month yet", async () => {
+    const short = { ...MONTHS, months: MONTHS.months.map((month) => (month.month >= "2026-10" ? { ...month, visits: null, conversions: null, analyticsMissing: "notIn" } : month)) };
+    actions["insightsPageMonths:pageMonths"] = async () => short;
+    try {
+      atPage();
+      render(<PagePage />);
+      await screen.findByText("mobile app developers");
+      fireEvent.change(screen.getAllByRole("combobox", { name: "Show" })[0]!, { target: { value: "visits" } });
+      // No bar for the last month: only last year's is in colour, and why the last month has none is its hover.
+      expect(await screen.findByText("August 2025 to November 2026. The bar in colour is November 2025. There's no bar for November 2026.")).toBeInTheDocument();
+    } finally {
+      actions["insightsPageMonths:pageMonths"] = async () => MONTHS;
+    }
+  });
+
+  it("says when the months didn't load, and holds their place while they load", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    actions["insightsPageMonths:pageMonths"] = () => new Promise((resolve) => { finish = resolve; });
+    try {
+      atPage();
+      const { container } = render(<PagePage />);
+      await screen.findByText("mobile app developers");
+      expect(container.querySelector("#months [aria-busy='true']")).not.toBeNull();
+      finish(MONTHS);
+      expect(await screen.findByText("Clicks each month")).toBeInTheDocument();
+    } finally {
+      actions["insightsPageMonths:pageMonths"] = async () => MONTHS;
+    }
+    actions["insightsPageMonths:pageMonths"] = async () => { throw new Error("down"); };
+    try {
+      atPage();
+      render(<PagePage />);
+      await screen.findAllByText("mobile app developers");
+      expect(await screen.findByText("This didn't load. Try again in a moment.")).toBeInTheDocument();
+    } finally {
+      actions["insightsPageMonths:pageMonths"] = async () => MONTHS;
+    }
+  });
+
+  it("offers only Search Console's figures in the bars with Google Analytics switched off", async () => {
+    answer(LIST, { ...DETAIL, sections: { ...ALL_ON, analytics: false } });
+    atPage();
+    const { container } = render(<PagePage />);
+    expect(await screen.findByText("Clicks each month")).toBeInTheDocument();
+    const show = container.querySelector("#months select") as HTMLSelectElement;
+    expect([...show.options].map((option) => option.value)).toEqual(["clicks", "impressions"]);
   });
 
   it("leaves out the box and the part of a section switched off", async () => {
@@ -329,7 +423,7 @@ describe("A page's own page, as the Page board", () => {
     await waitFor(() => expect(askSees).toHaveBeenCalled());
     const ask = (askSees.mock.calls[0] as unknown as [{ screen: string; data: Record<string, unknown>; links: Array<{ href: string }> }])[0];
     expect(ask.screen).toBe("insights.page");
-    expect(ask.data).toMatchObject({ page: "/mobile-app-developers/" });
+    expect(ask.data).toMatchObject({ page: "/mobile-app-developers/", months: { month: "November 2026", yearBack: "November 2025", figures: { clicks: { now: 385, before: 296 } } } });
     for (const link of ask.links) expect(link.href).toMatch(/^\/app\/insights\//);
   });
 

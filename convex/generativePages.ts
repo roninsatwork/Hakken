@@ -4,7 +4,7 @@ import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { listHold, myRivals, requireMySite, type SiteReader } from "./siteAccess";
 import { AI_ENGINES, aiEngineValidator, answerPlace, type AiEngine } from "./seoAiEngines";
-import { bucketOf, citedPagesOf, QUESTIONS_FOR_CITED_PAGES, stepValidator, type Step } from "./siteFigures";
+import { askedQuestions, bucketOf, citedPagesOf, QUESTIONS_FOR_CITED_PAGES, stepValidator, type Step } from "./siteFigures";
 import { readNotCitedPages } from "./siteAiApps";
 import { readAiPageDetail } from "./siteAiPageDetail";
 import { citedSourcesOf } from "./siteAnswers";
@@ -20,6 +20,7 @@ import { citedSees } from "./utils/sees/aiAnswers";
  */
 
 type Reader = SiteReader;
+type Site = Awaited<ReturnType<typeof requireMySite>>;
 
 /** The most pages drawn on Your pages' chart at once. */
 export const MOST_TICKED_PAGES = 10;
@@ -173,13 +174,31 @@ export async function readGenerativeLinks(ctx: Reader, args: { siteId: Id<"compa
   return { engines, steps, you, rivals: rivalLinks, links };
 }
 
-/** Where a page's links come from: each question and assistant that ever linked to it (`siteCitedPages`). */
-async function pairsOf(ctx: Reader, websiteId: Id<"websites">, path: string) {
+/**
+ * Where a page's links come from: each of the company's own questions, and each assistant it asks it of, that ever
+ * linked to the page (`siteCitedPages`). The answers are shared, so a question another company tracks about the same
+ * website is never this company's to see or count (D17). Its questions are the ones Your pages counts the page's links
+ * from (`askedQuestions`, read through its hold as `holdLists.ts` requires), and only they are read, so another
+ * company's never use up the rows read for a page. Until 16 December 2026 this kept every question that ever linked
+ * to the page, whoever tracked it, and a page's screen listed their words (Anthony: "We need to fix this").
+ */
+async function pairsOf(ctx: Reader, site: Site, path: string) {
+  const asked = await askedQuestions(ctx, listHold(site), site.place, QUESTIONS_FOR_CITED_PAGES);
+  if (asked.length === 0) return [];
+  const wanted = new Set(asked.map((pair) => `${pair.engine} ${pair.locationCode} ${pair.prompt}`));
+  const prompts = [...new Set(asked.map((pair) => pair.prompt))];
   const forms = [path, path === "/" ? "" : path.replace(/\/$/, ""), `${path.replace(/\/$/, "")}/`];
   const seen = new Map<string, { prompt: string; engine: AiEngine; locationCode: number }>();
   for (const form of [...new Set(forms)]) {
-    const rows = await ctx.db.query("siteCitedPages").withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", form)).take(PAIRS_A_PAGE);
-    for (const row of rows) seen.set(`${row.engine} ${row.locationCode} ${row.prompt}`, { prompt: row.prompt, engine: row.engine, locationCode: row.locationCode });
+    const rows = await ctx.db
+      .query("siteCitedPages")
+      .withIndex("by_site_page", (q) => q.eq("websiteId", site.website._id).eq("page", form))
+      .filter((q) => q.or(...prompts.map((prompt) => q.eq(q.field("prompt"), prompt))))
+      .take(PAIRS_A_PAGE);
+    for (const row of rows) {
+      const key = `${row.engine} ${row.locationCode} ${row.prompt}`;
+      if (wanted.has(key)) seen.set(key, { prompt: row.prompt, engine: row.engine, locationCode: row.locationCode });
+    }
   }
   return [...seen.values()];
 }
@@ -212,7 +231,7 @@ export const generativePageLinks = moduleQuery({
     const pages = [];
     for (const page of args.pages) {
       const links = shares.steps.map(() => shares.engines.map(() => 0));
-      for (const pair of await pairsOf(ctx, site.website._id, pathOf(page))) {
+      for (const pair of await pairsOf(ctx, site, pathOf(page))) {
         const which = shares.engines.indexOf(pair.engine);
         if (which < 0 || pair.locationCode !== answerPlace(pair.engine, site.place)) continue;
         const answers = await ctx.db
@@ -256,7 +275,7 @@ export const generativePage = moduleQuery({
     const host = bareHost(site.website.host);
     const url = `https://${site.website.host}${path}`;
     const answers: Array<{ prompt: string; engine: AiEngine; day: string; linked: boolean }> = [];
-    for (const pair of await pairsOf(ctx, site.website._id, path)) {
+    for (const pair of await pairsOf(ctx, site, path)) {
       if (pair.locationCode !== answerPlace(pair.engine, site.place)) continue;
       const read = await ctx.db
         .query("aiAnswers")

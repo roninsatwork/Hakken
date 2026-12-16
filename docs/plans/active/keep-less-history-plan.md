@@ -1059,3 +1059,28 @@ stands apart from the storage phases and can move to first or last without
 changing them. Each phase is checked with `npm run check` and GitHub's own
 steps, and its storage measured before and after; nothing is pushed until
 Anthony asks.
+
+## Part 3 reversed in part: 90 days, and page months again (16 December 2026)
+
+Anthony: "lets make this 90 days as a rule please", after finding Insights → Pages couldn't set a page's November
+against November 2025 (`insights-pages-plan-2026-12-15.md`). Search Console keeps its day lines for 90 days again
+(`DAYS_KEPT`), every kind of result's, and keeps each page's months for 16 months, for every website, filled on
+connecting and each night. Both are now rules in AGENTS.md.
+
+**Built the same day, on dev, uncommitted.**
+
+- **90 days** (`DAYS_KEPT`, `convex/utils/searchConsolePacks.ts`). The lines past 90 are cleared, not past 60.
+- **Where a website's lines begin is read, not assumed** (`dayLineOf`, `convex/searchConsoleRollups.ts`). It is the
+  first day any web list is held, or the day after the last day Google showed the website whose lines are gone. Every
+  reader of the old line uses it: the nightly build, the charts' read, both chart refills, Insights → Pages. Until a
+  website's older days are back, it reads exactly as it did at 60.
+- **The next nightly run fetches the missing days by itself** (`linesMissingFrom`, `collectionOf` in
+  `convex/searchConsoleSync.ts`): back to the oldest of the 90 Google showed the website for whose lists aren't held,
+  newest first. A day with its lines and unchanged totals is passed over, as every night. On dev on 16 December every
+  connected website's lines began 11 to 16 October, so the first night after fetches about 30 days each.
+- **Each page's months, 16 kept** (`searchConsolePageMonths`, `convex/searchConsolePageMonths.ts`). The nightly build
+  asks Google for each whole month a website lacks, one ask a month, a second apart: about 15 a website the first night,
+  then one a month once the month's days settle (4 days after it ends). A month Google cuts off at its 50,000 rows is
+  asked again as its weeks and added up. Kept as page weeks are, cleared on disconnecting.
+- **Weighed against part 3.** A website holds 90 days of lines again, half as many again as at 60. Part 3's long lists
+  stay: a period reaching past the 90 days is still asked of Google.

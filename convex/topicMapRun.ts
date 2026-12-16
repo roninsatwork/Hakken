@@ -25,6 +25,7 @@ import { findTopics } from "./keyTopicsRun";
 import { prepareKeySort, sortIntoKeyTopics, sortLine } from "./topicKeySort";
 import { searchesOnce } from "./utils/searchFamilies";
 import { bareHost, byWebsiteInTurn, inReadBatches } from "./utils/topicMapBatches";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * Sorts a website's keywords, and its tracked websites', into topics and groups, by rules
@@ -183,7 +184,7 @@ export const buildTopicMap = internalAction({
       const { doubts, checks } = splitDoubts(sort.doubts);
       const doubtful = new Set(doubts.flatMap((doubt) => doubt.keywords));
       const filled = new Set(sort.place.values());
-      await line("Sorted by rules", `${sort.place.size} keywords placed in ${filled.size} topics: ${sort.byPages} by the pages they rank on, ${sort.byWords} by their words. ${sort.brand.size} brand searches left out. ${doubtful.size} keywords in ${doubts.length} doubts go to Jev, the ${Math.min(MOST_DOUBTS, doubts.length)} most searched asked. Jev then checks the ${Math.min(MOST_CHECKS, checks.length)} most searched keywords placed are about the business.`);
+      await line("Sorted by rules", `${sort.place.size} keywords placed in ${filled.size} topics: ${sort.byPages} by the pages they rank on, ${sort.byWords} by their words. ${sort.brand.size} brand searches left out. ${doubtful.size} keywords in ${doubts.length} doubts go to ${DECISION_JUDGE_NAME}, the ${Math.min(MOST_DOUBTS, doubts.length)} most searched asked. ${DECISION_JUDGE_NAME} then checks the ${Math.min(MOST_CHECKS, checks.length)} most searched keywords placed are about the business.`);
 
       // Saved: every topic, those only Jev may fill too, and every keyword, placed, left out or still to place. A keyword
       // Jev checks waits unplaced until it's checked, so a step begun again knows where it got to.
@@ -269,16 +270,16 @@ export const placeStep = internalAction({
       if (!left && past.length) await save(past.map((doubt) => ({ doubt, outcome: ruleOutcome(doubt) })));
 
       const byRules = asked - answers.topic - answers.brand - answers.unrelated;
-      const why = [["MODE_OFF", "it's switched off in Admin → Decisions"], ["NO_MODEL", "no model answers Decisions"], ["PROVIDER_FAILED", "Jev couldn't be reached"], ["NOT_SURE", "Jev wasn't sure"]]
+      const why = [["MODE_OFF", "it's switched off in Admin → Decisions"], ["NO_MODEL", "no model answers Decisions"], ["PROVIDER_FAILED", `${DECISION_JUDGE_NAME} couldn't be reached`], ["NOT_SURE", `${DECISION_JUDGE_NAME} wasn't sure`]]
         .filter(([reason]) => reasons.get(reason as string)).map(([reason, said]) => `${reasons.get(reason as string)} as ${said}`).join(", ");
       const byJev = asked - byRules;
       const said = [
         `${asked} ${asked === 1 ? "doubt" : "doubts"} to decide.`,
-        byJev ? `Jev decided ${byJev}: ${answers.topic} put in a topic, ${answers.brand} brand searches and ${answers.unrelated} nothing to do with the business.` : "",
+        byJev ? `${DECISION_JUDGE_NAME} decided ${byJev}: ${answers.topic} put in a topic, ${answers.brand} brand searches and ${answers.unrelated} nothing to do with the business.` : "",
         byRules ? `The rules decided ${byRules}${why ? ` (${why})` : ""}. A keyword between two topics goes where its pages pull most, a keyword the rules placed stays there, and the rest are left out.` : "",
         past.length && !left ? `${past.length} less searched doubts weren't asked, and the rules decided them.` : "",
       ].filter(Boolean).join(" ");
-      await line(left ? "Asked Jev about some keywords" : "Asked Jev about the doubtful keywords", left ? `${said} ${left} still to ask.` : said, byRules > 0 && reasons.has("PROVIDER_FAILED"));
+      await line(left ? `Asked ${DECISION_JUDGE_NAME} about some keywords` : `Asked ${DECISION_JUDGE_NAME} about the doubtful keywords`, left ? `${said} ${left} still to ask.` : said, byRules > 0 && reasons.has("PROVIDER_FAILED"));
       await ctx.runMutation(internal.topicMap.stepInternal, { buildId: args.buildId, stage: left ? "PLACE" : "LAND" });
       await ctx.scheduler.runAfter(0, left ? internal.topicMapRun.placeStep : internal.topicMapRun.landStep, { buildId: args.buildId });
       return { ok: true, buildId: args.buildId };
@@ -448,10 +449,10 @@ export const finishStep = internalAction({
       })));
       const outside = new Set(topicKeys.filter((key) => judged.fits.get(key) === "OUTSIDE"));
       const fitCount = (fit: string) => [...judged.fits.values()].filter((each) => each === fit).length;
-      const notAsked = { NO_DESCRIPTION: "the website's profile doesn't say what the business does", MODE_OFF: "it's switched off in Admin → Decisions", NO_MODEL: "no model answers Decisions", PROVIDER_FAILED: "Jev couldn't be reached" };
-      await line("Asked Jev which topics the business sells", judged.notAsked
+      const notAsked = { NO_DESCRIPTION: "the website's profile doesn't say what the business does", MODE_OFF: "it's switched off in Admin → Decisions", NO_MODEL: "no model answers Decisions", PROVIDER_FAILED: `${DECISION_JUDGE_NAME} couldn't be reached` };
+      await line(`Asked ${DECISION_JUDGE_NAME} which topics the business sells`, judged.notAsked
         ? `Nothing was judged, as ${notAsked[judged.notAsked]}. Every topic counts, and What to do may name any of them.`
-        : `${fitCount("SELLS")} topics are things the business sells, and only they get a step in What to do. ${fitCount("READS")} are things people read about and Jev wasn't sure of ${fitCount("UNSURE")}: they stay on the pages. ${outside.size} are nothing to do with the business and are left out${outside.size ? `: ${[...outside].slice(0, 20).map((key) => named.get(key) ?? key).join(", ")}${outside.size > 20 ? " and more" : ""}` : ""}.`, !!judged.notAsked);
+        : `${fitCount("SELLS")} topics are things the business sells, and only they get a step in What to do. ${fitCount("READS")} are things people read about and ${DECISION_JUDGE_NAME} wasn't sure of ${fitCount("UNSURE")}: they stay on the pages. ${outside.size} are nothing to do with the business and are left out${outside.size ? `: ${[...outside].slice(0, 20).map((key) => named.get(key) ?? key).join(", ")}${outside.size > 20 ? " and more" : ""}` : ""}.`, !!judged.notAsked);
 
       // Groups: the website's key topics, and what fits none is left out. Only where Jev can't sort them, or the website has
       // none, is it as before: a shop's own sections, else the main word topics share and the pages they rank on.
@@ -468,7 +469,7 @@ export const finishStep = internalAction({
         outside.clear();
         for (const key of sorted.none) outside.add(key);
         await line("Sorted into the website's key topics", sortLine(sorted, named));
-      } else if (keyTopics.length) await line("Not sorted into the website's key topics", asker ? "Jev couldn't be reached, so the topics are grouped by the words they share." : "\"Which key topic is this?\" is switched off in Admin → Decisions, or no model answers it, so the topics are grouped by the words they share.", true);
+      } else if (keyTopics.length) await line("Not sorted into the website's key topics", asker ? `${DECISION_JUDGE_NAME} couldn't be reached, so the topics are grouped by the words they share.` : "\"Which key topic is this?\" is switched off in Admin → Decisions, or no model answers it, so the topics are grouped by the words they share.", true);
       const kept = topicKeys.filter((key) => !outside.has(key));
       const sections = sorted ? null : groupBySections(kept.map((key) => ({ key, keywords: members.get(key) as KeywordRow[], own: ownOf.get(key) ?? NOTHING_OWN, page: figuresOf.get(key)?.[0]?.page ?? null })), index);
       const pages = new Map([...rankingPages(ranks, new Set(), pageOf)].map(([keyword, held]) => [keyword, [...held.keys()]]));
@@ -517,7 +518,7 @@ export const finishStep = internalAction({
         byPages: rows.filter((row) => row.topicKey && !row.byAi).length,
         byAi: rows.filter((row) => row.topicKey && row.byAi).length,
       };
-      const summary = `${counts.topics} topics in ${counts.groups} groups from ${counts.keywords} keywords: ${counts.byPages} placed by the rules, ${counts.byAi} by Jev, ${counts.brand} brand searches and ${counts.unrelated} unrelated left out.`;
+      const summary = `${counts.topics} topics in ${counts.groups} groups from ${counts.keywords} keywords: ${counts.byPages} placed by the rules, ${counts.byAi} by ${DECISION_JUDGE_NAME}, ${counts.brand} brand searches and ${counts.unrelated} unrelated left out.`;
       await line("Topics saved", summary);
       await ctx.runMutation(internal.topicMap.finishBuildInternal, { buildId: args.buildId, counts });
       // The last step finishes the build, writing no What to do: the eye writes it when it's pressed (12 December 2026).

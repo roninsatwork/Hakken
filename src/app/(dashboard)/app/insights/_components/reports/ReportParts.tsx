@@ -81,7 +81,11 @@ export type ListSpec<Row> = {
   title: string;
   search: string;
   rowKey: (row: Row) => string;
-  name: { words: string; hover: string; text: (row: Row) => string };
+  /**
+   * The row's name. `page` marks it as a page's address (`pageAddress`), drawn as every screen draws a page with
+   * nowhere to go: 12px grey, one line cut with "…", whole on hover (16 December 2026). It opens nothing (R11).
+   */
+  name: { words: string; hover: string; text: (row: Row) => string; page?: boolean };
   columns: ListColumn<Row>[];
   filter?: { label: string; everyWord: string; choices: { key: string; label: string }[]; of: (row: Row) => string };
 };
@@ -139,7 +143,7 @@ export function ReportList<Row>({ spec, rows, cut = false, picker }: { spec: Lis
       header: <span className="whitespace-nowrap" title={name.hover}>{name.words}</span>,
       sortable: true,
       className: NAME_COLUMN,
-      cell: (row) => <span title={name.text(row)} className="block truncate text-[13px] text-foreground">{name.text(row)}</span>,
+      cell: (row) => <span title={name.text(row)} className={`block truncate ${name.page ? "text-[12px] text-secondary" : "text-[13px] text-foreground"}`}>{name.text(row)}</span>,
     },
     ...columns.map((column) => ({
       key: column.key,

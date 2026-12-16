@@ -350,12 +350,13 @@ export function stepEnd(start: string, step: ChartStep): string {
 }
 
 /**
- * Days kept, every kind of result's: 60 (keep-less-history-plan.md, part 3;
- * 90 and rolled into weeks and months until 2026-10-07) — the 7 and 30 days
- * and the 30 days before them. The 90 days and twelve months are asked of
- * Google (`searchConsoleLongLists.ts`); nothing is rolled up.
+ * Days kept, every kind of result's: 90 (Anthony, 16 December 2026: "lets make this 90 days as a rule please"; AGENTS.md,
+ * Insights). They were 90 and rolled into weeks and months until 2026-10-07, then 60 (keep-less-history-plan.md, part
+ * 3) until 2026-12-16. Never under 90 without his word. Periods reaching past them, and the twelve months, are asked of
+ * Google (`searchConsoleLongLists.ts`); nothing is rolled up. A website held while they were 60 has its older days
+ * fetched again by its next nightly run, and until then is read from where its lines begin (`dayLineOf`).
  */
-export const DAYS_KEPT = 60;
+export const DAYS_KEPT = 90;
 
 /**
  * How far back a chart's weeks are shown as weeks: before it, by month. The
@@ -365,8 +366,8 @@ export const DAYS_KEPT = 60;
 export const WEEKS_KEPT_DAYS = 183;
 
 /**
- * Days the charts keep as days (`searchConsoleWeeks`, grain DAY): 90, past the 60 days of lines they are worked out
- * from (Anthony, 7 December 2026: "if we need more data we strengthen the pillar it comes from"). Each day's row is
+ * Days the charts keep as days (`searchConsoleWeeks`, grain DAY): 90, as many as the days of lines they are worked out
+ * from since 16 December 2026, and past the 60 kept before then (Anthony, 7 December 2026: "if we need more data we strengthen the pillar it comes from"). Each day's row is
  * written while its lines are kept, then kept as it was, so Volatility is held day by day for 90 days. A website held
  * before then has its days from that night on, reaching 90 a month later.
  */

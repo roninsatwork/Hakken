@@ -189,6 +189,19 @@ describe("A buyer question's page, as picked on 4 December 2026", () => {
     expect(screen.getByRole("img", { name: "Perplexity" })).toBeInTheDocument();
   });
 
+  it("names your page by its address, opening its own page on Your pages when an assistant linked to it or read it", async () => {
+    // Every screen names a page by its address and opens its detail, since 16 December 2026.
+    nav.pathname = "/app/generative-search/site_1/buyer-questions/question";
+    nav.search = `question=${encodeURIComponent(VENTURES)}`;
+    const yourPages = { rows: [{ page: "/venture-studio/", url: "https://ronins.co.uk/venture-studio/", linked: 2, engines: ["chatgpt"], read: 0, readLinked: 0 }], cut: false, beatsYou: null, seen: null };
+    answer({ "sites:getMySite": SITE, "generativeBuyer:buyerQuestion": QUESTION, "generativeBuyer:buyerAnswer": OPENED, "generativePages:generativePages": yourPages });
+    render(<GenerativeBuyerQuestionPage />);
+    await screen.findByText("About this question");
+    const page = screen.getByRole("link", { name: "/venture-studio/" });
+    expect(page).toHaveAttribute("href", "/app/generative-search/site_1/your-pages/page?page=%2Fventure-studio%2F");
+    expect(page.className).toContain("truncate");
+  });
+
   it("lists every assistant a check asks: Yes or No for whether it named you, the competitors it named, and the day it was asked", async () => {
     open();
     await screen.findByText("Who named you and who didn't");

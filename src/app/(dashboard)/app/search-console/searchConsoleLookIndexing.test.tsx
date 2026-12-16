@@ -27,7 +27,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
 vi.mock("@/src/context/SystemSettingsContext", () => ({ useSystemSettings: () => ({ platformName: "Hakken" }) }));
 
-const OWN_STATUS = { ...STATUS, connection: { ...STATUS.connection, newestDay: "2026-11-16", oldestDay: "2025-07-01" } };
+// The website these pages are on: each page is named by its address on it (16 December 2026).
+const OWN_STATUS = { ...STATUS, host: "morehandles.co.uk", connection: { ...STATUS.connection, newestDay: "2026-11-16", oldestDay: "2025-07-01" } };
 const CHECKS = { day: "2026-11-18", checked: 1238, indexed: 1036, notIndexed: 202, known: 21715 };
 const SUMMARY = {
   on: true,
@@ -236,8 +237,10 @@ describe("a reason's own page", () => {
     await waitFor(() => expect(within(table).getByText("41 of 60")).toBeInTheDocument());
     const first = within(table).getAllByRole("row")[1];
     expect(within(first).getByRole("link")).toHaveTextContent("/eclipse-lever.html");
-    // A page by its title where no other page shares it.
-    expect(within(table).getByText("Hafele Amelia Cabinet Knob")).toBeInTheDocument();
+    // Every page by its address (16 December 2026), its title only on hover.
+    const titled = within(table).getByRole("link", { name: "/hafele-amelia-cabinet-knob.html?idp=62980" });
+    expect(titled).toHaveAttribute("title", "Hafele Amelia Cabinet Knob | More Handles\n/hafele-amelia-cabinet-knob.html?idp=62980");
+    expect(within(table).queryByText("Hafele Amelia Cabinet Knob")).toBeNull();
   });
 
   it("Page with redirect: a duplicate's boxes, and the page Google shows in each one's place", async () => {
@@ -247,7 +250,9 @@ describe("a reason's own page", () => {
     expect(within(box("Go to a page in Google")).getByText("The other one goes to a page not checked yet.")).toBeInTheDocument();
     const table = screen.getByRole("table");
     expect(headings(table)).toEqual(["Page", "Main page", "Crawled", "Clicks", "Shown"]);
-    expect(within(table).getByText("Home page")).toBeInTheDocument();
+    // The page Google shows instead is named by its address too, and opens its own screen.
+    expect(within(table).getByRole("link", { name: "/kirkpatrick-rustic-surface-bolt.html" })).toHaveAttribute("href", expect.stringContaining("pages/page"));
+    expect(within(table).queryByText("Home page")).toBeNull();
   });
 
   it("a reason with no pages yet says so in one line, with no boxes or chart", async () => {

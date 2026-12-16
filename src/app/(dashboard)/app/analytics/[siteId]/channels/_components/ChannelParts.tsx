@@ -9,6 +9,7 @@ import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/
 import { ChangeBars, type ChangeBar } from "@/src/ui/components/screens/ChangeBars";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
+import { PAGE_ADDRESS_LOOK } from "../../../../sites/_components/SiteCells";
 import { SiteViewSwitch } from "../../../../sites/_components/SiteViewSwitch";
 import { datedRow } from "../../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "../../../../sites/_components/siteFormat";
@@ -257,7 +258,8 @@ export function ChannelMovers({ channel, top }: { channel: string; top: ChannelT
     detail: `${formatNumber(page.visitsBefore)} → ${formatNumber(page.visits)}`,
     change: page.visits - page.visitsBefore,
     hover: t("hover", { page: nameOf(page.address), before: formatNumber(page.visitsBefore), visits: formatNumber(page.visits), period: tf(`periods.${periodWord(period)}`).toLowerCase(), was: tf(`before.${periodWord(period)}`) }),
-    ...(page.key.startsWith("~") ? { href: pageHref(page.key) } : {}),
+    // A page with its own screen is named as every screen names one since 16 December 2026: its address, small and blue, cut.
+    ...(page.key.startsWith("~") ? { href: pageHref(page.key), labelClassName: PAGE_ADDRESS_LOOK } : {}),
     ...(page.address === NOT_SET ? { muted: true } : {}),
   }));
   return (

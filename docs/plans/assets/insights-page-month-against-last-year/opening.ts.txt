@@ -1,0 +1,4 @@
+// The board's pretend address, set before any part reads it: /ai-agency/'s own page in Insights → Pages.
+window.__HK_PATH = "/app/insights/gs7g0b3vjns0phy66wh3stq0rs8evz8p/pages/page";
+window.__HK_SEARCH = "key=%2Fai-agency&period=lastMonth";
+export {};

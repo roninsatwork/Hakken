@@ -57,6 +57,7 @@ describe("Services' eye, on every date the menu offers (Ronins)", () => {
   });
 });
 
+// Each service by its page's address, as the screen names it since 16 December 2026: "AI Agency" until then.
 describe("Services' eye says what a person would miss (Ronins, last 12 months)", () => {
   const words = said("last12Months");
 
@@ -65,25 +66,25 @@ describe("Services' eye says what a person would miss (Ronins, last 12 months)",
   });
 
   test("a service whose visits fell while its events rose", () => {
-    expect(words).toContain("ChatBot Agency: events up 60%, to 8 from 5 the span before; Visits: down 60.6%.");
+    expect(words).toContain("/chatbot-agency/: events up 60%, to 8 from 5 the span before; Visits: down 60.6%.");
   });
 
   test("the busiest service gets fewer of the events than of the visits", () => {
-    expect(words).toContain("AI Agency: share of all events 21.7%, against 35.6% for its share of all service visits.");
+    expect(words).toContain("/ai-agency/: share of all events 21.7%, against 35.6% for its share of all service visits.");
   });
 
   // Code digs (eye-code-first-brief-plan-2026-11-07.md): the headline says where its move came from, so the writer can't skip it.
   test("the headline says which service and which channel the rise came from", () => {
-    expect(words[0]).toBe("All your services: visits up 31.1%, to 2227 from 1699 the span before; Events: up 53.3%. The service that rose most: AI Agency. The channel that rose most: Organic Search.");
+    expect(words[0]).toBe("All your services: visits up 31.1%, to 2227 from 1699 the span before; Events: up 53.3%. The service that rose most: /ai-agency/. The channel that rose most: Organic Search.");
   });
 
   test("and a fall's, over the last 3 months", () => {
-    expect(said("last3Months")[0]).toContain("The service that fell most: AI Agency. The channel that fell most: Organic Search.");
+    expect(said("last3Months")[0]).toContain("The service that fell most: /ai-agency/. The channel that fell most: Organic Search.");
   });
 
   test("a rate for every 100 visits leads with its number, never read as a percentage", () => {
     const rates = [...WHOLE, ...BEGUN].flatMap((period) => said(period)).filter((line) => line.includes("for every 100 visits"));
-    expect(rates).toContain("AI Agency: 0 events for every 100 visits, against 5.5 for The whole website.");
+    expect(rates).toContain("/ai-agency/: 0 events for every 100 visits, against 5.5 for The whole website.");
     for (const line of rates) expect(line, line).toMatch(/: [\d.]+ events for every 100 visits, against [\d.]+ /);
   });
 });

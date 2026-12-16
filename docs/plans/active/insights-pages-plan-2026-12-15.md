@@ -157,7 +157,10 @@ year before, or nothing. Anthony: "keep 16 months".
   of points, and a week not kept is a gap. A month a point would draw three to six points for Last 3 and 6 months,
   and only one for Last month.
 
-**A page's months**, kept for 16 months in both sections (`PAGE_MONTHS_KEPT`), beside the days and weeks:
+**A page's months**, kept for 16 months in both sections (`PAGE_MONTHS_KEPT`), beside the days and weeks. *Superseded
+on 16 December 2026: Search Console's months are built and filled by the nightly for every website, with no go needed
+(AGENTS.md, "Last year comes from what the sections keep"). Google Analytics' months below were never built: Insights
+reads its page series instead (see "A page's months as bars" below).*
 
 - **Search Console** (`searchConsolePageMonths`): each page's clicks, impressions and position, every country. Each
   night writes a month that has ended from the page days it already reads. The months before are asked once, one ask
@@ -211,7 +214,8 @@ company has the section and the website's connection is on (`websiteSources.conn
    `listPageResult(row)` plus `sections`, `kinds` (the Kind filter's choices), `span` (`{ from, to }` of Search
    Console's period, or null) and `preparing`. A row: `key`, `address` (the full address), `title`, `kind` (the
    classification's name, or null), `tracked`, `indexed` (boolean, or null when not checked), `clicks`, `visits`,
-   `events`, `scrolled` (a share 0 to 100 on average), `cited` (times, every time so far).
+   `events`, `scrolled` (a share 0 to 100 on average), `cited` (the tracked questions whose answers cited it in the
+   dates, each once, since 16 December 2026).
 2. `insightsPages.pagesDays` — the chart, for the pages ticked (at most `MOST_TICKED`) or one page. Args: `siteId`,
    `period`, `keys`, `against` (`"nothing" | "before" | "year"`). An action, since Search Console's days are read part by
    part (`forEachKeptPart`). Returns `points` and `against` (null with nothing chosen, or nothing kept):
@@ -221,7 +225,8 @@ company has the section and the website's connection is on (`websiteSources.conn
    have no last year: drawn by the day, `against` null.
 3. `insightsPages.pageDetail` — one page. Args: `siteId`, `period`, `key`, `against`. Returns null for a page the
    website doesn't have, otherwise: `address`, `title`, `kind`, `indexed` and `checkedDay` (null when not checked);
-   `figures` (`clicks`, `impressions`, `visits`, `conversions`, `scrolled`, `siteScrolled`, `cited`, `engines`); `then`
+   `figures` (`clicks`, `impressions`, `visits`, `conversions`, `scrolled`, `siteScrolled`, `cited`, the questions
+   counted once; `engines` went on 16 December 2026); `then`
    (the same figures for the period before, null for nothing, a figure null where nothing is kept; `span` the dates
    compared with); `analyticsPage` (the page's number in Google Analytics' list of pages, for its own Visitors each day
    chart, or null); `stuck`
@@ -238,8 +243,16 @@ company has the section and the website's connection is on (`websiteSources.conn
 Anthony, of the canvas's Citations board: "ok when that done please build that page". The questions chart on a page's
 own page ("Questions where AI cited this page, by assistant") is gone. In its place is the table drawn on the Citations
 and Page boards: "Every time AI cited this page", a row for each AI answer to the company's tracked questions that cited
-the page in the dates picked. Its columns are Question, Assistant, Asked on and Position. It has a search box and an
+the page in the dates picked. Its columns are Question, Assistant, Asked on and Position (Source since 16 December
+2026). It has a search box and an
 Assistants tick list, and sorts by every heading.
+
+**Cut to each assistant's newest, 16 December 2026** (Anthony, of /ai-agency/'s 16 rows from 28 September to 2
+December: "i don't think we need the full history here", then "latest each"). The table is now "AI answers that cited
+this page": a row for each assistant's newest answer to each question that cited the page in the dates. /ai-agency/
+over the last 3 months shows 4 rows (Google AI Mode and Claude on 2 December, Perplexity on 27 November, Gemini on 2
+November). Every citing answer is still counted, in the line above the table and the Cited by AI box ("In 16 of 34
+answers to 1 question"). The eye counts each assistant's rows, so its answers by assistant follow the table.
 
 - **Read as Generative Search's own page screen reads it** (`generativePage`): the questions whose answers ever cited
   the page, from Generative Search's count of cited pages; each one's answers in the dates (`aiAnswers` by question and
@@ -280,7 +293,7 @@ Put to Anthony with a real example before it's built.
 |---|---|---|---|
 | `MOST_TICKED` | 5 | `useTickedRows.ts` (already the app's) | The most pages the list's chart adds up at once |
 | `SITE_PAGE_MAX` | 100 | `siteAccess.ts` (already the app's) | The most rows on one page of the table: 25, 50, 75 or 100 |
-| `DAYS_KEPT` | 60 | `searchConsolePacks.ts` (already the app's) | How far back a page's keywords and day-by-day clicks go |
+| `DAYS_KEPT` | 90 (60 until 16 December 2026) | `searchConsolePacks.ts` (already the app's) | How far back a page's keywords and day-by-day clicks go |
 | `QUESTIONS_FOR_CITED_PAGES` | 100 | `siteFigures.ts` (already the app's) | The company's questions read for citations |
 | `CITED_PAGES_PER_QUESTION` | 200 | `siteFigures.ts` (already the app's) | A question's cited pages read to find a page's questions |
 | `MOST_TICKED` (server) | 5 | `insightsPages.ts` | The same five, refused past it by the chart's read (`pagesDays`) |
@@ -307,9 +320,9 @@ for "the same dates last year". Their limits, listed here because Insights reads
 | `CITATIONS_READ` | 2,000 | `siteRankings.ts` (already the app's) | A page's citations under one question and assistant read when recounting it. The days a row keeps come from these, so a row keeps at most 2,000 days: five years of daily answers |
 | `CITED_DAYS_PAGE` | 200 | `siteBackfill.ts` | Rows the catch-up reads a step. Each row without its days is one small recount job |
 | `BACK_MOST` | 1,800 characters | `pagesHrefs.ts` | The longest list address a page's link carries as its way back, as the Sites screens' links do. A longer one goes back to the list as it opens |
-| `LEAST` | clicks 10, impressions 500, visits 10, conversions 2, AI answers 2 | `own/insightsPages.ts` | The least a figure must reach, now or before, before the eye says how it moved. /ai-agency/ last week: clicks 7 from 16 is said, visits 6 from 4 isn't |
+| `LEAST` | clicks 10, impressions 500, visits 10, conversions 2, questions AI cited it for 1 | `own/insightsPages.ts` | The least a figure must reach, now or before, before the eye says how it moved. /ai-agency/ last week: clicks 7 from 16 is said, visits 6 from 4 isn't, questions 0 from 1 is. A question stands for every answer to it, so one is enough (16 December 2026; it was 2 AI answers) |
 | `PAGE_MOVE_LEAST` | 5% | `own/insightsPages.ts` | The least a figure must move before the eye says it moved. Impressions last week, 5,489 from 5,728 (4%), held |
-| `SIZE_FULL` | 3 times its least | `own/insightsPages.ts` | How big a figure must be before its move ranks in full, so 2 AI answers falling to none never leads over a fall in clicks |
+| `SIZE_FULL` | 3 times its least | `own/insightsPages.ts` | How big a figure must be before its move ranks in full: 1 question falling to none ranks as a third of a full move |
 | `CLARITY_VISITS_LEAST` | 20 | `own/insightsPages.ts` | Clarity's visits to the page before its scroll and where people got stuck are set beside the whole website's. This week's 3 aren't |
 | `SCROLL_GAP_LEAST` | 3 points | `own/insightsPages.ts` | How far the page's scroll must be from the website's to be said. Last week 23.4% against 35.7% is said, November's 38.6% against 37% isn't |
 | `STUCK_GAP_LEAST` | 1 point | `own/insightsPages.ts` | How much more of the page's visits must get stuck than the website's to be said |
@@ -417,3 +430,94 @@ for every page's eye (`figuresForJudge`, `seesJudge.ts`, the `sees.generic-step`
 first 60 figures, so on this page it had never seen the scroll or stuck figures. Asked again on the saved press with
 all 138, it sent "place your main call to action higher up" back, fairly sure, and kept the other two steps. The
 eight checks cost $0.0014, on a run of their own; nothing was written again.
+
+## Cited by AI counts questions (16 December 2026)
+
+Anthony, of /ai-agency/'s "Cited by AI 6" for November: "this 6 is misleading if we are counting the same query of
+different dates", then "we need to fix this so it's meaningful against searches". The 6 was six answers to one
+question, asked on 2 and 27 November, which four AI assistants answered ten times between them. He said
+"Yes" to three changes:
+
+- **The box counts each question once.** /ai-agency/ in November shows 1, with "In 6 of 10 answers to 1 question" under it
+  while nothing is compared (he said yes to "In 6 of 10 answers"; two fresh readers found it didn't say the 1 is
+  questions). Set against other dates it counts their questions the same way (`citedThen`).
+- **The list's Cited column counts questions too**, from the days kept (`citedBetween` now gives each page its answers
+  and its questions). /ai-agency/ shows 1 on both.
+- **The table's Position heading reads Source.** It was the page's place in the answer's list of sources, never a
+  Google position: Perplexity listed /venture-studio/ 7th of 10 sources on 27 November and its words never used it.
+
+The eye names the box's figure as the questions AI cited the page for (`citedQuestions`), and its least is 1 question
+(it was 2 answers), in Every limit. The assistants under the box went, since the line under it now says the answers;
+the table's Assistants filter still names them.
+
+## Last year as monthly totals, from what the sections keep (16 December 2026)
+
+Anthony, of the Visits each day chart on /ai-agency/ with Compare with November 2025 drawing no dashed line: "we
+ingest data from google analytics and search console going back 16 months or 24 months then we ingest new stuff each
+night", "this is for every website", "we dont need to compute anything new for the insights pages we should have it
+in the nightly fetches", then "we can summarise monthly totals this november vs last november just not day by day".
+Now a rule in AGENTS.md (Insights).
+
+- **The catch-ups for tracked pages are not to be run.** Both (`catchUpTrackedDays` in Search Console and Google
+  Analytics) were the wrong way round it: by hand, and for tracked pages only. The nightly ask for each tracked page's
+  newest days (`keepTrackedDays`) still runs; whether it stays is part of the Search Console change below.
+- **A year back is a month's total.** November 2026 is set against November 2025 as two totals, beside the chart, not
+  as a dashed line on a day-by-day chart. How it sits on the page is to be drawn and agreed. The chart's Compare with
+  keeps last year until Anthony says otherwise.
+- **Google Analytics already keeps it**: a page's months for two years. /ai-agency/ in November 2025: 41 visits and 2
+  conversions.
+- **Search Console keeps them since the same day** (`searchConsolePageMonths`; keep-less-history-plan.md, "Part 3
+  reversed in part"). Insights doesn't read them yet: how a month and its month a year back sit on the page is his to
+  agree. Before then, Search Console kept a page 60 days and 26 weeks, and nothing older
+  (`keep-less-history-plan.md`, part 3). /ai-agency/ holds nothing for November 2025. Two changes, agreed the same day:
+  days kept 90 again ("lets make this 90 days as a rule please"), and a page's months for 16 months, filled on
+  connecting and kept each night for every website, with nobody starting anything by hand.
+
+## A page's months as bars (16 December 2026)
+
+Anthony, on the canvas "Insights → Pages → one page, a month against last year" (board Way 3): "13 bars", then "can
+this go back further 16 months", "lets move this straight under the hero boxes", "we should remove the compare figures
+off these charts i think if we are doing the vertical bar charts thing", then "this is good lets build this". Built the
+same day on dev. The drawing's source is in `docs/plans/assets/insights-page-month-against-last-year/`.
+
+- **16 bars under the four boxes**, one a month, the last whole month and the 15 before (`PageMonthsChart`). On 16
+  December 2026 that's August 2025 to November 2026. The last whole month and the same month a year back are in the
+  figure's colour and the rest are grey. Show picks clicks, impressions, visits or conversions, from the sections
+  switched on. Every bar has a hover, and the chart downloads.
+- **Always the last whole month**, whatever the Dates menu says, as the canvas's note said and he approved.
+- **Read from what the sections keep each night, for every page** (`pageMonths` in `insightsPageMonths.ts`): clicks
+  and impressions from Search Console's months (`searchConsolePageMonths`), the main home country's as the Clicks box
+  (every country's until 16 December, when the bars read 99 clicks beside a box of 60: Anthony, "Fix them"), and visits and conversions
+  from Google Analytics' page series, laid onto months as its own page chart lays them. Insights asks Google nothing.
+  Google Analytics keeps each page's months whole since 16 December (`wholeMonthsDue`): a week rolls into the month it
+  starts in, so its November 2025 had been 3 to 30 November. The nightly asks each month again as a calendar month once
+  its last week has rolled in (4 asks of Google), and a website filled before then is caught up by hand on Anthony's go
+  (`catchUpWholeMonths`, 4 asks a month; ronins.co.uk's August to November 2025 on 16 December, 16 asks).
+  /ai-agency/ on dev: November 2026 had 35 visits and 0 conversions, against 41 and 2 in November 2025, the same as
+  its boxes say for Last month.
+- **The hint says only the months and which two bars are in colour** ("August 2025 to November 2026. The bars in colour are November 2026 and November 2025."), as Search Console's Performance chart says its dates. Each bar's figure is its hover. Anthony, 16 December, of a hint that read the figures out: "this ... text is not what we do".
+- **A month with no Search Console figure says why, in its hover**: Google doesn't hold all of it (August 2025), Google's figures
+  haven't settled yet (the last whole month, for about a week after it ends, `MONTH_SETTLE_DAYS`), Search Console needs
+  connecting again, or Search Console hasn't brought it in yet and will overnight. On 16 December dev held none of a
+  page's months: the nightly build fills them. Until a website's clicks are in, the chart opens on visits.
+- **Google Analytics' last whole month is drawn only once it's whole**: if its nightly hasn't reached the month's last
+  day, the month has no visits bar and the chart says its figures aren't all in yet. The website's newest day is the
+  newest of every section's, so without this a missed night would draw part of a month as the whole.
+- **Compare with came off both day charts on this page**: its own "Clicks and visits each day" and Google Analytics'
+  "Visitors each day". Google Analytics' own page screen and the Pages list's chart keep theirs. The four boxes say what
+  each number means, as with No comparison before.
+- **The eye reads the months** (`pageEye.ts`): the last whole month and the same month a year back, and every month's
+  four figures. It says a move as "Visits fell to 35 in November 2026 from 41 in November 2025." It still sets the
+  boxes' figures against the period before.
+
+### Every limit
+
+| Limit | Value | Where | What it does |
+|---|---|---|---|
+| `PAGE_MONTHS_SHOWN` | 16 | `insightsPageMonths.ts` | Months drawn, as far back as Search Console keeps a page's months (`PAGE_MONTHS_KEPT`). On 16 December: August 2025 to November 2026 |
+| `YEAR_MONTHS` | 12 | `insightsPageMonths.ts` | Months between the last whole month and the month drawn beside it in colour: November 2026 and November 2025 |
+| `MONTH_SETTLE_DAYS` | 4 | `searchConsolePageMonths.ts` (new, 16 December) | Days past a month's end before Search Console asks Google for it. Until then its bar has no clicks and the chart says why |
+| `PAGE_MONTHS_KEPT` | 16 | `searchConsolePageMonths.ts` (new, 16 December) | Months of a page's clicks, impressions and position Search Console keeps, as far back as Google holds |
+| `PAGE_MONTHS_PACE_MS` | 1,000 | `searchConsolePageMonths.ts` (new, 16 December) | A second between the fill's asks of Google: about 60 a minute, a twentieth of what Google allows a website |
+| `PARTS_READ` | 64 | `searchConsolePageMonths.ts` (new, 16 December) | Records of one month's pages read or removed at a time, each up to 2,000 pages |
+| `PARTS_A_WRITE` | 8 | `searchConsolePageMonths.ts` (new, 16 December) | Records written in one call: 16,000 pages |

@@ -96,7 +96,7 @@ export function chartFigures(kept: readonly Kept[], newest: string, oldest: stri
 /**
  * Each day's volatility against the day before (search-console-volatility-
  * plan.md §3), from the days kept as days — null where either day is not one,
- * as a day past the 60 kept, rolled into its week, cannot be told apart.
+ * as a day past the 90 kept, rolled into its week, cannot be told apart.
  */
 function dailyVolatility(kept: readonly Kept[]): (day: string) => Volatility | null {
   const partsOf = new Map<string, Packed[]>();

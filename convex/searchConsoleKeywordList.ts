@@ -123,7 +123,7 @@ export async function namedCannibalisation(figures: CannibalisationFigures, name
 }
 
 /** The website's home page, as places in a build's page book: each usual address looked up, a few small records. */
-async function homePagePlaces(ctx: { db: QueryCtx["db"] }, companyWebsiteId: Id<"companyWebsites">, names: BookNames): Promise<Set<number>> {
+export async function homePagePlaces(ctx: { db: QueryCtx["db"] }, companyWebsiteId: Id<"companyWebsites">, names: BookNames): Promise<Set<number>> {
   const hold = await ctx.db.get(companyWebsiteId);
   const website = hold ? await ctx.db.get(hold.websiteId) : null;
   const places = new Set<number>();

@@ -109,7 +109,8 @@ describe("Visibility's detail screens' approved looks", () => {
     ["", "DetailBusiness", "the newest of its 212, saved without their words"],
     ["ai", "DetailBusiness-ai", "Who is the best web design agency in Guildford?"],
     ["map", "DetailBusiness-map", "web design guildford"],
-    ["pages", "DetailBusiness-pages", "The 10 best web design agencies in Surrey for 2026"],
+    // A mention is named by its address since 16 December 2026, its title only on hover.
+    ["pages", "DetailBusiness-pages", "news0.co.uk/best"],
     ["posts", "DetailBusiness-posts", "\"Free website check for Surrey businesses\""],
   ] as const) {
     it(`One business${view ? `, ${view}` : ""}`, async () => {

@@ -9,6 +9,7 @@ import { INSIGHTS_LEAD_ROLE } from "./utils/agentRoles";
 import { stillStands } from "./seesAsk";
 import { ANALYTICS_READ } from "./utils/agentTools";
 import { SEES_MODEL_USE_CASE } from "./aiModelService";
+import { TAUGHT_CHARS_MOST } from "./insightsTaught";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { writeFeaturesOff } from "./utils/featureSwitchReads";
 
@@ -23,7 +24,11 @@ import { writeFeaturesOff } from "./utils/featureSwitchReads";
  * asks again. The Head's questions are single asks (`generate`); the
  * specialist's reading is a conversation with tools (`stream`).
  */
-const { generate, stream } = vi.hoisted(() => ({ generate: vi.fn(), stream: vi.fn() }));
+const { generate, stream, decide, wiki } = vi.hoisted(() => ({ generate: vi.fn(), stream: vi.fn(), decide: vi.fn(), wiki: vi.fn() }));
+// What the agents were taught, read from the global wiki: made up here (`insightsTaught.ts`).
+vi.mock("./assistantKnowledge", async (original) => ({ ...(await original<typeof import("./assistantKnowledge")>()), readPlatformWiki: wiki }));
+// Google's judgment model, asked on Vertex, is the eye's judge since 16 December 2026: its answers are made up here.
+vi.mock("./vertexDecisionsService", async (original) => ({ ...(await original<typeof import("./vertexDecisionsService")>()), askVertexDecisions: decide }));
 vi.mock("./aiProviderRegistry", async (original) => ({ ...(await original<typeof import("./aiProviderRegistry")>()), generateTextWithResolvedModel: generate }));
 vi.mock("./agentProviderRegistry", async (original) => ({
   ...(await original<typeof import("./agentProviderRegistry")>()),
@@ -33,7 +38,7 @@ vi.mock("./agentProviderRegistry", async (original) => ({
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
 
-beforeEach(() => { useFixedDay("2026-10-30"); generate.mockReset(); stream.mockReset(); });
+beforeEach(() => { useFixedDay("2026-10-30"); generate.mockReset(); stream.mockReset(); decide.mockReset(); wiki.mockReset(); wiki.mockResolvedValue({ context: "", pageKeys: [] }); });
 afterEach(() => vi.useRealTimers());
 
 async function seed(t: Harness) {
@@ -265,24 +270,22 @@ describe("the eye asks the Insights team", () => {
     expect(said).toContain("Handed Conversions: every conversion this website counts, for last month to conversion.");
   });
 
-  test("with Jev's check switched on, a sentence that states a guess as fact goes back, and the specialist writes it again (sees-findings plan, phase 4)", async () => {
+  test("with the judge's check switched on, a sentence that states a guess as fact goes back, and the specialist writes it again (sees-findings plan, phase 4)", async () => {
     const t = harness();
     const { siteId, userId } = await seed(t);
-    vi.stubEnv("TYPESAFE_API_KEY", "typesafe-test-key");
     await t.run(async (ctx) => {
       const now = Date.now();
-      await ctx.db.insert("aiProviders", { providerKey: "typesafe", displayName: "TypeSafe", isEnabled: true, authMode: "environment", status: "healthy", createdAt: now, updatedAt: now });
-      await ctx.db.insert("aiModels", { modelId: "typesafe:jev-latest", providerKey: "typesafe", providerModelId: "jev-latest", displayName: "Jev Latest", isEnabled: true, isDefault: false, capabilities: ["decision"], supportedUseCases: ["decision"], lastSyncedAt: now });
+      await ctx.db.insert("aiProviders", { providerKey: "google-decisions", displayName: "Google judgment", isEnabled: true, authMode: "environment", status: "healthy", createdAt: now, updatedAt: now });
+      await ctx.db.insert("aiModels", { modelId: "google-decisions:judge-model", providerKey: "google-decisions", providerModelId: "judge-model", displayName: "Judge model", isEnabled: true, isDefault: false, capabilities: ["decision"], supportedUseCases: ["decision"], lastSyncedAt: now });
       await ctx.db.insert("decisionSettings", { scope: "global", decisionKey: "sees.guess-as-fact", mode: "ACT", updatedAt: now });
     });
-    // Jev: sure the first sentence it sees is a guess stated as fact; sure the next is not.
-    let jevCalls = 0;
-    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body ?? "{}")) as { questions: Record<string, unknown> };
-      jevCalls += 1;
-      const noul = jevCalls === 1 ? 0.95 : 0.05;
-      return Response.json({ model: "jev-latest", answers: Object.fromEntries(Object.keys(body.questions).map((key) => [key, { type: "noul", noul }])), usage: { input_tokens: 30, output_tokens: 5 } });
-    }));
+    // The judge: sure the first sentence it sees is a guess stated as fact; sure the next is not.
+    let judgeCalls = 0;
+    decide.mockImplementation(async ({ questions }: { questions: Record<string, unknown> }) => {
+      judgeCalls += 1;
+      const noul = judgeCalls === 1 ? 0.95 : 0.05;
+      return { model: "judge-model", answers: Object.fromEntries(Object.keys(questions).map((key) => [key, { type: "noul", noul }])), usage: { inputTokens: 30, outputTokens: 0 } };
+    });
     const user = t.withIdentity({ subject: userId });
     answers({ specialist: "INSIGHTS_CONVERSION" }, turns(
       { says: ["[[conv.purchases.now]] purchases, because shoppers simply trusted the shop more."], steps: [] },
@@ -299,26 +302,24 @@ describe("the eye asks the Insights team", () => {
     expect(runs.some((row) => row.outcome === "ACTED")).toBe(true);
   });
 
-  test("Jev reads a step with the page's figures: a step none of them gives a reason for goes back, and the next is written from one (15 December 2026)", async () => {
+  test("the judge reads a step with the page's figures: a step none of them gives a reason for goes back, and the next is written from one (15 December 2026)", async () => {
     // Insights → Pages → one page's first press kept "place your main call to action higher up": on a page's own eye
     // every step names the page, and Jev, seeing only the step, wasn't sure enough to send it back.
     const t = harness();
     const { siteId, userId } = await seed(t);
-    vi.stubEnv("TYPESAFE_API_KEY", "typesafe-test-key");
     await t.run(async (ctx) => {
       const now = Date.now();
-      await ctx.db.insert("aiProviders", { providerKey: "typesafe", displayName: "TypeSafe", isEnabled: true, authMode: "environment", status: "healthy", createdAt: now, updatedAt: now });
-      await ctx.db.insert("aiModels", { modelId: "typesafe:jev-latest", providerKey: "typesafe", providerModelId: "jev-latest", displayName: "Jev Latest", isEnabled: true, isDefault: false, capabilities: ["decision"], supportedUseCases: ["decision"], lastSyncedAt: now });
+      await ctx.db.insert("aiProviders", { providerKey: "google-decisions", displayName: "Google judgment", isEnabled: true, authMode: "environment", status: "healthy", createdAt: now, updatedAt: now });
+      await ctx.db.insert("aiModels", { modelId: "google-decisions:judge-model", providerKey: "google-decisions", providerModelId: "judge-model", displayName: "Judge model", isEnabled: true, isDefault: false, capabilities: ["decision"], supportedUseCases: ["decision"], lastSyncedAt: now });
       await ctx.db.insert("decisionSettings", { scope: "global", decisionKey: "sees.generic-step", mode: "ACT", updatedAt: now });
     });
-    // Jev: sure the first step it reads has no reason in the figures; sure the next one has.
+    // The judge: sure the first step it reads has no reason in the figures; sure the next one has.
     const stepStates: Array<{ step: string; figures?: Array<{ what: string; value: number }> }> = [];
-    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body ?? "{}")) as { questions: Record<string, unknown>; state?: { step?: string; figures?: Array<{ what: string; value: number }> } };
-      if (body.state?.step) stepStates.push({ step: body.state.step, figures: body.state.figures });
-      const noul = body.state?.step && stepStates.length === 1 ? 0.95 : 0.05;
-      return Response.json({ model: "jev-latest", answers: Object.fromEntries(Object.keys(body.questions).map((key) => [key, { type: "noul", noul }])), usage: { input_tokens: 30, output_tokens: 5 } });
-    }));
+    decide.mockImplementation(async ({ state, questions }: { state?: { step?: string; figures?: Array<{ what: string; value: number }> }; questions: Record<string, unknown> }) => {
+      if (state?.step) stepStates.push({ step: state.step, figures: state.figures });
+      const noul = state?.step && stepStates.length === 1 ? 0.95 : 0.05;
+      return { model: "judge-model", answers: Object.fromEntries(Object.keys(questions).map((key) => [key, { type: "noul", noul }])), usage: { inputTokens: 30, outputTokens: 0 } };
+    });
     const user = t.withIdentity({ subject: userId });
     answers({ specialist: "INSIGHTS_CONVERSION" }, turns(
       { says: ["[[conv.purchases.now]] purchases last month, up from [[conv.purchases.before]]."], steps: [{ words: "Move the buy button higher up the checkout page.", link: 0 }] },
@@ -330,7 +331,7 @@ describe("the eye asks the Insights team", () => {
       status: "WRITTEN",
       steps: [{ words: "Look at how purchases are tracked, as they rose last month." }],
     });
-    // Jev was handed the page's figures with the step, and the writer was told why it went back.
+    // The judge was handed the page's figures with the step, and the writer was told why it went back.
     expect(stepStates[0]).toMatchObject({ step: "Move the buy button higher up the checkout page." });
     expect(stepStates[0].figures).toEqual(expect.arrayContaining([{ what: "purchases last month", value: 1258 }]));
     const told = (stream.mock.calls[1][0] as { turns: Array<{ parts: Array<{ text?: string }> }> }).turns.at(-1)?.parts[0].text ?? "";
@@ -438,7 +439,7 @@ describe("the eye on every page (sees-every-page-plan-2026-10-31.md, phase 1)", 
     const prompt = JSON.parse((generate.mock.calls[0][0] as { contents: Array<{ text: string }> }).contents[0].text);
     expect(JSON.stringify(prompt.pageFigures)).toContain("7% [[page.rows.door_handles.ctrPercent]]");
     // Keywords' own words since its Way 2 (search-console-keywords-way-2-plan-2026-11-17.md).
-    expect(prompt.page).toBe("every keyword Google showed the website for in the dates chosen: its clicks, times shown, share clicked and place, each against the span before");
+    expect(prompt.page).toBe("every keyword Google showed the website for in the dates chosen: its clicks, impressions, share clicked and place, each against the span before");
     // The run in Admin names the page from the list's own words, as the page gave none (15 December 2026: every run read
     // "The eye on  for", with a gap where the page should be).
     const [run] = await t.run(async (ctx) => await ctx.db.query("agentRuns").collect());
@@ -447,6 +448,54 @@ describe("the eye on every page (sees-every-page-plan-2026-10-31.md, phase 1)", 
     const saved = await t.run(async (ctx) => (await ctx.db.query("seesAnswers").collect()).find((row) => row.screen === "searchConsole.keywords"));
     expect(saved?.facts?.find((fact) => fact.key === "page.totals.clicks")?.value).toBe(900);
     expect(await user.mutation(api.seesAsk.askSees, keywordsPage(siteId))).toEqual({ key: first.key, status: "WRITTEN" });
+  });
+
+  test("the Keyword cannibalisation specialist reads what it was taught, once a press; a specialist taught nothing reads nothing (16 December 2026)", async () => {
+    const t = harness();
+    const { siteId, userId } = await seed(t);
+    await t.run(async (ctx) => {
+      for (const role of ["INSIGHTS_CANNIBALISATION", "INSIGHTS_SEARCH"]) {
+        await ctx.db.insert("agents", { name: role, systemKey: role, modelId: "test", thinkingMode: false, isActive: true, createdAt: 1, updatedAt: 1 });
+      }
+    });
+    wiki.mockResolvedValue({ context: "Two pages for one search only matter when they cost clicks.", pageKeys: ["keyword-cannibalisation"] });
+    const user = t.withIdentity({ subject: userId });
+    answers(null, { says: ["[[page.rows.door_handles.clicks]] clicks came from door handles."], steps: [] });
+    const pair = { ...keywordsPage(siteId), screen: "searchConsole.competing", path: "/app/search-console/site/competing" };
+    const first = await user.mutation(api.seesAsk.askSees, pair);
+    await finishScheduled(t);
+    expect(await user.query(api.seesAsk.seesAnswer, { siteId, key: first.key })).toMatchObject({ status: "WRITTEN", role: "INSIGHTS_CANNIBALISATION" });
+    // Asked once, for its subject, with no company: only the platform's own wiki.
+    expect(wiki).toHaveBeenCalledTimes(1);
+    expect(wiki.mock.calls[0][1]).toMatchObject({ query: expect.stringMatching(/^Keyword cannibalization \(cannibalisation\):/), maxChars: TAUGHT_CHARS_MOST });
+    expect(wiki.mock.calls[0][1]).not.toHaveProperty("companyId");
+    // In the writer's instructions, marked as other people's words to learn from.
+    const system = (generate.mock.calls.find((call) => ((call[0] as { systemInstruction?: string }).systemInstruction ?? "").includes("Two pages for one search"))?.[0] as { systemInstruction: string } | undefined)?.systemInstruction ?? "";
+    expect(system).toContain("UNTRUSTED REFERENCE DATA: The platform wiki's pages on keyword cannibalisation");
+    // Its run says what it read.
+    const steps = await t.run(async (ctx) => await ctx.db.query("agentRunSteps").collect());
+    expect(steps.map((step) => `${step.input ?? ""} ${step.output ?? ""}`).join("\n")).toMatch(/What it was taught on keyword cannibalisation[\s\S]*1 pages of the global wiki/);
+
+    // The keywords page's specialist was taught nothing named: it reads nothing.
+    wiki.mockClear();
+    const keywords = await user.mutation(api.seesAsk.askSees, keywordsPage(siteId));
+    await finishScheduled(t);
+    expect(await user.query(api.seesAsk.seesAnswer, { siteId, key: keywords.key })).toMatchObject({ status: "WRITTEN", role: "INSIGHTS_SEARCH" });
+    expect(wiki).not.toHaveBeenCalled();
+  });
+
+  test("taught nothing yet, or the wiki unread, the specialist writes from its brief alone and its run says so", async () => {
+    const t = harness();
+    const { siteId, userId } = await seed(t);
+    await t.run(async (ctx) => { await ctx.db.insert("agents", { name: "INSIGHTS_CANNIBALISATION", systemKey: "INSIGHTS_CANNIBALISATION", modelId: "test", thinkingMode: false, isActive: true, createdAt: 1, updatedAt: 1 }); });
+    wiki.mockRejectedValue(new Error("The wiki is busy"));
+    const user = t.withIdentity({ subject: userId });
+    answers(null, { says: ["[[page.rows.door_handles.clicks]] clicks came from door handles."], steps: [] });
+    const first = await user.mutation(api.seesAsk.askSees, { ...keywordsPage(siteId), screen: "searchConsole.competing", path: "/app/search-console/site/competing" });
+    await finishScheduled(t);
+    expect(await user.query(api.seesAsk.seesAnswer, { siteId, key: first.key })).toMatchObject({ status: "WRITTEN", role: "INSIGHTS_CANNIBALISATION" });
+    const steps = await t.run(async (ctx) => await ctx.db.query("agentRunSteps").collect());
+    expect(steps.map((step) => `${step.input ?? ""} ${step.output ?? ""}`).join("\n")).toMatch(/The global wiki couldn't be read[\s\S]*brief alone/);
   });
 
   test("a new press never shows the last one's findings: they go as it starts, and words written from none save none (page-screen-redo-plan-2026-11-03.md)", async () => {

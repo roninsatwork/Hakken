@@ -29,6 +29,11 @@ const INSIGHTS_MAPS = /^\/app\/insights(\/[^/]+)?\/topical-maps(\/|$)/;
  * with each section's figures. A website's own segment is never one of the other items' names.
  */
 const INSIGHTS_PAGES = /^\/app\/insights(\/(?!topical-maps|topics|reports)[^/]+)?\/pages(\/|$)/;
+/**
+ * Cannibalisation, at `/app/insights/cannibalisation` and each website's own (insights-cannibalisation-plan-2026-12-16.md):
+ * pairs of pages Google showed for the same keywords, a pair's page and a keyword they share.
+ */
+const INSIGHTS_CANNIBALISATION = /^\/app\/insights(\/[^/]+)?\/cannibalisation(\/|$)/;
 
 export function AdminNavTree({
   activeItem,
@@ -349,6 +354,8 @@ export function UserNavTree({
     {/* Every page of a website, starting with those tracked in Search Console (Anthony, 15 December 2026: "lets make it
         every page - with the options on the table to auto filter by tracked"). */}
     <SubNavItem label={t('insightsPages')} href="/app/insights/pages" isActive={INSIGHTS_PAGES.test(pathname)} onClick={() => setActiveItem('Insights')} />
+    {/* After Pages, as the wireframe draws it (Anthony, 16 December 2026: "build the cannabalisation"). */}
+    <SubNavItem label={t('insightsCannibalisation')} href="/app/insights/cannibalisation" isActive={INSIGHTS_CANNIBALISATION.test(pathname)} onClick={() => setActiveItem('Insights')} />
   </NavItem>
   )}
 

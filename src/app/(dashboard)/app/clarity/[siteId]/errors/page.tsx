@@ -18,7 +18,7 @@ import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { CUT_COLUMN, RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { formatDay, formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import { Notice } from "@/src/ui/components/screens/Notice";
@@ -181,7 +181,7 @@ export default function ClarityErrorsPage() {
         sort={tableSort}
         onRowClick={(row) => router.push(pageHref(row.line.page))}
         columns={[
-          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <RecordLinkCell cut href={pageHref(row.line.page)} hover={row.line.title ? `${row.line.title}\n${row.line.page}` : row.line.page}>{row.line.page}</RecordLinkCell> },
+          { key: "page", header: tc("columns.page"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <PageLinkCell href={pageHref(row.line.page)} page={row.line.page} title={row.line.title} /> },
           { key: "visits", header: tc("visits"), sortable: true, align: "right", cell: (row) => mono(formatNumber(row.line.now.visits)) },
           { key: "errors", header: <span title={tc("broke")}>{t("columns.errors")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => <span className={tooFew(row.line.now.visits) ? "text-muted" : ""}>{mono(formatNumber(row.line.now.errors))}</span> },
           { key: "moved", header: <span title={t("columns.movedTitle", { before: beforeWords ?? "" })}>{t("columns.moved")}</span>, sortable: true, align: "right", className: "whitespace-nowrap", cell: (row) => <Change by={row.line.errorsBefore === null ? null : row.line.now.errors - row.line.errorsBefore} isNew={row.line.errorsBefore === 0 && row.line.now.errors > 0} fewerIsBetter format={formatNumber} /> },

@@ -50,8 +50,7 @@ export default function SearchConsoleLowCtrPage() {
   );
   // "Do first" may open the pages the eye names, each on its own screen: the first press linked the page short of most clicks
   // to Pages (20 November 2026).
-  const homePage = t("pages.chart.homePage");
-  const seesLinks = useMemo(() => (summary?.lowCtr?.top ?? []).map((page) => ({ label: shortPageName(page.title, page.key, host, homePage), href: recordHref("pages/page", page.key) })), [summary, host, homePage, recordHref]);
+  const seesLinks = useMemo(() => (summary?.lowCtr?.top ?? []).map((page) => ({ label: shortPageName(page.key, host), href: recordHref("pages/page", page.key) })), [summary, host, recordHref]);
   return (
     <SearchConsoleListScreen
       sees={<SearchConsoleSees screen="lowCtr" seen={summary ? lowCtrSees(summary) : null} data={seesData} links={seesLinks} />}

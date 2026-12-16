@@ -35,7 +35,7 @@ beforeEach(() => {
   useFixedDay("2026-12-12");
   for (const mock of [asked, fetched, texts, prepared, system]) mock.mockReset();
   system.mockResolvedValue(Object.assign((format: string) => `WIKI ${format}`, { bare: (format: string) => format, chars: 4 }));
-  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT" }, model: { modelId: "m1", providerKey: "typesafe", providerModelId: "jev", source: "default" } as never } as never);
+  prepared.mockResolvedValue({ modes: { "insights.page-check": "ACT" }, model: { modelId: "m1", providerKey: "google-decisions", providerModelId: "judge-model", source: "default" } as never } as never);
   asked.mockImplementation(async (_ctx, _run, _member, what) => (what.startsWith("the steps") ? CHOSEN : WORDS));
   texts.mockImplementation(async (_ctx, _run, _prepared, checks, asks) => asks.map(({ key }) => ({ key, yes: Object.fromEntries(checks.map((check) => [check.key, 0.9])) })));
 });

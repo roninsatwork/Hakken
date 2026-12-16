@@ -24,20 +24,21 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
 import { ENGINE_SCREEN_ORDER, useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
-import { formatDayInWords, formatNumber } from "../../../../sites/_components/siteFormat";
+import { formatDayInWords, formatMonth, formatNumber } from "../../../../sites/_components/siteFormat";
 import { useCalendarPeriod } from "../../../../sites/_components/useCalendarPeriod";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { tableKey, useSiteSearch } from "../../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../sites/_components/useSiteSort";
 import { ClarityScrollDaysCard } from "../../../../clarity/_components/ClarityScrollDays";
 import { ConversionExplorerCard } from "../../../../analytics/_components/ConversionExplorer";
-import { inAssistantOrder, PagePart, StuckCard } from "../../../_components/pages/PageParts";
+import { PagePart, StuckCard } from "../../../_components/pages/PageParts";
 import { AnswerInRow } from "../../../_components/pages/PageCitations";
 import { usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { PageMonthsChart } from "../../../_components/pages/PageMonthsChart";
 import { PagesChart } from "../../../_components/pages/PagesChart";
 import { Updating } from "../../../_components/pages/Updating";
 import { pageEyeData } from "../../../_components/pages/pageEye";
-import { AgainstLine, scrolledWords, share, useAgainst, useComparedNames, useDayWithYear, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
+import { scrolledWords, share, useComparedNames, useDayWithYear, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
 import { useActionRead, type ActionRead } from "../../../_components/pages/useActionRead";
 
 /** The page's parts, one under the next, spaced as every Insights page spaces them. */
@@ -52,8 +53,12 @@ const fileOf = (path: string) => path.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-
  * then the same chart as the list for this page alone, then a part for each section switched on, Search Console's
  * keywords last, the second table beside the AI answers', which he asked for by name. Google Analytics' part is its own page screen's Visitors each day chart, read
  * as that screen reads it (Anthony, 15 December 2026: "i think we add this exact chart to replace the current google
- * analytics section"). The boxes follow the chart's Compare with. A box jumps to the part behind its number. Insights
- * reads only what each section saved.
+ * analytics section"). A box jumps to the part behind its number. Insights reads only what each section saved.
+ *
+ * Straight under the boxes, the page's last 16 months as bars, the last whole month and the same month a year back in
+ * colour: that is how the page is set against last year (Anthony, 16 December 2026: "we should remove the compare
+ * figures off these charts i think if we are doing the vertical bar charts thing", then "this is good lets build
+ * this"). So neither day chart has a Compare with here, and the boxes say what each number means.
  */
 export default function InsightsPagePage() {
   const t = useTranslations("insights.pages.page");
@@ -65,39 +70,42 @@ export default function InsightsPagePage() {
   const key = useSearchParams().get("key") ?? "/";
   const host = useInsightsHost(siteId);
   const back = usePagesBack(siteId);
+  const tCannibalisation = useTranslations("insights.cannibalisation");
   const partHref = usePartHref();
   const nameOf = useSpanName();
   const dayWithYear = useDayWithYear();
   const [period, setPeriod] = useCalendarPeriod();
-  const [against, setAgainst] = useAgainst();
-  // With no comparison chosen the page still reads the period before, which its boxes don't show, so the eye always has
-  // something to set the page's figures against, and a change to the period before is already loaded.
-  const asked = useQuery(api.insightsPages.pageDetail, { siteId: id, period, key, against: against === "nothing" ? "before" : against });
-  // The page stays up while the next answer loads, for the same page: a change of Compare with or the dates keeps what
-  // was picked in the chart's Show and in Google Analytics' chart, where a blank page in between had reset them.
+  // The page reads the period before too, which its boxes don't show, so the eye always has something to set the page's
+  // figures against.
+  const asked = useQuery(api.insightsPages.pageDetail, { siteId: id, period, key, against: "before" });
+  // The page stays up while the next answer loads, for the same page: a change of dates keeps what was picked in the
+  // chart's Show and in Google Analytics' chart, where a blank page in between had reset them.
   // Adjusted during render, as React recommends.
   // Kept once for each ask, so it can't run on.
   const page = `${siteId} ${key}`;
-  const ask = `${page} ${period} ${against}`;
-  const [kept, setKept] = useState<{ ask: string; page: string; period: typeof period; against: typeof against; detail: NonNullable<typeof asked> | null } | null>(null);
-  if (asked !== undefined && kept?.ask !== ask) setKept({ ask, page, period, against, detail: asked });
+  const ask = `${page} ${period}`;
+  const [kept, setKept] = useState<{ ask: string; page: string; period: typeof period; detail: NonNullable<typeof asked> | null } | null>(null);
+  if (asked !== undefined && kept?.ask !== ask) setKept({ ask, page, period, detail: asked });
   const detail = asked !== undefined ? asked : kept?.page === page ? kept.detail : undefined;
-  // While the next answer loads, the boxes keep the last one's figures, so their words name its dates and comparison:
-  // the period before's figures were shown as "on November 2025" until last year's came in. They're dimmed meanwhile.
+  // While the next answer loads, the boxes keep the last one's figures, so the eye names its dates. They're dimmed meanwhile.
   const waiting = asked === undefined && detail !== undefined;
-  const shown = waiting && kept ? { period: kept.period, against: kept.against } : { period, against };
+  const shown = waiting && kept ? { period: kept.period } : { period };
   const keywords = useActionRead(api.insightsPages.pageKeywords, detail ? { siteId: id, period, key } : null);
+  // The page's last 16 whole months, whatever the dates: its bars and its eye read them.
+  const months = useActionRead(api.insightsPageMonths.pageMonths, detail && (detail.sections.searchConsole || detail.sections.analytics) ? { siteId: id, key } : null);
+  const monthsRead = months === "FAILED" ? undefined : months;
   const names = useComparedNames(shown.period, detail?.span ?? null);
   const stuckWords = useTranslations("insights.pages.page.stuck");
   const engineName = useEngineLabel();
   const te = useTranslations("googleAnalytics.conversionExplorer");
+  const tc = useTranslations("insights.pages.chart");
   const keywordsRead = keywords === "FAILED" ? undefined : keywords;
   // The page's own figures for the eye (`pageEye.ts`), named by the dates they're for and the dates they're set against.
   const nowName = names.now;
-  const comparedName = names[shown.against === "nothing" ? "before" : shown.against];
+  const comparedName = names.before;
   const eyeData = useMemo(
-    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName }) : null),
-    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName],
+    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead) : null),
+    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead],
   );
 
   const path = detail ? pathOfUrl(detail.address) : key;
@@ -105,14 +113,13 @@ export default function InsightsPagePage() {
   // The menu's dates are the page's: they reach the newest day any section holds, as the chart does.
   const dates = <DatesMenu value={{ period }} newest={detail?.newest ?? null} custom={false} onChange={(choice) => setPeriod(choice.period)} />;
   const header = (pills?: ReactNode, description?: string) => (
-    <DetailHeader back={{ label: t("back"), href: back }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
+    <DetailHeader back={{ label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
   );
   // The website's name loads on its own: wait for it too, so "not found" never names a blank website.
   if (detail === undefined || (detail === null && !host)) return <div className={SCREEN}>{header()}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></div>;
   if (detail === null) return <div className={SCREEN}>{header()}<HakkenEmptyState icon={FileText} title={t("notFoundTitle")} description={t("notFound", { host })} /></div>;
 
-  const { figures, then, sections } = detail;
-  const named = shown.against === "nothing" ? null : names[shown.against];
+  const { figures, sections } = detail;
   const boxes = [sections.searchConsole, sections.analytics, sections.clarity, sections.generative].filter(Boolean).length;
   const pills = (
     <div className="flex flex-wrap items-center gap-3">
@@ -131,11 +138,12 @@ export default function InsightsPagePage() {
   // Each step the eye writes links to a part of this page, or back to Pages: a click stays inside Insights.
   // Each named by its part's own title.
   const eyeLinks = [
+    ...(sections.searchConsole || sections.analytics ? [{ label: tc("each", { step: "month" }), href: partHref("months") }] : []),
     ...(sections.searchConsole ? [{ label: t("keywords.title"), href: partHref("keywords") }] : []),
     ...(sections.analytics ? [{ label: te("title", { measure: "visits", step: "day" }), href: partHref("analytics") }] : []),
     ...(sections.clarity ? [{ label: t("stuck.title"), href: partHref("clarity") }] : []),
     ...(sections.generative ? [{ label: t("answers.title"), href: partHref("answers") }] : []),
-    { label: t("back"), href: back },
+    { label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href },
   ];
 
   return (
@@ -150,10 +158,7 @@ export default function InsightsPagePage() {
                 emphasis
                 label={t("figures.clicks")}
                 value={formatNumber(figures.clicks)}
-                detail={named === null ? (figures.impressions === null ? undefined : t("figures.fromImpressions", { impressions: formatNumber(figures.impressions) }))
-                  // Last year is kept every country's, so this year's every country's is set against it and the line says so.
-                  : shown.against === "year" ? <AgainstLine now={then?.clicksNow ?? null} then={then?.clicks ?? null} named={named} everyCountry />
-                    : <AgainstLine now={figures.clicks} then={then?.clicks ?? null} named={named} />}
+                detail={figures.impressions === null ? undefined : t("figures.fromImpressions", { impressions: formatNumber(figures.impressions) })}
                 href={partHref("keywords")}
               />
             ) : null}
@@ -161,7 +166,7 @@ export default function InsightsPagePage() {
               <Figure
                 label={t("figures.conversions")}
                 value={formatNumber(figures.conversions)}
-                detail={named === null ? (figures.visits === null ? undefined : t("figures.fromVisits", { visits: figures.visits })) : <AgainstLine now={figures.conversions} then={then?.conversions ?? null} named={named} />}
+                detail={figures.visits === null ? undefined : t("figures.fromVisits", { visits: figures.visits })}
                 href={partHref("analytics")}
               />
             ) : null}
@@ -169,7 +174,7 @@ export default function InsightsPagePage() {
               <Figure
                 label={t("figures.scrolled")}
                 value={scrolledWords(figures.scrolled)}
-                detail={named === null ? t("figures.wholeWebsite", { share: scrolledWords(figures.siteScrolled) }) : <AgainstLine now={figures.scrolled} then={then?.scrolled ?? null} named={named} points />}
+                detail={t("figures.wholeWebsite", { share: scrolledWords(figures.siteScrolled) })}
                 href={partHref("clarity")}
               />
             ) : null}
@@ -177,14 +182,19 @@ export default function InsightsPagePage() {
               <Figure
                 label={t("figures.cited")}
                 value={formatNumber(figures.cited)}
-                detail={named !== null ? <AgainstLine now={figures.cited} then={then?.cited ?? null} named={named} />
-                  : figures.engines.length > 0 ? <AssistantLogos engines={inAssistantOrder(figures.engines)} /> : undefined}
+                // The box counts questions, each once; the line says how many of their answers cited the page (16 December 2026).
+                detail={detail.citations.rows.length > 0 ? t("figures.citedIn", { cited: formatNumber(detail.citations.cited), answers: detail.citations.answers, questions: detail.citations.questions }) : undefined}
                 href={partHref("answers")}
               />
             ) : null}
           </FigureRow>
         ) : null}
       </Updating>
+      {/* Straight under the boxes (Anthony, on the board: "lets move this straight under the hero boxes"). */}
+      <div id="months" className="scroll-mt-6">
+        <PageMonthsChart read={months} sections={sections} host={host} exportName={`${host || "site"}-${file}-months`} />
+      </div>
+      {/* No Compare with: the months above set the page against last year. */}
       <PagesChart
         siteId={id}
         period={period}
@@ -192,15 +202,14 @@ export default function InsightsPagePage() {
         sections={sections}
         host={host}
         names={names}
-        against={against}
-        onAgainst={setAgainst}
+        against="nothing"
         exportName={`${host || "site"}-${file}-days`}
         dimWhileLoading
       />
       {sections.analytics ? (
         <PagePart name={menu("googleAnalytics")} id="analytics">
-          {/* Its Compare with is the page's: one choice sets both charts and the boxes. */}
-          {detail.analyticsPage ? <ConversionExplorerCard page={detail.analyticsPage} opening="visits" compare={{ value: AGAINST_IN_EXPLORER[against], onChange: (next) => setAgainst(AGAINST_FROM_EXPLORER[next]) }} />
+          {/* No Compare with, as the page's own chart: the months above set the page against last year. */}
+          {detail.analyticsPage ? <ConversionExplorerCard page={detail.analyticsPage} opening="visits" noCompare />
             : <NoAnalyticsPage dates={(detail.span ? nameOf(detail.span) : null) ?? tf("theseDates")} />}
         </PagePart>
       ) : null}
@@ -234,10 +243,6 @@ export default function InsightsPagePage() {
 /** The page's key in the eye's screen list (`convex/utils/sees/screenEntries/insights.ts`). */
 const EYE_SCREEN = "insights.page";
 
-/** The page's Compare with as Google Analytics' chart names the same three choices. */
-const AGAINST_IN_EXPLORER = { nothing: "none", before: "before", year: "year" } as const;
-const AGAINST_FROM_EXPLORER = { none: "nothing", before: "before", year: "year" } as const;
-
 /**
  * Google Analytics' part for a page not on its list of pages in these dates: the chart's card with why it's empty, so
  * the Conversions box's jump never lands on nothing (AGENTS.md, "Nothing hidden").
@@ -266,7 +271,7 @@ const head = (words: string, hover: string) => <span title={hover}>{words}</span
 
 /**
  * Search Console: the keywords Google showed the page for in the main home country, in the days it keeps (the last
- * 60). `dates` are the page's own dates, so the table says when its own were cut short.
+ * 90). `dates` are the page's own dates, so the table says when its own were cut short.
  */
 function KeywordsTable({ read, dates }: { read: ActionRead<Keywords>; dates: { from: string; to: string } | null }) {
   const t = useTranslations("insights.pages.page.keywords");
@@ -282,7 +287,7 @@ function KeywordsTable({ read, dates }: { read: ActionRead<Keywords>; dates: { f
   const span = answer?.span ?? null;
   // A whole month with its year, as the drawing says it: "In November 2026".
   const month = span && nameOf(span) ? spanWords(span, true) : null;
-  // Older days than the 60 kept are left out, and only then does the table say so (the fresh reader, 15 December 2026).
+  // Older days than the 90 kept are left out, and only then does the table say so (the fresh reader, 15 December 2026).
   const cut = span !== null && dates !== null && span.from > dates.from;
   const between = { from: formatDayInWords(span?.from ?? ""), to: formatDayInWords(span?.to ?? "") };
   // A failed read says only that it failed, in the table: "not sent yet" beside it was untrue.
@@ -316,8 +321,8 @@ const citationKey = (row: Citation) => `${row.pullId} ${row.engine}`;
 const ANSWERS_TABLE = "answers";
 
 /**
- * Generative Search: every AI answer to the company's tracked questions that cited the page in the dates, a row an
- * answer, in place of a chart of the questions (Anthony, 15 December 2026: "we need to show the citations on this page
+ * Generative Search: the AI answers to the company's tracked questions that cited the page in the dates, a row for
+ * each assistant's newest to each question (16 December 2026: "latest each"), in place of a chart of the questions (Anthony, 15 December 2026: "we need to show the citations on this page
  * as it's causing too many questions"). A row opens to the answer itself, as Generative Search's question pages open
  * theirs (`AnswerDetail`; "this rows should be an accordion to show the results that was returned"). Every row starts
  * closed. The answer itself is Generative Search's part (`AnswerInRow`), drawn only while that section is on.
@@ -340,7 +345,7 @@ function CitationsCard({ citations, dates, answer }: { citations: Detail["citati
   const { rows, tableSort } = useSiteSortedList(kept, sorts, { opening: "day", name: citationName, table: ANSWERS_TABLE });
   const pager = useSitePager(rows, { table: ANSWERS_TABLE });
   // With nothing cited the table's own line says so, so nothing goes above it.
-  const lead = citations.rows.length === 0 ? undefined : t("lead", { questions: citations.questions, answers: citations.answers, cited: citations.rows.length, dates });
+  const lead = citations.rows.length === 0 ? undefined : t("lead", { questions: citations.questions, answers: citations.answers, cited: citations.cited, dates });
   return (
     <DataTable
       rows={pager.pageRows}

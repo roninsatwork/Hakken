@@ -19,9 +19,9 @@ import { isNumber, isRow, moved, named, partOf, round1, rowsOf, type OwnFound, t
 
 /** Clicks too few to say a move of: fewer than this in both spans. */
 const CLICKS_LEAST = 10;
-/** Times shown too few to say a move or a click rate of. */
+/** Impressions too few to say a move or a click rate of. */
 const SHOWN_LEAST = 100;
-/** A click rate from fewer times shown than this is never set against another (BW14 greys under 10; a rate needs more). */
+/** A click rate from fewer impressions than this is never set against another (BW14 greys under 10; a rate needs more). */
 const RATE_SHOWN_LEAST = 200;
 /**
  * A click rate this far from its reference, as a share of it, before it is said: a tenth, so a rate that held is never
@@ -36,14 +36,14 @@ const SHARE_FAR = 2;
 const SHARE_CLICKS_LEAST = 50;
 /** Bing's clicks on a list too few to split by kind of page: a week of a small shop's pages has a few dozen. */
 const KIND_CLICKS_LEAST = 20;
-/** A move too small to say, as a share of the span before: twice it for a kind of page or a record's times shown, four times for errors. */
+/** A move too small to say, as a share of the span before: twice it for a kind of page or a record's impressions, four times for errors. */
 const MOVE_LEAST = 0.05;
 /** A row's move under this many clicks is no news: Bing's lists are small. */
 const ROW_MOVE_LEAST = 5;
 /** Places apart, or moved, before a keyword's or a page's place is said. */
 const PLACES_LEAST = 3;
 const RECORD_PLACES_LEAST = 0.5;
-/** A record's figures: times shown before a place or a rate is trusted, clicks before a move is said. */
+/** A record's figures: impressions before a place or a rate is trusted, clicks before a move is said. */
 const RECORD_SHOWN_LEAST = 20;
 const RECORD_CLICKS_LEAST = 5;
 
@@ -146,7 +146,7 @@ function clicksHeadline(figures: Row, names: Names, score = 1.6): OwnFound | nul
   return moved("whole", names("bing", "Bing"), "clicks", bing.clicks, bingBefore.clicks, score, other);
 }
 
-/** Bing's times shown against the span before, Google's beside: is the website shown more, or clicked more? */
+/** Bing's impressions against the span before, Google's beside: is the website shown more, or clicked more? */
 function shownMoved(figures: Row, names: Names): OwnFound | null {
   const { bing, google, bingBefore, googleBefore } = spansOf(figures);
   if (!bing || !bingBefore || bingBefore.impressions <= 0 || Math.max(bing.impressions, bingBefore.impressions) < SHOWN_LEAST) return null;
@@ -448,7 +448,7 @@ const RECENT_WEEKS = 6;
 /**
  * The record's chart, its newest six weeks against the six before them (the plan's example: "Bing position from 2.0 to
  * 5.8 over six weeks"): the same whatever the dates, as the chart always draws its last six months. Its place, weighed by
- * the times shown each week, and its clicks.
+ * the impressions each week, and its clicks.
  */
 function recentWeeks(data: Row, name: string, names: Names): OwnFound[] {
   const record = isRow(data.record) ? data.record : {};
@@ -483,7 +483,7 @@ function recordPlace(figures: Row, name: string, names: Names, score: number): O
   return apart("place", name, "position", bing, google, score + Math.min(0.3, Math.abs(google - bing) / 30), names("google", "Google"), bing < google);
 }
 
-/** The figures every record shares: its clicks, times shown and place against the span before, its click rate against Google's. */
+/** The figures every record shares: its clicks, impressions and place against the span before, its click rate against Google's. */
 function recordCommon(data: Row, names: Names, kind: "keyword" | "page"): OwnFound[] {
   const { name: key, title, figures, before } = recordOf(data);
   if (!key || !figures) return [];

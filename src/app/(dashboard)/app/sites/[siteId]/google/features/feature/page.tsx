@@ -6,7 +6,7 @@ import { Sparkles } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { CUT_COLUMN, PositionCell, RecordLinkCell } from "../../../../_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, PositionCell, RecordLinkCell } from "../../../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { formatNumber } from "../../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../../_components/siteRecordLinks";
@@ -98,7 +98,7 @@ export default function SiteFeatureKeywordsPage() {
             header: t("columns.page"),
             className: CUT_COLUMN.second,
             cell: (row) => row.page
-              ? <RecordLinkCell cut href={recordHref({ kind: "page", page: row.page })} className="text-[12px] text-info">{row.page}</RecordLinkCell>
+              ? <PageLinkCell href={recordHref({ kind: "page", page: row.page })} page={row.page} />
               : <NoFigure />,
           },
         ]}

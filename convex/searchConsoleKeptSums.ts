@@ -40,7 +40,7 @@ export type KeptPart = { start: string; packed: Packed };
 
 /**
  * Every kept day of one list — all countries', or one country's — oldest
- * first, a part at a time, decoded and handed to `visit`: the 60 days kept, or
+ * first, a part at a time, decoded and handed to `visit`: the 90 days kept, or
  * a first collection's 90 before they are cleared, or the days of `only`.
  * Nothing is held but the part in hand.
  */
@@ -143,7 +143,7 @@ export class PairStream {
   private readonly dayPeriods: Set<string>;
   private readonly open: OpenPeriod[];
   private readonly figures = new Map<string, ChartPeriod>();
-  /** The days read before the 60 days of lines, from `dayRowsFrom`: a first collection's. */
+  /** The days read before the lines begin (`dayLineOf`), from `dayRowsFrom`. */
   private readonly early = new Map<string, ChartPeriod>();
   private readonly volatility = new Map<string, Volatility>();
   private readonly recent = new Map<string, KeywordSums>();
@@ -202,7 +202,7 @@ export class PairStream {
   }
 
   /**
-   * The days read before the 60 days of lines and on or after `dayRowsFrom`, oldest first: only a first collection's 90
+   * The days read before the lines begin and on or after `dayRowsFrom`, oldest first: a first collection's 90
    * days reach there. The first has no Volatility, as no day before it was read.
    */
   earlyDays(): ChartPeriod[] {
@@ -300,7 +300,7 @@ export class PairStream {
     this.dayKeywords = null;
   }
 
-  /** A day read before the 60 days of lines whose row the charts keep (`dayRowsFrom`). */
+  /** A day read before the lines begin whose row the charts keep (`dayRowsFrom`). */
   private isEarly(day: string): boolean {
     const chart = this.plan.chart;
     return chart?.dayRowsFrom !== undefined && day >= chart.dayRowsFrom && day < chart.dayLine && day >= this.plan.oldest;

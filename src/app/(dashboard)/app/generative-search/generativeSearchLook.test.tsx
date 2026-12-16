@@ -294,6 +294,9 @@ describe("Your pages, as drawn on 25 November 2026", () => {
     // ChatGPT read your pages 24 times and linked to them 3 times.
     expect(screen.getByText("13%")).toBeInTheDocument();
     expect(screen.getByText("ChatGPT read it 9 times and never linked to it")).toBeInTheDocument();
+    // The home page by its address, "/", as every screen names a page since 16 December 2026.
+    expect(screen.getByRole("checkbox", { name: "Draw / on the chart" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "/" })).toHaveAttribute("href", "/app/generative-search/site_1/your-pages/page?page=%2F");
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw /door-handles.html on the chart" }));
     expect(await screen.findByText(/^The page you've ticked in the table, .+\. Higher up got more links\.$/)).toBeInTheDocument();
   });
@@ -320,6 +323,21 @@ describe("One of your pages, as drawn on 25 November 2026", () => {
     expect(screen.getByText("4 times, after ChatGPT read this page")).toBeInTheDocument();
     // ChatGPT read it once and didn't link to it: its reads, not every answer that linked.
     expect(screen.getByText("ChatGPT never linked to this page after reading it")).toBeInTheDocument();
+  });
+
+  it("names each page linked instead by its address: another website's opens on it, one of yours opens its own page here", async () => {
+    // Every screen names a page by its address since 16 December 2026.
+    nav.pathname = "/app/generative-search/site_1/your-pages/page";
+    nav.search = "page=%2Fdoor-handles.html";
+    const instead = [...ONE_PAGE.instead, { url: "https://www.morehandles.co.uk/handles.html", host: "morehandles.co.uk", whose: "YOURS", times: 2 }];
+    answer({ "sites:getMySite": SITE, "generativePages:generativePage": { ...ONE_PAGE, instead }, "generativePages:generativePageLinks": PAGE_LINKS });
+    render(<GenerativeYourPagePage />);
+    fireEvent.click(await screen.findByRole("radio", { name: "Linked instead · 2" }));
+    const theirs = await screen.findByRole("link", { name: "handles4u.co.uk/door-handles" });
+    expect(theirs).toHaveAttribute("href", "https://handles4u.co.uk/door-handles");
+    expect(theirs).toHaveAttribute("target", "_blank");
+    expect(theirs.className).toContain("truncate");
+    expect(screen.getByRole("link", { name: "/handles.html" })).toHaveAttribute("href", "/app/generative-search/site_1/your-pages/page?page=%2Fhandles.html");
   });
 });
 

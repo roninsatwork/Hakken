@@ -7,27 +7,7 @@ import { normalizeSearchTerm } from "./adminQueryService";
 import { superAdminMutation, superAdminQuery, tenantQuery } from "./tenantFunctions";
 import { appError } from "./utils/appError";
 import * as aiModelShapes from "./utils/aiModelShapes";
-import {
-  ANTHROPIC_PROVIDER_KEY,
-  DECISION_MODEL_USE_CASE,
-  JOBS_EMPTY_BY_CHOICE,
-  SEES_MODEL_USE_CASE,
-  DEFAULT_MODEL_USE_CASES,
-  EMBEDDING_MODEL_USE_CASE,
-  GOOGLE_VERTEX_EMBEDDING_DIMENSIONS,
-  GOOGLE_VERTEX_EMBEDDING_MODEL_ID,
-  AGENT_CAPABLE_USE_CASES,
-  GOOGLE_VERTEX_PROVIDER_KEY,
-  OPENAI_PROVIDER_KEY,
-  OPENROUTER_PROVIDER_KEY,
-  TYPESAFE_PROVIDER_KEY,
-  buildModelSearchText,
-  canGenerateText,
-  canProviderServeUseCase,
-  describeUseCaseProviderLimit,
-  getProviderQualifiedModelId,
-  isGoogleVertexModelId,
-  resolveExecutionModel, MODEL_CATALOG_LIMIT, withInferredProvider, withInferredProviders } from "./aiModelService";
+import { AGENT_CAPABLE_USE_CASES, ANTHROPIC_PROVIDER_KEY, buildModelSearchText, canGenerateText, canProviderServeUseCase, DECISION_MODEL_USE_CASE, DEFAULT_MODEL_USE_CASES, describeUseCaseProviderLimit, EMBEDDING_MODEL_USE_CASE, getProviderQualifiedModelId, GOOGLE_DECISIONS_DISPLAY_NAME, GOOGLE_DECISIONS_PROVIDER_KEY, GOOGLE_VERTEX_EMBEDDING_DIMENSIONS, GOOGLE_VERTEX_EMBEDDING_MODEL_ID, GOOGLE_VERTEX_PROVIDER_KEY, isGoogleVertexModelId, JOBS_EMPTY_BY_CHOICE, MODEL_CATALOG_LIMIT, OPENAI_PROVIDER_KEY, OPENROUTER_PROVIDER_KEY, resolveExecutionModel, SEES_MODEL_USE_CASE, TYPESAFE_PROVIDER_KEY, withInferredProvider, withInferredProviders } from "./aiModelService";
 
 /**
  * How many models a full-catalogue read will take.
@@ -54,8 +34,9 @@ const PROVIDER_DISPLAY_NAMES: Record<string, string> = {
   [ANTHROPIC_PROVIDER_KEY]: "Anthropic",
   [OPENROUTER_PROVIDER_KEY]: "OpenRouter",
   [TYPESAFE_PROVIDER_KEY]: "TypeSafe",
+  [GOOGLE_DECISIONS_PROVIDER_KEY]: GOOGLE_DECISIONS_DISPLAY_NAME,
 };
-const PLATFORM_PROVIDER_KEYS = [GOOGLE_VERTEX_PROVIDER_KEY, OPENAI_PROVIDER_KEY, ANTHROPIC_PROVIDER_KEY, OPENROUTER_PROVIDER_KEY, TYPESAFE_PROVIDER_KEY];
+const PLATFORM_PROVIDER_KEYS = [GOOGLE_VERTEX_PROVIDER_KEY, OPENAI_PROVIDER_KEY, ANTHROPIC_PROVIDER_KEY, OPENROUTER_PROVIDER_KEY, TYPESAFE_PROVIDER_KEY, GOOGLE_DECISIONS_PROVIDER_KEY];
 
 type AiModelDefaultUseCase = (typeof DEFAULT_MODEL_USE_CASES)[number];
 

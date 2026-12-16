@@ -18,7 +18,7 @@
 import type { Doubt } from "./topicRules";
 
 /** The answer Jev gave, as the Decisions engine hands it back: acted on only when sure enough. */
-export type JudgedAnswer = { acted: boolean; choice: string | null; source: "RULES" | "TYPESAFE" | "TEXT_MODEL"; fallbackReason?: string };
+export type JudgedAnswer = { acted: boolean; choice: string | null; source: "RULES" | "TYPESAFE" | "GOOGLE_DECISIONS" | "TEXT_MODEL"; fallbackReason?: string };
 
 /** Where a doubt's keywords go: a topic or left out, and whether Jev's answer decided it. */
 export type DoubtOutcome = { topicKey?: string; leftOut?: "BRAND" | "UNRELATED"; byJev: boolean };

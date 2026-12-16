@@ -17,6 +17,7 @@ import { candidatesFrom, findingsFrom, type Findings, type Question } from "./ut
 import { bareHost, inReadBatches } from "./utils/topicMapBatches";
 import { ownPageIndex } from "./utils/topicOwnPages";
 import { kindOfPage, mainHeading, STAND, TEAM_FIXED, TEAM_TASK, checkStand, checkTeamSteps, teamAgainPrompt, teamPrompt, type PlacedKeyword, type ToWrite } from "./utils/topicTeamAdvice";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * One key topic's What to do, written by Ask Hakken with the Topical Authority specialist (stage 3 of
@@ -104,7 +105,7 @@ async function shortList(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, args
   const open = candidates.questions.filter((question) => !kept.has(question.key) && (args.groupKey === null || question.topicKey === args.groupKey));
   if (open.length) {
     const prepared = await prepareStepJudge(ctx, run);
-    if (!stepJudgeOn(prepared).checks) throw appError("CONFLICT", "Jev's page check is off, so the short list can't be checked.");
+    if (!stepJudgeOn(prepared).checks) throw appError("CONFLICT", `${DECISION_JUDGE_NAME}'s page check is off, so the short list can't be checked.`);
     const sells = [inputs.does, ...found.keyTopics.map((topic) => `${topic.name}: ${topic.covers}`)].filter(Boolean).join("\n");
     const got: { key: string; value: number }[] = [];
     for (const asks of ["SAME_THING", "COULD_BUY", "SOLD"] as const) {
@@ -116,7 +117,7 @@ async function shortList(ctx: ActionCtx, buildId: Id<"insightTopicBuilds">, args
     if (got.length) await ctx.runMutation(internal.topicAdvice.saveFindingAnswersInternal, { buildId, answers: got });
     for (const { key, value } of got) kept.set(key, value);
     const word = (question: Question) => `${(kept.get(question.key) ?? -1).toFixed(2)} ${question.asks} ${question.ours ? `${question.ours} with ` : ""}${question.theirs}`;
-    await line("Jev's answers", `${got.length} of ${open.length} answered.\n${open.map(word).join("\n")}`, got.length < open.length);
+    await line(`${DECISION_JUDGE_NAME}'s answers`, `${got.length} of ${open.length} answered.\n${open.map(word).join("\n")}`, got.length < open.length);
   }
   return { findings: findingsFrom(candidates, new Map([...kept].map(([key, value]) => [key, value >= LIKELY_YES]))), yourPages };
 }

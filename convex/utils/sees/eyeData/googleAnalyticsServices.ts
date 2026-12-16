@@ -1,5 +1,6 @@
 import type { ServiceDaysAnswer, ServicesAnswer } from "../../../googleAnalyticsServiceReads";
 import { SERVICE_GROUPS, perHundredOf, serviceSplit, type ServiceGroup, type SplitPick } from "../../serviceGroups";
+import { pageAddress } from "../../urlParts";
 
 /**
  * What Google Analytics Services' panels hand its eye (`useSeesPart`), built in one place for the screen (`ServiceParts.tsx`) and
@@ -9,6 +10,14 @@ import { SERVICE_GROUPS, perHundredOf, serviceSplit, type ServiceGroup, type Spl
  */
 
 type Service = ServicesAnswer["services"][number];
+
+/**
+ * A service by its page's address, "/ai-agency/", as the table, the charts and the eye all name it since 16 December 2026 (Anthony:
+ * "all screens in the app to this standard"). A service is a page; its name from its title ("AI Agency") is said only on hover.
+ */
+export function serviceAddressOf(service: Pick<Service, "address">): string {
+  return pageAddress(service.address);
+}
 
 export const SERVICE_ACROSS = ["visits", "started", "views"] as const;
 export type ServiceAcross = (typeof SERVICE_ACROSS)[number];
@@ -83,7 +92,7 @@ export function servicesDotsForEye(groups: ServiceGroupsFigures, across: Service
     show: doing,
     lineAcross: groups.split.split.x,
     lineUp: groups.split.split.y,
-    services: groups.split.shown.map((service) => ({ name: service.name, across: groups.xOf(service), forEvery100: groups.yOf(service), group: groups.names[groups.groupOf.get(service.key)!] })),
+    services: groups.split.shown.map((service) => ({ name: serviceAddressOf(service), across: groups.xOf(service), forEvery100: groups.yOf(service), group: groups.names[groups.groupOf.get(service.key)!] })),
   };
 }
 
@@ -103,7 +112,7 @@ export function servicesBoxed(groups: Pick<ServiceGroupsFigures, "services" | "i
 
 /** The map's part: each service with a box, its figure now and the dates before where they're kept. */
 export function servicesMapForEye(boxed: readonly Service[], count: ServiceCount, colour: ServiceCount, hasBefore: boolean) {
-  return { count, colour, services: boxed.map((service) => ({ name: service.name, [count]: serviceFigureOf(service, count, "now"), [`${count}Before`]: hasBefore ? serviceFigureOf(service, count, "before") : null })) };
+  return { count, colour, services: boxed.map((service) => ({ name: serviceAddressOf(service), [count]: serviceFigureOf(service, count, "now"), [`${count}Before`]: hasBefore ? serviceFigureOf(service, count, "before") : null })) };
 }
 
 /** Services ticked on the month chart as it opens: the busiest five. */
@@ -195,7 +204,7 @@ export function serviceMonthLines(
   };
   const colourAt = (index: number) => colours.lines[index % colours.lines.length] ?? "";
   const drawnGroups: Array<{ key: string; name: string; colour: string; keys: string[]; channel: string | null }> = linesBy === "service"
-    ? chosen.map((service) => ({ key: `s:${service.key}`, name: service.name, colour: colourAt(byVisits.indexOf(service)), keys: [service.key], channel: null }))
+    ? chosen.map((service) => ({ key: `s:${service.key}`, name: serviceAddressOf(service), colour: colourAt(byVisits.indexOf(service)), keys: [service.key], channel: null }))
     : linesBy === "channel"
       ? tickedChannels.map((channel) => ({ key: `c:${channel}`, name: channel, colour: colourAt(channels.indexOf(channel)), keys: chosen.map((service) => service.key), channel }))
       : [{ key: "one", name: words.these, colour: colours.one, keys: chosen.map((service) => service.key), channel: null }];

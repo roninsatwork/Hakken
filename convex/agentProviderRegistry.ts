@@ -1,13 +1,6 @@
 "use node";
 
-import {
-  AGENT_CAPABLE_PROVIDER_KEYS,
-  ANTHROPIC_PROVIDER_KEY,
-  GOOGLE_VERTEX_PROVIDER_KEY,
-  OPENAI_PROVIDER_KEY,
-  OPENROUTER_PROVIDER_KEY,
-  TYPESAFE_PROVIDER_KEY,
-} from "./aiModelService";
+import { AGENT_CAPABLE_PROVIDER_KEYS, ANTHROPIC_PROVIDER_KEY, GOOGLE_DECISIONS_DISPLAY_NAME, GOOGLE_DECISIONS_PROVIDER_KEY, GOOGLE_VERTEX_PROVIDER_KEY, OPENAI_PROVIDER_KEY, OPENROUTER_PROVIDER_KEY, TYPESAFE_PROVIDER_KEY } from "./aiModelService";
 import { createAnthropicAgentProvider } from "./anthropicAgentProvider";
 import { createGoogleAgentProvider } from "./googleAgentProvider";
 import { createOpenAIAgentProvider } from "./openaiAgentProvider";
@@ -39,9 +32,10 @@ export function getAgentProviderAdapter(providerKey: string): AgentProviderAdapt
     case OPENROUTER_PROVIDER_KEY:
       return createOpenRouterAgentProvider();
     case TYPESAFE_PROVIDER_KEY:
+    case GOOGLE_DECISIONS_PROVIDER_KEY:
       throw appError(
         "INVALID_INPUT",
-        "TypeSafe models only make decisions; they cannot run an agent. Choose a text model for this agent.",
+        `${providerKey === TYPESAFE_PROVIDER_KEY ? "TypeSafe" : GOOGLE_DECISIONS_DISPLAY_NAME} models only make decisions; they cannot run an agent. Choose a text model for this agent.`,
       );
     default:
       throw appError(

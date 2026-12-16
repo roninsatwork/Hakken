@@ -14,7 +14,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { rivalColour } from "@/src/ui/components/charts/SiteCharts";
-import { RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { PageLinkCell, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "@/src/app/(dashboard)/app/sites/_components/useSiteSort";
 import { useSiteSearch } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
@@ -360,7 +360,7 @@ function ItsKeywords({ ready, host, rows, filters }: {
         { key: "place", header: head(td("sitePage.its"), t("headItsPlaceHover", { host })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.place)) },
         { key: "you", header: head(td("table.you"), td("table.youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => <YourPlace place={row.you} /> },
         { key: "volume", header: head(td("table.volume"), td("table.volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
-        { key: "page", header: head(t("headItsPage"), t("headItsPageHover", { host })), className: "w-[28%] max-w-0", cell: (row) => <RecordLinkCell cut href={groupSitePageHref(siteId, groupKey, host, row.page)}>{row.page}</RecordLinkCell> },
+        { key: "page", header: head(t("headItsPage"), t("headItsPageHover", { host })), className: "w-[28%] max-w-0", cell: (row) => <PageLinkCell href={groupSitePageHref(siteId, groupKey, host, row.page)} page={row.page} /> },
       ]}
     />
   );
@@ -395,7 +395,7 @@ function ItsPages({ ready, host, pages, showMenu, title }: { ready: GroupReady; 
       footer={pager.footer}
       sort={tableSort}
       columns={[
-        { key: "page", header: head(t("headPage"), t("headPageHover", { host, group: name })), sortable: true, className: "w-[34%] max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell cut href={groupSitePageHref(siteId, groupKey, host, row.page)}>{row.page}</RecordLinkCell> },
+        { key: "page", header: head(t("headPage"), t("headPageHover", { host, group: name })), sortable: true, className: "w-[34%] max-w-0 min-w-[160px]", cell: (row) => <PageLinkCell href={groupSitePageHref(siteId, groupKey, host, row.page)} page={row.page} /> },
         { key: "keywords", header: head(t("headKeywords"), t("headPageKeywordsHover", { group: name })), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.rows.length)) },
         { key: "topic", header: head(t("headTopic"), t("headPageTopicHover")), sortable: true, className: "w-[30%] max-w-0", cell: (row) => plainName(row.topic.name) },
         { key: "best", header: head(t("headBest"), t("headBestHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.best)) },
@@ -496,7 +496,7 @@ function TrackedSitePage({ ready, host, path }: { ready: GroupReady; host: strin
             { key: "place", header: head(td("sitePage.its"), td("sitePage.itsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(String(row.place)) },
             { key: "you", header: head(td("table.you"), td("table.youHover")), sortable: true, align: "right", className: NARROW, cell: (row) => <YourPlace place={row.you} /> },
             { key: "volume", header: head(td("table.volume"), td("table.volumeHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.volume)) },
-            { key: "yours", header: head(td("sitePage.yourPage"), t("headYourPageHover")), className: "w-[28%] max-w-0", cell: (row) => (row.yourPage ? <RecordLinkCell cut href={yourPageHref(siteId, row.yourPage)}>{row.yourPage}</RecordLinkCell> : quietDash(t("noYourPageRow"))) },
+            { key: "yours", header: head(td("sitePage.yourPage"), t("headYourPageHover")), className: "w-[28%] max-w-0", cell: (row) => (row.yourPage ? <PageLinkCell href={yourPageHref(siteId, row.yourPage)} page={row.yourPage} /> : quietDash(t("noYourPageRow"))) },
           ]}
         />
       </div>

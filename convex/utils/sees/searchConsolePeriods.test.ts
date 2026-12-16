@@ -166,7 +166,8 @@ const PAGES_NAMES = {
 };
 const pagesPage = (period: PlacesPeriod) => {
   const list = at(pagesRead, period as Period) as { summary: unknown; rows: unknown[]; comparable: boolean; website: { clicks: number }; home: { clicks: number; previousClicks: number | null } };
-  return { summary: list.summary, rows: list.rows, picked: true, website: { clicks: list.website.clicks }, ticked: [{ name: "Home page", ...list.home }], names: PAGES_NAMES };
+  // The ticked home page by its address, as the chart's key names it since 16 December 2026.
+  return { summary: list.summary, rows: list.rows, picked: true, website: { clicks: list.website.clicks }, ticked: [{ name: "/", ...list.home }], names: PAGES_NAMES };
 };
 const curvePage = (period: Period) => {
   const { points, before } = at(curve, period) as { points: Array<{ position: number }>; before: Array<{ position: number }> | null };
@@ -341,7 +342,7 @@ describe("Search Console finds the biggest things on every period the date menu 
     const lines = said("searchConsole.brand", period, keywordsPage(period, { brand: "Brand", other: "Non-brand" }));
     clean(lines);
     // Brand searches are clicked far more often than the rest, on every period.
-    expect(lines.some((line) => line.startsWith("Brand: clicks for every 1,000 times shown") || line.startsWith("Brand: share clicked")), lines.join("\n")).toBe(true);
+    expect(lines.some((line) => line.startsWith("Brand: clicks for every 1,000 impressions") || line.startsWith("Brand: share clicked")), lines.join("\n")).toBe(true);
     if (period === "last6Months" || period === "last12Months") {
       expect(lines.some((line) => /^Non-brand: clicks (up|down)/.test(line)), lines.join("\n")).toBe(false);
       expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(2);
@@ -440,8 +441,10 @@ describe("Search Console finds the biggest things on every period the date menu 
     const lines = said("searchConsole.lowCtr", period, { ...lowCtrSeesData(one.summary, one.rows), names });
     clean(lines);
     expect(lines[0], lines.join("\n")).toMatch(/^Pages shown a lot, clicked a little: clicks/);
-    // The page short by most clicks is named by its title, never its address.
-    expect(lines.some((line) => /^(Guide To Bathroom|What is a|Top Guide|Black Cupboard|Contact Us|Door Handles)/.test(line)), lines.join("\n")).toBe(true);
+    // The page short by most clicks is named by its address, as the table and the eye's links name it since 16 December 2026,
+    // never its title.
+    expect(lines.some((line) => /^\/\S*: clicks \d+, against/.test(line)), lines.join("\n")).toBe(true);
+    expect(lines.some((line) => /^(Guide To Bathroom|What is a|Top Guide|Black Cupboard|Contact Us|Door Handles)/.test(line)), lines.join("\n")).toBe(false);
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(period === "thisWeek" ? 3 : 5);
   });
 
@@ -572,7 +575,7 @@ describe("Search Console finds the biggest things on every period the date menu 
       expect(lines.some((line) => / (up|down) [\d.]+%|the span before/.test(line)), lines.join("\n")).toBe(false);
     }
     // A Classification Google shows a lot but people click less, against all the pages: on every period but This week's one day.
-    if (period !== "thisWeek") expect(lines.some((line) => /for every 1,000 times shown [\d.]+, against [\d.]+ for All your pages/.test(line)), lines.join("\n")).toBe(true);
+    if (period !== "thisWeek") expect(lines.some((line) => /for every 1,000 impressions [\d.]+, against [\d.]+ for All your pages/.test(line)), lines.join("\n")).toBe(true);
     expect(lines.length, lines.join("\n")).toBeGreaterThanOrEqual(4);
   });
 
@@ -648,7 +651,7 @@ function trackedPage(period: PlacesPeriod, kind: "keywords" | "pages") {
     quietest: titled(tracked.quietest),
   };
   const summary = { rows: rows.length, ...figuresOf(rows, before !== null), trackedList: named };
-  const nameOf = (key: string) => (kind === "pages" ? pageName({ key, title: titleOf(key) }, { home: "Home page" }) : key);
+  const nameOf = (key: string) => (kind === "pages" ? pageName({ key, title: titleOf(key) }) : key);
   const ticked = entries.filter((entry) => entry.ticked).sort((left, right) => (right.now?.clicks ?? 0) - (left.now?.clicks ?? 0))
     .map((entry) => ({ key: entry.key, days: entry.days ?? [], daysBefore: entry.daysBefore ?? [], failed: false, clicks: entry.now?.clicks ?? 0, previousClicks: one.comparable ? (entry.previous?.clicks ?? 0) : null }));
   return trackedPageData({

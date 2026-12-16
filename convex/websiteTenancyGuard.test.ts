@@ -189,6 +189,8 @@ describe("Search Console is read only through the company's own hold", () => {
     "searchConsoleWeeks",
     // Each page's clicks a week, for the SEO Report (7 December 2026).
     "searchConsolePageWeeks",
+    // Each page's clicks a month, for Insights (16 December 2026).
+    "searchConsolePageMonths",
     "searchConsoleRuns",
     // Each keyword the daily lines hold, once a month (keep-less-history-plan.md, part 8.3).
     "searchConsoleKeywordBooks",
@@ -469,6 +471,43 @@ describe("a company's Local links are read only through its own hold", () => {
       offenders,
       "A company's Local links read other than through its hold, outside the filing and the sweeps. "
       + "Read them by the website's hold, so no screen can show one company another's offices or rivals.",
+    ).toEqual([]);
+  });
+});
+
+/**
+ * A website's cited pages are kept a row per question (`siteCitedPages`), and the answers are shared, so the rows of a
+ * page carry the questions of every company tracking the website. A read by question takes the company's own
+ * questions; a read by page must keep only theirs (`askedQuestions`, read through the hold), or a screen shows one
+ * company the words of another's questions. On 16 December 2026 Generative Search's page screen did exactly that.
+ */
+describe("a page's cited rows are read only for the company's own questions", () => {
+  const files = readdirSync(CONVEX, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts") && !file.startsWith("_generated"));
+
+  /** The filing that recounts the rows for everyone, and the purge. Neither shows a row to anybody. May shrink, never grow. */
+  const ACROSS_COMPANIES = new Set(["siteRankings.ts", "websitePurge.ts"]);
+
+  test("every read by page or address keeps to the company's own questions", () => {
+    // Each read judged on its own: its own statement keeps only the company's prompts before it stops reading
+    // (`q.field("prompt")`), so another company's rows never use up its rows, and its function read the company's
+    // questions (`askedQuestions`). The audit of 16 December 2026 found a file-wide look passed a read that didn't.
+    const offenders = files.flatMap((file) => {
+      if (ACROSS_COMPANIES.has(file)) return [];
+      const source = readFileSync(join(CONVEX, file), "utf8");
+      return Array.from(source.matchAll(/\.query\(\s*["']siteCitedPages["']\s*\)([\s\S]{0,400})/g))
+        .filter((match) => /withIndex\(\s*["']by_site_(page|url)["']/.test(match[1]))
+        .flatMap((match) => {
+          const statement = match[1].split(/\.take\(|\.collect\(|\.first\(|\.paginate\(/)[0];
+          const before = source.slice(Math.max(0, (match.index ?? 0) - 2000), match.index);
+          const own = /q\.field\(\s*["']prompt["']\s*\)/.test(statement) && /\baskedQuestions\(/.test(before.slice(before.lastIndexOf("async function") >= 0 ? before.lastIndexOf("async function") : 0));
+          return own ? [] : [`${file}:${source.slice(0, match.index).split("\n").length}: siteCitedPages read by page without keeping to the company's questions first`];
+        });
+    });
+    expect(
+      offenders,
+      "A page's cited rows hold every company's questions. Keep only the company's own (askedQuestions in siteFigures.ts, "
+      + "through its hold), as citedPagesOf and Generative Search's page screen do.",
     ).toEqual([]);
   });
 });

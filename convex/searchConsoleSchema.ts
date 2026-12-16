@@ -533,7 +533,7 @@ export const searchConsoleTables = {
 
   /**
    * Each page's web clicks, impressions and place for one week, Monday to Sunday, every country (7 December 2026): the
-   * SEO Report draws a page's clicks week by week for 13 weeks, past the 60 days its lines are kept. Added up each night
+   * SEO Report draws a page's clicks week by week for 13 weeks, past the 90 days its lines are kept. Added up each night
    * from the page lines for every week inside them, the current week too as its days come in; a week older than the
    * lines stays as it was last written, or is asked of Google once (`fillReportWeeks`). Kept 183 days, 26 weeks.
    * Pages are kept as the website's page references (`holdPageRefs.ts`), a part of up to 2,000 pages a record.
@@ -551,6 +551,25 @@ export const searchConsoleTables = {
     positionSums: storedNumbersValidator,
     builtAt: v.number(),
   }).index("by_hold_week", ["companyWebsiteId", "week", "part"]),
+
+  /**
+   * Each page's web clicks, impressions and place for one whole month, every country (Anthony, 16 December 2026: "we can
+   * summarise monthly totals this november vs last november just not day by day"): Insights sets a page's month against
+   * the same month a year back. Asked of Google once the month has ended and its days settled, and for every month a
+   * website lacks inside the 16 Google holds, by the nightly build (`searchConsolePageMonths.ts`). Kept 16 months.
+   * Pages are kept as the website's page references (`holdPageRefs.ts`), a part of up to 2,000 pages a record.
+   */
+  searchConsolePageMonths: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    /** The month's first day. */
+    month: v.string(),
+    part: v.number(),
+    pages: v.array(v.string()),
+    clicks: storedNumbersValidator,
+    impressions: storedNumbersValidator,
+    positionSums: storedNumbersValidator,
+    builtAt: v.number(),
+  }).index("by_hold_month", ["companyWebsiteId", "month", "part"]),
 
   /** When each search and each page was first and last shown, for New and lost (plan §14.3, item 6), for each kind of result. */
   searchConsoleSeen: defineTable({
@@ -603,7 +622,7 @@ export const searchConsoleTables = {
     createdBy: v.optional(v.id("users")),
     /**
      * A tracked page's web clicks, impressions and position sums day by day, every country's, as the page list is
-     * (`EVERY_COUNTRY_LISTS`): Compare with's "the same dates last year" needs a year back, past the 60 days the page
+     * (`EVERY_COUNTRY_LISTS`): Compare with's "the same dates last year" needs a year back, past the 90 days the page
      * lines are kept (Anthony, 15 December 2026: "it will be every page but today its tracked pages only"). A number a
      * day from `first`, 0 where Google had no row, packed as the kept lists are (`packNumbers`); position as a sum
      * weighted by impressions, as `searchConsolePageWeeks` keeps it. Written each night for the days the run collected,

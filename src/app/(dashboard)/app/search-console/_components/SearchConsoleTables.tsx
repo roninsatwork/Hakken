@@ -36,7 +36,7 @@ import {
   useSearchConsoleStatus,
 } from "./useSearchConsole";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
-import { CUT_COLUMN, RecordLinkCell } from "../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../sites/_components/SiteCells";
 
 /**
  * What every Search Console table shares (search-console-plan.md §13.1,
@@ -673,9 +673,10 @@ export function nameColumn<Row extends { name: string }>(header: string): DataTa
 }
 
 /**
- * A page in a Search Console list, as a link to its own screen, on one line (`PageNameCell`): never narrower than 160
- * pixels, as All pages' Page column. Pages, Tracked pages and Low click rate take it, which
- * each wrote out for themselves until the table rule (AGENTS.md "Tables are lean", 2026-11-17).
+ * A page in a Search Console list, as a link to its own screen, on one line (`PageLinkCell`): its address in blue, its
+ * title once Google Analytics has seen it (google-analytics-plan.md GA27) on hover only, never narrower than 160 pixels,
+ * as All pages' Page column. Pages, Tracked pages, Low click rate and a keyword's own pages take it. The title stood in
+ * for the address until 16 December 2026 (Anthony: "all screens in the app to this standard").
  */
 export function pageColumn<Row extends { key: string; title?: string }>(
   header: string,
@@ -687,19 +688,6 @@ export function pageColumn<Row extends { key: string; title?: string }>(
     header,
     sortable: true,
     className: `${CUT_COLUMN.first} min-w-[160px]`,
-    cell: (row) => <PageNameCell title={row.title} label={pageLabel(row.key, host)} href={recordHref("pages/page", row.key)} />,
+    cell: (row) => <PageLinkCell page={pageLabel(row.key, host)} title={row.title} href={recordHref("pages/page", row.key)} />,
   };
-}
-
-/**
- * A page in a Search Console list: one line, as a link to its own screen — its
- * title once Google Analytics has seen it (google-analytics-plan.md GA27),
- * else its address — cut to the column, with the title and the whole address
- * on hover. The title sat over the address until the table rule (one line a
- * row, AGENTS.md "Tables are lean", 2026-11-17). In the list's first column,
- * `CUT_COLUMN.first` with `min-w-[160px]`.
- */
-export function PageNameCell({ title, label, href }: { title?: string; label: string; href: string }) {
-  if (!title) return <RecordLinkCell cut href={href}>{label}</RecordLinkCell>;
-  return <RecordLinkCell cut href={href} hover={`${title}\n${label}`}>{title}</RecordLinkCell>;
 }

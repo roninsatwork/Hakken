@@ -85,12 +85,13 @@ describe("Google Analytics' second-round looks", () => {
       busiestPage: page,
       kinds: [{ kind: "services", name: "Services", views: 27, pages: 1 }],
       sorted: true,
-      seen: liveSees({ now: 4, people: 11, topPage: { title: "AI Agency | Agent Automation Company", people: 3 }, conversion: { eventName: "form_submission", minutesAgo: 12 } }),
+      seen: liveSees({ now: 4, people: 11, topPage: { title: "AI Agency | Agent Automation Company", address: "/ai-agency/", people: 3 }, conversion: { eventName: "form_submission", minutesAgo: 12 } }),
     };
     const usual = { from: "2026-09-01", to: "2026-09-30", people: 9, visits: 10, views: 30, conversions: 2, peopleThisTime: null, viewsThisTime: null, conversionsThisTime: 3, dayOfWeek: 0, hour: 11, everyDevice: false, pages: [], devices: [] };
     answer({ "googleAnalyticsConnect:googleAnalyticsStatus": STATUS, "googleAnalyticsLiveUsual:analyticsLiveUsual": usual }, async () => live);
     const { container } = render(<AnalyticsLivePage />);
-    await screen.findAllByText("AI Agency | Agent Automation Company");
+    // The page by its address in the table and the busiest page's box, its title on hover (16 December 2026).
+    await screen.findAllByText("/ai-agency/");
     await openHakkenSees();
     await findSaid(/4 people are on the website now/);
     // Every country counts: no country named on the figures (Anthony, 2026-10-13).

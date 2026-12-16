@@ -15,7 +15,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { tickColumn } from "@/src/ui/components/screens/TableTicks";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { MOST_TICKED, useTickedRows } from "../../../_components/useTickedRows";
-import { RecordLinkCell } from "../../../sites/_components/SiteCells";
+import { PageLinkCell } from "../../../sites/_components/SiteCells";
 import { formatNumber } from "../../../sites/_components/siteFormat";
 import { useCalendarPeriod } from "../../../sites/_components/useCalendarPeriod";
 import { useSiteListPage } from "../../../sites/_components/useSitePagedTable";
@@ -103,10 +103,7 @@ export default function InsightsPagesPage() {
       header: t("columns.page"),
       sortable: true,
       className: "w-full max-w-0 min-w-[160px]",
-      cell: (row) => {
-        const path = pathOfUrl(row.address);
-        return <RecordLinkCell href={links.page(row.key)} cut className="text-[12px] text-info" hover={row.title ? `${row.title} · ${path}` : path}>{path}</RecordLinkCell>;
-      },
+      cell: (row) => <PageLinkCell href={links.page(row.key)} page={pathOfUrl(row.address)} title={row.title} />,
     },
     figure("clicks", (row) => formatNumber(row.clicks), t("columns.clicks"), t("columns.clicksHover")),
     ...(sections?.analytics ? [

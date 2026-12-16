@@ -19,18 +19,20 @@ import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
-import { CUT_COLUMN } from "../../../sites/_components/SiteCells";
+import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { BingGate } from "../../_components/BingNotices";
+import { pathOf } from "../../_components/BingListTable";
 import { BingSees, useBingEyeNames } from "../../_components/BingParts";
 import { crawlingSeen } from "@/convex/utils/sees/eyeData/bing";
 import { BingCrawlChart } from "../../_components/BingCharts";
-import { useBingSiteId, useBingStatus, useBingDates, type BingStatus } from "../../_components/useBing";
+import { useBingHref, useBingSiteId, useBingStatus, useBingDates, type BingStatus } from "../../_components/useBing";
 
 type Crawling = NonNullable<FunctionReturnType<typeof api.bingWebmasterReads.bingCrawling>>;
 type PageRow = Crawling["pages"][number];
 
 const SORTS: SiteSortColumns<PageRow, "page" | "onBing" | "lastBing" | "lastGoogle"> = {
-  page: { value: (row) => row.title ?? row.page, first: "asc" },
+  // A to Z by the address the table shows (16 December 2026): by its title until then.
+  page: { value: (row) => row.page, first: "asc" },
   onBing: { value: (row) => (row.inIndex === null ? null : row.inIndex ? 1 : 0), first: "asc" },
   lastBing: { value: (row) => row.lastRead, first: "asc" },
   lastGoogle: { value: (row) => row.googleLastRead, first: "asc" },
@@ -64,6 +66,7 @@ function CrawlingBody({ status }: { status: BingStatus }) {
   const t = useTranslations("bingWebmaster.crawling");
   const tw = useTranslations("bingWebmaster.seen.crawling");
   const siteId = useBingSiteId();
+  const hrefFor = useBingHref(siteId);
   const { period } = useBingDates();
   const crawling = useQuery(api.bingWebmasterReads.bingCrawling, { siteId, period });
   // The eye reads every money page, not the table's first page of them, and each day by its name (eyeData/bing.ts, built the same for a chat app).
@@ -74,7 +77,7 @@ function CrawlingBody({ status }: { status: BingStatus }) {
   const matches = wordStartMatcher(settled.toLowerCase());
   const rows = crawling?.pages.filter((row) => (!matches || matches(`${row.title ?? ""} ${row.page}`.toLowerCase()))
     && (filter === "all" || (filter === "yes" ? row.inIndex === true : row.inIndex === false)));
-  const { rows: sorted, tableSort } = useSiteSortedList(rows, SORTS, { opening: "onBing", name: (row) => row.title ?? row.page });
+  const { rows: sorted, tableSort } = useSiteSortedList(rows, SORTS, { opening: "onBing", name: (row) => row.page });
   const paged = useSitePager(sorted, { isLoading: sorted === undefined });
   const pages = crawling?.pages ?? [];
   const asked = pages.filter((row) => row.inIndex !== null);
@@ -87,7 +90,8 @@ function CrawlingBody({ status }: { status: BingStatus }) {
       {crawling ? (
         <BingSees screen="crawling" data={seen} says={[
           asked.length > 0 && tw("says", { count: formatNumber(inIndex), total: formatNumber(asked.length) }),
-          missing && tw("missing", { page: missing.title ?? missing.page }),
+          // By its address, as the table and the eye's own figures name it (`pageNameOf`), since 16 December 2026.
+          missing && tw("missing", { page: pathOf(missing.page) }),
           crawling.totals.errors > 0 ? tw("errors", { errors: formatNumber(crawling.totals.errors) }) : crawling.days.length > 0 && tw("noErrors"),
         ]} />
       ) : null}
@@ -149,12 +153,9 @@ function CrawlingBody({ status }: { status: BingStatus }) {
             header: t("columns.page"),
             sortable: true,
             className: CUT_COLUMN.first,
-            cell: (row) => (
-              <span className="flex min-w-0 flex-col">
-                {row.title ? <span className="truncate text-[13px] text-foreground">{row.title}</span> : null}
-                <span title={row.page} className="truncate text-[12px] text-info">{row.page}</span>
-              </span>
-            ),
+            // By its address on one line, in blue, its title on hover, opening its own screen by that address, as every screen
+            // names a page since 16 December 2026: its title sat over its whole web address until then.
+            cell: (row) => <PageLinkCell href={hrefFor("pages/page", { ref: "", address: row.page })} page={pathOf(row.page)} title={row.title} />,
           },
           {
             key: "onBing",

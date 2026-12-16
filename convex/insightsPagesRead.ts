@@ -3,7 +3,7 @@ import type { QueryCtx } from "./_generated/server";
 import { readClarityPeriod, type ClarityPeriodRead } from "./clarity";
 import { slotKey } from "./googleAnalyticsLists";
 import { connectionOf as analyticsConnectionOf, conversionsOf, countedOf, eachSlotPart, eachSlotRow, type Counted } from "./googleAnalyticsRows";
-import { PAGE_RECORD, decodePages, refOf } from "./holdPageRefs";
+import { ADDRESS_RECORDS_IN_A_QUERY, decodePages, refsWhere } from "./holdPageRefs";
 import { readPageSeries, twinGroups } from "./googleAnalyticsPageSeries";
 import { readPageKinds } from "./pageKinds";
 import { titlesOf } from "./pageTitles";
@@ -52,7 +52,7 @@ export const INDEX_CHECKS_READ = 10_000;
  * Records of a website's page list read to find one page's numbers inside a query, at most: 250 addresses each, so
  * 100,000 addresses. A page past them has no Google Analytics figures on its own page.
  */
-export const ADDRESS_RECORDS_READ = 400;
+export const ADDRESS_RECORDS_READ = ADDRESS_RECORDS_IN_A_QUERY;
 
 /** The Kind filter's value for a page not sorted into any classification (`NOT_SORTED` in `yourPages.ts`). */
 export const NOT_SORTED_VALUE = "none";
@@ -314,10 +314,11 @@ export async function readPages(ctx: Reader, site: Site, period: CalendarPeriod,
   const newest = await newestOf(ctx, holdId, sections);
   const span = spansOf(period, newest.newest)?.now ?? null;
 
-  // Generative Search: the answers to the company's questions that cited each page in the dates, as the page counts them.
+  // Generative Search: the company's questions whose answers cited each page in the dates, as the page counts them. A
+  // question counts once however often it was answered (Anthony, 16 December 2026: "this 6 is misleading").
   const cited = sections.generative && span
     ? await citedBetween(ctx, site.website._id, listHold(site), site.place, QUESTIONS_FOR_CITED_PAGES, span, pageKey)
-    : new Map<string, number>();
+    : new Map<string, { answers: number; questions: number }>();
 
   // In Google: each page's last check, a check Google gave no answer to counting as none.
   const indexed = new Map<string, boolean>();
@@ -359,7 +360,7 @@ export async function readPages(ctx: Reader, site: Site, period: CalendarPeriod,
     visits: visitsKept ? page.visits : null,
     conversions: conversionsKept ? page.conversions : null,
     scrolled: clarityKept ? (page.clarity ? measuresOf(page.clarity).scroll : null) : null,
-    cited: sections.generative ? cited.get(page.key) ?? 0 : null,
+    cited: sections.generative ? cited.get(page.key)?.questions ?? 0 : null,
   }));
   return { pages: listed, kinds: classified ? copy.groups : [], span, newest: newest.newest, sections };
 }
@@ -382,17 +383,8 @@ export type PageBook = { refs: string[]; addresses: string[] };
 
 /** A page's numbers on its website's page list, read whole inside a query (`ADDRESS_RECORDS_READ`). */
 export async function pageBookOf(ctx: Reader, holdId: HoldId, host: string, key: string): Promise<PageBook> {
-  const records = await ctx.db.query("holdPageAddresses").withIndex("by_hold_record", (q) => q.eq("companyWebsiteId", holdId)).take(ADDRESS_RECORDS_READ);
-  const book: PageBook = { refs: [], addresses: [] };
-  for (const record of records) {
-    record.addresses.forEach((address, at) => {
-      if (onWebsite(address, host) && pageKey(address) === key) {
-        book.refs.push(refOf(record.record * PAGE_RECORD + at));
-        book.addresses.push(address);
-      }
-    });
-  }
-  return book;
+  const found = await refsWhere(ctx, holdId, (address) => onWebsite(address, host) && pageKey(address) === key);
+  return { refs: found.map((page) => page.ref), addresses: found.map((page) => page.address) };
 }
 
 /** The figures a page's boxes show for one span, null where a section is off or nothing is kept. */
@@ -527,7 +519,7 @@ export type PageDetailRead = {
   span: { from: string; to: string } | null;
   /** The newest day any section holds, for the Dates menu. */
   newest: string | null;
-  figures: PageFigures & { cited: number | null; engines: AiEngine[] };
+  figures: PageFigures & { cited: number | null };
   /**
    * The dates compared with. `clicksNow` is set only against last year: this year's clicks on the same measure as last
    * year's (every country's, from the days kept for a tracked page), while the box shows the home country's.
@@ -543,12 +535,23 @@ export type PageDetailRead = {
   stuck: Array<{ kind: StuckKind; count: number; share: number | null; siteShare: number | null }>;
   citations: PageCitations;
   sections: PagesSections;
+  /**
+   * The days each box's figure covers, its own section's: clicks Search Console's, visits Google Analytics', scroll
+   * Clarity's. Each ends on its section's newest day, so a figure set beside another can say where it ends.
+   */
+  figureDays: { clicks: FigureSpan | null; visits: FigureSpan | null; scrolled: FigureSpan | null };
 };
+
+type FigureSpan = { from: string; to: string };
 
 /** One AI answer to a tracked question that cited the page: where the page came in its sources, 1 first. */
 export type PageCitation = { question: string; engine: AiEngine; day: string; position: number; pullId: Id<"seoDataPulls"> };
-/** The answers that cited the page in the dates, and how many questions and answers they came from. */
-export type PageCitations = { questions: number; answers: number; rows: PageCitation[] };
+/**
+ * The answers that cited the page in the dates: each assistant's newest for each question, a row each (Anthony, 16
+ * December 2026: "i don't think we need the full history here", then "latest each"). With how many questions cited it,
+ * how many times AI answered them and how many of those answers cited it (`cited`), every one counted.
+ */
+export type PageCitations = { questions: number; answers: number; cited: number; rows: PageCitation[] };
 
 /** The website's own record of a page, under either form of its path. */
 async function ownPageOf(ctx: Reader, holdId: HoldId, key: string): Promise<Doc<"holdPages"> | null> {
@@ -592,8 +595,9 @@ async function citingPairsOf(ctx: Reader, site: Site, key: string): Promise<{ as
 const pairOf = (pair: AskedPair) => `${pair.engine} ${pair.locationCode} ${pair.prompt}`;
 
 /**
- * Every answer to the company's tracked questions that cited one page in the dates, a row an answer (Anthony,
- * 15 December 2026: "we need to show the citations on this page as it's causing too many questions"). Read as
+ * The answers to the company's tracked questions that cited one page in the dates (Anthony, 15 December 2026: "we need
+ * to show the citations on this page as it's causing too many questions"): a row for each assistant's newest answer to
+ * each question that cited it (16 December 2026: "latest each"), every other one counted in `cited`. Read as
  * Generative Search's own page screen reads a page's answers (`generativePage`): the questions whose answers ever cited
  * it (`citingPairsOf`), then each question's answers and each answer's sources. Also how many of those questions cited
  * the page in the dates, how many times AI answered them then, and how many times AI answered any question that ever
@@ -604,6 +608,7 @@ async function citationsOf(ctx: Reader, site: Site, key: string, span: { from: s
   const prompts = new Set(pairs.asked.filter((pair) => pairs.ever.has(pairOf(pair))).map((pair) => pair.prompt));
   const rows: PageCitation[] = [];
   const answered = new Map<string, number>();
+  let cited = 0;
   for (const pair of pairs.asked) {
     if (!prompts.has(pair.prompt)) continue;
     // Every assistant's answers to a question that cited the page count, so "AI answered it 10 times" counts them all.
@@ -614,9 +619,14 @@ async function citationsOf(ctx: Reader, site: Site, key: string, span: { from: s
       .take(ANSWERS_A_PAIR);
     answered.set(pair.prompt, (answered.get(pair.prompt) ?? 0) + answers.length);
     if (!pairs.ever.has(pairOf(pair))) continue;
+    // Newest first: the first answer that cited the page is the assistant's row for this question, the rest are counted.
+    let newest = true;
     for (const answer of answers) {
       const at = (await citedSourcesOf(ctx, answer.pullId)).findIndex((url) => urlIsOnHost(url, host) && pageKey(url) === key);
-      if (at >= 0) rows.push({ question: pair.prompt, engine: pair.engine, day: answer.day, position: at + 1, pullId: answer.pullId });
+      if (at < 0) continue;
+      cited += 1;
+      if (newest) rows.push({ question: pair.prompt, engine: pair.engine, day: answer.day, position: at + 1, pullId: answer.pullId });
+      newest = false;
     }
   }
   const citing = new Set(rows.map((row) => row.question));
@@ -624,16 +634,17 @@ async function citationsOf(ctx: Reader, site: Site, key: string, span: { from: s
   return {
     questions: citing.size,
     answers: [...citing].reduce((sum, question) => sum + (answered.get(question) ?? 0), 0),
+    cited,
     rows,
     asked: [...answered.values()].reduce((sum, count) => sum + count, 0),
   };
 }
 
-/** The answers that cited the page in the dates compared with, as the box counts them now; null when none was asked. */
+/** The questions whose answers cited the page in the dates compared with, as the box counts them now; null when none was asked. */
 async function citedThen(ctx: Reader, site: Site, key: string, span: { from: string; to: string } | null, pairs: { asked: AskedPair[]; ever: Set<string> } | null): Promise<number | null> {
   if (!span || !pairs) return null;
   const then = await citationsOf(ctx, site, key, span, pairs);
-  return then.asked > 0 ? then.rows.length : null;
+  return then.asked > 0 ? then.questions : null;
 }
 
 /**
@@ -677,11 +688,11 @@ export async function readPageDetail(ctx: Reader, site: Site, period: CalendarPe
   // The page's dates, the chart's: each box's figure is its own section's for the period, as its screen reads it.
   const spans = spansOf(period, newest.newest);
   const span = spans?.now ?? null;
-  // Generative Search: the answers that cited the page in these dates, the box's count and the page's table.
+  // Generative Search: the answers that cited the page in these dates, the page's table, and the questions they answered,
+  // the box's count: a question counts once however often it was answered (Anthony, 16 December 2026).
   const pairs = sections.generative && span ? await citingPairsOf(ctx, site, key) : null;
   const read = pairs && span ? await citationsOf(ctx, site, key, span, pairs) : null;
-  const citations: PageCitations = read ? { questions: read.questions, answers: read.answers, rows: read.rows } : { questions: 0, answers: 0, rows: [] };
-  const engines = [...new Set(citations.rows.map((row) => row.engine))].sort();
+  const citations: PageCitations = read ? { questions: read.questions, answers: read.answers, cited: read.cited, rows: read.rows } : { questions: 0, answers: 0, cited: 0, rows: [] };
 
   const figures = {
     clicks: search?.clicks ?? null,
@@ -691,8 +702,7 @@ export async function readPageDetail(ctx: Reader, site: Site, period: CalendarPe
     scrolled: clarity?.page.scroll ?? null,
     siteScrolled: clarity?.site.scroll ?? null,
     clarityVisits: clarity?.page.visits ?? null,
-    cited: sections.generative ? citations.rows.length : null,
-    engines,
+    cited: sections.generative ? citations.questions : null,
   };
 
   // The dates compared with.
@@ -762,6 +772,11 @@ export async function readPageDetail(ctx: Reader, site: Site, period: CalendarPe
     stuck,
     citations,
     sections,
+    figureDays: {
+      clicks: search ? { from: search.from, to: search.to } : null,
+      visits: landing ? { from: landing.from, to: landing.to } : null,
+      scrolled: clarityNow ? { from: clarityNow.first.from, to: clarityNow.first.to } : null,
+    },
   };
 }
 

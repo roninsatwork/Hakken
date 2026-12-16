@@ -22,11 +22,11 @@ export const CLARITY_NEVER = [
 ];
 
 /**
- * What Bing Webmaster never counts (ask-hakken-every-chart-page-plan-2026-11-03.md, section 7): clicks and times shown
+ * What Bing Webmaster never counts (ask-hakken-every-chart-page-plan-2026-11-03.md, section 7): clicks and impressions
  * only, never visits, sales or guessed money; and Google's figures beside Bing's are the main home country's alone.
  */
 export const BING_NEVER = [
-  "money: sales, what a click is worth or what an advert would cost. Bing Webmaster counts clicks and times shown",
+  "money: sales, what a click is worth or what an advert would cost. Bing Webmaster counts clicks and impressions",
   "visits, conversions or enquiries: those are Google Analytics' figures, never this page's",
   "Google's figures as every country's: beside Bing's they are the website's main home country's web results only, while Bing's cover every country",
 ];
@@ -37,7 +37,7 @@ export const BING_NEVER = [
  * money, and never another source's figures (Anthony, 2026-10-16: each source's screens show their own data only).
  */
 export const SEARCH_CONSOLE_NEVER = [
-  "money: sales, what a click is worth or what an advert would cost. Search Console counts clicks, times shown and places",
+  "money: sales, what a click is worth or what an advert would cost. Search Console counts clicks, impressions and places",
   "visits, conversions or enquiries: those are Google Analytics' figures, never this page's. A click is a visit to the website from Google, not a sale",
   "Bing, Microsoft Clarity or the Visibility estimates: each has its own pages",
   "asking the reader to sort, group or classify pages, or pages not sorted yet: that is done for them",

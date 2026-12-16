@@ -57,6 +57,12 @@ describe('Provider Classification Drift', () => {
       // These current guides describe that same answer-engine catalog, rather than the runtime's model provider.
       'docs/developer/ai-questions-and-answers.md',
       'docs/end-user/ai-questions-and-answers.md',
+      // The data audit sheets (16 December 2026) check each assistant's saved answers against what it said: which
+      // assistants are tracked, and how each is asked, is what they test. Naming them is the subject, as above.
+      'docs/developer/data-audit/generative-search.md',
+      'docs/developer/data-audit/google-analytics.md',
+      'docs/developer/data-audit/keyword-research.md',
+      'docs/developer/data-audit/visibility.md',
       // The tests of that table and of the code that reads it. The behaviour
       // under test is engine-specific — which engines queue, which take a
       // location — so the engines are named, as the provider adapter's own
@@ -138,6 +144,14 @@ describe('Provider Classification Drift', () => {
       // saved answers, each filed under its engine (insights-pages-plan-2026-12-15.md).
       'convex/utils/sees/insightsPageFindingsPeriods.test.ts',
       'src/test/fixtures/roninsInsightsPage.json',
+      // Its plan records the rows /ai-agency/'s cited table showed on 16 December 2026, each by its assistant's name.
+      'docs/plans/active/insights-pages-plan-2026-12-15.md',
+      // Google's Gemini Decision answers the Decisions Jev did, asked through Vertex (16 December 2026). Its asker is
+      // the adapter, where naming the provider and its models is the point, as `vertexProviderService.ts` above; the
+      // rest of the code reads the name from `aiModelService.ts`. The dated record is about that one provider.
+      'convex/vertexDecisionsService.ts',
+      'convex/vertexDecisionsService.test.ts',
+      'docs/plans/active/gemini-decision-replaces-jev-2026-12-16.md',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);
@@ -321,6 +335,9 @@ describe('Provider Classification Drift', () => {
       // These current guides describe that same answer-engine catalog, rather than the runtime's model provider.
       'docs/developer/ai-questions-and-answers.md',
       'docs/end-user/ai-questions-and-answers.md',
+      // The Generative Search audit sheet names the request each assistant's answer was bought with and the model
+      // that asks Claude, to check a saved answer against its source: the answer-engine catalogue, not a runtime choice.
+      'docs/developer/data-audit/generative-search.md',
       'convex/aiModelService.ts',
       'convex/aiModelService.test.ts',
       'convex/aiModels.test.ts',
@@ -347,6 +364,11 @@ describe('Provider Classification Drift', () => {
       'src/provider-classification-drift.test.ts',
       // A topical map's searches, saved as they were bought: "custom gpt development" is a search, not a model.
       'src/test/fixtures/standInMapHome.json',
+      // The Gemini Decision models the catalogue sync looks for, by name, as Vertex lists none (16 December 2026):
+      // the adapter, its test and the dated record of the move from Jev, as in the list of Gemini references above.
+      'convex/vertexDecisionsService.ts',
+      'convex/vertexDecisionsService.test.ts',
+      'docs/plans/active/gemini-decision-replaces-jev-2026-12-16.md',
     ]);
 
     const providerModelLiteral = /\b(?:gemini-[a-z0-9.-]+|text-embedding-\d(?:-[a-z]+)?|gpt-[a-z0-9.-]+|claude-[a-z0-9.-]+)\b/;

@@ -454,16 +454,17 @@ describe("reading the home countries", () => {
   });
 
   test("a finished long period settled before countries and devices kept their dates before asks Google for those two lists alone, once (2026-11-18)", async () => {
+    const [BEFORE_FROM, BEFORE_TO] = ["2026-03-27", "2026-06-26"];
     const { t, siteId, connectionId } = await setup(["gbr"]);
     await t.run(async (ctx) => await ctx.db.patch(connectionId, { newestDay: undefined, oldestDay: undefined }));
     const asks = fakeGoogle(figures());
     await collect(t);
-    // Last month is August; what it is set against, July, is past the 60 days kept: asked of Google, and settled.
-    const july = (list: string) => t.run(async (ctx) => (await ctx.db.query("searchConsolePeriods").withIndex("by_hold_country_type_list_period", (q) => q
-      .eq("companyWebsiteId", siteId).eq("country", undefined).eq("searchType", "web").eq("list", list as "country").eq("period", "lastMonth").eq("which", "BEFORE")).collect()));
-    const kept = [...(await july("country")), ...(await july("device"))];
-    expect(kept.map((part) => [part.list, part.from, part.to])).toEqual([["country", "2026-07-01", "2026-07-31"], ["device", "2026-07-01", "2026-07-31"]]);
-    // As a build before 18 November left it: July's pages and searches kept, its countries and devices not.
+    // The last 3 months are set against the three before, 27 March to 26 June, past the 90 days kept: asked of Google, and settled.
+    const before = (list: string) => t.run(async (ctx) => (await ctx.db.query("searchConsolePeriods").withIndex("by_hold_country_type_list_period", (q) => q
+      .eq("companyWebsiteId", siteId).eq("country", undefined).eq("searchType", "web").eq("list", list as "country").eq("period", "last3Months").eq("which", "BEFORE")).collect()));
+    const kept = [...(await before("country")), ...(await before("device"))];
+    expect(kept.map((part) => [part.list, part.from, part.to])).toEqual([["country", BEFORE_FROM, BEFORE_TO], ["device", BEFORE_FROM, BEFORE_TO]]);
+    // As a build before 18 November left it: those months' pages and searches kept, their countries and devices not.
     await t.run(async (ctx) => {
       for (const part of kept) await ctx.db.delete(part._id);
     });
@@ -475,11 +476,11 @@ describe("reading the home countries", () => {
     });
     await finishScheduled(t);
 
-    expect((await july("country"))[0]).toMatchObject({ from: "2026-07-01", to: "2026-07-31" });
-    expect((await july("device"))[0]).toMatchObject({ from: "2026-07-01", to: "2026-07-31" });
-    // July's pages and searches stay as they were: only its countries and devices are asked for, once each.
-    const ofJuly = asks.filter((ask) => ask.startDate === "2026-07-01" && ask.endDate === "2026-07-31").map((ask) => ask.dimensions.join("+")).sort();
-    expect(ofJuly).toEqual(["country", "device"]);
+    expect((await before("country"))[0]).toMatchObject({ from: BEFORE_FROM, to: BEFORE_TO });
+    expect((await before("device"))[0]).toMatchObject({ from: BEFORE_FROM, to: BEFORE_TO });
+    // Their pages and searches stay as they were: only their countries and devices are asked for, once each.
+    const ofThem = asks.filter((ask) => ask.startDate === BEFORE_FROM && ask.endDate === BEFORE_TO).map((ask) => ask.dimensions.join("+")).sort();
+    expect(ofThem).toEqual(["country", "device"]);
   });
 
   test("a country kept ready before its first collection is on its way; one not kept says so", async () => {

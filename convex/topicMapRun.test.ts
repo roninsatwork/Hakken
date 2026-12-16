@@ -6,6 +6,7 @@ import { WHOLE_WEBSITE } from "./utils/topicCounts";
 import schema from "./schema";
 import { STALLED_FOR_GOOD_MS } from "./topicMap";
 import { useFixedDay } from "@/src/test/realTime";
+import { DECISION_JUDGE_NAME } from "./aiModelService";
 
 /**
  * The Topical Authority monthly build's reliability (8 December 2026): every step watched from the first, one build a
@@ -253,7 +254,7 @@ describe("keywords sorted by rules, with Jev only for doubts", () => {
     expect(after["type g plug"]).toBe("UNRELATED");
     const lines = await t.run(async (ctx) => (await ctx.db.query("agentLogs").collect()).map((row) => `${row.interactionType}: ${row.responseContent}`));
     expect(lines.some((line) => line.startsWith("Sorted by rules: 6 keywords placed in 2 topics"))).toBe(true);
-    expect(lines.find((line) => line.startsWith("Asked Jev about the doubtful keywords"))).toMatch(/7 doubts to decide\. The rules decided 7 \(7 as it's switched off in Admin → Decisions\)/);
+    expect(lines.find((line) => line.startsWith(`Asked ${DECISION_JUDGE_NAME} about the doubtful keywords`))).toMatch(/7 doubts to decide\. The rules decided 7 \(7 as it's switched off in Admin → Decisions\)/);
     // No step of the build asks the specialist: no agent run besides the build's own.
     expect(await t.run(async (ctx) => (await ctx.db.query("agentRuns").collect()).length)).toBe(1);
   });

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Search as SearchIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { searchSeen } from "@/convex/utils/sees/eyeData/brandRadar";
+import { pageAddress } from "@/convex/utils/urlParts";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
@@ -14,7 +15,7 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
-import { CUT_COLUMN } from "../../../../sites/_components/SiteCells";
+import { CUT_COLUMN, ExternalUrlCell } from "../../../../sites/_components/SiteCells";
 import { SiteMark, SiteNames } from "../../../../sites/_components/SiteMark";
 import { SiteSees } from "../../../../sites/_components/SiteSees";
 import { VisitLink } from "../../../../sites/_components/VisitLink";
@@ -33,7 +34,6 @@ const SORTS: SiteSortColumns<Result, "website" | "place"> = {
 };
 const NARROW = "w-px whitespace-nowrap";
 const head = (words: string, hover: string) => <span title={hover}>{words}</span>;
-const pathOf = (url: string | null) => (url ? url.replace(/^https?:\/\/[^/]+/, "") || "/" : "–");
 
 /**
  * Generative Search → Brand radar → one of your searches (brand-radar-generative-search-plan-2026-11-26.md; picked as
@@ -138,7 +138,9 @@ export default function BrandRadarSearchPage() {
         columns={[
           { key: "website", header: t("columns.website"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <span className="flex min-w-0 items-center gap-2"><SiteMark small host={row.domain} owned={row.isYou} /><span className="truncate text-[13px] text-foreground" title={row.domain}>{row.isYou ? t("columns.you", { host: row.domain }) : row.domain}</span></span> },
           { key: "place", header: t("columns.place"), sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px] text-foreground">{t("place", { place: row.position })}</span> },
-          { key: "page", header: t("columns.page"), className: "w-[360px] max-w-[360px]", cell: (row) => <span className="block truncate text-[12px] text-secondary" title={row.url ?? undefined}>{pathOf(row.url)}</span> },
+          // By its address since 16 December 2026, as every screen names a page: the path on yours, the website too on
+          // any other, opening the page itself. Brand radar's own page is only for a page AI cites, and most results aren't.
+          { key: "page", header: t("columns.page"), className: "w-[360px] max-w-[360px]", cell: (row) => (row.url ? <ExternalUrlCell url={row.url} label={pageAddress(row.url, own)} cut /> : <span className="text-[12px] text-secondary">–</span>) },
           { key: "cited", header: head(t("columns.cited"), t("columns.citedHover")), className: NARROW, cell: (row) => (cited.has(row.domain) ? <StatusLabel tone="success">{t("columns.citedYes")}</StatusLabel> : <span className="text-[12px] text-muted">–</span>) },
         ]}
       />

@@ -21,7 +21,7 @@ import { NEW_LOST_EYE_NEWEST } from "../../searchConsoleViews";
  * period the date menu offers on More Handles' own figures.
  *
  * Positions are places, lower the better (`placeOnGoogle`): the panel's arrow follows the number and its colour turns
- * round. A click rate under 2% is said as clicks for every 1,000 times shown, as the panel keeps one decimal and 0.85%
+ * round. A click rate under 2% is said as clicks for every 1,000 impressions, as the panel keeps one decimal and 0.85%
  * against 0.92% would read "0.9% against 0.9%" (morehandles.co.uk's, October 2026).
  *
  * A span before far smaller than the span itself is no span before (`fairBefore`): morehandles.co.uk's connection said
@@ -42,7 +42,7 @@ function newestAgainstEarlier(days: Row[], field: string, span: number): { now: 
   return { now: sum(held.slice(-span)) / span, before: sum(held.slice(-span * 2, -span)) / span };
 }
 
-/** A position over some days, weighted by times shown as Google's own. */
+/** A position over some days, weighted by impressions as Google's own. */
 function positionOver(days: Row[]): number | null {
   const shown = days.reduce((sum, day) => sum + (isNumber(day.impressions) ? day.impressions : 0), 0);
   if (shown <= 0) return null;
@@ -67,7 +67,7 @@ function weekendsOf(list: string, days: Row[], words: Words, score: number): Own
 }
 
 /**
- * The period's clicks, times shown, click rate and place against the span before — or, without a fair one, the newest
+ * The period's clicks, impressions, click rate and place against the span before — or, without a fair one, the newest
  * 28 days against the 28 before them, inside the dates. The headline (clicks) is always said where a span before is.
  */
 function wholeFigures(list: string, totals: Row | null, previous: Row | null, days: Row[], words: Words, previousDays: number | null): OwnFound[] {
@@ -229,7 +229,7 @@ function brandMoves(list: string, split: Row, names: Words, score: number): OwnF
   const other = text(names, "other", "Non-brand");
   const [brandNow, brandBefore, otherNow, otherBefore] = [now.brandClicks, before.brandClicks, now.nonBrandClicks, before.nonBrandClicks];
   if (!isNumber(brandNow) || !isNumber(brandBefore) || !isNumber(otherNow) || !isNumber(otherBefore) || otherBefore <= 0) return [];
-  // Times shown where the split keeps them (the lists'), else the clicks, for a fair span before.
+  // Impressions where the split keeps them (the lists'), else the clicks, for a fair span before.
   const shown = isNumber(now.nonBrandImpressions) && isNumber(before.nonBrandImpressions);
   if (!fairBefore(shown ? (now.nonBrandImpressions as number) : otherNow, shown ? (before.nonBrandImpressions as number) : otherBefore)) return [];
   const otherChange = changeOf(otherNow, otherBefore);
@@ -371,12 +371,12 @@ function curveFindings(data: Row): OwnFound[] {
   if (sum(topPlaces, "impressions") >= SHOWN_LEAST && sum(fourToTen, "impressions") >= SHOWN_LEAST) {
     found.push({ ...ratesPer100("climb", text(names, "topThree", "Places 1 to 3"), sum(topPlaces, "clicks"), sum(topPlaces, "impressions"), sum(fourToTen, "clicks"), sum(fourToTen, "impressions"), 0, text(names, "fourToTen", "Places 4 to 10")), score: 1.0 });
   }
-  // Where the clicks come from: the top three places' share of every click, beside their share of the times shown.
+  // Where the clicks come from: the top three places' share of every click, beside their share of the impressions.
   const top = points.filter((point) => (point.position as number) <= 3);
   const [clicks, shown] = [sum(points, "clicks"), sum(points, "impressions")];
   if (clicks > 0 && shown > 0 && sum(top, "clicks") > 0) {
     const part = partOf("topShare", text(names, "topThree", "Places 1 to 3"), "clicks", sum(top, "clicks"), clicks, 0.85);
-    part.facts.push({ key: "shownShare", value: round1((100 * sum(top, "impressions")) / shown), unit: "percent", label: `${text(names, "topThree", "Places 1 to 3")}: share of all the times shown` });
+    part.facts.push({ key: "shownShare", value: round1((100 * sum(top, "impressions")) / shown), unit: "percent", label: `${text(names, "topThree", "Places 1 to 3")}: share of all the impressions` });
     found.push(part);
   }
   // Against the span before: the top place whose click rate moved most, where both spans show it enough to trust.
@@ -482,7 +482,7 @@ function recordFindings(dimension: "keyword" | "page") {
     // Its place against the span before.
     const place = fair ? placeAgainst("recordPlace", name, totals.position as number, previous!.position as number, 1.0, beforeName) : null;
     if (place) found.push(place);
-    // How often it was clicked for the times shown, against the span before.
+    // How often it was clicked for the impressions, against the span before.
     if (fair && isNumber(previous!.clicks) && (previous!.clicks as number) > 0 && totals.clicks > 0) {
       const rate = ratesApart("recordRateBefore", name, totals.clicks, totals.impressions, previous!.clicks as number, previous!.impressions as number, 0, beforeName, smallRates(totals.clicks, totals.impressions));
       const move = Math.abs(Math.log(Math.max(0.01, (rate.params.value as number) / Math.max(0.01, rate.params.mean as number))));
@@ -762,7 +762,7 @@ function volatilityFindings(data: Row): OwnFound[] {
       }));
     }
   }
-  // Times shown against clicks over the same 7 days: is it demand, or is it the places?
+  // Impressions against clicks over the same 7 days: is it demand, or is it the places?
   const clicks = isRow(facts.clicks) ? facts.clicks : null;
   const shown = isRow(facts.impressions) ? facts.impressions : null;
   if (clicks && shown && isNumber(shown.now) && isNumber(shown.before) && shown.before > 0 && isNumber(clicks.now) && isNumber(clicks.before) && clicks.before > 0) {

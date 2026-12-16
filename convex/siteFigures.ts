@@ -515,10 +515,13 @@ export async function citedPagesOf(
 
 /**
  * How many answers to the questions a site is measured on cited each of its
- * pages in some dates (Anthony, 15 December 2026: "keep by day"), by page as
- * `keyOf` names it. Read as `citedPagesOf` reads, one question at a time, from
- * the days each row keeps. An answer citing two forms of one page's address
- * counts once: a day's count under a question is the most any one form had.
+ * pages in some dates (Anthony, 15 December 2026: "keep by day"), and how many
+ * of those questions, by page as `keyOf` names it. Read as `citedPagesOf`
+ * reads, one question at a time, from the days each row keeps. An answer citing
+ * two forms of one page's address counts once: a day's count under a question
+ * is the most any one form had. A question counts once however many assistants
+ * answered it and however often (Anthony, 16 December 2026: "this 6 is
+ * misleading if we are counting the same query of different dates").
  */
 export async function citedBetween(
   ctx: Reader,
@@ -529,8 +532,8 @@ export async function citedBetween(
   questionCap: number,
   span: { from: string; to: string },
   keyOf: (page: string) => string,
-): Promise<Map<string, number>> {
-  const counts = new Map<string, number>();
+): Promise<Map<string, { answers: number; questions: number }>> {
+  const counts = new Map<string, { answers: number; questions: Set<string> }>();
   for (const asked of await askedQuestions(ctx, holdId, place, questionCap)) {
     const rows = await ctx.db
       .query("siteCitedPages")
@@ -547,9 +550,14 @@ export async function citedBetween(
       for (const [day, answers] of inSpan) days.set(day, Math.max(days.get(day) ?? 0, answers));
       byPage.set(key, days);
     }
-    for (const [key, days] of byPage) counts.set(key, (counts.get(key) ?? 0) + [...days.values()].reduce((sum, one) => sum + one, 0));
+    for (const [key, days] of byPage) {
+      const held = counts.get(key) ?? { answers: 0, questions: new Set<string>() };
+      held.answers += [...days.values()].reduce((sum, one) => sum + one, 0);
+      held.questions.add(asked.prompt);
+      counts.set(key, held);
+    }
   }
-  return counts;
+  return new Map([...counts].map(([key, held]) => [key, { answers: held.answers, questions: held.questions.size }]));
 }
 
 /**

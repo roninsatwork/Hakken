@@ -845,7 +845,7 @@ describe("OWASP: Broken Access Control - AI Models", () => {
     });
 
     expect(searchedPage.page.map((model) => model.modelId)).toEqual(["openai:gpt-test"]);
-    expect(providers.map((provider) => provider.providerKey)).toEqual(["google", "openai", "anthropic", "openrouter", "typesafe"]);
+    expect(providers.map((provider) => provider.providerKey)).toEqual(["google", "openai", "anthropic", "openrouter", "typesafe", "google-decisions"]);
   });
 
   test("provider catalogue returns platform providers and super-admins can disable providers", async () => {
@@ -861,7 +861,7 @@ describe("OWASP: Broken Access Control - AI Models", () => {
     const client = t.withIdentity({ subject: adminId });
     const initialProviders = await client.query(api.aiModels.getProviders, {});
 
-    expect(initialProviders.map((provider) => provider.providerKey)).toEqual(["google", "openai", "anthropic", "openrouter", "typesafe"]);
+    expect(initialProviders.map((provider) => provider.providerKey)).toEqual(["google", "openai", "anthropic", "openrouter", "typesafe", "google-decisions"]);
     expect(initialProviders.every((provider) => provider.authMode === "environment")).toBe(true);
 
     await client.mutation(api.aiModels.setProviderEnabled, {

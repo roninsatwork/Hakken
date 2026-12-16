@@ -19,7 +19,7 @@ function stubCtx(modes: Record<string, string>) {
   const runQuery = vi.fn(async (_ref: unknown, queryArgs: unknown) => {
     const keys = (queryArgs as { decisionKeys?: string[] })?.decisionKeys;
     if (keys) return Object.fromEntries(keys.map((key) => [key, modes[key] ?? "OFF"]));
-    return { modelId: "m1", providerKey: "typesafe", providerModelId: "jev-latest", source: "default" };
+    return { modelId: "m1", providerKey: "google-decisions", providerModelId: "judge-model", source: "default" };
   });
   const runMutation = vi.fn(async () => ({ runIds: [], costUsd: 0 }));
   return { ctx: { runQuery, runMutation } as unknown as ActionCtx, runMutation };

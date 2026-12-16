@@ -345,7 +345,7 @@ export function pageFindings(screen: string, data: unknown): Finding[] {
     }
 
     for (const field of Object.keys(MEASURES).filter((one) => MEASURES[one].kind === "percent")) {
-      // Weighed by its own base where the rows hold it (a click rate by the times shown), else by the list's main figure.
+      // Weighed by its own base where the rows hold it (a click rate by the impressions), else by the list's main figure.
       const base = MEASURES[field].weighBy && table.rows.some((row) => isNumber(row[MEASURES[field].weighBy!])) ? MEASURES[field].weighBy! : main;
       // A row beside its own reference is set against it, never against the list's average: the one furthest from it,
       // as the rest of a share of a whole mirror it (phones up on the website's share, computers down by as much).

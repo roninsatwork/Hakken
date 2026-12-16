@@ -198,7 +198,7 @@ describe("every Search Console screen built on the server gives its own findings
       weekBefore: null,
     };
     const clickedPages = indexing.problems
-      .map((page) => ({ page: page.page, title: page.title, reason: page.reason, clicks: folded.byPage.get(page.page)?.clicks ?? 0, impressions: folded.byPage.get(page.page)?.impressions ?? 0 }))
+      .map((page) => ({ page: page.page, address: page.address, title: page.title, reason: page.reason, clicks: folded.byPage.get(page.page)?.clicks ?? 0, impressions: folded.byPage.get(page.page)?.impressions ?? 0 }))
       .filter((page) => page.clicks > 0)
       .sort((left, right) => right.clicks - left.clicks)
       .slice(0, 10);
